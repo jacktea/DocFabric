@@ -7,6 +7,8 @@
   "kind": "api_contract",
   "projectId": "airplm",
   "apiDefinitionId": "airplm-users",
+  "ownerUserId": null,
+  "ownerTeamId": null,
   "definitionRevision": 2,
   "apiVersion": "1.0.0",
   "openapiVersion": "3.1.0",

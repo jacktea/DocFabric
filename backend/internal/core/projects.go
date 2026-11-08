@@ -158,6 +158,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "api-definition-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
 	}
+	if operation == "team-list" || operation == "project-member-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
 	if operation == "api-definition-revision-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
@@ -202,6 +205,18 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	}
 	var response *projectResponse
 	switch operation {
+	case "team-list":
+		response, err = s.listTeams(id, query)
+	case "team-create":
+		response, err = s.createTeam(id)
+	case "team-get":
+		response, err = s.team(id, false)
+	case "team-update":
+		response, err = s.team(id, true)
+	case "team-members-replace":
+		response, err = s.replaceTeamMembers(id)
+	case "project-member-list":
+		response, err = s.listProjectMembers(id, query)
 	case "faq-create", "faq-list", "faq-get", "faq-locale-create":
 		response, err = s.faqOperation(id, query, operation)
 	case "faq-category-list", "faq-category-create", "faq-category-get", "faq-category-update", "faq-category-archive":
@@ -382,8 +397,8 @@ func (s *projectSession) organization(id string) (string, *projectResponse, erro
 	return role, nil, err
 }
 
-const selectProject = `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.default_product_version_id,p.metadata_version,m.role
- FROM projects p JOIN project_memberships m ON m.project_id=p.id AND m.user_id=$2`
+const selectProject = `SELECT p.id,p.organization_id,p.name,p.lifecycle,p.default_locale,p.default_product_version_id,p.metadata_version,core_project_role(p.id,$2)
+ FROM projects p JOIN organization_memberships o ON o.organization_id=p.organization_id AND o.user_id=$2`
 
 func scanProject(row pgx.Row, principal string) (coreapi.Project, string, error) {
 	var p coreapi.Project
@@ -423,7 +438,7 @@ func (s *projectSession) loadProject(id string, write bool) (coreapi.Project, st
 	if write {
 		lock = " FOR UPDATE OF p"
 	}
-	result, version, err := scanProject(s.tx.QueryRow(s.ctx, selectProject+" WHERE p.id=$1"+lock, id, s.principal), s.principal)
+	result, version, err := scanProject(s.tx.QueryRow(s.ctx, selectProject+" WHERE p.id=$1 AND core_project_role(p.id,$2) IS NOT NULL"+lock, id, s.principal), s.principal)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return zero, "", problem("NOT_FOUND"), nil
 	}
@@ -659,7 +674,7 @@ func (s *projectSession) list(q url.Values) (*projectResponse, error) {
 	}
 	// Lock current visible inputs before checking the generation. No titles from
 	// an old snapshot are returned after any membership change.
-	rows, err := s.tx.Query(s.ctx, selectProject+` WHERE p.organization_id=$1 ORDER BY p.id COLLATE "C" FOR SHARE OF p`, org, s.principal)
+	rows, err := s.tx.Query(s.ctx, selectProject+` WHERE p.organization_id=$1 AND core_project_role(p.id,$2) IS NOT NULL ORDER BY p.id COLLATE "C" FOR SHARE OF p`, org, s.principal)
 	if err != nil {
 		return nil, err
 	}

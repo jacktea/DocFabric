@@ -205,7 +205,10 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	} else {
 		// Non-administrator: resolve accessible spaces
 		rows, err := tx.Query(ctx, `SELECT s.id FROM spaces s WHERE s.project_id=$1
-  AND (s.permission_mode = 'inherit' OR EXISTS(SELECT 1 FROM space_role_grants g WHERE g.space_id=s.id AND g.user_id=$2))`,
+  AND (s.permission_mode = 'inherit'
+    OR EXISTS(SELECT 1 FROM space_role_grants g WHERE g.space_id=s.id AND g.user_id=$2)
+    OR EXISTS(SELECT 1 FROM space_team_role_grants g JOIN team_memberships tm ON tm.team_id=g.team_id
+      WHERE g.space_id=s.id AND tm.user_id=$2))`,
 			r.ProjectId, principal)
 		if err != nil {
 			return nil, err

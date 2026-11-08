@@ -13,6 +13,7 @@ import {
 import { TopBar } from "./components/layout/TopBar.tsx";
 import { OrgSidebar } from "./components/layout/OrgSidebar.tsx";
 import { ProjectHub } from "./components/hub/ProjectHub.tsx";
+import { TeamsHub } from "./components/teams/TeamsHub.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
 import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
 import { CoreConnectDialog } from "./components/common/CoreConnectDialog.tsx";
@@ -296,24 +297,32 @@ const AppRoot: React.FC = () => {
             onSelectNav={setActiveOrgNav}
             onSelectOrg={handleSelectOrg}
           />
-          <ProjectHub
-            currentOrg={shellOrg}
-            projects={orgFilteredHub}
-            loading={loading}
-            error={hubError}
-            enterError={enterError}
-            demo={demo}
-            organizationId={organizationId}
-            onConnectRequest={() => setConnectOpen(true)}
-            initialSearchTerm={initialSearchTerm}
-            initialCreateModalOpen={initialCreateModalOpen}
-            onEnterProject={(p) => void handleEnterProject(p)}
-            onProjectCreated={handleProjectCreated}
-            onRetry={() =>
-              void loadProjectsForOrg(organizationId || shellOrg.id)
-            }
-            projectService={service}
-          />
+          {activeOrgNav === "teams" ? (
+            <TeamsHub
+              currentOrg={shellOrg}
+              projects={orgFilteredHub}
+              demo={demo}
+            />
+          ) : (
+            <ProjectHub
+              currentOrg={shellOrg}
+              projects={orgFilteredHub}
+              loading={loading}
+              error={hubError}
+              enterError={enterError}
+              demo={demo}
+              organizationId={organizationId}
+              onConnectRequest={() => setConnectOpen(true)}
+              initialSearchTerm={initialSearchTerm}
+              initialCreateModalOpen={initialCreateModalOpen}
+              onEnterProject={(p) => void handleEnterProject(p)}
+              onProjectCreated={handleProjectCreated}
+              onRetry={() =>
+                void loadProjectsForOrg(organizationId || shellOrg.id)
+              }
+              projectService={service}
+            />
+          )}
         </div>
         {connectOpen && (
           <CoreConnectDialog

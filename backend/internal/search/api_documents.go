@@ -37,6 +37,8 @@ type AdminAPIDocument struct {
 	Title                    string   `json:"title"`
 	BodyText                 string   `json:"bodyText"`
 	ApplicableProductVersion []string `json:"applicableProductVersionIds"`
+	OwnerUserID              *string  `json:"ownerUserId"`
+	OwnerTeamID              *string  `json:"ownerTeamId"`
 	UpdatedAt                string   `json:"updatedAt"`
 }
 
@@ -72,6 +74,8 @@ type AdminAPITruthRow struct {
 	Description     string
 	Lifecycle       string
 	VersionIDs      []byte
+	OwnerUserID     *string
+	OwnerTeamID     *string
 	UpdatedAt       time.Time
 	Revision        *int64
 	APIVersion      *string
@@ -109,12 +113,14 @@ func BuildAdminAPIDocument(row AdminAPITruthRow) (AdminAPIDocument, error) {
 		Title:                    row.Name,
 		BodyText:                 row.Description,
 		ApplicableProductVersion: versions,
+		OwnerUserID:              row.OwnerUserID,
+		OwnerTeamID:              row.OwnerTeamID,
 		UpdatedAt:                FormatTime(row.UpdatedAt),
 	}, nil
 }
 
 const apiTruthSelect = `SELECT d.id,d.project_id,d.name,d.description,d.lifecycle,
- d.applicable_product_version_ids,d.updated_at,
+ d.applicable_product_version_ids,d.owner_user_id,d.owner_team_id,d.updated_at,
  r.revision_no, r.api_version, r.openapi_version, r.validation->>'state'
  FROM api_definitions d
  LEFT JOIN LATERAL (
@@ -161,7 +167,7 @@ func LoadTargetApis(ctx context.Context, q Queryer, targets []ApiTarget) ([]Admi
 		for rows.Next() {
 			var truth AdminAPITruthRow
 			if err := rows.Scan(&truth.APIDefinitionID, &truth.ProjectID, &truth.Name,
-				&truth.Description, &truth.Lifecycle, &truth.VersionIDs, &truth.UpdatedAt,
+				&truth.Description, &truth.Lifecycle, &truth.VersionIDs, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
 				&truth.Revision, &truth.APIVersion, &truth.OpenapiVersion, &truth.ValidationState); err != nil {
 				rows.Close()
 				return nil, nil, fmt.Errorf("load admin API projection truth: %w", err)
@@ -201,7 +207,7 @@ func LoadProjectApis(ctx context.Context, q Queryer, projectID string) ([]AdminA
 	for rows.Next() {
 		var truth AdminAPITruthRow
 		if err := rows.Scan(&truth.APIDefinitionID, &truth.ProjectID, &truth.Name,
-			&truth.Description, &truth.Lifecycle, &truth.VersionIDs, &truth.UpdatedAt,
+			&truth.Description, &truth.Lifecycle, &truth.VersionIDs, &truth.OwnerUserID, &truth.OwnerTeamID, &truth.UpdatedAt,
 			&truth.Revision, &truth.APIVersion, &truth.OpenapiVersion, &truth.ValidationState); err != nil {
 			return nil, fmt.Errorf("load admin API projection project truth: %w", err)
 		}

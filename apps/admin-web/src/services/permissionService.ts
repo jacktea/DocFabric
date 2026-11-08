@@ -51,6 +51,23 @@ export const MATRIX_ROLES: PermissionRole[] = [
   "viewer",
 ];
 
+/** Mirrors SQL core_role_rank: reviewer outranks editor. */
+export const ROLE_RANK: Record<PermissionRole, number> = {
+  viewer: 1,
+  editor: 2,
+  reviewer: 3,
+  administrator: 4,
+};
+
+export function higherRole(
+  a: PermissionRole | null,
+  b: PermissionRole | null,
+): PermissionRole | null {
+  if (!a) return b;
+  if (!b) return a;
+  return ROLE_RANK[a] >= ROLE_RANK[b] ? a : b;
+}
+
 export const MATRIX_ACTIONS: PermissionAction[] = [
   "read",
   "edit",
@@ -110,8 +127,11 @@ export function modeChoicesForScope(scope: SourceScope): PermissionMode[] {
   return [];
 }
 
-/** Deterministic per-source explanation ("来源" column / sources table). */
 export function sourceExplanation(source: CorePermissionSource): string {
+  if (source.teamId)
+    return `团队授权（${source.teamName ?? source.teamId}）${
+      source.inherited ? " · 继承" : ""
+    }`;
   const kind =
     source.scope === "project"
       ? "项目角色"
@@ -225,6 +245,12 @@ export interface FixtureDocument {
   mode: "inherit" | "custom";
 }
 
+export interface FixtureTeam {
+  teamId: string;
+  name: string;
+  userIds: string[];
+}
+
 export interface FixturePermissionsOptions {
   projectId?: string;
   organizationId?: string;
@@ -238,6 +264,13 @@ export interface FixturePermissionsOptions {
   documentGrants?: {
     documentId: string;
     userId: string;
+    role: PermissionRole;
+  }[];
+  teams?: FixtureTeam[];
+  projectTeamGrants?: { teamId: string; role: PermissionRole }[];
+  spaceTeamGrants?: {
+    spaceId: string;
+    teamId: string;
     role: PermissionRole;
   }[];
 }
@@ -289,6 +322,9 @@ export class FixturePermissionService implements PermissionService {
   private documents: Map<string, FixtureDocument>;
   private spaceGrants: Map<string, Map<string, PermissionRole>>;
   private documentGrants: Map<string, Map<string, PermissionRole>>;
+  private teams: Map<string, FixtureTeam>;
+  private projectTeamGrants: Map<string, PermissionRole>;
+  private spaceTeamGrants: Map<string, Map<string, PermissionRole>>;
   private projectLifecycle: "active" | "archived" = "active";
   private generation = 1;
 
@@ -327,6 +363,32 @@ export class FixturePermissionService implements PermissionService {
         grant.userId,
         grant.role,
       );
+    }
+    this.teams = new Map(
+      (
+        options.teams ?? [
+          {
+            teamId: "team-platform",
+            name: "平台工程",
+            userIds: ["user-admin", "user-editor"],
+          },
+          {
+            teamId: "team-review",
+            name: "内容审核",
+            userIds: ["user-reviewer"],
+          },
+        ]
+      ).map((team) => [team.teamId, structuredClone(team)]),
+    );
+    this.projectTeamGrants = new Map(
+      (options.projectTeamGrants ?? []).map((grant) => [
+        grant.teamId,
+        grant.role,
+      ]),
+    );
+    this.spaceTeamGrants = new Map();
+    for (const grant of options.spaceTeamGrants ?? []) {
+      this.grant(this.spaceTeamGrants, grant.spaceId, grant.teamId, grant.role);
     }
     if (options.actorRole !== undefined) {
       if (options.actorRole === null) {
@@ -389,6 +451,75 @@ export class FixturePermissionService implements PermissionService {
 
   knownDocuments(): FixtureDocument[] {
     return [...this.documents.values()].map((d) => ({ ...d }));
+  }
+
+  knownTeams(): FixtureTeam[] {
+    return [...this.teams.values()].map((t) => structuredClone(t));
+  }
+
+  /**
+   * Effective Project role = highest of direct membership and team grants
+   * (team membership must include the user). The source keeps team identity so
+   * removing a direct grant never appears to delete inherited authority.
+   */
+  private projectSource(
+    userId: string,
+  ): { role: PermissionRole; teamId?: string; teamName?: string } | null {
+    const direct = this.projectMemberships.get(userId) ?? null;
+    let best = direct;
+    let team: FixtureTeam | null = null;
+    for (const [teamId, role] of this.projectTeamGrants) {
+      const candidate = this.teams.get(teamId);
+      if (!candidate?.userIds.includes(userId)) continue;
+      if (!best || ROLE_RANK[role] > ROLE_RANK[best]) {
+        best = role;
+        team = candidate;
+      }
+    }
+    if (!best) return null;
+    return {
+      role: best,
+      ...(team && best !== direct
+        ? { teamId: team.teamId, teamName: team.name }
+        : {}),
+    };
+  }
+
+  private spaceSource(
+    userId: string,
+    spaceId: string,
+  ): { role: PermissionRole; teamId?: string; teamName?: string } | null {
+    if (!this.projectSource(userId)) return null;
+    const direct = this.spaceGrants.get(spaceId)?.get(userId) ?? null;
+    let best = direct;
+    let team: FixtureTeam | null = null;
+    for (const [teamId, role] of this.spaceTeamGrants.get(spaceId) ?? []) {
+      const candidate = this.teams.get(teamId);
+      if (!candidate?.userIds.includes(userId)) continue;
+      if (!best || ROLE_RANK[role] > ROLE_RANK[best]) {
+        best = role;
+        team = candidate;
+      }
+    }
+    if (!best) return null;
+    return {
+      role: best,
+      ...(team && best !== direct
+        ? { teamId: team.teamId, teamName: team.name }
+        : {}),
+    };
+  }
+
+  private effectiveAdministrators(): string[] {
+    const candidates = new Set<string>([
+      ...this.projectMemberships.keys(),
+      ...[...this.teams.values()].flatMap((team) => team.userIds),
+    ]);
+    return [...candidates].filter(
+      (userId) =>
+        this.orgMembers.has(userId) &&
+        this.projectSource(userId)?.role === "administrator",
+    );
   }
 
   private grant(
@@ -457,7 +588,8 @@ export class FixturePermissionService implements PermissionService {
     const scope = this.resolveScope(query);
     const spaceMode = scope.space?.mode ?? "inherit";
     const documentMode = scope.document?.mode ?? "inherit";
-    const role = this.projectMemberships.get(this.actorId);
+    const project = this.projectSource(this.actorId);
+    const role = project?.role ?? null;
     const view: CorePermissionView = {
       principalId: this.actorId,
       organizationId: this.organizationId,
@@ -468,7 +600,12 @@ export class FixturePermissionService implements PermissionService {
       actions: [],
       sources: [],
     };
-    const add = (kind: SourceScope, id: string, sourceRole: PermissionRole) => {
+    const add = (
+      kind: SourceScope,
+      id: string,
+      sourceRole: PermissionRole,
+      team?: { teamId: string; teamName: string },
+    ) => {
       view.sources.push({
         scope: kind,
         scopeId: id,
@@ -476,17 +613,25 @@ export class FixturePermissionService implements PermissionService {
         inherited:
           (kind === "project" && Boolean(scope.space)) ||
           (kind === "space" && Boolean(scope.document)),
+        ...(team ? { teamId: team.teamId, teamName: team.teamName } : {}),
       });
       for (const action of actionsForRole(sourceRole)) {
         if (!view.actions.includes(action)) view.actions.push(action);
       }
     };
-    if (role) {
+    if (role && project) {
       if (
         role === "administrator" ||
         (spaceMode === "inherit" && documentMode !== "custom")
       ) {
-        add("project", this.projectId, role);
+        add(
+          "project",
+          this.projectId,
+          role,
+          project.teamId
+            ? { teamId: project.teamId, teamName: project.teamName ?? "" }
+            : undefined,
+        );
       }
       if (role === "administrator") {
         for (const action of ADMIN_ONLY_ACTIONS) {
@@ -494,10 +639,19 @@ export class FixturePermissionService implements PermissionService {
         }
       }
       if (scope.space && documentMode !== "custom") {
-        const spaceRole = this.spaceGrants
-          .get(scope.space.id)
-          ?.get(this.actorId);
-        if (spaceRole) add("space", scope.space.id, spaceRole);
+        const spaceSource = this.spaceSource(this.actorId, scope.space.id);
+        if (spaceSource)
+          add(
+            "space",
+            scope.space.id,
+            spaceSource.role,
+            spaceSource.teamId
+              ? {
+                  teamId: spaceSource.teamId,
+                  teamName: spaceSource.teamName ?? "",
+                }
+              : undefined,
+          );
       }
       if (scope.document) {
         const documentRole = this.documentGrants
@@ -566,10 +720,35 @@ export class FixturePermissionService implements PermissionService {
     if (current.archived) {
       throw permissionHttpError(409, { code: "ARCHIVED" }, "fixture");
     }
-    if (!ID_PATTERN.test(input.userId)) {
+    const userId = "userId" in input ? input.userId : undefined;
+    const teamId = "teamId" in input ? input.teamId : undefined;
+    if ((userId ? 1 : 0) + (teamId ? 1 : 0) !== 1) {
+      throw permissionHttpError(
+        422,
+        { code: "VALIDATION_FAILED", errors: [{ pointer: "/teamId" }] },
+        "fixture",
+      );
+    }
+    if (userId && !ID_PATTERN.test(userId)) {
       throw permissionHttpError(
         422,
         { code: "VALIDATION_FAILED", errors: [{ pointer: "/userId" }] },
+        "fixture",
+      );
+    }
+    if (teamId && !ID_PATTERN.test(teamId)) {
+      throw permissionHttpError(
+        422,
+        { code: "VALIDATION_FAILED", errors: [{ pointer: "/teamId" }] },
+        "fixture",
+      );
+    }
+    // Document scope never accepts team grants (Collections/teams cannot form
+    // per-document ACLs).
+    if (teamId && kind === "document") {
+      throw permissionHttpError(
+        422,
+        { code: "VALIDATION_FAILED", errors: [{ pointer: "/teamId" }] },
         "fixture",
       );
     }
@@ -600,13 +779,23 @@ export class FixturePermissionService implements PermissionService {
     if (etag !== current.etag) {
       throw permissionHttpError(412, { code: "RESOURCE_CONFLICT" }, "fixture");
     }
+    const targetTeam = teamId ? this.teams.get(teamId) : undefined;
     // Admission: Project scope needs organization membership; Space/Document
-    // scope additionally needs Project membership for the target user.
+    // scope additionally needs effective Project access. Team grants must
+    // reference an Organization team that is visible in this Organization.
     if (input.role !== null) {
-      const admitted =
-        this.orgMembers.has(input.userId) &&
-        (kind === "project" || this.projectMemberships.has(input.userId));
-      if (!admitted) {
+      if (teamId) {
+        if (!targetTeam) {
+          throw permissionHttpError(
+            422,
+            { code: "VALIDATION_FAILED", errors: [{ pointer: "/teamId" }] },
+            "fixture",
+          );
+        }
+      } else if (
+        !this.orgMembers.has(userId!) ||
+        (kind !== "project" && !this.projectSource(userId!))
+      ) {
         throw permissionHttpError(
           422,
           { code: "VALIDATION_FAILED", errors: [{ pointer: "/userId" }] },
@@ -614,57 +803,82 @@ export class FixturePermissionService implements PermissionService {
         );
       }
     }
-    // Last eligible Project administrator protection (project scope writes
-    // only; scoped grants can never demote a Project administrator).
+    // Last eligible Project administrator protection: simulate the exact
+    // write, then reject only if no direct or team-derived administrator
+    // remains. Removing one source never deletes the other.
+    const lastAdministrator = () =>
+      this.orgMembers.size > 0 && this.effectiveAdministrators().length === 0;
     if (kind === "project") {
-      const targetRole = this.projectMemberships.get(input.userId);
-      if (
-        targetRole === "administrator" &&
-        input.role !== "administrator" &&
-        this.orgMembers.has(input.userId) &&
-        ![...this.projectMemberships.entries()].some(
-          ([user, role]) =>
-            user !== input.userId &&
-            role === "administrator" &&
-            this.orgMembers.has(user),
-        )
-      ) {
-        throw permissionHttpError(
-          409,
-          {
-            type: "urn:docfabric:problem:last-administrator",
-            title: "Last administrator required",
-            status: 409,
-            code: "LAST_ADMINISTRATOR",
-            traceId: "fixture-trace",
-          },
-          "fixture",
-        );
+      if (teamId) {
+        const previous = this.projectTeamGrants.get(teamId);
+        if (input.role === null) this.projectTeamGrants.delete(teamId);
+        else this.projectTeamGrants.set(teamId, input.role);
+        if (lastAdministrator()) {
+          if (previous) this.projectTeamGrants.set(teamId, previous);
+          throw permissionHttpError(
+            409,
+            {
+              type: "urn:docfabric:problem:last-administrator",
+              title: "Last administrator required",
+              status: 409,
+              code: "LAST_ADMINISTRATOR",
+              traceId: "fixture-trace",
+            },
+            "fixture",
+          );
+        }
+      } else {
+        const previous = this.projectMemberships.get(userId!);
+        if (input.role === null) this.projectMemberships.delete(userId!);
+        else this.projectMemberships.set(userId!, input.role);
+        if (lastAdministrator()) {
+          if (previous === undefined) this.projectMemberships.delete(userId!);
+          else this.projectMemberships.set(userId!, previous);
+          throw permissionHttpError(
+            409,
+            {
+              type: "urn:docfabric:problem:last-administrator",
+              title: "Last administrator required",
+              status: 409,
+              code: "LAST_ADMINISTRATOR",
+              traceId: "fixture-trace",
+            },
+            "fixture",
+          );
+        }
       }
-      if (input.role === null) this.projectMemberships.delete(input.userId);
-      else this.projectMemberships.set(input.userId, input.role);
     } else if (kind === "space") {
-      const row = this.spaceGrants.get(query.spaceId ?? "");
-      if (input.role === null) row?.delete(input.userId);
-      else {
-        this.grant(
-          this.spaceGrants,
-          query.spaceId ?? "",
-          input.userId,
-          input.role,
-        );
+      if (teamId) {
+        const row = this.spaceTeamGrants.get(query.spaceId ?? "");
+        if (input.role === null) row?.delete(teamId);
+        else
+          this.grant(
+            this.spaceTeamGrants,
+            query.spaceId ?? "",
+            teamId,
+            input.role,
+          );
+      } else {
+        const row = this.spaceGrants.get(query.spaceId ?? "");
+        if (input.role === null) row?.delete(userId!);
+        else
+          this.grant(
+            this.spaceGrants,
+            query.spaceId ?? "",
+            userId!,
+            input.role,
+          );
       }
     } else {
       const row = this.documentGrants.get(query.documentId ?? "");
-      if (input.role === null) row?.delete(input.userId);
-      else {
+      if (input.role === null) row?.delete(userId!);
+      else
         this.grant(
           this.documentGrants,
           query.documentId ?? "",
-          input.userId,
+          userId!,
           input.role,
         );
-      }
     }
     if (input.mode !== undefined) {
       if (kind === "space") {

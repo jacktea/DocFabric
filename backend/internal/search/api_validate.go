@@ -25,7 +25,7 @@ var adminAPISchemaFields = []string{
 	"schema", "version", "projection", "documentKey", "indexId", "kind",
 	"projectId", "apiDefinitionId", "definitionRevision", "apiVersion",
 	"openapiVersion", "lifecycle", "validationState", "title", "bodyText",
-	"applicableProductVersionIds", "updatedAt",
+	"applicableProductVersionIds", "ownerUserId", "ownerTeamId", "updatedAt",
 }
 
 // readerAPISchemaFields is the closed property set of
@@ -118,6 +118,17 @@ func validateAdminAPIIssues(object map[string]any) []Issue {
 	}
 	nullableString("apiVersion", true)
 	nullableString("openapiVersion", true)
+	nullableID := func(field string) {
+		value, present := object[field]
+		if !present || value == nil {
+			return
+		}
+		if text, ok := value.(string); !ok || !idPattern.MatchString(text) {
+			add("/"+field, "must match the declared pattern")
+		}
+	}
+	nullableID("ownerUserId")
+	nullableID("ownerTeamId")
 	if value := object["validationState"]; value != nil {
 		state, ok := value.(string)
 		if !ok || state != "valid" && state != "warning" && state != "invalid" {

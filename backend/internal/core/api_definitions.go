@@ -117,8 +117,9 @@ func (s *projectSession) apiDefinitionRepresentation(id string, p coreapi.Projec
 	var latestRevision *int
 	var latestVersion, latestOpenAPI, latestFormat, latestState, latestImported *string
 	var latestAt *time.Time
+	var ownerUser, ownerTeam *string
 	err := s.tx.QueryRow(s.ctx, `SELECT d.id,d.project_id,d.slug,d.name,d.description,d.applicable_product_version_ids,
- d.lifecycle,d.metadata_version,d.created_at,d.updated_at,
+ d.lifecycle,d.metadata_version,d.created_at,d.updated_at,d.owner_user_id,d.owner_team_id,
  (SELECT count(*) FROM api_definition_revisions r WHERE r.api_definition_id=d.id),
  r.revision_no,r.api_version,r.openapi_version,r.source_format,r.validation->>'state',r.imported_by,r.created_at
  FROM api_definitions d LEFT JOIN LATERAL (
@@ -127,7 +128,7 @@ func (s *projectSession) apiDefinitionRepresentation(id string, p coreapi.Projec
    ORDER BY revision_no DESC LIMIT 1
  ) r ON true
  WHERE d.id=$1`, id).Scan(&n.ApiDefinitionId, &n.ProjectId, &n.Slug, &n.Name, &n.Description, &versions,
-		&n.Lifecycle, &version, &n.CreatedAt, &n.UpdatedAt, &n.RevisionCount,
+		&n.Lifecycle, &version, &n.CreatedAt, &n.UpdatedAt, &ownerUser, &ownerTeam, &n.RevisionCount,
 		&latestRevision, &latestVersion, &latestOpenAPI, &latestFormat, &latestState, &latestImported, &latestAt)
 	if err != nil {
 		return n, "", err
@@ -149,6 +150,14 @@ func (s *projectSession) apiDefinitionRepresentation(id string, p coreapi.Projec
 			ImportedBy:      *latestImported,
 			CreatedAt:       *latestAt,
 		})
+	}
+	n.OwnerUserId = nullable.NewNullNullable[coreapi.NullableId]()
+	n.OwnerTeamId = nullable.NewNullNullable[coreapi.NullableId]()
+	if ownerUser != nil {
+		n.OwnerUserId = nullable.NewNullableWithValue(coreapi.NullableId(*ownerUser))
+	}
+	if ownerTeam != nil {
+		n.OwnerTeamId = nullable.NewNullableWithValue(coreapi.NullableId(*ownerTeam))
 	}
 	n.Authorization = p.Authorization
 	return n, version, nil
@@ -269,52 +278,97 @@ func (s *projectSession) rememberApiDefinition(project, scope, op, key, fp strin
 	return r, err
 }
 
-func (s *projectSession) apiDefinitionBody(p coreapi.Project, create bool) (*projectResponse, string, string, string, []string, error) {
-	allowed := map[string]bool{"name": true, "description": true, "applicableProductVersionIds": true}
+type apiDefinitionInput struct {
+	slug, name, description string
+	versions                []string
+	ownerUser, ownerTeam    *string
+}
+
+func (s *projectSession) apiDefinitionBody(p coreapi.Project, create bool) (*projectResponse, apiDefinitionInput, error) {
+	in := apiDefinitionInput{versions: []string{}}
+	allowed := map[string]bool{"name": true, "description": true, "applicableProductVersionIds": true,
+		"ownerUserId": true, "ownerTeamId": true}
 	if create {
 		allowed["slug"] = true
 	}
 	if len(s.wire.body) == 0 || create && (s.wire.body["slug"] == nil || s.wire.body["name"] == nil) {
-		return invalid(""), "", "", "", nil, nil
+		return invalid(""), in, nil
 	}
 	for k := range s.wire.body {
 		if !allowed[k] {
-			return invalid(""), "", "", "", nil, nil
+			return invalid(""), in, nil
 		}
 	}
-	slug, name, description := "", "", ""
 	if raw, ok := s.wire.body["slug"]; ok {
-		if json.Unmarshal(raw, &slug) != nil {
-			return invalid("/slug"), "", "", "", nil, nil
+		if json.Unmarshal(raw, &in.slug) != nil {
+			return invalid("/slug"), in, nil
 		}
-		if !apiDefinitionSlugPattern.MatchString(slug) {
-			return invalid("/slug"), "", "", "", nil, nil
+		if !apiDefinitionSlugPattern.MatchString(in.slug) {
+			return invalid("/slug"), in, nil
 		}
 	}
 	if raw, ok := s.wire.body["name"]; ok {
-		if json.Unmarshal(raw, &name) != nil || strings.TrimSpace(name) == "" || len(name) > 200 {
-			return invalid("/name"), "", "", "", nil, nil
+		if json.Unmarshal(raw, &in.name) != nil || strings.TrimSpace(in.name) == "" || len(in.name) > 200 {
+			return invalid("/name"), in, nil
 		}
 	}
 	if raw, ok := s.wire.body["description"]; ok {
-		if json.Unmarshal(raw, &description) != nil || len(description) > 4096 {
-			return invalid("/description"), "", "", "", nil, nil
+		if json.Unmarshal(raw, &in.description) != nil || len(in.description) > 4096 {
+			return invalid("/description"), in, nil
 		}
 	}
-	versions := []string{}
 	if raw, ok := s.wire.body["applicableProductVersionIds"]; ok {
-		if json.Unmarshal(raw, &versions) != nil || versions == nil {
-			return invalid("/applicableProductVersionIds"), "", "", "", nil, nil
+		if json.Unmarshal(raw, &in.versions) != nil || in.versions == nil {
+			return invalid("/applicableProductVersionIds"), in, nil
 		}
 	}
-	if reject, err := s.validateDocumentVersions(p.ProjectId, versions); reject != nil || err != nil {
-		return reject, "", "", "", nil, err
+	if raw, ok := s.wire.body["ownerUserId"]; ok && string(raw) != "null" {
+		var owner string
+		if json.Unmarshal(raw, &owner) != nil || !idPattern.MatchString(owner) {
+			return invalid("/ownerUserId"), in, nil
+		}
+		in.ownerUser = &owner
 	}
-	return nil, slug, name, description, versions, nil
+	if raw, ok := s.wire.body["ownerTeamId"]; ok && string(raw) != "null" {
+		var owner string
+		if json.Unmarshal(raw, &owner) != nil || !idPattern.MatchString(owner) {
+			return invalid("/ownerTeamId"), in, nil
+		}
+		in.ownerTeam = &owner
+	}
+	if reject, err := s.validateApiDefinitionOwner(p, in.ownerUser, in.ownerTeam); reject != nil || err != nil {
+		return reject, in, err
+	}
+	if reject, err := s.validateDocumentVersions(p.ProjectId, in.versions); reject != nil || err != nil {
+		return reject, in, err
+	}
+	return nil, in, nil
+}
+
+func (s *projectSession) validateApiDefinitionOwner(p coreapi.Project, user, team *string) (*projectResponse, error) {
+	if user != nil {
+		var accessible bool
+		if err := s.tx.QueryRow(s.ctx, "SELECT core_project_role($1,$2) IS NOT NULL", p.ProjectId, *user).Scan(&accessible); err != nil {
+			return nil, err
+		}
+		if !accessible {
+			return invalid("/ownerUserId"), nil
+		}
+	}
+	if team != nil {
+		var owned bool
+		if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM teams WHERE id=$1 AND organization_id=$2)", *team, p.OrganizationId).Scan(&owned); err != nil {
+			return nil, err
+		}
+		if !owned {
+			return invalid("/ownerTeamId"), nil
+		}
+	}
+	return nil, nil
 }
 
 func (s *projectSession) createApiDefinition(p coreapi.Project) (*projectResponse, error) {
-	reject, slug, name, description, versions, err := s.apiDefinitionBody(p, true)
+	reject, in, err := s.apiDefinitionBody(p, true)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -344,10 +398,10 @@ func (s *projectSession) createApiDefinition(p coreapi.Project) (*projectRespons
 		return replay, nil
 	}
 	id := "api_" + randomToken()
-	raw, _ := json.Marshal(versions)
+	raw, _ := json.Marshal(in.versions)
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO api_definitions
- (id,project_id,slug,name,description,applicable_product_version_ids,metadata_version)
- VALUES($1,$2,$3,$4,$5,$6,$7)`, id, p.ProjectId, slug, name, description, raw, randomToken())
+ (id,project_id,slug,name,description,applicable_product_version_ids,owner_user_id,owner_team_id,metadata_version)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, id, p.ProjectId, in.slug, in.name, in.description, raw, in.ownerUser, in.ownerTeam, randomToken())
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -373,30 +427,42 @@ func (s *projectSession) updateApiDefinition(id string, p coreapi.Project, n cor
 	if headers[0] != tag {
 		return problem("RESOURCE_CONFLICT"), nil
 	}
-	reject, _, name, description, versions, err := s.apiDefinitionBody(p, false)
+	reject, in, err := s.apiDefinitionBody(p, false)
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	name, description := string(n.Name), n.Description
+	versions := n.ApplicableProductVersionIds
+	var ownerUser, ownerTeam *string
+	if err := s.tx.QueryRow(s.ctx, "SELECT owner_user_id,owner_team_id FROM api_definitions WHERE id=$1", id).Scan(&ownerUser, &ownerTeam); err != nil {
+		return nil, err
+	}
 	if raw, ok := s.wire.body["name"]; ok {
 		_ = json.Unmarshal(raw, &name)
-	} else {
-		name = string(n.Name)
 	}
 	if raw, ok := s.wire.body["description"]; ok {
 		_ = json.Unmarshal(raw, &description)
-	} else {
-		description = n.Description
 	}
 	if raw, ok := s.wire.body["applicableProductVersionIds"]; ok {
 		var current []string
 		_ = json.Unmarshal(raw, &current)
 		versions = current
-	} else {
-		versions = n.ApplicableProductVersionIds
+	}
+	if raw, ok := s.wire.body["ownerUserId"]; ok {
+		ownerUser = in.ownerUser
+		if string(raw) != "null" && in.ownerUser == nil {
+			return nil, errors.New("owner user parse mismatch")
+		}
+	}
+	if raw, ok := s.wire.body["ownerTeamId"]; ok {
+		ownerTeam = in.ownerTeam
+		if string(raw) != "null" && in.ownerTeam == nil {
+			return nil, errors.New("owner team parse mismatch")
+		}
 	}
 	rawVersions, _ := json.Marshal(versions)
-	if _, err = s.tx.Exec(s.ctx, `UPDATE api_definitions SET name=$2,description=$3,applicable_product_version_ids=$4,metadata_version=$5,updated_at=now() WHERE id=$1`,
-		id, name, description, rawVersions, randomToken()); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `UPDATE api_definitions SET name=$2,description=$3,applicable_product_version_ids=$4,owner_user_id=$5,owner_team_id=$6,metadata_version=$7,updated_at=now() WHERE id=$1`,
+		id, name, description, rawVersions, ownerUser, ownerTeam, randomToken()); err != nil {
 		return nil, err
 	}
 	updated, version, err := s.apiDefinitionRepresentation(id, p)

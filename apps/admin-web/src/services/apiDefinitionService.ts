@@ -1438,6 +1438,10 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
         ),
       ],
     );
+    const platform = this.entries.get("api-airplm-platform");
+    if (platform) platform.definition.ownerTeamId = "team-platform";
+    const contract = this.entries.get("api-airplm-contract");
+    if (contract) contract.definition.ownerUserId = "user-admin";
   }
 
   private addDefinition(
@@ -1457,6 +1461,8 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
         name,
         description,
         lifecycle,
+        ownerUserId: null,
+        ownerTeamId: null,
         applicableProductVersionIds: [...applicableProductVersionIds],
         revisionCount: revisions.length,
         latestRevision: revisions.length
@@ -1562,6 +1568,8 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
       [],
     );
     const entry = this.entry(id);
+    entry.definition.ownerUserId = input.ownerUserId ?? null;
+    entry.definition.ownerTeamId = input.ownerTeamId ?? null;
     return { value: structuredClone(entry.definition), etag: entry.etag };
   }
 
@@ -1604,6 +1612,8 @@ export class FixtureApiDefinitionService implements ApiDefinitionService {
         ...new Set(input.applicableProductVersionIds),
       ];
     }
+    if (input.ownerUserId !== undefined) patch.ownerUserId = input.ownerUserId;
+    if (input.ownerTeamId !== undefined) patch.ownerTeamId = input.ownerTeamId;
     this.touch(entry, patch);
     return { value: structuredClone(entry.definition), etag: entry.etag };
   }

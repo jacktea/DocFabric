@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://docfabric.dev/schemas/search-projection/v1/admin-api-document.schema.json",
   "title": "DocFabric Admin API Definition Search Projection Document V1",
-  "description": "The third admin projection document type (P6-T007). One Project API definition in every lifecycle state; the searchable text is the definition name and description, never the derived ApiDefinitionContract or its operations/schemas (ADR-037). API definitions are Project-owned and locale-neutral, so the document has no locale, spaceId, editorialState, audience, ownerUserId or working-copy fields and uses the separate adma: three-segment key family. Closed object: unknown fields fail.",
+  "description": "The third admin projection document type (P6-T007, extended by P7-T001). One Project API definition in every lifecycle state; the searchable text is the definition name and description, never the derived ApiDefinitionContract or its operations/schemas (ADR-037). API definitions are Project-owned and locale-neutral, so the document has no locale, spaceId, editorialState, audience or working-copy fields and uses the separate adma: three-segment key family. ownerUserId/ownerTeamId are mutable management metadata copied for admin filtering; they never enter the reader projection. Closed object: unknown fields fail.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,6 +21,8 @@
     "title",
     "bodyText",
     "applicableProductVersionIds",
+    "ownerUserId",
+    "ownerTeamId",
     "updatedAt"
   ],
   "properties": {
@@ -81,6 +83,28 @@
         "$ref": "#/$defs/id"
       },
       "uniqueItems": true
+    },
+    "ownerUserId": {
+      "description": "Mutable management owner user; null when unassigned. Never indexed from a revision or contract.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ownerTeamId": {
+      "description": "Mutable management owner Team; null when unassigned.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "updatedAt": {
       "$ref": "#/$defs/time"

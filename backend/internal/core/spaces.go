@@ -29,16 +29,17 @@ func highestRole(roles ...string) string {
 }
 
 // spaceRow carries one Space plus the requesting principal's raw ACL inputs.
-// memberRole is the explicit Project membership (admission); grantRole is the
-// Space direct grant. permission_mode applicability is folded into role().
+// memberRole is the effective Project role (direct or Team-derived) and acts as
+// admission; grantRole is the direct Space grant; teamRole is a Space Team grant.
+// permission_mode applicability is folded into role().
 type spaceRow struct {
 	id, project, name, lifecycle, version string
-	memberRole, grantRole, mode           string
+	memberRole, grantRole, teamRole, mode string
 }
 
-// Effective Space role per ADR-010: an explicit Project membership admits;
+// Effective Space role per ADR-010/ADR-039: an effective Project role admits;
 // administrators always inherit, other roles inherit in inherit mode, and a
-// Space direct grant supplements. Empty means invisible (masked 404).
+// Space direct or Team grant supplements. Empty means invisible (masked 404).
 func (r spaceRow) role() string {
 	if r.memberRole == "" {
 		return ""
@@ -47,18 +48,19 @@ func (r spaceRow) role() string {
 	if r.memberRole == "administrator" || r.mode == "inherit" {
 		applicable = r.memberRole
 	}
-	return highestRole(applicable, r.grantRole)
+	return highestRole(applicable, r.grantRole, r.teamRole)
 }
 
 const selectSpace = `SELECT s.id,s.project_id,s.name,s.lifecycle,s.metadata_version,
- COALESCE(m.role::text,''),COALESCE(g.role::text,''),s.permission_mode
+ COALESCE(core_project_role(s.project_id,$2),''),COALESCE(g.role::text,''),COALESCE(tg.role::text,''),s.permission_mode
  FROM spaces s
- LEFT JOIN project_memberships m ON m.project_id=s.project_id AND m.user_id=$2
- LEFT JOIN space_role_grants g ON g.space_id=s.id AND g.user_id=$2`
+ LEFT JOIN space_role_grants g ON g.space_id=s.id AND g.user_id=$2
+ LEFT JOIN space_team_role_grants tg ON tg.space_id=s.id
+   AND EXISTS(SELECT 1 FROM team_memberships tm WHERE tm.team_id=tg.team_id AND tm.user_id=$2)`
 
 func scanSpace(row pgx.Row) (spaceRow, error) {
 	var r spaceRow
-	err := row.Scan(&r.id, &r.project, &r.name, &r.lifecycle, &r.version, &r.memberRole, &r.grantRole, &r.mode)
+	err := row.Scan(&r.id, &r.project, &r.name, &r.lifecycle, &r.version, &r.memberRole, &r.grantRole, &r.teamRole, &r.mode)
 	return r, err
 }
 

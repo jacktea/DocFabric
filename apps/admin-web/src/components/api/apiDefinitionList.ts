@@ -293,6 +293,8 @@ export interface ApiDefinitionForm {
   name: string;
   description: string;
   applicableProductVersionIds: string[];
+  ownerUserId: string | null;
+  ownerTeamId: string | null;
 }
 
 export function apiDefinitionForm(
@@ -302,6 +304,8 @@ export function apiDefinitionForm(
     name: definition.name,
     description: definition.description,
     applicableProductVersionIds: [...definition.applicableProductVersionIds],
+    ownerUserId: definition.ownerUserId ?? null,
+    ownerTeamId: definition.ownerTeamId ?? null,
   };
 }
 
@@ -317,6 +321,17 @@ export function apiDefinitionUpdateDiff(
   const nextVersions = [...new Set(form.applicableProductVersionIds)].sort();
   if (JSON.stringify(currentVersions) !== JSON.stringify(nextVersions))
     diff.applicableProductVersionIds = nextVersions;
+  const currentOwnerUserId = definition.ownerUserId ?? null;
+  const currentOwnerTeamId = definition.ownerTeamId ?? null;
+  if (
+    form.ownerUserId !== currentOwnerUserId ||
+    form.ownerTeamId !== currentOwnerTeamId
+  ) {
+    // Owner is user/team metadata, never a permission grant; send the exact
+    // nullable pair so clearing a former owner is explicit.
+    diff.ownerUserId = form.ownerUserId;
+    diff.ownerTeamId = form.ownerTeamId;
+  }
   return diff;
 }
 

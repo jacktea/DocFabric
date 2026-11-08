@@ -20,6 +20,8 @@ function listIdentity(item) {
     item.snippetId ??
     item.faqId ??
     item.categoryId ??
+    item.teamId ??
+    item.userId ??
     item.documentId ??
     item.collectionId ??
     item.versionId ??
@@ -275,6 +277,8 @@ export function checkResponseSemantics(operation, status, input) {
         "updateProjectVersion",
         "updateAsset",
         "updateApiDefinition",
+        "updateTeam",
+        "replaceTeamMembers",
         "applyEditorialAction",
         "applyFaqEditorialAction",
         "saveSnippetDraft",

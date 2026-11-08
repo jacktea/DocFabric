@@ -35,6 +35,7 @@
     "0031_faq_publication_payloads.sql",
     "0032_api_definitions.sql",
     "0033_api_definition_revision_events.sql",
-    "0034_api_publication_payloads.sql"
+    "0034_api_publication_payloads.sql",
+    "0035_teams_and_inheritance.sql"
   ]
 }

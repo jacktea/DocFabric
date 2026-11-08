@@ -61,7 +61,8 @@ INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pd','pp',
 			t.Fatal(e)
 		}
 		if method == "POST" {
-			req.Header.Set("Idempotency-Key", "permission-guard-0001")
+			sum := sha256.Sum256([]byte(method + path + body))
+			req.Header.Set("Idempotency-Key", "permission-guard-"+hex.EncodeToString(sum[:8]))
 		}
 		if user != "" {
 			req.Header.Set("Authorization", "Bearer "+tokens[user])
@@ -90,11 +91,29 @@ INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pd','pp',
 				t.Fatal("missing no-store")
 			}
 		}
-		operation := "getPermissions"
-		if method == "PUT" {
-			operation = "updatePermissions"
+		operation := ""
+		switch {
+		case strings.Contains(path, "/permissions"):
+			operation = "getPermissions"
+			if method == "PUT" {
+				operation = "updatePermissions"
+			}
+		case strings.HasPrefix(path, "/organizations/") && strings.HasSuffix(path, "/teams"):
+			operation = "listTeams"
+			if method == "POST" {
+				operation = "createTeam"
+			}
+		case strings.HasPrefix(path, "/teams/") && strings.HasSuffix(path, "/members"):
+			operation = "replaceTeamMembers"
+		case strings.HasPrefix(path, "/teams/"):
+			operation = "getTeam"
+			if method == "PUT" {
+				operation = "updateTeam"
+			}
+		case strings.HasPrefix(path, "/projects/") && strings.HasSuffix(path, "/members"):
+			operation = "listProjectMembers"
 		}
-		if strings.Contains(path, "/permissions") && r.StatusCode < 500 {
+		if operation != "" && r.StatusCode < 500 {
 			h := map[string]string{"content-type": r.Header.Get("Content-Type"), "cache-control": r.Header.Get("Cache-Control")}
 			if r.Header.Get("ETag") != "" {
 				h["etag"] = r.Header.Get("ETag")
@@ -185,6 +204,104 @@ INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pd','pp',
 		want(get("?documentId=pd", "pe"), 404, "NOT_FOUND")
 		want(put("?documentId=pd", "pa", `{"userId":"pa","role":null,"mode":"inherit"}`), 200, "")
 		want(put("?spaceId=ps", "pa", `{"userId":"pe","role":null,"mode":"inherit"}`), 200, "")
+	})
+	t.Run("teams_contract_and_member_roster", func(t *testing.T) {
+		exec(`INSERT INTO teams(id,organization_id,name,description,metadata_version) VALUES('pt','po','Platform','','pt1'),('pft','px','Foreign Team','','pft1');
+INSERT INTO team_memberships(team_id,organization_id,user_id) VALUES('pt','po','pg'),('pt','po','pe'),('pft','px','pf')`)
+		want(request("GET", "/organizations/po/teams", "pa", "", "", 0), 200, "")
+		// Organization membership is masked as the same 404 for a foreign org.
+		want(request("GET", "/organizations/px/teams", "pa", "", "", 0), 404, "NOT_FOUND")
+		want(request("POST", "/organizations/po/teams", "pa", `{"name":"Denied"}`, "", 0), 403, "FORBIDDEN")
+		created := request("POST", "/organizations/po/teams", "pg", `{"name":"Docs Team","description":"docs","memberIds":["pe"]}`, "", 0)
+		want(created, 201, "")
+		teamID, _ := created.body["teamId"].(string)
+		if teamID == "" {
+			t.Fatal("missing teamId", created.raw)
+		}
+		// A different body still exercises Organization-unique naming.
+		want(request("POST", "/organizations/po/teams", "pg", `{"name":"Docs Team","description":"duplicate"}`, "", 0), 422, "VALIDATION_FAILED")
+		got := request("GET", "/teams/"+teamID, "pe", "", "", 0)
+		want(got, 200, "")
+		want(request("PUT", "/teams/"+teamID, "pe", `{"name":"Escalate"}`, got.etag, 0), 403, "FORBIDDEN")
+		want(request("PUT", "/teams/"+teamID, "pg", `{"name":"Renamed"}`, `"stale"`, 0), 412, "RESOURCE_CONFLICT")
+		updated := request("PUT", "/teams/"+teamID, "pg", `{"name":"Renamed"}`, got.etag, 0)
+		want(updated, 200, "")
+		want(request("PUT", "/teams/"+teamID+"/members", "pg", `{"userIds":["pn"]}`, updated.etag, 0), 422, "VALIDATION_FAILED")
+		replaced := request("PUT", "/teams/"+teamID+"/members", "pg", `{"userIds":["pe"]}`, updated.etag, 0)
+		want(replaced, 200, "")
+		want(request("GET", "/projects/pp/members", "pa", "", "", 0), 200, "")
+		want(request("GET", "/projects/pp/members", "pg", "", "", 0), 404, "NOT_FOUND")
+	})
+	t.Run("team_inheritance_and_source_removal", func(t *testing.T) {
+		exec(`INSERT INTO teams(id,organization_id,name,description,metadata_version) VALUES('ptm','po','Team Mix','','ptm1');
+INSERT INTO team_memberships(team_id,organization_id,user_id) VALUES('ptm','po','pg'),('ptm','po','pe')`)
+		// Team grant is an independent source: pg (no direct Project membership)
+		// gains read; pe keeps the higher direct editor role.
+		want(put("", "pa", `{"teamId":"ptm","role":"viewer"}`), 200, "")
+		page := get("", "pg")
+		want(page, 200, "")
+		if !has(page, "read") {
+			t.Fatal("team viewer did not grant read", page.raw)
+		}
+		sources := page.body["sources"].([]any)
+		if len(sources) != 1 || sources[0].(map[string]any)["teamId"] != "ptm" {
+			t.Fatal("team source not reported", page.raw)
+		}
+		direct := get("", "pe")
+		want(direct, 200, "")
+		if direct.body["sources"].([]any)[0].(map[string]any)["teamId"] != nil {
+			t.Fatal("lower team grant replaced higher direct role", direct.raw)
+		}
+		// Team reviewer outranks the direct editor role and becomes the reported
+		// source without deleting the direct row.
+		want(put("", "pa", `{"teamId":"ptm","role":"reviewer"}`), 200, "")
+		inherited := get("", "pe")
+		want(inherited, 200, "")
+		if !has(inherited, "approve") || inherited.body["sources"].([]any)[0].(map[string]any)["teamId"] != "ptm" {
+			t.Fatal("team reviewer source missing", inherited.raw)
+		}
+		// Removing the direct grant must not delete the inherited team role.
+		want(put("", "pa", `{"userId":"pe","role":null}`), 200, "")
+		afterRemoval := get("", "pe")
+		want(afterRemoval, 200, "")
+		if !has(afterRemoval, "approve") || afterRemoval.body["sources"].([]any)[0].(map[string]any)["teamId"] != "ptm" {
+			t.Fatal("direct removal erased team inheritance", afterRemoval.raw)
+		}
+		// Document scope never accepts a Team target (no per-document ACL).
+		want(put("?documentId=pd", "pa", `{"teamId":"ptm","role":"viewer"}`), 422, "VALIDATION_FAILED")
+		// Team must belong to the Project Organization.
+		want(put("", "pa", `{"teamId":"pft","role":"viewer"}`), 422, "VALIDATION_FAILED")
+		// Restore the direct editor role before revoking the team grant.
+		want(put("", "pa", `{"userId":"pe","role":"editor"}`), 200, "")
+		want(put("", "pa", `{"teamId":"ptm","role":null}`), 200, "")
+		want(get("", "pg"), 404, "NOT_FOUND")
+		want(get("", "pe"), 200, "")
+	})
+	t.Run("team_last_administrator_protection", func(t *testing.T) {
+		exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('ptp','po','Team Admin','en','ptp1');
+INSERT INTO project_memberships VALUES('ptp','pa','administrator');
+INSERT INTO teams(id,organization_id,name,description,metadata_version) VALUES('ptadm','po','Project Admins','','ptadm1');
+INSERT INTO team_memberships(team_id,organization_id,user_id) VALUES('ptadm','po','pa'),('ptadm','po','pg')`)
+		ptpGet := func(user string) liveProjectResult {
+			return request("GET", "/projects/ptp/permissions", user, "", "", 0)
+		}
+		ptpPut := func(user, body string) liveProjectResult {
+			tag := ptpGet(user)
+			want(tag, 200, "")
+			return request("PUT", "/projects/ptp/permissions", user, body, tag.etag, 0)
+		}
+		want(ptpPut("pa", `{"teamId":"ptadm","role":"administrator"}`), 200, "")
+		// The team keeps two eligible administrators, so the direct row may go.
+		want(ptpPut("pa", `{"userId":"pa","role":null}`), 200, "")
+		team := request("GET", "/teams/ptadm", "pa", "", "", 0)
+		want(team, 200, "")
+		// Emptying the only administrator-bearing team would leave none.
+		want(request("PUT", "/teams/ptadm/members", "pg", `{"userIds":[]}`, team.etag, 0), 409, "LAST_ADMINISTRATOR")
+		// Org membership removal cascades team membership; the guard rejects it.
+		if _, e := pool.Exec(ctx, "DELETE FROM organization_memberships WHERE organization_id='po' AND user_id='pa'"); e == nil {
+			t.Fatal("last team-derived administrator org removal accepted")
+		}
+		exec("UPDATE project_memberships SET role='administrator' WHERE project_id='ptp' AND user_id='pa'")
 	})
 	t.Run("masking_input_archive_and_conditional_write", func(t *testing.T) {
 		var masked []byte

@@ -55,6 +55,13 @@ import {
   coreHeaders,
   useCoreConnection,
 } from "../common/CoreConnection.tsx";
+import {
+  FixtureTeamService,
+  HttpTeamService,
+  type CoreProjectMember,
+  type CoreTeamSummary,
+  type TeamService,
+} from "../../services/teamService.ts";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { ApiContractReader } from "./ApiContractReader.tsx";
 
@@ -67,6 +74,11 @@ const TAB_KEYS = [
   "settings",
 ] as const;
 type DetailTab = (typeof TAB_KEYS)[number];
+
+export interface OwnerDirectory {
+  members: CoreProjectMember[];
+  teams: CoreTeamSummary[];
+}
 
 interface ApiDefinitionDetailViewProps {
   currentProject: Project;
@@ -118,6 +130,15 @@ export function ApiDefinitionDetailView({
     if (demoRole) fixture.setActorRole(demoRole);
     return fixture;
   }, [demoMode, demoRole, connection]);
+  const teamService = useMemo<TeamService>(
+    () =>
+      demoMode
+        ? new FixtureTeamService()
+        : new HttpTeamService(coreBaseUrl(connection), coreHeaders(connection)),
+    [demoMode, connection],
+  );
+  const [directory, setDirectory] = useState<OwnerDirectory | null>(null);
+  const [directoryError, setDirectoryError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<DetailTab>(
     TAB_KEYS.includes(initialTab as DetailTab)
@@ -171,6 +192,20 @@ export function ApiDefinitionDetailView({
           setLatestDetailError((err as Error).message);
         }
       }
+      try {
+        const [membersPage, teamsPage] = await Promise.all([
+          teamService.listProjectMembers(currentProject.id, { limit: 100 }),
+          teamService.listTeams(currentProject.orgId, { limit: 100 }),
+        ]);
+        setDirectory({
+          members: membersPage.items,
+          teams: teamsPage.items,
+        });
+        setDirectoryError(null);
+      } catch (err) {
+        setDirectory(null);
+        setDirectoryError((err as Error).message);
+      }
       if (quiet) setRefreshToken((value) => value + 1);
     } catch (err) {
       setError(viewErrorFrom(err));
@@ -182,7 +217,13 @@ export function ApiDefinitionDetailView({
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiDefinitionId, service, versionService, currentProject.id]);
+  }, [
+    apiDefinitionId,
+    service,
+    versionService,
+    teamService,
+    currentProject.id,
+  ]);
 
   const role: ApiDefinitionRole =
     project?.authorization.role ?? demoRole ?? "viewer";
@@ -322,7 +363,7 @@ export function ApiDefinitionDetailView({
               </span>
               <span>最近更新 {formatDateTime(definitionValue.updatedAt)}</span>
               <span className="text-slate-400">
-                负责人 / 团队：正式 Team 契约未提供（待决）
+                负责人：{ownerLabel(definitionValue, directory)}
               </span>
             </div>
           </div>
@@ -404,6 +445,7 @@ export function ApiDefinitionDetailView({
               definition={definitionValue}
               project={project}
               versions={versions}
+              directory={directory}
               latestSummary={latestSummary}
               previousSummary={previousSummary}
               latestDetail={latestDetail}
@@ -443,6 +485,8 @@ export function ApiDefinitionDetailView({
               definition={definition}
               versions={versions}
               service={service}
+              directory={directory}
+              directoryError={directoryError}
               writable={writable}
               projectArchived={project.lifecycle === "archived"}
               deleteBlockedReason={deleteBlockedReason}
@@ -480,6 +524,7 @@ function OverviewTab({
   definition,
   project,
   versions,
+  directory,
   latestSummary,
   previousSummary,
   latestDetail,
@@ -493,6 +538,7 @@ function OverviewTab({
   definition: CoreApiDefinition;
   project: CoreProject;
   versions: CoreProjectVersion[];
+  directory: OwnerDirectory | null;
   latestSummary: CoreApiDefinitionRevisionSummary | null;
   previousSummary: CoreApiDefinitionRevisionSummary | null;
   latestDetail: CoreApiDefinitionRevision | null;
@@ -695,8 +741,11 @@ function OverviewTab({
                 {definition.lifecycle === "archived" ? "已归档" : "使用中"}
                 ；归属项目：{project.name}
               </p>
+              <p className="text-[11px] text-slate-500 mt-1">
+                负责人：{ownerLabel(definition, directory)}
+              </p>
               <p className="text-[11px] text-slate-400 mt-2">
-                负责人 / 团队字段需要正式 Team 契约，当前页不提供自由文本占位。
+                负责人/团队只是责任元数据，不授予项目、空间或文档权限。
               </p>
             </section>
           </div>
@@ -717,10 +766,29 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+function ownerLabel(
+  value: CoreApiDefinition,
+  directory: OwnerDirectory | null,
+): string {
+  if (value.ownerUserId) {
+    const member = directory?.members.find(
+      (m) => m.userId === value.ownerUserId,
+    );
+    return member ? `用户 ${member.displayName}` : `用户 ${value.ownerUserId}`;
+  }
+  if (value.ownerTeamId) {
+    const team = directory?.teams.find((t) => t.teamId === value.ownerTeamId);
+    return team ? `团队 ${team.name}` : `团队 ${value.ownerTeamId}`;
+  }
+  return "未指定";
+}
+
 function SettingsTab({
   definition,
   versions,
   service,
+  directory,
+  directoryError,
   writable,
   projectArchived,
   deleteBlockedReason,
@@ -730,6 +798,8 @@ function SettingsTab({
   definition: Tagged<CoreApiDefinition>;
   versions: CoreProjectVersion[];
   service: ApiDefinitionService;
+  directory: OwnerDirectory | null;
+  directoryError: string | null;
   writable: boolean;
   projectArchived: boolean;
   deleteBlockedReason: string | null;
@@ -861,6 +931,61 @@ function SettingsTab({
             />
           </label>
           <div>
+            <span className="text-[11px] text-slate-500">负责人 / 团队</span>
+            <select
+              value={
+                form.ownerTeamId
+                  ? `team:${form.ownerTeamId}`
+                  : form.ownerUserId
+                    ? `user:${form.ownerUserId}`
+                    : ""
+              }
+              disabled={!writable || !directory}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value.startsWith("user:"))
+                  setForm({
+                    ...form,
+                    ownerUserId: value.slice(5),
+                    ownerTeamId: null,
+                  });
+                else if (value.startsWith("team:"))
+                  setForm({
+                    ...form,
+                    ownerUserId: null,
+                    ownerTeamId: value.slice(5),
+                  });
+                else setForm({ ...form, ownerUserId: null, ownerTeamId: null });
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs disabled:bg-slate-50"
+            >
+              <option value="">未指定（仅责任元数据）</option>
+              {directory?.members.length ? (
+                <optgroup label="项目成员">
+                  {directory.members.map((member) => (
+                    <option key={member.userId} value={`user:${member.userId}`}>
+                      {member.displayName}（{member.userId}）
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {directory?.teams.length ? (
+                <optgroup label="组织团队">
+                  {directory.teams.map((team) => (
+                    <option key={team.teamId} value={`team:${team.teamId}`}>
+                      {team.name}（{team.teamId}）
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+            <span className="text-[10px] text-slate-400">
+              {directoryError
+                ? `负责人目录不可用：${directoryError}`
+                : "负责人不授予权限；团队必须属于当前组织，用户需具备项目访问。"}
+            </span>
+          </div>
+          <div>
             <span className="text-[11px] text-slate-500">适用产品版本</span>
             {versions.length === 0 ? (
               <p className="text-[11px] text-slate-400 mt-1">
@@ -916,8 +1041,8 @@ function SettingsTab({
               （不可变）
             </div>
             <div className="mt-1">
-              负责人 / 团队：正式 Team 契约未提供（Phase 7
-              待决），本页不写入自由文本。
+              负责人 / 团队：{ownerLabel(definition.value, directory)}
+              （仅责任元数据，不授予权限）
             </div>
           </div>
 

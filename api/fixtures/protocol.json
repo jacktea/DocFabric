@@ -33610,8 +33610,12 @@
       "id": "importApiDefinitionRevision-400-error",
       "operationId": "importApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
-        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-import-0001"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33638,8 +33642,12 @@
       "id": "importApiDefinitionRevision-401-error",
       "operationId": "importApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
-        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-import-0001"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33667,8 +33675,12 @@
       "id": "importApiDefinitionRevision-403-error",
       "operationId": "importApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
-        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-import-0001"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33695,8 +33707,12 @@
       "id": "importApiDefinitionRevision-404-error",
       "operationId": "importApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
-        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-import-0001"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33723,8 +33739,12 @@
       "id": "importApiDefinitionRevision-409-error",
       "operationId": "importApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
-        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-import-0001"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33751,8 +33771,12 @@
       "id": "importApiDefinitionRevision-422-error",
       "operationId": "importApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
-        "headers": { "idempotency-key": "api-definition-import-0001" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "headers": {
+          "idempotency-key": "api-definition-import-0001"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33795,7 +33819,9 @@
       "id": "preflightApiDefinitionRevision-400-error",
       "operationId": "preflightApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33822,7 +33848,9 @@
       "id": "preflightApiDefinitionRevision-401-error",
       "operationId": "preflightApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33850,7 +33878,9 @@
       "id": "preflightApiDefinitionRevision-403-error",
       "operationId": "preflightApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33877,7 +33907,9 @@
       "id": "preflightApiDefinitionRevision-404-error",
       "operationId": "preflightApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33904,7 +33936,9 @@
       "id": "preflightApiDefinitionRevision-409-error",
       "operationId": "preflightApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
         "body": {
           "document": "openapi: 3.1.0\ninfo:\n  title: AirPLM\n  version: 3.2.0\npaths: {}\n"
         }
@@ -33931,8 +33965,12 @@
       "id": "preflightApiDefinitionRevision-422-error",
       "operationId": "preflightApiDefinitionRevision",
       "request": {
-        "path": { "apiDefinitionId": "api-1" },
-        "body": { "document": "" }
+        "path": {
+          "apiDefinitionId": "api-1"
+        },
+        "body": {
+          "document": ""
+        }
       },
       "response": {
         "status": 422,
@@ -33947,7 +33985,1325 @@
             "status": 422,
             "code": "VALIDATION_FAILED",
             "traceId": "trace-1",
-            "errors": [{ "pointer": "/document", "code": "invalid" }]
+            "errors": [
+              {
+                "pointer": "/document",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listTeams-MALFORMED_REQUEST",
+      "operationId": "listTeams",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listTeams-UNAUTHENTICATED",
+      "operationId": "listTeams",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listTeams-FORBIDDEN",
+      "operationId": "listTeams",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listTeams-NOT_FOUND",
+      "operationId": "listTeams",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listTeams-VALIDATION_FAILED",
+      "operationId": "listTeams",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/name",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listTeams-success",
+      "operationId": "listTeams",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "teamId": "team-1",
+                "organizationId": "org-1",
+                "name": "Platform",
+                "description": "Platform engineering",
+                "memberCount": 2
+              },
+              {
+                "teamId": "team-2",
+                "organizationId": "org-1",
+                "name": "Success",
+                "description": "",
+                "memberCount": 0
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-MALFORMED_REQUEST",
+      "operationId": "createTeam",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "team-create-0000001"
+        },
+        "body": {
+          "name": "Platform",
+          "description": "Platform engineering",
+          "memberIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-UNAUTHENTICATED",
+      "operationId": "createTeam",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "team-create-0000001"
+        },
+        "body": {
+          "name": "Platform",
+          "description": "Platform engineering",
+          "memberIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-FORBIDDEN",
+      "operationId": "createTeam",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "team-create-0000001"
+        },
+        "body": {
+          "name": "Platform",
+          "description": "Platform engineering",
+          "memberIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-NOT_FOUND",
+      "operationId": "createTeam",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "team-create-0000001"
+        },
+        "body": {
+          "name": "Platform",
+          "description": "Platform engineering",
+          "memberIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-VALIDATION_FAILED",
+      "operationId": "createTeam",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "team-create-0000001"
+        },
+        "body": {
+          "name": "Platform",
+          "description": "Platform engineering",
+          "memberIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/name",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-success",
+      "operationId": "createTeam",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "team-create-0000001"
+        },
+        "body": {
+          "name": "Platform",
+          "description": "Platform engineering",
+          "memberIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"team-1\""
+          },
+          "body": {
+            "teamId": "team-1",
+            "organizationId": "org-1",
+            "name": "Platform",
+            "description": "Platform engineering",
+            "members": [
+              {
+                "userId": "user-2",
+                "displayName": "User Two"
+              },
+              {
+                "userId": "user-3",
+                "displayName": "User Three"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTeam-UNAUTHENTICATED",
+      "operationId": "getTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTeam-FORBIDDEN",
+      "operationId": "getTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTeam-NOT_FOUND",
+      "operationId": "getTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTeam-success",
+      "operationId": "getTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"team-1\""
+          },
+          "body": {
+            "teamId": "team-1",
+            "organizationId": "org-1",
+            "name": "Platform",
+            "description": "Platform engineering",
+            "members": [
+              {
+                "userId": "user-2",
+                "displayName": "User Two"
+              },
+              {
+                "userId": "user-3",
+                "displayName": "User Three"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-MALFORMED_REQUEST",
+      "operationId": "updateTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "name": "Platform Core",
+          "description": "Renamed"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-UNAUTHENTICATED",
+      "operationId": "updateTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "name": "Platform Core",
+          "description": "Renamed"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-FORBIDDEN",
+      "operationId": "updateTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "name": "Platform Core",
+          "description": "Renamed"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-NOT_FOUND",
+      "operationId": "updateTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "name": "Platform Core",
+          "description": "Renamed"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-RESOURCE_CONFLICT",
+      "operationId": "updateTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "name": "Platform Core",
+          "description": "Renamed"
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-VALIDATION_FAILED",
+      "operationId": "updateTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "name": "Platform Core",
+          "description": "Renamed"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/name",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-PRECONDITION_REQUIRED",
+      "operationId": "updateTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "body": {
+          "name": "X"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-success",
+      "operationId": "updateTeam",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "name": "Platform Core",
+          "description": "Renamed"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"team-2\""
+          },
+          "body": {
+            "teamId": "team-1",
+            "organizationId": "org-1",
+            "name": "Platform Core",
+            "description": "Platform engineering",
+            "members": [
+              {
+                "userId": "user-2",
+                "displayName": "User Two"
+              },
+              {
+                "userId": "user-3",
+                "displayName": "User Three"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-MALFORMED_REQUEST",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "userIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-UNAUTHENTICATED",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "userIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-FORBIDDEN",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "userIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-NOT_FOUND",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "userIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-LAST_ADMINISTRATOR",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "userIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:last-administrator",
+            "title": "Last administrator required",
+            "status": 409,
+            "code": "LAST_ADMINISTRATOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-RESOURCE_CONFLICT",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "userIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-VALIDATION_FAILED",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "userIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/name",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-PRECONDITION_REQUIRED",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "body": {
+          "userIds": ["user-2"]
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-success",
+      "operationId": "replaceTeamMembers",
+      "request": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "userIds": ["user-2", "user-3"]
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"team-2\""
+          },
+          "body": {
+            "teamId": "team-1",
+            "organizationId": "org-1",
+            "name": "Platform",
+            "description": "Platform engineering",
+            "members": [
+              {
+                "userId": "user-2",
+                "displayName": "User Two"
+              },
+              {
+                "userId": "user-3",
+                "displayName": "User Three"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectMembers-MALFORMED_REQUEST",
+      "operationId": "listProjectMembers",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectMembers-UNAUTHENTICATED",
+      "operationId": "listProjectMembers",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectMembers-FORBIDDEN",
+      "operationId": "listProjectMembers",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectMembers-NOT_FOUND",
+      "operationId": "listProjectMembers",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectMembers-VALIDATION_FAILED",
+      "operationId": "listProjectMembers",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/body/name",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectMembers-success",
+      "operationId": "listProjectMembers",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "userId": "user-1",
+                "displayName": "User One",
+                "role": "administrator",
+                "sources": [
+                  {
+                    "kind": "direct",
+                    "role": "administrator",
+                    "teamId": null,
+                    "teamName": null
+                  }
+                ]
+              },
+              {
+                "userId": "user-2",
+                "displayName": "User Two",
+                "role": "editor",
+                "sources": [
+                  {
+                    "kind": "team",
+                    "role": "editor",
+                    "teamId": "team-1",
+                    "teamName": "Platform"
+                  }
+                ]
+              }
+            ],
+            "nextCursor": null
           }
         }
       },

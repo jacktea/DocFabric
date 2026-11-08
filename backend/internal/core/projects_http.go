@@ -84,6 +84,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		single := strings.HasPrefix(path, "/projects/") && len(segment) == 2
 		collection := path == "/projects"
 		permission := len(segment) == 3 && segment[0] == "projects" && segment[2] == "permissions" && (r.Method == "GET" || r.Method == "PUT")
+		// Teams are Organization-scoped identities; their grants still resolve
+		// through the same authenticated Project transport (ADR-039).
+		teamListCreate := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "teams" && (r.Method == "GET" || r.Method == "POST")
+		teamSingle := len(segment) == 2 && segment[0] == "teams" && (r.Method == "GET" || r.Method == "PUT")
+		teamMembers := len(segment) == 3 && segment[0] == "teams" && segment[2] == "members" && r.Method == "PUT"
+		projectMembers := len(segment) == 3 && segment[0] == "projects" && segment[2] == "members" && r.Method == "GET"
 		projectArchive := len(segment) == 3 && segment[0] == "projects" && segment[2] == "archive" && r.Method == "POST"
 		projectSpaces := len(segment) == 3 && segment[0] == "projects" && segment[2] == "spaces" && (r.Method == "GET" || r.Method == "POST")
 		projectVersions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
@@ -111,7 +117,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
-		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
@@ -281,6 +287,27 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			}
 			var response *projectResponse
 			response, err = a.projectOperation(ctx, op, segment[1], extra)
+			if err == nil {
+				err = response.write(w)
+			}
+		case teamListCreate || teamSingle || teamMembers || projectMembers:
+			op := "project-member-list"
+			switch {
+			case teamListCreate:
+				op = "team-list"
+				if r.Method == "POST" {
+					op = "team-create"
+				}
+			case teamSingle:
+				op = "team-get"
+				if r.Method == "PUT" {
+					op = "team-update"
+				}
+			case teamMembers:
+				op = "team-members-replace"
+			}
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, op, segment[1], nil)
 			if err == nil {
 				err = response.write(w)
 			}

@@ -848,7 +848,7 @@ export interface paths {
     get: operations["getPermissions"];
     /**
      * Set or remove one direct role and optionally change the explicit scope mode
-     * @description Requires effective manage_permissions, admission membership for the target user, an unarchived scope and the current permission-view If-Match. Null role removes only the direct grant. Project mode cannot be changed. Last eligible Project administrator cannot be removed/demoted.
+     * @description Requires effective manage_permissions, admission membership for the target user or a Team of the same Organization, an unarchived scope and the current permission-view If-Match. Exactly one of userId/teamId. Null role removes only that source and never deletes an inherited source. Document scope rejects teamId. Project mode cannot be changed. Last eligible Project administrator cannot be removed/demoted.
      */
     put: operations["updatePermissions"];
     post?: never;
@@ -1727,6 +1727,102 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/teams": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Teams in an Organization
+     * @description Any Organization member may read Teams. Permission-filtered snapshot cursor pagination; Teams are organization-scoped and never become a fifth default role, a Collection ACL or a publication source.
+     */
+    get: operations["listTeams"];
+    put?: never;
+    /**
+     * Create an Organization Team
+     * @description Requires Organization administrator. Team names are unique per Organization. Initial members are optional and must already be Organization members. Creates no Organization role and no project grant.
+     */
+    post: operations["createTeam"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/teams/{teamId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        teamId: components["parameters"]["TeamId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read a Team and its members
+     * @description Any member of the owning Organization may read the Team.
+     */
+    get: operations["getTeam"];
+    /**
+     * Rename a Team or change its description
+     * @description Requires Organization administrator and the current Team ETag. Team membership and Project/Space grants are separate operations.
+     */
+    put: operations["updateTeam"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/teams/{teamId}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        teamId: components["parameters"]["TeamId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Replace the full Team member list
+     * @description Requires Organization administrator and the current Team ETag. Every listed user must already be an Organization member. Removing the last effective Project administrator is rejected even when it is Team-derived.
+     */
+    put: operations["replaceTeamMembers"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List effective Project members and their role sources
+     * @description Requires Project read access. Returns direct members and Team-derived members with explicit sources; Organization roles are never presented as Project roles. Collections never contribute a member.
+     */
+    get: operations["listProjectMembers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2042,13 +2138,26 @@ export interface components {
       scopeId: components["schemas"]["Id"];
       role: components["schemas"]["PermissionRole"];
       inherited: boolean;
+      /** @description Present only when the role comes from a Team; omission means a direct user grant. */
+      teamId?: components["schemas"]["Id"];
+      /** @description Display name of the granting Team; never an authorization input. */
+      teamName?: string;
     };
     PermissionUpdate: {
-      userId: components["schemas"]["Id"];
+      userId?: components["schemas"]["Id"];
+      /** @description Team grant target. Rejected at Document scope; Team must belong to the Project Organization. */
+      teamId?: components["schemas"]["Id"];
       role: components["schemas"]["PermissionRole"] | null;
       /** @enum {string} */
       mode?: "inherit" | "restricted" | "custom";
-    };
+    } & (
+      | {
+          userId: components["schemas"]["Id"];
+        }
+      | {
+          teamId: components["schemas"]["Id"];
+        }
+    );
     LastAdministratorProblem: {
       /** @constant */
       type: "urn:docfabric:problem:last-administrator";
@@ -2272,6 +2381,57 @@ export interface components {
     ProjectList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Project"][];
+    };
+    TeamMember: {
+      userId: components["schemas"]["Id"];
+      displayName: string;
+    };
+    Team: {
+      teamId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      name: string;
+      description: string;
+      members: components["schemas"]["TeamMember"][];
+    };
+    TeamSummary: {
+      teamId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      name: string;
+      description: string;
+      memberCount: number;
+    };
+    TeamList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["TeamSummary"][];
+    };
+    CreateTeam: {
+      name: string;
+      description?: string;
+      memberIds?: components["schemas"]["Id"][];
+    };
+    UpdateTeam: {
+      name?: string;
+      description?: string;
+    };
+    ReplaceTeamMembers: {
+      userIds: components["schemas"]["Id"][];
+    };
+    ProjectMemberSource: {
+      /** @enum {string} */
+      kind: "direct" | "team";
+      role: components["schemas"]["PermissionRole"];
+      teamId?: components["schemas"]["NullableId"];
+      teamName?: string | null;
+    };
+    ProjectMember: {
+      userId: components["schemas"]["Id"];
+      displayName: string;
+      role: components["schemas"]["PermissionRole"];
+      sources: components["schemas"]["ProjectMemberSource"][];
+    };
+    ProjectMemberList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["ProjectMember"][];
     };
     SpaceList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
@@ -3437,7 +3597,7 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
-    /** @description Project-level API identity. No spaceId, owner, editorial state, publication state, indexed state or category ACL exists. */
+    /** @description Project-level API identity. ownerUserId/ownerTeamId are mutable management metadata; they never enter an exact Revision, a derived contract or a publication payload. No spaceId, editorial state, publication state, indexed state or category ACL exists. */
     ApiDefinition: {
       apiDefinitionId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
@@ -3450,6 +3610,8 @@ export interface components {
       latestRevision:
         | components["schemas"]["ApiDefinitionLatestRevision"]
         | null;
+      ownerUserId: components["schemas"]["NullableId"];
+      ownerTeamId: components["schemas"]["NullableId"];
       authorization: components["schemas"]["AuthorizationContext"];
       /** Format: date-time */
       createdAt: string;
@@ -3466,11 +3628,15 @@ export interface components {
       /** @default  */
       description: string;
       applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
+      ownerUserId?: components["schemas"]["NullableId"];
+      ownerTeamId?: components["schemas"]["NullableId"];
     };
     UpdateApiDefinition: {
       name?: components["schemas"]["Name"];
       description?: string;
       applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
+      ownerUserId?: components["schemas"]["NullableId"];
+      ownerTeamId?: components["schemas"]["NullableId"];
     };
     ApiDefinitionRevisionSummary: {
       apiDefinitionId: components["schemas"]["Id"];
@@ -4272,6 +4438,8 @@ export interface components {
     /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
     IdempotencyKey: string;
     ProjectId: components["schemas"]["Id"];
+    OrganizationId: components["schemas"]["Id"];
+    TeamId: components["schemas"]["Id"];
     SpaceId: components["schemas"]["Id"];
     CollectionId: components["schemas"]["Id"];
     DocumentId: components["schemas"]["Id"];
@@ -8783,6 +8951,219 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ApiDefinitionContract"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listTeams: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Teams in the Organization */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TeamList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createTeam: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateTeam"];
+      };
+    };
+    responses: {
+      /** @description Team created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Team"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getTeam: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        teamId: components["parameters"]["TeamId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Team and its current members */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Team"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateTeam: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        teamId: components["parameters"]["TeamId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateTeam"];
+      };
+    };
+    responses: {
+      /** @description Updated Team */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Team"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  replaceTeamMembers: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        teamId: components["parameters"]["TeamId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceTeamMembers"];
+      };
+    };
+    responses: {
+      /** @description Updated Team and members */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Team"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Last effective Project administrator would be removed */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["LastAdministratorProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listProjectMembers: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Effective Project members */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectMemberList"];
         };
       };
       400: components["responses"]["BadRequest"];

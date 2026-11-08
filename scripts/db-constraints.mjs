@@ -1124,15 +1124,17 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b91\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set and the 0034 API publication payload set.
+      /\b95\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set, the 0034 API publication payload set and the 0035 Team/inheritance set.
     );
-    // 0033 adds the api_definition_revision Core Event trigger.
+    // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
+    // Project and Space Team grant triggers (both reuse the existing source
+    // kinds and never re-index content).
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "40",
+      "42",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.

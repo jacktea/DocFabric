@@ -10369,7 +10369,9 @@
                 "role": "editor"
               },
               "createdAt": "2026-11-07T09:00:00Z",
-              "updatedAt": "2026-11-07T09:00:00Z"
+              "updatedAt": "2026-11-07T09:00:00Z",
+              "ownerUserId": "user-2",
+              "ownerTeamId": "team-1"
             }
           ],
           "nextCursor": null
@@ -10392,7 +10394,9 @@
           "slug": "airplm-public-api",
           "name": "AirPLM Public API",
           "description": "Public integration API",
-          "applicableProductVersionIds": ["version-1"]
+          "applicableProductVersionIds": ["version-1"],
+          "ownerUserId": "user-2",
+          "ownerTeamId": null
         }
       },
       "expect": "valid"
@@ -10426,7 +10430,9 @@
             "role": "editor"
           },
           "createdAt": "2026-11-07T09:00:00Z",
-          "updatedAt": "2026-11-07T09:00:00Z"
+          "updatedAt": "2026-11-07T09:00:00Z",
+          "ownerUserId": "user-2",
+          "ownerTeamId": null
         }
       },
       "expect": "valid"
@@ -10479,7 +10485,9 @@
             "role": "editor"
           },
           "createdAt": "2026-11-07T09:00:00Z",
-          "updatedAt": "2026-11-07T09:00:00Z"
+          "updatedAt": "2026-11-07T09:00:00Z",
+          "ownerUserId": "user-2",
+          "ownerTeamId": "team-1"
         }
       },
       "expect": "valid"
@@ -10498,7 +10506,9 @@
         "body": {
           "name": "AirPLM Public API v3",
           "description": "Updated description",
-          "applicableProductVersionIds": []
+          "applicableProductVersionIds": [],
+          "ownerUserId": null,
+          "ownerTeamId": "team-1"
         }
       },
       "expect": "valid"
@@ -10540,7 +10550,9 @@
             "role": "editor"
           },
           "createdAt": "2026-11-07T09:00:00Z",
-          "updatedAt": "2026-11-07T09:00:00Z"
+          "updatedAt": "2026-11-07T09:00:00Z",
+          "ownerUserId": null,
+          "ownerTeamId": "team-1"
         }
       },
       "expect": "valid"
@@ -10620,7 +10632,9 @@
             "role": "editor"
           },
           "createdAt": "2026-11-07T09:00:00Z",
-          "updatedAt": "2026-11-07T09:00:00Z"
+          "updatedAt": "2026-11-07T09:00:00Z",
+          "ownerUserId": "user-2",
+          "ownerTeamId": "team-1"
         }
       },
       "expect": "valid"
@@ -11002,6 +11016,301 @@
             "baseStats": null,
             "statsDelta": null
           }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listTeams-request",
+      "operationId": "listTeams",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listTeams-response",
+      "operationId": "listTeams",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "teamId": "team-1",
+              "organizationId": "org-1",
+              "name": "Platform",
+              "description": "Platform engineering",
+              "memberCount": 2
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-request",
+      "operationId": "createTeam",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "team-create-0000001"
+        },
+        "body": {
+          "name": "Platform",
+          "description": "Platform engineering",
+          "memberIds": ["user-2", "user-3"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-response",
+      "operationId": "createTeam",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"team-1\""
+        },
+        "body": {
+          "teamId": "team-1",
+          "organizationId": "org-1",
+          "name": "Platform",
+          "description": "Platform engineering",
+          "members": [
+            {
+              "userId": "user-2",
+              "displayName": "User Two"
+            },
+            {
+              "userId": "user-3",
+              "displayName": "User Three"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createTeam-missing-name",
+      "operationId": "createTeam",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "team-create-0000002"
+        },
+        "body": {
+          "description": "No name"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getTeam-request",
+      "operationId": "getTeam",
+      "direction": "request",
+      "input": {
+        "path": {
+          "teamId": "team-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getTeam-response",
+      "operationId": "getTeam",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"team-1\""
+        },
+        "body": {
+          "teamId": "team-1",
+          "organizationId": "org-1",
+          "name": "Platform",
+          "description": "Platform engineering",
+          "members": [
+            {
+              "userId": "user-2",
+              "displayName": "User Two"
+            },
+            {
+              "userId": "user-3",
+              "displayName": "User Three"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-request",
+      "operationId": "updateTeam",
+      "direction": "request",
+      "input": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-1\""
+        },
+        "body": {
+          "name": "Platform Core",
+          "description": "Renamed"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateTeam-response",
+      "operationId": "updateTeam",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"team-2\""
+        },
+        "body": {
+          "teamId": "team-1",
+          "organizationId": "org-1",
+          "name": "Platform Core",
+          "description": "Renamed",
+          "members": [
+            {
+              "userId": "user-2",
+              "displayName": "User Two"
+            },
+            {
+              "userId": "user-3",
+              "displayName": "User Three"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-request",
+      "operationId": "replaceTeamMembers",
+      "direction": "request",
+      "input": {
+        "path": {
+          "teamId": "team-1"
+        },
+        "headers": {
+          "if-match": "\"team-2\""
+        },
+        "body": {
+          "userIds": ["user-2"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "replaceTeamMembers-response",
+      "operationId": "replaceTeamMembers",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"team-3\""
+        },
+        "body": {
+          "teamId": "team-1",
+          "organizationId": "org-1",
+          "name": "Platform Core",
+          "description": "Renamed",
+          "members": [
+            {
+              "userId": "user-2",
+              "displayName": "User Two"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectMembers-request",
+      "operationId": "listProjectMembers",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listProjectMembers-response",
+      "operationId": "listProjectMembers",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "userId": "user-1",
+              "displayName": "User One",
+              "role": "administrator",
+              "sources": [
+                {
+                  "kind": "direct",
+                  "role": "administrator",
+                  "teamId": null,
+                  "teamName": null
+                }
+              ]
+            },
+            {
+              "userId": "user-2",
+              "displayName": "User Two",
+              "role": "editor",
+              "sources": [
+                {
+                  "kind": "team",
+                  "role": "editor",
+                  "teamId": "team-1",
+                  "teamName": "Platform"
+                }
+              ]
+            }
+          ],
+          "nextCursor": null
         }
       },
       "expect": "valid"

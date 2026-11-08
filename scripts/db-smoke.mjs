@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b91\b/); // Includes P3-T007 preview, P3-T011 audience confirmation, P3-T012 deactivation, the P4-T002 search projection inbox, the P4-T006 search metric detail, the P5-T001 FAQ editorial set, the P5-T002 FAQ categories/memberships, the P5-T004 FAQ payload set, the P6-T001 API definition/revision set and the P6-T005 API publication payload set.
+  assert.match(tableCount, /\b95\b/); // Includes P3-T007 preview, P3-T011 audience confirmation, P3-T012 deactivation, the P4-T002 search projection inbox, the P4-T006 search metric detail, the P5-T001 FAQ editorial set, the P5-T002 FAQ categories/memberships, the P5-T004 FAQ payload set, the P6-T001 API definition/revision set, the P6-T005 API publication payload set and the P7-T001 Team/inheritance set.
   const expectedTables = [
     "site_deactivations",
     "site_deactivate_requests",
@@ -126,11 +126,15 @@ try {
     "outbox_events",
     "core_change_audit",
     "project_memberships",
+    "project_team_role_grants",
     "space_role_grants",
+    "space_team_role_grants",
     "document_role_grants",
     "schema_migrations",
     "organization_memberships",
     "identity_credentials",
+    "team_memberships",
+    "teams",
     "project_create_requests",
     "project_list_snapshots",
     "space_create_requests",

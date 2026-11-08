@@ -14,5 +14,7 @@
   "title": "Audit API",
   "bodyText": "Audit log export contract awaiting its first imported definition revision.",
   "applicableProductVersionIds": ["airplm-v1"],
+  "ownerUserId": null,
+  "ownerTeamId": null,
   "updatedAt": "2026-11-07T05:12:45.123456Z"
 }

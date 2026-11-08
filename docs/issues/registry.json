@@ -1568,11 +1568,12 @@
       "phase": 7,
       "epic": "P7-E01",
       "title": "Team 与继承授权增强",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
+      "baseline": "OpenAPI 0.40.0 / 120 操作 / 34 迁移 / 91 表 / 40 事件来源 / 54 写操作",
       "depends_on": ["P4-EXIT"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "DeepSeek-V4.1-Flash",
+      "review": "self_review_passed",
       "path": "phase-7/P7-T001.md"
     },
     {

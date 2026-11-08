@@ -26,6 +26,12 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  listTeams: ["/organizations/{organizationId}/teams", "get"],
+  createTeam: ["/organizations/{organizationId}/teams", "post"],
+  getTeam: ["/teams/{teamId}", "get"],
+  updateTeam: ["/teams/{teamId}", "put"],
+  replaceTeamMembers: ["/teams/{teamId}/members", "put"],
+  listProjectMembers: ["/projects/{projectId}/members", "get"],
   listApiDefinitions: ["/projects/{projectId}/api-definitions", "get"],
   createApiDefinition: ["/projects/{projectId}/api-definitions", "post"],
   getApiDefinition: ["/api-definitions/{apiDefinitionId}", "get"],
@@ -293,7 +299,10 @@ export async function loadOpenAPI(
         ...(publicReader ? [] : ["401", "403"]),
         ...(pathName.includes("{") ? ["404"] : []),
         ...(method !== "get" ? ["422"] : []),
-        ...(["put", "patch"].includes(method) ||
+        ...((["put", "patch"].includes(method) &&
+          // A Team rename has no archived or last-administrator state; stale
+          // metadata is 412 and an Organization-unique name clash is 422.
+          op.operationId !== "updateTeam") ||
         op.operationId === "createSpace" ||
         op.operationId === "createCollection" ||
         op.operationId === "createDocument" ||

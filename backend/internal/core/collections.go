@@ -23,16 +23,16 @@ import (
 // rechecks archive state inside its own commit transaction.
 
 type collectionRow struct {
-	id, space, project, name, version string
-	parent                            *string
-	position                          int
-	spaceLifecycle                    string
-	memberRole, grantRole, mode       string
+	id, space, project, name, version     string
+	parent                                *string
+	position                              int
+	spaceLifecycle                        string
+	memberRole, grantRole, teamRole, mode string
 }
 
-// Collection visibility equals its Space's: admission membership plus
-// administrator/inherit applicability plus the Space direct grant. The label
-// is the highest applicable source on the strict chain (ADR-011).
+// Collection visibility equals its Space's: effective Project admission,
+// administrator/inherit applicability plus direct or Team Space grants. The
+// label is the highest applicable source on the strict chain (ADR-011).
 func (r collectionRow) role() string {
 	if r.memberRole == "" {
 		return ""
@@ -41,19 +41,20 @@ func (r collectionRow) role() string {
 	if r.memberRole == "administrator" || r.mode == "inherit" {
 		applicable = r.memberRole
 	}
-	return highestRole(applicable, r.grantRole)
+	return highestRole(applicable, r.grantRole, r.teamRole)
 }
 
 const selectCollection = `SELECT c.id,c.space_id,s.project_id,c.parent_id,c.name,c.position,c.metadata_version,
- s.lifecycle,COALESCE(m.role::text,''),COALESCE(g.role::text,''),s.permission_mode
+ s.lifecycle,COALESCE(core_project_role(s.project_id,$2),''),COALESCE(g.role::text,''),COALESCE(tg.role::text,''),s.permission_mode
  FROM collections c JOIN spaces s ON s.id=c.space_id
- LEFT JOIN project_memberships m ON m.project_id=s.project_id AND m.user_id=$2
- LEFT JOIN space_role_grants g ON g.space_id=s.id AND g.user_id=$2`
+ LEFT JOIN space_role_grants g ON g.space_id=s.id AND g.user_id=$2
+ LEFT JOIN space_team_role_grants tg ON tg.space_id=s.id
+   AND EXISTS(SELECT 1 FROM team_memberships tm WHERE tm.team_id=tg.team_id AND tm.user_id=$2)`
 
 func scanCollection(row pgx.Row) (collectionRow, error) {
 	var r collectionRow
 	err := row.Scan(&r.id, &r.space, &r.project, &r.parent, &r.name, &r.position, &r.version,
-		&r.spaceLifecycle, &r.memberRole, &r.grantRole, &r.mode)
+		&r.spaceLifecycle, &r.memberRole, &r.grantRole, &r.teamRole, &r.mode)
 	return r, err
 }
 
