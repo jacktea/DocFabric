@@ -858,6 +858,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/permissions/explain": {
+    parameters: {
+      query: {
+        userId: components["schemas"]["Id"];
+        spaceId?: components["schemas"]["Id"];
+        documentId?: components["schemas"]["Id"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Explain one user's effective permissions and their sources
+     * @description Requires the actor's effective manage_permissions at the requested scope; a visible scope without manage_permissions returns 403. The target must be a current Organization member, otherwise the response is the same masked 404. Optional Space/Document must belong to the path Project and each other. Sources distinguish Organization admission (never a Project role or action), direct grants and Team-derived grants; inherited marks a source whose role reaches the requested nested scope. blockedReason explains an empty result. lastAdministrator reports whether the target is the only effective Project administrator.
+     */
+    get: operations["explainEffectivePermissions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/spaces/{spaceId}": {
     parameters: {
       query?: never;
@@ -1727,6 +1753,59 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Organization members and their Organization roles
+     * @description Any Organization member may read the roster. Cursor pagination by userId. Organization roles administer the enterprise back office and never become Project roles. lastAdministrator marks the only remaining Organization administrator; P7-T002 adds the guard that keeps at least one Organization administrator.
+     */
+    get: operations["listOrganizationMembers"];
+    put?: never;
+    /**
+     * Admit an existing identity to the Organization
+     * @description Requires Organization administrator. The target user must already exist as an identity; this repository's identity contract has no email invitation, pending-invite or JIT provisioning state (ADR-040), so this operation grants admission rather than creating an invitation. A duplicate membership returns 409 MEMBERSHIP_EXISTS. The Organization role never grants a Project role.
+     */
+    post: operations["createOrganizationMember"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/members/{userId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        userId: components["parameters"]["UserId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change one Organization role
+     * @description Requires Organization administrator and the current membership ETag. Only the Organization role changes; Project, Space and Document sources are untouched, and the new role still never becomes a Project role. The last remaining Organization administrator cannot be demoted.
+     */
+    put: operations["updateOrganizationMember"];
+    post?: never;
+    /**
+     * Remove one Organization membership and its in-Organization grants
+     * @description Requires Organization administrator. Removing admission deletes the user's Team memberships and every direct Project, Space and Document role grant inside the Organization, so a later readmission never resurrects an old grant. The last Organization administrator and the last effective Project administrator (direct or Team-derived) cannot be removed. Idempotent replay of an already removed membership is not modeled; a missing membership returns 404.
+     */
+    delete: operations["removeOrganizationMember"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/organizations/{organizationId}/teams": {
     parameters: {
       query?: never;
@@ -2304,6 +2383,49 @@ export interface components {
       /** @description Display name of the granting Team; never an authorization input. */
       teamName?: string;
     };
+    EffectivePermissionSource: {
+      /**
+       * @description organization is admission only and never supplies a Project role or an action; direct and team identify the stored grant row.
+       * @enum {string}
+       */
+      kind: "organization" | "direct" | "team";
+      /** @enum {string} */
+      scope: "organization" | "project" | "space" | "document";
+      scopeId: components["schemas"]["Id"];
+      role: components["schemas"]["PermissionRole"];
+      /** @description True when this source's role reaches the requested nested scope. */
+      inherited: boolean;
+      teamId?: components["schemas"]["Id"] | null;
+      teamName?: string | null;
+    };
+    EffectivePermissionExplanation: {
+      userId: components["schemas"]["Id"];
+      displayName: string;
+      organizationId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["NullableId"];
+      documentId: components["schemas"]["NullableId"];
+      /** @enum {string} */
+      mode: "inherit" | "restricted" | "custom";
+      /** @description Enterprise back-office role; never a Project role. */
+      organizationRole: components["schemas"]["PermissionRole"];
+      effectiveProjectRole: components["schemas"]["PermissionRole"] | null;
+      effectiveActions: components["schemas"]["PermissionAction"][];
+      sources: components["schemas"]["EffectivePermissionSource"][];
+      /** @description Direct grant at the requested scope; inherited sources survive its removal. */
+      directRole: components["schemas"]["PermissionRole"] | null;
+      /** @description Non-null only when the requested scope has no effective action. */
+      blockedReason:
+        | (
+            | "NOT_ORGANIZATION_MEMBER"
+            | "NO_PROJECT_ACCESS"
+            | "SPACE_RESTRICTED"
+            | "DOCUMENT_CUSTOM"
+          )
+        | null;
+      /** @description Target is the only effective Project administrator. */
+      lastAdministrator: boolean;
+    };
     PermissionUpdate: {
       userId?: components["schemas"]["Id"];
       /** @description Team grant target. Rejected at Document scope; Team must belong to the Project Organization. */
@@ -2328,6 +2450,17 @@ export interface components {
       status: 409;
       /** @constant */
       code: "LAST_ADMINISTRATOR";
+      traceId: components["schemas"]["Id"];
+    };
+    MembershipExistsProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:membership-exists";
+      /** @constant */
+      title: "Membership already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "MEMBERSHIP_EXISTS";
       traceId: components["schemas"]["Id"];
     };
     VersionToken: string;
@@ -2546,6 +2679,29 @@ export interface components {
     TeamMember: {
       userId: components["schemas"]["Id"];
       displayName: string;
+    };
+    OrganizationMember: {
+      userId: components["schemas"]["Id"];
+      displayName: string;
+      /** @description Organization back-office role; never a Project role. */
+      role: components["schemas"]["PermissionRole"];
+      /** @description Only remaining Organization administrator row. */
+      lastAdministrator: boolean;
+      /** @description Conditional tag for updateOrganizationMember. */
+      etag: string;
+    };
+    OrganizationMemberList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["OrganizationMember"][];
+    };
+    CreateOrganizationMember: {
+      userId: components["schemas"]["Id"];
+      /** @description Organization role only; it grants no Project action. */
+      role: components["schemas"]["PermissionRole"];
+    };
+    UpdateOrganizationMember: {
+      /** @description Organization role only; it grants no Project action. */
+      role: components["schemas"]["PermissionRole"];
     };
     Team: {
       teamId: components["schemas"]["Id"];
@@ -7121,6 +7277,37 @@ export interface operations {
       428: components["responses"]["PreconditionRequired"];
     };
   };
+  explainEffectivePermissions: {
+    parameters: {
+      query: {
+        userId: components["schemas"]["Id"];
+        spaceId?: components["schemas"]["Id"];
+        documentId?: components["schemas"]["Id"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Server-derived explanation for the target user */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EffectivePermissionExplanation"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
   getSpace: {
     parameters: {
       query?: never;
@@ -9303,6 +9490,170 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listOrganizationMembers: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Organization members */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationMemberList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createOrganizationMember: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateOrganizationMember"];
+      };
+    };
+    responses: {
+      /** @description Membership created */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationMember"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description The identity already holds an Organization membership */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["MembershipExistsProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateOrganizationMember: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        userId: components["parameters"]["UserId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateOrganizationMember"];
+      };
+    };
+    responses: {
+      /** @description Updated membership */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationMember"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Last Organization administrator would be demoted */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["LastAdministratorProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  removeOrganizationMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        userId: components["parameters"]["UserId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Membership and in-Organization grants removed */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description Last administrator would be removed */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["LastAdministratorProblem"];
+        };
+      };
       422: components["responses"]["Invalid"];
     };
   };

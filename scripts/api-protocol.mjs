@@ -278,6 +278,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updateAsset",
         "updateApiDefinition",
         "updateTeam",
+        "updateOrganizationMember",
         "replaceTeamMembers",
         "putOrganizationIdentityProvider",
         "deleteOrganizationIdentityProvider",

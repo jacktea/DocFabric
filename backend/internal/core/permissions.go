@@ -78,7 +78,11 @@ func (s *projectSession) permissionScope(project string, q url.Values) (permissi
 }
 
 func (s *projectSession) permissionView(scope permissionScope) (coreapi.PermissionView, string, error) {
-	v := coreapi.PermissionView{PrincipalId: s.principal, OrganizationId: scope.organization, ProjectId: scope.project, SpaceId: nullable.NewNullNullable[string](), DocumentId: nullable.NewNullNullable[string](), Mode: "inherit", Actions: []coreapi.PermissionAction{}, Sources: []coreapi.PermissionSource{}}
+	return s.permissionViewFor(scope, s.principal)
+}
+
+func (s *projectSession) permissionViewFor(scope permissionScope, user string) (coreapi.PermissionView, string, error) {
+	v := coreapi.PermissionView{PrincipalId: user, OrganizationId: scope.organization, ProjectId: scope.project, SpaceId: nullable.NewNullNullable[string](), DocumentId: nullable.NewNullNullable[string](), Mode: "inherit", Actions: []coreapi.PermissionAction{}, Sources: []coreapi.PermissionSource{}}
 	if scope.space != "" {
 		v.SpaceId = nullable.NewNullableWithValue(scope.space)
 		v.Mode = coreapi.PermissionViewMode(scope.spaceMode)
@@ -88,7 +92,7 @@ func (s *projectSession) permissionView(scope permissionScope) (coreapi.Permissi
 		v.Mode = coreapi.PermissionViewMode(scope.documentMode)
 	}
 	var directRole, teamRole, teamID, teamName string
-	err := s.tx.QueryRow(s.ctx, "SELECT role::text FROM project_memberships WHERE project_id=$1 AND user_id=$2", scope.project, s.principal).Scan(&directRole)
+	err := s.tx.QueryRow(s.ctx, "SELECT role::text FROM project_memberships WHERE project_id=$1 AND user_id=$2", scope.project, user).Scan(&directRole)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return v, "", err
 	}
@@ -96,7 +100,7 @@ func (s *projectSession) permissionView(scope permissionScope) (coreapi.Permissi
   FROM project_team_role_grants g JOIN teams t ON t.id=g.team_id
   JOIN team_memberships tm ON tm.team_id=g.team_id
   WHERE g.project_id=$1 AND tm.user_id=$2
-  ORDER BY core_role_rank(g.role::text) DESC,g.team_id LIMIT 1`, scope.project, s.principal).Scan(&teamRole, &teamID, &teamName)
+  ORDER BY core_role_rank(g.role::text) DESC,g.team_id LIMIT 1`, scope.project, user).Scan(&teamRole, &teamID, &teamName)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return v, "", err
 	}
@@ -130,7 +134,7 @@ func (s *projectSession) permissionView(scope permissionScope) (coreapi.Permissi
 		// highest one labels the Space source.
 		if scope.space != "" && scope.documentMode != "custom" {
 			var directGrant, teamGrant, teamKey, teamGrantName string
-			err = s.tx.QueryRow(s.ctx, "SELECT role::text FROM space_role_grants WHERE space_id=$1 AND user_id=$2", scope.space, s.principal).Scan(&directGrant)
+			err = s.tx.QueryRow(s.ctx, "SELECT role::text FROM space_role_grants WHERE space_id=$1 AND user_id=$2", scope.space, user).Scan(&directGrant)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return v, "", err
 			}
@@ -138,7 +142,7 @@ func (s *projectSession) permissionView(scope permissionScope) (coreapi.Permissi
   FROM space_team_role_grants g JOIN teams t ON t.id=g.team_id
   JOIN team_memberships tm ON tm.team_id=g.team_id
   WHERE g.space_id=$1 AND tm.user_id=$2
-  ORDER BY core_role_rank(g.role::text) DESC,g.team_id LIMIT 1`, scope.space, s.principal).Scan(&teamGrant, &teamKey, &teamGrantName)
+  ORDER BY core_role_rank(g.role::text) DESC,g.team_id LIMIT 1`, scope.space, user).Scan(&teamGrant, &teamKey, &teamGrantName)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return v, "", err
 			}
@@ -150,7 +154,7 @@ func (s *projectSession) permissionView(scope permissionScope) (coreapi.Permissi
 		}
 		if scope.document != "" {
 			var direct string
-			err = s.tx.QueryRow(s.ctx, "SELECT role::text FROM document_role_grants WHERE document_id=$1 AND user_id=$2", scope.document, s.principal).Scan(&direct)
+			err = s.tx.QueryRow(s.ctx, "SELECT role::text FROM document_role_grants WHERE document_id=$1 AND user_id=$2", scope.document, user).Scan(&direct)
 			if err == nil {
 				add("document", scope.document, direct, nil, nil)
 			} else if !errors.Is(err, pgx.ErrNoRows) {
@@ -305,6 +309,157 @@ func (s *projectSession) permissions(project string, q url.Values, write bool) (
 	}
 	v, tag, err = s.permissionView(scope)
 	return &projectResponse{status: 200, body: v, etag: tag}, err
+}
+
+func (s *projectSession) explainPermissions(project string, q url.Values) (*projectResponse, error) {
+	target := q.Get("userId")
+	if !q.Has("userId") || !idPattern.MatchString(target) {
+		return invalid("/userId"), nil
+	}
+	scope, reject, err := s.permissionScope(project, q)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	actor, _, err := s.permissionView(scope)
+	if err != nil {
+		return nil, err
+	}
+	if !slices.Contains(actor.Actions, "read") {
+		return problem("NOT_FOUND"), nil
+	}
+	if !slices.Contains(actor.Actions, "manage_permissions") {
+		return problem("FORBIDDEN"), nil
+	}
+	// Only admitted identities are explainable; a non-member is masked exactly
+	// like a nonexistent Project or scope.
+	var organizationRole, displayName string
+	err = s.tx.QueryRow(s.ctx, `SELECT o.role::text,u.display_name
+  FROM organization_memberships o JOIN users u ON u.id=o.user_id
+  WHERE o.organization_id=$1 AND o.user_id=$2`, scope.organization, target).Scan(&organizationRole, &displayName)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	view, _, err := s.permissionViewFor(scope, target)
+	if err != nil {
+		return nil, err
+	}
+	var effectiveRole string
+	if err := s.tx.QueryRow(s.ctx, "SELECT coalesce(core_project_role($1,$2),'')", project, target).Scan(&effectiveRole); err != nil {
+		return nil, err
+	}
+	var administrators int64
+	if err := s.tx.QueryRow(s.ctx, `SELECT count(*) FROM organization_memberships o
+  WHERE o.organization_id=$1 AND core_project_role($2,o.user_id)='administrator'`, scope.organization, project).Scan(&administrators); err != nil {
+		return nil, err
+	}
+	directRole, err := s.directRoleAt(scope, target)
+	if err != nil {
+		return nil, err
+	}
+	blocked := ""
+	if !slices.Contains(view.Actions, "read") {
+		switch {
+		case scope.document != "" && scope.documentMode == "custom":
+			blocked = "DOCUMENT_CUSTOM"
+		case scope.space != "" && scope.spaceMode == "restricted":
+			blocked = "SPACE_RESTRICTED"
+		default:
+			blocked = "NO_PROJECT_ACCESS"
+		}
+	}
+	mode := "inherit"
+	if scope.document != "" {
+		mode = scope.documentMode
+	} else if scope.space != "" {
+		mode = scope.spaceMode
+	}
+	sources := []coreapi.EffectivePermissionSource{{
+		Kind:      coreapi.EffectivePermissionSourceKind("organization"),
+		Scope:     coreapi.EffectivePermissionSourceScope("organization"),
+		ScopeId:   scope.organization,
+		Role:      coreapi.PermissionRole(organizationRole),
+		Inherited: false,
+	}}
+	for _, source := range view.Sources {
+		kind := "direct"
+		if source.TeamId != nil {
+			kind = "team"
+		}
+		item := coreapi.EffectivePermissionSource{
+			Kind:      coreapi.EffectivePermissionSourceKind(kind),
+			Scope:     coreapi.EffectivePermissionSourceScope(source.Scope),
+			ScopeId:   source.ScopeId,
+			Role:      source.Role,
+			Inherited: source.Inherited,
+		}
+		if source.TeamId != nil {
+			item.TeamId = nullable.NewNullableWithValue(*source.TeamId)
+			if source.TeamName != nil {
+				item.TeamName = nullable.NewNullableWithValue(*source.TeamName)
+			}
+		}
+		sources = append(sources, item)
+	}
+	body := coreapi.EffectivePermissionExplanation{
+		UserId:               target,
+		DisplayName:          displayName,
+		OrganizationId:       scope.organization,
+		ProjectId:            project,
+		SpaceId:              nullable.NewNullNullable[string](),
+		DocumentId:           nullable.NewNullNullable[string](),
+		Mode:                 coreapi.EffectivePermissionExplanationMode(mode),
+		OrganizationRole:     coreapi.PermissionRole(organizationRole),
+		EffectiveProjectRole: nullable.NewNullNullable[coreapi.PermissionRole](),
+		EffectiveActions:     view.Actions,
+		Sources:              sources,
+		DirectRole:           nullable.NewNullNullable[coreapi.PermissionRole](),
+		BlockedReason:        nullable.NewNullNullable[coreapi.EffectivePermissionExplanationBlockedReason](),
+		LastAdministrator:    effectiveRole == "administrator" && administrators == 1,
+	}
+	if scope.space != "" {
+		body.SpaceId = nullable.NewNullableWithValue(scope.space)
+	}
+	if scope.document != "" {
+		body.DocumentId = nullable.NewNullableWithValue(scope.document)
+	}
+	if effectiveRole != "" {
+		body.EffectiveProjectRole = nullable.NewNullableWithValue(coreapi.PermissionRole(effectiveRole))
+	}
+	if directRole != "" {
+		body.DirectRole = nullable.NewNullableWithValue(coreapi.PermissionRole(directRole))
+	}
+	if blocked != "" {
+		body.BlockedReason = nullable.NewNullableWithValue(coreapi.EffectivePermissionExplanationBlockedReason(blocked))
+	}
+	return &projectResponse{status: 200, body: body}, nil
+}
+
+// directRoleAt reports the stored direct grant at exactly the requested scope.
+// Inherited Project/Team sources intentionally remain visible when this is
+// removed, which is why the explainer returns the direct row separately.
+func (s *projectSession) directRoleAt(scope permissionScope, user string) (string, error) {
+	table, column, id := "project_memberships", "project_id", scope.project
+	if scope.document != "" {
+		table, column, id = "document_role_grants", "document_id", scope.document
+	} else if scope.space != "" {
+		table, column, id = "space_role_grants", "space_id", scope.space
+	}
+	var role string
+	err := s.tx.QueryRow(s.ctx, "SELECT role::text FROM "+table+" WHERE "+column+"=$1 AND user_id=$2", id, user).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return role, err
+}
+
+func (a *API) ExplainEffectivePermissions(ctx context.Context, r coreapi.ExplainEffectivePermissionsRequestObject) (coreapi.ExplainEffectivePermissionsResponseObject, error) {
+	return a.projectOperation(ctx, "permissions-explain", r.ProjectId, r)
+}
+func (p *projectResponse) VisitExplainEffectivePermissionsResponse(w http.ResponseWriter) error {
+	return p.write(w)
 }
 
 func (a *API) GetPermissions(ctx context.Context, r coreapi.GetPermissionsRequestObject) (coreapi.GetPermissionsResponseObject, error) {

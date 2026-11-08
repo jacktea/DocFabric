@@ -1,0 +1,11 @@
+toolchain:check exit=0 log=docs/issues/evidence/logs/P7-T002/toolchain_check.log
+codegen:check exit=0 log=docs/issues/evidence/logs/P7-T002/codegen_check.log
+validate-contracts exit=0 log=docs/issues/evidence/logs/P7-T002/validate-contracts.log
+lint exit=0 log=docs/issues/evidence/logs/P7-T002/lint.log
+test exit=0 log=docs/issues/evidence/logs/P7-T002/test.log
+build exit=0 log=docs/issues/evidence/logs/P7-T002/build.log
+db:smoke exit=0 log=docs/issues/evidence/logs/P7-T002/db_smoke.log
+db:constraints exit=0 log=docs/issues/evidence/logs/P7-T002/db_constraints.log
+server:smoke exit=0 log=docs/issues/evidence/logs/P7-T002/server_smoke.log
+worker:smoke exit=0 log=docs/issues/evidence/logs/P7-T002/worker_smoke.log
+core:integration exit=0 log=docs/issues/evidence/logs/P7-T002/core_integration.log

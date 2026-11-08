@@ -1950,6 +1950,30 @@ func (s *Server) UpdatePermissions(ctx context.Context, request coreapi.UpdatePe
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
 }
+func (s *Server) ExplainEffectivePermissions(ctx context.Context, request coreapi.ExplainEffectivePermissionsRequestObject) (coreapi.ExplainEffectivePermissionsResponseObject, error) {
+	e, err := prepare(ctx, "explainEffectivePermissions", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ExplainEffectivePermissions200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ExplainEffectivePermissions400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ExplainEffectivePermissions401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ExplainEffectivePermissions403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ExplainEffectivePermissions404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) GetSpace(ctx context.Context, request coreapi.GetSpaceRequestObject) (coreapi.GetSpaceResponseObject, error) {
 	e, err := prepare(ctx, "getSpace", request)
 	if err != nil {
@@ -3590,6 +3614,129 @@ func (s *Server) GetApiDefinitionContract(ctx context.Context, request coreapi.G
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ListOrganizationMembers(ctx context.Context, request coreapi.ListOrganizationMembersRequestObject) (coreapi.ListOrganizationMembersResponseObject, error) {
+	e, err := prepare(ctx, "listOrganizationMembers", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListOrganizationMembers200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListOrganizationMembers400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListOrganizationMembers401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListOrganizationMembers403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListOrganizationMembers404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListOrganizationMembers422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateOrganizationMember(ctx context.Context, request coreapi.CreateOrganizationMemberRequestObject) (coreapi.CreateOrganizationMemberResponseObject, error) {
+	e, err := prepare(ctx, "createOrganizationMember", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateOrganizationMember201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateOrganizationMember400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateOrganizationMember401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateOrganizationMember403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateOrganizationMember404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateOrganizationMember409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateOrganizationMember422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) UpdateOrganizationMember(ctx context.Context, request coreapi.UpdateOrganizationMemberRequestObject) (coreapi.UpdateOrganizationMemberResponseObject, error) {
+	e, err := prepare(ctx, "updateOrganizationMember", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateOrganizationMember200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateOrganizationMember400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateOrganizationMember401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateOrganizationMember403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateOrganizationMember404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.UpdateOrganizationMember409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateOrganizationMember412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateOrganizationMember422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateOrganizationMember428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) RemoveOrganizationMember(ctx context.Context, request coreapi.RemoveOrganizationMemberRequestObject) (coreapi.RemoveOrganizationMemberResponseObject, error) {
+	e, err := prepare(ctx, "removeOrganizationMember", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.RemoveOrganizationMember204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RemoveOrganizationMember400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RemoveOrganizationMember401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RemoveOrganizationMember403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RemoveOrganizationMember404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RemoveOrganizationMember409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RemoveOrganizationMember422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
 func (s *Server) ListTeams(ctx context.Context, request coreapi.ListTeamsRequestObject) (coreapi.ListTeamsResponseObject, error) {
 	e, err := prepare(ctx, "listTeams", request)

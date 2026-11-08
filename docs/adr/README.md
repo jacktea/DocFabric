@@ -132,3 +132,4 @@ Follow-ups
 - [ADR-039 — Team 与继承授权增强](ADR-039-team-inherited-authorization.md) — P7-T001 / OpenAPI 0.41.0 additive / forward 0035 / 不新增第五类角色 / Collection 不参与 ACL / API Definition owner 仅为元数据。
 - [ADR-040 — Organization OIDC identity, explicit binding and browser sessions](ADR-040-oidc-sso-identity.md) — P7-T003 / OpenAPI 0.42.0 additive / forward 0036 / secret 只写且服务端加密 / state+nonce+PKCE / 显式绑定无 JIT / 登录不授予项目权限。
 - [ADR-041 — Private Site 的运行时鉴权与 Hybrid SSR](ADR-041-private-site-runtime-access.md) — P7-T004 / OpenAPI 0.43.0 additive / 公开读取可选凭证 / 受限模式实时查 Project 继承角色 / 401/403 零内容泄露 / 公开静态、受限按请求 SSR / no-store。
+- [ADR-042 — 成员管理与有效权限解释](ADR-042-member-administration-and-permission-explanation.md) — P7-T002 / OpenAPI 0.45.0 additive / 无新迁移 / 组织角色仅准入、不产生 Project 角色 / 直接、团队、组织来源分离 / 移除成员级联团队归属与直接授权 / 最后组织管理员保护。

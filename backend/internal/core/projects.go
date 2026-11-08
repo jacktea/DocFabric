@@ -189,7 +189,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "api-definition-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
 	}
-	if operation == "team-list" || operation == "project-member-list" || operation == "identity-accounts" {
+	if operation == "team-list" || operation == "project-member-list" || operation == "identity-accounts" || operation == "organization-member-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "api-definition-revision-list" {
@@ -206,6 +206,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		if operation == "permissions" {
 			allowed["action"] = true
 		}
+	}
+	if operation == "permissions-explain" {
+		allowed = map[string]bool{"userId": true, "spaceId": true, "documentId": true}
 	}
 
 	if strings.HasPrefix(operation, "faq-") {
@@ -260,6 +263,16 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.unbindIdentityAccount(id, request.(string))
 	case "project-member-list":
 		response, err = s.listProjectMembers(id, query)
+	case "organization-member-list":
+		response, err = s.listOrganizationMembers(id, query)
+	case "organization-member-create":
+		response, err = s.createOrganizationMember(id)
+	case "organization-member-update":
+		response, err = s.updateOrganizationMember(id, request.(string))
+	case "organization-member-remove":
+		response, err = s.removeOrganizationMember(id, request.(string))
+	case "permissions-explain":
+		response, err = s.explainPermissions(id, query)
 	case "faq-create", "faq-list", "faq-get", "faq-locale-create":
 		response, err = s.faqOperation(id, query, operation)
 	case "faq-category-list", "faq-category-create", "faq-category-get", "faq-category-update", "faq-category-archive":

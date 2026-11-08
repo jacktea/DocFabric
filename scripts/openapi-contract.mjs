@@ -26,6 +26,21 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  // P7-T002 Organization member administration and target-user explanation.
+  listOrganizationMembers: ["/organizations/{organizationId}/members", "get"],
+  createOrganizationMember: ["/organizations/{organizationId}/members", "post"],
+  updateOrganizationMember: [
+    "/organizations/{organizationId}/members/{userId}",
+    "put",
+  ],
+  removeOrganizationMember: [
+    "/organizations/{organizationId}/members/{userId}",
+    "delete",
+  ],
+  explainEffectivePermissions: [
+    "/projects/{projectId}/permissions/explain",
+    "get",
+  ],
   listTeams: ["/organizations/{organizationId}/teams", "get"],
   createTeam: ["/organizations/{organizationId}/teams", "post"],
   getTeam: ["/teams/{teamId}", "get"],

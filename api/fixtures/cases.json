@@ -11742,6 +11742,241 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listOrganizationMembers-request",
+      "operationId": "listOrganizationMembers",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationMembers-response",
+      "operationId": "listOrganizationMembers",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "userId": "user-2",
+              "displayName": "User Two",
+              "role": "administrator",
+              "lastAdministrator": true,
+              "etag": "orgmember"
+            },
+            {
+              "userId": "user-3",
+              "displayName": "User Three",
+              "role": "editor",
+              "lastAdministrator": false,
+              "etag": "orgmember"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-request",
+      "operationId": "createOrganizationMember",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-response",
+      "operationId": "createOrganizationMember",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"orgmember-1\""
+        },
+        "body": {
+          "userId": "user-2",
+          "displayName": "User Two",
+          "role": "editor",
+          "lastAdministrator": false,
+          "etag": "orgmember"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-unknown-role",
+      "operationId": "createOrganizationMember",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "owner"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateOrganizationMember-request",
+      "operationId": "updateOrganizationMember",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-response",
+      "operationId": "updateOrganizationMember",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"orgmember-2\""
+        },
+        "body": {
+          "userId": "user-2",
+          "displayName": "User Two",
+          "role": "viewer",
+          "lastAdministrator": false,
+          "etag": "orgmember"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-request",
+      "operationId": "removeOrganizationMember",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-response",
+      "operationId": "removeOrganizationMember",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "explainEffectivePermissions-request",
+      "operationId": "explainEffectivePermissions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "userId": "user-2",
+          "spaceId": "space-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "explainEffectivePermissions-response",
+      "operationId": "explainEffectivePermissions",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "userId": "user-2",
+          "displayName": "User Two",
+          "organizationId": "org-1",
+          "projectId": "project-1",
+          "spaceId": "space-1",
+          "documentId": null,
+          "mode": "inherit",
+          "organizationRole": "administrator",
+          "effectiveProjectRole": "editor",
+          "effectiveActions": ["edit", "read", "submit_review"],
+          "sources": [
+            {
+              "kind": "organization",
+              "scope": "organization",
+              "scopeId": "org-1",
+              "role": "administrator",
+              "inherited": false
+            },
+            {
+              "kind": "team",
+              "scope": "project",
+              "scopeId": "project-1",
+              "role": "editor",
+              "inherited": true,
+              "teamId": "team-1",
+              "teamName": "Platform"
+            },
+            {
+              "kind": "direct",
+              "scope": "space",
+              "scopeId": "space-1",
+              "role": "viewer",
+              "inherited": false
+            }
+          ],
+          "directRole": "viewer",
+          "blockedReason": null,
+          "lastAdministrator": false
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

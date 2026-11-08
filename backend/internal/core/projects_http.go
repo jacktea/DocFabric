@@ -90,6 +90,14 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		teamSingle := len(segment) == 2 && segment[0] == "teams" && (r.Method == "GET" || r.Method == "PUT")
 		teamMembers := len(segment) == 3 && segment[0] == "teams" && segment[2] == "members" && r.Method == "PUT"
 		projectMembers := len(segment) == 3 && segment[0] == "projects" && segment[2] == "members" && r.Method == "GET"
+		// P7-T002 Organization member administration shares the authenticated
+		// Organization boundary; explanation is a Project-scoped read.
+		organizationMembers := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "members" &&
+			(r.Method == "GET" || r.Method == "POST")
+		organizationMember := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "members" &&
+			(r.Method == "PUT" || r.Method == "DELETE")
+		permissionExplain := len(segment) == 4 && segment[0] == "projects" && segment[2] == "permissions" &&
+			segment[3] == "explain" && r.Method == "GET"
 		// P7-T003 Organization identity: management routes carry the usual
 		// bearer/cookie transport; login/callback/session/logout are anonymous.
 		identityProvider := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "identity-provider" &&
@@ -134,6 +142,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
+			organizationMembers || organizationMember || permissionExplain ||
 			authAuthorize || authCallback || authSession || authLogout ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
@@ -327,6 +336,30 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			response, err = a.projectOperation(ctx, op, segment[1], nil)
 			if err == nil {
 				err = response.write(w)
+			}
+		case organizationMembers || organizationMember:
+			op := "organization-member-list"
+			var request any
+			switch {
+			case organizationMembers && r.Method == "POST":
+				op = "organization-member-create"
+			case organizationMember && r.Method == "PUT":
+				op = "organization-member-update"
+				request = segment[3]
+			case organizationMember && r.Method == "DELETE":
+				op = "organization-member-remove"
+				request = segment[3]
+			}
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, op, segment[1], request)
+			if err == nil {
+				err = response.write(w)
+			}
+		case permissionExplain:
+			result, e := a.ExplainEffectivePermissions(ctx, coreapi.ExplainEffectivePermissionsRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitExplainEffectivePermissionsResponse(w)
 			}
 		case identityProvider || identityProviderAccounts || identityProviderAccount:
 			op := "identity-provider-get"
@@ -941,6 +974,7 @@ func problem(code string) *projectResponse {
 		"VALIDATION_FAILED":            {422, "Invalid input", "validation-failed"},
 		"PRECONDITION_REQUIRED":        {428, "If-Match required", "precondition-required"},
 		"LAST_ADMINISTRATOR":           {409, "Last administrator required", "last-administrator"},
+		"MEMBERSHIP_EXISTS":            {409, "Membership already exists", "membership-exists"},
 		"INTERNAL_ERROR":               {500, "Internal error", "internal-error"},
 		"EDITORIAL_CONFLICT":           {409, "Editorial context changed", "editorial-conflict"},
 		"STORAGE_UNAVAILABLE":          {503, "Object storage unavailable", "storage-unavailable"},

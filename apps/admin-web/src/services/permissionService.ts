@@ -4,6 +4,13 @@ import type { Tagged } from "./editorService.ts";
 export type CorePermissionView = components["schemas"]["PermissionView"];
 export type CorePermissionSource = components["schemas"]["PermissionSource"];
 export type CorePermissionUpdate = components["schemas"]["PermissionUpdate"];
+export type CoreEffectivePermissionExplanation =
+  components["schemas"]["EffectivePermissionExplanation"];
+export type CoreEffectivePermissionSource =
+  components["schemas"]["EffectivePermissionSource"];
+export type EffectivePermissionBlockedReason = NonNullable<
+  CoreEffectivePermissionExplanation["blockedReason"]
+>;
 export type PermissionAction = components["schemas"]["PermissionAction"];
 export type PermissionRole = components["schemas"]["PermissionRole"];
 export type PermissionMode = CorePermissionView["mode"];
@@ -141,6 +148,32 @@ export function sourceExplanation(source: CorePermissionSource): string {
   return source.inherited ? `${kind}（继承）` : `${kind}（直接）`;
 }
 
+export function explainSourceLabel(
+  source: CoreEffectivePermissionSource,
+): string {
+  if (source.kind === "organization") return "组织准入";
+  if (source.kind === "team")
+    return `团队继承（${source.teamName ?? source.teamId ?? ""}）`;
+  if (source.scope === "space") return "空间直接授予";
+  if (source.scope === "document") return "文档直接授予";
+  return "项目直接授予";
+}
+
+export function blockedReasonLabel(
+  reason: EffectivePermissionBlockedReason,
+): string {
+  switch (reason) {
+    case "NO_PROJECT_ACCESS":
+      return "组织成员，但没有任何项目角色或团队授权。";
+    case "SPACE_RESTRICTED":
+      return "该空间为受限访问，项目角色不会自动进入；需要空间直接或团队授权。";
+    case "DOCUMENT_CUSTOM":
+      return "该文档为自定义权限，项目/空间角色不会自动进入；需要文档直接授权。";
+    case "NOT_ORGANIZATION_MEMBER":
+      return "该用户不是当前组织成员，没有任何准入。";
+  }
+}
+
 // --------------------------------------------------------------------------
 // problem+json mapping (status + code → operator-readable Chinese text)
 // --------------------------------------------------------------------------
@@ -155,9 +188,10 @@ export function permissionHttpError(
   status: number,
   body: unknown,
   url: string,
+  message?: string,
 ): Error {
   const problem = (body ?? {}) as ProblemBody;
-  const err = new Error(describePermissionProblem(status, problem));
+  const err = new Error(message ?? describePermissionProblem(status, problem));
   (err as Error & { status: number }).status = status;
   (err as Error & { code?: string }).code = problem.code;
   (err as Error & { body: unknown }).body = body;
@@ -175,6 +209,8 @@ export function describePermissionProblem(
       return "最后一名合资格项目管理员不可移除或降级：请先在其他成员身上授予管理员角色，再调整当前管理员。";
     case "ARCHIVED":
       return "目标已归档冻结：归档的项目/空间拒绝权限写操作，读取保持有效。";
+    case "MEMBERSHIP_EXISTS":
+      return "该身份已经是组织成员，无需重复添加；请直接调整角色。";
     case "RESOURCE_CONFLICT":
       return "权限表示已被并发修改（ETag 不一致），已加载最新数据，请核对后重试。";
     case "PRECONDITION_REQUIRED":
@@ -218,6 +254,15 @@ export interface PermissionService {
     etag: string,
     query?: PermissionScopeQuery,
   ): Promise<Tagged<CorePermissionView>>;
+  /**
+   * Explain another member's effective permission sources. The response is
+   * always server-derived; the UI must not synthesize or widen it.
+   */
+  explainPermissions(
+    projectId: string,
+    userId: string,
+    query?: PermissionScopeQuery,
+  ): Promise<CoreEffectivePermissionExplanation>;
 }
 
 /** Infer which scope a query addresses (mirror of the server's resolution). */
@@ -258,6 +303,7 @@ export interface FixturePermissionsOptions {
   actorRole?: PermissionRole | null;
   members?: { userId: string; role: PermissionRole }[];
   orgMembers?: string[];
+  orgRoles?: Record<string, PermissionRole>;
   spaces?: FixtureSpace[];
   documents?: FixtureDocument[];
   spaceGrants?: { spaceId: string; userId: string; role: PermissionRole }[];
@@ -318,6 +364,7 @@ export class FixturePermissionService implements PermissionService {
   private actorId: string;
   private projectMemberships: Map<string, PermissionRole>;
   private orgMembers: Set<string>;
+  private orgRoles: Map<string, PermissionRole>;
   private spaces: Map<string, FixtureSpace>;
   private documents: Map<string, FixtureDocument>;
   private spaceGrants: Map<string, Map<string, PermissionRole>>;
@@ -341,6 +388,14 @@ export class FixturePermissionService implements PermissionService {
     this.projectMemberships = new Map(members.map((m) => [m.userId, m.role]));
     this.orgMembers = new Set(
       options.orgMembers ?? members.map((m) => m.userId),
+    );
+    // Organization roles are an admission/back-office label only; they never
+    // supply a Project source or action (ADR-039/ADR-042).
+    this.orgRoles = new Map(
+      Object.entries(
+        options.orgRoles ??
+          Object.fromEntries(members.map((m) => [m.userId, m.role])),
+      ),
     );
     this.spaces = new Map(
       (options.spaces ?? DEFAULT_FIXTURE_SPACES).map((s) => [s.id, { ...s }]),
@@ -585,13 +640,24 @@ export class FixturePermissionService implements PermissionService {
     etag: string;
     archived: boolean;
   } {
+    return this.viewFor(this.actorId, query);
+  }
+
+  private viewFor(
+    userId: string,
+    query: PermissionScopeQuery | undefined,
+  ): {
+    view: CorePermissionView;
+    etag: string;
+    archived: boolean;
+  } {
     const scope = this.resolveScope(query);
     const spaceMode = scope.space?.mode ?? "inherit";
     const documentMode = scope.document?.mode ?? "inherit";
-    const project = this.projectSource(this.actorId);
+    const project = this.projectSource(userId);
     const role = project?.role ?? null;
     const view: CorePermissionView = {
-      principalId: this.actorId,
+      principalId: userId,
       organizationId: this.organizationId,
       projectId: this.projectId,
       spaceId: scope.space ? scope.space.id : null,
@@ -639,7 +705,7 @@ export class FixturePermissionService implements PermissionService {
         }
       }
       if (scope.space && documentMode !== "custom") {
-        const spaceSource = this.spaceSource(this.actorId, scope.space.id);
+        const spaceSource = this.spaceSource(userId, scope.space.id);
         if (spaceSource)
           add(
             "space",
@@ -656,7 +722,7 @@ export class FixturePermissionService implements PermissionService {
       if (scope.document) {
         const documentRole = this.documentGrants
           .get(scope.document.id)
-          ?.get(this.actorId);
+          ?.get(userId);
         if (documentRole) add("document", scope.document.id, documentRole);
       }
     }
@@ -897,6 +963,101 @@ export class FixturePermissionService implements PermissionService {
     const updated = this.currentView(query);
     return { value: structuredClone(updated.view), etag: updated.etag };
   }
+
+  private directRoleAt(
+    userId: string,
+    query: PermissionScopeQuery,
+  ): PermissionRole | null {
+    if (query.documentId) {
+      return this.documentGrants.get(query.documentId)?.get(userId) ?? null;
+    }
+    if (query.spaceId) {
+      return this.spaceGrants.get(query.spaceId)?.get(userId) ?? null;
+    }
+    return this.projectMemberships.get(userId) ?? null;
+  }
+
+  async explainPermissions(
+    projectId: string,
+    userId: string,
+    query: PermissionScopeQuery = {},
+  ): Promise<CoreEffectivePermissionExplanation> {
+    if (projectId !== this.projectId) {
+      throw permissionHttpError(404, { code: "NOT_FOUND" }, "fixture");
+    }
+    const scope = this.resolveScope(query);
+    if (!ID_PATTERN.test(userId)) {
+      throw permissionHttpError(
+        422,
+        { code: "VALIDATION_FAILED", errors: [{ pointer: "/userId" }] },
+        "fixture",
+      );
+    }
+    // The target must be an admitted identity; a non-member is masked exactly
+    // like an absent scope.
+    if (!this.orgMembers.has(userId)) {
+      throw permissionHttpError(404, { code: "NOT_FOUND" }, "fixture");
+    }
+    const actor = this.currentView(query);
+    if (!actor.view.actions.includes("read")) {
+      throw permissionHttpError(404, { code: "NOT_FOUND" }, "fixture");
+    }
+    if (!actor.view.actions.includes("manage_permissions")) {
+      throw permissionHttpError(403, { code: "FORBIDDEN" }, "fixture");
+    }
+    const target = this.viewFor(userId, query);
+    const effectiveProjectRole = this.projectSource(userId)?.role ?? null;
+    const admins = this.effectiveAdministrators();
+    const mode: CoreEffectivePermissionExplanation["mode"] = scope.document
+      ? scope.document.mode
+      : scope.space
+        ? scope.space.mode
+        : "inherit";
+    let blockedReason: CoreEffectivePermissionExplanation["blockedReason"] =
+      null;
+    if (!target.view.actions.includes("read")) {
+      if (scope.document?.mode === "custom") blockedReason = "DOCUMENT_CUSTOM";
+      else if (scope.space?.mode === "restricted")
+        blockedReason = "SPACE_RESTRICTED";
+      else blockedReason = "NO_PROJECT_ACCESS";
+    }
+    const sources: CoreEffectivePermissionSource[] = [
+      {
+        kind: "organization",
+        scope: "organization",
+        scopeId: this.organizationId,
+        role: this.orgRoles.get(userId) ?? "viewer",
+        inherited: false,
+      },
+      ...target.view.sources.map((source) => ({
+        kind: source.teamId ? ("team" as const) : ("direct" as const),
+        scope: source.scope,
+        scopeId: source.scopeId,
+        role: source.role,
+        inherited: source.inherited,
+        ...(source.teamId
+          ? { teamId: source.teamId, teamName: source.teamName ?? null }
+          : {}),
+      })),
+    ];
+    return structuredClone({
+      userId,
+      displayName: userId,
+      organizationId: this.organizationId,
+      projectId: this.projectId,
+      spaceId: scope.space?.id ?? null,
+      documentId: scope.document?.id ?? null,
+      mode,
+      organizationRole: this.orgRoles.get(userId) ?? "viewer",
+      effectiveProjectRole,
+      effectiveActions: target.view.actions,
+      sources,
+      directRole: this.directRoleAt(userId, query),
+      blockedReason,
+      lastAdministrator:
+        effectiveProjectRole === "administrator" && admins.length === 1,
+    });
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -977,5 +1138,20 @@ export class HttpPermissionService implements PermissionService {
       },
     );
     return { value: data, etag: headers.get("ETag") ?? "" };
+  }
+
+  async explainPermissions(
+    projectId: string,
+    userId: string,
+    query: PermissionScopeQuery = {},
+  ): Promise<CoreEffectivePermissionExplanation> {
+    const params = new URLSearchParams();
+    params.set("userId", userId);
+    if (query.spaceId) params.set("spaceId", query.spaceId);
+    if (query.documentId) params.set("documentId", query.documentId);
+    const { data } = await this.request<CoreEffectivePermissionExplanation>(
+      `/projects/${projectId}/permissions/explain?${params.toString()}`,
+    );
+    return data;
   }
 }

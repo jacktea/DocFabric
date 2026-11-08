@@ -28,12 +28,13 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P7-T003 adds the Organization identity provider plus login/session ops.
   // P7-T004 adds private-reader 401/403 cases without new operations.
   // P7-T005 adds the restricted reader search 401/403 cases.
-  assert.equal(report.operations, 136);
-  assert.equal(report.cases, 409);
+  // P7-T002 adds five member/permission-explanation operations and eleven exchanges.
+  assert.equal(report.operations, 141);
+  assert.equal(report.cases, 420);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    106,
+    107,
   );
 });
 

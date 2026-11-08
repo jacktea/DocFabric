@@ -1140,6 +1140,96 @@ func (e EditorialProblemType) Valid() bool {
 	}
 }
 
+// Defines values for EffectivePermissionExplanationBlockedReason.
+const (
+	DOCUMENTCUSTOM        EffectivePermissionExplanationBlockedReason = "DOCUMENT_CUSTOM"
+	NOPROJECTACCESS       EffectivePermissionExplanationBlockedReason = "NO_PROJECT_ACCESS"
+	NOTORGANIZATIONMEMBER EffectivePermissionExplanationBlockedReason = "NOT_ORGANIZATION_MEMBER"
+	SPACERESTRICTED       EffectivePermissionExplanationBlockedReason = "SPACE_RESTRICTED"
+)
+
+// Valid indicates whether the value is a known member of the EffectivePermissionExplanationBlockedReason enum.
+func (e EffectivePermissionExplanationBlockedReason) Valid() bool {
+	switch e {
+	case DOCUMENTCUSTOM:
+		return true
+	case NOPROJECTACCESS:
+		return true
+	case NOTORGANIZATIONMEMBER:
+		return true
+	case SPACERESTRICTED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EffectivePermissionExplanationMode.
+const (
+	EffectivePermissionExplanationModeCustom     EffectivePermissionExplanationMode = "custom"
+	EffectivePermissionExplanationModeInherit    EffectivePermissionExplanationMode = "inherit"
+	EffectivePermissionExplanationModeRestricted EffectivePermissionExplanationMode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the EffectivePermissionExplanationMode enum.
+func (e EffectivePermissionExplanationMode) Valid() bool {
+	switch e {
+	case EffectivePermissionExplanationModeCustom:
+		return true
+	case EffectivePermissionExplanationModeInherit:
+		return true
+	case EffectivePermissionExplanationModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EffectivePermissionSourceKind.
+const (
+	EffectivePermissionSourceKindDirect       EffectivePermissionSourceKind = "direct"
+	EffectivePermissionSourceKindOrganization EffectivePermissionSourceKind = "organization"
+	EffectivePermissionSourceKindTeam         EffectivePermissionSourceKind = "team"
+)
+
+// Valid indicates whether the value is a known member of the EffectivePermissionSourceKind enum.
+func (e EffectivePermissionSourceKind) Valid() bool {
+	switch e {
+	case EffectivePermissionSourceKindDirect:
+		return true
+	case EffectivePermissionSourceKindOrganization:
+		return true
+	case EffectivePermissionSourceKindTeam:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EffectivePermissionSourceScope.
+const (
+	EffectivePermissionSourceScopeDocument     EffectivePermissionSourceScope = "document"
+	EffectivePermissionSourceScopeOrganization EffectivePermissionSourceScope = "organization"
+	EffectivePermissionSourceScopeProject      EffectivePermissionSourceScope = "project"
+	EffectivePermissionSourceScopeSpace        EffectivePermissionSourceScope = "space"
+)
+
+// Valid indicates whether the value is a known member of the EffectivePermissionSourceScope enum.
+func (e EffectivePermissionSourceScope) Valid() bool {
+	switch e {
+	case EffectivePermissionSourceScopeDocument:
+		return true
+	case EffectivePermissionSourceScopeOrganization:
+		return true
+	case EffectivePermissionSourceScopeProject:
+		return true
+	case EffectivePermissionSourceScopeSpace:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FaqCategoryLifecycle.
 const (
 	FaqCategoryLifecycleActive   FaqCategoryLifecycle = "active"
@@ -1941,6 +2031,66 @@ const (
 func (e MalformedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemMalformedRequest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembershipExistsProblemCode.
+const (
+	MEMBERSHIPEXISTS MembershipExistsProblemCode = "MEMBERSHIP_EXISTS"
+)
+
+// Valid indicates whether the value is a known member of the MembershipExistsProblemCode enum.
+func (e MembershipExistsProblemCode) Valid() bool {
+	switch e {
+	case MEMBERSHIPEXISTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembershipExistsProblemStatus.
+const (
+	MembershipExistsProblemStatusN409 MembershipExistsProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the MembershipExistsProblemStatus enum.
+func (e MembershipExistsProblemStatus) Valid() bool {
+	switch e {
+	case MembershipExistsProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembershipExistsProblemTitle.
+const (
+	MembershipAlreadyExists MembershipExistsProblemTitle = "Membership already exists"
+)
+
+// Valid indicates whether the value is a known member of the MembershipExistsProblemTitle enum.
+func (e MembershipExistsProblemTitle) Valid() bool {
+	switch e {
+	case MembershipAlreadyExists:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembershipExistsProblemType.
+const (
+	UrnDocfabricProblemMembershipExists MembershipExistsProblemType = "urn:docfabric:problem:membership-exists"
+)
+
+// Valid indicates whether the value is a known member of the MembershipExistsProblemType enum.
+func (e MembershipExistsProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemMembershipExists:
 		return true
 	default:
 		return false
@@ -4649,6 +4799,13 @@ type CreateFaqLocale struct {
 	Question Name   `json:"question"`
 }
 
+// CreateOrganizationMember defines model for CreateOrganizationMember.
+type CreateOrganizationMember struct {
+	// Role Organization role only; it grants no Project action.
+	Role   PermissionRole `json:"role"`
+	UserId Id             `json:"userId"`
+}
+
 // CreateProject defines model for CreateProject.
 type CreateProject struct {
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -4888,6 +5045,57 @@ type EditorialProblemTitle string
 
 // EditorialProblemType defines model for EditorialProblem.Type.
 type EditorialProblemType string
+
+// EffectivePermissionExplanation defines model for EffectivePermissionExplanation.
+type EffectivePermissionExplanation struct {
+	// BlockedReason Non-null only when the requested scope has no effective action.
+	BlockedReason nullable.Nullable[EffectivePermissionExplanationBlockedReason] `json:"blockedReason"`
+
+	// DirectRole Direct grant at the requested scope; inherited sources survive its removal.
+	DirectRole           nullable.Nullable[PermissionRole] `json:"directRole"`
+	DisplayName          string                            `json:"displayName"`
+	DocumentId           nullable.Nullable[NullableId]     `json:"documentId"`
+	EffectiveActions     []PermissionAction                `json:"effectiveActions"`
+	EffectiveProjectRole nullable.Nullable[PermissionRole] `json:"effectiveProjectRole"`
+
+	// LastAdministrator Target is the only effective Project administrator.
+	LastAdministrator bool                               `json:"lastAdministrator"`
+	Mode              EffectivePermissionExplanationMode `json:"mode"`
+	OrganizationId    Id                                 `json:"organizationId"`
+
+	// OrganizationRole Enterprise back-office role; never a Project role.
+	OrganizationRole PermissionRole                `json:"organizationRole"`
+	ProjectId        Id                            `json:"projectId"`
+	Sources          []EffectivePermissionSource   `json:"sources"`
+	SpaceId          nullable.Nullable[NullableId] `json:"spaceId"`
+	UserId           Id                            `json:"userId"`
+}
+
+// EffectivePermissionExplanationBlockedReason defines model for EffectivePermissionExplanation.BlockedReason.
+type EffectivePermissionExplanationBlockedReason string
+
+// EffectivePermissionExplanationMode defines model for EffectivePermissionExplanation.Mode.
+type EffectivePermissionExplanationMode string
+
+// EffectivePermissionSource defines model for EffectivePermissionSource.
+type EffectivePermissionSource struct {
+	// Inherited True when this source's role reaches the requested nested scope.
+	Inherited bool `json:"inherited"`
+
+	// Kind organization is admission only and never supplies a Project role or an action; direct and team identify the stored grant row.
+	Kind     EffectivePermissionSourceKind  `json:"kind"`
+	Role     PermissionRole                 `json:"role"`
+	Scope    EffectivePermissionSourceScope `json:"scope"`
+	ScopeId  Id                             `json:"scopeId"`
+	TeamId   nullable.Nullable[Id]          `json:"teamId,omitempty"`
+	TeamName nullable.Nullable[string]      `json:"teamName,omitempty"`
+}
+
+// EffectivePermissionSourceKind organization is admission only and never supplies a Project role or an action; direct and team identify the stored grant row.
+type EffectivePermissionSourceKind string
+
+// EffectivePermissionSourceScope defines model for EffectivePermissionSource.Scope.
+type EffectivePermissionSourceScope string
 
 // Faq defines model for Faq.
 type Faq struct {
@@ -5909,6 +6117,27 @@ type Membership struct {
 	PrimaryCollectionId nullable.Nullable[NullableId] `json:"primaryCollectionId"`
 }
 
+// MembershipExistsProblem defines model for MembershipExistsProblem.
+type MembershipExistsProblem struct {
+	Code    MembershipExistsProblemCode   `json:"code"`
+	Status  MembershipExistsProblemStatus `json:"status"`
+	Title   MembershipExistsProblemTitle  `json:"title"`
+	TraceId Id                            `json:"traceId"`
+	Type    MembershipExistsProblemType   `json:"type"`
+}
+
+// MembershipExistsProblemCode defines model for MembershipExistsProblem.Code.
+type MembershipExistsProblemCode string
+
+// MembershipExistsProblemStatus defines model for MembershipExistsProblem.Status.
+type MembershipExistsProblemStatus int
+
+// MembershipExistsProblemTitle defines model for MembershipExistsProblem.Title.
+type MembershipExistsProblemTitle string
+
+// MembershipExistsProblemType defines model for MembershipExistsProblem.Type.
+type MembershipExistsProblemType string
+
 // Name defines model for Name.
 type Name = string
 
@@ -6056,6 +6285,27 @@ type OrganizationIdentityProvider struct {
 	HasClientSecret   bool          `json:"hasClientSecret"`
 	Issuer            string        `json:"issuer"`
 	OrganizationId    Id            `json:"organizationId"`
+}
+
+// OrganizationMember defines model for OrganizationMember.
+type OrganizationMember struct {
+	DisplayName string `json:"displayName"`
+
+	// Etag Conditional tag for updateOrganizationMember.
+	Etag string `json:"etag"`
+
+	// LastAdministrator Only remaining Organization administrator row.
+	LastAdministrator bool `json:"lastAdministrator"`
+
+	// Role Organization back-office role; never a Project role.
+	Role   PermissionRole `json:"role"`
+	UserId Id             `json:"userId"`
+}
+
+// OrganizationMemberList defines model for OrganizationMemberList.
+type OrganizationMemberList struct {
+	Items      []OrganizationMember           `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
 // PermissionAction defines model for PermissionAction.
@@ -7433,6 +7683,12 @@ type UpdateFaqCategory struct {
 	SortOrder *int  `json:"sortOrder,omitempty"`
 }
 
+// UpdateOrganizationMember defines model for UpdateOrganizationMember.
+type UpdateOrganizationMember struct {
+	// Role Organization role only; it grants no Project action.
+	Role PermissionRole `json:"role"`
+}
+
 // UpdateProject defines model for UpdateProject.
 type UpdateProject struct {
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -7945,6 +8201,25 @@ type ListIdentityProviderAccountsParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListOrganizationMembersParams defines parameters for ListOrganizationMembers.
+type ListOrganizationMembersParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateOrganizationMemberParams defines parameters for CreateOrganizationMember.
+type CreateOrganizationMemberParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// UpdateOrganizationMemberParams defines parameters for UpdateOrganizationMember.
+type UpdateOrganizationMemberParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ListTeamsParams defines parameters for ListTeams.
 type ListTeamsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -8103,6 +8378,13 @@ type UpdatePermissionsParams struct {
 // UpdatePermissions409ApplicationProblemPlusJSONResponseBody defines parameters for UpdatePermissions.
 type UpdatePermissions409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// ExplainEffectivePermissionsParams defines parameters for ExplainEffectivePermissions.
+type ExplainEffectivePermissionsParams struct {
+	UserId     Id  `form:"userId" json:"userId"`
+	SpaceId    *Id `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+	DocumentId *Id `form:"documentId,omitempty" json:"documentId,omitempty"`
 }
 
 // SearchProjectParams defines parameters for SearchProject.
@@ -8540,6 +8822,12 @@ type PutOrganizationIdentityProviderJSONRequestBody = IdentityProviderWrite
 
 // BindIdentityProviderAccountJSONRequestBody defines body for BindIdentityProviderAccount for application/json ContentType.
 type BindIdentityProviderAccountJSONRequestBody = IdentityProviderAccountBinding
+
+// CreateOrganizationMemberJSONRequestBody defines body for CreateOrganizationMember for application/json ContentType.
+type CreateOrganizationMemberJSONRequestBody = CreateOrganizationMember
+
+// UpdateOrganizationMemberJSONRequestBody defines body for UpdateOrganizationMember for application/json ContentType.
+type UpdateOrganizationMemberJSONRequestBody = UpdateOrganizationMember
 
 // CreateTeamJSONRequestBody defines body for CreateTeam for application/json ContentType.
 type CreateTeamJSONRequestBody = CreateTeam
@@ -13247,6 +13535,18 @@ type ServerInterface interface {
 	// BindIdentityProviderAccount Bind an existing Organization member to a provider subject
 	// (PUT /organizations/{organizationId}/identity-provider/accounts/{userId})
 	BindIdentityProviderAccount(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
+	// ListOrganizationMembers List Organization members and their Organization roles
+	// (GET /organizations/{organizationId}/members)
+	ListOrganizationMembers(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationMembersParams)
+	// CreateOrganizationMember Admit an existing identity to the Organization
+	// (POST /organizations/{organizationId}/members)
+	CreateOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationMemberParams)
+	// RemoveOrganizationMember Remove one Organization membership and its in-Organization grants
+	// (DELETE /organizations/{organizationId}/members/{userId})
+	RemoveOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
+	// UpdateOrganizationMember Change one Organization role
+	// (PUT /organizations/{organizationId}/members/{userId})
+	UpdateOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId, params UpdateOrganizationMemberParams)
 	// ListTeams List Teams in an Organization
 	// (GET /organizations/{organizationId}/teams)
 	ListTeams(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListTeamsParams)
@@ -13304,6 +13604,9 @@ type ServerInterface interface {
 	// UpdatePermissions Set or remove one direct role and optionally change the explicit scope mode
 	// (PUT /projects/{projectId}/permissions)
 	UpdatePermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdatePermissionsParams)
+	// ExplainEffectivePermissions Explain one user's effective permissions and their sources
+	// (GET /projects/{projectId}/permissions/explain)
+	ExplainEffectivePermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ExplainEffectivePermissionsParams)
 	// SearchProject Search project content in admin workspace (P4-T003)
 	// (GET /projects/{projectId}/search)
 	SearchProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params SearchProjectParams)
@@ -15843,6 +16146,213 @@ func (siw *ServerInterfaceWrapper) BindIdentityProviderAccount(w http.ResponseWr
 	handler.ServeHTTP(w, r)
 }
 
+// ListOrganizationMembers operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganizationMembers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOrganizationMembersParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganizationMembers(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateOrganizationMember operation middleware
+func (siw *ServerInterfaceWrapper) CreateOrganizationMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateOrganizationMemberParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateOrganizationMember(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveOrganizationMember operation middleware
+func (siw *ServerInterfaceWrapper) RemoveOrganizationMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveOrganizationMember(w, r, organizationId, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateOrganizationMember operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOrganizationMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateOrganizationMemberParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateOrganizationMember(w, r, organizationId, userId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListTeams operation middleware
 func (siw *ServerInterfaceWrapper) ListTeams(w http.ResponseWriter, r *http.Request) {
 
@@ -16953,6 +17463,74 @@ func (siw *ServerInterfaceWrapper) UpdatePermissions(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdatePermissions(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExplainEffectivePermissions operation middleware
+func (siw *ServerInterfaceWrapper) ExplainEffectivePermissions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExplainEffectivePermissionsParams
+
+	// ------------- Required query parameter "userId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "userId", r.URL.Query(), &params.UserId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "userId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "spaceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spaceId", r.URL.Query(), &params.SpaceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "spaceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "documentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "documentId", r.URL.Query(), &params.DocumentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "documentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExplainEffectivePermissions(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20550,6 +21128,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider/accounts", wrapper.ListIdentityProviderAccounts)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider/accounts/{userId}", wrapper.UnbindIdentityProviderAccount)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider/accounts/{userId}", wrapper.BindIdentityProviderAccount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/members", wrapper.ListOrganizationMembers)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/members", wrapper.CreateOrganizationMember)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}", wrapper.RemoveOrganizationMember)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}", wrapper.UpdateOrganizationMember)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.ListTeams)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.CreateTeam)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
@@ -20569,6 +21151,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/members", wrapper.ListProjectMembers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.GetPermissions)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.UpdatePermissions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions/explain", wrapper.ExplainEffectivePermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/search", wrapper.SearchProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/site-pins", wrapper.GetSitePins)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/site-pins", wrapper.ReplaceSitePins)
@@ -27144,6 +27727,573 @@ func (response BindIdentityProviderAccount422ApplicationProblemPlusJSONResponse)
 	return err
 }
 
+type ListOrganizationMembersRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         ListOrganizationMembersParams
+}
+
+type ListOrganizationMembersResponseObject interface {
+	VisitListOrganizationMembersResponse(w http.ResponseWriter) error
+}
+
+type ListOrganizationMembers200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListOrganizationMembers200JSONResponse struct {
+	Body    OrganizationMemberList
+	Headers ListOrganizationMembers200ResponseHeaders
+}
+
+func (response ListOrganizationMembers200JSONResponse) VisitListOrganizationMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationMembers400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationMembers400ApplicationProblemPlusJSONResponse) VisitListOrganizationMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationMembers401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationMembers401ApplicationProblemPlusJSONResponse) VisitListOrganizationMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationMembers403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationMembers403ApplicationProblemPlusJSONResponse) VisitListOrganizationMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationMembers404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationMembers404ApplicationProblemPlusJSONResponse) VisitListOrganizationMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationMembers422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationMembers422ApplicationProblemPlusJSONResponse) VisitListOrganizationMembersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationMemberRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         CreateOrganizationMemberParams
+	Body           *CreateOrganizationMemberJSONRequestBody
+}
+
+type CreateOrganizationMemberResponseObject interface {
+	VisitCreateOrganizationMemberResponse(w http.ResponseWriter) error
+}
+
+type CreateOrganizationMember201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateOrganizationMember201JSONResponse struct {
+	Body    OrganizationMember
+	Headers CreateOrganizationMember201ResponseHeaders
+}
+
+func (response CreateOrganizationMember201JSONResponse) VisitCreateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationMember400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationMember400ApplicationProblemPlusJSONResponse) VisitCreateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationMember401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationMember401ApplicationProblemPlusJSONResponse) VisitCreateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationMember403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationMember403ApplicationProblemPlusJSONResponse) VisitCreateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationMember404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationMember404ApplicationProblemPlusJSONResponse) VisitCreateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationMember409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateOrganizationMember409ApplicationProblemPlusJSONResponse struct {
+	Body    MembershipExistsProblem
+	Headers CreateOrganizationMember409ResponseHeaders
+}
+
+func (response CreateOrganizationMember409ApplicationProblemPlusJSONResponse) VisitCreateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationMember422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationMember422ApplicationProblemPlusJSONResponse) VisitCreateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveOrganizationMemberRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	UserId         UserId         `json:"userId"`
+}
+
+type RemoveOrganizationMemberResponseObject interface {
+	VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error
+}
+
+type RemoveOrganizationMember204ResponseHeaders struct {
+	CacheControl string
+}
+
+type RemoveOrganizationMember204Response struct {
+	Headers RemoveOrganizationMember204ResponseHeaders
+}
+
+func (response RemoveOrganizationMember204Response) VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveOrganizationMember400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveOrganizationMember400ApplicationProblemPlusJSONResponse) VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveOrganizationMember401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveOrganizationMember401ApplicationProblemPlusJSONResponse) VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveOrganizationMember403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveOrganizationMember403ApplicationProblemPlusJSONResponse) VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveOrganizationMember404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveOrganizationMember404ApplicationProblemPlusJSONResponse) VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveOrganizationMember409ResponseHeaders struct {
+	CacheControl string
+}
+
+type RemoveOrganizationMember409ApplicationProblemPlusJSONResponse struct {
+	Body    LastAdministratorProblem
+	Headers RemoveOrganizationMember409ResponseHeaders
+}
+
+func (response RemoveOrganizationMember409ApplicationProblemPlusJSONResponse) VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveOrganizationMember422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveOrganizationMember422ApplicationProblemPlusJSONResponse) VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMemberRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	UserId         UserId         `json:"userId"`
+	Params         UpdateOrganizationMemberParams
+	Body           *UpdateOrganizationMemberJSONRequestBody
+}
+
+type UpdateOrganizationMemberResponseObject interface {
+	VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error
+}
+
+type UpdateOrganizationMember200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateOrganizationMember200JSONResponse struct {
+	Body    OrganizationMember
+	Headers UpdateOrganizationMember200ResponseHeaders
+}
+
+func (response UpdateOrganizationMember200JSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMember400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationMember400ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMember401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationMember401ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMember403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationMember403ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMember404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationMember404ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMember409ResponseHeaders struct {
+	CacheControl string
+}
+
+type UpdateOrganizationMember409ApplicationProblemPlusJSONResponse struct {
+	Body    LastAdministratorProblem
+	Headers UpdateOrganizationMember409ResponseHeaders
+}
+
+func (response UpdateOrganizationMember409ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMember412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationMember412ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMember422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationMember422ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationMember428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationMember428ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTeamsRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
 	Params         ListTeamsParams
@@ -29612,6 +30762,106 @@ func (response UpdatePermissions428ApplicationProblemPlusJSONResponse) VisitUpda
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainEffectivePermissionsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ExplainEffectivePermissionsParams
+}
+
+type ExplainEffectivePermissionsResponseObject interface {
+	VisitExplainEffectivePermissionsResponse(w http.ResponseWriter) error
+}
+
+type ExplainEffectivePermissions200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ExplainEffectivePermissions200JSONResponse struct {
+	Body    EffectivePermissionExplanation
+	Headers ExplainEffectivePermissions200ResponseHeaders
+}
+
+func (response ExplainEffectivePermissions200JSONResponse) VisitExplainEffectivePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainEffectivePermissions400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ExplainEffectivePermissions400ApplicationProblemPlusJSONResponse) VisitExplainEffectivePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainEffectivePermissions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ExplainEffectivePermissions401ApplicationProblemPlusJSONResponse) VisitExplainEffectivePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainEffectivePermissions403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ExplainEffectivePermissions403ApplicationProblemPlusJSONResponse) VisitExplainEffectivePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExplainEffectivePermissions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ExplainEffectivePermissions404ApplicationProblemPlusJSONResponse) VisitExplainEffectivePermissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39021,6 +40271,18 @@ type StrictServerInterface interface {
 	// BindIdentityProviderAccount Bind an existing Organization member to a provider subject
 	// (PUT /organizations/{organizationId}/identity-provider/accounts/{userId})
 	BindIdentityProviderAccount(ctx context.Context, request BindIdentityProviderAccountRequestObject) (BindIdentityProviderAccountResponseObject, error)
+	// ListOrganizationMembers List Organization members and their Organization roles
+	// (GET /organizations/{organizationId}/members)
+	ListOrganizationMembers(ctx context.Context, request ListOrganizationMembersRequestObject) (ListOrganizationMembersResponseObject, error)
+	// CreateOrganizationMember Admit an existing identity to the Organization
+	// (POST /organizations/{organizationId}/members)
+	CreateOrganizationMember(ctx context.Context, request CreateOrganizationMemberRequestObject) (CreateOrganizationMemberResponseObject, error)
+	// RemoveOrganizationMember Remove one Organization membership and its in-Organization grants
+	// (DELETE /organizations/{organizationId}/members/{userId})
+	RemoveOrganizationMember(ctx context.Context, request RemoveOrganizationMemberRequestObject) (RemoveOrganizationMemberResponseObject, error)
+	// UpdateOrganizationMember Change one Organization role
+	// (PUT /organizations/{organizationId}/members/{userId})
+	UpdateOrganizationMember(ctx context.Context, request UpdateOrganizationMemberRequestObject) (UpdateOrganizationMemberResponseObject, error)
 	// ListTeams List Teams in an Organization
 	// (GET /organizations/{organizationId}/teams)
 	ListTeams(ctx context.Context, request ListTeamsRequestObject) (ListTeamsResponseObject, error)
@@ -39078,6 +40340,9 @@ type StrictServerInterface interface {
 	// UpdatePermissions Set or remove one direct role and optionally change the explicit scope mode
 	// (PUT /projects/{projectId}/permissions)
 	UpdatePermissions(ctx context.Context, request UpdatePermissionsRequestObject) (UpdatePermissionsResponseObject, error)
+	// ExplainEffectivePermissions Explain one user's effective permissions and their sources
+	// (GET /projects/{projectId}/permissions/explain)
+	ExplainEffectivePermissions(ctx context.Context, request ExplainEffectivePermissionsRequestObject) (ExplainEffectivePermissionsResponseObject, error)
 	// SearchProject Search project content in admin workspace (P4-T003)
 	// (GET /projects/{projectId}/search)
 	SearchProject(ctx context.Context, request SearchProjectRequestObject) (SearchProjectResponseObject, error)
@@ -40755,6 +42020,129 @@ func (sh *strictHandler) BindIdentityProviderAccount(w http.ResponseWriter, r *h
 	}
 }
 
+// ListOrganizationMembers operation middleware
+func (sh *strictHandler) ListOrganizationMembers(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationMembersParams) {
+	var request ListOrganizationMembersRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganizationMembers(ctx, request.(ListOrganizationMembersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganizationMembers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganizationMembersResponseObject); ok {
+		if err := validResponse.VisitListOrganizationMembersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateOrganizationMember operation middleware
+func (sh *strictHandler) CreateOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationMemberParams) {
+	var request CreateOrganizationMemberRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	var body CreateOrganizationMemberJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateOrganizationMember(ctx, request.(CreateOrganizationMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateOrganizationMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateOrganizationMemberResponseObject); ok {
+		if err := validResponse.VisitCreateOrganizationMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveOrganizationMember operation middleware
+func (sh *strictHandler) RemoveOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId) {
+	var request RemoveOrganizationMemberRequestObject
+
+	request.OrganizationId = organizationId
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveOrganizationMember(ctx, request.(RemoveOrganizationMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveOrganizationMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveOrganizationMemberResponseObject); ok {
+		if err := validResponse.VisitRemoveOrganizationMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOrganizationMember operation middleware
+func (sh *strictHandler) UpdateOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId, params UpdateOrganizationMemberParams) {
+	var request UpdateOrganizationMemberRequestObject
+
+	request.OrganizationId = organizationId
+	request.UserId = userId
+	request.Params = params
+
+	var body UpdateOrganizationMemberJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateOrganizationMember(ctx, request.(UpdateOrganizationMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOrganizationMember")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateOrganizationMemberResponseObject); ok {
+		if err := validResponse.VisitUpdateOrganizationMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListTeams operation middleware
 func (sh *strictHandler) ListTeams(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListTeamsParams) {
 	var request ListTeamsRequestObject
@@ -41314,6 +42702,33 @@ func (sh *strictHandler) UpdatePermissions(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdatePermissionsResponseObject); ok {
 		if err := validResponse.VisitUpdatePermissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExplainEffectivePermissions operation middleware
+func (sh *strictHandler) ExplainEffectivePermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ExplainEffectivePermissionsParams) {
+	var request ExplainEffectivePermissionsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ExplainEffectivePermissions(ctx, request.(ExplainEffectivePermissionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExplainEffectivePermissions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExplainEffectivePermissionsResponseObject); ok {
+		if err := validResponse.VisitExplainEffectivePermissionsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

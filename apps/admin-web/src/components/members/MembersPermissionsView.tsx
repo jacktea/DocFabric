@@ -10,6 +10,7 @@ import {
 } from "../common/CoreConnection.tsx";
 import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
 import type {
+  CoreEffectivePermissionExplanation,
   CorePermissionView,
   PermissionAction,
   PermissionMode,
@@ -19,6 +20,8 @@ import type {
 import {
   actionLabel,
   ADMIN_ONLY_ACTIONS,
+  blockedReasonLabel,
+  explainSourceLabel,
   FixturePermissionService,
   HttpPermissionService,
   MATRIX_ACTIONS,
@@ -131,6 +134,13 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   const [teams, setTeams] = useState<CoreTeamSummary[]>([]);
   const [rosterError, setRosterError] = useState<string | null>(null);
 
+  // P7-T002 目标用户解释：只能读取服务器合成结果，不在前端推断来源。
+  const [explainTarget, setExplainTarget] = useState("");
+  const [explainResult, setExplainResult] =
+    useState<CoreEffectivePermissionExplanation | null>(null);
+  const [explainBusy, setExplainBusy] = useState(false);
+  const [explainError, setExplainError] = useState<string | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -155,6 +165,12 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     };
   }, [teamService, currentProject.id, currentProject.orgId]);
 
+  useEffect(() => {
+    if (explainTarget && roster.some((m) => m.userId === explainTarget)) return;
+    setExplainTarget(roster[0]?.userId ?? "");
+    setExplainResult(null);
+  }, [roster, explainTarget]);
+
   const scopeQuery: ScopeQuery = useMemo(() => {
     if (scopeLevel === "document" && documentId.trim())
       return { documentId: documentId.trim() };
@@ -162,6 +178,10 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
       return { spaceId: spaceId.trim() };
     return {};
   }, [scopeLevel, spaceId, documentId]);
+  useEffect(() => {
+    setExplainResult(null);
+    setExplainError(null);
+  }, [scopeQuery]);
   const scope = scopeKind(scopeQuery);
   useEffect(() => {
     if (scope === "document") setGrantTarget("user");
@@ -220,6 +240,27 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
             ? err.message
             : `检查失败（HTTP ${status ?? "?"}）。`,
       });
+    }
+  };
+
+  const runPermissionExplanation = async () => {
+    if (!explainTarget) return;
+    setExplainBusy(true);
+    setExplainError(null);
+    setExplainResult(null);
+    try {
+      const explanation = await perms.explainPermissions(
+        currentProject.id,
+        explainTarget,
+        scopeQuery,
+      );
+      setExplainResult(explanation);
+    } catch (err) {
+      setExplainError(
+        err instanceof Error ? err.message : "解释请求失败，请稍后重试。",
+      );
+    } finally {
+      setExplainBusy(false);
     }
   };
 
@@ -390,6 +431,151 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+
+        {/* P7-T002 目标成员有效权限解释（explainEffectivePermissions） */}
+        <div className="mb-4 bg-white rounded-xl border border-slate-200 shadow-sm">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <Icon name="search" size={16} className="text-brand-600" />
+                有效权限解释
+              </h2>
+              <p className="text-[11px] text-slate-500 mt-1">
+                选择目标成员与当前作用域，由服务器解释“为什么拥有这些操作”。组织来源只表示准入，不产生项目角色。
+              </p>
+            </div>
+            <span className="text-[11px] text-slate-400 shrink-0">
+              explainEffectivePermissions
+            </span>
+          </div>
+          {rosterError ? (
+            <p className="px-4 py-3 text-[11px] text-rose-700" role="alert">
+              无法解释：成员名册不可用（{rosterError}）。
+            </p>
+          ) : roster.length === 0 ? (
+            <p className="px-4 py-3 text-[11px] text-slate-500">
+              暂无可解释的项目成员；请先通过下方表单授予项目或空间角色。
+            </p>
+          ) : (
+            <div className="px-4 py-3">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+                <label className="flex flex-col gap-1 text-[11px] text-slate-600">
+                  目标成员
+                  <select
+                    aria-label="选择要解释权限的成员"
+                    className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-800 min-w-48"
+                    value={explainTarget}
+                    onChange={(event) => setExplainTarget(event.target.value)}
+                  >
+                    {roster.map((member) => (
+                      <option key={member.userId} value={member.userId}>
+                        {member.displayName} · {member.userId}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span className="text-[11px] text-slate-500 sm:pb-2">
+                  作用域：{scopeTitle}
+                  {scopeQuery.spaceId ? ` · ${scopeQuery.spaceId}` : ""}
+                  {scopeQuery.documentId ? ` · ${scopeQuery.documentId}` : ""}
+                </span>
+                <button
+                  type="button"
+                  className="sm:ml-auto px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50"
+                  disabled={explainBusy}
+                  onClick={() => void runPermissionExplanation()}
+                >
+                  {explainBusy ? "解释中…" : "解释该成员"}
+                </button>
+              </div>
+              {explainError && (
+                <p className="mt-2 text-[11px] text-rose-700" role="alert">
+                  {explainError}
+                </p>
+              )}
+              {explainResult && (
+                <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-slate-600">
+                    <span>
+                      目标：
+                      <span className="text-slate-900 font-medium">
+                        {explainResult.displayName}
+                      </span>
+                      <span className="ml-1 font-mono text-slate-400">
+                        {explainResult.userId}
+                      </span>
+                    </span>
+                    <span>
+                      组织角色：{roleLabel(explainResult.organizationRole)}
+                      <span className="ml-1 text-slate-400">
+                        （仅准入，不产生项目操作）
+                      </span>
+                    </span>
+                    <span>
+                      生效项目角色：
+                      {explainResult.effectiveProjectRole
+                        ? roleLabel(explainResult.effectiveProjectRole)
+                        : "无"}
+                    </span>
+                  </div>
+                  {explainResult.blockedReason && (
+                    <p className="mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                      {blockedReasonLabel(explainResult.blockedReason)}
+                    </p>
+                  )}
+                  {explainResult.lastAdministrator && (
+                    <p className="mt-2 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1">
+                      该成员是最后一名有效项目管理员；服务器会拒绝移除或降级。
+                    </p>
+                  )}
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {explainResult.sources.map((source, index) => (
+                      <li
+                        key={`${source.kind}-${source.scopeId}-${index}`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] border ${
+                          source.kind === "organization"
+                            ? "bg-slate-100 text-slate-600 border-slate-200"
+                            : source.kind === "team"
+                              ? "bg-blue-50 text-blue-700 border-blue-200"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}
+                      >
+                        {explainSourceLabel(source)}
+                        <span className="font-mono">· {source.scopeId}</span>
+                        {source.kind !== "organization" && (
+                          <span>· {roleLabel(source.role)}</span>
+                        )}
+                        {source.inherited && <span>· 继承</span>}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-2 text-[11px] text-slate-600">
+                    生效操作：
+                    {explainResult.effectiveActions.length === 0 ? (
+                      <span className="text-slate-400">无</span>
+                    ) : (
+                      explainResult.effectiveActions.map((action) => (
+                        <span
+                          key={action}
+                          className="ml-1 inline-flex px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px]"
+                        >
+                          {actionLabel(action)}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                  {explainResult.directRole && (
+                    <p className="mt-2 text-[10px] text-slate-500">
+                      当前作用域存在直接授权（
+                      {roleLabel(explainResult.directRole)}
+                      ）。移除直接授权只会取消该来源；团队继承和其他范围来源仍按服务器结果生效。
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </div>
 

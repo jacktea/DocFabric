@@ -14,6 +14,7 @@ import { TopBar } from "./components/layout/TopBar.tsx";
 import { OrgSidebar } from "./components/layout/OrgSidebar.tsx";
 import { ProjectHub } from "./components/hub/ProjectHub.tsx";
 import { TeamsHub } from "./components/teams/TeamsHub.tsx";
+import { OrganizationMembersView } from "./components/organizations/OrganizationMembersView.tsx";
 import { IdentityIntegration } from "./components/identity/IdentityIntegration.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
 import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
@@ -157,6 +158,9 @@ const AppRoot: React.FC = () => {
       } else {
         setInitialSpaceTab("overview");
       }
+
+      const orgNavParam = searchParams.get("orgNav");
+      if (orgNavParam) setActiveOrgNav(orgNavParam);
 
       if (!path || path.startsWith("org")) {
         setActiveScope("org");
@@ -306,6 +310,8 @@ const AppRoot: React.FC = () => {
               projects={orgFilteredHub}
               demo={demo}
             />
+          ) : activeOrgNav === "members" ? (
+            <OrganizationMembersView currentOrg={shellOrg} demo={demo} />
           ) : (
             <ProjectHub
               currentOrg={shellOrg}

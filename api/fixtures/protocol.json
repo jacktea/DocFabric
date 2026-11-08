@@ -36751,6 +36751,1113 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listOrganizationMembers-MALFORMED_REQUEST",
+      "operationId": "listOrganizationMembers",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationMembers-UNAUTHENTICATED",
+      "operationId": "listOrganizationMembers",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationMembers-FORBIDDEN",
+      "operationId": "listOrganizationMembers",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationMembers-NOT_FOUND",
+      "operationId": "listOrganizationMembers",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationMembers-VALIDATION_FAILED",
+      "operationId": "listOrganizationMembers",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 500
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/limit",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationMembers-success",
+      "operationId": "listOrganizationMembers",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "userId": "user-2",
+                "displayName": "User Two",
+                "role": "administrator",
+                "lastAdministrator": true,
+                "etag": "orgmember"
+              },
+              {
+                "userId": "user-3",
+                "displayName": "User Three",
+                "role": "editor",
+                "lastAdministrator": false,
+                "etag": "orgmember"
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-MALFORMED_REQUEST",
+      "operationId": "createOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-UNAUTHENTICATED",
+      "operationId": "createOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-FORBIDDEN",
+      "operationId": "createOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-NOT_FOUND",
+      "operationId": "createOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-MEMBERSHIP_EXISTS",
+      "operationId": "createOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:membership-exists",
+            "title": "Membership already exists",
+            "status": 409,
+            "code": "MEMBERSHIP_EXISTS",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-VALIDATION_FAILED",
+      "operationId": "createOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "owner"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/role",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-success",
+      "operationId": "createOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-0000001"
+        },
+        "body": {
+          "userId": "user-2",
+          "role": "editor"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"orgmember-1\""
+          },
+          "body": {
+            "userId": "user-2",
+            "displayName": "User Two",
+            "role": "editor",
+            "lastAdministrator": false,
+            "etag": "orgmember"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-MALFORMED_REQUEST",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-UNAUTHENTICATED",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-FORBIDDEN",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-NOT_FOUND",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-LAST_ADMINISTRATOR",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:last-administrator",
+            "title": "Last administrator required",
+            "status": 409,
+            "code": "LAST_ADMINISTRATOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-RESOURCE_CONFLICT",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-VALIDATION_FAILED",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "owner"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/role",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-PRECONDITION_REQUIRED",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-success",
+      "operationId": "updateOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        },
+        "headers": {
+          "if-match": "\"orgmember-1\""
+        },
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"orgmember-2\""
+          },
+          "body": {
+            "userId": "user-2",
+            "displayName": "User Two",
+            "role": "viewer",
+            "lastAdministrator": false,
+            "etag": "orgmember"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-MALFORMED_REQUEST",
+      "operationId": "removeOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-UNAUTHENTICATED",
+      "operationId": "removeOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-FORBIDDEN",
+      "operationId": "removeOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-NOT_FOUND",
+      "operationId": "removeOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-LAST_ADMINISTRATOR",
+      "operationId": "removeOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:last-administrator",
+            "title": "Last administrator required",
+            "status": 409,
+            "code": "LAST_ADMINISTRATOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-VALIDATION_FAILED",
+      "operationId": "removeOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/userId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "removeOrganizationMember-success",
+      "operationId": "removeOrganizationMember",
+      "request": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-2"
+        }
+      },
+      "response": {
+        "status": 204,
+        "input": {
+          "headers": {
+            "cache-control": "no-store"
+          },
+          "body": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "explainEffectivePermissions-MALFORMED_REQUEST",
+      "operationId": "explainEffectivePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "userId": "user-2",
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "explainEffectivePermissions-UNAUTHENTICATED",
+      "operationId": "explainEffectivePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "userId": "user-2",
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "explainEffectivePermissions-FORBIDDEN",
+      "operationId": "explainEffectivePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "userId": "user-2",
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "explainEffectivePermissions-NOT_FOUND",
+      "operationId": "explainEffectivePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "userId": "user-2",
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "explainEffectivePermissions-success",
+      "operationId": "explainEffectivePermissions",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "userId": "user-2",
+          "spaceId": "space-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "userId": "user-2",
+            "displayName": "User Two",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "spaceId": "space-1",
+            "documentId": null,
+            "mode": "inherit",
+            "organizationRole": "administrator",
+            "effectiveProjectRole": "editor",
+            "effectiveActions": ["edit", "read", "submit_review"],
+            "sources": [
+              {
+                "kind": "organization",
+                "scope": "organization",
+                "scopeId": "org-1",
+                "role": "administrator",
+                "inherited": false
+              },
+              {
+                "kind": "team",
+                "scope": "project",
+                "scopeId": "project-1",
+                "role": "editor",
+                "inherited": true,
+                "teamId": "team-1",
+                "teamName": "Platform"
+              },
+              {
+                "kind": "direct",
+                "scope": "space",
+                "scopeId": "space-1",
+                "role": "viewer",
+                "inherited": false
+              }
+            ],
+            "directRole": "viewer",
+            "blockedReason": null,
+            "lastAdministrator": false
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
