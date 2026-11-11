@@ -281,7 +281,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     } | null>(null);
     const [bubbleAnchor, setBubbleAnchor] = useState<{
       top: number;
+      bottom: number;
       left: number;
+      /** 表格选区：表格左缘（页面坐标），用于避让左上角菜单按钮。 */
+      tableLeft?: number;
     } | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -338,6 +341,19 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (next)
         setSelectionBlock((prev) => (sameBlock(prev, next) ? prev : next));
       const sel = e.state.selection;
+      const pageRect = page.getBoundingClientRect();
+      const tableAtSelection = (): HTMLTableElement | null => {
+        try {
+          const domAtPos = e.view.domAtPos(sel.from);
+          const node =
+            domAtPos.node instanceof HTMLElement
+              ? domAtPos.node
+              : domAtPos.node.parentElement;
+          return node?.closest("table") ?? null;
+        } catch {
+          return null;
+        }
+      };
       if (sel instanceof NodeSelection) {
         const name = sel.node.type.name;
         if (name !== "image" && name !== "attachment") {
@@ -345,11 +361,25 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           return;
         }
         try {
-          const pageRect = page.getBoundingClientRect();
+          const nodeDOM = e.view.nodeDOM(sel.from);
+          const rect =
+            nodeDOM instanceof HTMLElement
+              ? nodeDOM.getBoundingClientRect()
+              : null;
           const start = e.view.coordsAtPos(sel.from);
+          const tableDOM = tableAtSelection();
           setBubbleAnchor({
-            top: start.top - pageRect.top,
-            left: start.left + 24 - pageRect.left,
+            top: (rect?.top ?? start.top) - pageRect.top,
+            bottom: (rect?.bottom ?? start.bottom) - pageRect.top,
+            left:
+              (rect ? (rect.left + rect.right) / 2 : start.left + 24) -
+              pageRect.left,
+            ...(tableDOM
+              ? {
+                  tableLeft:
+                    tableDOM.getBoundingClientRect().left - pageRect.left,
+                }
+              : {}),
           });
         } catch {
           setBubbleAnchor(null);
@@ -363,30 +393,35 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       }
       if (isCell) {
         try {
-          const pageRect = page.getBoundingClientRect();
-          let tableDOM: HTMLElement | null = null;
-          try {
-            const domAtPos = e.view.domAtPos(sel.from);
-            tableDOM =
-              (domAtPos.node instanceof HTMLElement
-                ? domAtPos.node
-                : domAtPos.node.parentElement
-              )?.closest("table") ?? null;
-          } catch {
-            // ignore
-          }
+          const tableDOM = tableAtSelection();
           if (tableDOM) {
             const tableRect = tableDOM.getBoundingClientRect();
-            const start = e.view.coordsAtPos(sel.from);
-            const end = e.view.coordsAtPos(sel.to);
-            const centerX = (start.left + end.left) / 2;
-            const clampedX = Math.min(
-              Math.max(centerX, tableRect.left + 160),
-              tableRect.right - 160,
+            // 以实际选中的单元格并集居中；coordsAtPos(sel.to) 在单元格边界
+            // 会解析到相邻单元格/行尾，导致气泡偏向一侧（用户反馈）。
+            const selected = Array.from(
+              tableDOM.querySelectorAll<HTMLElement>(
+                "td.selectedCell, th.selectedCell",
+              ),
             );
+            let left = tableRect.left;
+            let right = tableRect.right;
+            if (selected.length > 0) {
+              const rects = selected.map((cell) =>
+                cell.getBoundingClientRect(),
+              );
+              left = Math.min(...rects.map((rect) => rect.left));
+              right = Math.max(...rects.map((rect) => rect.right));
+            } else {
+              const start = e.view.coordsAtPos(sel.from);
+              const end = e.view.coordsAtPos(sel.to);
+              left = Math.min(start.left, end.left);
+              right = Math.max(start.left, end.left);
+            }
             setBubbleAnchor({
-              top: tableRect.top - pageRect.top - 8,
-              left: clampedX - pageRect.left,
+              top: tableRect.top - pageRect.top,
+              bottom: tableRect.bottom - pageRect.top,
+              left: (left + right) / 2 - pageRect.left,
+              tableLeft: tableRect.left - pageRect.left,
             });
             return;
           }
@@ -395,20 +430,83 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         }
       }
       try {
-        const pageRect = page.getBoundingClientRect();
+        // 只用 ProseMirror 的同步几何（coordsAtPos + 选区首尾块矩形）：
+        // window.getSelection() 在 ProseMirror 把 state 选区写回 DOM 之前
+        // 仍是上一帧的旧范围，直接读取会把气泡贴到页面左上角。多行选区
+        // 用首尾块矩形并集的中点，避免退回"行首 + 24px"。
         const start = e.view.coordsAtPos(sel.from);
         const end = e.view.coordsAtPos(sel.to);
         const sameLine = Math.abs(start.top - end.top) < 4;
-        setBubbleAnchor({
+        const blockRectAt = (pos: number): DOMRect | null => {
+          try {
+            const domAtPos = e.view.domAtPos(pos);
+            const node =
+              domAtPos.node instanceof HTMLElement
+                ? domAtPos.node
+                : domAtPos.node.parentElement;
+            return (
+              node
+                ?.closest<HTMLElement>(
+                  "p, h1, h2, h3, h4, h5, h6, li, td, th, blockquote, pre, aside",
+                )
+                ?.getBoundingClientRect() ?? null
+            );
+          } catch {
+            return null;
+          }
+        };
+        let left = (start.left + end.left) / 2;
+        if (!sameLine) {
+          const rects = [blockRectAt(sel.from), blockRectAt(sel.to)].filter(
+            (rect): rect is DOMRect => rect !== null,
+          );
+          if (rects.length > 0) {
+            const leftEdge = Math.min(...rects.map((rect) => rect.left));
+            const rightEdge = Math.max(...rects.map((rect) => rect.right));
+            left = (leftEdge + rightEdge) / 2;
+          } else {
+            left = start.left + 24;
+          }
+        }
+        const anchor: {
+          top: number;
+          bottom: number;
+          left: number;
+          tableLeft?: number;
+        } = {
           top: start.top - pageRect.top,
-          left:
-            (sameLine ? (start.left + end.left) / 2 : start.left + 24) -
-            pageRect.left,
-        });
+          bottom:
+            (sameLine ? Math.max(start.bottom, end.bottom) : end.bottom) -
+            pageRect.top,
+          left: left - pageRect.left,
+        };
+        // 表格内文本选区的气泡同样避让表格左上角菜单按钮。
+        const tableDOM = tableAtSelection();
+        if (tableDOM)
+          anchor.tableLeft =
+            tableDOM.getBoundingClientRect().left - pageRect.left;
+        setBubbleAnchor(anchor);
       } catch {
         setBubbleAnchor(null);
       }
     }, []);
+
+    // 选区/文档变化时立即按 ProseMirror state 定位，并在下一帧再测一次
+    // （字体/布局落定、DOM Selection 同步完成后的最终位置）。
+    const floatingFrameRef = useRef(0);
+    const scheduleFloating = useCallback(
+      (e: Editor) => {
+        if (e.isDestroyed) return;
+        syncFloating(e);
+        if (floatingFrameRef.current)
+          cancelAnimationFrame(floatingFrameRef.current);
+        floatingFrameRef.current = requestAnimationFrame(() => {
+          floatingFrameRef.current = 0;
+          if (!e.isDestroyed) syncFloating(e);
+        });
+      },
+      [syncFloating],
+    );
 
     const editor = useKdocEditor({
       content: initialContent,
@@ -450,21 +548,21 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         },
       },
       callbacks: {
-        onCreate: ({ editor: e }) => syncFloating(e),
+        onCreate: ({ editor: e }) => scheduleFloating(e),
         onUpdate: ({ editor: e, transaction }) => {
           if (!transaction.docChanged || !e.isEditable) return;
           callbacksRef.current.onChange?.(editorJSON(e));
           syncSlash(e);
-          syncFloating(e);
+          scheduleFloating(e);
         },
         onSelectionUpdate: ({ editor: e }) => {
           setSelection(!e.state.selection.empty);
           syncSlash(e);
-          syncFloating(e);
+          scheduleFloating(e);
         },
         onFocus: ({ editor: e }) => {
           setEditorFocused(true);
-          syncFloating(e);
+          scheduleFloating(e);
         },
         onBlur: ({ event }) => {
           const next = event.relatedTarget as Node | null;
@@ -478,6 +576,20 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     useEffect(() => {
       editor?.setEditable(editable && !preview);
     }, [editor, editable, preview]);
+
+    // DOM Selection 同步完成时再测一次气泡锚点（键盘/双击/表格选区都覆盖）。
+    useEffect(() => {
+      if (!editor) return;
+      const onSelectionChange = () => scheduleFloating(editor);
+      document.addEventListener("selectionchange", onSelectionChange);
+      return () => {
+        document.removeEventListener("selectionchange", onSelectionChange);
+        if (floatingFrameRef.current) {
+          cancelAnimationFrame(floatingFrameRef.current);
+          floatingFrameRef.current = 0;
+        }
+      };
+    }, [editor, scheduleFloating]);
 
     // P2-T021: block link highlight — a node decoration in editor state, never
     // written into the document. Works in the working editor and preview.
@@ -542,6 +654,32 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       return () => {
         if (raf) cancelAnimationFrame(raf);
         window.removeEventListener("resize", resize);
+      };
+    }, [editor, syncFloating]);
+
+    // 滚动/画布尺寸变化时重新读取选区坐标：否则气泡会停留在旧位置
+    // （打开属性侧栏、滚动页面后尤其明显）。滚动事件不冒泡，直接监听
+    // 最近的滚动容器。
+    useEffect(() => {
+      if (!editor) return;
+      const page = stageOf(rootRef.current);
+      const canvas = page?.closest<HTMLElement>(".editor-canvas");
+      if (!page) return;
+      let frame = 0;
+      const schedule = () => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (!editor.isDestroyed) syncFloating(editor);
+        });
+      };
+      canvas?.addEventListener("scroll", schedule, { passive: true });
+      const observer = new ResizeObserver(schedule);
+      observer.observe(page);
+      return () => {
+        if (frame) cancelAnimationFrame(frame);
+        canvas?.removeEventListener("scroll", schedule);
+        observer.disconnect();
       };
     }, [editor, syncFloating]);
 
@@ -626,22 +764,59 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         el.style.left = `${Math.max(0, menuAnchor.left - (rect.right - bounds.right) - 8)}px`;
     }, [menu, menuAnchor]);
 
-    // Centre the bubble on the selection but keep it inside the page.
+    // Centre the bubble on the selection, keep it inside the visible canvas,
+    // and flip it below the selection when there is no room above.
     useLayoutEffect(() => {
       const el = bubbleRef.current;
       const page = stageOf(rootRef.current);
       if (!el || !page || !bubbleAnchor) return;
       const place = () => {
+        const pageRect = page.getBoundingClientRect();
+        const canvas = page.closest<HTMLElement>(".editor-canvas");
+        const bounds = canvas?.getBoundingClientRect() ?? pageRect;
         const half = el.offsetWidth / 2;
-        const min = half + 4;
-        const max = Math.max(min, page.clientWidth - half - 4);
+        const visibleLeft = Math.max(pageRect.left, bounds.left);
+        const visibleRight = Math.min(pageRect.right, bounds.right);
+        const min = Math.max(
+          visibleLeft - pageRect.left + half + 4,
+          // 表格气泡避开左上角表格菜单按钮（按钮右缘在 tableLeft - 4），
+          // 使气泡最左按钮与菜单按钮都能点击。
+          bubbleAnchor.tableLeft !== undefined
+            ? bubbleAnchor.tableLeft + half + 12
+            : Number.NEGATIVE_INFINITY,
+        );
+        const max = Math.max(min, visibleRight - pageRect.left - half - 4);
         el.style.left = `${Math.min(Math.max(bubbleAnchor.left, min), max)}px`;
+
+        const height = el.offsetHeight;
+        const viewTop = Math.min(Math.max(bounds.top, 0), window.innerHeight);
+        const viewBottom = Math.min(bounds.bottom, window.innerHeight);
+        const aboveTop = pageRect.top + bubbleAnchor.top - height - 8;
+        const belowBottom = pageRect.top + bubbleAnchor.bottom + 8 + height;
+        let placement: "above" | "below" = "above";
+        if (aboveTop < viewTop && belowBottom <= viewBottom) {
+          placement = "below";
+        }
+        const anchorVisible =
+          pageRect.top + bubbleAnchor.bottom >= viewTop &&
+          pageRect.top + bubbleAnchor.top <= viewBottom;
+        el.dataset.placement = anchorVisible ? placement : "hidden";
+        const inlineTop =
+          placement === "below"
+            ? bubbleAnchor.bottom
+            : bubbleAnchor.top + Math.max(0, viewTop - aboveTop);
+        el.style.top = `${inlineTop}px`;
+        // 首次挂载时先隐藏（inline left 还是 0），定位完成后再显示，避免
+        // 左上角闪一帧。之后锚点变化在同一 commit 内重排，不会闪烁。
+        el.dataset.placed = "true";
       };
       place();
       const observer = new ResizeObserver(place);
       observer.observe(el);
       return () => observer.disconnect();
-    }, [bubbleAnchor, menu]);
+      // 气泡可能在 dragging→false / selection→true 时才挂载；这些状态变化
+      // 也必须触发一次定位，否则首帧会停留在 inline left:0。
+    }, [bubbleAnchor, menu, selection, dragging, disabled]);
 
     // Read-only image click → lightbox (via the stable imageDisplay ref).
     useEffect(() => {

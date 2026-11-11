@@ -15,14 +15,17 @@ const read = (relative: string) =>
 test("P7-T003 identity integration keeps secrets write-only", () => {
   const service = read("services/identityService.ts");
   const page = read("components/identity/IdentityIntegration.tsx");
+  const login = read("components/auth/LoginPage.tsx");
+  const userMenu = read("components/layout/UserMenu.tsx");
 
   // Reads expose only hasClientSecret; the write body may carry clientSecret.
   assert.ok(service.includes("hasClientSecret"));
   assert.ok(service.includes("CoreIdentityProviderWrite"));
   assert.ok(service.includes("authorizeUrl"));
   assert.ok(service.includes('"/auth/logout"'));
-  assert.ok(page.includes("打开 SSO 登录"));
-  assert.ok(page.includes("退出当前会话"));
+  assert.ok(login.includes("企业 SSO 登录"));
+  assert.ok(login.includes("邮箱"));
+  assert.ok(userMenu.includes("退出登录"));
   assert.ok(!/provider\.value\.clientSecret/.test(page));
   assert.ok(page.includes('type="password"'));
   assert.ok(page.includes("已加密存储；留空表示保持不变"));
@@ -42,6 +45,7 @@ test("P7-T003 org sidebar wiring exposes the identity page", () => {
     app.includes('from "./components/identity/IdentityIntegration.tsx"'),
   );
   assert.ok(app.includes('activeOrgNav === "integrations"'));
+  assert.ok(app.includes('activeOrgNav === "tokens"'));
   assert.ok(
     app.includes("<IdentityIntegration currentOrg={shellOrg} demo={demo} />"),
   );

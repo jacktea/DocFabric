@@ -1,5 +1,6 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
+import { apiFetch } from "./http.ts";
 
 type Schemas = components["schemas"];
 export type SitePreview = Schemas["SitePreview"];
@@ -162,7 +163,7 @@ export interface SiteService {
 export function siteError(status: number): Error & { status: number } {
   const message =
     status === 401
-      ? "请连接 Core API，登录凭证缺失或已过期。"
+      ? "请重新登录，登录凭证缺失或已过期。"
       : status === 403
         ? "当前账号无权执行此操作。"
         : status === 404
@@ -194,17 +195,20 @@ export class HttpSiteService implements SiteService {
     body?: unknown,
     extra: Record<string, string> = {},
   ): Promise<Tagged<T>> {
-    const response = await fetch(`${this.baseUrl.replace(/\/+$/, "")}${path}`, {
-      method,
-      headers: {
-        Accept: "application/json",
-        ...this.headers(),
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...extra,
+    const response = await apiFetch(
+      `${this.baseUrl.replace(/\/+$/, "")}${path}`,
+      {
+        method,
+        headers: {
+          Accept: "application/json",
+          ...this.headers(),
+          ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+          ...extra,
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        cache: "no-store",
       },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      cache: "no-store",
-    });
+    );
     if (!response.ok) {
       const error = siteError(response.status);
       // 422 generation rejections carry closed-vocabulary pointers; surface

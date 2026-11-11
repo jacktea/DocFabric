@@ -1,5 +1,6 @@
 import type { Organization, Project, OperatorUser } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UserMenu } from "./UserMenu.tsx";
 
 interface TopBarProps {
   user: OperatorUser;
@@ -132,18 +133,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <div className="h-4 w-[1px] bg-slate-200 mx-1"></div>
 
-        <button
-          className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded hover:bg-slate-100 transition-colors cursor-pointer"
-          title={`${user.name} (${user.title})`}
-        >
-          <div className="w-6 h-6 rounded bg-slate-800 text-white font-medium text-[11px] flex items-center justify-center tracking-tight">
-            {user.initials}
-          </div>
-          <span className="text-xs font-medium text-slate-700 hidden md:inline">
-            {user.name}
-          </span>
-          <Icon name="expand_more" size={14} className="text-slate-400" />
-        </button>
+        <UserMenu user={user} />
       </div>
     </header>
   );

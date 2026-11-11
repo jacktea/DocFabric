@@ -9,12 +9,8 @@ import {
 } from "../common/ListStates.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   DefaultSpaceService,
   HttpSpaceService,
@@ -41,22 +37,17 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   spaceService: injectedService,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       injectedService ??
       (demoMode
         ? new DefaultSpaceService()
-        : new HttpSpaceService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [injectedService, demoMode, connection],
+        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedService, demoMode],
   );
   const [service, setService] = useState<SpaceService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
-  const [connectOpen, setConnectOpen] = useState(false);
   const contractMode = !service.demo;
 
   const [loading, setLoading] = useState(true);
@@ -370,8 +361,8 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
               title="载入知识空间遇到错误"
               onRetry={loadData}
               secondary={{
-                label: "连接 Core API",
-                onClick: () => setConnectOpen(true),
+                label: "重新登录",
+                onClick: () => (window.location.hash = "#/login"),
               }}
             />
           ) : spaces.length === 0 ? (
@@ -649,16 +640,6 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
         projectId={currentProject.id}
         demo={demo}
       />
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-          note="空间列表、概览、内容结构、设置与归档均按当前项目上下文读取；连接在整个管理端会话共享，其他页面不再重复输入凭证。"
-        />
-      )}
     </div>
   );
 };

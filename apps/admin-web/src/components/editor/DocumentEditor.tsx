@@ -53,11 +53,7 @@ import {
   recoveryScope,
 } from "../../editor/draftRecovery.ts";
 import { exitPreviewHash, parsePreviewMode } from "../../editor/previewMode.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import "@docfabric/kdoc-editor/styles.css";
 
 const stateNames = {
@@ -100,19 +96,15 @@ export function DocumentEditor({
   scenario?: string;
   onSelectLocale?: (locale: string) => void;
 }) {
-  const { connection, connect } = useCoreConnection();
   // The URL demo journey only applies until a real Core connection exists;
   // connecting is app-wide, so the editor follows the shared credential.
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const service = useMemo<EditorService>(
     () =>
       demoMode
         ? new FixtureEditorService(scenario)
-        : new HttpEditorService(
-            coreBaseUrl(connection),
-            connection?.token ?? "",
-          ),
-    [demoMode, scenario, connection],
+        : new HttpEditorService(DEFAULT_API_BASE_URL, ""),
+    [demoMode, scenario],
   );
   // S3: the picker must use the SAME connection as the editor in real mode,
   // otherwise a fixture assetId could be written into a real KDoc.
@@ -120,27 +112,20 @@ export function DocumentEditor({
     () =>
       demoMode
         ? new FixtureAssetService()
-        : new HttpAssetService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demoMode, connection],
+        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
   const snippetService = useMemo<SnippetService>(
     () =>
       demoMode
         ? new FixtureSnippetService()
-        : new HttpSnippetService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demoMode, connection],
+        : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
   const [session, setSession] = useState<EditorSession | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
-  const [connectOpen, setConnectOpen] = useState(false);
   const [currentLocale, setCurrentLocale] = useState(locale);
 
   useEffect(() => {
@@ -206,13 +191,13 @@ export function DocumentEditor({
               if (
                 session &&
                 (session.dirty || session.busy || session.pendingOperation) &&
-                !confirm("连接其他服务将离开当前草稿，确定继续？")
+                !confirm("离开当前草稿并重新登录？")
               )
                 return;
-              setConnectOpen(true);
+              window.location.hash = "#/login";
             }}
           >
-            连接 Core API
+            重新登录
           </button>
         </div>
       )}
@@ -236,8 +221,11 @@ export function DocumentEditor({
           >
             重试加载
           </button>
-          <button className={actionClass} onClick={() => setConnectOpen(true)}>
-            连接 Core API
+          <button
+            className={actionClass}
+            onClick={() => (window.location.hash = "#/login")}
+          >
+            重新登录
           </button>
         </div>
       ) : (
@@ -251,50 +239,6 @@ export function DocumentEditor({
             onSwitchLocale={switchLocale}
           />
         )
-      )}
-      {connectOpen && (
-        <EditorDialog
-          title="连接 Core API"
-          onClose={() => setConnectOpen(false)}
-        >
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const f = new FormData(event.currentTarget);
-              connect({
-                baseUrl: String(f.get("base")),
-                token: String(f.get("token")),
-              });
-              setConnectOpen(false);
-            }}
-          >
-            <p className="text-sm text-slate-500">
-              凭证仅用于当前页面内存。使用当前路由中的 Document ID 和 Locale。
-            </p>
-            <label className="block">
-              API 地址
-              <input
-                autoFocus
-                required
-                name="base"
-                defaultValue="/api/v1"
-                className="editor-input"
-              />
-            </label>
-            <label className="block">
-              Bearer 凭证
-              <input
-                required
-                name="token"
-                type="password"
-                autoComplete="off"
-                className="editor-input"
-              />
-            </label>
-            <button className="editor-primary">连接并加载</button>
-          </form>
-        </EditorDialog>
       )}
     </main>
   );

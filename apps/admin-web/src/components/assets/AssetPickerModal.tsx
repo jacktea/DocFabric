@@ -6,12 +6,8 @@ import {
 } from "../../services/assetService.ts";
 import { Icon } from "../common/Icon.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
 import { AssetPreview } from "./AssetPreview.tsx";
 
@@ -43,23 +39,18 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   onSelect,
   onClose,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       assetService ??
       (demoMode
         ? new FixtureAssetService()
-        : new HttpAssetService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [assetService, demoMode, connection],
+        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [assetService, demoMode],
   );
   const [service, setService] = useState<AssetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
   const canConnect = !assetService;
-  const [connectOpen, setConnectOpen] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -190,10 +181,10 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
               {canConnect && (
                 <button
                   type="button"
-                  onClick={() => setConnectOpen(true)}
+                  onClick={() => (window.location.hash = "#/login")}
                   className="mt-1 text-indigo-600 hover:underline text-[11px]"
                 >
-                  连接 Core API
+                  重新登录
                 </button>
               )}
             </div>
@@ -336,16 +327,6 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
           </div>
         </div>
       </div>
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-          note="选择器按当前项目读取授权素材；插入时使用该素材的精确 assetId，发布解析固定 (assetId, version) 快照。"
-        />
-      )}
     </div>
   );
 };

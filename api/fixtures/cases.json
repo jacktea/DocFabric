@@ -7662,6 +7662,269 @@
       "expect": "valid"
     },
     {
+      "id": "getSiteRollbackComparison-response-restricted",
+      "operationId": "getSiteRollbackComparison",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "comparisonToken": "rollback-token",
+          "current": {
+            "publicationId": "pub-0",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "createdAt": "2026-10-24T00:00:00Z",
+            "summary": {
+              "rawReferences": 7,
+              "dedupedCandidates": 5,
+              "visible": 4,
+              "fallback": 0,
+              "hidden": 6,
+              "hiddenMissingLocale": 4,
+              "hiddenNoApprovedRevision": 1,
+              "excludedVersionMismatch": 1,
+              "excludedArchivedVariant": 0,
+              "archivedSpaces": 1,
+              "navDroppedPages": 3,
+              "navigationTrees": 2,
+              "snippets": 1,
+              "assets": 1
+            },
+            "effectiveTheme": {
+              "brandPrimary": "#4338CA",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#1E293B",
+              "bodyLink": "#4338CA",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#64748B",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F1F5F9"
+            },
+            "manifest": {
+              "schema": "publication",
+              "version": 1,
+              "publicationId": "pub-1",
+              "site": {
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "name": "Help Center",
+                "access": {
+                  "mode": "public"
+                }
+              },
+              "theme": {
+                "name": "help-center",
+                "tokens": {
+                  "primaryColor": "#4338CA",
+                  "backgroundColor": "#FFFFFF",
+                  "textColor": "#1E293B",
+                  "fontFamily": "system-sans"
+                }
+              },
+              "locales": {
+                "default": "en",
+                "targets": ["en"],
+                "missingTranslation": "hide"
+              },
+              "productVersion": null,
+              "navigation": [
+                {
+                  "targetLocale": "en",
+                  "items": []
+                }
+              ],
+              "documents": [],
+              "snippets": [],
+              "faqs": [],
+              "apis": [],
+              "assets": [],
+              "resolution": {
+                "hidden": [],
+                "archivedSpaces": []
+              }
+            }
+          },
+          "currentBuild": {
+            "buildId": "bld-0",
+            "publicationId": "pub-0",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "createdByUserId": "admin-1",
+            "createdAt": "2026-10-27T02:00:00Z",
+            "updatedAt": "2026-10-27T02:00:00Z",
+            "retryOf": null,
+            "state": "succeeded",
+            "history": [
+              {
+                "state": "queued",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "resolving",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "validating",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "building",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "succeeded",
+                "at": "2026-10-27T02:00:00Z"
+              }
+            ],
+            "warnings": [],
+            "error": null,
+            "artifact": {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "byteSize": 100,
+              "mediaType": "application/zip"
+            }
+          },
+          "target": {
+            "publicationId": "pub-1",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "createdByUserId": "user-1",
+            "createdAt": "2026-10-24T00:00:00Z",
+            "summary": {
+              "rawReferences": 7,
+              "dedupedCandidates": 5,
+              "visible": 4,
+              "fallback": 0,
+              "hidden": 6,
+              "hiddenMissingLocale": 4,
+              "hiddenNoApprovedRevision": 1,
+              "excludedVersionMismatch": 1,
+              "excludedArchivedVariant": 0,
+              "archivedSpaces": 1,
+              "navDroppedPages": 3,
+              "navigationTrees": 2,
+              "snippets": 1,
+              "assets": 1
+            },
+            "effectiveTheme": {
+              "brandPrimary": "#4338CA",
+              "pageBackground": "#FFFFFF",
+              "bodyText": "#1E293B",
+              "bodyLink": "#4338CA",
+              "sidebarBackground": "#F8FAFC",
+              "mutedText": "#64748B",
+              "borderDivider": "#E2E8F0",
+              "containerBackground": "#F1F5F9"
+            },
+            "manifest": {
+              "schema": "publication",
+              "version": 1,
+              "publicationId": "pub-1",
+              "site": {
+                "siteId": "site-1",
+                "projectId": "project-1",
+                "name": "Help Center",
+                "access": {
+                  "mode": "public"
+                }
+              },
+              "theme": {
+                "name": "help-center",
+                "tokens": {
+                  "primaryColor": "#4338CA",
+                  "backgroundColor": "#FFFFFF",
+                  "textColor": "#1E293B",
+                  "fontFamily": "system-sans"
+                }
+              },
+              "locales": {
+                "default": "en",
+                "targets": ["en"],
+                "missingTranslation": "hide"
+              },
+              "productVersion": null,
+              "navigation": [
+                {
+                  "targetLocale": "en",
+                  "items": []
+                }
+              ],
+              "documents": [],
+              "snippets": [],
+              "faqs": [],
+              "apis": [],
+              "assets": [],
+              "resolution": {
+                "hidden": [],
+                "archivedSpaces": []
+              }
+            }
+          },
+          "targetBuild": {
+            "buildId": "bld-1",
+            "publicationId": "pub-1",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "createdByUserId": "admin-1",
+            "createdAt": "2026-10-27T02:00:00Z",
+            "updatedAt": "2026-10-27T02:00:00Z",
+            "retryOf": null,
+            "state": "succeeded",
+            "history": [
+              {
+                "state": "queued",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "resolving",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "validating",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "building",
+                "at": "2026-10-27T02:00:00Z"
+              },
+              {
+                "state": "succeeded",
+                "at": "2026-10-27T02:00:00Z"
+              }
+            ],
+            "warnings": [],
+            "error": null,
+            "artifact": {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "byteSize": 100,
+              "mediaType": "application/zip"
+            }
+          },
+          "currentPolicy": {
+            "access": {
+              "mode": "restricted"
+            },
+            "audiences": ["Internal"]
+          },
+          "targetPolicy": {
+            "access": {
+              "mode": "restricted"
+            },
+            "audiences": ["Internal"]
+          },
+          "policyChanged": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "rollbackSitePublication-request",
       "operationId": "rollbackSitePublication",
       "direction": "request",
@@ -11974,6 +12237,541 @@
           "directRole": "viewer",
           "blockedReason": null,
           "lastAdministrator": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "loginWithPassword-request",
+      "operationId": "loginWithPassword",
+      "direction": "request",
+      "input": {
+        "body": {
+          "email": "admin@example.com",
+          "password": "correct horse battery staple"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "loginWithPassword-response",
+      "operationId": "loginWithPassword",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "set-cookie": "docfabric_session=fixture-session-token-0000000000000001; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800"
+        },
+        "body": {
+          "status": "authenticated",
+          "session": {
+            "principalId": "user-admin",
+            "displayName": "Admin User",
+            "email": "admin@example.com",
+            "organizationId": "org-1",
+            "organizationName": "Acme Docs",
+            "role": "administrator",
+            "authMethod": "password",
+            "mustChangePassword": false,
+            "expiresAt": "2026-11-09T20:00:00Z"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "loginWithPassword-selection-response",
+      "operationId": "loginWithPassword",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "status": "organization_selection_required",
+          "selectionToken": "selection-token-0000000000000001",
+          "organizations": [
+            {
+              "organizationId": "org-1",
+              "name": "Acme Docs",
+              "role": "administrator",
+              "current": true
+            },
+            {
+              "organizationId": "org-2",
+              "name": "Beta Docs",
+              "role": "viewer",
+              "current": false
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "loginWithPassword-missing-email",
+      "operationId": "loginWithPassword",
+      "direction": "request",
+      "input": {
+        "body": {
+          "password": "correct horse battery staple"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "selectLoginOrganization-request",
+      "operationId": "selectLoginOrganization",
+      "direction": "request",
+      "input": {
+        "body": {
+          "selectionToken": "selection-token-0000000000000001",
+          "organizationId": "org-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "selectLoginOrganization-response",
+      "operationId": "selectLoginOrganization",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "set-cookie": "docfabric_session=fixture-session-token-0000000000000002; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800"
+        },
+        "body": {
+          "principalId": "user-admin",
+          "displayName": "Admin User",
+          "email": "admin@example.com",
+          "organizationId": "org-2",
+          "organizationName": "Acme Docs",
+          "role": "administrator",
+          "authMethod": "password",
+          "mustChangePassword": false,
+          "expiresAt": "2026-11-09T20:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listAuthOrganizations-request",
+      "operationId": "listAuthOrganizations",
+      "direction": "request",
+      "input": {},
+      "expect": "valid"
+    },
+    {
+      "id": "listAuthOrganizations-response",
+      "operationId": "listAuthOrganizations",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "organizationId": "org-1",
+              "name": "Acme Docs",
+              "role": "administrator",
+              "current": true
+            },
+            {
+              "organizationId": "org-2",
+              "name": "Beta Docs",
+              "role": "viewer",
+              "current": false
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "switchAuthOrganization-request",
+      "operationId": "switchAuthOrganization",
+      "direction": "request",
+      "input": {
+        "body": {
+          "organizationId": "org-2"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "switchAuthOrganization-response",
+      "operationId": "switchAuthOrganization",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "set-cookie": "docfabric_session=fixture-session-token-0000000000000003; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800"
+        },
+        "body": {
+          "principalId": "user-admin",
+          "displayName": "Admin User",
+          "email": "admin@example.com",
+          "organizationId": "org-2",
+          "organizationName": "Acme Docs",
+          "role": "administrator",
+          "authMethod": "password",
+          "mustChangePassword": false,
+          "expiresAt": "2026-11-09T20:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "changeAuthPassword-request",
+      "operationId": "changeAuthPassword",
+      "direction": "request",
+      "input": {
+        "body": {
+          "currentPassword": "temporary password 1",
+          "newPassword": "a much better password"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "changeAuthPassword-response",
+      "operationId": "changeAuthPassword",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "set-cookie": "docfabric_session=fixture-session-token-0000000000000004; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800"
+        },
+        "body": {
+          "principalId": "user-admin",
+          "displayName": "Admin User",
+          "email": "admin@example.com",
+          "organizationId": "org-1",
+          "organizationName": "Acme Docs",
+          "role": "administrator",
+          "authMethod": "password",
+          "mustChangePassword": false,
+          "expiresAt": "2026-11-09T20:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAuthSession-password-response",
+      "operationId": "getAuthSession",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "principalId": "user-admin",
+          "displayName": "Admin User",
+          "email": "admin@example.com",
+          "organizationId": "org-1",
+          "organizationName": "Acme Docs",
+          "role": "administrator",
+          "authMethod": "password",
+          "mustChangePassword": false,
+          "expiresAt": "2026-11-09T20:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resetOrganizationMemberPassword-request",
+      "operationId": "resetOrganizationMemberPassword",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-local"
+        },
+        "body": {}
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resetOrganizationMemberPassword-response",
+      "operationId": "resetOrganizationMemberPassword",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "temporaryPassword": "generated temporary password",
+          "mustChangePassword": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resetOrganizationMemberPassword-supplied-request",
+      "operationId": "resetOrganizationMemberPassword",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-local"
+        },
+        "body": {
+          "password": "administrator supplied password"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resetOrganizationMemberPassword-short",
+      "operationId": "resetOrganizationMemberPassword",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-local"
+        },
+        "body": {
+          "password": "short"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listOrganizationApiTokens-request",
+      "operationId": "listOrganizationApiTokens",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "query": {
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationApiTokens-response",
+      "operationId": "listOrganizationApiTokens",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "tokenId": "tok_1",
+              "organizationId": "org-1",
+              "userId": "user-local",
+              "userDisplayName": "Local User",
+              "name": "Docs integration",
+              "prefix": "AbCd12Ef",
+              "createdAt": "2026-11-09T10:00:00Z",
+              "expiresAt": "2027-02-07T10:00:00Z",
+              "revokedAt": null
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationApiToken-request",
+      "operationId": "createOrganizationApiToken",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "api-token-create-0000001"
+        },
+        "body": {
+          "name": "Docs integration",
+          "userId": "user-local",
+          "expiresInDays": 90
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationApiToken-response",
+      "operationId": "createOrganizationApiToken",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "token": "fixture-api-token-0000000000000001",
+          "apiToken": {
+            "tokenId": "tok_1",
+            "organizationId": "org-1",
+            "userId": "user-local",
+            "userDisplayName": "Local User",
+            "name": "Docs integration",
+            "prefix": "AbCd12Ef",
+            "createdAt": "2026-11-09T10:00:00Z",
+            "expiresAt": "2027-02-07T10:00:00Z",
+            "revokedAt": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationApiToken-zero-days",
+      "operationId": "createOrganizationApiToken",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "api-token-create-0000002"
+        },
+        "body": {
+          "name": "Docs integration",
+          "userId": "user-local",
+          "expiresInDays": 0
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "revokeOrganizationApiToken-request",
+      "operationId": "revokeOrganizationApiToken",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "tokenId": "tok_1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "revokeOrganizationApiToken-response",
+      "operationId": "revokeOrganizationApiToken",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-email-request",
+      "operationId": "createOrganizationMember",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-email-01"
+        },
+        "body": {
+          "email": "local@example.com",
+          "displayName": "Local User",
+          "initialPassword": "initial password 1",
+          "role": "editor"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-email-response",
+      "operationId": "createOrganizationMember",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"orgmember-local\""
+        },
+        "body": {
+          "userId": "user-local",
+          "displayName": "Local User",
+          "role": "editor",
+          "lastAdministrator": false,
+          "etag": "orgmember-local",
+          "email": "local@example.com",
+          "status": "active",
+          "mustChangePassword": true,
+          "hasPassword": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-profile-request",
+      "operationId": "updateOrganizationMember",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "userId": "user-local"
+        },
+        "headers": {
+          "if-match": "\"orgmember-local\""
+        },
+        "body": {
+          "displayName": "Local User",
+          "email": "local@example.com",
+          "status": "active"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationMember-profile-response",
+      "operationId": "updateOrganizationMember",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"orgmember-local-2\""
+        },
+        "body": {
+          "userId": "user-local",
+          "displayName": "Local User",
+          "role": "editor",
+          "lastAdministrator": false,
+          "etag": "orgmember-local",
+          "email": "local@example.com",
+          "status": "active",
+          "mustChangePassword": true,
+          "hasPassword": true
         }
       },
       "expect": "valid"

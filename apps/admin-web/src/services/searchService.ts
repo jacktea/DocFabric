@@ -1,4 +1,5 @@
 import type { components } from "@docfabric/core-client";
+import { apiFetch } from "./http.ts";
 
 type Schemas = components["schemas"];
 export type ProjectSearchResult = Schemas["ProjectSearchResult"];
@@ -83,7 +84,7 @@ export class HttpSearchService implements SearchService {
       url.searchParams.set("limit", String(options.limit));
     }
 
-    const response = await fetch(url.toString(), {
+    const response = await apiFetch(url.toString(), {
       method: "GET",
       headers: {
         Accept: "application/json, application/problem+json",

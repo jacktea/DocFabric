@@ -1,6 +1,7 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { FIXTURE_DOCUMENTS as FIXTURE_DOCUMENT_ITEMS } from "../fixtures/mockData.ts";
+import { apiFetch } from "./http.ts";
 
 /**
  * P5-T003: FAQ 管理与结构化编辑的服务层。契约面为 OpenAPI 0.33.0 的 17 个
@@ -105,7 +106,7 @@ export function faqHttpError(
       message = "幂等键已被其他请求占用，请重试。";
       break;
     default:
-      if (status === 401) message = "登录已失效，请连接 Core API。";
+      if (status === 401) message = "登录已失效，请重新登录。";
       else if (status === 403) message = "当前账号无访问权限（403）。";
       else if (status === 404) message = "FAQ 不存在或不可见（404）。";
       else if (status === 409)
@@ -1446,7 +1447,7 @@ export class HttpFaqService implements FaqService {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {

@@ -6,15 +6,12 @@ import {
   ViewSkeleton,
 } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { organizationRoleLabel } from "../../auth/AuthProvider.tsx";
+import { OverlayDialog } from "../common/OverlayDialog.tsx";
+
 import {
   MATRIX_ROLES,
-  roleLabel,
   type PermissionRole,
 } from "../../services/permissionService.ts";
 import {
@@ -44,18 +41,14 @@ interface OrganizationMembersViewProps {
 export const OrganizationMembersView: React.FC<
   OrganizationMembersViewProps
 > = ({ currentOrg, demo = false, service }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null && !service;
+  const demoMode = demo && !service;
   const activeService = useMemo<OrganizationMemberService>(
     () =>
       service ??
       (demoMode
         ? new FixtureOrganizationMemberService({ organizationId: "org-1" })
-        : new HttpOrganizationMemberService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [service, demoMode, connection],
+        : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [service, demoMode],
   );
   const organizationId = demoMode ? "org-1" : currentOrg.id;
 
@@ -64,7 +57,6 @@ export const OrganizationMembersView: React.FC<
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [connectOpen, setConnectOpen] = useState(false);
 
   // 行内角色编辑：直接取 roster 的 etag 作为 If-Match。
   const [editing, setEditing] = useState<string | null>(null);
@@ -72,12 +64,32 @@ export const OrganizationMembersView: React.FC<
   const [rowBusy, setRowBusy] = useState(false);
   const [rowError, setRowError] = useState<string | null>(null);
 
-  // 添加成员（对已有身份的准入授予，不创建邀请）。
+  // 添加成员：默认创建本地账号；也可只准入已有身份。
   const [addOpen, setAddOpen] = useState(false);
+  const [addMode, setAddMode] = useState<"create" | "admit">("create");
   const [addUserId, setAddUserId] = useState("");
+  const [addEmail, setAddEmail] = useState("");
+  const [addDisplayName, setAddDisplayName] = useState("");
+  const [addPassword, setAddPassword] = useState("");
   const [addRole, setAddRole] = useState<PermissionRole>("viewer");
   const [addBusy, setAddBusy] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+
+  const [profileEdit, setProfileEdit] = useState<CoreOrganizationMember | null>(
+    null,
+  );
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  const [resetTarget, setResetTarget] = useState<CoreOrganizationMember | null>(
+    null,
+  );
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(
+    null,
+  );
 
   const flashNotice = useCallback((message: string) => {
     setNotice(message);
@@ -142,7 +154,7 @@ export const OrganizationMembersView: React.FC<
       );
       setEditing(null);
       flashNotice(
-        `已将 ${member.displayName} 的组织角色改为「${roleLabel(editRole)}」（服务器已确认）。组织角色只影响企业后台准入，不产生项目权限。`,
+        `已将 ${member.displayName} 的组织角色改为「${organizationRoleLabel(editRole)}」（服务器已确认）。组织角色只影响企业后台准入，不产生项目权限。`,
       );
     } catch (err) {
       setRowError((err as Error).message);
@@ -175,27 +187,138 @@ export const OrganizationMembersView: React.FC<
 
   const addMember = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!addUserId.trim()) return;
     setAddBusy(true);
     setAddError(null);
     try {
-      const tagged = await activeService.createMember(organizationId, {
-        userId: addUserId.trim(),
-        role: addRole,
-      });
+      const tagged = await activeService.createMember(
+        organizationId,
+        addMode === "create"
+          ? {
+              email: addEmail.trim(),
+              displayName: addDisplayName.trim(),
+              initialPassword: addPassword,
+              role: addRole,
+            }
+          : { userId: addUserId.trim(), role: addRole },
+      );
       setMembers((cur) =>
         [...cur, tagged.value].sort((a, b) => a.userId.localeCompare(b.userId)),
       );
       setAddOpen(false);
       setAddUserId("");
+      setAddEmail("");
+      setAddDisplayName("");
+      setAddPassword("");
       setAddRole("viewer");
       flashNotice(
-        `已将 ${tagged.value.displayName} 加入组织（角色「${roleLabel(tagged.value.role)}」）。这是对已有身份的准入授予，不会发送邀请。`,
+        addMode === "create"
+          ? `已创建 ${tagged.value.displayName} 并加入组织（角色「${organizationRoleLabel(tagged.value.role)}」）。初始密码请通过安全渠道交付，首次登录必须修改。`
+          : `已将 ${tagged.value.displayName} 加入组织（角色「${organizationRoleLabel(tagged.value.role)}」）。这是对已有身份的准入授予，不会发送邀请。`,
       );
     } catch (err) {
       setAddError((err as Error).message);
     } finally {
       setAddBusy(false);
+    }
+  };
+
+  const openProfile = (member: CoreOrganizationMember) => {
+    setProfileEdit(member);
+    setProfileName(member.displayName);
+    setProfileEmail(member.email ?? "");
+    setProfileError(null);
+  };
+
+  const saveProfile = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!profileEdit) return;
+    setRowBusy(true);
+    setProfileError(null);
+    try {
+      const tagged = await activeService.updateMember(
+        organizationId,
+        profileEdit.userId,
+        {
+          displayName: profileName.trim(),
+          ...(profileEmail.trim() ? { email: profileEmail.trim() } : {}),
+        },
+        profileEdit.etag,
+      );
+      setMembers((cur) =>
+        cur.map((item) =>
+          item.userId === tagged.value.userId ? tagged.value : item,
+        ),
+      );
+      setProfileEdit(null);
+      flashNotice(`已更新 ${tagged.value.displayName} 的账号资料。`);
+    } catch (err) {
+      setProfileError((err as Error).message);
+    } finally {
+      setRowBusy(false);
+    }
+  };
+
+  const toggleStatus = async (member: CoreOrganizationMember) => {
+    const next = member.status === "disabled" ? "active" : "disabled";
+    if (
+      next === "disabled" &&
+      !window.confirm(
+        `停用 ${member.displayName}？现有会话与 API 令牌会立即失效。`,
+      )
+    ) {
+      return;
+    }
+    setRowBusy(true);
+    setRowError(null);
+    try {
+      const tagged = await activeService.updateMember(
+        organizationId,
+        member.userId,
+        { status: next },
+        member.etag,
+      );
+      setMembers((cur) =>
+        cur.map((item) =>
+          item.userId === tagged.value.userId ? tagged.value : item,
+        ),
+      );
+      flashNotice(
+        next === "disabled"
+          ? `已停用 ${member.displayName}；其会话与 API 令牌已撤销。`
+          : `已启用 ${member.displayName}。`,
+      );
+    } catch (err) {
+      setRowError((err as Error).message);
+    } finally {
+      setRowBusy(false);
+    }
+  };
+
+  const submitReset = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!resetTarget) return;
+    setRowBusy(true);
+    setResetError(null);
+    try {
+      const result = await activeService.resetPassword(
+        organizationId,
+        resetTarget.userId,
+        resetPassword.trim() || undefined,
+      );
+      setTemporaryPassword(
+        result.temporaryPassword ?? "已使用管理员提供的密码",
+      );
+      setMembers((cur) =>
+        cur.map((item) =>
+          item.userId === resetTarget.userId
+            ? { ...item, mustChangePassword: true, hasPassword: true }
+            : item,
+        ),
+      );
+    } catch (err) {
+      setResetError((err as Error).message);
+    } finally {
+      setRowBusy(false);
     }
   };
 
@@ -214,7 +337,10 @@ export const OrganizationMembersView: React.FC<
         secondary={
           demoMode
             ? undefined
-            : { label: "连接 Core API", onClick: () => setConnectOpen(true) }
+            : {
+                label: "重新登录",
+                onClick: () => (window.location.hash = "#/login"),
+              }
         }
       />
     );
@@ -281,19 +407,92 @@ export const OrganizationMembersView: React.FC<
       {addOpen && (
         <form
           onSubmit={(event) => void addMember(event)}
-          className="px-6 py-4 bg-white border-b border-slate-200"
+          className="px-6 py-4 bg-white border-b border-slate-200 space-y-3"
         >
+          <div className="flex gap-2">
+            {(["create", "admit"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setAddMode(mode)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
+                  addMode === mode
+                    ? "bg-brand-50 border-brand-300 text-brand-700"
+                    : "bg-white border-slate-200 text-slate-600"
+                }`}
+              >
+                {mode === "create" ? "创建新账号" : "添加已有身份"}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="flex flex-col gap-1 text-xs text-slate-600">
-              身份 ID
-              <input
-                value={addUserId}
-                onChange={(event) => setAddUserId(event.target.value)}
-                placeholder="必须是已存在的身份（如 user-2）"
-                className="w-full sm:w-64 px-2.5 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
-                autoFocus
-              />
-            </label>
+            {addMode === "create" ? (
+              <>
+                <label className="flex flex-col gap-1 text-xs text-slate-600">
+                  邮箱
+                  <input
+                    required
+                    type="email"
+                    value={addEmail}
+                    onChange={(event) => setAddEmail(event.target.value)}
+                    placeholder="member@example.com"
+                    className="w-full sm:w-56 px-2.5 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
+                    autoFocus
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-slate-600">
+                  姓名
+                  <input
+                    required
+                    value={addDisplayName}
+                    onChange={(event) => setAddDisplayName(event.target.value)}
+                    placeholder="成员姓名"
+                    className="w-full sm:w-44 px-2.5 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-slate-600">
+                  初始密码
+                  <div className="flex gap-1">
+                    <input
+                      required
+                      type="text"
+                      value={addPassword}
+                      onChange={(event) => setAddPassword(event.target.value)}
+                      minLength={12}
+                      placeholder="至少 12 个字符"
+                      className="w-full sm:w-48 px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-mono outline-none focus:ring-2 focus:ring-brand-500"
+                    />
+                    <button
+                      type="button"
+                      className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] text-slate-600"
+                      onClick={() => {
+                        const bytes = new Uint8Array(18);
+                        crypto.getRandomValues(bytes);
+                        setAddPassword(
+                          Array.from(bytes, (byte) =>
+                            byte.toString(36).padStart(2, "0"),
+                          ).join(""),
+                        );
+                      }}
+                    >
+                      生成
+                    </button>
+                  </div>
+                </label>
+              </>
+            ) : (
+              <label className="flex flex-col gap-1 text-xs text-slate-600">
+                身份 ID
+                <input
+                  required
+                  value={addUserId}
+                  onChange={(event) => setAddUserId(event.target.value)}
+                  placeholder="必须是已存在的身份（如 user-2）"
+                  className="w-full sm:w-64 px-2.5 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
+                  autoFocus
+                />
+              </label>
+            )}
             <label className="flex flex-col gap-1 text-xs text-slate-600">
               组织角色
               <select
@@ -305,7 +504,7 @@ export const OrganizationMembersView: React.FC<
               >
                 {MATRIX_ROLES.map((role) => (
                   <option key={role} value={role}>
-                    {roleLabel(role)}（{role}）
+                    {organizationRoleLabel(role)}（{role}）
                   </option>
                 ))}
               </select>
@@ -313,10 +512,21 @@ export const OrganizationMembersView: React.FC<
             <div className="flex gap-2">
               <button
                 type="submit"
-                disabled={addBusy || !addUserId.trim()}
+                disabled={
+                  addBusy ||
+                  (addMode === "create"
+                    ? !addEmail.trim() ||
+                      !addDisplayName.trim() ||
+                      addPassword.length < 12
+                    : !addUserId.trim())
+                }
                 className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
               >
-                {addBusy ? "正在添加…" : "添加"}
+                {addBusy
+                  ? "正在保存…"
+                  : addMode === "create"
+                    ? "创建并加入"
+                    : "添加"}
               </button>
               <button
                 type="button"
@@ -330,8 +540,10 @@ export const OrganizationMembersView: React.FC<
               </button>
             </div>
           </div>
-          <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
-            {NO_INVITATION_NOTE}
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            {addMode === "create"
+              ? "初始密码只在此处输入/生成一次；请通过安全渠道交付，成员首次登录必须修改。本版本不发送邮件。"
+              : NO_INVITATION_NOTE}
           </p>
           {addError && (
             <p role="alert" className="text-xs text-rose-700 mt-2">
@@ -379,15 +591,28 @@ export const OrganizationMembersView: React.FC<
                         <span
                           className={`text-[11px] px-2 py-0.5 rounded-full border ${ROLE_CHIP[member.role]}`}
                         >
-                          {roleLabel(member.role)}（{member.role}）
+                          {organizationRoleLabel(member.role)}（{member.role}）
                         </span>
+                        {member.status === "disabled" && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full border bg-slate-100 text-slate-600 border-slate-300">
+                            已停用
+                          </span>
+                        )}
+                        {member.mustChangePassword && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
+                            待改密
+                          </span>
+                        )}
                         {member.lastAdministrator && (
                           <span className="text-[11px] px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
                             最后管理员
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 font-mono mt-1 truncate">
+                      <p className="text-[11px] text-slate-500 mt-1 truncate">
+                        {member.email ?? "未设置邮箱"}
+                      </p>
+                      <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
                         {member.userId}
                       </p>
                     </div>
@@ -404,7 +629,7 @@ export const OrganizationMembersView: React.FC<
                           >
                             {MATRIX_ROLES.map((role) => (
                               <option key={role} value={role}>
-                                {roleLabel(role)}
+                                {organizationRoleLabel(role)}
                               </option>
                             ))}
                           </select>
@@ -426,6 +651,33 @@ export const OrganizationMembersView: React.FC<
                         </>
                       ) : (
                         <>
+                          <button
+                            type="button"
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
+                            onClick={() => openProfile(member)}
+                          >
+                            编辑资料
+                          </button>
+                          <button
+                            type="button"
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
+                            onClick={() => {
+                              setResetTarget(member);
+                              setResetPassword("");
+                              setResetError(null);
+                              setTemporaryPassword(null);
+                            }}
+                          >
+                            重置密码
+                          </button>
+                          <button
+                            type="button"
+                            disabled={rowBusy}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
+                            onClick={() => void toggleStatus(member)}
+                          >
+                            {member.status === "disabled" ? "启用" : "停用"}
+                          </button>
                           <button
                             type="button"
                             className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
@@ -471,17 +723,107 @@ export const OrganizationMembersView: React.FC<
         )}
       </div>
 
-      {connectOpen && (
-        <CoreConnectDialog
-          requireOrganization
-          initialOrganizationId={organizationId}
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-          note="组织成员使用 listOrganizationMembers / createOrganizationMember / updateOrganizationMember / removeOrganizationMember；无权组织与不存在的组织同形 404。"
-        />
+      {profileEdit && (
+        <OverlayDialog
+          label="编辑账号资料"
+          onClose={() => setProfileEdit(null)}
+        >
+          <form
+            className="p-5 space-y-3"
+            onSubmit={(event) => void saveProfile(event)}
+          >
+            <h3 className="text-sm font-semibold text-slate-800">
+              编辑账号资料
+            </h3>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              仅当该账号只属于当前组织时，组织管理员才能修改资料。
+            </p>
+            <label className="block text-xs text-slate-600">
+              姓名
+              <input
+                required
+                value={profileName}
+                onChange={(event) => setProfileName(event.target.value)}
+                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
+              />
+            </label>
+            <label className="block text-xs text-slate-600">
+              邮箱
+              <input
+                type="email"
+                value={profileEmail}
+                onChange={(event) => setProfileEmail(event.target.value)}
+                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
+              />
+            </label>
+            {profileError && (
+              <div
+                role="alert"
+                className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
+              >
+                {profileError}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={rowBusy}
+              className="w-full px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold disabled:opacity-60"
+            >
+              {rowBusy ? "正在保存…" : "保存"}
+            </button>
+          </form>
+        </OverlayDialog>
+      )}
+
+      {resetTarget && (
+        <OverlayDialog
+          label="重置成员密码"
+          onClose={() => setResetTarget(null)}
+        >
+          <form
+            className="p-5 space-y-3"
+            onSubmit={(event) => void submitReset(event)}
+          >
+            <h3 className="text-sm font-semibold text-slate-800">
+              重置 {resetTarget.displayName} 的密码
+            </h3>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              重置会撤销该账号全部会话并强制下次登录修改密码。留空则由服务器生成临时密码，只显示一次。
+            </p>
+            <label className="block text-xs text-slate-600">
+              临时密码（可选）
+              <input
+                type="text"
+                value={resetPassword}
+                onChange={(event) => setResetPassword(event.target.value)}
+                minLength={resetPassword ? 12 : undefined}
+                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
+                placeholder="留空自动生成"
+              />
+            </label>
+            {temporaryPassword && (
+              <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                临时密码：
+                <code className="font-mono break-all">{temporaryPassword}</code>
+              </div>
+            )}
+            {resetError && (
+              <div
+                role="alert"
+                className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
+              >
+                {resetError}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={rowBusy}
+              className="w-full px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold disabled:opacity-60"
+            >
+              {rowBusy ? "正在重置…" : "重置密码"}
+            </button>
+          </form>
+        </OverlayDialog>
       )}
     </div>
   );

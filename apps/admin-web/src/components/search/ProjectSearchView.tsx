@@ -11,11 +11,7 @@ import {
   errorStatus,
   type ViewError,
 } from "../common/listStates.ts";
-import {
-  useCoreConnection,
-  coreBaseUrl,
-  coreHeaders,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   type SearchService,
   type ProjectSearchResult,
@@ -41,16 +37,12 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
   onNavigateToFaq,
   onNavigateToApi,
 }) => {
-  const { connection } = useCoreConnection();
   const searchService = useMemo<SearchService>(() => {
-    if (demo || connection === null) {
+    if (demo) {
       return defaultSearchService;
     }
-    return new HttpSearchService(
-      coreBaseUrl(connection),
-      coreHeaders(connection),
-    );
-  }, [demo, connection]);
+    return new HttpSearchService(DEFAULT_API_BASE_URL, NO_HEADERS);
+  }, [demo]);
 
   const [inputQ, setInputQ] = useState(initialSearchTerm);
   const [activeQ, setActiveQ] = useState(initialSearchTerm);

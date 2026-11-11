@@ -1,5 +1,6 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
+import { apiFetch } from "./http.ts";
 
 export type CoreProject = components["schemas"]["Project"];
 export type CoreProjectVersion = components["schemas"]["ProjectVersion"];
@@ -518,7 +519,7 @@ export class HttpProjectAdminService implements ProjectAdminService {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {

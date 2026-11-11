@@ -10,12 +10,8 @@ import type {
 import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   DefaultSpaceService,
   HttpSpaceService,
@@ -51,44 +47,33 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
   spaceService: injectedService,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       injectedService ??
       (demoMode
         ? new DefaultSpaceService()
-        : new HttpSpaceService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [injectedService, demoMode, connection],
+        : new HttpSpaceService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [injectedService, demoMode],
   );
   const [service, setService] = useState<SpaceService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
-  const [connectOpen, setConnectOpen] = useState(false);
   const contractMode = !service.demo;
   // Structure documents and the permissions panel share the app-wide Core
   // connection; they are only available in real (contract) mode.
   const documentService = useMemo(
     () =>
       contractMode
-        ? new HttpDocumentService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )
+        ? new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)
         : undefined,
-    [contractMode, connection],
+    [contractMode],
   );
   const permissionService = useMemo<PermissionService | undefined>(
     () =>
       contractMode
-        ? new HttpPermissionService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )
+        ? new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS)
         : undefined,
-    [contractMode, connection],
+    [contractMode],
   );
 
   const [activeTab, setActiveTab] = useState<
@@ -259,19 +244,10 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
           title="未能载入知识空间"
           onRetry={() => void loadSpaceData()}
           secondary={{
-            label: "连接 Core API",
-            onClick: () => setConnectOpen(true),
+            label: "重新登录",
+            onClick: () => (window.location.hash = "#/login"),
           }}
         />
-        {connectOpen && (
-          <CoreConnectDialog
-            onClose={() => setConnectOpen(false)}
-            onConnect={(next) => {
-              connect(next);
-              setConnectOpen(false);
-            }}
-          />
-        )}
         <button
           type="button"
           onClick={onBackToList}

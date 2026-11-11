@@ -34,12 +34,8 @@ import {
   ViewSkeleton,
 } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { Icon } from "../common/Icon.tsx";
 import { LifecycleChip, ValidationChip } from "./ApiDefinitionChips.tsx";
@@ -70,8 +66,7 @@ export const ApiDefinitionManagementView: React.FC<
   apiDefinitionService,
   onOpenDefinition,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const service = useMemo<ApiDefinitionService>(
     () =>
       apiDefinitionService ??
@@ -80,22 +75,16 @@ export const ApiDefinitionManagementView: React.FC<
             role: demoRole,
             scenario: demoScenario,
           })
-        : new HttpApiDefinitionService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [apiDefinitionService, demoMode, demoRole, demoScenario, connection],
+        : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [apiDefinitionService, demoMode, demoRole, demoScenario],
   );
   const versionService = useMemo<ProjectAdminService>(() => {
     if (!demoMode)
-      return new HttpProjectAdminService(
-        coreBaseUrl(connection),
-        coreHeaders(connection),
-      );
+      return new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS);
     const fixture = new FixtureProjectAdminService();
     if (demoRole) fixture.setActorRole(demoRole);
     return fixture;
-  }, [demoMode, demoRole, connection]);
+  }, [demoMode, demoRole]);
 
   const [items, setItems] = useState<CoreApiDefinition[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -112,7 +101,6 @@ export const ApiDefinitionManagementView: React.FC<
     DEFAULT_API_DEFINITION_FILTERS,
   );
   const [createOpen, setCreateOpen] = useState(false);
-  const [connectOpen, setConnectOpen] = useState(false);
   const [menuId, setMenuId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CoreApiDefinition | null>(
     null,
@@ -232,7 +220,10 @@ export const ApiDefinitionManagementView: React.FC<
         onRetry={() => void load()}
         secondary={
           !demoMode
-            ? { label: "连接 Core API", onClick: () => setConnectOpen(true) }
+            ? {
+                label: "重新登录",
+                onClick: () => (window.location.hash = "#/login"),
+              }
             : undefined
         }
       />
@@ -676,16 +667,6 @@ export const ApiDefinitionManagementView: React.FC<
             </div>
           </div>
         </OverlayDialog>
-      )}
-      {connectOpen && (
-        <CoreConnectDialog
-          requireOrganization
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-        />
       )}
     </main>
   );

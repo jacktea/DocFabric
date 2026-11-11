@@ -1,11 +1,29 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { Organization, Project, OperatorUser } from "../../types.ts";
+import {
+  DefaultDocumentService,
+  HttpDocumentService,
+  type DocumentService,
+} from "../../services/documentService.ts";
+import {
+  FixtureFaqService,
+  HttpFaqService,
+  type FaqService,
+} from "../../services/faqService.ts";
+import {
+  FixtureTeamService,
+  HttpTeamService,
+  type TeamService,
+} from "../../services/teamService.ts";
+import { HttpSiteService } from "../../services/siteService.ts";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
 import { TopBar } from "../layout/TopBar.tsx";
 import { ProjectSidebar } from "../layout/ProjectSidebar.tsx";
 import { WorkspaceSlot } from "./WorkspaceSlot.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 interface ProjectAppShellProps {
+  demo: boolean;
   currentOrg: Organization;
   currentProject: Project;
   projects: Project[];
@@ -21,7 +39,42 @@ interface ProjectAppShellProps {
   onOpenCreateProject?: () => void;
 }
 
+async function countAllFaqs(
+  service: FaqService,
+  projectId: string,
+): Promise<number> {
+  let cursor: string | null = null;
+  let total = 0;
+  do {
+    const page = await service.listFaqs(projectId, {
+      limit: 100,
+      cursor: cursor ?? undefined,
+    });
+    total += page.items.length;
+    cursor = page.nextCursor;
+  } while (cursor);
+  return total;
+}
+
+async function countAllMembers(
+  service: TeamService,
+  projectId: string,
+): Promise<number> {
+  let cursor: string | null = null;
+  let total = 0;
+  do {
+    const page = await service.listProjectMembers(projectId, {
+      limit: 100,
+      cursor: cursor ?? undefined,
+    });
+    total += page.items.length;
+    cursor = page.nextCursor;
+  } while (cursor);
+  return total;
+}
+
 export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
+  demo,
   currentOrg,
   currentProject,
   projects,
@@ -36,6 +89,50 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   onNavigateToHub,
   onOpenCreateProject,
 }) => {
+  // 侧栏计数只来自列表读取（文档/FAQ/成员/站点）：演示模式读 fixture 数据，
+  // 真实模式读接口，失败或无权时省略徽标，不回退到 fixtures 的常量。
+  const [navCounts, setNavCounts] = useState<Record<string, number>>({});
+  const projectId = currentProject.id;
+  const sitesLength = currentProject.sites?.length ?? 0;
+  useEffect(() => {
+    let alive = true;
+    setNavCounts({});
+    if (!projectId) return;
+    const documents: DocumentService = demo
+      ? new DefaultDocumentService()
+      : new HttpDocumentService();
+    const faqs: FaqService = demo
+      ? new FixtureFaqService()
+      : new HttpFaqService();
+    const teams: TeamService = demo
+      ? new FixtureTeamService()
+      : new HttpTeamService();
+    // 演示模式的站点挂在 project fixture 上；真实模式没有站点内联字段，
+    // 只能读站点上下文，读不到就不显示徽标。
+    const siteCount: Promise<number> = demo
+      ? Promise.resolve(sitesLength)
+      : new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS)
+          .load(projectId)
+          .then((context) => context.sites.length);
+    void Promise.allSettled([
+      documents.listDocuments(projectId).then((result) => result.summary.total),
+      countAllFaqs(faqs, projectId),
+      countAllMembers(teams, projectId),
+      siteCount,
+    ]).then(([documentCount, faqCount, memberCount, sites]) => {
+      if (!alive) return;
+      const next: Record<string, number> = {};
+      if (documentCount.status === "fulfilled")
+        next.documents = documentCount.value;
+      if (faqCount.status === "fulfilled") next.faq = faqCount.value;
+      if (memberCount.status === "fulfilled") next.members = memberCount.value;
+      if (sites.status === "fulfilled") next.sites = sites.value;
+      setNavCounts(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [demo, projectId, sitesLength]);
   // <1024 导航抽屉（状态矩阵"≤768单栏/导航抽屉"）；≥1024 侧边栏常驻。导航内容不变。
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const drawerClose = () => setNavDrawerOpen(false);
@@ -85,6 +182,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
       {/* 2. Main Workspace: Project Sidebar + Content Slot */}
       <div className="flex-1 flex overflow-hidden">
         <ProjectSidebar
+          counts={navCounts}
           currentProject={currentProject}
           projects={projects}
           currentOrg={currentOrg}
@@ -101,6 +199,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         {navDrawerOpen && (
           <ProjectNavDrawer onClose={drawerClose}>
             <ProjectSidebar
+              counts={navCounts}
               currentProject={currentProject}
               projects={projects}
               currentOrg={currentOrg}

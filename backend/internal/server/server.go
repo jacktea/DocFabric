@@ -198,10 +198,11 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		coreInstance = coreInstance.WithSearch(searchClient)
 	}
 	coreInstance = coreInstance.WithIdentity(core.IdentityConfig{
-		SecretKey:    cfg.OIDCSecretKey,
-		SessionTTL:   cfg.SessionTTL,
-		CookieSecure: cfg.SessionCookieSecure,
-		HTTPTimeout:  cfg.OIDCHTTPTimeout,
+		SecretKey:      cfg.OIDCSecretKey,
+		SessionTTL:     cfg.SessionTTL,
+		CookieSecure:   cfg.SessionCookieSecure,
+		HTTPTimeout:    cfg.OIDCHTTPTimeout,
+		ConsoleOrigins: cfg.ConsoleOrigins,
 	})
 	httpServer := &http.Server{
 		Handler:           NewRouter(pool, coreInstance, store),

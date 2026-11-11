@@ -1,5 +1,6 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
+import { apiFetch } from "./http.ts";
 
 export type CoreTeam = components["schemas"]["Team"];
 export type CoreTeamSummary = components["schemas"]["TeamSummary"];
@@ -81,7 +82,7 @@ export function teamHttpError(
     default:
       message =
         status === 401
-          ? "登录已失效，请连接 Core API。"
+          ? "登录已失效，请重新登录。"
           : `请求失败（HTTP ${status}）。`;
   }
   const err = new Error(message) as TeamServiceError;
@@ -119,7 +120,7 @@ export class HttpTeamService implements TeamService {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {

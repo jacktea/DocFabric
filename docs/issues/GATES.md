@@ -142,17 +142,21 @@ Phase 7 — Internal Knowledge & Access
 
 ### Exit Criteria
 
-- [ ] Team/直接/继承/Document 例外的有效权限与最后管理员保护通过。
-- [ ] OIDC、Private Site SSR/Hybrid 的登录/过期/授权/403 可复验，拒绝页无泄露。
-- [ ] 受限查询和权限收回验证通过；四角色/发布授权与公开 Audience 分类分离。
+- [x] Team/直接/继承/Document 例外的有效权限与最后管理员保护通过。**Pass（2026-11-09）**：真实栈联合脚本 A1–A11（多来源叠加、Space restricted、Document custom、组织准入不产生 Project 角色、双向来源独立、Team-only、最后直接/Team/组织管理员 409、组织成员移除级联），`core:integration` 权限/成员套件同步通过。
+- [x] OIDC、Private Site SSR/Hybrid 的登录/过期/授权/403 可复验，拒绝页无泄露。**Pass（2026-11-09 r2）**：B0–B7、E1–E2 覆盖 authorize/callback/session/logout、未绑定/撤权/过期/撤销/state 重放/`returnTo` 白名单、受限 401/403/200、零泄露、`no-store`/`Vary`、Chromium SSO/390px。受限 Publication 本轮由官方 `createSitePublication`（`accessMode: restricted`）创建，经真实 Worker 构建/激活；manifest `site.access.mode=restricted`、无授权性 policy，Publication V1 校验通过。
+- [x] 受限查询和权限收回验证通过；四角色/发布授权与公开 Audience 分类分离。**Pass（2026-11-09 r2）**：C1–C4、D1–D3；restricted activation/rollback comparison 通过 OpenAPI 0.46.0 正式 Schema；`reader-search-query-core.mjs` 16 条 PASS（head 绑定、回滚、WorkingCopy 隔离、503、拒绝零泄露、浏览器旅程）。
 
 ### Evidence Record
 
-- Owner / environment / baseline: 未开始
-- Completed dependencies and review: 未验证
-- Actual commands / cwd / exit codes: 未执行
-- Evidence paths / limitations: 未记录
-- Gate review: 未审查；复核通过后更新注册表，不自动部署/发布。
+- Owner / environment / baseline: DeepSeek-V4.1-Flash，macOS arm64，`codex/phase-7-internal-knowledge-access` @ `3987d9b` 加 P7-T007 工作树交付；Go 1.25.5（默认 shell 1.26.10 已保留失败日志并固定复跑）、Node 24.12.0、pnpm 10.27.0、Docker 29.4.0；一次性 PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker + stub OIDC IdP + Astro private SSR + Chromium。本门禁为**自审，非独立审查**。
+- Completed dependencies and review: P4-EXIT、P5-EXIT、P6-EXIT 均 Done；P7-T001～P7-T007 均 Done / self_review_passed；逐项复核 Issue Execution Record、独立证据、Limitations 与现场日志，不引用 Issue 状态作为 Gate 通过依据。第一轮 Blocked 记录保留在 [P7-EXIT.md](evidence/P7-EXIT.md)，r2 证据见 [P7-EXIT-r2.md](evidence/P7-EXIT-r2.md)。
+- Actual commands / cwd / exit codes: cwd `/Users/xiaogang/github/jacktea/DocFabric`；`pnpm toolchain:check`/`codegen:check`/`validate-contracts`（固定 Go 1.25.5）/`lint`/`test`/`build`/`db:smoke`（36 迁移/99 表）/`db:constraints`/`server:smoke`/`worker:smoke`/`core:integration`（2478 响应/141 操作/1026 事件/40 来源/54 写操作/93 manifest）/`node scripts/identity-access-joint-core.mjs`（A1–A11、B0–B7、C1–C4、D1–D3、E1–E2 全 PASS，274 次合同校验交换；官方 restricted Publication）/`node docs/issues/evidence/P7-T006-ui-check.mjs`/`node scripts/reader-search-query-core.mjs`（16 PASS）均 exit 0；默认 Go 下第一轮 `validate-contracts` exit 1 已作为环境失败保留。r2 日志 `evidence/logs/P7-EXIT-r2/`，台账 [P7-EXIT-r2-commands.json](evidence/P7-EXIT-r2-commands.json)。
+- Evidence paths / limitations: [r2 完整证据](evidence/P7-EXIT-r2.md)、[第一轮记录](evidence/P7-EXIT.md)。未验证：真实企业 IdP、生产反代/TLS/CDN、非 Chromium/屏幕阅读器；管理端权限/身份页为 fixture 状态映射，截图不证明权限；`reader-search-query-core.mjs` 的 restricted head 仍为 P7-T005 合成 head，仅作搜索授权回归，官方发布路径由联合脚本 C1–C4 与 Go 集成测试覆盖。历史截图已恢复，重跑图另存 `P7-EXIT-r2-private-search.png`。
+- **第一轮 Blocked 项（已关闭，保留历史）**：
+  1. restricted Publication 无产品发布路径 —— P7-T007 关闭：官方快照接受 `public|restricted`、manifest 写入实际 mode、Publication V1 方案 A 允许无 policy 的 restricted、真实 Worker 构建/激活；predecessor 422 断言改为 201。
+  2. `RollbackPolicy.access.mode` 仅 `public` —— P7-T007 关闭：OpenAPI 0.46.0 `enum: [public, restricted]`、codegen/fixtures 同步、联合脚本与 `core:integration` 全量合同校验。
+- Gate review: **Done / self_review_passed（自审，非独立审查）**。标准 1/2/3 均 Pass，两项阻塞项关闭，无剩余阻塞项；Phase 8 不自动启动，不自动部署/发布。
+- Post-exit extension (2026-11-09): P7-E03 的 P7-T008/P7-T009 在同一分支 Done / self_review_passed（自审），新增本地账号/密码登录/Organization-scoped session、成员账号生命周期与组织范围 API 令牌；它们不改变 T001–T007 的既有判定，也不重开本 Gate。OpenAPI 0.47.0 / 150 操作 / 37 迁移 / 101 表；证据 [P7-T008](evidence/P7-T008.md)、[P7-T009](evidence/P7-T009.md)。
 
 ## P8-EXIT
 

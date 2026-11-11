@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -16,19 +17,68 @@ import (
 // enterprise back-office roles; they are deliberately not a Project role
 // source. The roster and mutations reuse the existing admission and
 // last-administrator invariants rather than adding a fifth role.
+//
+// P7-T009 extends the same resource with local-account lifecycle. Profile,
+// status and password operations are limited to a target whose only
+// Organization membership is the requesting Organization, so one
+// Organization's administrator cannot take over an account that reaches
+// another Organization (ADR-043).
 
-func organizationMemberETag(org, user, role string) string {
-	return `"` + digest("orgmember\x1f"+org+"\x1f"+user+"\x1f"+role) + `"`
+type memberProfile struct {
+	UserID      string
+	DisplayName string
+	Email       *string
+	Status      string
+	HasPassword bool
+	MustChange  bool
+	Role        string
 }
 
-func organizationMember(org, user, displayName, role string, administratorCount int64) coreapi.OrganizationMember {
-	return coreapi.OrganizationMember{
-		UserId:            user,
-		DisplayName:       displayName,
-		Role:              coreapi.PermissionRole(role),
-		LastAdministrator: role == "administrator" && administratorCount == 1,
-		Etag:              organizationMemberETag(org, user, role),
+func organizationMemberETag(org string, profile memberProfile) string {
+	payload := strings.Join([]string{
+		"orgmember", org, profile.UserID, profile.DisplayName,
+		derefString(profile.Email), profile.Status, profile.Role,
+	}, "\x1f")
+	return `"` + digest(payload) + `"`
+}
+
+func organizationMember(org string, profile memberProfile, administratorCount int64, includeProfile bool) coreapi.OrganizationMember {
+	member := coreapi.OrganizationMember{
+		UserId:            coreapi.Id(profile.UserID),
+		DisplayName:       profile.DisplayName,
+		Role:              coreapi.PermissionRole(profile.Role),
+		LastAdministrator: profile.Role == "administrator" && administratorCount == 1,
+		Etag:              organizationMemberETag(org, profile),
 	}
+	if includeProfile {
+		member.Email = profile.Email
+		member.Status = authPtr(coreapi.OrganizationMemberStatus(profile.Status))
+		member.MustChangePassword = authPtr(profile.MustChange)
+		member.HasPassword = authPtr(profile.HasPassword)
+	}
+	return member
+}
+
+func loadMemberProfile(ctx context.Context, q rowQuerier, org, user string, forUpdate bool) (*memberProfile, error) {
+	query := `SELECT m.role::text,u.display_name,u.email,u.status,u.must_change_password,
+  (u.password_hash IS NOT NULL)
+  FROM organization_memberships m JOIN users u ON u.id=m.user_id
+  WHERE m.organization_id=$1 AND m.user_id=$2`
+	if forUpdate {
+		query += " FOR UPDATE OF m,u"
+	}
+	var profile memberProfile
+	err := q.QueryRow(ctx, query, org, user).Scan(
+		&profile.Role, &profile.DisplayName, &profile.Email, &profile.Status,
+		&profile.MustChange, &profile.HasPassword)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	profile.UserID = user
+	return &profile, nil
 }
 
 func (s *projectSession) organizationMemberCounts(org string) (int64, error) {
@@ -37,11 +87,18 @@ func (s *projectSession) organizationMemberCounts(org string) (int64, error) {
 	return administrators, err
 }
 
+func (s *projectSession) targetOrganizationCount(user string) (int64, error) {
+	var count int64
+	err := s.tx.QueryRow(s.ctx, "SELECT count(*) FROM organization_memberships WHERE user_id=$1", user).Scan(&count)
+	return count, err
+}
+
 func (s *projectSession) listOrganizationMembers(org string, q url.Values) (*projectResponse, error) {
 	if !idPattern.MatchString(org) {
 		return invalid("/organizationId"), nil
 	}
-	if _, reject, err := s.organization(org); reject != nil || err != nil {
+	requesterRole, reject, err := s.organization(org)
+	if reject != nil || err != nil {
 		return reject, err
 	}
 	limit, err := pageLimit(q)
@@ -56,7 +113,8 @@ func (s *projectSession) listOrganizationMembers(org string, q url.Values) (*pro
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT o.user_id,u.display_name,o.role::text
+	rows, err := s.tx.Query(s.ctx, `SELECT o.user_id,u.display_name,u.email,u.status,u.must_change_password,
+  (u.password_hash IS NOT NULL),o.role::text
   FROM organization_memberships o JOIN users u ON u.id=o.user_id
   WHERE o.organization_id=$1 AND ($2='' OR o.user_id COLLATE "C" > $2 COLLATE "C")
   ORDER BY o.user_id COLLATE "C" LIMIT $3`, org, cursor, limit+1)
@@ -67,17 +125,19 @@ func (s *projectSession) listOrganizationMembers(org string, q url.Values) (*pro
 	items := []coreapi.OrganizationMember{}
 	var next nullable.Nullable[coreapi.CursorToken]
 	next = nullable.NewNullNullable[coreapi.CursorToken]()
+	includeProfile := requesterRole == "administrator"
 	count := 0
 	for rows.Next() {
 		count++
 		if count > limit {
 			break
 		}
-		var user, displayName, role string
-		if err := rows.Scan(&user, &displayName, &role); err != nil {
+		var profile memberProfile
+		if err := rows.Scan(&profile.UserID, &profile.DisplayName, &profile.Email,
+			&profile.Status, &profile.MustChange, &profile.HasPassword, &profile.Role); err != nil {
 			return nil, err
 		}
-		items = append(items, organizationMember(org, user, displayName, role, administrators))
+		items = append(items, organizationMember(org, profile, administrators, includeProfile))
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -101,36 +161,81 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 	}
 	body := s.wire.body
 	for k := range body {
-		if k != "userId" && k != "role" {
+		switch k {
+		case "userId", "email", "displayName", "initialPassword", "role":
+		default:
 			return invalid(""), nil
 		}
-	}
-	user := field(body, "userId")
-	if !idPattern.MatchString(user) {
-		return invalid("/userId"), nil
 	}
 	memberRole := field(body, "role")
 	if len(actionsFor(memberRole)) == 0 {
 		return invalid("/role"), nil
 	}
-	var displayName string
-	err = s.tx.QueryRow(s.ctx, "SELECT display_name FROM users WHERE id=$1", user).Scan(&displayName)
-	if errors.Is(err, pgx.ErrNoRows) {
+	userID := field(body, "userId")
+	email := normalizeEmail(field(body, "email"))
+	if (userID == "") == (email == "") {
 		return invalid("/userId"), nil
 	}
-	if err != nil {
-		return nil, err
+
+	var profile memberProfile
+	if userID != "" {
+		if !idPattern.MatchString(userID) {
+			return invalid("/userId"), nil
+		}
+		if field(body, "displayName") != "" || field(body, "initialPassword") != "" {
+			return invalid("/userId"), nil
+		}
+		existing, err := loadMemberProfile(s.ctx, s.tx, org, userID, false)
+		if err != nil {
+			return nil, err
+		}
+		if existing != nil {
+			return problem("MEMBERSHIP_EXISTS"), nil
+		}
+		var displayName string
+		err = s.tx.QueryRow(s.ctx, "SELECT display_name FROM users WHERE id=$1", userID).Scan(&displayName)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return invalid("/userId"), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		profile = memberProfile{
+			UserID: userID, DisplayName: displayName, Status: "active", Role: memberRole,
+		}
+	} else {
+		if !validEmail(email) {
+			return invalid("/email"), nil
+		}
+		displayName := strings.TrimSpace(field(body, "displayName"))
+		if displayName == "" || len(displayName) > 200 {
+			return invalid("/displayName"), nil
+		}
+		initialPassword := field(body, "initialPassword")
+		if !validatePassword(initialPassword, email, displayName) {
+			return invalid("/initialPassword"), nil
+		}
+		hash, err := hashPassword(initialPassword)
+		if err != nil {
+			return nil, err
+		}
+		userID = "usr_" + randomToken()
+		_, err = s.tx.Exec(s.ctx, `INSERT INTO users(id,display_name,email,password_hash,must_change_password,status)
+  VALUES($1,$2,$3,$4,true,'active')`, userID, displayName, email, hash)
+		if err != nil {
+			if pgUniqueViolation(err) {
+				return problem("EMAIL_EXISTS"), nil
+			}
+			return nil, err
+		}
+		profile = memberProfile{
+			UserID: userID, DisplayName: displayName, Email: &email,
+			Status: "active", HasPassword: true, MustChange: true, Role: memberRole,
+		}
 	}
-	var exists bool
-	if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id=$1 AND user_id=$2)", org, user).Scan(&exists); err != nil {
-		return nil, err
-	}
-	if exists {
-		return problem("MEMBERSHIP_EXISTS"), nil
-	}
-	if _, err := s.tx.Exec(s.ctx, "INSERT INTO organization_memberships(organization_id,user_id,role) VALUES($1,$2,$3)", org, user, memberRole); err != nil {
-		var pgerr *pgconn.PgError
-		if errors.As(err, &pgerr) && pgerr.Code == "23505" {
+
+	if _, err := s.tx.Exec(s.ctx, "INSERT INTO organization_memberships(organization_id,user_id,role) VALUES($1,$2,$3)", org, userID, memberRole); err != nil {
+		if pgUniqueViolation(err) {
 			return problem("MEMBERSHIP_EXISTS"), nil
 		}
 		return nil, err
@@ -139,8 +244,8 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 	if err != nil {
 		return nil, err
 	}
-	member := organizationMember(org, user, displayName, memberRole, administrators)
-	return &projectResponse{status: 201, body: member, etag: organizationMemberETag(org, user, memberRole)}, nil
+	member := organizationMember(org, profile, administrators, true)
+	return &projectResponse{status: 201, body: member, etag: organizationMemberETag(org, profile)}, nil
 }
 
 func (s *projectSession) updateOrganizationMember(org, user string) (*projectResponse, error) {
@@ -159,21 +264,21 @@ func (s *projectSession) updateOrganizationMember(org, user string) (*projectRes
 	}
 	body := s.wire.body
 	for k := range body {
-		if k != "role" {
+		switch k {
+		case "role", "displayName", "email", "status":
+		default:
 			return invalid(""), nil
 		}
 	}
-	var current string
-	err = s.tx.QueryRow(s.ctx, "SELECT role::text FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 FOR UPDATE", org, user).Scan(&current)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
+	if len(body) == 0 {
+		return invalid(""), nil
 	}
+	current, err := loadMemberProfile(s.ctx, s.tx, org, user, true)
 	if err != nil {
 		return nil, err
 	}
-	memberRole := field(body, "role")
-	if len(actionsFor(memberRole)) == 0 {
-		return invalid("/role"), nil
+	if current == nil {
+		return problem("NOT_FOUND"), nil
 	}
 	conditions := s.wire.request.Header.Values("If-Match")
 	if len(conditions) == 0 {
@@ -182,10 +287,18 @@ func (s *projectSession) updateOrganizationMember(org, user string) (*projectRes
 	if len(conditions) != 1 || !etagPattern.MatchString(conditions[0]) {
 		return problem("MALFORMED_REQUEST"), nil
 	}
-	if conditions[0] != organizationMemberETag(org, user, current) {
+	if conditions[0] != organizationMemberETag(org, *current) {
 		return problem("RESOURCE_CONFLICT"), nil
 	}
-	if current == "administrator" && memberRole != "administrator" {
+
+	nextRole := current.Role
+	if _, ok := body["role"]; ok {
+		nextRole = field(body, "role")
+		if len(actionsFor(nextRole)) == 0 {
+			return invalid("/role"), nil
+		}
+	}
+	if current.Role == "administrator" && nextRole != "administrator" {
 		administrators, err := s.lockOrganizationAdministrators(org)
 		if err != nil {
 			return nil, err
@@ -194,23 +307,155 @@ func (s *projectSession) updateOrganizationMember(org, user string) (*projectRes
 			return problem("LAST_ADMINISTRATOR"), nil
 		}
 	}
-	if _, err := s.tx.Exec(s.ctx, "UPDATE organization_memberships SET role=$3 WHERE organization_id=$1 AND user_id=$2", org, user, memberRole); err != nil {
-		var pgerr *pgconn.PgError
-		if errors.As(err, &pgerr) && pgerr.Code == "23514" && pgerr.Message == "LAST_ADMINISTRATOR" {
-			return problem("LAST_ADMINISTRATOR"), nil
+
+	nextDisplayName := current.DisplayName
+	if _, ok := body["displayName"]; ok {
+		nextDisplayName = strings.TrimSpace(field(body, "displayName"))
+		if nextDisplayName == "" || len(nextDisplayName) > 200 {
+			return invalid("/displayName"), nil
 		}
-		return nil, err
 	}
-	var displayName string
-	if err := s.tx.QueryRow(s.ctx, "SELECT display_name FROM users WHERE id=$1", user).Scan(&displayName); err != nil {
+	nextEmail := current.Email
+	if _, ok := body["email"]; ok {
+		normalized := normalizeEmail(field(body, "email"))
+		if !validEmail(normalized) {
+			return invalid("/email"), nil
+		}
+		nextEmail = &normalized
+	}
+	nextStatus := current.Status
+	if _, ok := body["status"]; ok {
+		nextStatus = field(body, "status")
+		if nextStatus != "active" && nextStatus != "disabled" {
+			return invalid("/status"), nil
+		}
+		if nextStatus == "disabled" && user == s.principal {
+			return problem("CANNOT_DISABLE_SELF"), nil
+		}
+	}
+
+	profileChange := nextDisplayName != current.DisplayName || nextStatus != current.Status ||
+		derefString(nextEmail) != derefString(current.Email)
+	if profileChange {
+		count, err := s.targetOrganizationCount(user)
+		if err != nil {
+			return nil, err
+		}
+		if count > 1 {
+			return problem("USER_HAS_OTHER_ORGANIZATIONS"), nil
+		}
+	}
+
+	if nextRole != current.Role {
+		if _, err := s.tx.Exec(s.ctx, "UPDATE organization_memberships SET role=$3 WHERE organization_id=$1 AND user_id=$2", org, user, nextRole); err != nil {
+			var pgerr *pgconn.PgError
+			if errors.As(err, &pgerr) && pgerr.Code == "23514" && pgerr.Message == "LAST_ADMINISTRATOR" {
+				return problem("LAST_ADMINISTRATOR"), nil
+			}
+			return nil, err
+		}
+	}
+	if profileChange {
+		var emailValue any
+		if nextEmail != nil {
+			emailValue = *nextEmail
+		}
+		if _, err := s.tx.Exec(s.ctx, `UPDATE users SET display_name=$1,email=$2,status=$3,updated_at=clock_timestamp()
+  WHERE id=$4`, nextDisplayName, emailValue, nextStatus, user); err != nil {
+			if pgUniqueViolation(err) {
+				return problem("EMAIL_EXISTS"), nil
+			}
+			return nil, err
+		}
+		if nextStatus == "disabled" && current.Status != "disabled" {
+			if _, err := s.tx.Exec(s.ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp()
+  WHERE user_id=$1 AND revoked_at IS NULL`, user); err != nil {
+				return nil, err
+			}
+			if _, err := s.tx.Exec(s.ctx, `UPDATE identity_credentials SET revoked_at=clock_timestamp()
+  WHERE user_id=$1 AND revoked_at IS NULL`, user); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	updated, err := loadMemberProfile(s.ctx, s.tx, org, user, false)
+	if err != nil {
 		return nil, err
 	}
 	administrators, err := s.organizationMemberCounts(org)
 	if err != nil {
 		return nil, err
 	}
-	member := organizationMember(org, user, displayName, memberRole, administrators)
-	return &projectResponse{status: 200, body: member, etag: organizationMemberETag(org, user, memberRole)}, nil
+	member := organizationMember(org, *updated, administrators, true)
+	return &projectResponse{status: 200, body: member, etag: organizationMemberETag(org, *updated)}, nil
+}
+
+func (s *projectSession) resetOrganizationMemberPassword(org, user string) (*projectResponse, error) {
+	if !idPattern.MatchString(org) {
+		return invalid("/organizationId"), nil
+	}
+	if !idPattern.MatchString(user) {
+		return invalid("/userId"), nil
+	}
+	role, reject, err := s.organization(org)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	if role != "administrator" {
+		return problem("FORBIDDEN"), nil
+	}
+	if user == s.principal {
+		return problem("SELF_PASSWORD_RESET"), nil
+	}
+	profile, err := loadMemberProfile(s.ctx, s.tx, org, user, true)
+	if err != nil {
+		return nil, err
+	}
+	if profile == nil {
+		return problem("NOT_FOUND"), nil
+	}
+	count, err := s.targetOrganizationCount(user)
+	if err != nil {
+		return nil, err
+	}
+	if count > 1 {
+		return problem("USER_HAS_OTHER_ORGANIZATIONS"), nil
+	}
+	body := s.wire.body
+	for k := range body {
+		if k != "password" {
+			return invalid(""), nil
+		}
+	}
+	supplied := field(body, "password")
+	generated := supplied == ""
+	password := supplied
+	if generated {
+		password = randomToken()
+	} else if !validatePassword(password, derefString(profile.Email), profile.DisplayName) {
+		return invalid("/password"), nil
+	}
+	if !validatePassword(password, derefString(profile.Email), profile.DisplayName) {
+		return invalid("/password"), nil
+	}
+	hash, err := hashPassword(password)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.tx.Exec(s.ctx, `UPDATE users SET password_hash=$1,must_change_password=true,updated_at=clock_timestamp()
+  WHERE id=$2`, hash, user); err != nil {
+		return nil, err
+	}
+	if _, err := s.tx.Exec(s.ctx, `UPDATE auth_sessions SET revoked_at=clock_timestamp()
+  WHERE user_id=$1 AND revoked_at IS NULL`, user); err != nil {
+		return nil, err
+	}
+	result := coreapi.ResetOrganizationMemberPasswordResult{MustChangePassword: true}
+	if generated {
+		result.TemporaryPassword = &password
+	}
+	return &projectResponse{status: 200, body: result}, nil
 }
 
 func (s *projectSession) lockOrganizationAdministrators(org string) ([]string, error) {
@@ -322,4 +567,8 @@ func (p *projectResponse) VisitUpdateOrganizationMemberResponse(w http.ResponseW
 }
 func (p *projectResponse) VisitRemoveOrganizationMemberResponse(w http.ResponseWriter) error {
 	return p.write(w)
+}
+
+func (a *API) ResetOrganizationMemberPassword(ctx context.Context, r coreapi.ResetOrganizationMemberPasswordRequestObject) (coreapi.ResetOrganizationMemberPasswordResponseObject, error) {
+	return a.projectOperation(ctx, "organization-member-password-reset", r.OrganizationId, string(r.UserId))
 }

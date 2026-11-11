@@ -57,7 +57,9 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P7-T004 adds the four private-reader 401/403 exchanges.
   // P7-T005 adds the two restricted reader search 401/403 exchanges.
   // P7-T002 adds thirty-four member/permission explanation exchanges.
-  assert.equal(report.cases, 1015);
+  // P7-T007 adds one restricted rollback comparison success exchange.
+  // P7-T008/P7-T009 add fifty-three local-account/session/member/token exchanges.
+  assert.equal(report.cases, 1069);
   assert.equal(report.sequences, 43);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

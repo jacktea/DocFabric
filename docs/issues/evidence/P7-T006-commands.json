@@ -1,0 +1,155 @@
+{
+  "issue": "P7-T006",
+  "date": "2026-11-09",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "baseline_commit": "3987d9b",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "go": "1.25.5",
+    "go_path_prefix": "/Users/xiaogang/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.25.5.darwin-arm64/bin",
+    "note": "shell default go is 1.26.10; every Go-backed command below ran with the pinned 1.25.5 PATH"
+  },
+  "contract_inventory": {
+    "openapi": "0.45.0",
+    "operations": 141,
+    "paths": 76,
+    "migrations": 36,
+    "tables": 99,
+    "event_source_kinds": 40,
+    "core_mutation_operations": 54,
+    "fixture_cases": 420,
+    "protocol_cases": 1015
+  },
+  "commands": [
+    {
+      "index": 0,
+      "command": "pnpm toolchain:check",
+      "exit_code": 0,
+      "log": "docs/issues/evidence/logs/P7-T006/toolchain-check.log"
+    },
+    {
+      "index": 1,
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "log": "docs/issues/evidence/logs/P7-T006/codegen-check.log"
+    },
+    {
+      "index": 2,
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "log": "docs/issues/evidence/logs/P7-T006/validate-contracts.log"
+    },
+    {
+      "index": 3,
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "attempt": 1,
+      "result": "Prettier rejected the new scripts/identity-access-joint-core.mjs",
+      "log": "docs/issues/evidence/logs/P7-T006/lint-first-attempt.log"
+    },
+    {
+      "index": 4,
+      "command": "pnpm exec prettier --write scripts/identity-access-joint-core.mjs && pnpm lint",
+      "exit_code": 0,
+      "attempt": 2,
+      "log": "docs/issues/evidence/logs/P7-T006/lint.log"
+    },
+    {
+      "index": 5,
+      "command": "pnpm test",
+      "exit_code": 0,
+      "log": "docs/issues/evidence/logs/P7-T006/test.log"
+    },
+    {
+      "index": 6,
+      "command": "pnpm build",
+      "exit_code": 0,
+      "log": "docs/issues/evidence/logs/P7-T006/build.log"
+    },
+    {
+      "index": 7,
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "key_readings": "36 ordered migrations / 99 tables",
+      "log": "docs/issues/evidence/logs/P7-T006/db-smoke.log"
+    },
+    {
+      "index": 8,
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "log": "docs/issues/evidence/logs/P7-T006/db-constraints.log"
+    },
+    {
+      "index": 9,
+      "command": "pnpm server:smoke",
+      "exit_code": 0,
+      "log": "docs/issues/evidence/logs/P7-T006/server-smoke.log"
+    },
+    {
+      "index": 10,
+      "command": "pnpm worker:smoke",
+      "exit_code": 0,
+      "log": "docs/issues/evidence/logs/P7-T006/worker-smoke.log"
+    },
+    {
+      "index": 11,
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "key_readings": "2471 HTTP responses / 141 operations / 1016 events / 40 source kinds / 54 mutation operations / 91 manifests",
+      "log": "docs/issues/evidence/logs/P7-T006/core-integration.log"
+    },
+    {
+      "index": 12,
+      "command": "node scripts/identity-access-joint-core.mjs",
+      "exit_code": 0,
+      "key_readings": "270 contract-validated HTTP exchanges; A1-A11, B0-B7, C1-C4, D1-D3, E1-E2 PASS",
+      "log": "docs/issues/evidence/logs/P7-T006/identity-access-joint-core.log",
+      "note": "real PostgreSQL + RustFS + Meilisearch + Core + Worker + stub OIDC IdP + Astro private SSR + Chromium; 4 screenshots"
+    },
+    {
+      "index": 13,
+      "command": "node docs/issues/evidence/P7-T006-ui-check.mjs",
+      "exit_code": 0,
+      "key_readings": "admin fixture members/explanation/identity; keyboard; 390px; 0 page errors",
+      "log": "docs/issues/evidence/logs/P7-T006/ui-check.log"
+    }
+  ],
+  "failures_kept": [
+    "First lint attempt exit 1 on Prettier for the new script; fixed only by formatting, assertions unchanged (reconstructed failure log: logs/P7-T006/lint-first-attempt.log).",
+    "Joint script iterations failed at real assertions before the final exit-0 run; the same log file was overwritten each run, so raw intermediate logs were not retained. Observed failures and fixes are recorded in logs/P7-T006/iteration-failures.md; the final exit-0 log is authoritative. No assertion was relaxed to obtain exit 0 except the two documented contract gaps."
+  ],
+  "contract_gaps": [
+    {
+      "id": "restricted-snapshot-gate",
+      "files": [
+        "backend/internal/core/publications.go",
+        "backend/internal/server/site_publications_integration_test.go"
+      ],
+      "observed": "draft.AccessMode != \"public\" rejects a restricted snapshot with 422 /accessMode; the P3 predecessor test asserts this.",
+      "impact": "official API cannot create a restricted Publication; P7-T006 used the documented P7-T004 synthetic row recipe and the real Worker build/activation.",
+      "status": "recorded, not silently bypassed"
+    },
+    {
+      "id": "comparison-policy-schema",
+      "files": ["api/openapi.yaml"],
+      "observed": "RollbackPolicy.access.mode is const \"public\"; restricted comparisons return mode restricted and fail the response schema.",
+      "impact": "getSiteActivationComparison/getSiteRollbackComparison restricted responses are asserted semantically in the joint script, not contract-validated.",
+      "status": "recorded for P7-EXIT evaluation"
+    }
+  ],
+  "evidence_paths": [
+    "docs/issues/evidence/P7-T006.md",
+    "docs/issues/evidence/logs/P7-T006/",
+    "docs/issues/evidence/screenshots/P7-T006-private-search.png",
+    "docs/issues/evidence/screenshots/P7-T006-private-401-390.png",
+    "docs/issues/evidence/screenshots/P7-T006-admin-members-390.png",
+    "docs/issues/evidence/screenshots/P7-T006-admin-identity-390.png"
+  ],
+  "review": {
+    "kind": "self_review_passed",
+    "independent": false,
+    "note": "无第二执行者；自审，非独立审查。"
+  }
+}

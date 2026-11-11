@@ -3738,6 +3738,36 @@ func (s *Server) RemoveOrganizationMember(ctx context.Context, request coreapi.R
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
+func (s *Server) ResetOrganizationMemberPassword(ctx context.Context, request coreapi.ResetOrganizationMemberPasswordRequestObject) (coreapi.ResetOrganizationMemberPasswordResponseObject, error) {
+	e, err := prepare(ctx, "resetOrganizationMemberPassword", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ResetOrganizationMemberPassword200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ResetOrganizationMemberPassword400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ResetOrganizationMemberPassword401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ResetOrganizationMemberPassword403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ResetOrganizationMemberPassword404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ResetOrganizationMemberPassword409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ResetOrganizationMemberPassword422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) ListTeams(ctx context.Context, request coreapi.ListTeamsRequestObject) (coreapi.ListTeamsResponseObject, error) {
 	e, err := prepare(ctx, "listTeams", request)
 	if err != nil {
@@ -4083,6 +4113,90 @@ func (s *Server) UnbindIdentityProviderAccount(ctx context.Context, request core
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
 }
+func (s *Server) ListOrganizationApiTokens(ctx context.Context, request coreapi.ListOrganizationApiTokensRequestObject) (coreapi.ListOrganizationApiTokensResponseObject, error) {
+	e, err := prepare(ctx, "listOrganizationApiTokens", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListOrganizationApiTokens200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListOrganizationApiTokens400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListOrganizationApiTokens401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListOrganizationApiTokens403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListOrganizationApiTokens404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListOrganizationApiTokens422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateOrganizationApiToken(ctx context.Context, request coreapi.CreateOrganizationApiTokenRequestObject) (coreapi.CreateOrganizationApiTokenResponseObject, error) {
+	e, err := prepare(ctx, "createOrganizationApiToken", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateOrganizationApiToken201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateOrganizationApiToken400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateOrganizationApiToken401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateOrganizationApiToken403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateOrganizationApiToken404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateOrganizationApiToken409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateOrganizationApiToken422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) RevokeOrganizationApiToken(ctx context.Context, request coreapi.RevokeOrganizationApiTokenRequestObject) (coreapi.RevokeOrganizationApiTokenResponseObject, error) {
+	e, err := prepare(ctx, "revokeOrganizationApiToken", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.RevokeOrganizationApiToken204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RevokeOrganizationApiToken400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RevokeOrganizationApiToken401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RevokeOrganizationApiToken403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RevokeOrganizationApiToken404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RevokeOrganizationApiToken422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
 func (s *Server) StartOidcLogin(ctx context.Context, request coreapi.StartOidcLoginRequestObject) (coreapi.StartOidcLoginResponseObject, error) {
 	e, err := prepare(ctx, "startOidcLogin", request)
 	if err != nil {
@@ -4151,6 +4265,129 @@ func (s *Server) LogoutAuthSession(ctx context.Context, request coreapi.LogoutAu
 		return response, populate(&response, e)
 	case 422:
 		var response coreapi.LogoutAuthSession422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) LoginWithPassword(ctx context.Context, request coreapi.LoginWithPasswordRequestObject) (coreapi.LoginWithPasswordResponseObject, error) {
+	e, err := prepare(ctx, "loginWithPassword", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.LoginWithPassword200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.LoginWithPassword400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.LoginWithPassword401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.LoginWithPassword403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.LoginWithPassword422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 429:
+		var response coreapi.LoginWithPassword429ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) SelectLoginOrganization(ctx context.Context, request coreapi.SelectLoginOrganizationRequestObject) (coreapi.SelectLoginOrganizationResponseObject, error) {
+	e, err := prepare(ctx, "selectLoginOrganization", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SelectLoginOrganization200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SelectLoginOrganization400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SelectLoginOrganization401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SelectLoginOrganization403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.SelectLoginOrganization422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ListAuthOrganizations(ctx context.Context, request coreapi.ListAuthOrganizationsRequestObject) (coreapi.ListAuthOrganizationsResponseObject, error) {
+	e, err := prepare(ctx, "listAuthOrganizations", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListAuthOrganizations200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListAuthOrganizations401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListAuthOrganizations403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) SwitchAuthOrganization(ctx context.Context, request coreapi.SwitchAuthOrganizationRequestObject) (coreapi.SwitchAuthOrganizationResponseObject, error) {
+	e, err := prepare(ctx, "switchAuthOrganization", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SwitchAuthOrganization200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SwitchAuthOrganization400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SwitchAuthOrganization401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SwitchAuthOrganization403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.SwitchAuthOrganization409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.SwitchAuthOrganization422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) ChangeAuthPassword(ctx context.Context, request coreapi.ChangeAuthPasswordRequestObject) (coreapi.ChangeAuthPasswordResponseObject, error) {
+	e, err := prepare(ctx, "changeAuthPassword", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ChangeAuthPassword200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ChangeAuthPassword400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ChangeAuthPassword401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ChangeAuthPassword403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ChangeAuthPassword409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ChangeAuthPassword422ApplicationProblemPlusJSONResponse
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)

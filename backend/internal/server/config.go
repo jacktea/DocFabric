@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -62,6 +63,9 @@ type Config struct {
 	SessionTTL          time.Duration
 	SessionCookieSecure bool
 	OIDCHTTPTimeout     time.Duration
+	// ConsoleOrigins is the exact browser Origin allowlist for cookie CSRF
+	// checks and password login (ADR-043). Comma-separated absolute origins.
+	ConsoleOrigins []string
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -196,6 +200,24 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, err
 		}
 		cfg.OIDCHTTPTimeout = duration
+	}
+
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_CONSOLE_ORIGINS"); ok {
+		for _, item := range strings.Split(raw, ",") {
+			origin := strings.TrimSpace(item)
+			if origin == "" {
+				continue
+			}
+			parsed, err := url.Parse(origin)
+			if err != nil || parsed.Scheme == "" || parsed.Host == "" ||
+				(parsed.Scheme != "http" && parsed.Scheme != "https") {
+				return cfg, fmt.Errorf("DOCFABRIC_CONSOLE_ORIGINS entry %q is not an absolute http(s) origin", origin)
+			}
+			if parsed.Scheme == "http" && parsed.Hostname() != "127.0.0.1" && parsed.Hostname() != "localhost" {
+				return cfg, fmt.Errorf("DOCFABRIC_CONSOLE_ORIGINS entry %q uses plain HTTP outside loopback", origin)
+			}
+			cfg.ConsoleOrigins = append(cfg.ConsoleOrigins, strings.TrimSuffix(origin, "/"))
+		}
 	}
 
 	return cfg, nil

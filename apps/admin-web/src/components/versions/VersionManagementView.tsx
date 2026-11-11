@@ -9,12 +9,8 @@ import {
 } from "../common/ListStates.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+
 import type {
   CoreProject,
   CoreProjectVersion,
@@ -47,18 +43,14 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
   service,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       service ??
       (demoMode
         ? new FixtureProjectAdminService()
-        : new HttpProjectAdminService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [service, demoMode, connection],
+        : new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [service, demoMode],
   );
   const [admin, setAdmin] = useState<ProjectAdminService>(baseService);
   useEffect(() => setAdmin(baseService), [baseService]);
@@ -68,7 +60,6 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
   const [versions, setVersions] = useState<CoreProjectVersion[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
-  const [connectOpen, setConnectOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<TaggedVersion | null>(null);
   const [detailTarget, setDetailTarget] = useState<CoreProjectVersion | null>(
@@ -162,19 +153,10 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
           title="无法打开版本管理"
           onRetry={() => void load()}
           secondary={{
-            label: "连接 Core API",
-            onClick: () => setConnectOpen(true),
+            label: "重新登录",
+            onClick: () => (window.location.hash = "#/login"),
           }}
         />
-        {connectOpen && (
-          <CoreConnectDialog
-            onClose={() => setConnectOpen(false)}
-            onConnect={(next) => {
-              connect(next);
-              setConnectOpen(false);
-            }}
-          />
-        )}
       </div>
     );
   }
@@ -203,9 +185,9 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
             {!admin.demo && (
               <button
                 className="px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
-                onClick={() => setConnectOpen(true)}
+                onClick={() => (window.location.hash = "#/login")}
               >
-                连接 Core API
+                重新登录
               </button>
             )}
             <button
@@ -491,16 +473,6 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
             </button>
           </div>
         </EditorDialog>
-      )}
-
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-        />
       )}
     </div>
   );

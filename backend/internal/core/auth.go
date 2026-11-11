@@ -307,6 +307,12 @@ func (a *API) startOidcLogin(ctx context.Context, org, returnTo string) (*projec
 		if !row.enabled {
 			return problem("IDENTITY_PROVIDER_DISABLED"), nil
 		}
+		// The login page does not know the Organization's allowlist. An omitted
+		// returnTo uses the first explicitly configured entry; a supplied value
+		// still has to match one entry exactly.
+		if returnTo == "" && len(row.allowedReturnURLs) > 0 {
+			returnTo = row.allowedReturnURLs[0]
+		}
 		allowed := false
 		for _, candidate := range row.allowedReturnURLs {
 			if candidate == returnTo {
@@ -438,16 +444,35 @@ func (a *API) authSession(request *http.Request) (*projectResponse, error) {
 			return problem("UNAUTHENTICATED"), nil
 		}
 		var body coreapi.AuthSession
-		err := tx.QueryRow(request.Context(), `SELECT s.user_id,u.display_name,s.organization_id,s.expires_at
-  FROM auth_sessions s JOIN users u ON u.id=s.user_id
+		var method string
+		var role string
+		var email *string
+		var organizationName string
+		var mustChange bool
+		var status string
+		err := tx.QueryRow(request.Context(), `SELECT s.user_id,u.display_name,u.email,u.status,
+  s.organization_id,o.name,m.role::text,s.auth_method,s.expires_at,u.must_change_password
+  FROM auth_sessions s
+  JOIN users u ON u.id=s.user_id
+  JOIN organizations o ON o.id=s.organization_id
+  JOIN organization_memberships m ON m.organization_id=s.organization_id AND m.user_id=s.user_id
   WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()`,
-			digest(token)).Scan(&body.PrincipalId, &body.DisplayName, &body.OrganizationId, &body.ExpiresAt)
+			digest(token)).Scan(&body.PrincipalId, &body.DisplayName, &email, &status,
+			&body.OrganizationId, &organizationName, &role, &method, &body.ExpiresAt, &mustChange)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("UNAUTHENTICATED"), nil
 		}
 		if err != nil {
 			return nil, err
 		}
+		if status != "active" {
+			return problem("UNAUTHENTICATED"), nil
+		}
+		body.Email = email
+		body.OrganizationName = authPtr(organizationName)
+		body.Role = authPtr(coreapi.PermissionRole(role))
+		body.AuthMethod = authPtr(coreapi.AuthSessionAuthMethod(method))
+		body.MustChangePassword = authPtr(mustChange && method == "password")
 		return &projectResponse{status: 200, body: body}, nil
 	})
 }
@@ -488,6 +513,21 @@ func (a *API) authHTTP(w http.ResponseWriter, r *http.Request) {
 		response, err = a.authSession(r)
 	case r.Method == http.MethodPost && len(segments) == 2 && segments[0] == "auth" && segments[1] == "logout":
 		response, err = a.logoutSession(r)
+	case r.Method == http.MethodPost && len(segments) == 2 && segments[0] == "auth" && segments[1] == "login":
+		body, ok := readJSONObject(w, r, 64<<10)
+		if !ok {
+			_ = problem("MALFORMED_REQUEST").write(w)
+			return
+		}
+		response, err = a.passwordLogin(r.Context(), body, r)
+	case r.Method == http.MethodPost && len(segments) == 3 && segments[0] == "auth" &&
+		segments[1] == "login" && segments[2] == "organization":
+		body, ok := readJSONObject(w, r, 64<<10)
+		if !ok {
+			_ = problem("MALFORMED_REQUEST").write(w)
+			return
+		}
+		response, err = a.selectLoginOrganization(r.Context(), body, r)
 	default:
 		_ = problem("NOT_FOUND").write(w)
 		return
@@ -526,7 +566,11 @@ func (a *API) UnbindIdentityProviderAccount(ctx context.Context, r coreapi.Unbin
 }
 
 func (a *API) StartOidcLogin(ctx context.Context, r coreapi.StartOidcLoginRequestObject) (coreapi.StartOidcLoginResponseObject, error) {
-	return a.startOidcLogin(ctx, string(r.OrganizationId), string(r.Params.ReturnTo))
+	returnTo := ""
+	if r.Params.ReturnTo != nil {
+		returnTo = string(*r.Params.ReturnTo)
+	}
+	return a.startOidcLogin(ctx, string(r.OrganizationId), returnTo)
 }
 
 func (a *API) CompleteOidcLogin(ctx context.Context, r coreapi.CompleteOidcLoginRequestObject) (coreapi.CompleteOidcLoginResponseObject, error) {

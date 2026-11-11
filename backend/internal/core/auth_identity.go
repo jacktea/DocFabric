@@ -1,0 +1,148 @@
+package core
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// authPrincipal is the single result of the shared bearer/cookie resolver.
+// OrganizationScope is nil only for a trusted bootstrap bearer credential;
+// browser sessions and console-issued API tokens always carry a scope.
+type authPrincipal struct {
+	UserID             string
+	DisplayName        string
+	Email              *string
+	OrganizationScope  *string
+	Method             string // bearer | oidc | password
+	SessionID          string
+	CredentialID       string
+	MustChangePassword bool
+}
+
+type rowQuerier interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}
+
+// authenticateRequest resolves exactly one credential. A present but
+// malformed Authorization header fails closed and never falls back to the
+// cookie (ADR-040). Disabled accounts are rejected for both credential types.
+func authenticateRequest(ctx context.Context, q rowQuerier, request *http.Request) (*authPrincipal, *projectResponse, error) {
+	if values := request.Header.Values("Authorization"); len(values) > 0 {
+		if len(values) != 1 {
+			return nil, problem("UNAUTHENTICATED"), nil
+		}
+		parts := strings.Fields(values[0])
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
+			return nil, problem("UNAUTHENTICATED"), nil
+		}
+		var p authPrincipal
+		var status string
+		var scope *string
+		err := q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,c.id,c.organization_id
+  FROM identity_credentials c JOIN users u ON u.id=c.user_id
+  WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()
+  FOR SHARE OF c`, digest(parts[1])).Scan(
+			&p.UserID, &p.DisplayName, &p.Email, &status, &p.CredentialID, &scope)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, problem("UNAUTHENTICATED"), nil
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		if status != "active" {
+			return nil, problem("UNAUTHENTICATED"), nil
+		}
+		p.Method = "bearer"
+		p.OrganizationScope = scope
+		return &p, nil, nil
+	}
+	cookie, err := request.Cookie(sessionCookieName)
+	if err != nil || len(cookie.Value) < 32 || len(cookie.Value) > 128 {
+		return nil, problem("UNAUTHENTICATED"), nil
+	}
+	var p authPrincipal
+	var status, method string
+	var mustChange bool
+	var org string
+	err = q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,u.must_change_password,
+  s.id,s.organization_id,s.auth_method
+  FROM auth_sessions s JOIN users u ON u.id=s.user_id
+  WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()
+  FOR SHARE OF s`, digest(cookie.Value)).Scan(
+		&p.UserID, &p.DisplayName, &p.Email, &status, &mustChange, &p.SessionID, &org, &method)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, problem("UNAUTHENTICATED"), nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if status != "active" {
+		return nil, problem("UNAUTHENTICATED"), nil
+	}
+	p.Method = method
+	p.OrganizationScope = &org
+	p.MustChangePassword = mustChange && method == "password"
+	return &p, nil, nil
+}
+
+// unsafeMethod is true for requests that can mutate state. Cookie
+// authentication must additionally pass the CSRF origin check.
+func unsafeMethod(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return false
+	default:
+		return true
+	}
+}
+
+// csrfReject implements the cookie CSRF defense described in ADR-043:
+// SameSite=Lax remains the first line, Sec-Fetch-Site is rejected when it
+// says cross-site, and Origin must match the configured console origins (or
+// the request host when no allowlist is configured).
+func (a *API) csrfReject(request *http.Request) *projectResponse {
+	if !unsafeMethod(request.Method) {
+		return nil
+	}
+	if strings.EqualFold(request.Header.Get("Sec-Fetch-Site"), "cross-site") {
+		return problem("FORBIDDEN")
+	}
+	origin := strings.TrimSpace(request.Header.Get("Origin"))
+	if origin == "" {
+		return nil
+	}
+	parsed, err := url.Parse(origin)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return problem("FORBIDDEN")
+	}
+	normalizedOrigin := strings.TrimSuffix(origin, "/")
+	for _, allowed := range a.identity.ConsoleOrigins {
+		if strings.EqualFold(strings.TrimSuffix(allowed, "/"), normalizedOrigin) {
+			return nil
+		}
+	}
+	if len(a.identity.ConsoleOrigins) == 0 {
+		if strings.EqualFold(parsed.Host, request.Host) {
+			return nil
+		}
+	}
+	return problem("FORBIDDEN")
+}
+
+// passwordChangeExempt lists the operations a temporary-password session may
+// still perform. Every other operation is gated until the password changes.
+func passwordChangeExempt(operation string) bool {
+	switch operation {
+	case "get-auth-session", "logout", "auth-organizations",
+		"auth-switch-organization", "auth-password-change":
+		return true
+	default:
+		return false
+	}
+}

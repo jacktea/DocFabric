@@ -2,12 +2,10 @@ package core
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/oapi-codegen/nullable"
 
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -107,17 +105,9 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		qStr = strings.TrimSpace(*r.Params.Q)
 	}
 
-	// 3. Extract transport context & verify authentication
+	// 3. Extract transport context & resolve the shared credential principal.
 	wire, ok := ctx.Value(projectWireKey{}).(*projectWire)
 	if !ok || wire.request == nil {
-		return problem("UNAUTHENTICATED"), nil
-	}
-	auth := wire.request.Header.Values("Authorization")
-	if len(auth) != 1 {
-		return problem("UNAUTHENTICATED"), nil
-	}
-	parts := strings.Fields(auth[0])
-	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
 		return problem("UNAUTHENTICATED"), nil
 	}
 
@@ -127,17 +117,15 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var principal string
-	err = tx.QueryRow(ctx, `SELECT user_id FROM identity_credentials WHERE token_hash=$1
-  AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR SHARE`, digest(parts[1])).Scan(&principal)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("UNAUTHENTICATED"), nil
+	principal, reject, err := authenticateRequest(ctx, tx, wire.request)
+	if reject != nil || err != nil {
+		return reject, err
 	}
-	if err != nil {
-		return nil, err
+	if principal.MustChangePassword {
+		return problem("PASSWORD_CHANGE_REQUIRED"), nil
 	}
 
-	s := &projectSession{ctx: ctx, tx: tx, principal: principal, wire: wire, storage: a.storage}
+	s := &projectSession{ctx: ctx, tx: tx, principal: principal.UserID, auth: principal, wire: wire, storage: a.storage}
 	p, _, reject, err := s.loadProject(r.ProjectId, false)
 	if reject != nil || err != nil {
 		return reject, err
@@ -209,7 +197,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
     OR EXISTS(SELECT 1 FROM space_role_grants g WHERE g.space_id=s.id AND g.user_id=$2)
     OR EXISTS(SELECT 1 FROM space_team_role_grants g JOIN team_memberships tm ON tm.team_id=g.team_id
       WHERE g.space_id=s.id AND tm.user_id=$2))`,
-			r.ProjectId, principal)
+			r.ProjectId, principal.UserID)
 		if err != nil {
 			return nil, err
 		}
@@ -280,7 +268,7 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 	if userRole != "administrator" {
 		rows, err := tx.Query(ctx, `SELECT d.id FROM documents d WHERE d.project_id=$1 AND d.permission_mode='custom'
   AND NOT EXISTS(SELECT 1 FROM document_role_grants g WHERE g.document_id=d.id AND g.user_id=$2)`,
-			r.ProjectId, principal)
+			r.ProjectId, principal.UserID)
 		if err != nil {
 			return nil, err
 		}

@@ -121,7 +121,40 @@ test("Project FAQ/API independence, single-Space identities, archive exclusion a
   rejected((m) => (m.resolution.archivedSpaces = ["space-1"]));
   rejected((m) => (m.documents[0].audience = "LoggedIn"));
   rejected((m) => (m.site.access = { mode: "Customer" }));
-  rejected((m) => (m.site.access = { mode: "restricted" }));
+  // P7-T007 scheme A: a restricted access object is valid without a policy;
+  // policy is optional metadata only, never an authorization input.
+  const restrictedNoPolicy = structuredClone(example);
+  restrictedNoPolicy.site.access = { mode: "restricted" };
+  assert.deepEqual(validator.validate(restrictedNoPolicy), {
+    verdict: "valid",
+    issues: [],
+  });
+  const restrictedWithPolicy = structuredClone(example);
+  restrictedWithPolicy.site.access = {
+    mode: "restricted",
+    policy: { policyId: "p", revision: 1 },
+  };
+  assert.deepEqual(validator.validate(restrictedWithPolicy), {
+    verdict: "valid",
+    issues: [],
+  });
+  rejected(
+    (m) => (m.site.access = { mode: "restricted", policy: { policyId: "p" } }),
+  );
+  rejected(
+    (m) =>
+      (m.site.access = {
+        mode: "restricted",
+        policy: { policyId: "p", revision: 0 },
+      }),
+  );
+  rejected(
+    (m) =>
+      (m.site.access = {
+        mode: "restricted",
+        policy: { policyId: "p", revision: 1, access: "public" },
+      }),
+  );
   rejected(
     (m) =>
       (m.site.access = {

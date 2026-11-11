@@ -29,12 +29,14 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P7-T004 adds private-reader 401/403 cases without new operations.
   // P7-T005 adds the restricted reader search 401/403 cases.
   // P7-T002 adds five member/permission-explanation operations and eleven exchanges.
-  assert.equal(report.operations, 141);
-  assert.equal(report.cases, 420);
+  // P7-T007 adds one restricted RollbackPolicy comparison response case.
+  // P7-T008/P7-T009 add nine local-account/session/member/token operations.
+  assert.equal(report.operations, 150);
+  assert.equal(report.cases, 449);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    107,
+    110,
   );
 });
 

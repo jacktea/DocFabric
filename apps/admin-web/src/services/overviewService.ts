@@ -16,6 +16,7 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { overviewSites, type Site, type SitePins } from "./siteService.ts";
+import { apiFetch } from "./http.ts";
 
 /**
  * 聚合读取的错误映射：只描述读取语义（401 未登录 / 403 无权 / 404 同形掩码 /
@@ -34,7 +35,7 @@ export function overviewHttpError(
   const problem = (body ?? {}) as ProblemBody;
   const message =
     status === 401
-      ? "登录凭证缺失或已过期，请连接 Core API"
+      ? "登录凭证缺失或已过期，请重新登录"
       : status === 403
         ? "当前账号无权读取该项目的聚合数据"
         : status === 404
@@ -413,7 +414,7 @@ export class HttpOverviewService implements OverviewService {
 
   private async request<T>(endpoint: string): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       headers: new Headers({
         Accept: "application/json",
         ...this.getHeaders(),

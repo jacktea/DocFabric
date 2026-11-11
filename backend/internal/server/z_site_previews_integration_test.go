@@ -438,9 +438,17 @@ func TestSitePreviewsIntegration(t *testing.T) {
 		draft["accessMode"] = "restricted"
 		want(request("PUT", base+"/draft", "pvadmin", draft, map[string]string{"If-Match": current.etag}), 200, "")
 		before := scalar(`SELECT count(*)::text FROM site_previews`)
-		want(request("POST", base+"/previews", "pvadmin", map[string]any{}, headers("blocked")), 422, "VALIDATION_FAILED")
-		if scalar(`SELECT count(*)::text FROM site_previews`) != before {
-			t.Fatal("rejected resolution stored context")
+		// P7-T007: a restricted draft is a valid preview source; the frozen
+		// preview manifest records the draft access mode.
+		preview := request("POST", base+"/previews", "pvadmin", map[string]any{}, headers("blocked"))
+		want(preview, 201, "")
+		previewManifest := preview.body["snapshot"].(map[string]any)["manifest"].(map[string]any)
+		previewAccess := previewManifest["site"].(map[string]any)["access"].(map[string]any)
+		if previewAccess["mode"] != "restricted" {
+			t.Fatalf("restricted preview must freeze mode=restricted: %v", previewAccess)
+		}
+		if scalar(`SELECT count(*)::text FROM site_previews`) == before {
+			t.Fatal("accepted preview must store context")
 		}
 		current = request("GET", base, "pvadmin", nil, nil)
 		draft["accessMode"] = "public"

@@ -2,12 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
 import {
   tiptapToKdoc,
@@ -142,43 +138,35 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   onBack,
   onOpenDocument,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       faqService ??
       (demoMode
         ? new FixtureFaqService()
-        : new HttpFaqService(coreBaseUrl(connection), coreHeaders(connection))),
-    [faqService, demoMode, connection],
+        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [faqService, demoMode],
   );
   const [service, setService] = useState<FaqService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
   // 显示期上下文（documentRef 标题 / image NodeView）：与 DocumentEditor 同款稳定 ref。
   const editorService = useMemo<EditorService>(
-    () =>
-      new HttpEditorService(coreBaseUrl(connection), connection?.token ?? ""),
-    [connection],
+    () => new HttpEditorService(DEFAULT_API_BASE_URL, ""),
+    [],
   );
   const assetService = useMemo<AssetService>(
     () =>
       demoMode
         ? new FixtureAssetService()
-        : new HttpAssetService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demoMode, connection],
+        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
   const snippetService = useMemo(
     () =>
       demoMode
         ? new FixtureSnippetService()
-        : new HttpSnippetService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demoMode, connection],
+        : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
   const previewHost = useMemo<KdocPreviewHostRef>(
     () => ({ current: null }),
@@ -197,14 +185,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     () =>
       demoMode
         ? new FixtureProjectAdminService()
-        : new HttpProjectAdminService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demoMode, connection],
+        : new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
-
-  const [connectOpen, setConnectOpen] = useState(false);
   const [locale, setLocale] = useState("zh-CN");
   const [faq, setFaq] = useState<CoreFaq | null>(null);
   const [draft, setDraft] = useState<CoreFaqWorkingCopy | null>(null);
@@ -734,27 +717,17 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           secondary={{
             label:
               loadErrorStatus === 401 || loadErrorStatus === 403
-                ? "连接 Core API"
+                ? "重新登录"
                 : "← 返回 FAQ 列表",
             onClick: () => {
               if (loadErrorStatus === 401 || loadErrorStatus === 403) {
-                setConnectOpen(true);
+                window.location.hash = "#/login";
               } else {
                 onBack();
               }
             },
           }}
         />
-        {connectOpen && (
-          <CoreConnectDialog
-            onClose={() => setConnectOpen(false)}
-            onConnect={(next) => {
-              connect(next);
-              setConnectOpen(false);
-            }}
-            note="FAQ 编辑器按当前 FAQ 与 Locale 读取工作副本；保存不生成修订。连接在整个管理端会话共享。"
-          />
-        )}
       </div>
     );
 
@@ -1826,23 +1799,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       {documentPickerOpen && (
         <RelatedDocumentPicker
           projectId={projectId}
-          connection={connection}
           demo={demoMode}
           onPick={(documentId) => {
             setDocumentPickerOpen(false);
             kdocRef.current?.insertDocumentRef(documentId);
           }}
           onClose={() => setDocumentPickerOpen(false)}
-        />
-      )}
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-          note="FAQ 编辑器按当前 FAQ 与 Locale 读取工作副本；保存不生成修订。连接在整个管理端会话共享。"
         />
       )}
     </div>
@@ -1941,11 +1903,10 @@ const AddLocaleDialog: React.FC<{
  */
 const RelatedDocumentPicker: React.FC<{
   projectId: string;
-  connection: { baseUrl: string; token: string } | null;
   demo: boolean;
   onPick: (documentId: string) => void;
   onClose: () => void;
-}> = ({ projectId, connection, demo, onPick, onClose }) => {
+}> = ({ projectId, demo, onPick, onClose }) => {
   const [items, setItems] = useState<{ id: string; title: string }[] | null>(
     null,
   );
@@ -1958,10 +1919,7 @@ const RelatedDocumentPicker: React.FC<{
         // demo 模式走离线文档种子；真实模式与文档列表页同款 HttpDocumentService。
         const service = demo
           ? defaultDocumentService
-          : new HttpDocumentService(
-              coreBaseUrl(connection),
-              coreHeaders(connection),
-            );
+          : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS);
         const res = await service.listDocuments(projectId, {});
         if (!active) return;
         setItems(res.documents.map((d) => ({ id: d.id, title: d.title })));
@@ -1972,7 +1930,7 @@ const RelatedDocumentPicker: React.FC<{
     return () => {
       active = false;
     };
-  }, [projectId, connection, demo]);
+  }, [projectId, demo]);
   const filtered = (items ?? []).filter((d) =>
     d.title.toLowerCase().includes(query.trim().toLowerCase()),
   );

@@ -9,11 +9,7 @@ import {
   type Site,
   type SiteService,
 } from "../../services/siteService.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
@@ -44,10 +40,9 @@ const TOKEN_LABELS: Record<string, string> = {
  * result. Build, preview, activation and rollback pages belong to later
  * issues and are explicitly not invented here. */
 export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
-  const { connection } = useCoreConnection();
   const client: SiteService = useMemo(
-    () => new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
-    [connection],
+    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [],
   );
   const [activePublication, setActivePublication] = useState(
     site.value.currentPublicationId,

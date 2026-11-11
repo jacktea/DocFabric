@@ -15,7 +15,6 @@ interface ProjectHubProps {
   error?: ViewError | null;
   enterError?: ViewError | null;
   demo?: boolean;
-  organizationId?: string;
   onConnectRequest?: () => void;
   initialSearchTerm?: string;
   initialCreateModalOpen?: boolean;
@@ -32,7 +31,6 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   error = null,
   enterError = null,
   demo = true,
-  organizationId = "",
   onConnectRequest,
   initialSearchTerm = "",
   initialCreateModalOpen = false,
@@ -242,7 +240,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
             onRetry={onRetry}
             secondary={
               onConnectRequest
-                ? { label: "连接 Core API", onClick: onConnectRequest }
+                ? { label: "重新登录", onClick: onConnectRequest }
                 : undefined
             }
           />
@@ -259,32 +257,8 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
           </div>
         )}
 
-        {/* 真实模式尚无 Organization ID：不发起伪造请求，明确连接前置 */}
-        {!demo && !organizationId && !error && !loading && (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-            <div className="mx-auto w-12 h-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center mb-3">
-              <Icon name="hub" size={24} />
-            </div>
-            <h3 className="text-sm font-bold text-slate-800">
-              需要连接 Core API 并指定 Organization ID
-            </h3>
-            <p className="text-xs text-slate-500 mt-1.5 max-w-xl mx-auto leading-relaxed">
-              OpenAPI 0.11.0
-              没有组织枚举或身份发现操作，因此项目中心不使用演示组织名：
-              请显式输入组织 ID，凭证仅保留在当前页面内存。
-            </p>
-            <button
-              type="button"
-              onClick={onConnectRequest}
-              className="mt-4 h-8 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-medium"
-            >
-              连接 Core API
-            </button>
-          </div>
-        )}
-
         {/* Normal Content Flow */}
-        {!loading && !error && !(!demo && !organizationId) && (
+        {!loading && !error && (
           <>
             {/* Empty State: 组织下完全没有项目 */}
             {projects.length === 0 ? (

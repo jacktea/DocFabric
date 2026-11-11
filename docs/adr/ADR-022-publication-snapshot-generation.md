@@ -92,3 +92,30 @@ integration harness additionally validates every generated manifest with the
 frozen Ajv Publication V1 schema and snapshot-integrity checks, and the real
 browser journey repeats generation and immutability assertions through the
 UI. Self review is explicitly not independent review.
+
+## Amendment 2026-11-09 (P7-T007) — restricted snapshots on the official path
+
+Phase 7 has delivered the restricted Reader runtime (ADR-041), so the P3-era
+"restricted policy contract belongs to Phase 7" scope gate is retired. The
+snapshot admission now accepts both `public` and `restricted` draft access
+modes; the manifest's `site.access.mode` always records the draft mode of the
+generation instead of the former hardcoded `public`. The public-site Audience
+risk gate is unchanged and remains scoped to `draft.AccessMode == "public"`:
+a restricted publication does not require the administrator risk
+confirmation and may carry non-Public classifications because every request is
+authorized live against Organization membership and the inherited Project
+role. The Preview generator reuses this same snapshot admission (ADR-024), so
+a restricted draft preview is valid, freezes `mode=restricted` and remains an
+authenticated candidate that never activates or serves anonymously.
+
+Publication V1 is revised additively for this model: a restricted `access`
+object requires only `mode: "restricted"`; `policy` is retained as optional
+metadata with its frozen `{policyId, revision}` shape but is explicitly not an
+authorization input and not a Site ACL. The official generation path writes no
+invented policy identity; access decisions stay in ADR-041's runtime gate. A
+manifest carrying a restricted mode is therefore valid without a policy
+object, and the predecessor integration assertion that expected a 422
+`/accessMode` rejection is updated to the official 201 plus a
+`site.access.mode=restricted` assertion. `RollbackPolicy.access.mode` in
+OpenAPI 0.46.0 likewise accepts `public | restricted` so the activation and
+rollback comparison responses can be contract-validated for private Sites.

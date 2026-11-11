@@ -3,12 +3,8 @@ import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+
 import type {
   CoreEffectivePermissionExplanation,
   CorePermissionView,
@@ -72,22 +68,18 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   service,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       service ??
       (demoMode
         ? new FixturePermissionService()
-        : new HttpPermissionService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [service, demoMode, connection],
+        : new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [service, demoMode],
   );
   const [perms, setPerms] = useState<PermissionService>(baseService);
   useEffect(() => setPerms(baseService), [baseService]);
-  // Scope pickers follow the ACTIVE service: after "连接 Core API" the named
+  // Scope pickers follow the ACTIVE service: after "重新登录" the named
   // fixture options are gone and the raw-ID inputs take over.
   const fixtureSpaces =
     perms instanceof FixturePermissionService ? perms.knownSpaces() : [];
@@ -102,7 +94,6 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [connectOpen, setConnectOpen] = useState(false);
 
   // 动作检查（GET ?action= → 200/403/422 全部如实呈现）
   const [checkAction, setCheckAction] = useState<string>("edit");
@@ -127,8 +118,8 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     () =>
       demoMode
         ? new FixtureTeamService()
-        : new HttpTeamService(coreBaseUrl(connection), coreHeaders(connection)),
-    [demoMode, connection],
+        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
   const [roster, setRoster] = useState<CoreProjectMember[]>([]);
   const [teams, setTeams] = useState<CoreTeamSummary[]>([]);
@@ -320,19 +311,10 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           title="无法打开成员与权限"
           onRetry={() => void load()}
           secondary={{
-            label: "连接 Core API",
-            onClick: () => setConnectOpen(true),
+            label: "重新登录",
+            onClick: () => (window.location.hash = "#/login"),
           }}
         />
-        {connectOpen && (
-          <CoreConnectDialog
-            onClose={() => setConnectOpen(false)}
-            onConnect={(next) => {
-              connect(next);
-              setConnectOpen(false);
-            }}
-          />
-        )}
       </div>
     );
   }
@@ -1190,7 +1172,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           </section>
         </div>
 
-        {/* 连接 Core API */}
+        {/* 重新登录 */}
         <div className="mt-6 flex items-center gap-3 text-[11px] text-slate-400">
           {perms.demo ? (
             <>
@@ -1210,15 +1192,6 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           )}
         </div>
       </main>
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 };

@@ -8,6 +8,7 @@ import type {
 import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
 import { ProjectSwitcherPopover } from "./ProjectSwitcherPopover.tsx";
 import { Icon } from "../common/Icon.tsx";
+import { UserMenu } from "./UserMenu.tsx";
 
 interface ProjectSidebarProps {
   currentProject: Project;
@@ -15,6 +16,8 @@ interface ProjectSidebarProps {
   currentOrg: Organization;
   user: OperatorUser;
   activeRoute: string;
+  /** 项目计数（文档/FAQ/成员）；缺失的键不渲染徽标。 */
+  counts?: Readonly<Record<string, number | undefined>>;
   initialSwitcherOpen?: boolean;
   onSelectRoute: (routeId: string) => void;
   onSelectProject: (project: Project) => void;
@@ -30,6 +33,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   currentOrg,
   user,
   activeRoute,
+  counts,
   initialSwitcherOpen = false,
   onSelectRoute,
   onSelectProject,
@@ -61,11 +65,9 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
       <div className="space-y-0.5">
         {items.map((item) => {
           const isActive = activeRoute === item.id;
-          const count =
-            item.id === "sites" &&
-            !window.location.hash.includes("demo=fixture")
-              ? undefined
-              : item.count;
+          // 计数只能来自真实读取（演示模式也读 fixture service），没有读数
+          // 就不显示徽标，不回退到 fixtures 里的常量。
+          const count = counts?.[item.id];
           return (
             <button
               key={item.id}
@@ -229,19 +231,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
         </a>
 
         {/* Operator User Block */}
-        <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-slate-50 transition-colors cursor-pointer">
-          <div className="w-7 h-7 rounded-full bg-brand-50 border border-brand-200 text-brand-700 font-semibold text-xs flex items-center justify-center shrink-0">
-            {user.name.slice(0, 1)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-slate-800 truncate leading-none">
-              {user.name} ({user.englishName})
-            </div>
-            <div className="text-[10px] text-slate-400 truncate mt-1 leading-none">
-              {user.title}
-            </div>
-          </div>
-        </div>
+        <UserMenu user={user} variant="block" />
       </div>
     </aside>
   );

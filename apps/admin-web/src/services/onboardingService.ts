@@ -10,6 +10,7 @@
 
 import type { components } from "@docfabric/core-client";
 import type { Site } from "./siteService.ts";
+import { apiFetch } from "./http.ts";
 
 type Schemas = components["schemas"];
 export type CoreProject = Schemas["Project"];
@@ -651,7 +652,7 @@ interface ProblemBody {
 function readError(status: number, url: string): Error & { status: number } {
   const message =
     status === 401
-      ? "登录凭证缺失或已过期，请连接 Core API"
+      ? "登录凭证缺失或已过期，请重新登录"
       : status === 403
         ? "当前账号无权读取该项目数据"
         : status === 404
@@ -680,7 +681,7 @@ export class HttpOnboardingService implements OnboardingService {
 
   private async request<T>(endpoint: string): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       headers: new Headers({
         Accept: "application/json",
         ...this.getHeaders(),
@@ -713,7 +714,7 @@ export class HttpOnboardingService implements OnboardingService {
     locale: string,
   ): Promise<KDoc | null | "unverifiable"> {
     const url = `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/draft?locale=${encodeURIComponent(locale)}`;
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       headers: new Headers({
         Accept: "application/json",
         ...this.getHeaders(),
@@ -736,7 +737,7 @@ export class HttpOnboardingService implements OnboardingService {
     siteId: string,
   ): Promise<SitePreviewSummary[] | null> {
     const url = `${this.baseUrl}/sites/${encodeURIComponent(siteId)}/previews`;
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       headers: new Headers({
         Accept: "application/json",
         ...this.getHeaders(),

@@ -4,21 +4,53 @@ import { ORG_NAV_ITEMS } from "../../fixtures/mockData.ts";
 import { OrgSwitcherPopover } from "./OrgSwitcherPopover.tsx";
 import { Icon } from "../common/Icon.tsx";
 
+/**
+ * Live Organization counters for the sidebar. Every value is optional: when a
+ * read fails or the caller has not loaded it yet the badge is omitted instead
+ * of showing a stale or invented number.
+ */
+export interface OrgNavCounts {
+  projects?: number;
+  teams?: number;
+  members?: number;
+  /** True only when the Organization has a configured OIDC identity provider. */
+  oidc?: boolean;
+}
+
 interface OrgSidebarProps {
   currentOrg: Organization;
   organizations: Organization[];
   user: OperatorUser;
   activeNav: string;
+  counts?: OrgNavCounts;
   initialOrgSwitcherOpen?: boolean;
   onSelectNav: (id: string) => void;
   onSelectOrg: (org: Organization) => void;
 }
+
+const navBadge = (id: string, counts?: OrgNavCounts): string | undefined => {
+  switch (id) {
+    case "projects":
+      return counts?.projects === undefined
+        ? undefined
+        : String(counts.projects);
+    case "teams":
+      return counts?.teams === undefined ? undefined : String(counts.teams);
+    case "members":
+      return counts?.members === undefined ? undefined : String(counts.members);
+    case "integrations":
+      return counts?.oidc ? "OIDC" : undefined;
+    default:
+      return undefined;
+  }
+};
 
 export const OrgSidebar: React.FC<OrgSidebarProps> = ({
   currentOrg,
   organizations,
   user,
   activeNav,
+  counts,
   initialOrgSwitcherOpen = false,
   onSelectNav,
   onSelectOrg,
@@ -106,6 +138,7 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
 
           {ORG_NAV_ITEMS.map((item) => {
             const isActive = activeNav === item.id;
+            const badge = navBadge(item.id, counts);
             return (
               <button
                 key={item.id}
@@ -128,9 +161,9 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
                   />
                   <span className="text-xs">{item.label}</span>
                 </div>
-                {item.badge && (
+                {badge && (
                   <span className="text-[10px] bg-slate-200/70 text-slate-600 px-1 rounded font-mono">
-                    {item.badge}
+                    {badge}
                   </span>
                 )}
               </button>

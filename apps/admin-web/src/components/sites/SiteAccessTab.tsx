@@ -7,11 +7,7 @@ import {
   type SiteAudienceRisk,
   type SiteService,
 } from "../../services/siteService.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
@@ -76,10 +72,9 @@ function ExposureTable({
  * classification labels from site authentication: no Audience value implies a
  * login requirement, and the confirmation never publishes or activates. */
 export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
-  const { connection } = useCoreConnection();
   const client: SiteService = useMemo(
-    () => new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
-    [connection],
+    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [],
   );
   const administrator = site.value.authorization.role === "administrator";
   const [loading, setLoading] = useState(true);

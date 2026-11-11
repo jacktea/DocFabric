@@ -1,81 +1,174 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { Organization, Project } from "./types.ts";
-import {
-  FIXTURE_USER,
-  FIXTURE_ORGS,
-  FIXTURE_PROJECTS,
-} from "./fixtures/mockData.ts";
+import { FIXTURE_ORGS, FIXTURE_PROJECTS } from "./fixtures/mockData.ts";
 import {
   defaultProjectService,
   HttpProjectService,
   type ProjectService,
 } from "./services/projectService.ts";
 import { TopBar } from "./components/layout/TopBar.tsx";
-import { OrgSidebar } from "./components/layout/OrgSidebar.tsx";
+import {
+  OrgSidebar,
+  type OrgNavCounts,
+} from "./components/layout/OrgSidebar.tsx";
 import { ProjectHub } from "./components/hub/ProjectHub.tsx";
 import { TeamsHub } from "./components/teams/TeamsHub.tsx";
 import { OrganizationMembersView } from "./components/organizations/OrganizationMembersView.tsx";
 import { IdentityIntegration } from "./components/identity/IdentityIntegration.tsx";
+import { ApiTokensView } from "./components/identity/ApiTokensView.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
 import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
-import { CoreConnectDialog } from "./components/common/CoreConnectDialog.tsx";
+import { LoginPage } from "./components/auth/LoginPage.tsx";
+import { ForcePasswordChange } from "./components/auth/ForcePasswordChange.tsx";
+import { AuthProvider, useAuth } from "./auth/AuthProvider.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "./services/http.ts";
 import {
-  CoreConnectionProvider,
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-  type CoreConnection,
-} from "./components/common/CoreConnection.tsx";
+  FixtureOrganizationMemberService,
+  HttpOrganizationMemberService,
+  type OrganizationMemberService,
+} from "./services/organizationMemberService.ts";
+import {
+  FixtureTeamService,
+  HttpTeamService,
+  type TeamService,
+} from "./services/teamService.ts";
+import {
+  FixtureIdentityService,
+  HttpIdentityService,
+  type IdentityService,
+} from "./services/identityService.ts";
 import {
   viewErrorFrom,
   type ViewError,
 } from "./components/common/listStates.ts";
 
+const EMPTY_PROJECT: Project = {
+  id: "",
+  orgId: "",
+  code: "",
+  name: "加载中…",
+  version: "",
+  description: "",
+  team: "",
+  contentCount: 0,
+  sitesCount: 0,
+  sites: [],
+  risksCount: 0,
+  membersCount: 0,
+  lastVisited: "",
+  lastUpdated: "",
+  status: "active",
+  metricsAvailable: false,
+};
+
 /**
- * App shell entry. P2-EXIT remediation S1: the Project Hub defaults to the
- * real Core (listProjects/createProject/getProject) and keeps the offline
- * fixture journey behind ?demo=fixture. Organization enumeration has no
- * OpenAPI 0.11.0 operation, so the hub takes an explicit Organization ID.
- *
- * The Core connection lives at the app level (CoreConnectionProvider): the
- * credential is entered once and every view derives its Http services from
- * the same in-memory connection instead of prompting per feature.
+ * Count every item of a cursor-paginated collection. The sidebar badge is a
+ * best-effort read: the caller turns a failure into "no badge" instead of a
+ * wrong number, and the page guard stops a misbehaving cursor from looping.
+ */
+async function pageTotal<T>(
+  fetchPage: (
+    cursor?: string,
+  ) => Promise<{ items: T[]; nextCursor: string | null }>,
+): Promise<number> {
+  let total = 0;
+  let cursor: string | undefined;
+  for (let page = 0; page < 50; page += 1) {
+    const result = await fetchPage(cursor);
+    total += result.items.length;
+    if (!result.nextCursor || result.nextCursor === cursor) return total;
+    cursor = result.nextCursor;
+  }
+  return total;
+}
+
+/**
+ * App shell entry. P7-T008 removes the manual Core connection: the console
+ * authenticates with the browser session cookie, selects an Organization from
+ * the authenticated membership list, and derives every Http service from the
+ * same-origin /api/v1 root. `?demo=fixture` remains the explicit offline mode.
  */
 export const App: React.FC = () => (
-  <CoreConnectionProvider>
-    <AppRoot />
-  </CoreConnectionProvider>
+  <AuthProvider>
+    <AuthGate />
+  </AuthProvider>
 );
 
+const AuthGate: React.FC = () => {
+  const auth = useAuth();
+  if (auth.status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
+        正在加载登录状态…
+      </div>
+    );
+  }
+  if (auth.status === "anonymous") return <LoginPage />;
+  if (auth.status === "must_change") return <ForcePasswordChange />;
+  if (auth.status === "error") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <h1 className="text-base font-semibold text-slate-900">
+            无法确认登录状态
+          </h1>
+          <p className="text-xs text-slate-600">{auth.error}</p>
+          <button
+            type="button"
+            onClick={() => void auth.refresh()}
+            className="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold"
+          >
+            重试
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return <AppRoot />;
+};
+
 const AppRoot: React.FC = () => {
-  const { connection, connect } = useCoreConnection();
-  const [organizationId, setOrganizationId] = useState("");
-  const [demoRequested, setDemoRequested] = useState(() =>
-    window.location.hash.includes("demo=fixture"),
-  );
-  const demo = demoRequested && connection === null;
+  const auth = useAuth();
+  const demo = auth.demo;
   const service = useMemo<ProjectService>(
+    () => (demo ? defaultProjectService : new HttpProjectService()),
+    [demo],
+  );
+  const memberDirectory = useMemo<OrganizationMemberService>(
     () =>
       demo
-        ? defaultProjectService
-        : new HttpProjectService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demo, connection],
+        ? new FixtureOrganizationMemberService({ organizationId: "org-1" })
+        : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
   );
-  // Hub list (real Core by default; fixture in demo mode).
+  const teamDirectory = useMemo<TeamService>(
+    () =>
+      demo
+        ? new FixtureTeamService()
+        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
+  );
+  const identityDirectory = useMemo<IdentityService>(
+    () =>
+      demo
+        ? new FixtureIdentityService()
+        : new HttpIdentityService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
+  );
+
+  const [orgCounts, setOrgCounts] = useState<OrgNavCounts>({});
+
   const [projects, setProjects] = useState<Project[]>([]);
-  // Shell projects: real list once connected, fixture shell identity for
-  // direct project routes before the hub connects.
-  const [shellProjects, setShellProjects] =
-    useState<Project[]>(FIXTURE_PROJECTS);
-  const [currentOrg, setCurrentOrg] = useState<Organization>(FIXTURE_ORGS[0]);
-  const [connectedOrg, setConnectedOrg] = useState<Organization | null>(null);
-  const [currentProject, setCurrentProject] = useState<Project>(
-    FIXTURE_PROJECTS[0],
+  const [shellProjects, setShellProjects] = useState<Project[]>(
+    demo ? FIXTURE_PROJECTS : [],
   );
-  const [activeScope, setActiveScope] = useState<"org" | "project">("project");
+  const [demoCurrentOrg, setDemoCurrentOrg] = useState<Organization>(
+    FIXTURE_ORGS[0],
+  );
+  const [currentProject, setCurrentProject] = useState<Project>(
+    demo ? FIXTURE_PROJECTS[0] : EMPTY_PROJECT,
+  );
+  const [activeScope, setActiveScope] = useState<"org" | "project">("org");
   const [activeProjectRoute, setActiveProjectRoute] =
     useState<string>("overview");
   const [activeOrgNav, setActiveOrgNav] = useState<string>("projects");
@@ -90,30 +183,49 @@ const AppRoot: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [hubError, setHubError] = useState<ViewError | null>(null);
   const [enterError, setEnterError] = useState<ViewError | null>(null);
-  const [connectOpen, setConnectOpen] = useState(false);
 
-  // Load Projects for the connected/explicit organization.
+  const organizations = useMemo<Organization[]>(() => {
+    if (demo) return FIXTURE_ORGS;
+    return auth.organizationModels.map((org) =>
+      org.id === auth.session?.organizationId
+        ? { ...org, projectsCount: projects.length }
+        : org,
+    );
+  }, [
+    auth.organizationModels,
+    auth.session?.organizationId,
+    demo,
+    projects.length,
+  ]);
+
+  const sessionOrg = auth.session
+    ? {
+        id: auth.session.organizationId,
+        name: auth.session.organizationName ?? auth.session.organizationId,
+        fullName: auth.session.organizationName ?? auth.session.organizationId,
+        plan: "已登录",
+        projectsCount: projects.length,
+        membersCount: 0,
+        isCurrent: true,
+      }
+    : null;
+
+  const shellOrg = demo
+    ? demoCurrentOrg
+    : (organizations.find((org) => org.id === auth.session?.organizationId) ??
+      sessionOrg ??
+      organizations[0] ??
+      FIXTURE_ORGS[0]);
+
   const loadProjectsForOrg = useCallback(
-    async (orgId: string, activeService: ProjectService = service) => {
+    async (orgId: string) => {
+      if (!orgId) return;
       setLoading(true);
       setHubError(null);
       try {
-        const res = await activeService.listProjects(orgId);
+        const res = await service.listProjects(orgId);
         setProjects(res.projects);
-        if (!activeService.demo) {
-          setShellProjects(res.projects);
-          const org: Organization = {
-            id: orgId,
-            name: orgId,
-            fullName: orgId,
-            plan: "由连接配置提供（无组织枚举操作）",
-            projectsCount: res.projects.length,
-            membersCount: 0,
-            isCurrent: true,
-          };
-          setConnectedOrg(org);
-          setCurrentOrg(org);
-        }
+        if (!service.demo) setShellProjects(res.projects);
       } catch (err) {
         setHubError(viewErrorFrom(err));
       } finally {
@@ -123,30 +235,36 @@ const AppRoot: React.FC = () => {
     [service],
   );
 
-  // Synchronize with URL hash for reproducible testing & navigation
+  // Restore an intended route after OIDC; password login stays in place.
+  useEffect(() => {
+    if (auth.status !== "authenticated") return;
+    let returnTo: string | null = null;
+    try {
+      returnTo = window.sessionStorage.getItem("docfabric:returnTo");
+      if (returnTo) window.sessionStorage.removeItem("docfabric:returnTo");
+    } catch {
+      returnTo = null;
+    }
+    if (returnTo && returnTo !== "#/login") {
+      window.location.hash = returnTo.replace(/^#/, "");
+      return;
+    }
+    if (!window.location.hash || window.location.hash === "#/login") {
+      window.location.hash = "#/org";
+    }
+  }, [auth.status]);
+
+  // Synchronize with URL hash for reproducible testing & navigation.
   useEffect(() => {
     const parseHash = () => {
       const rawHash = window.location.hash.replace(/^#\/?/, "");
       const [path, queryString] = rawHash.split("?");
       const searchParams = new URLSearchParams(queryString || "");
 
-      const demoParam = searchParams.get("demo") === "fixture";
-      const explicitOrg =
-        searchParams.get("organizationId") ?? searchParams.get("orgId");
-      if (explicitOrg) setOrganizationId(explicitOrg);
-
-      const switcherParam = searchParams.get("switcher") === "open";
-      setInitialSwitcherOpen(switcherParam);
-
-      const createParam = searchParams.get("create") === "open";
-      setInitialCreateModalOpen(createParam);
-
-      const searchParam = searchParams.get("search") || "";
-      setInitialSearchTerm(searchParam);
-
-      const spaceIdParam = searchParams.get("spaceId");
-      setInitialSpaceId(spaceIdParam);
-
+      setInitialSwitcherOpen(searchParams.get("switcher") === "open");
+      setInitialCreateModalOpen(searchParams.get("create") === "open");
+      setInitialSearchTerm(searchParams.get("search") || "");
+      setInitialSpaceId(searchParams.get("spaceId"));
       const tabParam = searchParams.get("tab");
       if (
         tabParam === "overview" ||
@@ -158,17 +276,15 @@ const AppRoot: React.FC = () => {
       } else {
         setInitialSpaceTab("overview");
       }
-
       const orgNavParam = searchParams.get("orgNav");
       if (orgNavParam) setActiveOrgNav(orgNavParam);
 
-      if (!path || path.startsWith("org")) {
+      if (!path || path.startsWith("org") || path === "login") {
         setActiveScope("org");
       } else if (path.startsWith("project")) {
         setActiveScope("project");
         const parts = path.split("/");
         if (parts[1]) {
-          // Hash segments arrive percent-encoded for non-ASCII names/spaces.
           const routeName = (() => {
             try {
               return decodeURIComponent(parts[1]);
@@ -177,39 +293,70 @@ const AppRoot: React.FC = () => {
             }
           })();
           const match = shellProjects.find(
-            (p) =>
-              p.name.toLowerCase() === routeName.toLowerCase() ||
-              p.id === parts[1],
+            (project) =>
+              project.name.toLowerCase() === routeName.toLowerCase() ||
+              project.id === parts[1],
           );
           if (match) setCurrentProject(match);
         }
-        if (parts[2]) {
-          setActiveProjectRoute(parts[2]);
-        }
-      }
-
-      if (demoParam !== demoRequested) {
-        setDemoRequested(demoParam);
+        if (parts[2]) setActiveProjectRoute(parts[2]);
       }
     };
 
     parseHash();
     window.addEventListener("hashchange", parseHash);
     return () => window.removeEventListener("hashchange", parseHash);
-  }, [shellProjects, demoRequested]);
+  }, [shellProjects]);
 
-  // Real-mode initial read: with an explicit Organization ID and no credential
-  // the Core answers a real 401 (rendered by the shared refusal state).
+  // Load the current session Organization's projects. Demo uses its fixture
+  // service and keeps the fixture Organization list.
   useEffect(() => {
-    if (service.demo) {
-      void loadProjectsForOrg("org-1", service);
+    if (demo) {
+      void loadProjectsForOrg("org-1");
       return;
     }
-    if (!organizationId) return;
-    void loadProjectsForOrg(organizationId, service);
-  }, [service, organizationId, loadProjectsForOrg]);
+    if (auth.session?.organizationId) {
+      void loadProjectsForOrg(auth.session.organizationId);
+    }
+  }, [auth.session?.organizationId, demo, loadProjectsForOrg]);
 
-  // Navigate to Project App Shell (getProject confirms the exact projectId)
+  // Organization sidebar counters come from real reads, never fixtures: the
+  // fixture services answer for org-1 in demo mode, and a failed read drops the
+  // badge instead of showing a stale count. The Organization-scoped list
+  // endpoints are readable by every member; a denied read just omits its badge.
+  const directoryOrgId = demo ? "org-1" : shellOrg.id;
+  useEffect(() => {
+    if (activeScope !== "org" || !directoryOrgId) return;
+    let cancelled = false;
+    void (async () => {
+      const [teams, members, provider] = await Promise.allSettled([
+        pageTotal((cursor) =>
+          teamDirectory.listTeams(directoryOrgId, { cursor, limit: 100 }),
+        ),
+        pageTotal((cursor) =>
+          memberDirectory.listMembers(directoryOrgId, cursor, 100),
+        ),
+        identityDirectory.getProvider(directoryOrgId),
+      ]);
+      if (cancelled) return;
+      setOrgCounts({
+        teams: teams.status === "fulfilled" ? teams.value : undefined,
+        members: members.status === "fulfilled" ? members.value : undefined,
+        oidc:
+          provider.status === "fulfilled" ? provider.value !== null : undefined,
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeScope,
+    directoryOrgId,
+    teamDirectory,
+    memberDirectory,
+    identityDirectory,
+  ]);
+
   const handleEnterProject = async (project: Project) => {
     setEnterError(null);
     try {
@@ -223,69 +370,54 @@ const AppRoot: React.FC = () => {
     }
   };
 
-  // Navigate to Organization Project Hub
   const handleNavigateToHub = () => {
     setActiveScope("org");
     window.location.hash = "/org";
   };
 
-  // Select project within Project Shell
   const handleSelectProject = (project: Project) => {
     setCurrentProject(project);
     window.location.hash = `/project/${project.name.toLowerCase()}/${activeProjectRoute}`;
   };
 
-  // Select route inside Project Shell
   const handleSelectProjectRoute = (routeId: string) => {
     setActiveProjectRoute(routeId);
     window.location.hash = `/project/${currentProject.name.toLowerCase()}/${routeId}`;
   };
 
-  // Select organization (Hub scope only)
-  const handleSelectOrg = (org: Organization) => {
-    setCurrentOrg(org);
-    loadProjectsForOrg(org.id);
+  const handleSelectOrg = async (org: Organization) => {
+    if (demo) {
+      setDemoCurrentOrg(org);
+      await loadProjectsForOrg(org.id);
+      return;
+    }
+    try {
+      await auth.switchOrganization(org.id);
+      await loadProjectsForOrg(org.id);
+      window.location.hash = "/org";
+    } catch (err) {
+      setHubError(viewErrorFrom(err));
+    }
   };
 
-  // Handle Project Created (from Hub or Shell)
   const handleProjectCreated = (newProject: Project) => {
     setProjects((prev) => [newProject, ...prev]);
     setShellProjects((prev) => [newProject, ...prev]);
     setCurrentProject(newProject);
   };
 
-  const organizations = useMemo(() => {
-    if (demo) return FIXTURE_ORGS;
-    return connectedOrg ? [connectedOrg] : [];
-  }, [demo, connectedOrg]);
-
-  const shellOrg = demo ? currentOrg : (connectedOrg ?? currentOrg);
-
-  const hubProjects = projects;
-  const shellList = demo && projects.length > 0 ? projects : shellProjects;
-
-  const orgFilteredHub = hubProjects.filter(
-    (p) => p.orgId === shellOrg.id || shellOrg.id === "org-1",
+  const orgFilteredHub = projects.filter(
+    (project) => project.orgId === shellOrg.id,
   );
-  const orgFilteredShell = shellList.filter(
-    (p) => p.orgId === shellOrg.id || shellOrg.id === "org-1",
+  const orgFilteredShell = shellProjects.filter(
+    (project) => project.orgId === shellOrg.id,
   );
 
-  const handleConnect = (next: CoreConnection) => {
-    const org = next.organizationId?.trim() || organizationId;
-    setOrganizationId(org);
-    connect(next);
-    setConnectOpen(false);
-    // The derived `service` follows the shared connection; the
-    // [service, organizationId] effect reloads the hub for the new org.
-  };
-
-  // Render Hub Scope
   if (activeScope === "org") {
     return (
       <div className="h-full flex flex-col overflow-hidden bg-slate-50">
         <TopBar
-          user={FIXTURE_USER}
+          user={auth.user}
           currentOrg={shellOrg}
           currentProject={null}
           activeScope="org"
@@ -296,14 +428,23 @@ const AppRoot: React.FC = () => {
           <OrgSidebar
             currentOrg={shellOrg}
             organizations={organizations.length ? organizations : [shellOrg]}
-            user={FIXTURE_USER}
+            user={auth.user}
             activeNav={activeOrgNav}
+            counts={{
+              // An in-flight or failed project read must not render as "0".
+              projects: loading || hubError ? undefined : orgFilteredHub.length,
+              teams: orgCounts.teams,
+              members: orgCounts.members,
+              oidc: orgCounts.oidc,
+            }}
             initialOrgSwitcherOpen={initialSwitcherOpen}
             onSelectNav={setActiveOrgNav}
-            onSelectOrg={handleSelectOrg}
+            onSelectOrg={(org) => void handleSelectOrg(org)}
           />
           {activeOrgNav === "integrations" ? (
             <IdentityIntegration currentOrg={shellOrg} demo={demo} />
+          ) : activeOrgNav === "tokens" ? (
+            <ApiTokensView currentOrg={shellOrg} demo={demo} />
           ) : activeOrgNav === "teams" ? (
             <TeamsHub
               currentOrg={shellOrg}
@@ -320,40 +461,28 @@ const AppRoot: React.FC = () => {
               error={hubError}
               enterError={enterError}
               demo={demo}
-              organizationId={organizationId}
-              onConnectRequest={() => setConnectOpen(true)}
+              onConnectRequest={() => void auth.refresh()}
               initialSearchTerm={initialSearchTerm}
               initialCreateModalOpen={initialCreateModalOpen}
-              onEnterProject={(p) => void handleEnterProject(p)}
+              onEnterProject={(project) => void handleEnterProject(project)}
               onProjectCreated={handleProjectCreated}
-              onRetry={() =>
-                void loadProjectsForOrg(organizationId || shellOrg.id)
-              }
+              onRetry={() => void loadProjectsForOrg(shellOrg.id)}
               projectService={service}
             />
           )}
         </div>
-        {connectOpen && (
-          <CoreConnectDialog
-            requireOrganization
-            initialOrganizationId={organizationId}
-            onClose={() => setConnectOpen(false)}
-            onConnect={handleConnect}
-            note="Project Hub 使用 listProjects/createProject/getProject；不存在的项目与无权项目同形 404。"
-          />
-        )}
       </div>
     );
   }
 
-  // Render Project Scope (Unified Project App Shell)
   return (
     <>
       <ProjectAppShell
+        demo={demo}
         currentOrg={shellOrg}
         currentProject={currentProject}
         projects={orgFilteredShell}
-        user={FIXTURE_USER}
+        user={auth.user}
         activeRoute={activeProjectRoute}
         initialSwitcherOpen={initialSwitcherOpen}
         initialCreateOpen={initialCreateModalOpen}
@@ -365,7 +494,6 @@ const AppRoot: React.FC = () => {
         onOpenCreateProject={() => setShellCreateModalOpen(true)}
       />
 
-      {/* 新建项目 Modal (从 Project Switcher 触发时) */}
       <CreateProjectModal
         currentOrg={shellOrg}
         isOpen={shellCreateModalOpen}
@@ -376,14 +504,6 @@ const AppRoot: React.FC = () => {
           void handleEnterProject(created);
         }}
       />
-      {connectOpen && (
-        <CoreConnectDialog
-          requireOrganization
-          initialOrganizationId={organizationId}
-          onClose={() => setConnectOpen(false)}
-          onConnect={handleConnect}
-        />
-      )}
     </>
   );
 };

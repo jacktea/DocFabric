@@ -11,11 +11,7 @@ import {
   HttpFaqService,
   type CoreFaqCategory,
 } from "../../services/faqService.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
@@ -54,22 +50,17 @@ export function SiteSourcesTab({
   projectId: string;
   site: Tagged<Site>;
 }) {
-  const { connection } = useCoreConnection();
   const client: SiteService = useMemo(
-    () => new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
-    [connection],
+    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [],
   );
   const faqClient = useMemo(
-    () => new HttpFaqService(coreBaseUrl(connection), coreHeaders(connection)),
-    [connection],
+    () => new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [],
   );
   const apiClient = useMemo(
-    () =>
-      new HttpApiDefinitionService(
-        coreBaseUrl(connection),
-        coreHeaders(connection),
-      ),
-    [connection],
+    () => new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [],
   );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);

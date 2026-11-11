@@ -220,7 +220,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|LocalAccounts)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -262,12 +262,18 @@ try {
       continue;
     }
     const capture = JSON.parse(line.slice(marker + "LIVE_CONTRACT ".length));
-    const validation = validator.validateOperation(
-      capture.operationId,
-      "response",
-      capture.input,
-      capture.status,
-    );
+    let validation;
+    try {
+      validation = validator.validateOperation(
+        capture.operationId,
+        "response",
+        capture.input,
+        capture.status,
+      );
+    } catch (error) {
+      console.error("INVALID LIVE CAPTURE", JSON.stringify(capture));
+      throw error;
+    }
     assert(
       validation.valid,
       JSON.stringify({ capture, errors: validation.errors }),

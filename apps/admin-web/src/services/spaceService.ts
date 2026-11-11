@@ -12,6 +12,7 @@
  * 5. 权限继承模式：inherit 模式继承项目角色，restricted 模式仅保留项目管理员并依赖空间直接授权。
  */
 
+import { apiFetch } from "./http.ts";
 import type {
   SpaceItem,
   CollectionItem,
@@ -778,7 +779,7 @@ export function spaceHttpError(
       else message = "输入校验失败，请检查各字段。";
       break;
     default:
-      if (status === 401) message = "登录已失效，请连接 Core API。";
+      if (status === 401) message = "登录已失效，请重新登录。";
       else if (status === 403) message = "当前账号无访问权限（403）。";
       else if (status === 404) message = "目标不存在或不可见（404）。";
       else if (status === 409) message = "目标状态拒绝该操作（409）。";
@@ -871,7 +872,7 @@ export class HttpSpaceService implements SpaceService {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {

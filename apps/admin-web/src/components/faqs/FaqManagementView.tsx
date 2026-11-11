@@ -31,12 +31,8 @@ import {
   viewErrorFrom,
   type ViewError,
 } from "../common/listStates.ts";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import {
   type ProjectSearchResult,
@@ -104,15 +100,14 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   demo = false,
   onOpenEditor,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       faqService ??
       (demoMode
         ? new FixtureFaqService()
-        : new HttpFaqService(coreBaseUrl(connection), coreHeaders(connection))),
-    [faqService, demoMode, connection],
+        : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [faqService, demoMode],
   );
   const [service, setService] = useState<FaqService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
@@ -120,13 +115,9 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     () =>
       demoMode
         ? defaultSearchService
-        : new HttpSearchService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demoMode, connection],
+        : new HttpSearchService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
-  const [connectOpen, setConnectOpen] = useState(false);
 
   const [faqs, setFaqs] = useState<CoreFaq[]>([]);
   const [categories, setCategories] = useState<CoreFaqCategory[]>([]);
@@ -585,9 +576,9 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
               <button
                 type="button"
                 className="underline hover:no-underline"
-                onClick={() => setConnectOpen(true)}
+                onClick={() => (window.location.hash = "#/login")}
               >
-                连接 Core API
+                重新登录
               </button>
             )}
             <button
@@ -703,8 +694,8 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
           title="无法加载 FAQ 列表"
           onRetry={() => void load()}
           secondary={{
-            label: "连接 Core API",
-            onClick: () => setConnectOpen(true),
+            label: "重新登录",
+            onClick: () => (window.location.hash = "#/login"),
           }}
         />
       ) : faqs.length === 0 ? (
@@ -838,16 +829,6 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
           service={service}
           onClose={() => setCategoryManagerOpen(false)}
           onChanged={() => void load()}
-        />
-      )}
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-          note="FAQ 管理使用 17 个 FAQ 契约操作；分类是 Project 组织元数据，无 ACL。连接在整个管理端会话共享。"
         />
       )}
     </div>

@@ -25,12 +25,8 @@ import {
   viewErrorFrom,
   type ViewError,
 } from "../common/listStates.ts";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 
@@ -104,22 +100,17 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   onOpenDocument,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = React.useMemo(
     () =>
       snippetService ??
       (demoMode
         ? new FixtureSnippetService()
-        : new HttpSnippetService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [snippetService, demoMode, connection],
+        : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [snippetService, demoMode],
   );
   const [service, setService] = useState<SnippetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
-  const [connectOpen, setConnectOpen] = useState(false);
   const contractMode = !service.demo;
 
   const [snippets, setSnippets] = useState<CoreSnippet[]>([]);
@@ -502,9 +493,9 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                 <button
                   type="button"
                   className="underline hover:no-underline"
-                  onClick={() => setConnectOpen(true)}
+                  onClick={() => (window.location.hash = "#/login")}
                 >
-                  连接 Core API
+                  重新登录
                 </button>
               )}
               <button
@@ -525,8 +516,8 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
             title="无法加载复用内容库"
             onRetry={() => void loadSnippets()}
             secondary={{
-              label: "连接 Core API",
-              onClick: () => setConnectOpen(true),
+              label: "重新登录",
+              onClick: () => (window.location.hash = "#/login"),
             }}
           />
         ) : snippets.length === 0 ? (
@@ -883,16 +874,6 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreate}
       />
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-          note="复用内容库使用既有 10 个 Snippet 契约操作；连接在整个管理端会话共享，其他页面不再重复输入凭证。"
-        />
-      )}
     </div>
   );
 };

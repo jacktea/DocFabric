@@ -49,12 +49,8 @@ import { ImportRevisionDialog } from "./ImportRevisionDialog.tsx";
 import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   FixtureTeamService,
   HttpTeamService,
@@ -105,8 +101,7 @@ export function ApiDefinitionDetailView({
   initialTab,
   onBack,
 }: ApiDefinitionDetailViewProps) {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const service = useMemo<ApiDefinitionService>(
     () =>
       demoMode
@@ -114,28 +109,22 @@ export function ApiDefinitionDetailView({
             role: demoRole,
             scenario: demoScenario,
           })
-        : new HttpApiDefinitionService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demoMode, demoRole, demoScenario, connection],
+        : new HttpApiDefinitionService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode, demoRole, demoScenario],
   );
   const versionService = useMemo<ProjectAdminService>(() => {
     if (!demoMode)
-      return new HttpProjectAdminService(
-        coreBaseUrl(connection),
-        coreHeaders(connection),
-      );
+      return new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS);
     const fixture = new FixtureProjectAdminService();
     if (demoRole) fixture.setActorRole(demoRole);
     return fixture;
-  }, [demoMode, demoRole, connection]);
+  }, [demoMode, demoRole]);
   const teamService = useMemo<TeamService>(
     () =>
       demoMode
         ? new FixtureTeamService()
-        : new HttpTeamService(coreBaseUrl(connection), coreHeaders(connection)),
-    [demoMode, connection],
+        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
   const [directory, setDirectory] = useState<OwnerDirectory | null>(null);
   const [directoryError, setDirectoryError] = useState<string | null>(null);
@@ -161,7 +150,6 @@ export function ApiDefinitionDetailView({
   const [error, setError] = useState<ViewError | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
   const [importOpen, setImportOpen] = useState(false);
-  const [connectOpen, setConnectOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = async (quiet = false) => {
@@ -256,7 +244,10 @@ export function ApiDefinitionDetailView({
         secondary={
           demoMode
             ? { label: "返回 API 定义列表", onClick: onBack }
-            : { label: "连接 Core API", onClick: () => setConnectOpen(true) }
+            : {
+                label: "重新登录",
+                onClick: () => (window.location.hash = "#/login"),
+              }
         }
       />
     );
@@ -504,16 +495,6 @@ export function ApiDefinitionDetailView({
           demo={demoMode}
           onClose={() => setImportOpen(false)}
           onImported={handleImported}
-        />
-      )}
-      {connectOpen && (
-        <CoreConnectDialog
-          requireOrganization
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
         />
       )}
     </main>

@@ -22,13 +22,13 @@ See [ADR-029](../docs/adr/ADR-029-site-deactivation-archive-reader.md). `POST /s
 
 ## P3-T010 — anonymous public reader serving (0.22.0)
 
-See [ADR-028](../docs/adr/ADR-028-public-reader-serving.md). `GET /public/sites/{siteId}/publication` and `GET /public/sites/{siteId}/publication/resources?path=…` are the only anonymous operations (`security: []`): the static site renderer plus any public HTTP path reads an already-activated publication through them. They serve one exact head — `sites.current_publication_id` and `site_activation_heads.build_id` must name the same succeeded build — and re-verify the whole artifact on every request: storage digest, ZIP shape, manifest/effective-theme JSON equality with the immutable rows and every pinned resource digest. Resources come only from that build's artifact, never a latest Asset version. Unknown Site, no active head and a restricted-mode publication share one 404 body without existence disclosure (restricted runtime authorization is Phase 7; Audience is never the gate). Every artifact gap or corruption is 503 `STORAGE_UNAVAILABLE`, never a degraded success. The publication response carries the manifest verbatim plus the full eight-token `effectiveTheme`; the resource response carries base64 content with its verified `sha256`. Responses stay `no-store`; no listing, search, analytics or write semantics exist here, and nothing in this surface rebuilds or rewrites a historical candidate.
+See [ADR-028](../docs/adr/ADR-028-public-reader-serving.md). `GET /public/sites/{siteId}/publication` and `GET /public/sites/{siteId}/publication/resources?path=…` are the only anonymous operations (`security: []`): the static site renderer plus any public HTTP path reads an already-activated publication through them. They serve one exact head — `sites.current_publication_id` and `site_activation_heads.build_id` must name the same succeeded build — and re-verify the whole artifact on every request: storage digest, ZIP shape, manifest/effective-theme JSON equality with the immutable rows and every pinned resource digest. Resources come only from that build's artifact, never a latest Asset version. Unknown Site and no active head share one 404 body without existence disclosure; a restricted-mode publication is a real 401/403/200 surface since P7-T004 (Audience is never the gate). Every artifact gap or corruption is 503 `STORAGE_UNAVAILABLE`, never a degraded success. The publication response carries the manifest verbatim plus the full eight-token `effectiveTheme`; the resource response carries base64 content with its verified `sha256`. Responses stay `no-store`; no listing, search, analytics or write semantics exist here, and nothing in this surface rebuilds or rewrites a historical candidate.
 
 ## P3-T009 — history and retained artifact rollback (0.21.0)
 
 See [ADR-027](../docs/adr/ADR-027-publication-history-rollback.md). `GET /sites/{siteId}/history` lists exact builds across Publications with frozen summaries, retained activation/rollback records, current identity and live artifact availability. Opaque 15-minute pagination binds principal/Site/limit/permission generation; identity traversal is stable, status/availability are refreshed. Unsuccessful/missing/current targets are visibly disabled.
 
-`GET/POST /sites/{siteId}/builds/{buildId}/rollback` compares and reuses a successful non-current artifact with a non-null exact current head. GET verifies both full ZIPs and returns immutable snapshots/themes plus access/Audience comparison. POST requires Idempotency-Key and `{comparisonToken, confirmed:true, policyConfirmed:boolean, reason:string}` (empty or up to 500 characters). Any frozen access/classification difference requires the additional policy acknowledgment. Public V1 has no restricted runtime policy; Audience remains classification and historical risk confirmation remains frozen.
+`GET/POST /sites/{siteId}/builds/{buildId}/rollback` compares and reuses a successful non-current artifact with a non-null exact current head. GET verifies both full ZIPs and returns immutable snapshots/themes plus access/Audience comparison. POST requires Idempotency-Key and `{comparisonToken, confirmed:true, policyConfirmed:boolean, reason:string}` (empty or up to 500 characters). Any frozen access/classification difference requires the additional policy acknowledgment. Since OpenAPI 0.46.0 the comparison's `access.mode` accepts `public | restricted`; Audience remains classification and historical risk confirmation remains frozen.
 
 Authorization/archive are rechecked before 24h replay. Tokens bind rollback/principal/Site/target/head generation; changed head is ACTIVATION_CONFLICT, changed replay body/target is IDEMPOTENCY_KEY_REUSED. Replay returns its original rollback record without re-switching. Missing/corrupt current or target bytes are STORAGE_UNAVAILABLE. Pointer, exact head, immutable rollback, metadata-only event/audit and replay response commit atomically; failures preserve the current pointer. Rollback never rebuilds, re-resolves sources, changes drafts or rewrites activation history. All responses are authenticated/no-store. Public Reader serving arrived in P3-T010 and explicit deactivation in P3-T012 (above); deployment remains a later Issue.
 
@@ -146,8 +146,9 @@ pointer is never touched and `activeTokens` stays null until activation
 exists (P3-T008).
 
 Contract-scope gates reject with 422 pointers in the closed InputIssue
-vocabulary before any work: a restricted draft access mode (Phase 7 policy
-contract), a `fallback` locale policy whose fallback is not the default (the
+vocabulary before any work: an access mode outside `public | restricted`
+(restricted snapshots are official since P7-T007), a `fallback` locale policy
+whose fallback is not the default (the
 manifest vocabulary only carries fallback-to-default), a public site pinning
 a non-Public Audience revision (unconfirmed risk never publishes before the
 P3-T011 administrator confirmation), reader-route collisions, `apiRef` blocks
@@ -893,3 +894,76 @@ projection manifests classify the new kind as `irrelevant`. Neither operation
 creates or destroys a build, activates, rolls back or otherwise touches an
 existing Publication. See
 [ADR-036](../docs/adr/ADR-036-openapi-import-validation.md).
+
+## Restricted Publication snapshots and policy contract (P7-T007, OpenAPI 0.46.0)
+
+`POST /sites/{siteId}/publications` now accepts a draft with
+`accessMode: public | restricted` and writes the draft's actual mode to
+`manifest.site.access.mode`; the former hardcoded `public` and the 422
+`/accessMode` scope gate are retired. A restricted snapshot requires no
+Audience risk confirmation because every restricted read is authorized live
+against Organization membership and the inherited Project role (ADR-041); the
+public-site risk gate still applies only when `accessMode=public`.
+
+Publication V1 is revised additively: `site.access` restricted requires only
+`mode: "restricted"`; the former `policy` object is optional metadata with the
+same `{policyId, revision}` shape, never an authorization input, a Site ACL or
+a restricted user group. The official path writes no invented policy identity,
+and a manifest with no policy validates and builds. The Preview generator
+reuses the same admission, so `POST /sites/{siteId}/previews` freezes a
+restricted draft instead of rejecting it; a preview stays authenticated and
+never activates. Reader runtime behavior is
+unchanged: it switches only on `site.access.mode` and public reads keep
+ignoring credentials.
+
+`RollbackPolicy.access.mode` accepts `public | restricted`, so
+`getSiteActivationComparison` and `getSiteRollbackComparison` responses for a
+private Site validate against the formal OpenAPI schema. No operation,
+migration, event source or mutation count is added. See
+[ADR-022](../docs/adr/ADR-022-publication-snapshot-generation.md) amendment and
+[ADR-041](../docs/adr/ADR-041-private-site-runtime-access.md) follow-up.
+
+## Local accounts, console sessions and Organization API tokens (P7-T008/P7-T009, OpenAPI 0.47.0)
+
+`POST /auth/login` verifies a global email/password account (Argon2id; 12–256
+characters). One Organization — or a valid explicit `organizationId` — creates
+an Organization-scoped `docfabric_session`; a user with several Organizations
+receives a five-minute single-use `selectionToken` and no cookie until
+`POST /auth/login/organization` consumes it. Wrong password, unknown email,
+disabled account and missing admission share one 401; five failures in fifteen
+minutes lock the login and answer 429 with `Retry-After`.
+
+`GET /auth/session` now also exposes `email`, `organizationName`, `role`,
+`authMethod` and `mustChangePassword` (only a password session can be gated).
+`POST /auth/session/organization` switches a password session and rotates the
+cookie; an OIDC session answers 409 `ORGANIZATION_SWITCH_REQUIRES_LOGIN`.
+`POST /auth/password` requires the current password, rotates the current
+session and revokes the account's other sessions. A password session with
+`must_change_password` can only call session/logout/organizations/switch/password;
+every other operation answers 403 `PASSWORD_CHANGE_REQUIRED`. OIDC sessions are
+not gated.
+
+The global OpenAPI security declaration is now the truthful
+`[{bearerAuth: []}, {cookieAuth: []}]`: authenticated operations accept either
+the Bearer token or the session cookie. Sessions and console-issued API tokens
+carry an Organization scope; `organization()`/`loadProject()`/reader/search
+paths reject a cross-Organization target exactly like an absent one. Trusted
+CLI bootstrap tokens remain global.
+
+`POST /organizations/{organizationId}/members` accepts either an existing
+`userId` or `email` + `displayName` + `initialPassword`; the email form creates
+the local account and membership atomically (409 `EMAIL_EXISTS` otherwise).
+`PUT` adds `displayName`/`email`/`status`; profile, status and password reset
+are limited to a target whose only Organization is the requesting one (409
+`USER_HAS_OTHER_ORGANIZATIONS`), and self-disable/self-reset are refused.
+`POST .../members/{userId}/password-reset` revokes the target's sessions,
+forces a change and returns a generated temporary password once.
+
+`GET/POST /organizations/{organizationId}/api-tokens` and
+`DELETE /organizations/{organizationId}/api-tokens/{tokenId}` issue, list and
+revoke Organization-scoped Bearer tokens. Only the SHA-256 hash and a short
+prefix are stored; the raw token is returned once. A token inherits the
+selected member's roles inside the issuing Organization and no access outside
+it. These endpoints require Organization administrator. The console never uses
+these tokens; it authenticates with the session cookie. See
+[ADR-043](../docs/adr/ADR-043-local-accounts-console-sessions.md).

@@ -1,5 +1,6 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
+import { apiFetch } from "./http.ts";
 
 export type CoreAsset = components["schemas"]["Asset"];
 export type CoreAssetVersion = components["schemas"]["AssetVersion"];
@@ -873,7 +874,7 @@ export function assetHttpError(
       message = "素材内容或元数据校验失败（422）。";
       break;
     default:
-      if (status === 401) message = "登录已失效，请连接 Core API。";
+      if (status === 401) message = "登录已失效，请重新登录。";
       else if (status === 403) message = "当前账号无访问权限（403）。";
       else if (status === 404) message = "素材不存在或不可见（404）。";
       else if (status === 409) message = "目标状态拒绝该操作（409）。";
@@ -928,7 +929,7 @@ export class HttpAssetService implements AssetService {
       ...(options.headers as Record<string, string>),
     });
 
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {

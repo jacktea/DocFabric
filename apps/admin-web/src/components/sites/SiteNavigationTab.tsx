@@ -7,11 +7,7 @@ import {
   type SiteNavigationNode,
   type SiteNavigationResolution,
 } from "../../services/siteService.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
 import {
@@ -90,10 +86,9 @@ export function SiteNavigationTab({
   projectId: string;
   site: Tagged<Site>;
 }) {
-  const { connection } = useCoreConnection();
   const client: SiteService = useMemo(
-    () => new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
-    [connection],
+    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [],
   );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);

@@ -370,7 +370,7 @@ test("HttpDocumentService: createDocument posts the formal CreateDocument body w
 
 test("documentHttpError: safe read semantics per status without leaking resources", () => {
   assert.equal(
-    documentHttpError(401, null, "u").message.includes("连接 Core API"),
+    documentHttpError(401, null, "u").message.includes("重新登录"),
     true,
   );
   const forbidden = documentHttpError(403, { code: "FORBIDDEN" }, "u");

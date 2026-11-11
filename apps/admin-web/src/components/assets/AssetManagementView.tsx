@@ -12,14 +12,10 @@ import {
   HttpAssetService,
 } from "../../services/assetService.ts";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+
 import { AssetPreview } from "./AssetPreview.tsx";
 import { base64ToBlob } from "./assetPreview.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   ViewEmptyState,
   ViewErrorState,
@@ -54,22 +50,17 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   initialSelectedAssetId,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       assetService ??
       (demoMode
         ? new FixtureAssetService()
-        : new HttpAssetService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [assetService, demoMode, connection],
+        : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [assetService, demoMode],
   );
   const [service, setService] = useState<AssetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
-  const [connectOpen, setConnectOpen] = useState(false);
   const capabilities = service.capabilities;
 
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -742,8 +733,8 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               title="载入素材库遇到错误"
               onRetry={loadAssets}
               secondary={{
-                label: "连接 Core API",
-                onClick: () => setConnectOpen(true),
+                label: "重新登录",
+                onClick: () => (window.location.hash = "#/login"),
               }}
             />
           ) : assets.length === 0 ? (
@@ -1636,16 +1627,6 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             </button>
           </div>
         </OverlayDialog>
-      )}
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-          note="素材列表、上传、替换、AltText 与精确版本读取均走既有 OpenAPI 0.11.0 操作；连接在整个管理端会话共享，其他页面不再重复输入凭证。"
-        />
       )}
     </div>
   );

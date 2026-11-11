@@ -5,7 +5,8 @@ package server
 // public Sites stay anonymous (unknown/absent share one 404), every artifact
 // gap is 503, the served manifest/theme/resources always equal the immutable
 // rows of the current head, activation plus rollback move the head atomically,
-// and a restricted-mode publication answers 401/403 from a live Project role
+// and a restricted-mode publication created through the official
+// snapshot/build/activate path answers 401/403 from a live Project role
 // without disclosing titles, paths, counts or restricted groups.
 import (
 	"archive/zip"
@@ -356,7 +357,7 @@ func TestPublicReaderIntegration(t *testing.T) {
 	// Approve revision two (trusted seed; the editorial loop has its own
 	// suites), publish and activate: the public head follows exactly.
 	exec(`INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body)
- VALUES('prdoc1','en',2,'prw1b','Reader guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara1","content":[{"type":"text","text":"Version two body"}]}]}');
+ VALUES('prdoc1','en',2,'prw1b','Reader guide','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"prpara1","content":[{"type":"text","text":"Version two body"}]},{"type":"image","id":"primage1","attrs":{"assetId":"proasset","altText":"override alt"}}]}');
  UPDATE document_variants SET approved_revision=2 WHERE document_id='prdoc1' AND locale='en'`)
 	_, _, snapshot2 := request("POST", base+"/publications", map[string]any{}, nil)
 	publication2 := snapshot2["publicationId"].(string)
@@ -395,27 +396,39 @@ func TestPublicReaderIntegration(t *testing.T) {
 	// Public Sites keep ignoring invalid credentials (regression).
 	status, _, body = readerRequest("/public/sites/"+site+"/publication", "invalid-credential-"+strings.Repeat("i", 20), false)
 	want(status, body, 200, "")
-	// P7-T004: a restricted-mode publication requires a live credential plus an
-	// effective Project role. The head is a real succeeded build whose artifact
-	// matches the restricted manifest and keeps the same frozen pins.
-	exec(`INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
- SELECT 'prpubrestricted',site_id,project_id,jsonb_set(jsonb_set(manifest,'{publicationId}','"prpubrestricted"'),'{site,access}','{"mode":"restricted","policy":{"policyId":"prpolicy","revision":1}}'), effective_theme, summary, created_by, 'prX9' FROM publications WHERE id=$1`, publication)
-	restrictedManifest := []byte(scalar(`SELECT manifest::text FROM publications WHERE id='prpubrestricted'`))
-	restrictedArtifact := rewriteArtifactManifest(t, original, restrictedManifest)
-	restrictedKey := store.Key("public-reader-tests/restricted-v1")
-	if err = store.Put(ctx, restrictedKey, restrictedArtifact, "application/zip"); err != nil {
-		t.Fatal(err)
+	// P7-T007: restricted access is an official publication path. Switch the
+	// draft, generate the snapshot, build it with the real Worker handler and
+	// activate it; no SQL-synthesized publication row is used.
+	_, siteETag, siteDetail := request("GET", base, nil, nil)
+	siteDraft, _ := siteDetail["draft"].(map[string]any)
+	siteDraft["accessMode"] = "restricted"
+	_, _, _ = request("PUT", base+"/draft", siteDraft, map[string]string{"If-Match": siteETag})
+	_, _, restrictedSnapshot := request("POST", base+"/publications", map[string]any{}, nil)
+	restrictedPublication, _ := restrictedSnapshot["publicationId"].(string)
+	if restrictedPublication == "" {
+		t.Fatalf("official restricted snapshot failed: %v", restrictedSnapshot)
 	}
-	restrictedHash := sha256.Sum256(restrictedArtifact)
-	exec(`INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version,state,history)
- VALUES('prbuildrestricted','prpubrestricted',$1,'prp','pradmin','prX9','queued',jsonb_build_array(jsonb_build_object('state','queued','at',clock_timestamp())))`, site)
-	exec(`INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type) VALUES('prbuildrestricted',$1,$2,$3,'application/zip')`,
-		restrictedKey, hex.EncodeToString(restrictedHash[:]), len(restrictedArtifact))
-	for _, state := range []string{"resolving", "validating", "building", "succeeded"} {
-		exec(`UPDATE publication_builds SET state=$1 WHERE id='prbuildrestricted'`, state)
+	_, _, restrictedDetail := request("GET", base+"/publications/"+restrictedPublication, nil, nil)
+	restrictedManifest, _ := restrictedDetail["manifest"].(map[string]any)
+	restrictedSite, _ := restrictedManifest["site"].(map[string]any)
+	restrictedAccess, _ := restrictedSite["access"].(map[string]any)
+	if restrictedAccess["mode"] != "restricted" {
+		t.Fatalf("official restricted manifest must record mode=restricted: %v", restrictedAccess)
 	}
-	exec(`UPDATE sites SET current_publication_id='prpubrestricted' WHERE id=$1`, site)
-	exec(`UPDATE site_activation_heads SET build_id='prbuildrestricted' WHERE site_id=$1`, site)
+	if _, exists := restrictedAccess["policy"]; exists {
+		t.Fatalf("the official path must not invent a policy identity: %v", restrictedAccess)
+	}
+	_, _, restrictedBuilt := request("POST", base+"/publications/"+restrictedPublication+"/builds", map[string]any{"retryOf": nil}, nil)
+	restrictedBuild, _ := restrictedBuilt["buildId"].(string)
+	if restrictedBuild == "" {
+		t.Fatalf("restricted build queue failed: %v", restrictedBuilt)
+	}
+	run(restrictedBuild)
+	activate(restrictedBuild)
+	restrictedResourcePath := scalar(`SELECT manifest->'assets'->0->'resource'->>'path' FROM publications WHERE id=$1`, restrictedPublication)
+	if restrictedResourcePath != resourcePath {
+		t.Fatalf("restricted snapshot must pin the same asset path, got %q", restrictedResourcePath)
+	}
 
 	readerCase := func(path, credential string, session bool, status int, code string) (http.Header, map[string]any) {
 		t.Helper()
@@ -461,15 +474,21 @@ func TestPublicReaderIntegration(t *testing.T) {
 	assertNoLeak(body)
 	// A live viewer and a session cookie read the exact frozen restricted head.
 	_, body = readerCase(manifestPath, privateTokens["owner"], false, 200, "")
-	if body["publicationId"] != "prpubrestricted" || body["buildId"] != "prbuildrestricted" {
+	if body["publicationId"] != restrictedPublication || body["buildId"] != restrictedBuild {
 		t.Fatalf("restricted reader served a different head: %v", body)
 	}
 	served, _ = json.Marshal(body["manifest"])
-	if !strings.Contains(string(served), "Version one body") || strings.Contains(string(served), "Version two body") {
-		t.Fatal("restricted reader did not serve the frozen rollback publication")
+	restrictedServed, _ := body["manifest"].(map[string]any)
+	restrictedServedSite, _ := restrictedServed["site"].(map[string]any)
+	restrictedServedAccess, _ := restrictedServedSite["access"].(map[string]any)
+	if restrictedServedAccess["mode"] != "restricted" {
+		t.Fatalf("restricted reader served a non-restricted manifest: %v", restrictedServedAccess)
+	}
+	if !strings.Contains(string(served), "Version two body") || strings.Contains(string(served), "Version one body") {
+		t.Fatal("restricted reader did not serve the exact official publication")
 	}
 	_, body = readerCase(manifestPath, ownerSession, true, 200, "")
-	if body["publicationId"] != "prpubrestricted" {
+	if body["publicationId"] != restrictedPublication {
 		t.Fatal("session cookie did not authenticate the restricted reader")
 	}
 	_, body = readerCase(resourceURL, privateTokens["owner"], false, 200, "")
@@ -486,44 +505,6 @@ func TestPublicReaderIntegration(t *testing.T) {
 	exec(`UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE id='prsess'`)
 	_, body = readerCase(manifestPath, ownerSession, true, 401, "UNAUTHENTICATED")
 	assertNoLeak(body)
-}
-
-// rewriteArtifactManifest replaces manifest.json inside a copy of the stored
-// candidate while preserving effective-theme.json and every pinned resource,
-// so a synthetic restricted head can be verified by the same artifact checks.
-func rewriteArtifactManifest(t *testing.T, original, manifest []byte) []byte {
-	t.Helper()
-	source, err := zip.NewReader(bytes.NewReader(original), int64(len(original)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var buf bytes.Buffer
-	w := zip.NewWriter(&buf)
-	for _, file := range source.File {
-		r, e := file.Open()
-		if e != nil {
-			t.Fatal(e)
-		}
-		b, e := io.ReadAll(r)
-		_ = r.Close()
-		if e != nil {
-			t.Fatal(e)
-		}
-		if file.Name == "manifest.json" {
-			b = manifest
-		}
-		entry, e := w.Create(file.Name)
-		if e != nil {
-			t.Fatal(e)
-		}
-		if _, e = entry.Write(b); e != nil {
-			t.Fatal(e)
-		}
-	}
-	if err = w.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return buf.Bytes()
 }
 
 // tamperArtifact rewrites the manifest.json entry inside a copy of the stored

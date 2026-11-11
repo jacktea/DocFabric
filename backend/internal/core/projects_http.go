@@ -23,6 +23,40 @@ type projectWire struct {
 	body    map[string]json.RawMessage
 }
 
+// readJSONObject enforces the transport contract shared by authenticated and
+// anonymous JSON endpoints: application/json, one object, no duplicate keys,
+// no trailing data and a bounded body.
+func readJSONObject(w http.ResponseWriter, r *http.Request, limit int64) (map[string]json.RawMessage, bool) {
+	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || media != "application/json" {
+		return nil, false
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
+	open, err := decoder.Token()
+	if err != nil || open != json.Delim('{') {
+		return nil, false
+	}
+	body := map[string]json.RawMessage{}
+	for decoder.More() {
+		key, err := decoder.Token()
+		name, valid := key.(string)
+		_, duplicate := body[name]
+		var value json.RawMessage
+		if err != nil || !valid || duplicate || decoder.Decode(&value) != nil {
+			return nil, false
+		}
+		body[name] = value
+	}
+	if closing, err := decoder.Token(); err != nil || closing != json.Delim('}') {
+		return nil, false
+	}
+	var extra any
+	if decoder.Decode(&extra) != io.EOF {
+		return nil, false
+	}
+	return body, true
+}
+
 // ProjectHandler mounts the Project, permission, Space lifecycle, Collection
 // structure, product version, WorkingCopy, exact editorial and Asset operations.
 func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
@@ -96,6 +130,13 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			(r.Method == "GET" || r.Method == "POST")
 		organizationMember := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "members" &&
 			(r.Method == "PUT" || r.Method == "DELETE")
+		organizationMemberReset := len(segment) == 5 && segment[0] == "organizations" && segment[2] == "members" &&
+			segment[4] == "password-reset" && r.Method == "POST"
+		// P7-T009 Organization-scoped third-party API tokens.
+		organizationApiTokens := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "api-tokens" &&
+			(r.Method == "GET" || r.Method == "POST")
+		organizationApiToken := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "api-tokens" &&
+			r.Method == "DELETE"
 		permissionExplain := len(segment) == 4 && segment[0] == "projects" && segment[2] == "permissions" &&
 			segment[3] == "explain" && r.Method == "GET"
 		// P7-T003 Organization identity: management routes carry the usual
@@ -110,6 +151,13 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		authCallback := r.Method == "GET" && len(segment) == 3 && segment[0] == "auth" && segment[1] == "oidc" && segment[2] == "callback"
 		authSession := r.Method == "GET" && len(segment) == 2 && segment[0] == "auth" && segment[1] == "session"
 		authLogout := r.Method == "POST" && len(segment) == 2 && segment[0] == "auth" && segment[1] == "logout"
+		authLogin := r.Method == "POST" && len(segment) == 2 && segment[0] == "auth" && segment[1] == "login"
+		authSelectOrganization := r.Method == "POST" && len(segment) == 3 && segment[0] == "auth" &&
+			segment[1] == "login" && segment[2] == "organization"
+		authOrganizations := r.Method == "GET" && len(segment) == 2 && segment[0] == "auth" && segment[1] == "organizations"
+		authSwitchOrganization := r.Method == "POST" && len(segment) == 3 && segment[0] == "auth" &&
+			segment[1] == "session" && segment[2] == "organization"
+		authChangePassword := r.Method == "POST" && len(segment) == 2 && segment[0] == "auth" && segment[1] == "password"
 		projectArchive := len(segment) == 3 && segment[0] == "projects" && segment[2] == "archive" && r.Method == "POST"
 		projectSpaces := len(segment) == 3 && segment[0] == "projects" && segment[2] == "spaces" && (r.Method == "GET" || r.Method == "POST")
 		projectVersions := len(segment) == 3 && segment[0] == "projects" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
@@ -142,14 +190,16 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
-			organizationMembers || organizationMember || permissionExplain ||
+			organizationMembers || organizationMember || organizationMemberReset ||
+			organizationApiTokens || organizationApiToken || permissionExplain ||
 			authAuthorize || authCallback || authSession || authLogout ||
+			authLogin || authSelectOrganization || authOrganizations || authSwitchOrganization || authChangePassword ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
 			return
 		}
-		if authAuthorize || authCallback || authSession || authLogout {
+		if authAuthorize || authCallback || authSession || authLogout || authLogin || authSelectOrganization {
 			a.authHTTP(w, r)
 			return
 		}
@@ -165,11 +215,6 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					return
 				}
 			} else {
-				media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-				if err != nil || media != "application/json" {
-					_ = problem("MALFORMED_REQUEST").write(w)
-					return
-				}
 				var limit int64 = 1 << 20
 				if (projectAssets || assetVersions) && r.Method == "POST" {
 					limit = 12 << 20
@@ -177,33 +222,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				if (apiDefinitionRevisions && r.Method == "POST") || apiDefinitionPreflight {
 					limit = 12 << 20
 				}
-				decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
-				open, err := decoder.Token()
-				if err != nil || open != json.Delim('{') {
+				body, ok := readJSONObject(w, r, limit)
+				if !ok {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
 				}
-				wire.body = map[string]json.RawMessage{}
-				for decoder.More() {
-					key, e := decoder.Token()
-					name, valid := key.(string)
-					_, duplicate := wire.body[name]
-					var value json.RawMessage
-					if e != nil || !valid || duplicate || decoder.Decode(&value) != nil {
-						_ = problem("MALFORMED_REQUEST").write(w)
-						return
-					}
-					wire.body[name] = value
-				}
-				if close, e := decoder.Token(); e != nil || close != json.Delim('}') {
-					_ = problem("MALFORMED_REQUEST").write(w)
-					return
-				}
-				var extra any
-				if decoder.Decode(&extra) != io.EOF {
-					_ = problem("MALFORMED_REQUEST").write(w)
-					return
-				}
+				wire.body = body
 			}
 		}
 		ctx := context.WithValue(r.Context(), projectWireKey{}, wire)
@@ -352,6 +376,40 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			}
 			var response *projectResponse
 			response, err = a.projectOperation(ctx, op, segment[1], request)
+			if err == nil {
+				err = response.write(w)
+			}
+		case organizationMemberReset:
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, "organization-member-password-reset", segment[1], segment[3])
+			if err == nil {
+				err = response.write(w)
+			}
+		case organizationApiTokens || organizationApiToken:
+			op := "organization-api-tokens"
+			var request any
+			if organizationApiTokens && r.Method == "POST" {
+				op = "organization-api-token-create"
+			}
+			if organizationApiToken {
+				op = "organization-api-token-revoke"
+				request = segment[3]
+			}
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, op, segment[1], request)
+			if err == nil {
+				err = response.write(w)
+			}
+		case authOrganizations || authSwitchOrganization || authChangePassword:
+			op := "auth-organizations"
+			switch {
+			case authSwitchOrganization:
+				op = "auth-switch-organization"
+			case authChangePassword:
+				op = "auth-password-change"
+			}
+			var response *projectResponse
+			response, err = a.projectOperation(ctx, op, "", nil)
 			if err == nil {
 				err = response.write(w)
 			}
@@ -748,10 +806,47 @@ type projectResponse struct {
 	status int
 	body   any
 	etag   string
-	// location and setCookie support the OIDC redirect and session/logout
-	// responses, which carry no JSON body (P7-T003/ADR-040).
-	location  string
-	setCookie []string
+	// location and setCookie support the OIDC redirect, session login/rotation
+	// and logout responses (P7-T003/P7-T008).
+	location   string
+	setCookie  []string
+	retryAfter int
+}
+
+func (p *projectResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitSelectLoginOrganizationResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitListAuthOrganizationsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitSwitchAuthOrganizationResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitChangeAuthPasswordResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitListOrganizationApiTokensResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+
+func (p *projectResponse) VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+	return p.write(w)
 }
 
 func (p *projectResponse) VisitGetOrganizationIdentityProviderResponse(w http.ResponseWriter) error {
@@ -795,20 +890,19 @@ func (p *projectResponse) VisitLogoutAuthSessionResponse(w http.ResponseWriter) 
 }
 
 func (p *projectResponse) write(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", "no-store")
+	for _, cookie := range p.setCookie {
+		w.Header().Add("Set-Cookie", cookie)
+	}
+	if p.retryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(p.retryAfter))
+	}
 	if p.location != "" {
-		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Location", p.location)
-		for _, cookie := range p.setCookie {
-			w.Header().Add("Set-Cookie", cookie)
-		}
 		w.WriteHeader(p.status)
 		return nil
 	}
 	if p.status == http.StatusNoContent {
-		w.Header().Set("Cache-Control", "no-store")
-		for _, cookie := range p.setCookie {
-			w.Header().Add("Set-Cookie", cookie)
-		}
 		w.WriteHeader(p.status)
 		return nil
 	}
@@ -816,7 +910,6 @@ func (p *projectResponse) write(w http.ResponseWriter) error {
 	if err != nil {
 		return err
 	}
-	w.Header().Set("Cache-Control", "no-store")
 	media := "application/json"
 	if p.status >= 400 {
 		media = "application/problem+json"
@@ -990,6 +1083,19 @@ func problem(code string) *projectResponse {
 		"IDENTITY_PROVIDER_HAS_ACCOUNTS": {409, "Identity provider has linked accounts", "identity-provider-has-accounts"},
 		"IDENTITY_PROVIDER_DISABLED":     {409, "Identity provider disabled", "identity-provider-disabled"},
 		"SUBJECT_ALREADY_LINKED":         {409, "Subject already linked", "subject-already-linked"},
+		// P7-T008/P7-T009 local accounts, sessions and Organization tokens
+		// (ADR-043). Login failures stay uniform; these codes describe only
+		// authenticated administration boundaries and throttling.
+		"TOO_MANY_ATTEMPTS":                  {429, "Too many login attempts", "too-many-attempts"},
+		"LOGIN_SELECTION_INVALID":            {401, "Login selection invalid", "login-selection-invalid"},
+		"PASSWORD_CHANGE_REQUIRED":           {403, "Password change required", "password-change-required"},
+		"PASSWORD_NOT_SET":                   {409, "No local password", "password-not-set"},
+		"EMAIL_EXISTS":                       {409, "Email already exists", "email-exists"},
+		"USER_HAS_OTHER_ORGANIZATIONS":       {409, "Account belongs to another Organization", "user-has-other-organizations"},
+		"CANNOT_DISABLE_SELF":                {409, "Cannot disable the current account", "cannot-disable-self"},
+		"SELF_PASSWORD_RESET":                {409, "Use self-service password change", "self-password-reset"},
+		"ORGANIZATION_SWITCH_REQUIRES_LOGIN": {409, "Re-authentication required", "organization-switch-requires-login"},
+		"OWNER_NOT_MEMBER":                   {409, "Token owner is not a member", "owner-not-member"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}

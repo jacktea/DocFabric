@@ -154,12 +154,13 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["mode", "policy"],
+          "required": ["mode"],
           "properties": {
             "mode": {
               "const": "restricted"
             },
             "policy": {
+              "description": "Optional historical metadata. A policy never grants access and is not a Site ACL; ADR-041 authorizes every restricted request live against Organization membership and the inherited Project role.",
               "type": "object",
               "additionalProperties": false,
               "required": ["policyId", "revision"],

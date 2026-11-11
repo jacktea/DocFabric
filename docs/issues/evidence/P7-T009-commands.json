@@ -1,0 +1,102 @@
+{
+  "issue": "P7-T009",
+  "secondary_issues": ["P7-T008"],
+  "date": "2026-11-09",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "environment": {
+    "branch": "codex/phase-7-internal-knowledge-access",
+    "baseline": "3987d9b + P7-T007/P7-EXIT uncommitted working tree",
+    "go": "1.25.5 (pinned toolchain; shell default 1.26.10 not used)",
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "docker": "available",
+    "note": "Local delivery only; no push/merge/deploy."
+  },
+  "commands": [
+    {
+      "command": "pnpm toolchain:check",
+      "exit": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TS 5.9.3",
+      "log": "docs/issues/evidence/logs/P7-T008/toolchain-check.log"
+    },
+    {
+      "command": "pnpm codegen",
+      "exit": 0,
+      "result": "0.47.0 / 150 operations",
+      "log": "docs/issues/evidence/logs/P7-T008/codegen-write.log"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exit": 0,
+      "result": "codegen check 0.47.0 / 150 operations; OpenAPI + KDoc + publication + search contracts",
+      "log": "docs/issues/evidence/logs/P7-T008/validate-contracts.log"
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0,
+      "result": "Prettier, tsc, gofmt, go vet",
+      "log": "docs/issues/evidence/logs/P7-T008/lint.log"
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0,
+      "result": "scripts 105; admin-web 416; Go modules pass",
+      "log": "docs/issues/evidence/logs/P7-T008/test.log"
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0,
+      "result": "all workspaces and Go modules build",
+      "log": "docs/issues/evidence/logs/P7-T008/build.log"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exit": 0,
+      "result": "37 migrations / 101 tables; replay/drift/DDL rollback",
+      "log": "docs/issues/evidence/logs/P7-T008/db-smoke.log"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exit": 0,
+      "result": "fresh + upgrade 101 tables; local-account/session/token constraints",
+      "log": "docs/issues/evidence/logs/P7-T008/db-constraints.log"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exit": 0,
+      "result": "startup/ready/401/graceful shutdown",
+      "log": "docs/issues/evidence/logs/P7-T008/server-smoke.log"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exit": 0,
+      "result": "claim/retry/dead-letter/concurrency/shutdown",
+      "log": "docs/issues/evidence/logs/P7-T008/worker-smoke.log"
+    },
+    {
+      "command": "pnpm core:integration",
+      "exit": 0,
+      "result": "2539 responses / 150 operations / 1026 events / 40 source kinds / 54 mutation operations; TestLocalAccountsIntegration PASS",
+      "log": "docs/issues/evidence/logs/P7-T008/core-integration.log"
+    },
+    {
+      "command": "node docs/issues/evidence/P7-T008-ui-check.mjs",
+      "exit": 0,
+      "result": "login gate, session shell, forced password change, demo members, API token page, 390px; 0 page error",
+      "log": "docs/issues/evidence/logs/P7-T008/ui-check.log"
+    }
+  ],
+  "screenshots": {
+    "login": "docs/issues/evidence/screenshots/P7-T008-login.png",
+    "login_390": "docs/issues/evidence/screenshots/P7-T008-login-390.png",
+    "members_create": "docs/issues/evidence/screenshots/P7-T008-members-create.png",
+    "tokens": "docs/issues/evidence/screenshots/P7-T009-tokens.png",
+    "members_390": "docs/issues/evidence/screenshots/P7-T008-members-390.png"
+  },
+  "limitations": [
+    "Legacy admin-editor-*/admin-sites-core/faq-management-core harnesses still reference the removed connect dialog and were not re-run.",
+    "No separate console-identity-core.mjs; real-stack evidence is TestLocalAccountsIntegration inside core:integration.",
+    "Real enterprise IdP, production reverse proxy/TLS/CDN, non-Chromium/screen-reader paths not verified.",
+    "Changes are uncommitted except as pre-existing P7-T007/P7-EXIT working tree; no push/merge/deploy."
+  ]
+}

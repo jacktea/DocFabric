@@ -4,7 +4,13 @@ React + TypeScript + Vite 管理端应用骨架，由 [P0-T016](../../docs/issue
 
 ## P2-T005 编辑器
 
-文档列表或空间目录的打开动作可进入 `#/project/airplm/documents?documentId=doc-1&demo=editor`。该模式明确标注内存演示；`context=<collectionId>` 保留目录 occurrence。取消 `demo` 使用真实 Core HTTP 客户端，默认同源 `/api/v1`；认证失败时用“连接 Core API”填写 API 根地址和 Bearer 凭证（仅页面内存）。生产入口需将同源 `/api/v1` 反代至 Core，或使用允许跨域的部署配置。
+文档列表或空间目录的打开动作可进入 `#/project/airplm/documents?documentId=doc-1&demo=editor`。该模式明确标注内存演示；`context=<collectionId>` 保留目录 occurrence。取消 `demo` 使用真实 Core HTTP 客户端，默认同源 `/api/v1`。
+
+## P7-T008/P7-T009 登录与控制台会话
+
+管理端不再收集 API 地址或 Bearer 凭证。启动时调用 `GET /api/v1/auth/session`：未登录显示 `#/login` 登录页（邮箱+密码；可选企业 SSO 组织入口），登录后从 `GET /api/v1/auth/organizations` 选择/切换组织，所有请求使用同源 `/api/v1` 和 HttpOnly `docfabric_session` cookie。首次使用临时密码会进入强制改密页；用户菜单提供修改密码和退出登录。组织管理员在成员页创建本地账号、重置密码、停用/启用账号；身份集成页旁的“API 令牌”页为第三方集成签发组织范围 Bearer 令牌。
+
+Core API 的 Bearer 令牌仍用于第三方集成和可信自动化，但控制台不再保存或传递它。生产入口必须将同源 `/api/v1` 反代至 Core（cookie 依赖同源）；本地开发使用 Vite 代理，若 Core 使用 HTTP 需设置 `DOCFABRIC_SESSION_COOKIE_SECURE=false`，并为写请求配置 `DOCFABRIC_CONSOLE_ORIGINS=http://127.0.0.1:5173,http://localhost:5173`。`?demo=fixture` 仍是显式离线夹具模式。
 
 编辑器使用 Tiptap 3.32.0 与 `@docfabric/kdoc-tiptap`，草稿保存只写 WorkingCopy。提审先创建 Revision，再提交精确目标；中途失败保留幂等键与目标。Properties 已提供受众/适用版本、同 Space 集合归属与 Primary、合法引用编辑。追加 Locale 变体仍因正式契约缺口受控暂停；修订审阅与差异归 P2-T008。Snippet/Asset 节点保留精确引用，当前显示引用卡，不解析外部资源。历史窗口显示最近 100 条修订。
 
@@ -12,7 +18,7 @@ P2-T007：1200ms 自动保存，单请求串行并保护保存期间的新输入
 
 比较界面仅在同文档、同语言、同批准基准下展示双栏块/文本与行级差异。批准基准变化时保留本地输入并禁止差异比较/替换；可复制完整 KDoc 或返回编辑器。核对后完整替换服务器草稿是用户显式动作，继续使用强 If-Match 防止比较后再次发生的并发写入；不自动合并、不创建 Branch/Revision。不覆盖其他页面缓存，确认丢弃后禁止旧页面卸载回调重建缓存。
 
-当前 Project Hub、列表及 Space 入口仍使用前序 fixture 服务；本项没有改成全站统一认证/项目加载。真实编辑器严格校验 Document 的 Project 与当前 Shell 一致，未知/跨项目文档拒绝加载。可通过独立的真实集成脚本复验浏览器闭环：
+Project Hub、列表及 Space 入口默认使用真实 Core 服务；只有 `?demo=fixture` 才使用离线 fixture。登录后组织与项目上下文来自会话。真实编辑器严格校验 Document 的 Project 与当前 Shell 一致，未知/跨项目文档拒绝加载。可通过独立的真实集成脚本复验浏览器闭环：
 
 ```sh
 pnpm build

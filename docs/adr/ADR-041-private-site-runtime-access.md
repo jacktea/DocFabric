@@ -34,3 +34,7 @@
 ## Follow-ups
 
 P7-T005 已在同一个可选凭证与拒绝口径下交付受限读者搜索：`searchSite` 保持匿名替代项并新增 bearer/session 可选凭证与 401 `UNAUTHENTICATED` / 403 通用 `FORBIDDEN`，契约 0.44.0、操作数仍 136；`public` 模式忽略凭证且既有 400/404/503 不变，`restricted` 模式在每次请求重查成员资格与 `core_project_role`，无有效凭证 401、无有效 Project 角色 403，拒绝体只有 problem 五字段（无标题/片段/计数/建议词）。查询仍只命中 reader 索引并绑定数据库当前 Publication head，管理端草稿索引永不参与；撤权/离组/会话撤销在下一请求生效。私有 SSR 的搜索页改为同源代理 `/api/v1/public/sites/{siteId}/search`，只转发读者 Cookie/Authorization 且全程 `no-store`。部署阶段仍需提供反向代理、TLS、SSO 回调白名单与 `no-store` 校验；P7-EXIT 验证 Hybrid 构建与真实 Core 联调。
+
+### P7-T007 follow-up — 官方受限发布路径
+
+P7-EXIT 把“官方 API 无法生成 restricted Publication”和“RollbackPolicy 仅接受 public”列为两项阻塞项；P7-T007 按方案 A 关闭两者。`createSitePublication` 现在接受 `accessMode: restricted` 草稿并写出 `site.access.mode=restricted` 的 manifest；Publication V1 的 restricted 分支只要求 `mode`，`policy` 保留为可选 metadata，**不授予访问、不形成站点 ACL**。访问判定仍是本 ADR 第 3 条的实时 Organization 成员 + Project 继承角色，运行时读取只看 `site.access.mode`。公开站点的 Audience 风险确认门保持仅 `public`。OpenAPI 0.46.0 将 `RollbackPolicy.access.mode` additive 扩为 `public | restricted`，使受限站点的 activation/rollback comparison 能通过正式 Schema；联合验收脚本不再用 SQL 合成 restricted 行，也不再以语义断言替代合同校验。

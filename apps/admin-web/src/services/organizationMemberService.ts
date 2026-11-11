@@ -1,9 +1,9 @@
 import type { components } from "@docfabric/core-client";
+import { apiFetch } from "./http.ts";
 import {
   ID_PATTERN,
   MATRIX_ROLES,
   permissionHttpError,
-  type PermissionRole,
 } from "./permissionService.ts";
 
 export type CoreOrganizationMember =
@@ -38,6 +38,11 @@ export interface OrganizationMemberService {
     input: CoreUpdateOrganizationMember,
     etag: string,
   ): Promise<{ value: CoreOrganizationMember; etag: string }>;
+  resetPassword(
+    organizationId: string,
+    userId: string,
+    password?: string,
+  ): Promise<{ temporaryPassword?: string; mustChangePassword: boolean }>;
   removeMember(organizationId: string, userId: string): Promise<void>;
 }
 
@@ -117,8 +122,8 @@ export class FixtureOrganizationMemberService
     }
   }
 
-  private etag(role: PermissionRole): string {
-    return `"orgmember-fixture-${role}"`;
+  private etag(member: CoreOrganizationMember): string {
+    return `"orgmember-fixture-${member.role}-${member.displayName}-${member.email ?? ""}-${member.status ?? "active"}"`;
   }
 
   private fail(
@@ -181,29 +186,46 @@ export class FixtureOrganizationMemberService
     if (organizationId !== this.organizationId) {
       this.fail(404, { code: "NOT_FOUND" });
     }
-    const userId = input.userId;
-    if (!ID_PATTERN.test(userId)) {
-      this.fail(422, {
-        code: "VALIDATION_FAILED",
-        errors: [{ pointer: "/userId" }],
-      });
-    }
     if (!MATRIX_ROLES.includes(input.role)) {
       this.fail(422, {
         code: "VALIDATION_FAILED",
         errors: [{ pointer: "/role" }],
       });
     }
+    const byEmail = Boolean(input.email);
+    const userId = byEmail
+      ? `usr-${input.email!.replace(/[^a-zA-Z0-9]/g, "-")}`
+      : (input.userId ?? "");
+    if (!ID_PATTERN.test(userId)) {
+      this.fail(422, {
+        code: "VALIDATION_FAILED",
+        errors: [{ pointer: byEmail ? "/email" : "/userId" }],
+      });
+    }
+    if (byEmail && this.members.has(userId)) {
+      this.fail(409, { code: "EMAIL_EXISTS" });
+    }
     if (this.members.has(userId)) {
       this.fail(409, { code: "MEMBERSHIP_EXISTS" });
     }
+    if (byEmail && (!input.displayName || !input.initialPassword)) {
+      this.fail(422, {
+        code: "VALIDATION_FAILED",
+        errors: [{ pointer: "/displayName" }],
+      });
+    }
     const member: CoreOrganizationMember = {
       userId,
-      displayName: userId,
+      displayName: byEmail ? input.displayName! : userId,
+      email: byEmail ? input.email : undefined,
+      status: "active",
+      hasPassword: byEmail,
+      mustChangePassword: byEmail,
       role: input.role,
       lastAdministrator: false,
-      etag: this.etag(input.role),
+      etag: '"pending"',
     };
+    member.etag = this.etag(member);
     this.members.set(userId, member);
     this.refreshLastAdministrator();
     return { value: structuredClone(member), etag: member.etag };
@@ -220,7 +242,7 @@ export class FixtureOrganizationMemberService
       this.fail(404, { code: "NOT_FOUND" });
     }
     const member = this.requireMember(userId);
-    if (!MATRIX_ROLES.includes(input.role)) {
+    if (input.role !== undefined && !MATRIX_ROLES.includes(input.role)) {
       this.fail(422, {
         code: "VALIDATION_FAILED",
         errors: [{ pointer: "/role" }],
@@ -234,15 +256,42 @@ export class FixtureOrganizationMemberService
     }
     if (
       member.role === "administrator" &&
+      input.role !== undefined &&
       input.role !== "administrator" &&
       member.lastAdministrator
     ) {
       this.fail(409, { code: "LAST_ADMINISTRATOR" });
     }
-    member.role = input.role;
-    member.etag = this.etag(input.role);
+    if (input.role !== undefined) member.role = input.role;
+    if (input.displayName !== undefined) member.displayName = input.displayName;
+    if (input.email !== undefined) member.email = input.email;
+    if (input.status !== undefined) member.status = input.status;
+    member.etag = this.etag(member);
     this.refreshLastAdministrator();
     return { value: structuredClone(member), etag: member.etag };
+  }
+
+  async resetPassword(
+    organizationId: string,
+    userId: string,
+    password?: string,
+  ): Promise<{ temporaryPassword?: string; mustChangePassword: boolean }> {
+    this.requireAdministrator();
+    if (organizationId !== this.organizationId) {
+      this.fail(404, { code: "NOT_FOUND" });
+    }
+    const member = this.requireMember(userId);
+    const temporaryPassword =
+      password ??
+      `Temp-${Math.random().toString(36).slice(2, 10)}-${Math.random()
+        .toString(36)
+        .slice(2, 10)}`;
+    member.mustChangePassword = true;
+    member.hasPassword = true;
+    return {
+      temporaryPassword: password ? undefined : temporaryPassword,
+      mustChangePassword: true,
+    };
   }
 
   async removeMember(organizationId: string, userId: string): Promise<void> {
@@ -269,6 +318,16 @@ export function describeOrganizationMemberProblem(
       return LAST_ORGANIZATION_ADMINISTRATOR;
     case "MEMBERSHIP_EXISTS":
       return "该身份已经是组织成员，请直接调整角色。";
+    case "EMAIL_EXISTS":
+      return "该邮箱已存在账号；请使用“添加已有身份”或换一个邮箱。";
+    case "USER_HAS_OTHER_ORGANIZATIONS":
+      return "该账号还属于其他组织；资料、状态与密码只能由本人或平台运维处理。";
+    case "CANNOT_DISABLE_SELF":
+      return "不能停用当前登录账号。";
+    case "SELF_PASSWORD_RESET":
+      return "请在右上角用户菜单中修改自己的密码。";
+    case "PASSWORD_CHANGE_REQUIRED":
+      return "请先修改临时密码，再继续操作。";
     case "FORBIDDEN":
       return "服务器拒绝：只有组织管理员可以管理成员（403）。";
     case "UNAUTHENTICATED":
@@ -316,7 +375,7 @@ export class HttpOrganizationMemberService
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {
@@ -383,6 +442,21 @@ export class HttpOrganizationMemberService
       },
     );
     return { value: data, etag: headers.get("ETag") ?? data.etag };
+  }
+
+  async resetPassword(
+    organizationId: string,
+    userId: string,
+    password?: string,
+  ): Promise<{ temporaryPassword?: string; mustChangePassword: boolean }> {
+    const { data } = await this.request<{
+      temporaryPassword?: string;
+      mustChangePassword: boolean;
+    }>(`/organizations/${organizationId}/members/${userId}/password-reset`, {
+      method: "POST",
+      body: JSON.stringify(password ? { password } : {}),
+    });
+    return data;
   }
 
   async removeMember(organizationId: string, userId: string): Promise<void> {

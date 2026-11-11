@@ -1,0 +1,113 @@
+{
+  "issue": "P7-T007",
+  "date": "2026-11-09",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "environment": {
+    "branch": "codex/phase-7-internal-knowledge-access",
+    "baseline": "3987d9b",
+    "go": "1.25.5 (PATH=/Users/xiaogang/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.25.5.darwin-arm64/bin:$PATH)",
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "docker": "29.4.0",
+    "note": "The default shell Go is 1.26.10; every Go-related command was run with the pinned 1.25.5 toolchain on PATH. No command was considered passed from a stale run."
+  },
+  "commands": [
+    {
+      "command": "pnpm codegen",
+      "exit": 0,
+      "result": "0.46.0 / 141 operations; Go interface, TS paths and manifest written",
+      "log": "docs/issues/evidence/logs/P7-T007/codegen-write.log"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "exit": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3",
+      "log": "docs/issues/evidence/logs/P7-T007/toolchain-check.log"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exit": 0,
+      "result": "0.46.0 / 141 operations; generated artifacts reproducible",
+      "log": "docs/issues/evidence/logs/P7-T007/codegen-check.log"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exit": 0,
+      "result": "OpenAPI + Publication + KDoc contracts; cases 421 / protocol 1016; migrations 36; projection contracts",
+      "log": "docs/issues/evidence/logs/P7-T007/validate-contracts.log"
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 0,
+      "result": "Prettier, checkJs/tsc workspaces, gofmt, go vet ./...",
+      "log": "docs/issues/evidence/logs/P7-T007/lint.log"
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0,
+      "result": "Node, admin-web, site-renderer and Go package tests passed",
+      "log": "docs/issues/evidence/logs/P7-T007/test.log"
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0,
+      "result": "All workspaces plus go build ./...",
+      "log": "docs/issues/evidence/logs/P7-T007/build.log"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exit": 0,
+      "result": "36 ordered migrations / 99 tables / replay / drift rejection",
+      "log": "docs/issues/evidence/logs/P7-T007/db-smoke.log"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exit": 0,
+      "result": "Fresh and upgrade constraint matrices",
+      "log": "docs/issues/evidence/logs/P7-T007/db-constraints.log"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exit": 0,
+      "result": "Config, startup, health, 401 split, SIGTERM 0",
+      "log": "docs/issues/evidence/logs/P7-T007/server-smoke.log"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exit": 0,
+      "result": "Claim/retry/dead-letter/concurrency/graceful shutdown",
+      "log": "docs/issues/evidence/logs/P7-T007/worker-smoke.log"
+    },
+    {
+      "command": "pnpm core:integration",
+      "exit": 0,
+      "result": "2478 HTTP responses / 141 operations / 1026 events / 40 source kinds / 54 mutation operations / 93 live Publication manifests valid; restricted snapshot, official restricted build/activation and restricted rollback comparison ran against real PostgreSQL/RustFS/Worker",
+      "log": "docs/issues/evidence/logs/P7-T007/core-integration.log"
+    },
+    {
+      "command": "node scripts/identity-access-joint-core.mjs",
+      "exit": 0,
+      "result": "A1–A11, B0–B7, C1–C4, D1–D3, E1–E2 all PASS; 274 contract-validated exchanges; restricted Publications created by the official createPublication path, built and activated by the real Worker; Publication V1 validation and full RollbackPolicy comparison contract validation",
+      "log": "docs/issues/evidence/logs/P7-T007/identity-access-joint-core.log"
+    },
+    {
+      "command": "node docs/issues/evidence/P7-T006-ui-check.mjs",
+      "exit": 0,
+      "result": "Admin fixture states, keyboard focus, 390px, 0 page errors",
+      "log": "docs/issues/evidence/logs/P7-T007/ui-check.log"
+    },
+    {
+      "command": "node scripts/reader-search-query-core.mjs",
+      "exit": 0,
+      "result": "16 PASS; restricted anonymous/invalid 401, member 200, head binding, rollback, 503, browser journey",
+      "log": "docs/issues/evidence/logs/P7-T007/reader-search-query-core.log"
+    }
+  ],
+  "screenshots": {
+    "restored_history": [
+      "P7-T006-private-search.png sha256 b0982be64ba652b4136d36d1e13067deb669de0347df7549aabb9dcd68fa8246 (pre-run bytes restored)",
+      "P4-T005-search-*.png six files restored from the pre-run backup"
+    ],
+    "new_r2": "docs/issues/evidence/screenshots/P7-EXIT-r2-private-search.png sha256 fbdfb8dcc2ca7efd638d73b7ba2187aec7f49a384d8d148b99c7a9adf5344736"
+  }
+}

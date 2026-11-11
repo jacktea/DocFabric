@@ -1,6 +1,7 @@
 import type { components } from "@docfabric/core-client";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import type { Tagged } from "./editorService.ts";
+import { apiFetch } from "./http.ts";
 
 export type CoreSnippet = components["schemas"]["Snippet"];
 export type CoreSnippetDraft = components["schemas"]["SnippetDraft"];
@@ -212,7 +213,7 @@ export function snippetHttpError(
       message = "Snippet 输入或精确修订引用校验失败（422）。";
       break;
     default:
-      if (status === 401) message = "登录已失效，请连接 Core API。";
+      if (status === 401) message = "登录已失效，请重新登录。";
       else if (status === 403) message = "当前账号无访问权限（403）。";
       else if (status === 404) message = "Snippet 不存在或不可见（404）。";
       else if (status === 409)
@@ -1215,7 +1216,7 @@ export class HttpSnippetService implements SnippetService {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {

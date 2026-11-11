@@ -9,7 +9,7 @@ import {
   type SiteDraft,
   type SiteDeactivation,
 } from "../../services/siteService.ts";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+
 import { SiteNavigationTab } from "./SiteNavigationTab.tsx";
 import { SiteThemeTab } from "./SiteThemeTab.tsx";
 import { SitePreviewTab } from "./SitePreviewTab.tsx";
@@ -20,11 +20,7 @@ import {
   deactivationRequestEnabled,
   servingBadge,
 } from "./siteDeactivation.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
@@ -58,12 +54,9 @@ export function SiteManagementView({
   initialCreateOpen?: boolean;
   initialSiteTab?: string | null;
 }) {
-  const { connection, connect } = useCoreConnection();
   const initial = useMemo(
-    () =>
-      service ??
-      new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
-    [service, connection],
+    () => service ?? new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [service],
   );
   const [client, setClient] = useState<SiteService>(initial);
   const [context, setContext] = useState<SiteContext | null>(null);
@@ -71,8 +64,7 @@ export function SiteManagementView({
     [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null),
     [message, setMessage] = useState("");
-  const [connectOpen, setConnectOpen] = useState(false),
-    [createOpen, setCreateOpen] = useState(initialCreateOpen);
+  const [createOpen, setCreateOpen] = useState(initialCreateOpen);
   const initialSiteTabRef = useRef<string | null>(initialSiteTab);
   const [search, setSearch] = useState(""),
     [access, setAccess] = useState("all");
@@ -205,19 +197,10 @@ export function SiteManagementView({
           error={viewErrorFrom(error ?? new Error("加载失败"))}
           onRetry={() => void load()}
           secondary={{
-            label: "连接 Core API",
-            onClick: () => setConnectOpen(true),
+            label: "重新登录",
+            onClick: () => (window.location.hash = "#/login"),
           }}
         />
-        {connectOpen && (
-          <CoreConnectDialog
-            onClose={() => setConnectOpen(false)}
-            onConnect={(next) => {
-              setConnectOpen(false);
-              connect(next);
-            }}
-          />
-        )}
       </div>
     );
   const pins = context.pins.value.siteIds;
@@ -254,9 +237,9 @@ export function SiteManagementView({
             <button
               className={buttonClass}
               disabled={busy}
-              onClick={() => setConnectOpen(true)}
+              onClick={() => (window.location.hash = "#/login")}
             >
-              连接 Core API
+              重新登录
             </button>
             {!selected && (
               <button
@@ -1170,17 +1153,6 @@ export function SiteManagementView({
             </div>
           </form>
         </OverlayDialog>
-      )}
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            setConnectOpen(false);
-            setSelected(null);
-            setDraft(null);
-            connect(next);
-          }}
-        />
       )}
     </main>
   );

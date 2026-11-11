@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 7 个 Issue，归为 3 个 Epic。当前为 outline Backlog；进入阶段前细化，不按此目录自动批量执行。状态始终以注册表为准。
+本阶段 7 个 Issue，归为 3 个 Epic。P6-T001～P6-T007 均已 Done / self_review_passed，P6-EXIT 亦 Done / self_review_passed（自审，非独立审查），本阶段已退出；状态始终以注册表为准。
 
 ## P6-E01
 

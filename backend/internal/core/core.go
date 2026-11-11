@@ -60,6 +60,10 @@ type IdentityConfig struct {
 	SessionTTL   time.Duration
 	CookieSecure bool
 	HTTPTimeout  time.Duration
+	// ConsoleOrigins is the exact Origin allowlist for cookie-authenticated
+	// unsafe requests and password login (ADR-043). Empty keeps the same-host
+	// fallback for loopback development; deployed consoles should set it.
+	ConsoleOrigins []string
 }
 
 const (

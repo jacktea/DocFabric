@@ -4,12 +4,8 @@ import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+
 import type {
   CoreProject,
   CoreProjectVersion,
@@ -42,18 +38,14 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   service,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       service ??
       (demoMode
         ? new FixtureProjectAdminService()
-        : new HttpProjectAdminService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [service, demoMode, connection],
+        : new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [service, demoMode],
   );
   const [admin, setAdmin] = useState<ProjectAdminService>(baseService);
   useEffect(() => setAdmin(baseService), [baseService]);
@@ -67,7 +59,6 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
-  const [connectOpen, setConnectOpen] = useState(false);
 
   const isArchivedProject = project?.lifecycle === "archived";
   const isAdmin = project?.authorization.role === "administrator";
@@ -139,19 +130,10 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
           title="无法打开项目设置"
           onRetry={() => void load()}
           secondary={{
-            label: "连接 Core API",
-            onClick: () => setConnectOpen(true),
+            label: "重新登录",
+            onClick: () => (window.location.hash = "#/login"),
           }}
         />
-        {connectOpen && (
-          <CoreConnectDialog
-            onClose={() => setConnectOpen(false)}
-            onConnect={(next) => {
-              connect(next);
-              setConnectOpen(false);
-            }}
-          />
-        )}
       </div>
     );
   }
@@ -459,16 +441,6 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
             await admin.archiveProject(project.projectId, idempotencyKey);
             setArchiveOpen(false);
             await load();
-          }}
-        />
-      )}
-
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
           }}
         />
       )}

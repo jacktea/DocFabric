@@ -91,6 +91,15 @@
   outline: none;
   min-height: 280px;
 }
+/* 文档底部常驻空行（widget decoration，不写入 KDoc）：最后一块不是空段落
+   时提供可点击的落点，保证正文下方永远至少有一行可继续输入。 */
+.kdoc-trailing-line {
+  height: 1.75em;
+  cursor: text;
+}
+.tiptap[contenteditable="false"] .kdoc-trailing-line {
+  display: none;
+}
 /* Empty-document hint rendered inside the first paragraph: zero-height float
    keeps the text from shifting the moment real content appears. */
 .editor-body[data-empty="true"] .tiptap > p:first-child::before {
@@ -350,6 +359,17 @@
 }
 .editor-bubble::-webkit-scrollbar {
   display: none;
+}
+/* 首次挂载时布局 effect 还没写入 left/top；先隐藏，定位完成后再显示。 */
+.editor-bubble:not([data-placed="true"]) {
+  visibility: hidden;
+}
+/* 选区贴近可见区域顶部时气泡翻转到选区下方，避免遮挡页头/面包屑。 */
+.editor-bubble[data-placement="below"] {
+  transform: translate(-50%, 8px);
+}
+.editor-bubble[data-placement="hidden"] {
+  visibility: hidden;
 }
 .editor-bubble[data-bubble-context="table"],
 .editor-bubble[data-bubble-context="image"] {

@@ -9,11 +9,7 @@ import {
   type CoreIdentityProviderWrite,
   type IdentityService,
 } from "../../services/identityService.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 
 interface IdentityIntegrationProps {
   currentOrg: Organization;
@@ -62,16 +58,12 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   currentOrg,
   demo,
 }) => {
-  const { connection } = useCoreConnection();
   const service = useMemo<IdentityService>(
     () =>
       demo
         ? new FixtureIdentityService()
-        : new HttpIdentityService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demo, connection],
+        : new HttpIdentityService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
   );
   const organizationId = demo ? "org-1" : currentOrg.id;
 
@@ -181,30 +173,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
       setError((err as Error).message);
     } finally {
       setSaving(false);
-    }
-  };
-
-  const startLogin = async () => {
-    const returnTo = splitUrls(form.allowedReturnUrls)[0];
-    if (!returnTo) {
-      setError("先配置至少一个允许的返回地址白名单，再发起登录。");
-      return;
-    }
-    const url = service.authorizeUrl(organizationId, returnTo);
-    if (service.demo) {
-      setNotice(`Fixture 模式不跳转；真实环境会重定向到 ${url}`);
-      return;
-    }
-    window.location.assign(url);
-  };
-
-  const logoutSession = async () => {
-    setNotice(null);
-    try {
-      await service.logout();
-      setNotice("当前 SSO 会话已退出；旧 cookie 不再可用。");
-    } catch (err) {
-      setError((err as Error).message);
     }
   };
 
@@ -452,24 +420,6 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
                     </button>
                   </span>
                 )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                <button
-                  type="button"
-                  disabled={!provider || !form.enabled}
-                  onClick={() => void startLogin()}
-                  className="px-3 py-2 rounded-lg border border-brand-200 text-brand-700 text-xs font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  打开 SSO 登录
-                </button>
-                <button
-                  type="button"
-                  disabled={!provider}
-                  onClick={() => void logoutSession()}
-                  className="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-slate-500"
-                >
-                  退出当前会话
-                </button>
               </div>
               <p className="text-[10px] text-slate-400">
                 写操作使用条件请求：创建发 If-None-Match: *，更新与删除发

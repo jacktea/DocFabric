@@ -17,11 +17,6 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/core"
 )
 
-func orgMemberETagForTest(org, user, role string) string {
-	sum := sha256.Sum256([]byte("orgmember\x1f" + org + "\x1f" + user + "\x1f" + role))
-	return `"` + hex.EncodeToString(sum[:]) + `"`
-}
-
 func TestOrganizationMembersIntegration(t *testing.T) {
 	if os.Getenv("DOCFABRIC_CORE_INTEGRATION") != "1" {
 		t.Skip("run pnpm core:integration for disposable real PostgreSQL + HTTP")
@@ -154,6 +149,8 @@ INSERT INTO document_role_grants(document_id,user_id,role) VALUES('mcd','me','vi
 		return call("explainEffectivePermissions", "GET", "/projects/mp/permissions/explain"+query, user, "", "")
 	}
 
+	var maETag, lateETag string
+
 	t.Run("roster_is_organization_scoped_and_server_validated", func(t *testing.T) {
 		want(list("", ""), 401, "UNAUTHENTICATED")
 		want(list("mxadmin", ""), 404, "NOT_FOUND")
@@ -167,6 +164,10 @@ INSERT INTO document_role_grants(document_id,user_id,role) VALUES('mcd','me','vi
 		first := items[0].(map[string]any)
 		if first["userId"] != "ma" || first["role"] != "administrator" || !first["lastAdministrator"].(bool) {
 			t.Fatalf("last Organization administrator not marked: %s", r.raw)
+		}
+		maETag, _ = first["etag"].(string)
+		if maETag == "" {
+			t.Fatalf("roster ETag missing: %s", r.raw)
 		}
 		next := list("mr", "?limit=2")
 		want(next, 200, "")
@@ -182,13 +183,14 @@ INSERT INTO document_role_grants(document_id,user_id,role) VALUES('mcd','me','vi
 		if created.body["userId"] != "late" || created.body["role"] != "editor" || created.etag == "" {
 			t.Fatalf("create %s", created.raw)
 		}
+		lateETag = created.etag
 		want(call("createOrganizationMember", "POST", "/organizations/mo/members", "ma", `{"userId":"late","role":"viewer"}`, ""), 409, "MEMBERSHIP_EXISTS")
 		want(call("createOrganizationMember", "POST", "/organizations/mo/members", "ma", `{"userId":"ghost","role":"viewer"}`, ""), 422, "VALIDATION_FAILED")
 		want(call("createOrganizationMember", "POST", "/organizations/mo/members", "ma", `{"userId":"late","role":"owner"}`, ""), 422, "VALIDATION_FAILED")
 	})
 
 	t.Run("update_is_conditional_and_protects_last_organization_administrator", func(t *testing.T) {
-		lateTag := orgMemberETagForTest("mo", "late", "editor")
+		lateTag := lateETag
 		want(call("updateOrganizationMember", "PUT", "/organizations/mo/members/late", "mr", `{"role":"viewer"}`, lateTag), 403, "FORBIDDEN")
 		updated := call("updateOrganizationMember", "PUT", "/organizations/mo/members/late", "ma", `{"role":"reviewer"}`, lateTag)
 		want(updated, 200, "")
@@ -197,8 +199,8 @@ INSERT INTO document_role_grants(document_id,user_id,role) VALUES('mcd','me','vi
 		}
 		want(call("updateOrganizationMember", "PUT", "/organizations/mo/members/late", "ma", `{"role":"viewer"}`, lateTag), 412, "RESOURCE_CONFLICT")
 		want(call("updateOrganizationMember", "PUT", "/organizations/mo/members/late", "ma", `{"role":"viewer"}`, ""), 428, "PRECONDITION_REQUIRED")
-		want(call("updateOrganizationMember", "PUT", "/organizations/mo/members/ma", "ma", `{"role":"viewer"}`, orgMemberETagForTest("mo", "ma", "administrator")), 409, "LAST_ADMINISTRATOR")
-		want(call("updateOrganizationMember", "PUT", "/organizations/mo/members/late", "ma", `{"role":"owner"}`, orgMemberETagForTest("mo", "late", "reviewer")), 422, "VALIDATION_FAILED")
+		want(call("updateOrganizationMember", "PUT", "/organizations/mo/members/ma", "ma", `{"role":"viewer"}`, maETag), 409, "LAST_ADMINISTRATOR")
+		want(call("updateOrganizationMember", "PUT", "/organizations/mo/members/late", "ma", `{"role":"owner"}`, updated.etag), 422, "VALIDATION_FAILED")
 	})
 
 	t.Run("explanation_distinguishes_organization_direct_and_team_sources", func(t *testing.T) {

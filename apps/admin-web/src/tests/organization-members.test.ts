@@ -104,7 +104,8 @@ test("P7-T002: organization role updates require an exact ETag and protect the l
     '"orgmember-editor"',
   );
   assert.equal(updated.value.role, "reviewer");
-  assert.equal(updated.etag, '"orgmember-fixture-reviewer"');
+  assert.equal(updated.etag, updated.value.etag);
+  assert.match(updated.etag, /reviewer/);
 
   const demoteLast = await statusError(() =>
     service.updateMember(

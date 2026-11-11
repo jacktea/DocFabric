@@ -604,10 +604,12 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		return nil, err
 	}
 	draft := r.site.Draft
-	// Contract-scope gates: the manifest vocabulary only carries public access
-	// and fallback-to-default, and unconfirmed Audience risk never publishes.
+	// Contract-scope gates: the manifest vocabulary carries public|restricted
+	// access and fallback-to-default, and unconfirmed Audience risk never
+	// publishes on a public Site. Restricted access is a real runtime mode
+	// (ADR-041) authorized per request, so it needs no Audience confirmation.
 	var issues [][2]string
-	if draft.AccessMode != "public" {
+	if draft.AccessMode != "public" && draft.AccessMode != "restricted" {
 		issues = append(issues, [2]string{"/accessMode", "inconsistent"})
 	}
 	fallbackLocale := ""
@@ -1273,7 +1275,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	}
 	manifest := map[string]any{
 		"schema": "publication", "version": 1, "publicationId": publicationID,
-		"site":           map[string]any{"siteId": id, "projectId": project, "name": draft.Name, "access": map[string]any{"mode": "public"}},
+		"site":           map[string]any{"siteId": id, "projectId": project, "name": draft.Name, "access": map[string]any{"mode": draft.AccessMode}},
 		"theme":          manifestTheme,
 		"locales":        map[string]any{"default": draft.DefaultLocale, "targets": targets, "missingTranslation": missingPolicy},
 		"productVersion": productVersionValue,

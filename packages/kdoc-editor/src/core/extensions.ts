@@ -15,10 +15,14 @@ import {
   liftListItem,
 } from "@tiptap/pm/schema-list";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import type { DOMOutputSpec } from "@tiptap/pm/model";
+import type { DOMOutputSpec, TagParseRule } from "@tiptap/pm/model";
+import type { StyleParseRule } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
+import { trailingLinePlugin } from "./trailingLine.ts";
+import { pasteHtmlIntoView, isSafeHref } from "./clipboardPaste.ts";
+import { markdownToHtml } from "./markdownPaste.ts";
 import {
   tableEditingPlugin,
   nextCell,
@@ -201,7 +205,175 @@ const tableRoles: Record<string, string> = {
   tableHeader: "header_cell",
 };
 
-// Explicit KDoc names/attributes. No HTML importer or generic HTML node is registered.
+/** 粘贴 HTML 时只接受 KDoc 已注册的标签；属性按合同封闭解析。 */
+const cellParseAttrs = (element: HTMLElement) => {
+  const span = (name: string) => {
+    const value = Number.parseInt(element.getAttribute(name) ?? "", 10);
+    return Number.isSafeInteger(value) && value >= 1 && value <= 1000
+      ? value
+      : 1;
+  };
+  return { colspan: span("colspan"), rowspan: span("rowspan") };
+};
+
+const parseRulesFor = (name: string): TagParseRule[] => {
+  switch (name) {
+    case "paragraph":
+      return [{ tag: "p" }];
+    case "heading":
+      return [1, 2, 3, 4, 5, 6].map((level) => ({
+        tag: `h${level}`,
+        attrs: { level },
+      }));
+    case "blockquote":
+      return [{ tag: "blockquote" }];
+    case "codeBlock":
+      return [
+        // 复制编辑器内的代码块会带上渲染壳（语言栏/复制按钮）；粘贴回来
+        // 时忽略壳，只取 pre 里的代码文本。
+        { tag: "figcaption.kdoc-code-bar", ignore: true },
+        {
+          tag: "pre",
+          preserveWhitespace: "full",
+          getAttrs: (element) => {
+            const html = element as HTMLElement;
+            const language = /(?:^|\s)language-([A-Za-z0-9_+.-]{1,64})/.exec(
+              html.querySelector("code")?.getAttribute("class") ?? "",
+            )?.[1];
+            return language ? { language } : {};
+          },
+        },
+      ];
+    case "bulletList":
+      return [{ tag: "ul:not([data-type='taskList'])" }];
+    case "orderedList":
+      return [
+        {
+          tag: "ol",
+          getAttrs: (element) => {
+            const start = Number.parseInt(
+              (element as HTMLElement).getAttribute("start") ?? "",
+              10,
+            );
+            return {
+              start: Number.isSafeInteger(start) && start >= 1 ? start : 1,
+            };
+          },
+        },
+      ];
+    case "listItem":
+      return [{ tag: "li:not([data-type='taskItem'])" }];
+    case "taskList":
+      return [{ tag: "ul[data-type='taskList']" }];
+    case "taskItem":
+      return [
+        {
+          tag: "li[data-type='taskItem']",
+          getAttrs: (element) => {
+            const html = element as HTMLElement;
+            const checkbox = html.querySelector<HTMLInputElement>(
+              "input[type='checkbox']",
+            );
+            return {
+              checked:
+                html.getAttribute("data-checked") === "true" ||
+                checkbox?.checked === true,
+            };
+          },
+        },
+      ];
+    case "table":
+      return [{ tag: "table" }];
+    case "tableRow":
+      return [{ tag: "tr" }];
+    case "tableCell":
+      return [{ tag: "td", getAttrs: cellParseAttrs }];
+    case "tableHeader":
+      return [{ tag: "th", getAttrs: cellParseAttrs }];
+    case "callout":
+      return [
+        // 渲染壳里的固定标题（说明/建议/警告）不是正文；粘贴回来时不重复。
+        { tag: "div.kdoc-callout-title", ignore: true },
+        {
+          tag: "aside",
+          getAttrs: (element) => {
+            const kind = (element as HTMLElement).getAttribute("data-kind");
+            return {
+              kind:
+                kind && ["info", "tip", "warning", "danger"].includes(kind)
+                  ? kind
+                  : "info",
+            };
+          },
+        },
+      ];
+    default:
+      return [];
+  }
+};
+
+const parseRulesForMark = (name: string): (TagParseRule | StyleParseRule)[] => {
+  switch (name) {
+    case "bold":
+      return [
+        { tag: "strong" },
+        { tag: "b" },
+        {
+          style: "font-weight",
+          getAttrs: (value) =>
+            /^(?:bold|bolder|[6-9]00)$/.test(String(value)) ? null : false,
+        },
+      ];
+    case "italic":
+      return [
+        { tag: "em" },
+        { tag: "i" },
+        {
+          style: "font-style",
+          getAttrs: (value) => (String(value) === "italic" ? null : false),
+        },
+      ];
+    case "underline":
+      return [
+        { tag: "u" },
+        { tag: "ins" },
+        {
+          style: "text-decoration",
+          getAttrs: (value) => (/underline/.test(String(value)) ? null : false),
+        },
+      ];
+    case "strike":
+      return [
+        { tag: "s" },
+        { tag: "strike" },
+        { tag: "del" },
+        {
+          style: "text-decoration",
+          getAttrs: (value) =>
+            /line-through/.test(String(value)) ? null : false,
+        },
+      ];
+    case "code":
+      return [{ tag: "code" }];
+    case "highlight":
+      return [{ tag: "mark" }];
+    case "link":
+      return [
+        {
+          tag: "a[href]",
+          getAttrs: (element) => {
+            const href = (element as HTMLElement).getAttribute("href") ?? "";
+            return isSafeHref(href) ? { href } : false;
+          },
+        },
+      ];
+    default:
+      return [];
+  }
+};
+
+// Explicit KDoc names/attributes. No generic HTML node or arbitrary importer
+// is registered: parseHTML only maps the closed KDoc tag/mark set used below.
 // image 可选携带显示期解析上下文（P2-T017 NodeView）；其余叶子保持文本卡。
 /**
  * State-level plugins of the editor, exported for DOM-less unit tests
@@ -253,6 +425,8 @@ export const editorStatePlugins = (
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
+  // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）。
+  trailingLinePlugin(newBlockId),
   new Plugin({
     appendTransaction(transactions, _oldState, state) {
       if (!transactions.some((t) => t.docChanged)) return;
@@ -278,18 +452,33 @@ export const editorStatePlugins = (
     },
     props: {
       handlePaste(view, event) {
+        // NodeView 内的输入框（图片描述等）自己处理粘贴；不要把内容塞进正文。
+        const editableTarget = (event.target as HTMLElement | null)?.closest(
+          "input, textarea, [contenteditable='true']",
+        );
+        if (editableTarget && editableTarget !== view.dom) return false;
         // P2-T025: 剪贴板里的图片文件先于文本规则——直传为 Asset 再插引用。
-        // 其余粘贴（含外部富 HTML）仍按字面文本处理，无 script/style/iframe
-        // 解析，这条安全规则不变。
         const files = event.clipboardData?.files;
         if (files && files.length > 0 && imageFilesOf(files).length > 0) {
           event.preventDefault();
           hooks.onImageFiles?.(imageFilesOf(files));
           return true;
         }
-        // External rich HTML is always pasted as literal text; no script/style/iframe parsing.
-        const text = event.clipboardData?.getData("text/plain") ?? "";
         event.preventDefault();
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        // 代码块内粘贴保持字面文本，不解释 HTML/Markdown。
+        const inCodeBlock =
+          view.state.selection.$from.parent.type.name === "codeBlock";
+        if (!inCodeBlock) {
+          // 2026-11-10: 外部富文本不再一律降级为纯文本。HTML 经封闭
+          // schema 解析：只有 KDoc 注册的节点/mark 能进入文档，脚本、
+          // iframe、事件属性与不安全链接在 sanitize 阶段移除。
+          const html = event.clipboardData?.getData("text/html") ?? "";
+          if (html && pasteHtmlIntoView(view, html)) return true;
+          // Markdown 源文本只在存在块级标记时转换，避免误伤普通文本。
+          const markdown = text ? markdownToHtml(text) : null;
+          if (markdown && pasteHtmlIntoView(view, markdown)) return true;
+        }
         if (text) view.dispatch(view.state.tr.insertText(text));
         return true;
       },
@@ -403,6 +592,7 @@ export const createEditorExtensions = (
       group: "inline",
       inline: true,
       renderHTML: () => ["br"],
+      parseHTML: () => [{ tag: "br" }],
     }),
     ...(restriction?.allowMention === false
       ? []
@@ -433,6 +623,9 @@ export const createEditorExtensions = (
         isolating: ["tableCell", "tableHeader"].includes(name),
         addAttributes: () =>
           attrs(["id", ...(spec.attrs ?? [])], { id: null, ...spec.defaults }),
+        // 粘贴/复制回来的 HTML 只映射到 KDoc 闭合节点；未注册标签被解析器
+        // 丢弃，不会产生任意 HTML。
+        parseHTML: () => parseRulesFor(name),
         // P2-T019: taskItem renders a real clickable checkbox (the checked
         // attr stays rendered:false — the DOM state is NodeView-owned and the
         // serialization shape is unchanged).
@@ -637,6 +830,8 @@ export const createEditorExtensions = (
             group: "block",
             atom: true,
             addAttributes: () => attrs(["id"], { id: null }),
+            // 只接受 <hr>；与外部 HTML 的水平线互转。
+            parseHTML: () => [{ tag: "hr" }],
             renderHTML: ({ node }) => [
               "hr",
               { class: "kdoc-divider", "data-block-id": node.attrs.id },
@@ -797,6 +992,11 @@ export const createEditorExtensions = (
     }).map(([name, tag]) =>
       Mark.create({
         name,
+        // 外部富文本的 <strong>/<em>/<a href> 等只映射到闭合 mark 集合；
+        // 未知标签/不安全链接（javascript: 等）被解析器丢弃。Tiptap 的
+        // parseHTML 类型只声明 TagParseRule，但运行期 PM 同时接受
+        // StyleParseRule（用于 Google Docs 等 font-weight/italic 样式）。
+        parseHTML: () => parseRulesForMark(name) as unknown as TagParseRule[],
         addAttributes: () =>
           name === "link"
             ? { href: { default: undefined } }

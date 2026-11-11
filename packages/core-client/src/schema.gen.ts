@@ -1806,6 +1806,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/members/{userId}/password-reset": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        userId: components["parameters"]["UserId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reset one member's local password
+     * @description Requires Organization administrator. Only a target whose sole Organization membership is this Organization may be reset; a target in another Organization returns USER_HAS_OTHER_ORGANIZATIONS. The administrator may supply a password or omit it to have the server generate one; a generated temporary password is returned once and never stored in plaintext. Resetting revokes every session of the target and sets must_change_password. An administrator cannot reset their own password here; use changeAuthPassword.
+     */
+    post: operations["resetOrganizationMemberPassword"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/organizations/{organizationId}/teams": {
     parameters: {
       query?: never;
@@ -1981,6 +2004,55 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/api-tokens": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List Organization-scoped API tokens
+     * @description Requires Organization administrator. Returns metadata only: label, owner, short prefix, creation/expiry and revocation. The raw token is never returned after creation. Cursor pagination by token id.
+     */
+    get: operations["listOrganizationApiTokens"];
+    put?: never;
+    /**
+     * Issue an Organization-scoped API token
+     * @description Requires Organization administrator. The token owner must be a current member of this Organization. The token is returned once and only its SHA-256 hash and a short prefix are stored. It inherits the owner's roles inside this Organization and grants no access outside it.
+     */
+    post: operations["createOrganizationApiToken"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/api-tokens/{tokenId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        tokenId: components["parameters"]["ApiTokenId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Revoke an Organization-scoped API token
+     * @description Requires Organization administrator. Revocation is idempotent only in the sense that the token stops authenticating; a token owned by another Organization is indistinguishable from an absent token (404).
+     */
+    delete: operations["revokeOrganizationApiToken"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/auth/oidc/{organizationId}/authorize": {
     parameters: {
       query?: never;
@@ -1992,7 +2064,7 @@ export interface paths {
     };
     /**
      * Start an OIDC authorization-code login
-     * @description Anonymous. Requires an enabled provider. returnTo must equal one configured allowed return URL exactly (no prefix or normalization). The response redirects to the discovered authorization endpoint with a single-use state, nonce and PKCE S256 challenge; redirect_uri is the configured callback URL, never derived from the request Host.
+     * @description Anonymous. Requires an enabled provider. returnTo must equal one configured allowed return URL exactly (no prefix or normalization); when omitted the server uses the first configured allowed return URL. The response redirects to the discovered authorization endpoint with a single-use state, nonce and PKCE S256 challenge; redirect_uri is the configured callback URL, never derived from the request Host.
      */
     get: operations["startOidcLogin"];
     put?: never;
@@ -2063,6 +2135,106 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/auth/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign in with a global email and password
+     * @description Anonymous. Verifies a global local account. Exactly one Organization (or a valid explicit organizationId) creates the Organization-scoped session and sets docfabric_session. A user with several Organizations receives a five-minute single-use selectionToken and no cookie until selectLoginOrganization consumes it. Wrong password, unknown email, disabled account and no admitted Organization share one 401 body. Repeated failures return 429 with Retry-After.
+     */
+    post: operations["loginWithPassword"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/login/organization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Finish a multi-Organization password login
+     * @description Anonymous. Consumes the single-use selectionToken returned by loginWithPassword and creates a session for the selected Organization. The token is stored hashed, expires after five minutes and can be used once. Missing, expired, consumed or mismatched tokens return LOGIN_SELECTION_INVALID; a user without current membership returns 403.
+     */
+    post: operations["selectLoginOrganization"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/organizations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Organizations available to the current principal
+     * @description Authenticated by the browser session or a bearer credential. Returns the user's current Organization memberships with name and Organization role. A session or Organization-scoped token only sees its own Organization in this list; a trusted bootstrap credential sees all. Listing an Organization never grants access beyond the credential's scope.
+     */
+    get: operations["listAuthOrganizations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/session/organization": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Switch the current password session to another Organization
+     * @description Cookie-only. Requires a current membership in the target Organization. A password session is revoked and replaced by a fresh token for the target Organization. An OIDC session is bound to the provider and Organization that authenticated it and returns 409 ORGANIZATION_SWITCH_REQUIRES_LOGIN; the user must re-authenticate through the target Organization's provider.
+     */
+    post: operations["switchAuthOrganization"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change the current account password
+     * @description Cookie-only. Requires the current password and a new password of 12-256 characters. On success the current session is rotated, every other session of the account is revoked, and must_change_password is cleared. A user without a local password receives PASSWORD_NOT_SET; an Organization administrator must reset it or the user continues with OIDC.
+     */
+    post: operations["changeAuthPassword"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2109,8 +2281,8 @@ export interface components {
     };
     RollbackPolicy: {
       access: {
-        /** @constant */
-        mode: "public";
+        /** @enum {string} */
+        mode: "public" | "restricted";
       };
       audiences: ("Public" | "Customer" | "Partner" | "Internal" | "Private")[];
     };
@@ -2683,6 +2855,17 @@ export interface components {
     OrganizationMember: {
       userId: components["schemas"]["Id"];
       displayName: string;
+      /** @description Local login email. Returned only to Organization administrators. */
+      email?: string;
+      /**
+       * @description Account status. Returned only to Organization administrators.
+       * @enum {string}
+       */
+      status?: "active" | "disabled";
+      /** @description The account still holds a temporary password. Returned only to Organization administrators. */
+      mustChangePassword?: boolean;
+      /** @description The account has a local password (it may also use OIDC). Returned only to Organization administrators. */
+      hasPassword?: boolean;
       /** @description Organization back-office role; never a Project role. */
       role: components["schemas"]["PermissionRole"];
       /** @description Only remaining Organization administrator row. */
@@ -2694,14 +2877,26 @@ export interface components {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["OrganizationMember"][];
     };
+    /** @description Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword. There is no invitation mail or pending state. */
     CreateOrganizationMember: {
-      userId: components["schemas"]["Id"];
+      userId?: components["schemas"]["Id"];
+      /** @description New local account email; must not already exist. */
+      email?: string;
+      /** @description Required when creating by email. */
+      displayName?: string;
+      /** @description Initial local password shown once by the administrator. The account must change it on first login. */
+      initialPassword?: string;
       /** @description Organization role only; it grants no Project action. */
       role: components["schemas"]["PermissionRole"];
     };
+    /** @description At least one of role, displayName, email or status. Profile, email and status changes are limited to a target whose only Organization is this one. The current ETag is required. */
     UpdateOrganizationMember: {
       /** @description Organization role only; it grants no Project action. */
-      role: components["schemas"]["PermissionRole"];
+      role?: components["schemas"]["PermissionRole"];
+      displayName?: string;
+      email?: string;
+      /** @enum {string} */
+      status?: "active" | "disabled";
     };
     Team: {
       teamId: components["schemas"]["Id"];
@@ -2886,6 +3081,25 @@ export interface components {
       /** @enum {string} */
       code: "required" | "invalid" | "inconsistent";
     };
+    /** @description Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description. */
+    Problem: {
+      type: string;
+      title: string;
+      status: number;
+      code: string;
+      traceId: components["schemas"]["Id"];
+    };
+    TooManyAttemptsProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:too-many-attempts";
+      /** @constant */
+      title: "Too many login attempts";
+      /** @constant */
+      status: 429;
+      /** @constant */
+      code: "TOO_MANY_ATTEMPTS";
+      traceId: components["schemas"]["Id"];
+    };
     UnauthenticatedProblem: {
       /** @constant */
       type: "urn:docfabric:problem:unauthenticated";
@@ -2897,15 +3111,13 @@ export interface components {
       code: "UNAUTHENTICATED";
       traceId: components["schemas"]["Id"];
     };
+    /** @description Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary password session; the envelope shape is unchanged. */
     ForbiddenProblem: {
-      /** @constant */
-      type: "urn:docfabric:problem:forbidden";
-      /** @constant */
-      title: "Action denied";
+      type: string;
+      title: string;
       /** @constant */
       status: 403;
-      /** @constant */
-      code: "FORBIDDEN";
+      code: string;
       traceId: components["schemas"]["Id"];
     };
     NotFoundProblem: {
@@ -4242,12 +4454,90 @@ export interface components {
       items: components["schemas"]["IdentityProviderAccount"][];
       nextCursor: null | components["schemas"]["CursorToken"];
     };
+    PasswordLoginRequest: {
+      email: string;
+      password: string;
+      organizationId?: components["schemas"]["Id"];
+    };
+    PasswordLoginResult: {
+      /** @enum {string} */
+      status: "authenticated" | "organization_selection_required";
+      session?: components["schemas"]["AuthSession"];
+      /** @description Single-use, five-minute Organization selection token. */
+      selectionToken?: string;
+      organizations?: components["schemas"]["AuthOrganization"][];
+    };
+    SelectLoginOrganizationRequest: {
+      selectionToken: string;
+      organizationId: components["schemas"]["Id"];
+    };
+    SwitchAuthOrganizationRequest: {
+      organizationId: components["schemas"]["Id"];
+    };
+    ChangePasswordRequest: {
+      currentPassword: string;
+      newPassword: string;
+    };
+    AuthOrganization: {
+      organizationId: components["schemas"]["Id"];
+      name: string;
+      /** @description Organization back-office role; never a Project role. */
+      role: components["schemas"]["PermissionRole"];
+      /** @description The Organization of the current session or scoped token. */
+      current: boolean;
+    };
+    AuthOrganizationList: {
+      items: components["schemas"]["AuthOrganization"][];
+    };
     AuthSession: {
       principalId: components["schemas"]["Id"];
       displayName: string;
+      email?: string;
       organizationId: components["schemas"]["Id"];
+      organizationName?: string;
+      /** @description Organization role of the current session. */
+      role?: components["schemas"]["PermissionRole"];
+      /** @enum {string} */
+      authMethod?: "oidc" | "password";
+      mustChangePassword?: boolean;
       /** Format: date-time */
       expiresAt: string;
+    };
+    ResetOrganizationMemberPasswordRequest: {
+      /** @description Optional administrator-supplied temporary password. When omitted the server generates one and returns it once. */
+      password?: string;
+    };
+    ResetOrganizationMemberPasswordResult: {
+      /** @description Present only when the server generated the password. */
+      temporaryPassword?: string;
+      mustChangePassword: boolean;
+    };
+    OrganizationApiToken: {
+      tokenId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      userId: components["schemas"]["Id"];
+      userDisplayName: string;
+      name: string;
+      prefix: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      revokedAt?: string | null;
+    };
+    OrganizationApiTokenList: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["OrganizationApiToken"][];
+    };
+    CreateOrganizationApiToken: {
+      name: string;
+      userId: components["schemas"]["Id"];
+      expiresInDays: number;
+    };
+    OrganizationApiTokenSecret: {
+      /** @description Raw Bearer token; returned only once at creation. */
+      token: string;
+      apiToken: components["schemas"]["OrganizationApiToken"];
     };
     RedirectNotAllowedProblem: {
       /** @constant */
@@ -4763,6 +5053,17 @@ export interface components {
         "application/problem+json": components["schemas"]["UnauthenticatedProblem"];
       };
     };
+    /** @description Login throttled; retry after the indicated number of seconds. */
+    TooManyRequests: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        "Retry-After": components["headers"]["RetryAfter"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["TooManyAttemptsProblem"];
+      };
+    };
     /** @description Visible resource but action denied. No content or conflict context. */
     Forbidden: {
       headers: {
@@ -4931,6 +5232,7 @@ export interface components {
     ProjectId: components["schemas"]["Id"];
     OrganizationId: components["schemas"]["Id"];
     UserId: components["schemas"]["Id"];
+    ApiTokenId: components["schemas"]["Id"];
     TeamId: components["schemas"]["Id"];
     SpaceId: components["schemas"]["Id"];
     CollectionId: components["schemas"]["Id"];
@@ -4954,6 +5256,8 @@ export interface components {
     Location: string;
     /** @description Session cookie set on callback or cleared on logout; HttpOnly, SameSite=Lax */
     SetCookie: string;
+    /** @description Seconds the client should wait before retrying a throttled login */
+    RetryAfter: string;
   };
   pathItems: never;
 }
@@ -9558,14 +9862,14 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      /** @description The identity already holds an Organization membership */
+      /** @description The identity already holds an Organization membership, or the email already belongs to an account (EMAIL_EXISTS). */
       409: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
           [name: string]: unknown;
         };
         content: {
-          "application/problem+json": components["schemas"]["MembershipExistsProblem"];
+          "application/problem+json": components["schemas"]["Problem"];
         };
       };
       422: components["responses"]["Invalid"];
@@ -9605,14 +9909,14 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      /** @description Last Organization administrator would be demoted */
+      /** @description LAST_ADMINISTRATOR, USER_HAS_OTHER_ORGANIZATIONS, CANNOT_DISABLE_SELF or EMAIL_EXISTS. */
       409: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
           [name: string]: unknown;
         };
         content: {
-          "application/problem+json": components["schemas"]["LastAdministratorProblem"];
+          "application/problem+json": components["schemas"]["Problem"];
         };
       };
       412: components["responses"]["MetadataPreconditionFailed"];
@@ -9652,6 +9956,49 @@ export interface operations {
         };
         content: {
           "application/problem+json": components["schemas"]["LastAdministratorProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  resetOrganizationMemberPassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        userId: components["parameters"]["UserId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResetOrganizationMemberPasswordRequest"];
+      };
+    };
+    responses: {
+      /** @description Password reset; temporary password returned only when generated */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResetOrganizationMemberPasswordResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description USER_HAS_OTHER_ORGANIZATIONS, SELF_PASSWORD_RESET or another state conflict. */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
         };
       };
       422: components["responses"]["Invalid"];
@@ -10072,11 +10419,115 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  listOrganizationApiTokens: {
+    parameters: {
+      query?: {
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description API tokens issued by this Organization */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationApiTokenList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createOrganizationApiToken: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateOrganizationApiToken"];
+      };
+    };
+    responses: {
+      /** @description Token issued; raw value returned once */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrganizationApiTokenSecret"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description The owner is not a current member of this Organization */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  revokeOrganizationApiToken: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        tokenId: components["parameters"]["ApiTokenId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Token revoked; no content */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   startOidcLogin: {
     parameters: {
-      query: {
+      query?: {
         /** @description Exact browser destination from the configured allowlist */
-        returnTo: components["schemas"]["AbsoluteUrl"];
+        returnTo?: components["schemas"]["AbsoluteUrl"];
       };
       header?: never;
       path: {
@@ -10167,6 +10618,180 @@ export interface operations {
         content?: never;
       };
       401: components["responses"]["Unauthenticated"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  loginWithPassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasswordLoginRequest"];
+      };
+    };
+    responses: {
+      /** @description Authenticated session (docfabric_session is set) or Organization selection required (no cookie). */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Set-Cookie": components["headers"]["SetCookie"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PasswordLoginResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["Invalid"];
+      429: components["responses"]["TooManyRequests"];
+    };
+  };
+  selectLoginOrganization: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SelectLoginOrganizationRequest"];
+      };
+    };
+    responses: {
+      /** @description Organization-scoped session created */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Set-Cookie": components["headers"]["SetCookie"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthSession"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      /** @description Selection token missing, expired, consumed or not bound to this user. */
+      401: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "WWW-Authenticate": components["headers"]["Authenticate"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listAuthOrganizations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Organizations available to the credential */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthOrganizationList"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  switchAuthOrganization: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SwitchAuthOrganizationRequest"];
+      };
+    };
+    responses: {
+      /** @description Session moved to the target Organization */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Set-Cookie": components["headers"]["SetCookie"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthSession"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      /** @description OIDC session cannot switch in place; or the target Organization is not a current membership. */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  changeAuthPassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChangePasswordRequest"];
+      };
+    };
+    responses: {
+      /** @description Password changed; session rotated */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          "Set-Cookie": components["headers"]["SetCookie"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuthSession"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      /** @description PASSWORD_NOT_SET or the new password is unchanged */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
       422: components["responses"]["Invalid"];
     };
   };

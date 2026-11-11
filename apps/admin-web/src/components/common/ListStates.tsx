@@ -44,7 +44,7 @@ export interface ViewErrorStateProps {
   title?: string;
   onRetry?: () => void;
   retryLabel?: string;
-  /** 次级动作（如连接 Core API / 返回列表）。 */
+  /** 次级动作（如重新登录 / 返回列表）。 */
   secondary?: { label: string; onClick: () => void };
 }
 

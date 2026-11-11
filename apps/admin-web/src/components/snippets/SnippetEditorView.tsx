@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
@@ -65,33 +61,18 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   onOpenDocument,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       snippetService ??
       (demoMode
         ? new FixtureSnippetService()
-        : new HttpSnippetService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [snippetService, demoMode, connection],
+        : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [snippetService, demoMode],
   );
   const [service, setService] = useState<SnippetService>(baseService);
   useEffect(() => setService(baseService), [baseService]);
-  const [connectOpen, setConnectOpen] = useState(false);
   const contractMode = !service.demo;
-  const connectDialog = connectOpen ? (
-    <CoreConnectDialog
-      onClose={() => setConnectOpen(false)}
-      onConnect={(next) => {
-        connect(next);
-        setConnectOpen(false);
-      }}
-      note="独立编辑器按当前 Snippet 与 Locale 读取工作副本；保存不生成修订，批准固定精确修订且不发布。连接在整个管理端会话共享。"
-    />
-  ) : null;
 
   const [locale, setLocale] = useState("zh-CN");
   const [snippet, setSnippet] = useState<CoreSnippet | null>(null);
@@ -365,18 +346,17 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           secondary={{
             label:
               loadErrorStatus === 401 || loadErrorStatus === 403
-                ? "连接 Core API"
+                ? "重新登录"
                 : "← 返回复用内容列表",
             onClick: () => {
               if (loadErrorStatus === 401 || loadErrorStatus === 403) {
-                setConnectOpen(true);
+                window.location.hash = "#/login";
               } else {
                 onBack();
               }
             },
           }}
         />
-        {connectDialog}
       </div>
     );
 
@@ -869,7 +849,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           </div>
         </OverlayDialog>
       )}
-      {connectDialog}
     </div>
   );
 };

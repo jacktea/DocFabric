@@ -88,10 +88,11 @@ Go 标准库没有 PostgreSQL 驱动，pgx v5 纯 Go、按 libpq 语义读取上
 
 ```sh
 go run ./cmd/identity-bootstrap --user-id operator --organization-id example-org \
-  --display-name Operator --organization-name Example
+  --display-name Operator --organization-name Example \
+  --email operator@example.com
 ```
 
-输出包含 principalId、organizationId、bearerToken、expiresAt；以后以 `Authorization: Bearer <bearerToken>` 调用 `/api/v1`。CLI 显式初始化本组织管理员关系，但不加入任何已有 Project，也不覆盖已有名字/角色。它需要可信数据库运维权限，不是注册接口；数据库仅存凭证 SHA-256 摘要。撤销通过运维 SQL 将 `identity_credentials.revoked_at` 设为当前时间。非本机 HTTP 使用 TLS；没有默认用户、信任身份头或隐式全项目管理员。
+输出包含 principalId、organizationId、bearerToken、expiresAt；若省略 `--password`，还会输出一次 `initialPassword` 供首次控制台登录（首次登录强制修改）。以后第三方集成仍以 `Authorization: Bearer <bearerToken>` 调用 `/api/v1`；管理端使用邮箱+密码（或组织 OIDC）登录并持有 HttpOnly `docfabric_session` cookie。CLI 显式初始化本组织管理员关系，但不加入任何已有 Project；对既有用户可用同一命令补邮箱/重置密码（受控恢复）。它需要可信数据库运维权限，不是注册接口；数据库仅存凭证 SHA-256 摘要和 Argon2id 密码哈希。撤销 bearer 通过运维 SQL 将 `identity_credentials.revoked_at` 设为当前时间；停用账号/重置密码可由组织管理员在控制台执行。非本机 HTTP 使用 TLS；没有默认用户、信任身份头或隐式全项目管理员。
 
 | Operation                      | 输入与行为                                                                                                      |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |

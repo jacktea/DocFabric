@@ -29,7 +29,7 @@ Created: 2026-10-17
 | [Phase 4](phase-4/README.md) | 2 / 8 | outline |
 | [Phase 5](phase-5/README.md) | 2 / 5 | outline |
 | [Phase 6](phase-6/README.md) | 3 / 7 | outline |
-| [Phase 7](phase-7/README.md) | 2 / 6 | outline |
+| [Phase 7](phase-7/README.md) | 9 / 9 | execution，P7-EXIT 与原 7 项均 Done；P7-E03 控制台身份扩展 Done |
 | [Phase 8](phase-8/README.md) | 2 / 6 | outline |
 | [Phase 9](phase-9/README.md) | 1 / 0 | Deferred Epic |
 

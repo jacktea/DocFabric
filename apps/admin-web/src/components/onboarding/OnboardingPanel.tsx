@@ -178,8 +178,7 @@ export function OnboardingPanel({
 
         {demo && (
           <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
-            演示模式：步骤为固定演示数据；连接 Core API
-            后按正式契约从真实资源推导。
+            演示模式：步骤为固定演示数据；真实模式下按正式契约从真实资源推导。
           </div>
         )}
         {archived && (

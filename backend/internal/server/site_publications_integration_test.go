@@ -190,11 +190,12 @@ func TestSitePublicationsIntegration(t *testing.T) {
 	}
 	saved := request("PUT", base+"/draft", "pbad", draft("hide", "", "public"), map[string]string{"If-Match": created.etag})
 	want(saved, 200, "")
-	sources := request("PUT", base+"/sources", "pbad", map[string]any{"sources": []map[string]any{
+	siteSources := []map[string]any{
 		{"kind": "space", "label": "Main", "spaceId": "pbsp", "collectionId": nil},
 		{"kind": "collection", "label": "Guides", "spaceId": "pbsp", "collectionId": "pbc"},
 		{"kind": "space", "label": "Archive", "spaceId": "pbarch", "collectionId": nil},
-	}}, map[string]string{"If-Match": firstETag(t, request("GET", base+"/sources", "pbad", nil, nil))})
+	}
+	sources := request("PUT", base+"/sources", "pbad", map[string]any{"sources": siteSources}, map[string]string{"If-Match": firstETag(t, request("GET", base+"/sources", "pbad", nil, nil))})
 	want(sources, 200, "")
 	navGroup := func(nodeId, label, route string, children ...map[string]any) map[string]any {
 		if children == nil {
@@ -230,29 +231,76 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		want(request("GET", base+"/publications", "pbviewer", nil, nil), 403, "FORBIDDEN")
 		want(request("GET", base+"/publications", "pbeditor", nil, nil), 403, "FORBIDDEN")
 		want(request("POST", base+"/publications", "pbad", map[string]any{}, nil), 400, "MALFORMED_REQUEST")
+		// P7-T007: a restricted draft is an official publication, not a 422
+		// scope rejection. A temporary Internal source proves the restricted
+		// path needs no public-site Audience risk confirmation, then leaves the
+		// source pool so later public counts stay predecessor-exact.
+		exec(`INSERT INTO spaces(id,project_id,name) VALUES('pbpriv','pbp','Private');
+			 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pbdoc12','pbp','pbpriv','m12');
+			 INSERT INTO document_variants(document_id,locale,editorial_state) VALUES('pbdoc12','en','draft');
+			 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
+			   ('pbdoc12','en',1,'w12','Internal handbook','Internal','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc12-intro","content":[{"type":"text","text":"Internal only"}]}]}'::jsonb);
+			 UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='pbdoc12';`)
+		withPrivate := append(append([]map[string]any{}, siteSources...), map[string]any{"kind": "space", "label": "Private", "spaceId": "pbpriv", "collectionId": nil})
+		privateSources := request("PUT", base+"/sources", "pbad", map[string]any{"sources": withPrivate}, map[string]string{"If-Match": sources.etag})
+		want(privateSources, 200, "")
 		restricted := request("PUT", base+"/draft", "pbad", draft("hide", "", "restricted"), map[string]string{"If-Match": saved.etag})
 		want(restricted, 200, "")
-		rejected := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-restricted-0001"})
-		want(rejected, 422, "VALIDATION_FAILED")
-		if issue := firstIssue(rejected); issue["pointer"] != "/accessMode" {
-			t.Fatalf("expected /accessMode gate, got %v", rejected.raw)
+		createdRestricted := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-restricted-0001"})
+		want(createdRestricted, 201, "")
+		restrictedPublication, _ := createdRestricted.body["publicationId"].(string)
+		if restrictedPublication == "" {
+			t.Fatalf("restricted generation must return a publicationId %s", createdRestricted.raw)
 		}
+		restrictedDetail := request("GET", base+"/publications/"+restrictedPublication, "pbad", nil, nil)
+		want(restrictedDetail, 200, "")
+		restrictedManifest, _ := restrictedDetail.body["manifest"].(map[string]any)
+		restrictedSite, _ := restrictedManifest["site"].(map[string]any)
+		restrictedAccess, _ := restrictedSite["access"].(map[string]any)
+		if restrictedAccess["mode"] != "restricted" {
+			t.Fatalf("restricted manifest must record the draft access mode %v", restrictedAccess)
+		}
+		if _, exists := restrictedAccess["policy"]; exists {
+			t.Fatalf("the official path must not invent a policy identity %v", restrictedAccess)
+		}
+		sawInternal := false
+		for _, item := range restrictedManifest["documents"].([]any) {
+			entry, _ := item.(map[string]any)
+			if entry["documentId"] == "pbdoc12" && entry["audience"] == "Internal" {
+				sawInternal = true
+			}
+		}
+		if !sawInternal {
+			t.Fatalf("restricted snapshot must include the Internal revision without risk confirmation %s", restrictedDetail.raw)
+		}
+		restrictedRisk := request("GET", base+"/audience-risk", "pbad", nil, nil)
+		want(restrictedRisk, 200, "")
+		if flagged, _ := restrictedRisk.body["flagged"].([]any); len(flagged) != 0 {
+			t.Fatalf("restricted Sites expose no anonymous risk pairs %v", restrictedRisk.raw)
+		}
+		// Restore the original source set and public draft so the following
+		// public gates and predecessor counts are unaffected; the accepted
+		// restricted snapshot keeps its frozen Internal document.
+		restoredSources := request("PUT", base+"/sources", "pbad", map[string]any{"sources": siteSources}, map[string]string{"If-Match": privateSources.etag})
+		want(restoredSources, 200, "")
 		restored := request("PUT", base+"/draft", "pbad", draft("hide", "", "public"), map[string]string{"If-Match": restricted.etag})
 		want(restored, 200, "")
 		crossLocale := request("PUT", base+"/draft", "pbad", draft("fallback", "zh-CN", "public"), map[string]string{"If-Match": restored.etag})
 		want(crossLocale, 200, "")
-		rejected = request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-fallback-0001"})
+		rejected := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-fallback-0001"})
 		want(rejected, 422, "VALIDATION_FAILED")
 		if issue := firstIssue(rejected); issue["pointer"] != "/fallbackLocale" {
 			t.Fatalf("expected /fallbackLocale gate, got %v", rejected.raw)
 		}
 		saved = request("PUT", base+"/draft", "pbad", draft("hide", "", "public"), map[string]string{"If-Match": crossLocale.etag})
 		want(saved, 200, "")
-		if n := count("SELECT count(*) FROM publications"); n != 0 {
-			t.Fatalf("rejected gates must not store snapshots, got %d", n)
+		// Rejected gates add no rows or events; only the accepted restricted
+		// snapshot above is stored.
+		if n := count("SELECT count(*) FROM publications"); n != 1 {
+			t.Fatalf("only the accepted restricted snapshot may exist, got %d", n)
 		}
-		if n := count("SELECT count(*) FROM outbox_events WHERE payload->'target'->>'kind'='publication_snapshot'"); n != 0 {
-			t.Fatalf("rejected gates must not emit events, got %d", n)
+		if n := count("SELECT count(*) FROM outbox_events WHERE payload->'target'->>'kind'='publication_snapshot'"); n != 1 {
+			t.Fatalf("only the accepted restricted snapshot may emit an event, got %d", n)
 		}
 	})
 
@@ -412,8 +460,8 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		missing := request("GET", base+"/publications/pub_does_not_exist", "pbad", nil, nil)
 		want(missing, 404, "NOT_FOUND")
 		events := count("SELECT count(*) FROM outbox_events WHERE payload->'target'->>'kind'='publication_snapshot'")
-		if events != 2 {
-			t.Fatalf("want exactly two snapshot events got %d", events)
+		if events != 3 {
+			t.Fatalf("want exactly three snapshot events (restricted + two public) got %d", events)
 		}
 		audits := count("SELECT count(*) FROM core_change_audit a JOIN outbox_events e ON e.id=a.event_id WHERE e.payload->'target'->>'kind'='publication_snapshot'")
 		if audits != events {
@@ -463,7 +511,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		poison("pbdoc11", `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"snippetRef","id":"pbdoc11-snippet","attrs":{"snippetId":"pbsnipA","revision":1}}]}`, "Public")
 		reject("pb-create-cycle-0001", "/snippets")
 		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc11'`)
-		if n := count("SELECT count(*) FROM publications"); n != 2 {
+		if n := count("SELECT count(*) FROM publications"); n != 3 {
 			t.Fatalf("rejections must not add snapshots, got %d", n)
 		}
 	})
@@ -506,15 +554,15 @@ func TestSitePublicationsIntegration(t *testing.T) {
 	})
 
 	t.Run("archived_freezes_new_snapshots_only", func(t *testing.T) {
-		if n := count("SELECT count(*) FROM publications"); n != 3 {
-			t.Fatalf("three snapshots expected before archive, got %d", n)
+		if n := count("SELECT count(*) FROM publications"); n != 4 {
+			t.Fatalf("four snapshots expected before archive, got %d", n)
 		}
 		archived := request("POST", "/projects/pbp/archive", "pbad", nil, map[string]string{"Idempotency-Key": "pb-archive-project-0001"})
 		want(archived, 200, "")
 		want(request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-archived-001"}), 409, "ARCHIVED")
 		listed := request("GET", base+"/publications", "pbad", nil, nil)
 		want(listed, 200, "")
-		if items := listed.body["items"].([]any); len(items) != 2 {
+		if items := listed.body["items"].([]any); len(items) != 3 {
 			t.Fatalf("reads stay available after archive, got %d", len(items))
 		}
 	})

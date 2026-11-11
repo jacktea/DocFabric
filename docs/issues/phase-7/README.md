@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 6 个 Issue，归为 2 个 Epic。当前为 outline Backlog；进入阶段前细化，不按此目录自动批量执行。状态始终以注册表为准。
+本阶段原 7 个 Issue（P7-E01/E02），另加 P7-E03 控制台身份扩展，共 9 个 Issue / 3 个 Epic。P7-T001～P7-T007 已 Done / self_review_passed（自审，非独立审查）；P7-EXIT 于 2026-11-09 首轮判定 Blocked（restricted Publication 无产品发布路径、`RollbackPolicy` 仅 public），P7-T007 按方案 A 关闭两项阻塞项后，r2 复判 **Done / self_review_passed**（自审，非独立审查）：三项标准均 Pass，官方 restricted Publication 经真实 Worker 构建/激活。按用户 2026-11-09 的指示，在 Phase 8 之前新增 P7-E03 的两项控制台身份扩展：P7-T008（本地账号、密码登录与控制台会话）与 P7-T009（组织成员账号与第三方 API 令牌）均已 **Done / self_review_passed**（自审，非独立审查）；它们不重开 P7-EXIT 已覆盖的 T001–T007 判定。Phase 8 未启动；状态始终以注册表为准。
 
 ## P7-E01
 
@@ -19,6 +19,14 @@ Private Runtime & Acceptance
 - [P7-T004 — Private Site SSR/Hybrid 与访问控制](P7-T004.md)
 - [P7-T005 — 受限搜索与权限收回](P7-T005.md)
 - [P7-T006 — 身份/授权/访问联合验收](P7-T006.md)
+- [P7-T007 — restricted Publication 合同与官方发布路径](P7-T007.md)
+
+## P7-E03
+
+Console Accounts & Sessions（Phase 8 前的用户授权扩展）
+
+- [P7-T008 — 本地账号、密码登录与控制台会话](P7-T008.md)
+- [P7-T009 — 组织成员账号与第三方 API 令牌管理](P7-T009.md)
 
 ## Exit
 

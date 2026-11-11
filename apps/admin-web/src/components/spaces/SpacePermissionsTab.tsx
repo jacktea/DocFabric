@@ -2,12 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { SpaceItem, SpaceDirectGrant } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type {
   CorePermissionView,
   PermissionService,
@@ -55,16 +51,11 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
 
   // P2-T012: contract-backed effective-permission panel (getPermissions with
   // the current spaceId). Fixture by default — rebuilt from the CURRENT mode
-  // so the panel never shows a stale strategy; real Core once the app-wide
-  // connection exists (injected by the detail view or derived here).
-  const { connection, connect } = useCoreConnection();
+  // so the panel never shows a stale strategy; real Core in contract mode.
   const permService = useMemo(() => {
     if (permissionService) return permissionService;
-    if (connection)
-      return new HttpPermissionService(
-        coreBaseUrl(connection),
-        coreHeaders(connection),
-      );
+    if (contractMode)
+      return new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS);
     const current = space.permissionMode ?? mode;
     return new FixturePermissionService({
       spaces: [
@@ -77,8 +68,8 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
       ],
     });
   }, [
-    connection,
     permissionService,
+    contractMode,
     space.id,
     space.name,
     space.lifecycle,
@@ -88,7 +79,6 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   const [permView, setPermView] = useState<CorePermissionView | null>(null);
   const [permLoading, setPermLoading] = useState(true);
   const [permError, setPermError] = useState<string | null>(null);
-  const [connectOpen, setConnectOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -254,10 +244,10 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             {permService.demo ? (
               <button
                 type="button"
-                onClick={() => setConnectOpen(true)}
+                onClick={() => (window.location.hash = "#/login")}
                 className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                连接 Core API
+                重新登录
               </button>
             ) : (
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -679,17 +669,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         </div>
       </div>
 
-      {/* 连接 Core API（契约面板用；连接在整个管理端会话共享） */}
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-          note="生效权限面板将按当前空间经正式契约加载。"
-        />
-      )}
+      {/* 重新登录（契约面板用；连接在整个管理端会话共享） */}
 
       {/* 切换策略确认弹窗 */}
       {switchModeModalOpen && (

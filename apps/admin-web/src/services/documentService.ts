@@ -17,6 +17,7 @@
  * （摘要、负责人显示名、更新时间戳）如实留空，不伪造数据。
  */
 
+import { apiFetch } from "./http.ts";
 import type {
   CoreDocument,
   CoreProject,
@@ -204,7 +205,7 @@ export function documentHttpError(
   const problem = (body ?? {}) as { code?: string };
   const message =
     status === 401
-      ? "登录凭证缺失或已过期，请连接 Core API"
+      ? "登录凭证缺失或已过期，请重新登录"
       : status === 403
         ? intent === "create"
           ? "当前账号无权在该知识空间创建文档"
@@ -584,7 +585,7 @@ export class HttpDocumentService implements DocumentService {
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
     const { intent, ...fetchInit } = init ?? {};
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       ...fetchInit,
       headers: new Headers({
         Accept: "application/json",

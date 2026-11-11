@@ -21,7 +21,7 @@ import (
 type publicReaderPrincipalKey struct{}
 
 type publicReaderPrincipal struct {
-	user string
+	auth *authPrincipal
 }
 
 var (
@@ -29,12 +29,12 @@ var (
 	errPublicForbidden       = errors.New("public reader project access denied")
 )
 
-func publicReaderPrincipalFrom(ctx context.Context) (string, bool) {
+func publicReaderPrincipalFrom(ctx context.Context) (*authPrincipal, bool) {
 	principal, ok := ctx.Value(publicReaderPrincipalKey{}).(publicReaderPrincipal)
-	if !ok || principal.user == "" {
-		return "", false
+	if !ok || principal.auth == nil || principal.auth.UserID == "" {
+		return nil, false
 	}
-	return principal.user, true
+	return principal.auth, true
 }
 
 func publicUnauthenticatedProblem() coreapi.UnauthenticatedProblem {
@@ -42,7 +42,7 @@ func publicUnauthenticatedProblem() coreapi.UnauthenticatedProblem {
 }
 
 func publicForbiddenProblem() coreapi.ForbiddenProblem {
-	return coreapi.ForbiddenProblem{Code: "FORBIDDEN", Status: 403, Title: "Action denied", TraceId: "t_" + randomToken(), Type: coreapi.UrnDocfabricProblemForbidden}
+	return coreapi.ForbiddenProblem{Code: "FORBIDDEN", Status: 403, Title: "Action denied", TraceId: "t_" + randomToken(), Type: "urn:docfabric:problem:forbidden"}
 }
 
 // PublicReaderHandler resolves optional reader credentials before the generated
@@ -62,9 +62,8 @@ func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 		if len(r.Header.Values("Authorization")) > 0 || hasSessionCookie(r) {
 			w.Header().Add("Vary", "Cookie, Authorization")
 		}
-		user, ok := a.publicReaderUser(r)
-		if ok {
-			r = r.WithContext(context.WithValue(r.Context(), publicReaderPrincipalKey{}, publicReaderPrincipal{user: user}))
+		if auth, reject, err := authenticateRequest(r.Context(), a.db, r); err == nil && reject == nil && auth != nil {
+			r = r.WithContext(context.WithValue(r.Context(), publicReaderPrincipalKey{}, publicReaderPrincipal{auth: auth}))
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -75,59 +74,39 @@ func hasSessionCookie(r *http.Request) bool {
 	return err == nil
 }
 
-// publicReaderUser returns the authenticated User behind a bearer credential or
-// session cookie. Missing or invalid credentials yield (\"\", false) so the
-// restricted gate can answer its generic 401 and public Sites stay anonymous.
-func (a *API) publicReaderUser(r *http.Request) (string, bool) {
-	if values := r.Header.Values("Authorization"); len(values) > 0 {
-		if len(values) != 1 {
-			return "", false
-		}
-		parts := strings.Fields(values[0])
-		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
-			return "", false
-		}
-		var user string
-		err := a.db.QueryRow(r.Context(), `SELECT user_id FROM identity_credentials WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>clock_timestamp()`, digest(parts[1])).Scan(&user)
-		if errors.Is(err, pgx.ErrNoRows) || err != nil {
-			return "", false
-		}
-		return user, true
-	}
-	cookie, err := r.Cookie(sessionCookieName)
-	if err != nil || len(cookie.Value) < 32 || len(cookie.Value) > 128 {
-		return "", false
-	}
-	var user string
-	err = a.db.QueryRow(r.Context(), `SELECT user_id FROM auth_sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>clock_timestamp()`, digest(cookie.Value)).Scan(&user)
-	if errors.Is(err, pgx.ErrNoRows) || err != nil {
-		return "", false
-	}
-	return user, true
-}
-
 // authorizePublicReader applies the restricted-mode gate after the head has
 // been resolved. Public mode returns nil immediately, so its behavior and
 // error set are unchanged. (\"\", false) from a missing/invalid credential maps
 // to 401; a live credential without current Organization membership or an
 // effective Project role maps to a generic 403 with no Site or content detail.
 func (a *API) authorizePublicReader(ctx context.Context, project string) error {
-	user, ok := publicReaderPrincipalFrom(ctx)
+	auth, ok := publicReaderPrincipalFrom(ctx)
 	if !ok {
 		return errPublicUnauthenticated
 	}
+	var organization string
 	var member bool
 	var role string
-	err := a.db.QueryRow(ctx, `SELECT
-  EXISTS(SELECT 1 FROM projects p JOIN organization_memberships m
-    ON m.organization_id=p.organization_id AND m.user_id=$2 WHERE p.id=$1),
-  COALESCE(core_project_role($1,$2),'')`,
-		project, user).Scan(&member, &role)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!member || role == "")) {
+	err := a.db.QueryRow(ctx, `SELECT p.organization_id,
+  EXISTS(SELECT 1 FROM organization_memberships m
+    WHERE m.organization_id=p.organization_id AND m.user_id=$2),
+  COALESCE(core_project_role($1,$2),'')
+  FROM projects p WHERE p.id=$1`,
+		project, auth.UserID).Scan(&organization, &member, &role)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return errPublicForbidden
 	}
 	if err != nil {
 		return err
+	}
+	// A session or console-issued token is scoped to one Organization; a
+	// restricted Site in another Organization stays invisible even when the
+	// user happens to be a member there.
+	if auth.OrganizationScope != nil && *auth.OrganizationScope != organization {
+		return errPublicForbidden
+	}
+	if !member || role == "" {
+		return errPublicForbidden
 	}
 	return nil
 }

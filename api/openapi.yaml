@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.45.0
+  version: 0.47.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -52,14 +52,25 @@ info:
     account binding, login/callback with state+nonce+PKCE, and revocable
     browser sessions accepted alongside bearer credentials; login never
     creates users, memberships or Project grants and the client secret is
-    write-only. See
-    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040
-    for implemented scope and initial bearer identity.
+    write-only. P7-T007 opens the official restricted Publication path: the
+    snapshot gate accepts public|restricted and writes the draft's actual
+    manifest access mode; Publication V1 accepts a restricted access object
+    without a policy (policy stays optional metadata, never authorization),
+    and RollbackPolicy.access.mode accepts public|restricted. P7-T008 adds
+    global local accounts (email + Argon2id password), password login with a
+    single-use multi-Organization selection, Organization-scoped browser
+    sessions and organization switching; the console uses the session cookie
+    and no longer accepts a bearer token. P7-T009 adds member account
+    lifecycle (create by email, profile/status, password reset) and
+    Organization-scoped API tokens for third-party Bearer integrations. See
+    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043
+    for implemented scope and credential semantics.
 servers:
   - url: /api/v1
     description: Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes
 security:
   - bearerAuth: []
+  - cookieAuth: []
 tags:
   - name: Projects
   - name: Spaces
@@ -5830,12 +5841,14 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: The identity already holds an Organization membership
+          description: >-
+            The identity already holds an Organization membership, or the email
+            already belongs to an account (EMAIL_EXISTS).
           headers:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/problem+json:
-              schema: { $ref: "#/components/schemas/MembershipExistsProblem" }
+              schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/Invalid" }
   /organizations/{organizationId}/members/{userId}:
     parameters:
@@ -5871,12 +5884,14 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: Last Organization administrator would be demoted
+          description: >-
+            LAST_ADMINISTRATOR, USER_HAS_OTHER_ORGANIZATIONS,
+            CANNOT_DISABLE_SELF or EMAIL_EXISTS.
           headers:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/problem+json:
-              schema: { $ref: "#/components/schemas/LastAdministratorProblem" }
+              schema: { $ref: "#/components/schemas/Problem" }
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
@@ -5908,6 +5923,56 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/LastAdministratorProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/members/{userId}/password-reset:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/UserId" }
+    post:
+      operationId: resetOrganizationMemberPassword
+      tags: [Members]
+      summary: Reset one member's local password
+      description: >-
+        Requires Organization administrator. Only a target whose sole
+        Organization membership is this Organization may be reset; a target in
+        another Organization returns USER_HAS_OTHER_ORGANIZATIONS. The
+        administrator may supply a password or omit it to have the server
+        generate one; a generated temporary password is returned once and never
+        stored in plaintext. Resetting revokes every session of the target and
+        sets must_change_password. An administrator cannot reset their own
+        password here; use changeAuthPassword.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                $ref: "#/components/schemas/ResetOrganizationMemberPasswordRequest",
+              }
+      responses:
+        "200":
+          description: Password reset; temporary password returned only when generated
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                {
+                  $ref: "#/components/schemas/ResetOrganizationMemberPasswordResult",
+                }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: >-
+            USER_HAS_OTHER_ORGANIZATIONS, SELF_PASSWORD_RESET or another
+            state conflict.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/Invalid" }
   /organizations/{organizationId}/teams:
     parameters:
@@ -6270,6 +6335,92 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/api-tokens:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+    get:
+      operationId: listOrganizationApiTokens
+      tags: [Identity]
+      summary: List Organization-scoped API tokens
+      description: >-
+        Requires Organization administrator. Returns metadata only: label,
+        owner, short prefix, creation/expiry and revocation. The raw token is
+        never returned after creation. Cursor pagination by token id.
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: API tokens issued by this Organization
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrganizationApiTokenList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      operationId: createOrganizationApiToken
+      tags: [Identity]
+      summary: Issue an Organization-scoped API token
+      description: >-
+        Requires Organization administrator. The token owner must be a current
+        member of this Organization. The token is returned once and only its
+        SHA-256 hash and a short prefix are stored. It inherits the owner's
+        roles inside this Organization and grants no access outside it.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateOrganizationApiToken" }
+      responses:
+        "201":
+          description: Token issued; raw value returned once
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/OrganizationApiTokenSecret" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The owner is not a current member of this Organization
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}/api-tokens/{tokenId}:
+    parameters:
+      - { $ref: "#/components/parameters/OrganizationId" }
+      - { $ref: "#/components/parameters/ApiTokenId" }
+    delete:
+      operationId: revokeOrganizationApiToken
+      tags: [Identity]
+      summary: Revoke an Organization-scoped API token
+      description: >-
+        Requires Organization administrator. Revocation is idempotent only in
+        the sense that the token stops authenticating; a token owned by another
+        Organization is indistinguishable from an absent token (404).
+      responses:
+        "204":
+          description: Token revoked; no content
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /auth/oidc/{organizationId}/authorize:
     parameters:
       - { $ref: "#/components/parameters/OrganizationId" }
@@ -6279,7 +6430,8 @@ paths:
       summary: Start an OIDC authorization-code login
       description: >-
         Anonymous. Requires an enabled provider. returnTo must equal one
-        configured allowed return URL exactly (no prefix or normalization).
+        configured allowed return URL exactly (no prefix or normalization);
+        when omitted the server uses the first configured allowed return URL.
         The response redirects to the discovered authorization endpoint with a
         single-use state, nonce and PKCE S256 challenge; redirect_uri is the
         configured callback URL, never derived from the request Host.
@@ -6287,7 +6439,7 @@ paths:
       parameters:
         - name: returnTo
           in: query
-          required: true
+          required: false
           description: Exact browser destination from the configured allowlist
           schema: { $ref: "#/components/schemas/AbsoluteUrl" }
       responses:
@@ -6365,6 +6517,182 @@ paths:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
             Set-Cookie: { $ref: "#/components/headers/SetCookie" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /auth/login:
+    post:
+      operationId: loginWithPassword
+      tags: [Identity]
+      summary: Sign in with a global email and password
+      description: >-
+        Anonymous. Verifies a global local account. Exactly one Organization
+        (or a valid explicit organizationId) creates the Organization-scoped
+        session and sets docfabric_session. A user with several Organizations
+        receives a five-minute single-use selectionToken and no cookie until
+        selectLoginOrganization consumes it. Wrong password, unknown email,
+        disabled account and no admitted Organization share one 401 body.
+        Repeated failures return 429 with Retry-After.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordLoginRequest" }
+      responses:
+        "200":
+          description: >-
+            Authenticated session (docfabric_session is set) or Organization
+            selection required (no cookie).
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Set-Cookie: { $ref: "#/components/headers/SetCookie" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasswordLoginResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/login/organization:
+    post:
+      operationId: selectLoginOrganization
+      tags: [Identity]
+      summary: Finish a multi-Organization password login
+      description: >-
+        Anonymous. Consumes the single-use selectionToken returned by
+        loginWithPassword and creates a session for the selected Organization.
+        The token is stored hashed, expires after five minutes and can be used
+        once. Missing, expired, consumed or mismatched tokens return
+        LOGIN_SELECTION_INVALID; a user without current membership returns 403.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/SelectLoginOrganizationRequest" }
+      responses:
+        "200":
+          description: Organization-scoped session created
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Set-Cookie: { $ref: "#/components/headers/SetCookie" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: >-
+            Selection token missing, expired, consumed or not bound to this
+            user.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            WWW-Authenticate: { $ref: "#/components/headers/Authenticate" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /auth/organizations:
+    get:
+      operationId: listAuthOrganizations
+      tags: [Identity]
+      summary: List Organizations available to the current principal
+      description: >-
+        Authenticated by the browser session or a bearer credential. Returns
+        the user's current Organization memberships with name and Organization
+        role. A session or Organization-scoped token only sees its own
+        Organization in this list; a trusted bootstrap credential sees all.
+        Listing an Organization never grants access beyond the credential's
+        scope.
+      responses:
+        "200":
+          description: Organizations available to the credential
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthOrganizationList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /auth/session/organization:
+    post:
+      operationId: switchAuthOrganization
+      tags: [Identity]
+      summary: Switch the current password session to another Organization
+      description: >-
+        Cookie-only. Requires a current membership in the target Organization.
+        A password session is revoked and replaced by a fresh token for the
+        target Organization. An OIDC session is bound to the provider and
+        Organization that authenticated it and returns 409
+        ORGANIZATION_SWITCH_REQUIRES_LOGIN; the user must re-authenticate
+        through the target Organization's provider.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              { $ref: "#/components/schemas/SwitchAuthOrganizationRequest" }
+      responses:
+        "200":
+          description: Session moved to the target Organization
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Set-Cookie: { $ref: "#/components/headers/SetCookie" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: >-
+            OIDC session cannot switch in place; or the target Organization is
+            not a current membership.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /auth/password:
+    post:
+      operationId: changeAuthPassword
+      tags: [Identity]
+      summary: Change the current account password
+      description: >-
+        Cookie-only. Requires the current password and a new password of
+        12-256 characters. On success the current session is rotated, every
+        other session of the account is revoked, and must_change_password is
+        cleared. A user without a local password receives PASSWORD_NOT_SET;
+        an Organization administrator must reset it or the user continues with
+        OIDC.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "200":
+          description: Password changed; session rotated
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Set-Cookie: { $ref: "#/components/headers/SetCookie" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: PASSWORD_NOT_SET or the new password is unchanged
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/Invalid" }
 components:
   securitySchemes:
@@ -6457,6 +6785,11 @@ components:
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
+    ApiTokenId:
+      name: tokenId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
     TeamId:
       name: teamId
       in: path
@@ -6520,6 +6853,10 @@ components:
       description: Session cookie set on callback or cleared on logout; HttpOnly, SameSite=Lax
       required: true
       schema: { type: string, minLength: 1 }
+    RetryAfter:
+      description: Seconds the client should wait before retrying a throttled login
+      required: true
+      schema: { type: string, pattern: "^[1-9][0-9]*$" }
   responses:
     SnippetRejected:
       description: Authorized Snippet rejection; no mutation
@@ -6536,6 +6873,14 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/UnauthenticatedProblem" }
+    TooManyRequests:
+      description: Login throttled; retry after the indicated number of seconds.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/TooManyAttemptsProblem" }
     Forbidden:
       description: Visible resource but action denied. No content or conflict context.
       headers:
@@ -6770,7 +7115,10 @@ components:
                 "additionalProperties": false,
                 "required": ["mode"],
                 "properties":
-                  { "mode": { "type": "string", "const": "public" } },
+                  {
+                    "mode":
+                      { "type": "string", "enum": ["public", "restricted"] },
+                  },
               },
             "audiences":
               {
@@ -8024,6 +8372,26 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+        email:
+          type: string
+          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+          description: >-
+            Local login email. Returned only to Organization administrators.
+        status:
+          type: string
+          enum: [active, disabled]
+          description: >-
+            Account status. Returned only to Organization administrators.
+        mustChangePassword:
+          type: boolean
+          description: >-
+            The account still holds a temporary password. Returned only to
+            Organization administrators.
+        hasPassword:
+          type: boolean
+          description: >-
+            The account has a local password (it may also use OIDC). Returned
+            only to Organization administrators.
         role:
           allOf:
             - { $ref: "#/components/schemas/PermissionRole" }
@@ -8050,9 +8418,31 @@ components:
     CreateOrganizationMember:
       type: object
       additionalProperties: false
-      required: [userId, role]
+      required: [role]
+      description: >-
+        Exactly one of userId or email. userId admits an existing identity;
+        email creates a local account and admits it in the same transaction.
+        The email form requires displayName and initialPassword. There is no
+        invitation mail or pending state.
       properties:
         userId: { $ref: "#/components/schemas/Id" }
+        email:
+          type: string
+          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+          maxLength: 320
+          description: New local account email; must not already exist.
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Required when creating by email.
+        initialPassword:
+          type: string
+          minLength: 12
+          maxLength: 256
+          description: >-
+            Initial local password shown once by the administrator. The account
+            must change it on first login.
         role:
           allOf:
             - { $ref: "#/components/schemas/PermissionRole" }
@@ -8060,12 +8450,26 @@ components:
     UpdateOrganizationMember:
       type: object
       additionalProperties: false
-      required: [role]
+      description: >-
+        At least one of role, displayName, email or status. Profile, email and
+        status changes are limited to a target whose only Organization is this
+        one. The current ETag is required.
       properties:
         role:
           allOf:
             - { $ref: "#/components/schemas/PermissionRole" }
           description: Organization role only; it grants no Project action.
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+          maxLength: 320
+        status:
+          type: string
+          enum: [active, disabled]
     Team:
       type: object
       additionalProperties: false
@@ -8508,6 +8912,31 @@ components:
               },
           },
       }
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      description: >-
+        Generic stable problem+json envelope used by P7-T008/P7-T009 state
+        conflicts whose exact code is part of the description.
+      properties:
+        type:
+          type: string
+          pattern: "^urn:docfabric:problem:[a-z0-9-]+$"
+        title: { type: string, minLength: 1, maxLength: 200 }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        code: { type: string, minLength: 1, maxLength: 64 }
+        traceId: { $ref: "#/components/schemas/Id" }
+    TooManyAttemptsProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type: { type: string, const: "urn:docfabric:problem:too-many-attempts" }
+        title: { type: string, const: "Too many login attempts" }
+        status: { type: integer, const: 429 }
+        code: { type: string, const: "TOO_MANY_ATTEMPTS" }
+        traceId: { $ref: "#/components/schemas/Id" }
     UnauthenticatedProblem:
       {
         "type": "object",
@@ -8527,20 +8956,20 @@ components:
           },
       }
     ForbiddenProblem:
-      {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["type", "title", "status", "code", "traceId"],
-        "properties":
-          {
-            "type":
-              { "type": "string", "const": "urn:docfabric:problem:forbidden" },
-            "title": { "type": "string", "const": "Action denied" },
-            "status": { "type": "integer", "const": 403 },
-            "code": { "type": "string", "const": "FORBIDDEN" },
-            "traceId": { "$ref": "#/components/schemas/Id" },
-          },
-      }
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      description: >-
+        Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary
+        password session; the envelope shape is unchanged.
+      properties:
+        type:
+          type: string
+          pattern: "^urn:docfabric:problem:[a-z0-9-]+$"
+        title: { type: string, minLength: 1, maxLength: 200 }
+        status: { type: integer, const: 403 }
+        code: { type: string, minLength: 1, maxLength: 64 }
+        traceId: { $ref: "#/components/schemas/Id" }
     NotFoundProblem:
       {
         "type": "object",
@@ -12467,6 +12896,90 @@ components:
             oneOf:
               [{ type: "null" }, { $ref: "#/components/schemas/CursorToken" }],
           }
+    PasswordLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+          maxLength: 320
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+        organizationId:
+          $ref: "#/components/schemas/Id"
+    PasswordLoginResult:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [authenticated, organization_selection_required]
+        session: { $ref: "#/components/schemas/AuthSession" }
+        selectionToken:
+          type: string
+          minLength: 16
+          maxLength: 512
+          description: Single-use, five-minute Organization selection token.
+        organizations:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/AuthOrganization" }
+    SelectLoginOrganizationRequest:
+      type: object
+      additionalProperties: false
+      required: [selectionToken, organizationId]
+      properties:
+        selectionToken:
+          type: string
+          minLength: 16
+          maxLength: 512
+        organizationId: { $ref: "#/components/schemas/Id" }
+    SwitchAuthOrganizationRequest:
+      type: object
+      additionalProperties: false
+      required: [organizationId]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+    ChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 256
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 256
+    AuthOrganization:
+      type: object
+      additionalProperties: false
+      required: [organizationId, name, role, current]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        role:
+          allOf:
+            - { $ref: "#/components/schemas/PermissionRole" }
+          description: Organization back-office role; never a Project role.
+        current:
+          type: boolean
+          description: The Organization of the current session or scoped token.
+    AuthOrganizationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AuthOrganization" }
     AuthSession:
       type: object
       additionalProperties: false
@@ -12474,8 +12987,103 @@ components:
       properties:
         principalId: { $ref: "#/components/schemas/Id" }
         displayName: { type: string, minLength: 1 }
+        email:
+          type: string
+          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+          maxLength: 320
         organizationId: { $ref: "#/components/schemas/Id" }
+        organizationName: { type: string, minLength: 1, maxLength: 200 }
+        role:
+          allOf:
+            - { $ref: "#/components/schemas/PermissionRole" }
+          description: Organization role of the current session.
+        authMethod:
+          type: string
+          enum: [oidc, password]
+        mustChangePassword:
+          type: boolean
         expiresAt: { type: string, format: date-time }
+    ResetOrganizationMemberPasswordRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 12
+          maxLength: 256
+          description: >-
+            Optional administrator-supplied temporary password. When omitted
+            the server generates one and returns it once.
+    ResetOrganizationMemberPasswordResult:
+      type: object
+      additionalProperties: false
+      required: [mustChangePassword]
+      properties:
+        temporaryPassword:
+          type: string
+          minLength: 12
+          maxLength: 256
+          description: Present only when the server generated the password.
+        mustChangePassword:
+          type: boolean
+    OrganizationApiToken:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          tokenId,
+          organizationId,
+          userId,
+          userDisplayName,
+          name,
+          prefix,
+          createdAt,
+          expiresAt,
+        ]
+      properties:
+        tokenId: { $ref: "#/components/schemas/Id" }
+        organizationId: { $ref: "#/components/schemas/Id" }
+        userId: { $ref: "#/components/schemas/Id" }
+        userDisplayName: { type: string, minLength: 1, maxLength: 200 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        prefix: { type: string, minLength: 6, maxLength: 16 }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        revokedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+    OrganizationApiTokenList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/OrganizationApiToken" }
+    CreateOrganizationApiToken:
+      type: object
+      additionalProperties: false
+      required: [name, userId, expiresInDays]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        userId: { $ref: "#/components/schemas/Id" }
+        expiresInDays: { type: integer, minimum: 1, maximum: 365 }
+    OrganizationApiTokenSecret:
+      type: object
+      additionalProperties: false
+      required: [token, apiToken]
+      properties:
+        token:
+          type: string
+          minLength: 32
+          maxLength: 128
+          description: Raw Bearer token; returned only once at creation.
+        apiToken: { $ref: "#/components/schemas/OrganizationApiToken" }
     RedirectNotAllowedProblem:
       type: object
       additionalProperties: false

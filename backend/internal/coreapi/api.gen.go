@@ -197,22 +197,22 @@ func (e ApiContractParameterIn) Valid() bool {
 
 // Defines values for ApiContractSecurityFlowName.
 const (
-	AuthorizationCode ApiContractSecurityFlowName = "authorizationCode"
-	ClientCredentials ApiContractSecurityFlowName = "clientCredentials"
-	Implicit          ApiContractSecurityFlowName = "implicit"
-	Password          ApiContractSecurityFlowName = "password"
+	ApiContractSecurityFlowNameAuthorizationCode ApiContractSecurityFlowName = "authorizationCode"
+	ApiContractSecurityFlowNameClientCredentials ApiContractSecurityFlowName = "clientCredentials"
+	ApiContractSecurityFlowNameImplicit          ApiContractSecurityFlowName = "implicit"
+	ApiContractSecurityFlowNamePassword          ApiContractSecurityFlowName = "password"
 )
 
 // Valid indicates whether the value is a known member of the ApiContractSecurityFlowName enum.
 func (e ApiContractSecurityFlowName) Valid() bool {
 	switch e {
-	case AuthorizationCode:
+	case ApiContractSecurityFlowNameAuthorizationCode:
 		return true
-	case ClientCredentials:
+	case ApiContractSecurityFlowNameClientCredentials:
 		return true
-	case Implicit:
+	case ApiContractSecurityFlowNameImplicit:
 		return true
-	case Password:
+	case ApiContractSecurityFlowNamePassword:
 		return true
 	default:
 		return false
@@ -651,6 +651,24 @@ func (e Audience) Valid() bool {
 	case AudiencePrivate:
 		return true
 	case AudiencePublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuthSessionAuthMethod.
+const (
+	AuthSessionAuthMethodOidc     AuthSessionAuthMethod = "oidc"
+	AuthSessionAuthMethodPassword AuthSessionAuthMethod = "password"
+)
+
+// Valid indicates whether the value is a known member of the AuthSessionAuthMethod enum.
+func (e AuthSessionAuthMethod) Valid() bool {
+	switch e {
+	case AuthSessionAuthMethodOidc:
+		return true
+	case AuthSessionAuthMethodPassword:
 		return true
 	default:
 		return false
@@ -1458,21 +1476,6 @@ func (e FaqVariantSummaryEditorialState) Valid() bool {
 	}
 }
 
-// Defines values for ForbiddenProblemCode.
-const (
-	FORBIDDEN ForbiddenProblemCode = "FORBIDDEN"
-)
-
-// Valid indicates whether the value is a known member of the ForbiddenProblemCode enum.
-func (e ForbiddenProblemCode) Valid() bool {
-	switch e {
-	case FORBIDDEN:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ForbiddenProblemStatus.
 const (
 	ForbiddenProblemStatusN403 ForbiddenProblemStatus = 403
@@ -1482,36 +1485,6 @@ const (
 func (e ForbiddenProblemStatus) Valid() bool {
 	switch e {
 	case ForbiddenProblemStatusN403:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ForbiddenProblemTitle.
-const (
-	ActionDenied ForbiddenProblemTitle = "Action denied"
-)
-
-// Valid indicates whether the value is a known member of the ForbiddenProblemTitle enum.
-func (e ForbiddenProblemTitle) Valid() bool {
-	switch e {
-	case ActionDenied:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ForbiddenProblemType.
-const (
-	UrnDocfabricProblemForbidden ForbiddenProblemType = "urn:docfabric:problem:forbidden"
-)
-
-// Valid indicates whether the value is a known member of the ForbiddenProblemType enum.
-func (e ForbiddenProblemType) Valid() bool {
-	switch e {
-	case UrnDocfabricProblemForbidden:
 		return true
 	default:
 		return false
@@ -2037,66 +2010,6 @@ func (e MalformedProblemType) Valid() bool {
 	}
 }
 
-// Defines values for MembershipExistsProblemCode.
-const (
-	MEMBERSHIPEXISTS MembershipExistsProblemCode = "MEMBERSHIP_EXISTS"
-)
-
-// Valid indicates whether the value is a known member of the MembershipExistsProblemCode enum.
-func (e MembershipExistsProblemCode) Valid() bool {
-	switch e {
-	case MEMBERSHIPEXISTS:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for MembershipExistsProblemStatus.
-const (
-	MembershipExistsProblemStatusN409 MembershipExistsProblemStatus = 409
-)
-
-// Valid indicates whether the value is a known member of the MembershipExistsProblemStatus enum.
-func (e MembershipExistsProblemStatus) Valid() bool {
-	switch e {
-	case MembershipExistsProblemStatusN409:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for MembershipExistsProblemTitle.
-const (
-	MembershipAlreadyExists MembershipExistsProblemTitle = "Membership already exists"
-)
-
-// Valid indicates whether the value is a known member of the MembershipExistsProblemTitle enum.
-func (e MembershipExistsProblemTitle) Valid() bool {
-	switch e {
-	case MembershipAlreadyExists:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for MembershipExistsProblemType.
-const (
-	UrnDocfabricProblemMembershipExists MembershipExistsProblemType = "urn:docfabric:problem:membership-exists"
-)
-
-// Valid indicates whether the value is a known member of the MembershipExistsProblemType enum.
-func (e MembershipExistsProblemType) Valid() bool {
-	switch e {
-	case UrnDocfabricProblemMembershipExists:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for NavigationAvailableEntryKind.
 const (
 	NavigationAvailableEntryKindCollection NavigationAvailableEntryKind = "collection"
@@ -2394,6 +2307,42 @@ const (
 func (e OrganizationAccessDeniedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemOrganizationAccessDenied:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrganizationMemberStatus.
+const (
+	OrganizationMemberStatusActive   OrganizationMemberStatus = "active"
+	OrganizationMemberStatusDisabled OrganizationMemberStatus = "disabled"
+)
+
+// Valid indicates whether the value is a known member of the OrganizationMemberStatus enum.
+func (e OrganizationMemberStatus) Valid() bool {
+	switch e {
+	case OrganizationMemberStatusActive:
+		return true
+	case OrganizationMemberStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PasswordLoginResultStatus.
+const (
+	Authenticated                 PasswordLoginResultStatus = "authenticated"
+	OrganizationSelectionRequired PasswordLoginResultStatus = "organization_selection_required"
+)
+
+// Valid indicates whether the value is a known member of the PasswordLoginResultStatus enum.
+func (e PasswordLoginResultStatus) Valid() bool {
+	switch e {
+	case Authenticated:
+		return true
+	case OrganizationSelectionRequired:
 		return true
 	default:
 		return false
@@ -3101,13 +3050,16 @@ func (e ResourcePreconditionProblemType) Valid() bool {
 
 // Defines values for RollbackPolicyAccessMode.
 const (
-	RollbackPolicyAccessModePublic RollbackPolicyAccessMode = "public"
+	RollbackPolicyAccessModePublic     RollbackPolicyAccessMode = "public"
+	RollbackPolicyAccessModeRestricted RollbackPolicyAccessMode = "restricted"
 )
 
 // Valid indicates whether the value is a known member of the RollbackPolicyAccessMode enum.
 func (e RollbackPolicyAccessMode) Valid() bool {
 	switch e {
 	case RollbackPolicyAccessModePublic:
+		return true
+	case RollbackPolicyAccessModeRestricted:
 		return true
 	default:
 		return false
@@ -3702,6 +3654,66 @@ func (e ThemeTokenKey) Valid() bool {
 	}
 }
 
+// Defines values for TooManyAttemptsProblemCode.
+const (
+	TOOMANYATTEMPTS TooManyAttemptsProblemCode = "TOO_MANY_ATTEMPTS"
+)
+
+// Valid indicates whether the value is a known member of the TooManyAttemptsProblemCode enum.
+func (e TooManyAttemptsProblemCode) Valid() bool {
+	switch e {
+	case TOOMANYATTEMPTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TooManyAttemptsProblemStatus.
+const (
+	N429 TooManyAttemptsProblemStatus = 429
+)
+
+// Valid indicates whether the value is a known member of the TooManyAttemptsProblemStatus enum.
+func (e TooManyAttemptsProblemStatus) Valid() bool {
+	switch e {
+	case N429:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TooManyAttemptsProblemTitle.
+const (
+	TooManyLoginAttempts TooManyAttemptsProblemTitle = "Too many login attempts"
+)
+
+// Valid indicates whether the value is a known member of the TooManyAttemptsProblemTitle enum.
+func (e TooManyAttemptsProblemTitle) Valid() bool {
+	switch e {
+	case TooManyLoginAttempts:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TooManyAttemptsProblemType.
+const (
+	UrnDocfabricProblemTooManyAttempts TooManyAttemptsProblemType = "urn:docfabric:problem:too-many-attempts"
+)
+
+// Valid indicates whether the value is a known member of the TooManyAttemptsProblemType enum.
+func (e TooManyAttemptsProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemTooManyAttempts:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UnauthenticatedProblemCode.
 const (
 	UNAUTHENTICATED UnauthenticatedProblemCode = "UNAUTHENTICATED"
@@ -3756,6 +3768,24 @@ const (
 func (e UnauthenticatedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemUnauthenticated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateOrganizationMemberStatus.
+const (
+	UpdateOrganizationMemberStatusActive   UpdateOrganizationMemberStatus = "active"
+	UpdateOrganizationMemberStatusDisabled UpdateOrganizationMemberStatus = "disabled"
+)
+
+// Valid indicates whether the value is a known member of the UpdateOrganizationMemberStatus enum.
+func (e UpdateOrganizationMemberStatus) Valid() bool {
+	switch e {
+	case UpdateOrganizationMemberStatusActive:
+		return true
+	case UpdateOrganizationMemberStatusDisabled:
 		return true
 	default:
 		return false
@@ -4581,13 +4611,39 @@ type AssetVersionNumber = int
 // Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 type Audience string
 
+// AuthOrganization defines model for AuthOrganization.
+type AuthOrganization struct {
+	// Current The Organization of the current session or scoped token.
+	Current        bool   `json:"current"`
+	Name           string `json:"name"`
+	OrganizationId Id     `json:"organizationId"`
+
+	// Role Organization back-office role; never a Project role.
+	Role PermissionRole `json:"role"`
+}
+
+// AuthOrganizationList defines model for AuthOrganizationList.
+type AuthOrganizationList struct {
+	Items []AuthOrganization `json:"items"`
+}
+
 // AuthSession defines model for AuthSession.
 type AuthSession struct {
-	DisplayName    string    `json:"displayName"`
-	ExpiresAt      time.Time `json:"expiresAt"`
-	OrganizationId Id        `json:"organizationId"`
-	PrincipalId    Id        `json:"principalId"`
+	AuthMethod         *AuthSessionAuthMethod `json:"authMethod,omitempty"`
+	DisplayName        string                 `json:"displayName"`
+	Email              *string                `json:"email,omitempty"`
+	ExpiresAt          time.Time              `json:"expiresAt"`
+	MustChangePassword *bool                  `json:"mustChangePassword,omitempty"`
+	OrganizationId     Id                     `json:"organizationId"`
+	OrganizationName   *string                `json:"organizationName,omitempty"`
+	PrincipalId        Id                     `json:"principalId"`
+
+	// Role Organization role of the current session.
+	Role *PermissionRole `json:"role,omitempty"`
 }
+
+// AuthSessionAuthMethod defines model for AuthSession.AuthMethod.
+type AuthSessionAuthMethod string
 
 // AuthorizationContext Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
 type AuthorizationContext struct {
@@ -4629,6 +4685,12 @@ type BuildNotReadyProblemTitle string
 
 // BuildNotReadyProblemType defines model for BuildNotReadyProblem.Type.
 type BuildNotReadyProblemType string
+
+// ChangePasswordRequest defines model for ChangePasswordRequest.
+type ChangePasswordRequest struct {
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
+}
 
 // Collection One structural node of exactly one Space; a reference organizer, never an ACL, Site navigation or physical folder. parentId null means root level; position is the dense 1-based slot among the current siblings of the same parent. Structure governance belongs to Project administrators (ADR-010/011/012).
 type Collection struct {
@@ -4799,11 +4861,27 @@ type CreateFaqLocale struct {
 	Question Name   `json:"question"`
 }
 
-// CreateOrganizationMember defines model for CreateOrganizationMember.
+// CreateOrganizationApiToken defines model for CreateOrganizationApiToken.
+type CreateOrganizationApiToken struct {
+	ExpiresInDays int    `json:"expiresInDays"`
+	Name          string `json:"name"`
+	UserId        Id     `json:"userId"`
+}
+
+// CreateOrganizationMember Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword. There is no invitation mail or pending state.
 type CreateOrganizationMember struct {
+	// DisplayName Required when creating by email.
+	DisplayName *string `json:"displayName,omitempty"`
+
+	// Email New local account email; must not already exist.
+	Email *string `json:"email,omitempty"`
+
+	// InitialPassword Initial local password shown once by the administrator. The account must change it on first login.
+	InitialPassword *string `json:"initialPassword,omitempty"`
+
 	// Role Organization role only; it grants no Project action.
 	Role   PermissionRole `json:"role"`
-	UserId Id             `json:"userId"`
+	UserId *Id            `json:"userId,omitempty"`
 }
 
 // CreateProject defines model for CreateProject.
@@ -5347,26 +5425,17 @@ type FaqWorkingCopy struct {
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
-// ForbiddenProblem defines model for ForbiddenProblem.
+// ForbiddenProblem Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary password session; the envelope shape is unchanged.
 type ForbiddenProblem struct {
-	Code    ForbiddenProblemCode   `json:"code"`
+	Code    string                 `json:"code"`
 	Status  ForbiddenProblemStatus `json:"status"`
-	Title   ForbiddenProblemTitle  `json:"title"`
+	Title   string                 `json:"title"`
 	TraceId Id                     `json:"traceId"`
-	Type    ForbiddenProblemType   `json:"type"`
+	Type    string                 `json:"type"`
 }
-
-// ForbiddenProblemCode defines model for ForbiddenProblem.Code.
-type ForbiddenProblemCode string
 
 // ForbiddenProblemStatus defines model for ForbiddenProblem.Status.
 type ForbiddenProblemStatus int
-
-// ForbiddenProblemTitle defines model for ForbiddenProblem.Title.
-type ForbiddenProblemTitle string
-
-// ForbiddenProblemType defines model for ForbiddenProblem.Type.
-type ForbiddenProblemType string
 
 // Id defines model for Id.
 type Id = string
@@ -6117,27 +6186,6 @@ type Membership struct {
 	PrimaryCollectionId nullable.Nullable[NullableId] `json:"primaryCollectionId"`
 }
 
-// MembershipExistsProblem defines model for MembershipExistsProblem.
-type MembershipExistsProblem struct {
-	Code    MembershipExistsProblemCode   `json:"code"`
-	Status  MembershipExistsProblemStatus `json:"status"`
-	Title   MembershipExistsProblemTitle  `json:"title"`
-	TraceId Id                            `json:"traceId"`
-	Type    MembershipExistsProblemType   `json:"type"`
-}
-
-// MembershipExistsProblemCode defines model for MembershipExistsProblem.Code.
-type MembershipExistsProblemCode string
-
-// MembershipExistsProblemStatus defines model for MembershipExistsProblem.Status.
-type MembershipExistsProblemStatus int
-
-// MembershipExistsProblemTitle defines model for MembershipExistsProblem.Title.
-type MembershipExistsProblemTitle string
-
-// MembershipExistsProblemType defines model for MembershipExistsProblem.Type.
-type MembershipExistsProblemType string
-
 // Name defines model for Name.
 type Name = string
 
@@ -6276,6 +6324,33 @@ type OrganizationAccessDeniedProblemTitle string
 // OrganizationAccessDeniedProblemType defines model for OrganizationAccessDeniedProblem.Type.
 type OrganizationAccessDeniedProblemType string
 
+// OrganizationApiToken defines model for OrganizationApiToken.
+type OrganizationApiToken struct {
+	CreatedAt       time.Time                    `json:"createdAt"`
+	ExpiresAt       time.Time                    `json:"expiresAt"`
+	Name            string                       `json:"name"`
+	OrganizationId  Id                           `json:"organizationId"`
+	Prefix          string                       `json:"prefix"`
+	RevokedAt       nullable.Nullable[time.Time] `json:"revokedAt,omitempty"`
+	TokenId         Id                           `json:"tokenId"`
+	UserDisplayName string                       `json:"userDisplayName"`
+	UserId          Id                           `json:"userId"`
+}
+
+// OrganizationApiTokenList defines model for OrganizationApiTokenList.
+type OrganizationApiTokenList struct {
+	Items      []OrganizationApiToken         `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// OrganizationApiTokenSecret defines model for OrganizationApiTokenSecret.
+type OrganizationApiTokenSecret struct {
+	ApiToken OrganizationApiToken `json:"apiToken"`
+
+	// Token Raw Bearer token; returned only once at creation.
+	Token string `json:"token"`
+}
+
 // OrganizationIdentityProvider defines model for OrganizationIdentityProvider.
 type OrganizationIdentityProvider struct {
 	AllowedReturnUrls []AbsoluteUrl `json:"allowedReturnUrls"`
@@ -6291,22 +6366,57 @@ type OrganizationIdentityProvider struct {
 type OrganizationMember struct {
 	DisplayName string `json:"displayName"`
 
+	// Email Local login email. Returned only to Organization administrators.
+	Email *string `json:"email,omitempty"`
+
 	// Etag Conditional tag for updateOrganizationMember.
 	Etag string `json:"etag"`
+
+	// HasPassword The account has a local password (it may also use OIDC). Returned only to Organization administrators.
+	HasPassword *bool `json:"hasPassword,omitempty"`
 
 	// LastAdministrator Only remaining Organization administrator row.
 	LastAdministrator bool `json:"lastAdministrator"`
 
+	// MustChangePassword The account still holds a temporary password. Returned only to Organization administrators.
+	MustChangePassword *bool `json:"mustChangePassword,omitempty"`
+
 	// Role Organization back-office role; never a Project role.
-	Role   PermissionRole `json:"role"`
-	UserId Id             `json:"userId"`
+	Role PermissionRole `json:"role"`
+
+	// Status Account status. Returned only to Organization administrators.
+	Status *OrganizationMemberStatus `json:"status,omitempty"`
+	UserId Id                        `json:"userId"`
 }
+
+// OrganizationMemberStatus Account status. Returned only to Organization administrators.
+type OrganizationMemberStatus string
 
 // OrganizationMemberList defines model for OrganizationMemberList.
 type OrganizationMemberList struct {
 	Items      []OrganizationMember           `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
+
+// PasswordLoginRequest defines model for PasswordLoginRequest.
+type PasswordLoginRequest struct {
+	Email          string `json:"email"`
+	OrganizationId *Id    `json:"organizationId,omitempty"`
+	Password       string `json:"password"`
+}
+
+// PasswordLoginResult defines model for PasswordLoginResult.
+type PasswordLoginResult struct {
+	Organizations *[]AuthOrganization `json:"organizations,omitempty"`
+
+	// SelectionToken Single-use, five-minute Organization selection token.
+	SelectionToken *string                   `json:"selectionToken,omitempty"`
+	Session        *AuthSession              `json:"session,omitempty"`
+	Status         PasswordLoginResultStatus `json:"status"`
+}
+
+// PasswordLoginResultStatus defines model for PasswordLoginResult.Status.
+type PasswordLoginResultStatus string
 
 // PermissionAction defines model for PermissionAction.
 type PermissionAction string
@@ -6410,6 +6520,15 @@ type PreviewStaleProblemStatus int
 
 // PreviewStaleProblemTitle defines model for PreviewStaleProblem.Title.
 type PreviewStaleProblemTitle string
+
+// Problem Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description.
+type Problem struct {
+	Code    string `json:"code"`
+	Status  int    `json:"status"`
+	Title   string `json:"title"`
+	TraceId Id     `json:"traceId"`
+	Type    string `json:"type"`
+}
 
 // ProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
 type ProductVersionIds = []Id
@@ -6851,6 +6970,20 @@ type ReplaceTeamMembers struct {
 	UserIds []Id `json:"userIds"`
 }
 
+// ResetOrganizationMemberPasswordRequest defines model for ResetOrganizationMemberPasswordRequest.
+type ResetOrganizationMemberPasswordRequest struct {
+	// Password Optional administrator-supplied temporary password. When omitted the server generates one and returns it once.
+	Password *string `json:"password,omitempty"`
+}
+
+// ResetOrganizationMemberPasswordResult defines model for ResetOrganizationMemberPasswordResult.
+type ResetOrganizationMemberPasswordResult struct {
+	MustChangePassword bool `json:"mustChangePassword"`
+
+	// TemporaryPassword Present only when the server generated the password.
+	TemporaryPassword *string `json:"temporaryPassword,omitempty"`
+}
+
 // ResolvedNavigationNode defines model for ResolvedNavigationNode.
 type ResolvedNavigationNode struct {
 	Children         nullable.Nullable[[]ResolvedNavigationNode] `json:"children"`
@@ -7002,6 +7135,12 @@ type SearchUnavailableProblemTitle string
 
 // SearchUnavailableProblemType defines model for SearchUnavailableProblem.Type.
 type SearchUnavailableProblemType string
+
+// SelectLoginOrganizationRequest defines model for SelectLoginOrganizationRequest.
+type SelectLoginOrganizationRequest struct {
+	OrganizationId Id     `json:"organizationId"`
+	SelectionToken string `json:"selectionToken"`
+}
 
 // ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 type ServingState string
@@ -7551,6 +7690,11 @@ type SubjectAlreadyLinkedProblemTitle string
 // SubjectAlreadyLinkedProblemType defines model for SubjectAlreadyLinkedProblem.Type.
 type SubjectAlreadyLinkedProblemType string
 
+// SwitchAuthOrganizationRequest defines model for SwitchAuthOrganizationRequest.
+type SwitchAuthOrganizationRequest struct {
+	OrganizationId Id `json:"organizationId"`
+}
+
 // Team defines model for Team.
 type Team struct {
 	Description    string       `json:"description"`
@@ -7630,6 +7774,27 @@ type ThemeTokenSet struct {
 	SidebarBackground   ThemeColor `json:"sidebarBackground"`
 }
 
+// TooManyAttemptsProblem defines model for TooManyAttemptsProblem.
+type TooManyAttemptsProblem struct {
+	Code    TooManyAttemptsProblemCode   `json:"code"`
+	Status  TooManyAttemptsProblemStatus `json:"status"`
+	Title   TooManyAttemptsProblemTitle  `json:"title"`
+	TraceId Id                           `json:"traceId"`
+	Type    TooManyAttemptsProblemType   `json:"type"`
+}
+
+// TooManyAttemptsProblemCode defines model for TooManyAttemptsProblem.Code.
+type TooManyAttemptsProblemCode string
+
+// TooManyAttemptsProblemStatus defines model for TooManyAttemptsProblem.Status.
+type TooManyAttemptsProblemStatus int
+
+// TooManyAttemptsProblemTitle defines model for TooManyAttemptsProblem.Title.
+type TooManyAttemptsProblemTitle string
+
+// TooManyAttemptsProblemType defines model for TooManyAttemptsProblem.Type.
+type TooManyAttemptsProblemType string
+
 // UnauthenticatedProblem defines model for UnauthenticatedProblem.
 type UnauthenticatedProblem struct {
 	Code    UnauthenticatedProblemCode   `json:"code"`
@@ -7683,11 +7848,18 @@ type UpdateFaqCategory struct {
 	SortOrder *int  `json:"sortOrder,omitempty"`
 }
 
-// UpdateOrganizationMember defines model for UpdateOrganizationMember.
+// UpdateOrganizationMember At least one of role, displayName, email or status. Profile, email and status changes are limited to a target whose only Organization is this one. The current ETag is required.
 type UpdateOrganizationMember struct {
+	DisplayName *string `json:"displayName,omitempty"`
+	Email       *string `json:"email,omitempty"`
+
 	// Role Organization role only; it grants no Project action.
-	Role PermissionRole `json:"role"`
+	Role   *PermissionRole                 `json:"role,omitempty"`
+	Status *UpdateOrganizationMemberStatus `json:"status,omitempty"`
 }
+
+// UpdateOrganizationMemberStatus defines model for UpdateOrganizationMember.Status.
+type UpdateOrganizationMemberStatus string
 
 // UpdateProject defines model for UpdateProject.
 type UpdateProject struct {
@@ -7797,6 +7969,9 @@ type WorkingCopy struct {
 	WorkingCopyVersion VersionToken `json:"workingCopyVersion"`
 }
 
+// ApiTokenId defines model for ApiTokenId.
+type ApiTokenId = Id
+
 // AssetId defines model for AssetId.
 type AssetId = Id
 
@@ -7866,7 +8041,7 @@ type DocumentRejected = DocumentWriteProblem
 // DraftPreconditionFailed defines model for DraftPreconditionFailed.
 type DraftPreconditionFailed = DocumentPrecondition
 
-// Forbidden defines model for Forbidden.
+// Forbidden Action denied. P7-T008 adds PASSWORD_CHANGE_REQUIRED for a temporary password session; the envelope shape is unchanged.
 type Forbidden = ForbiddenProblem
 
 // IdempotencyRejected defines model for IdempotencyRejected.
@@ -7898,6 +8073,9 @@ type SnippetRejected = SnippetProblem
 
 // StorageUnavailable defines model for StorageUnavailable.
 type StorageUnavailable = StorageUnavailableProblem
+
+// TooManyRequests defines model for TooManyRequests.
+type TooManyRequests = TooManyAttemptsProblem
 
 // Unauthenticated defines model for Unauthenticated.
 type Unauthenticated = UnauthenticatedProblem
@@ -7976,7 +8154,7 @@ type CompleteOidcLoginParams struct {
 // StartOidcLoginParams defines parameters for StartOidcLogin.
 type StartOidcLoginParams struct {
 	// ReturnTo Exact browser destination from the configured allowlist
-	ReturnTo AbsoluteUrl `form:"returnTo" json:"returnTo"`
+	ReturnTo *AbsoluteUrl `form:"returnTo,omitempty" json:"returnTo,omitempty"`
 }
 
 // UpdateCollectionParams defines parameters for UpdateCollection.
@@ -8174,6 +8352,19 @@ type CreateFaqRevisionParams struct {
 // CreateFaqRevision409ApplicationProblemPlusJSONResponseBody defines parameters for CreateFaqRevision.
 type CreateFaqRevision409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// ListOrganizationApiTokensParams defines parameters for ListOrganizationApiTokens.
+type ListOrganizationApiTokensParams struct {
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateOrganizationApiTokenParams defines parameters for CreateOrganizationApiToken.
+type CreateOrganizationApiTokenParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
 // DeleteOrganizationIdentityProviderParams defines parameters for DeleteOrganizationIdentityProvider.
@@ -8784,6 +8975,18 @@ type UpdateAssetJSONRequestBody = UpdateAsset
 // ReplaceAssetJSONRequestBody defines body for ReplaceAsset for application/json ContentType.
 type ReplaceAssetJSONRequestBody = ReplaceAsset
 
+// LoginWithPasswordJSONRequestBody defines body for LoginWithPassword for application/json ContentType.
+type LoginWithPasswordJSONRequestBody = PasswordLoginRequest
+
+// SelectLoginOrganizationJSONRequestBody defines body for SelectLoginOrganization for application/json ContentType.
+type SelectLoginOrganizationJSONRequestBody = SelectLoginOrganizationRequest
+
+// ChangeAuthPasswordJSONRequestBody defines body for ChangeAuthPassword for application/json ContentType.
+type ChangeAuthPasswordJSONRequestBody = ChangePasswordRequest
+
+// SwitchAuthOrganizationJSONRequestBody defines body for SwitchAuthOrganization for application/json ContentType.
+type SwitchAuthOrganizationJSONRequestBody = SwitchAuthOrganizationRequest
+
 // UpdateCollectionJSONRequestBody defines body for UpdateCollection for application/json ContentType.
 type UpdateCollectionJSONRequestBody = UpdateCollection
 
@@ -8817,6 +9020,9 @@ type CreateFaqLocaleJSONRequestBody = CreateFaqLocale
 // CreateFaqRevisionJSONRequestBody defines body for CreateFaqRevision for application/json ContentType.
 type CreateFaqRevisionJSONRequestBody = CreateRevision
 
+// CreateOrganizationApiTokenJSONRequestBody defines body for CreateOrganizationApiToken for application/json ContentType.
+type CreateOrganizationApiTokenJSONRequestBody = CreateOrganizationApiToken
+
 // PutOrganizationIdentityProviderJSONRequestBody defines body for PutOrganizationIdentityProvider for application/json ContentType.
 type PutOrganizationIdentityProviderJSONRequestBody = IdentityProviderWrite
 
@@ -8828,6 +9034,9 @@ type CreateOrganizationMemberJSONRequestBody = CreateOrganizationMember
 
 // UpdateOrganizationMemberJSONRequestBody defines body for UpdateOrganizationMember for application/json ContentType.
 type UpdateOrganizationMemberJSONRequestBody = UpdateOrganizationMember
+
+// ResetOrganizationMemberPasswordJSONRequestBody defines body for ResetOrganizationMemberPassword for application/json ContentType.
+type ResetOrganizationMemberPasswordJSONRequestBody = ResetOrganizationMemberPasswordRequest
 
 // CreateTeamJSONRequestBody defines body for CreateTeam for application/json ContentType.
 type CreateTeamJSONRequestBody = CreateTeam
@@ -13433,6 +13642,12 @@ type ServerInterface interface {
 	// GetAssetVersionContent Read the exact bytes of one Asset version
 	// (GET /assets/{assetId}/versions/{version}/content)
 	GetAssetVersionContent(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath)
+	// LoginWithPassword Sign in with a global email and password
+	// (POST /auth/login)
+	LoginWithPassword(w http.ResponseWriter, r *http.Request)
+	// SelectLoginOrganization Finish a multi-Organization password login
+	// (POST /auth/login/organization)
+	SelectLoginOrganization(w http.ResponseWriter, r *http.Request)
 	// LogoutAuthSession Revoke the current browser session
 	// (POST /auth/logout)
 	LogoutAuthSession(w http.ResponseWriter, r *http.Request)
@@ -13442,9 +13657,18 @@ type ServerInterface interface {
 	// StartOidcLogin Start an OIDC authorization-code login
 	// (GET /auth/oidc/{organizationId}/authorize)
 	StartOidcLogin(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params StartOidcLoginParams)
+	// ListAuthOrganizations List Organizations available to the current principal
+	// (GET /auth/organizations)
+	ListAuthOrganizations(w http.ResponseWriter, r *http.Request)
+	// ChangeAuthPassword Change the current account password
+	// (POST /auth/password)
+	ChangeAuthPassword(w http.ResponseWriter, r *http.Request)
 	// GetAuthSession Read the current browser session
 	// (GET /auth/session)
 	GetAuthSession(w http.ResponseWriter, r *http.Request)
+	// SwitchAuthOrganization Switch the current password session to another Organization
+	// (POST /auth/session/organization)
+	SwitchAuthOrganization(w http.ResponseWriter, r *http.Request)
 	// GetCollection Read one visible Collection
 	// (GET /collections/{collectionId})
 	GetCollection(w http.ResponseWriter, r *http.Request, collectionId CollectionId)
@@ -13517,6 +13741,15 @@ type ServerInterface interface {
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqRevisionParams)
+	// ListOrganizationApiTokens List Organization-scoped API tokens
+	// (GET /organizations/{organizationId}/api-tokens)
+	ListOrganizationApiTokens(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationApiTokensParams)
+	// CreateOrganizationApiToken Issue an Organization-scoped API token
+	// (POST /organizations/{organizationId}/api-tokens)
+	CreateOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationApiTokenParams)
+	// RevokeOrganizationApiToken Revoke an Organization-scoped API token
+	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId})
+	RevokeOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, tokenId ApiTokenId)
 	// DeleteOrganizationIdentityProvider Delete the Organization OIDC identity provider
 	// (DELETE /organizations/{organizationId}/identity-provider)
 	DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params DeleteOrganizationIdentityProviderParams)
@@ -13547,6 +13780,9 @@ type ServerInterface interface {
 	// UpdateOrganizationMember Change one Organization role
 	// (PUT /organizations/{organizationId}/members/{userId})
 	UpdateOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId, params UpdateOrganizationMemberParams)
+	// ResetOrganizationMemberPassword Reset one member's local password
+	// (POST /organizations/{organizationId}/members/{userId}/password-reset)
+	ResetOrganizationMemberPassword(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
 	// ListTeams List Teams in an Organization
 	// (GET /organizations/{organizationId}/teams)
 	ListTeams(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListTeamsParams)
@@ -14446,6 +14682,34 @@ func (siw *ServerInterfaceWrapper) GetAssetVersionContent(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// LoginWithPassword operation middleware
+func (siw *ServerInterfaceWrapper) LoginWithPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LoginWithPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SelectLoginOrganization operation middleware
+func (siw *ServerInterfaceWrapper) SelectLoginOrganization(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SelectLoginOrganization(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LogoutAuthSession operation middleware
 func (siw *ServerInterfaceWrapper) LogoutAuthSession(w http.ResponseWriter, r *http.Request) {
 
@@ -14524,9 +14788,9 @@ func (siw *ServerInterfaceWrapper) StartOidcLogin(w http.ResponseWriter, r *http
 	// Parameter object where we will unmarshal all parameters from the context
 	var params StartOidcLoginParams
 
-	// ------------- Required query parameter "returnTo" -------------
+	// ------------- Optional query parameter "returnTo" -------------
 
-	err = runtime.BindQueryParameterWithOptions("form", true, true, "returnTo", r.URL.Query(), &params.ReturnTo, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "returnTo", r.URL.Query(), &params.ReturnTo, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
 	if err != nil {
 		var requiredError *runtime.RequiredParameterError
 		if errors.As(err, &requiredError) {
@@ -14548,11 +14812,53 @@ func (siw *ServerInterfaceWrapper) StartOidcLogin(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListAuthOrganizations operation middleware
+func (siw *ServerInterfaceWrapper) ListAuthOrganizations(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAuthOrganizations(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeAuthPassword operation middleware
+func (siw *ServerInterfaceWrapper) ChangeAuthPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeAuthPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAuthSession operation middleware
 func (siw *ServerInterfaceWrapper) GetAuthSession(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAuthSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SwitchAuthOrganization operation middleware
+func (siw *ServerInterfaceWrapper) SwitchAuthOrganization(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SwitchAuthOrganization(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15872,6 +16178,150 @@ func (siw *ServerInterfaceWrapper) CreateFaqRevision(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListOrganizationApiTokens operation middleware
+func (siw *ServerInterfaceWrapper) ListOrganizationApiTokens(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOrganizationApiTokensParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOrganizationApiTokens(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateOrganizationApiToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateOrganizationApiToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateOrganizationApiTokenParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateOrganizationApiToken(w, r, organizationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeOrganizationApiToken operation middleware
+func (siw *ServerInterfaceWrapper) RevokeOrganizationApiToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "tokenId" -------------
+	var tokenId ApiTokenId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tokenId", r.PathValue("tokenId"), &tokenId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tokenId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeOrganizationApiToken(w, r, organizationId, tokenId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteOrganizationIdentityProvider operation middleware
 func (siw *ServerInterfaceWrapper) DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request) {
 
@@ -16344,6 +16794,41 @@ func (siw *ServerInterfaceWrapper) UpdateOrganizationMember(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateOrganizationMember(w, r, organizationId, userId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetOrganizationMemberPassword operation middleware
+func (siw *ServerInterfaceWrapper) ResetOrganizationMemberPassword(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId OrganizationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetOrganizationMemberPassword(w, r, organizationId, userId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21094,10 +21579,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/assets/{assetId}/versions", wrapper.ReplaceAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions/{version}", wrapper.GetAssetVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions/{version}/content", wrapper.GetAssetVersionContent)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.LoginWithPassword)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login/organization", wrapper.SelectLoginOrganization)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/logout", wrapper.LogoutAuthSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/oidc/callback", wrapper.CompleteOidcLogin)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/oidc/{organizationId}/authorize", wrapper.StartOidcLogin)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/organizations", wrapper.ListAuthOrganizations)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/password", wrapper.ChangeAuthPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/auth/session", wrapper.GetAuthSession)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/session/organization", wrapper.SwitchAuthOrganization)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/collections/{collectionId}", wrapper.GetCollection)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/collections/{collectionId}", wrapper.UpdateCollection)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
@@ -21122,6 +21612,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/related-documents", wrapper.GetFaqRelatedDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.ListFaqRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.CreateFaqRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.ListOrganizationApiTokens)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.CreateOrganizationApiToken)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens/{tokenId}", wrapper.RevokeOrganizationApiToken)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.DeleteOrganizationIdentityProvider)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.GetOrganizationIdentityProvider)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/identity-provider", wrapper.PutOrganizationIdentityProvider)
@@ -21132,6 +21625,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/members", wrapper.CreateOrganizationMember)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}", wrapper.RemoveOrganizationMember)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}", wrapper.UpdateOrganizationMember)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/members/{userId}/password-reset", wrapper.ResetOrganizationMemberPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.ListTeams)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/teams", wrapper.CreateTeam)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects", wrapper.ListProjects)
@@ -21366,6 +21860,16 @@ type StorageUnavailableApplicationProblemPlusJSONResponse struct {
 	Body StorageUnavailableProblem
 
 	Headers StorageUnavailableResponseHeaders
+}
+
+type TooManyRequestsResponseHeaders struct {
+	CacheControl string
+	RetryAfter   string
+}
+type TooManyRequestsApplicationProblemPlusJSONResponse struct {
+	Body TooManyAttemptsProblem
+
+	Headers TooManyRequestsResponseHeaders
 }
 
 type UnauthenticatedResponseHeaders struct {
@@ -23336,6 +23840,232 @@ func (response GetAssetVersionContent503ApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type LoginWithPasswordRequestObject struct {
+	Body *LoginWithPasswordJSONRequestBody
+}
+
+type LoginWithPasswordResponseObject interface {
+	VisitLoginWithPasswordResponse(w http.ResponseWriter) error
+}
+
+type LoginWithPassword200ResponseHeaders struct {
+	CacheControl string
+	SetCookie    string
+}
+
+type LoginWithPassword200JSONResponse struct {
+	Body    PasswordLoginResult
+	Headers LoginWithPassword200ResponseHeaders
+}
+
+func (response LoginWithPassword200JSONResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Set-Cookie", fmt.Sprint(response.Headers.SetCookie))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithPassword400ApplicationProblemPlusJSONResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithPassword401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithPassword401ApplicationProblemPlusJSONResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithPassword403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithPassword403ApplicationProblemPlusJSONResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithPassword422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithPassword422ApplicationProblemPlusJSONResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginWithPassword429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response LoginWithPassword429ApplicationProblemPlusJSONResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectLoginOrganizationRequestObject struct {
+	Body *SelectLoginOrganizationJSONRequestBody
+}
+
+type SelectLoginOrganizationResponseObject interface {
+	VisitSelectLoginOrganizationResponse(w http.ResponseWriter) error
+}
+
+type SelectLoginOrganization200ResponseHeaders struct {
+	CacheControl string
+	SetCookie    string
+}
+
+type SelectLoginOrganization200JSONResponse struct {
+	Body    AuthSession
+	Headers SelectLoginOrganization200ResponseHeaders
+}
+
+func (response SelectLoginOrganization200JSONResponse) VisitSelectLoginOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Set-Cookie", fmt.Sprint(response.Headers.SetCookie))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectLoginOrganization400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SelectLoginOrganization400ApplicationProblemPlusJSONResponse) VisitSelectLoginOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectLoginOrganization401ResponseHeaders struct {
+	CacheControl    string
+	WWWAuthenticate string
+}
+
+type SelectLoginOrganization401ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SelectLoginOrganization401ResponseHeaders
+}
+
+func (response SelectLoginOrganization401ApplicationProblemPlusJSONResponse) VisitSelectLoginOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectLoginOrganization403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SelectLoginOrganization403ApplicationProblemPlusJSONResponse) VisitSelectLoginOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SelectLoginOrganization422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response SelectLoginOrganization422ApplicationProblemPlusJSONResponse) VisitSelectLoginOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type LogoutAuthSessionRequestObject struct {
 }
 
@@ -23530,6 +24260,193 @@ func (response StartOidcLogin409ApplicationProblemPlusJSONResponse) VisitStartOi
 	return err
 }
 
+type ListAuthOrganizationsRequestObject struct {
+}
+
+type ListAuthOrganizationsResponseObject interface {
+	VisitListAuthOrganizationsResponse(w http.ResponseWriter) error
+}
+
+type ListAuthOrganizations200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListAuthOrganizations200JSONResponse struct {
+	Body    AuthOrganizationList
+	Headers ListAuthOrganizations200ResponseHeaders
+}
+
+func (response ListAuthOrganizations200JSONResponse) VisitListAuthOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAuthOrganizations401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAuthOrganizations401ApplicationProblemPlusJSONResponse) VisitListAuthOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAuthOrganizations403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListAuthOrganizations403ApplicationProblemPlusJSONResponse) VisitListAuthOrganizationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeAuthPasswordRequestObject struct {
+	Body *ChangeAuthPasswordJSONRequestBody
+}
+
+type ChangeAuthPasswordResponseObject interface {
+	VisitChangeAuthPasswordResponse(w http.ResponseWriter) error
+}
+
+type ChangeAuthPassword200ResponseHeaders struct {
+	CacheControl string
+	SetCookie    string
+}
+
+type ChangeAuthPassword200JSONResponse struct {
+	Body    AuthSession
+	Headers ChangeAuthPassword200ResponseHeaders
+}
+
+func (response ChangeAuthPassword200JSONResponse) VisitChangeAuthPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Set-Cookie", fmt.Sprint(response.Headers.SetCookie))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeAuthPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeAuthPassword400ApplicationProblemPlusJSONResponse) VisitChangeAuthPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeAuthPassword401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeAuthPassword401ApplicationProblemPlusJSONResponse) VisitChangeAuthPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeAuthPassword403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeAuthPassword403ApplicationProblemPlusJSONResponse) VisitChangeAuthPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeAuthPassword409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ChangeAuthPassword409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ChangeAuthPassword409ResponseHeaders
+}
+
+func (response ChangeAuthPassword409ApplicationProblemPlusJSONResponse) VisitChangeAuthPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeAuthPassword422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeAuthPassword422ApplicationProblemPlusJSONResponse) VisitChangeAuthPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAuthSessionRequestObject struct {
 }
 
@@ -23573,6 +24490,129 @@ func (response GetAuthSession401ApplicationProblemPlusJSONResponse) VisitGetAuth
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchAuthOrganizationRequestObject struct {
+	Body *SwitchAuthOrganizationJSONRequestBody
+}
+
+type SwitchAuthOrganizationResponseObject interface {
+	VisitSwitchAuthOrganizationResponse(w http.ResponseWriter) error
+}
+
+type SwitchAuthOrganization200ResponseHeaders struct {
+	CacheControl string
+	SetCookie    string
+}
+
+type SwitchAuthOrganization200JSONResponse struct {
+	Body    AuthSession
+	Headers SwitchAuthOrganization200ResponseHeaders
+}
+
+func (response SwitchAuthOrganization200JSONResponse) VisitSwitchAuthOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("Set-Cookie", fmt.Sprint(response.Headers.SetCookie))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchAuthOrganization400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SwitchAuthOrganization400ApplicationProblemPlusJSONResponse) VisitSwitchAuthOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchAuthOrganization401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SwitchAuthOrganization401ApplicationProblemPlusJSONResponse) VisitSwitchAuthOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchAuthOrganization403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SwitchAuthOrganization403ApplicationProblemPlusJSONResponse) VisitSwitchAuthOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchAuthOrganization409ResponseHeaders struct {
+	CacheControl string
+}
+
+type SwitchAuthOrganization409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers SwitchAuthOrganization409ResponseHeaders
+}
+
+func (response SwitchAuthOrganization409ApplicationProblemPlusJSONResponse) VisitSwitchAuthOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SwitchAuthOrganization422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response SwitchAuthOrganization422ApplicationProblemPlusJSONResponse) VisitSwitchAuthOrganizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -26961,6 +28001,372 @@ func (response CreateFaqRevision422ApplicationProblemPlusJSONResponse) VisitCrea
 	return err
 }
 
+type ListOrganizationApiTokensRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         ListOrganizationApiTokensParams
+}
+
+type ListOrganizationApiTokensResponseObject interface {
+	VisitListOrganizationApiTokensResponse(w http.ResponseWriter) error
+}
+
+type ListOrganizationApiTokens200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListOrganizationApiTokens200JSONResponse struct {
+	Body    OrganizationApiTokenList
+	Headers ListOrganizationApiTokens200ResponseHeaders
+}
+
+func (response ListOrganizationApiTokens200JSONResponse) VisitListOrganizationApiTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationApiTokens400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationApiTokens400ApplicationProblemPlusJSONResponse) VisitListOrganizationApiTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationApiTokens401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationApiTokens401ApplicationProblemPlusJSONResponse) VisitListOrganizationApiTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationApiTokens403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationApiTokens403ApplicationProblemPlusJSONResponse) VisitListOrganizationApiTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationApiTokens404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationApiTokens404ApplicationProblemPlusJSONResponse) VisitListOrganizationApiTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOrganizationApiTokens422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListOrganizationApiTokens422ApplicationProblemPlusJSONResponse) VisitListOrganizationApiTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationApiTokenRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	Params         CreateOrganizationApiTokenParams
+	Body           *CreateOrganizationApiTokenJSONRequestBody
+}
+
+type CreateOrganizationApiTokenResponseObject interface {
+	VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error
+}
+
+type CreateOrganizationApiToken201ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateOrganizationApiToken201JSONResponse struct {
+	Body    OrganizationApiTokenSecret
+	Headers CreateOrganizationApiToken201ResponseHeaders
+}
+
+func (response CreateOrganizationApiToken201JSONResponse) VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationApiToken400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationApiToken400ApplicationProblemPlusJSONResponse) VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationApiToken401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationApiToken401ApplicationProblemPlusJSONResponse) VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationApiToken403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationApiToken403ApplicationProblemPlusJSONResponse) VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationApiToken404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationApiToken404ApplicationProblemPlusJSONResponse) VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationApiToken409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateOrganizationApiToken409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers CreateOrganizationApiToken409ResponseHeaders
+}
+
+func (response CreateOrganizationApiToken409ApplicationProblemPlusJSONResponse) VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateOrganizationApiToken422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateOrganizationApiToken422ApplicationProblemPlusJSONResponse) VisitCreateOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeOrganizationApiTokenRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	TokenId        ApiTokenId     `json:"tokenId"`
+}
+
+type RevokeOrganizationApiTokenResponseObject interface {
+	VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error
+}
+
+type RevokeOrganizationApiToken204ResponseHeaders struct {
+	CacheControl string
+}
+
+type RevokeOrganizationApiToken204Response struct {
+	Headers RevokeOrganizationApiToken204ResponseHeaders
+}
+
+func (response RevokeOrganizationApiToken204Response) VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeOrganizationApiToken400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeOrganizationApiToken400ApplicationProblemPlusJSONResponse) VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeOrganizationApiToken401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeOrganizationApiToken401ApplicationProblemPlusJSONResponse) VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeOrganizationApiToken403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeOrganizationApiToken403ApplicationProblemPlusJSONResponse) VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeOrganizationApiToken404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeOrganizationApiToken404ApplicationProblemPlusJSONResponse) VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeOrganizationApiToken422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeOrganizationApiToken422ApplicationProblemPlusJSONResponse) VisitRevokeOrganizationApiTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteOrganizationIdentityProviderRequestObject struct {
 	OrganizationId OrganizationId `json:"organizationId"`
 	Params         DeleteOrganizationIdentityProviderParams
@@ -27952,7 +29358,7 @@ type CreateOrganizationMember409ResponseHeaders struct {
 }
 
 type CreateOrganizationMember409ApplicationProblemPlusJSONResponse struct {
-	Body    MembershipExistsProblem
+	Body    Problem
 	Headers CreateOrganizationMember409ResponseHeaders
 }
 
@@ -28226,7 +29632,7 @@ type UpdateOrganizationMember409ResponseHeaders struct {
 }
 
 type UpdateOrganizationMember409ApplicationProblemPlusJSONResponse struct {
-	Body    LastAdministratorProblem
+	Body    Problem
 	Headers UpdateOrganizationMember409ResponseHeaders
 }
 
@@ -28290,6 +29696,146 @@ func (response UpdateOrganizationMember428ApplicationProblemPlusJSONResponse) Vi
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetOrganizationMemberPasswordRequestObject struct {
+	OrganizationId OrganizationId `json:"organizationId"`
+	UserId         UserId         `json:"userId"`
+	Body           *ResetOrganizationMemberPasswordJSONRequestBody
+}
+
+type ResetOrganizationMemberPasswordResponseObject interface {
+	VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error
+}
+
+type ResetOrganizationMemberPassword200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ResetOrganizationMemberPassword200JSONResponse struct {
+	Body    ResetOrganizationMemberPasswordResult
+	Headers ResetOrganizationMemberPassword200ResponseHeaders
+}
+
+func (response ResetOrganizationMemberPassword200JSONResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetOrganizationMemberPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResetOrganizationMemberPassword400ApplicationProblemPlusJSONResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetOrganizationMemberPassword401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ResetOrganizationMemberPassword401ApplicationProblemPlusJSONResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetOrganizationMemberPassword403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ResetOrganizationMemberPassword403ApplicationProblemPlusJSONResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetOrganizationMemberPassword404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ResetOrganizationMemberPassword404ApplicationProblemPlusJSONResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetOrganizationMemberPassword409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ResetOrganizationMemberPassword409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ResetOrganizationMemberPassword409ResponseHeaders
+}
+
+func (response ResetOrganizationMemberPassword409ApplicationProblemPlusJSONResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetOrganizationMemberPassword422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ResetOrganizationMemberPassword422ApplicationProblemPlusJSONResponse) VisitResetOrganizationMemberPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40169,6 +41715,12 @@ type StrictServerInterface interface {
 	// GetAssetVersionContent Read the exact bytes of one Asset version
 	// (GET /assets/{assetId}/versions/{version}/content)
 	GetAssetVersionContent(ctx context.Context, request GetAssetVersionContentRequestObject) (GetAssetVersionContentResponseObject, error)
+	// LoginWithPassword Sign in with a global email and password
+	// (POST /auth/login)
+	LoginWithPassword(ctx context.Context, request LoginWithPasswordRequestObject) (LoginWithPasswordResponseObject, error)
+	// SelectLoginOrganization Finish a multi-Organization password login
+	// (POST /auth/login/organization)
+	SelectLoginOrganization(ctx context.Context, request SelectLoginOrganizationRequestObject) (SelectLoginOrganizationResponseObject, error)
 	// LogoutAuthSession Revoke the current browser session
 	// (POST /auth/logout)
 	LogoutAuthSession(ctx context.Context, request LogoutAuthSessionRequestObject) (LogoutAuthSessionResponseObject, error)
@@ -40178,9 +41730,18 @@ type StrictServerInterface interface {
 	// StartOidcLogin Start an OIDC authorization-code login
 	// (GET /auth/oidc/{organizationId}/authorize)
 	StartOidcLogin(ctx context.Context, request StartOidcLoginRequestObject) (StartOidcLoginResponseObject, error)
+	// ListAuthOrganizations List Organizations available to the current principal
+	// (GET /auth/organizations)
+	ListAuthOrganizations(ctx context.Context, request ListAuthOrganizationsRequestObject) (ListAuthOrganizationsResponseObject, error)
+	// ChangeAuthPassword Change the current account password
+	// (POST /auth/password)
+	ChangeAuthPassword(ctx context.Context, request ChangeAuthPasswordRequestObject) (ChangeAuthPasswordResponseObject, error)
 	// GetAuthSession Read the current browser session
 	// (GET /auth/session)
 	GetAuthSession(ctx context.Context, request GetAuthSessionRequestObject) (GetAuthSessionResponseObject, error)
+	// SwitchAuthOrganization Switch the current password session to another Organization
+	// (POST /auth/session/organization)
+	SwitchAuthOrganization(ctx context.Context, request SwitchAuthOrganizationRequestObject) (SwitchAuthOrganizationResponseObject, error)
 	// GetCollection Read one visible Collection
 	// (GET /collections/{collectionId})
 	GetCollection(ctx context.Context, request GetCollectionRequestObject) (GetCollectionResponseObject, error)
@@ -40253,6 +41814,15 @@ type StrictServerInterface interface {
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(ctx context.Context, request CreateFaqRevisionRequestObject) (CreateFaqRevisionResponseObject, error)
+	// ListOrganizationApiTokens List Organization-scoped API tokens
+	// (GET /organizations/{organizationId}/api-tokens)
+	ListOrganizationApiTokens(ctx context.Context, request ListOrganizationApiTokensRequestObject) (ListOrganizationApiTokensResponseObject, error)
+	// CreateOrganizationApiToken Issue an Organization-scoped API token
+	// (POST /organizations/{organizationId}/api-tokens)
+	CreateOrganizationApiToken(ctx context.Context, request CreateOrganizationApiTokenRequestObject) (CreateOrganizationApiTokenResponseObject, error)
+	// RevokeOrganizationApiToken Revoke an Organization-scoped API token
+	// (DELETE /organizations/{organizationId}/api-tokens/{tokenId})
+	RevokeOrganizationApiToken(ctx context.Context, request RevokeOrganizationApiTokenRequestObject) (RevokeOrganizationApiTokenResponseObject, error)
 	// DeleteOrganizationIdentityProvider Delete the Organization OIDC identity provider
 	// (DELETE /organizations/{organizationId}/identity-provider)
 	DeleteOrganizationIdentityProvider(ctx context.Context, request DeleteOrganizationIdentityProviderRequestObject) (DeleteOrganizationIdentityProviderResponseObject, error)
@@ -40283,6 +41853,9 @@ type StrictServerInterface interface {
 	// UpdateOrganizationMember Change one Organization role
 	// (PUT /organizations/{organizationId}/members/{userId})
 	UpdateOrganizationMember(ctx context.Context, request UpdateOrganizationMemberRequestObject) (UpdateOrganizationMemberResponseObject, error)
+	// ResetOrganizationMemberPassword Reset one member's local password
+	// (POST /organizations/{organizationId}/members/{userId}/password-reset)
+	ResetOrganizationMemberPassword(ctx context.Context, request ResetOrganizationMemberPasswordRequestObject) (ResetOrganizationMemberPasswordResponseObject, error)
 	// ListTeams List Teams in an Organization
 	// (GET /organizations/{organizationId}/teams)
 	ListTeams(ctx context.Context, request ListTeamsRequestObject) (ListTeamsResponseObject, error)
@@ -41024,6 +42597,68 @@ func (sh *strictHandler) GetAssetVersionContent(w http.ResponseWriter, r *http.R
 	}
 }
 
+// LoginWithPassword operation middleware
+func (sh *strictHandler) LoginWithPassword(w http.ResponseWriter, r *http.Request) {
+	var request LoginWithPasswordRequestObject
+
+	var body LoginWithPasswordJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.LoginWithPassword(ctx, request.(LoginWithPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LoginWithPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LoginWithPasswordResponseObject); ok {
+		if err := validResponse.VisitLoginWithPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SelectLoginOrganization operation middleware
+func (sh *strictHandler) SelectLoginOrganization(w http.ResponseWriter, r *http.Request) {
+	var request SelectLoginOrganizationRequestObject
+
+	var body SelectLoginOrganizationJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SelectLoginOrganization(ctx, request.(SelectLoginOrganizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SelectLoginOrganization")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SelectLoginOrganizationResponseObject); ok {
+		if err := validResponse.VisitSelectLoginOrganizationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // LogoutAuthSession operation middleware
 func (sh *strictHandler) LogoutAuthSession(w http.ResponseWriter, r *http.Request) {
 	var request LogoutAuthSessionRequestObject
@@ -41101,6 +42736,61 @@ func (sh *strictHandler) StartOidcLogin(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// ListAuthOrganizations operation middleware
+func (sh *strictHandler) ListAuthOrganizations(w http.ResponseWriter, r *http.Request) {
+	var request ListAuthOrganizationsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAuthOrganizations(ctx, request.(ListAuthOrganizationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAuthOrganizations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAuthOrganizationsResponseObject); ok {
+		if err := validResponse.VisitListAuthOrganizationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeAuthPassword operation middleware
+func (sh *strictHandler) ChangeAuthPassword(w http.ResponseWriter, r *http.Request) {
+	var request ChangeAuthPasswordRequestObject
+
+	var body ChangeAuthPasswordJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ChangeAuthPassword(ctx, request.(ChangeAuthPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeAuthPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeAuthPasswordResponseObject); ok {
+		if err := validResponse.VisitChangeAuthPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetAuthSession operation middleware
 func (sh *strictHandler) GetAuthSession(w http.ResponseWriter, r *http.Request) {
 	var request GetAuthSessionRequestObject
@@ -41118,6 +42808,37 @@ func (sh *strictHandler) GetAuthSession(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetAuthSessionResponseObject); ok {
 		if err := validResponse.VisitGetAuthSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SwitchAuthOrganization operation middleware
+func (sh *strictHandler) SwitchAuthOrganization(w http.ResponseWriter, r *http.Request) {
+	var request SwitchAuthOrganizationRequestObject
+
+	var body SwitchAuthOrganizationJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SwitchAuthOrganization(ctx, request.(SwitchAuthOrganizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SwitchAuthOrganization")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SwitchAuthOrganizationResponseObject); ok {
+		if err := validResponse.VisitSwitchAuthOrganizationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -41845,6 +43566,94 @@ func (sh *strictHandler) CreateFaqRevision(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListOrganizationApiTokens operation middleware
+func (sh *strictHandler) ListOrganizationApiTokens(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationApiTokensParams) {
+	var request ListOrganizationApiTokensRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListOrganizationApiTokens(ctx, request.(ListOrganizationApiTokensRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOrganizationApiTokens")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOrganizationApiTokensResponseObject); ok {
+		if err := validResponse.VisitListOrganizationApiTokensResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateOrganizationApiToken operation middleware
+func (sh *strictHandler) CreateOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationApiTokenParams) {
+	var request CreateOrganizationApiTokenRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	var body CreateOrganizationApiTokenJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateOrganizationApiToken(ctx, request.(CreateOrganizationApiTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateOrganizationApiToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateOrganizationApiTokenResponseObject); ok {
+		if err := validResponse.VisitCreateOrganizationApiTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeOrganizationApiToken operation middleware
+func (sh *strictHandler) RevokeOrganizationApiToken(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, tokenId ApiTokenId) {
+	var request RevokeOrganizationApiTokenRequestObject
+
+	request.OrganizationId = organizationId
+	request.TokenId = tokenId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeOrganizationApiToken(ctx, request.(RevokeOrganizationApiTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeOrganizationApiToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeOrganizationApiTokenResponseObject); ok {
+		if err := validResponse.VisitRevokeOrganizationApiTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteOrganizationIdentityProvider operation middleware
 func (sh *strictHandler) DeleteOrganizationIdentityProvider(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params DeleteOrganizationIdentityProviderParams) {
 	var request DeleteOrganizationIdentityProviderRequestObject
@@ -42136,6 +43945,40 @@ func (sh *strictHandler) UpdateOrganizationMember(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateOrganizationMemberResponseObject); ok {
 		if err := validResponse.VisitUpdateOrganizationMemberResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetOrganizationMemberPassword operation middleware
+func (sh *strictHandler) ResetOrganizationMemberPassword(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId) {
+	var request ResetOrganizationMemberPasswordRequestObject
+
+	request.OrganizationId = organizationId
+	request.UserId = userId
+
+	var body ResetOrganizationMemberPasswordJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResetOrganizationMemberPassword(ctx, request.(ResetOrganizationMemberPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetOrganizationMemberPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetOrganizationMemberPasswordResponseObject); ok {
+		if err := validResponse.VisitResetOrganizationMemberPasswordResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

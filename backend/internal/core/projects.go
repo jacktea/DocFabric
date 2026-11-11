@@ -53,49 +53,18 @@ func field(m map[string]json.RawMessage, k string) string {
 }
 
 // authenticate accepts either one well-formed bearer credential or the
-// P7-T003 session cookie. A present but malformed Authorization header fails
-// closed and never falls back to the cookie.
-func (s *projectSession) authenticate(request *http.Request) (string, *projectResponse, error) {
-	if values := request.Header.Values("Authorization"); len(values) > 0 {
-		if len(values) != 1 {
-			return "", problem("UNAUTHENTICATED"), nil
-		}
-		parts := strings.Fields(values[0])
-		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || len(parts[1]) < 32 {
-			return "", problem("UNAUTHENTICATED"), nil
-		}
-		var principal string
-		err := s.tx.QueryRow(s.ctx, `SELECT user_id FROM identity_credentials WHERE token_hash=$1
-  AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR SHARE`, digest(parts[1])).Scan(&principal)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", problem("UNAUTHENTICATED"), nil
-		}
-		if err != nil {
-			return "", nil, err
-		}
-		return principal, nil, nil
-	}
-	cookie, err := request.Cookie(sessionCookieName)
-	if err != nil || len(cookie.Value) < 32 || len(cookie.Value) > 128 {
-		return "", problem("UNAUTHENTICATED"), nil
-	}
-	var principal string
-	err = s.tx.QueryRow(s.ctx, `SELECT user_id FROM auth_sessions
-  WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR SHARE`,
-		digest(cookie.Value)).Scan(&principal)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", problem("UNAUTHENTICATED"), nil
-	}
-	if err != nil {
-		return "", nil, err
-	}
-	return principal, nil, nil
+// P7-T003 session cookie. It delegates to the shared resolver so search,
+// reader and project paths cannot drift; the resolved principal carries the
+// Organization scope and the temporary-password flag.
+func (s *projectSession) authenticate(request *http.Request) (*authPrincipal, *projectResponse, error) {
+	return authenticateRequest(s.ctx, s.tx, request)
 }
 
 type projectSession struct {
 	ctx       context.Context
 	tx        pgx.Tx
 	principal string
+	auth      *authPrincipal
 	wire      *projectWire
 	api       *API
 	storage   ObjectStore
@@ -127,11 +96,20 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 			undo()
 		}
 	}()
-	principal, reject, err := s.authenticate(wire.request)
+	auth, reject, err := s.authenticate(wire.request)
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	s.principal = principal
+	s.auth = auth
+	s.principal = auth.UserID
+	if auth.Method != "bearer" {
+		if reject := a.csrfReject(wire.request); reject != nil {
+			return reject, nil
+		}
+	}
+	if auth.MustChangePassword && !passwordChangeExempt(operation) {
+		return problem("PASSWORD_CHANGE_REQUIRED"), nil
+	}
 	// Only authenticated, server-derived context reaches the Core persistence
 	// producer (ADR-019). Local settings expire with this transaction, including
 	// rejected requests, replay, rollback and pooled connection reuse.
@@ -166,6 +144,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "site-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true}
+	}
+	if operation == "organization-api-tokens" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "publication-history" || operation == "publication-list" || operation == "publication-build-list" {
@@ -271,6 +252,20 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.updateOrganizationMember(id, request.(string))
 	case "organization-member-remove":
 		response, err = s.removeOrganizationMember(id, request.(string))
+	case "organization-member-password-reset":
+		response, err = s.resetOrganizationMemberPassword(id, request.(string))
+	case "organization-api-tokens":
+		response, err = s.listOrganizationApiTokens(id, query)
+	case "organization-api-token-create":
+		response, err = s.createOrganizationApiToken(id)
+	case "organization-api-token-revoke":
+		response, err = s.revokeOrganizationApiToken(id, request.(string))
+	case "auth-organizations":
+		response, err = s.listAuthOrganizations()
+	case "auth-switch-organization":
+		response, err = s.switchAuthOrganization()
+	case "auth-password-change":
+		response, err = s.changeAuthPassword()
 	case "permissions-explain":
 		response, err = s.explainPermissions(id, query)
 	case "faq-create", "faq-list", "faq-get", "faq-locale-create":
@@ -437,6 +432,11 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 func (s *projectSession) organization(id string) (string, *projectResponse, error) {
 	if !idPattern.MatchString(id) {
 		return "", invalid("/organizationId"), nil
+	}
+	// A session or console-issued token only reaches its own Organization.
+	// Bootstrap credentials have no scope and retain global operator reach.
+	if s.auth != nil && s.auth.OrganizationScope != nil && *s.auth.OrganizationScope != id {
+		return "", problem("NOT_FOUND"), nil
 	}
 	var generation int64
 	if err := s.tx.QueryRow(s.ctx, "SELECT permission_generation FROM organizations WHERE id=$1 FOR UPDATE", id).Scan(&generation); err != nil {

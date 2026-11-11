@@ -1,4 +1,5 @@
 import type { components } from "@docfabric/core-client";
+import { apiFetch } from "./http.ts";
 
 type Schemas = components["schemas"];
 export type WorkingCopy = Schemas["WorkingCopy"];
@@ -68,7 +69,7 @@ export class EditorError extends Error {
   constructor(status: number, problem: unknown) {
     super(
       status === 401
-        ? "登录已失效，请连接 Core API"
+        ? "登录已失效，请重新登录"
         : status === 403
           ? "无权执行此操作"
           : status === 404
@@ -92,7 +93,7 @@ export class HttpEditorService implements EditorService {
   constructor(
     baseUrl = "/api/v1",
     token = "",
-    transport: typeof fetch = globalThis.fetch.bind(globalThis),
+    transport: typeof fetch = apiFetch,
   ) {
     this.baseUrl = baseUrl;
     this.token = token;

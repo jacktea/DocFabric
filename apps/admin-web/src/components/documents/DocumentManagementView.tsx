@@ -23,12 +23,7 @@ import { CreateDocumentModal } from "./CreateDocumentModal.tsx";
 import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 
 interface DocumentManagementViewProps {
   currentProject: Project;
@@ -44,18 +39,14 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   service,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       service ??
       (demoMode
         ? defaultDocumentService
-        : new HttpDocumentService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [service, demoMode, connection],
+        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [service, demoMode],
   );
   const [docService, setDocService] = useState<DocumentService>(baseService);
   useEffect(() => setDocService(baseService), [baseService]);
@@ -77,7 +68,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   const [loaded, setLoaded] = useState(false);
   // 乱序响应守卫：筛选切换或重连并发时，迟到的旧响应不得覆盖新状态。
   const loadSeq = React.useRef(0);
-  const [connectOpen, setConnectOpen] = useState(false);
 
   // 筛选与视图状态
   const [filters, setFilters] = useState<DocumentFilterParams>({
@@ -277,20 +267,11 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             docService.demo
               ? undefined
               : {
-                  label: "连接 Core API",
-                  onClick: () => setConnectOpen(true),
+                  label: "重新登录",
+                  onClick: () => (window.location.hash = "#/login"),
                 }
           }
         />
-        {connectOpen && (
-          <CoreConnectDialog
-            onClose={() => setConnectOpen(false)}
-            onConnect={(next) => {
-              connect(next);
-              setConnectOpen(false);
-            }}
-          />
-        )}
       </div>
     );
   }
@@ -315,11 +296,11 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             {!docService.demo && (
               <button
                 type="button"
-                onClick={() => setConnectOpen(true)}
+                onClick={() => (window.location.hash = "#/login")}
                 className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded text-xs font-medium shadow-2xs flex items-center gap-1.5 transition-colors"
               >
                 <Icon name="link" size={16} className="text-slate-500" />
-                <span>连接 Core API</span>
+                <span>重新登录</span>
               </button>
             )}
             <button
@@ -478,16 +459,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         onSuccess={handleDocumentCreated}
         service={docService}
       />
-
-      {connectOpen && (
-        <CoreConnectDialog
-          onClose={() => setConnectOpen(false)}
-          onConnect={(next) => {
-            connect(next);
-            setConnectOpen(false);
-          }}
-        />
-      )}
     </main>
   );
 };

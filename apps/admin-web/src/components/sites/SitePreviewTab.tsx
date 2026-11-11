@@ -13,11 +13,8 @@ import {
   type SitePreview,
   type PublicationBuild,
 } from "../../services/siteService.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { useAuth } from "../../auth/AuthProvider.tsx";
 import { PreviewReader } from "./PreviewReader.tsx";
 import { previewManifest, staleReasonLabels } from "./sitePreview.ts";
 import { issueLabel, summaryRows } from "./sitePublications.ts";
@@ -34,24 +31,32 @@ type PreviewError = Error & {
 };
 
 export function SitePreviewTab({ site }: { site: Tagged<Site> }) {
-  const { connection } = useCoreConnection();
   // Remount before rendering a different identity/Site, so previous read-only
   // content cannot flash while the next admission request is pending.
+  const auth = useAuth();
   const session = useMemo(
     () => crypto.randomUUID(),
-    [connection, site.value.siteId],
+    [
+      site.value.siteId,
+      auth.session?.principalId,
+      auth.session?.organizationId,
+    ],
   );
   return <SitePreviewSession key={session} site={site} />;
 }
 
 function SitePreviewSession({ site }: { site: Tagged<Site> }) {
-  const { connection } = useCoreConnection();
+  const auth = useAuth();
   const client = useMemo(
-    () => new HttpSiteService(coreBaseUrl(connection), coreHeaders(connection)),
-    [connection],
+    () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [],
   );
   const id = site.value.siteId;
-  const storageKey = "docfabric-preview-" + id;
+  const storageKey =
+    "docfabric-preview-" +
+    (auth.session?.principalId ?? "anonymous") +
+    "-" +
+    id;
   const [preview, setPreview] = useState<SitePreview | null>(null);
   const [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),

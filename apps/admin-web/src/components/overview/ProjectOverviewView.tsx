@@ -7,12 +7,8 @@ import {
   ViewSkeleton,
 } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
-import { CoreConnectDialog } from "../common/CoreConnectDialog.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+
 import { roleLabel } from "../../services/permissionService.ts";
 import type {
   OverviewAggregate,
@@ -168,18 +164,14 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   service,
   demo = false,
 }) => {
-  const { connection, connect } = useCoreConnection();
-  const demoMode = demo && connection === null;
+  const demoMode = demo;
   const baseService = useMemo(
     () =>
       service ??
       (demoMode
         ? new FixtureOverviewService()
-        : new HttpOverviewService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          )),
-    [service, demoMode, connection],
+        : new HttpOverviewService(DEFAULT_API_BASE_URL, NO_HEADERS)),
+    [service, demoMode],
   );
   const [overview, setOverview] = useState<OverviewService>(baseService);
   useEffect(() => setOverview(baseService), [baseService]);
@@ -187,7 +179,6 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   const [aggregate, setAggregate] = useState<OverviewAggregate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
-  const [connectOpen, setConnectOpen] = useState(false);
   // 乱序响应守卫：重试或服务切换并发时，迟到的旧响应不得覆盖新状态。
   const loadSeq = React.useRef(0);
 
@@ -197,11 +188,8 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     () =>
       demoMode
         ? new FixtureOnboardingService()
-        : new HttpOnboardingService(
-            coreBaseUrl(connection),
-            coreHeaders(connection),
-          ),
-    [demoMode, connection],
+        : new HttpOnboardingService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
   );
   const prefs = useMemo(
     () => localStoragePreferences(currentProject.id),
@@ -340,20 +328,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           title="无法打开项目总览"
           onRetry={() => void load()}
           secondary={{
-            label: "连接 Core API",
-            onClick: () => setConnectOpen(true),
+            label: "重新登录",
+            onClick: () => (window.location.hash = "#/login"),
           }}
         />
-        {connectOpen && (
-          <CoreConnectDialog
-            onClose={() => setConnectOpen(false)}
-            onConnect={(next) => {
-              connect(next);
-              setConnectOpen(false);
-            }}
-            note="聚合数据按当前项目上下文经正式契约加载；连接在整个管理端会话共享，其他页面不再重复输入凭证。"
-          />
-        )}
       </div>
     );
   }
@@ -417,8 +395,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
 
         {overview.demo && (
           <div className="px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
-            演示模式：以下为固定演示数据，非实时聚合；连接 Core API
-            后按正式契约加载。
+            演示模式：以下为固定演示数据，非实时聚合；真实模式下按正式契约加载。
           </div>
         )}
         {project.lifecycle === "archived" && (

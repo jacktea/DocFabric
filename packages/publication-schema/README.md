@@ -69,11 +69,13 @@ Document/FAQ 批准流程；不添加 approved 或 reviewState 字段。API 缺�
 Locale 选择流程待其业务合同；这里不把 API 伪装成已批准文档。
 
 Audience 仅为 Public/Customer/Partner/Internal/Private 分类，不能替代鉴权。
-site.access.mode=public 表达匿名配置；restricted 必须携带固定 policyId/revision，
-实际身份与访问判定由受控边界完成。Manifest 不能单独授权请求，也不能由
-restricted 或 Audience 推导具体 ACL。公开 Site 含非 Public 分类在 Schema 中可表达，
-**不表示已通过管理员风险确认**；Phase 3 检查管理员确认、来源权限及构建/激活/回滚
-执行者资格，Phase 7 承接受限站点的鉴权增强。不得把 role/approved/riskConfirmed
+site.access.mode=public 表达匿名配置；restricted 只要求 `mode`，可选 `policy`
+仅作历史 metadata 保留（Phase 7 方案 A：`policy` 不授予访问、不形成站点 ACL），
+实际身份与访问判定由 ADR-041 的 Organization 成员 + Project 继承角色在每次请求
+实时完成。Manifest 不能单独授权请求，也不能由 restricted 或 Audience 推导具体
+ACL。公开 Site 含非 Public 分类在 Schema 中可表达，**不表示已通过管理员风险
+确认**；Phase 3 检查管理员确认、来源权限及构建/激活/回滚执行者资格，Phase 7
+承接受限站点的鉴权增强与官方发布路径。不得把 role/approved/riskConfirmed
 等调用方声称当成授权证据。
 
 ## 校验、消费与兼容

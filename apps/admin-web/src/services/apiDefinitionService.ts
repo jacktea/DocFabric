@@ -2,6 +2,7 @@ import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import type { ApiDefinitionContract } from "./apiContractTypes.ts";
 import { fixtureApiContract } from "./apiContractFixture.ts";
+import { apiFetch } from "./http.ts";
 
 /**
  * P6-T003: API Definition 管理、概览、修订与设置/导入的服务层。
@@ -158,7 +159,7 @@ export function apiDefinitionHttpError(
       break;
     default:
       if (status === 400) message = "请求格式不正确（400）。";
-      else if (status === 401) message = "登录已失效，请连接 Core API。";
+      else if (status === 401) message = "登录已失效，请重新登录。";
       else if (status === 403) message = "当前账号无访问权限（403）。";
       else if (status === 404)
         message = "API Definition 不存在或不可见（404）。";
@@ -206,7 +207,7 @@ export class HttpApiDefinitionService implements ApiDefinitionService {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {

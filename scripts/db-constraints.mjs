@@ -1120,6 +1120,114 @@ VALUES ('provider','org_idp','https://idp.example.com','client','v1.abc.def','ht
     ),
     "1/0",
   );
+
+  // P7-T008/P7-T009: global email/password accounts, session auth method,
+  // single-use Organization selection, login throttle and Organization-scoped
+  // API token metadata. Password hashes are Argon2id PHC strings; plaintext or
+  // malformed values are rejected by the database.
+  query(
+    db,
+    `INSERT INTO organizations(id,name) VALUES ('org_local','Local Org');
+INSERT INTO users(id,display_name,email,password_hash,must_change_password,status) VALUES
+  ('local_user','Local User','local@example.com','$argon2id$v=19$m=65536,t=3,p=4$c2FsdA$aGFzaA',true,'active');
+INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ('org_local','local_user','administrator');`,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO users(id,display_name,email) VALUES ('local_dup','Dup','LOCAL@example.com')",
+      false,
+    ),
+    /check constraint/,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO users(id,display_name,email) VALUES ('local_dup','Dup','local@example.com')",
+      false,
+    ),
+    /duplicate key|unique/,
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE users SET password_hash='plaintext' WHERE id='local_user'",
+      false,
+    ),
+    /check constraint/,
+  );
+  assert.match(
+    query(db, "UPDATE users SET status='unknown' WHERE id='local_user'", false),
+    /check constraint/,
+  );
+  query(
+    db,
+    "INSERT INTO auth_sessions(id,organization_id,user_id,provider_id,auth_method,token_hash,expires_at) VALUES ('session_oidc2','org_idp','idp_user2','provider','oidc',repeat('9',64),now()+interval '1 hour')",
+  );
+  assert.match(
+    query(
+      db,
+      "UPDATE auth_sessions SET auth_method='password' WHERE id='session_oidc2'",
+      false,
+    ),
+    /check constraint/,
+  );
+  query(
+    db,
+    "INSERT INTO auth_sessions(id,organization_id,user_id,provider_id,auth_method,token_hash,expires_at) VALUES ('session_pw','org_local','local_user',NULL,'password',repeat('d',64),now()+interval '1 hour')",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO auth_sessions(id,organization_id,user_id,provider_id,auth_method,token_hash,expires_at) VALUES ('session_pw2','org_local','local_user',NULL,'oidc',repeat('e',64),now()+interval '1 hour')",
+      false,
+    ),
+    /check constraint/,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO auth_login_selections(token_hash,user_id,expires_at) VALUES (repeat('f',64),'local_user',now())",
+      false,
+    ),
+    /check constraint/,
+  );
+  query(
+    db,
+    "INSERT INTO auth_login_selections(token_hash,user_id,expires_at) VALUES (repeat('f',64),'local_user',now()+interval '5 minutes')",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO auth_login_throttles(email_hash,failed_count,window_started_at) VALUES (repeat('a',64),-1,now())",
+      false,
+    ),
+    /check constraint/,
+  );
+  query(
+    db,
+    "INSERT INTO auth_login_throttles(email_hash,failed_count,window_started_at) VALUES (repeat('a',64),0,now())",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO identity_credentials(token_hash,id,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES (repeat('1',64),'tok_bad','local_user','org_local','Bad',NULL,'local_user',now()+interval '1 day')",
+      false,
+    ),
+    /check constraint/,
+  );
+  query(
+    db,
+    "INSERT INTO identity_credentials(token_hash,id,user_id,organization_id,name,token_prefix,created_by,expires_at) VALUES (repeat('1',64),'tok_good','local_user','org_local','Good','abcd1234','local_user',now()+interval '1 day')",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO identity_credentials(token_hash,id,user_id,expires_at) VALUES (repeat('2',64),'tok_good','local_user',now()+interval '1 day')",
+      false,
+    ),
+    /duplicate key|unique/,
+  );
 }
 try {
   console.log(
@@ -1214,7 +1322,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b99\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set, the 0034 API publication payload set, the 0035 Team/inheritance set and the 0036 OIDC/login-state/session set.
+      /\b101\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set, the 0034 API publication payload set, the 0035 Team/inheritance set, the 0036 OIDC/login-state/session set and the 0037 local-account selection/throttle set.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source

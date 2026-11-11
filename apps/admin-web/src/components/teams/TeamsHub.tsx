@@ -9,11 +9,7 @@ import {
   type CoreTeamSummary,
   type TeamService,
 } from "../../services/teamService.ts";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 
 interface TeamsHubProps {
   currentOrg: Organization;
@@ -26,13 +22,12 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   projects,
   demo,
 }) => {
-  const { connection } = useCoreConnection();
   const service = useMemo<TeamService>(
     () =>
       demo
         ? new FixtureTeamService()
-        : new HttpTeamService(coreBaseUrl(connection), coreHeaders(connection)),
-    [demo, connection],
+        : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demo],
   );
   const organizationId = demo ? "org-1" : currentOrg.id;
 

@@ -15,11 +15,7 @@ import {
   type BlockDifference,
 } from "../../editor/draftRecovery.ts";
 import { Icon } from "../common/Icon.tsx";
-import {
-  coreBaseUrl,
-  coreHeaders,
-  useCoreConnection,
-} from "../common/CoreConnection.tsx";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   fullTextBlockVMs,
   parseReviewViewParam,
@@ -90,33 +86,23 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   initialView,
   onBack,
 }) => {
-  const { connection } = useCoreConnection();
   const service = useMemo(() => {
     if (customService) return customService;
-    if (demo && connection === null) return new FixtureEditorService(scenario);
-    return new HttpEditorService(
-      coreBaseUrl(connection),
-      connection?.token ?? "",
-    );
-  }, [customService, demo, scenario, connection]);
+    if (demo) return new FixtureEditorService(scenario);
+    return new HttpEditorService(DEFAULT_API_BASE_URL, "");
+  }, [customService, demo, scenario]);
 
   const assetService = useMemo<AssetService>(() => {
     if (customAssetService) return customAssetService;
-    if (demo && connection === null) return new FixtureAssetService();
-    return new HttpAssetService(
-      coreBaseUrl(connection),
-      coreHeaders(connection),
-    );
-  }, [customAssetService, demo, connection]);
+    if (demo) return new FixtureAssetService();
+    return new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS);
+  }, [customAssetService, demo]);
   // P2-T034：全文中的 snippetRef 需要按精确修订展开；与编辑器的片段
   // 预览共用同一解析上下文。
   const snippetService = useMemo<SnippetService>(() => {
-    if (demo && connection === null) return new FixtureSnippetService();
-    return new HttpSnippetService(
-      coreBaseUrl(connection),
-      coreHeaders(connection),
-    );
-  }, [demo, connection]);
+    if (demo) return new FixtureSnippetService();
+    return new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS);
+  }, [demo]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

@@ -1,0 +1,206 @@
+{
+  "gate": "P7-EXIT",
+  "date": "2026-11-09",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "baseline_commit": "3987d9b",
+  "worktree_note": "P7-T006 acceptance assets and 2026-11-09 status-doc sync remain uncommitted and were preserved.",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "go": "1.25.5",
+    "go_path_prefix": "/Users/xiaogang/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.25.5.darwin-arm64/bin",
+    "default_shell_go": "1.26.10",
+    "docker": "29.4.0",
+    "note": "The default shell Go drift makes validate-contracts fail its toolchain assertion; the failure is preserved and every Go-backed verification below was re-run with the pinned 1.25.5 PATH."
+  },
+  "contract_inventory": {
+    "openapi": "0.45.0",
+    "operations": 141,
+    "paths": 91,
+    "migrations": 36,
+    "tables": 99,
+    "event_source_kinds": 40,
+    "core_mutation_operations": 54,
+    "fixture_cases": 420,
+    "protocol_cases": 1015
+  },
+  "commands": [
+    {
+      "index": 0,
+      "command": "pnpm validate-contracts",
+      "exit_code": 1,
+      "environment": "default shell Go 1.26.10",
+      "result": "go: expected go1.25.5; found go1.26.10",
+      "log": "docs/issues/evidence/logs/P7-EXIT/validate-contracts-default-go-fail.log",
+      "counted_as_pass": false
+    },
+    {
+      "index": 1,
+      "command": "pnpm toolchain:check",
+      "exit_code": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3",
+      "log": "docs/issues/evidence/logs/P7-EXIT/toolchain-check.log"
+    },
+    {
+      "index": 2,
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "0.45.0, 141 operations, Go interface / TS paths / manifest reproducible",
+      "log": "docs/issues/evidence/logs/P7-EXIT/codegen-check.log"
+    },
+    {
+      "index": 3,
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "environment": "pinned Go 1.25.5",
+      "result": "141 operations / cases 420 / protocol 1015 / 36 ordered migrations / projection contracts",
+      "log": "docs/issues/evidence/logs/P7-EXIT/validate-contracts.log"
+    },
+    {
+      "index": 4,
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "result": "Prettier, checkJs, gofmt, go vet ./...",
+      "log": "docs/issues/evidence/logs/P7-EXIT/lint.log"
+    },
+    {
+      "index": 5,
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "Node 81 / admin-web 411 / site-renderer 105 tests pass; all Go packages pass (cached)",
+      "log": "docs/issues/evidence/logs/P7-EXIT/test.log"
+    },
+    {
+      "index": 6,
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "all workspaces plus go build ./...",
+      "log": "docs/issues/evidence/logs/P7-EXIT/build.log"
+    },
+    {
+      "index": 7,
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "36 ordered migrations / 99 tables / replay / drift rejection",
+      "log": "docs/issues/evidence/logs/P7-EXIT/db-smoke.log"
+    },
+    {
+      "index": 8,
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "fresh and upgrade-probe constraint matrix",
+      "log": "docs/issues/evidence/logs/P7-EXIT/db-constraints.log"
+    },
+    {
+      "index": 9,
+      "command": "pnpm server:smoke",
+      "exit_code": 0,
+      "result": "config, startup, health, 401 routing, graceful SIGTERM",
+      "log": "docs/issues/evidence/logs/P7-EXIT/server-smoke.log"
+    },
+    {
+      "index": 10,
+      "command": "pnpm worker:smoke",
+      "exit_code": 0,
+      "result": "claim/retry/dead-letter/concurrency/graceful shutdown",
+      "log": "docs/issues/evidence/logs/P7-EXIT/worker-smoke.log"
+    },
+    {
+      "index": 11,
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "2471 HTTP responses / 141 operations / 1016 events / 40 source kinds / 54 mutation operations / 91 manifests",
+      "log": "docs/issues/evidence/logs/P7-EXIT/core-integration.log"
+    },
+    {
+      "index": 12,
+      "command": "node scripts/identity-access-joint-core.mjs",
+      "exit_code": 0,
+      "result": "A1-A11, B0-B7, C1-C4, D1-D3, E1-E2 PASS; 269 contract-validated HTTP exchanges (P7-T006 recorded 270; runtime count drift)",
+      "log": "docs/issues/evidence/logs/P7-EXIT/identity-access-joint-core.log"
+    },
+    {
+      "index": 13,
+      "command": "node docs/issues/evidence/P7-T006-ui-check.mjs",
+      "exit_code": 0,
+      "result": "admin fixture states, keyboard, 390px, 0 page errors",
+      "log": "docs/issues/evidence/logs/P7-EXIT/ui-check.log"
+    },
+    {
+      "index": 14,
+      "command": "node scripts/reader-search-query-core.mjs",
+      "exit_code": 0,
+      "result": "16 PASS; restricted reader 401/member 200, head binding, rollback, WorkingCopy isolation, 503 recovery, browser journey",
+      "log": "docs/issues/evidence/logs/P7-EXIT/reader-search-query-core.log"
+    },
+    {
+      "index": 15,
+      "command": "node --input-type=module -e '<Publication V1 restricted shape check>'",
+      "exit_code": 0,
+      "result": "baseline valid; restricted without policy invalid (must have required property 'policy'); restricted with policy valid",
+      "log": "docs/issues/evidence/logs/P7-EXIT/publication-schema-restricted-check.log"
+    }
+  ],
+  "exit_criteria": [
+    {
+      "criterion": "Team/直接/继承/Document 例外的有效权限与最后管理员保护通过",
+      "verdict": "Pass",
+      "evidence": "joint A1-A11; core:integration permission/org-member suites"
+    },
+    {
+      "criterion": "OIDC、Private Site SSR/Hybrid 的登录/过期/授权/403 可复验，拒绝页无泄露",
+      "verdict": "Pass (runtime only) / Blocked (product publication path)",
+      "evidence": "joint B0-B7, E1-E2; TestPublicReaderIntegration; zero-leak assertions; Finding 1 blocks product reachability"
+    },
+    {
+      "criterion": "受限查询和权限收回验证通过；四角色/发布授权与公开 Audience 分类分离",
+      "verdict": "Pass",
+      "evidence": "joint C1-C4, D1-D3; reader-search-query-core 16 PASS"
+    }
+  ],
+  "blocking_findings": [
+    {
+      "id": "restricted-publication-path",
+      "files": [
+        "backend/internal/core/publications.go:610",
+        "backend/internal/core/publications.go:1276",
+        "backend/internal/server/site_publications_integration_test.go:233-239",
+        "docs/adr/ADR-022-publication-snapshot-generation.md:25-28",
+        "packages/publication-schema/schema.json:154-176",
+        "packages/publication-schema/README.md:72",
+        "api/PROTOCOL.md:31",
+        "api/PROTOCOL.md:149",
+        "scripts/identity-access-joint-core.mjs:2283-2288"
+      ],
+      "observed": "The official snapshot path rejects restricted drafts with 422 /accessMode and hardcodes the manifest access mode to public; no product contract defines the restricted policyId/revision required by Publication V1. P7-T006 used a direct SQL row whose manifest has no policy and is invalid under Publication V1; P7-T004's Go test uses a synthetic policy object with no product semantics.",
+      "impact": "No official API path can publish a restricted Site, so the Phase 7 Private Site capability is not product-reachable; the joint acceptance proves runtime behavior only against a synthetic state, and the P7-T006 synthetic manifest violates the frozen Publication V1 shape.",
+      "recovery": "Authorize a follow-up task to define the restricted policy contract (ADR-022/ADR-041 amendment or additive Publication V1 amendment), allow restricted snapshots and write the correct manifest access, update predecessor tests and fixtures/codegen, replace the SQL recipe with the official createPublication path, then re-run P7-EXIT."
+    },
+    {
+      "id": "rollback-policy-schema",
+      "files": [
+        "api/openapi.yaml:6760-6787",
+        "scripts/identity-access-joint-core.mjs:1911-1916",
+        "scripts/identity-access-joint-core.mjs:3088"
+      ],
+      "observed": "RollbackPolicy.access.mode is const 'public'; restricted comparisons return 'restricted'. The joint script bypasses response-schema validation and asserts the value semantically.",
+      "impact": "The published OpenAPI cannot describe a real Phase 7 restricted comparison response; contract validation of D2 rollback is incomplete on restricted Sites.",
+      "recovery": "Authorize an additive enum [public, restricted] change with OpenAPI version bump, codegen, cases/protocol fixtures and validation tests; re-run validate-contracts/core:integration/joint."
+    }
+  ],
+  "limitations": [
+    "Real corporate IdP, production reverse proxy/TLS/CDN and non-Chromium/screen-reader combinations remain unverified.",
+    "Admin permission/identity pages use fixture state mapping; server-side permissions are proven by the real-stack scripts, not screenshots.",
+    "The Go suite in pnpm test was cached this round; code and assertions were unchanged.",
+    "P7-T006 recorded 270 contract-validated exchanges; this run printed 269 (runtime count drift, same PASS set).",
+    "P7-T006/handoff recorded 76 OpenAPI paths; the live api/openapi.yaml has 91 path keys. The live count is used here; historical P7-T006 evidence was not rewritten.",
+    "The rerun overwrote P7-T006-private-search.png; the original was preserved and the rerun image saved as P7-EXIT-private-search-rerun.png.",
+    "reader-search-query-core.mjs rewrote six historical P4-T005 screenshots; they were restored from HEAD and are not part of the P7-EXIT evidence."
+  ],
+  "review": {
+    "kind": "blocked_pending_decision",
+    "independent": false,
+    "note": "Self-review only; no second executor. Phase 8 not started; no push/merge/deploy."
+  }
+}

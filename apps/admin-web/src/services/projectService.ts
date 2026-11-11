@@ -5,6 +5,7 @@ import type {
 } from "./coreApiTypes.ts";
 import type { Project, Organization } from "../types.ts";
 import { FIXTURE_PROJECTS, FIXTURE_ORGS } from "../fixtures/mockData.ts";
+import { apiFetch } from "./http.ts";
 
 /**
  * 将 Core API 返回的领域实体 CoreProject 转换为前端视图模型 Project。
@@ -178,7 +179,7 @@ export class DefaultProjectService implements ProjectService {
     if (this.apiBaseUrl && this.bearerToken) {
       const url = new URL("/projects", this.apiBaseUrl);
       url.searchParams.set("organizationId", orgId);
-      const res = await fetch(url.toString(), {
+      const res = await apiFetch(url.toString(), {
         headers: {
           Authorization: `Bearer ${this.bearerToken}`,
           Accept: "application/json",
@@ -277,7 +278,7 @@ export class DefaultProjectService implements ProjectService {
     // 若配置了真实后端 API，则请求 POST /projects
     if (this.apiBaseUrl && this.bearerToken) {
       const url = new URL("/projects", this.apiBaseUrl);
-      const res = await fetch(url.toString(), {
+      const res = await apiFetch(url.toString(), {
         method: "POST",
         headers: {
           Authorization: `Bearer ${this.bearerToken}`,
@@ -391,7 +392,7 @@ export class HttpProjectService implements ProjectService {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers as Record<string, string>),
     });
-    const res = await fetch(url, { ...options, headers });
+    const res = await apiFetch(url, { ...options, headers });
     if (!res.ok) {
       let body: unknown = null;
       try {

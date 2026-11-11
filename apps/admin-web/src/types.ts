@@ -66,7 +66,6 @@ export interface ProjectNavItem {
   id: string;
   label: string;
   icon: string;
-  count?: number;
   section: ProjectNavSection;
   path: string;
 }
@@ -77,7 +76,6 @@ export interface OrgNavItem {
   id: string;
   label: string;
   icon: string;
-  badge?: string;
   section: OrgNavSection;
   path: string;
 }

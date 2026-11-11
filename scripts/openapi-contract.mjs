@@ -248,6 +248,27 @@ export const routes = {
     "/organizations/{organizationId}/identity-provider/accounts/{userId}",
     "delete",
   ],
+  resetOrganizationMemberPassword: [
+    "/organizations/{organizationId}/members/{userId}/password-reset",
+    "post",
+  ],
+  listOrganizationApiTokens: [
+    "/organizations/{organizationId}/api-tokens",
+    "get",
+  ],
+  createOrganizationApiToken: [
+    "/organizations/{organizationId}/api-tokens",
+    "post",
+  ],
+  revokeOrganizationApiToken: [
+    "/organizations/{organizationId}/api-tokens/{tokenId}",
+    "delete",
+  ],
+  loginWithPassword: ["/auth/login", "post"],
+  selectLoginOrganization: ["/auth/login/organization", "post"],
+  listAuthOrganizations: ["/auth/organizations", "get"],
+  switchAuthOrganization: ["/auth/session/organization", "post"],
+  changeAuthPassword: ["/auth/password", "post"],
   startOidcLogin: ["/auth/oidc/{organizationId}/authorize", "get"],
   completeOidcLogin: ["/auth/oidc/callback", "get"],
   getAuthSession: ["/auth/session", "get"],
@@ -255,13 +276,18 @@ export const routes = {
 };
 
 // Anonymous login/session operations and the management operations that may
-// authenticate with the browser session cookie are explicit P7-T003
-// exceptions; every other operation keeps the single bearer requirement.
+// authenticate with the browser session cookie are explicit P7-T003/P7-T008
+// exceptions; every other authenticated operation accepts the global
+// bearer-or-cookie alternatives (ADR-040/ADR-043).
 const identityAuthOperations = new Set([
   "startOidcLogin",
   "completeOidcLogin",
   "getAuthSession",
   "logoutAuthSession",
+  "loginWithPassword",
+  "selectLoginOrganization",
+  "switchAuthOrganization",
+  "changeAuthPassword",
 ]);
 const identityCookieOperations = new Set([
   "getOrganizationIdentityProvider",
@@ -304,7 +330,7 @@ export async function loadOpenAPI(
         "Relative service root; all declared Core operations execute against PostgreSQL; approval never publishes",
     },
   ]);
-  assert.deepEqual(raw.security, [{ bearerAuth: [] }]);
+  assert.deepEqual(raw.security, [{ bearerAuth: [] }, { cookieAuth: [] }]);
   /** @type {Record<string, string[]>} */
   const actual = {};
   for (const [pathName, item] of Object.entries(
@@ -555,7 +581,18 @@ export function compileAPI(api) {
             headers: {
               type: "object",
               additionalProperties: false,
-              required: Object.keys(properties),
+              // Password login is the one operation whose 200 response has
+              // two shapes: a session cookie on success, or no cookie when an
+              // Organization must be selected. Every other declared response
+              // header remains mandatory.
+              required: Object.keys(properties).filter(
+                (name) =>
+                  !(
+                    operationId === "loginWithPassword" &&
+                    Number(status) === 200 &&
+                    name === "set-cookie"
+                  ),
+              ),
               properties,
             },
             body: hasContent
