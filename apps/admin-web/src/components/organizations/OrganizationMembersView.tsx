@@ -9,6 +9,7 @@ import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { organizationRoleLabel } from "../../auth/AuthProvider.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import { UiSelect } from "../common/Select.tsx";
 
 import {
   MATRIX_ROLES,
@@ -493,22 +494,19 @@ export const OrganizationMembersView: React.FC<
                 />
               </label>
             )}
-            <label className="flex flex-col gap-1 text-xs text-slate-600">
-              组织角色
-              <select
-                value={addRole}
-                onChange={(event) =>
-                  setAddRole(event.target.value as PermissionRole)
-                }
-                className="w-full sm:w-44 px-2.5 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
-              >
-                {MATRIX_ROLES.map((role) => (
-                  <option key={role} value={role}>
-                    {organizationRoleLabel(role)}（{role}）
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-col gap-1 text-xs text-slate-600">
+              <span>组织角色</span>
+              <div className="w-full sm:w-48">
+                <UiSelect
+                  value={addRole}
+                  onChange={(val) => setAddRole(val as PermissionRole)}
+                  options={MATRIX_ROLES.map((role) => ({
+                    value: role,
+                    label: `${organizationRoleLabel(role)}（${role}）`,
+                  }))}
+                />
+              </div>
+            </div>
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -619,20 +617,19 @@ export const OrganizationMembersView: React.FC<
                     <div className="flex items-center gap-2">
                       {isEditing ? (
                         <>
-                          <select
-                            value={editRole}
-                            onChange={(event) =>
-                              setEditRole(event.target.value as PermissionRole)
-                            }
-                            aria-label={`设置 ${member.displayName} 的组织角色`}
-                            className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
-                          >
-                            {MATRIX_ROLES.map((role) => (
-                              <option key={role} value={role}>
-                                {organizationRoleLabel(role)}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="w-28">
+                            <UiSelect
+                              value={editRole}
+                              onChange={(val) =>
+                                setEditRole(val as PermissionRole)
+                              }
+                              aria-label={`设置 ${member.displayName} 的组织角色`}
+                              options={MATRIX_ROLES.map((role) => ({
+                                value: role,
+                                label: organizationRoleLabel(role),
+                              }))}
+                            />
+                          </div>
                           <button
                             type="button"
                             disabled={rowBusy}

@@ -164,23 +164,30 @@ export function PreviewReader({
             [],
         )}
       </nav>
-      <article className="min-w-0 break-words p-5" aria-label="快照正文">
-        {document ? (
-          <>
-            <p className="text-xs" style={{ color: "var(--preview-muted)" }}>
-              已批准修订 #{document.revision} · {document.locale.actual}
-              {document.locale.fallback ? " · 未翻译，显式回退" : ""}
+      <article
+        className="flex-1 min-w-0 break-words p-6 overflow-y-auto"
+        aria-label="快照正文"
+      >
+        <div className="mx-auto max-w-[820px]">
+          {document ? (
+            <>
+              <p className="text-xs" style={{ color: "var(--preview-muted)" }}>
+                已批准修订 #{document.revision} · {document.locale.actual}
+                {document.locale.fallback ? " · 未翻译，显式回退" : ""}
+              </p>
+              <h2 className="mt-3 text-2xl font-semibold mb-6">
+                {document.title}
+              </h2>
+              <div className="kdoc-body" onClick={handleClick}>
+                <div dangerouslySetInnerHTML={{ __html: html }} />
+              </div>
+            </>
+          ) : (
+            <p className="py-12 text-center text-sm">
+              此语言没有可见的已批准内容
             </p>
-            <h2 className="mt-3 text-2xl font-semibold">{document.title}</h2>
-            <div className="kdoc-body" onClick={handleClick}>
-              <div dangerouslySetInnerHTML={{ __html: html }} />
-            </div>
-          </>
-        ) : (
-          <p className="py-12 text-center text-sm">
-            此语言没有可见的已批准内容
-          </p>
-        )}
+          )}
+        </div>
       </article>
     </div>
   );

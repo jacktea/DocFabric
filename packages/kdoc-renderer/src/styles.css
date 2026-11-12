@@ -545,6 +545,8 @@
   text-align: left;
   vertical-align: top;
   position: relative;
+  min-height: 2.5rem;
+  box-sizing: border-box;
 }
 
 .kdoc-body .kdoc-td:last-child,
@@ -565,6 +567,8 @@
 .kdoc-body .kdoc-td > .kdoc-p,
 .kdoc-body .kdoc-th > .kdoc-p {
   margin: 0;
+  min-height: 1.5em;
+  line-height: 1.5;
 }
 
 .kdoc-body .kdoc-td > .kdoc-list,

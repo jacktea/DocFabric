@@ -8,7 +8,6 @@ import type {
 import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
 import { ProjectSwitcherPopover } from "./ProjectSwitcherPopover.tsx";
 import { Icon } from "../common/Icon.tsx";
-import { UserMenu } from "./UserMenu.tsx";
 
 interface ProjectSidebarProps {
   currentProject: Project;
@@ -31,7 +30,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   currentProject,
   projects,
   currentOrg,
-  user,
+  user: _user,
   activeRoute,
   counts,
   initialSwitcherOpen = false,
@@ -220,8 +219,8 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
         {renderNavGroup("管理", mgmtItems)}
       </nav>
 
-      {/* Bottom Footer: Help & Operator Info */}
-      <div className="p-2 border-t border-slate-100 space-y-1">
+      {/* Bottom Footer: Help */}
+      <div className="p-2 border-t border-slate-100">
         <a
           href="javascript:void(0)"
           className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
@@ -229,9 +228,6 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
           <Icon name="help_center" size={18} className="text-slate-400" />
           <span>帮助与文档</span>
         </a>
-
-        {/* Operator User Block */}
-        <UserMenu user={user} variant="block" />
       </div>
     </aside>
   );

@@ -96,6 +96,8 @@ const pauseDomObserver = (view: EditorView): DomObserverHandle | null => {
 
 interface ColumnDrag {
   view: EditorView;
+  handle: HTMLElement;
+  pointerId: number;
   column: number;
   startX: number;
   startColWidth: number;
@@ -114,6 +116,11 @@ interface ColumnDrag {
 let activeDrag: ColumnDrag | null = null;
 
 const removeListeners = (drag: ColumnDrag) => {
+  try {
+    drag.handle.releasePointerCapture(drag.pointerId);
+  } catch {
+    // 忽略环境不支持或已释放的异常
+  }
   window.removeEventListener("pointermove", drag.onMove);
   window.removeEventListener("pointerup", drag.onUp);
   window.removeEventListener("pointercancel", drag.onUp);
@@ -324,8 +331,16 @@ export const startColumnResizeDrag = (
   }
   if (writes.length === 0) return false;
 
+  try {
+    handle.setPointerCapture(event.pointerId);
+  } catch {
+    // 忽略环境不支持的异常
+  }
+
   const drag: ColumnDrag = {
     view,
+    handle,
+    pointerId: event.pointerId,
     column,
     startX: event.clientX,
     startColWidth: measured[column],

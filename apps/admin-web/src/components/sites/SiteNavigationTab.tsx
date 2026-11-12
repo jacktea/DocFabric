@@ -10,6 +10,7 @@ import {
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
+import { UiSelect } from "../common/Select.tsx";
 import {
   HOME_ROUTE,
   MAX_NAVIGATION_DEPTH,
@@ -331,54 +332,44 @@ export function SiteNavigationTab({
             <button className={buttonClass} disabled={busy} onClick={addGroup}>
               ＋ 添加分组
             </button>
-            <label className={`${buttonClass} inline-flex items-center gap-1`}>
-              ＋ 文档链接
-              <select
+            <div className="w-48">
+              <UiSelect
                 aria-label="选择要链接的文档"
-                className="max-w-40 bg-transparent text-xs"
+                placeholder="＋ 文档链接 选择文档…"
                 disabled={busy || palette.length === 0}
                 value=""
-                onChange={(e) => {
-                  if (e.target.value) addPage(e.target.value);
+                onChange={(val) => {
+                  if (val) addPage(val);
                 }}
-              >
-                <option value="">选择文档…</option>
-                {palette.map((d) => (
-                  <option key={d.documentId} value={d.documentId}>
-                    {d.label}
-                    {d.fallback
+                options={palette.map((d) => ({
+                  value: d.documentId,
+                  label: `${d.label}${
+                    d.fallback
                       ? "（回退）"
                       : d.publishable
                         ? ""
-                        : "（不可发布）"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={`${buttonClass} inline-flex items-center gap-1`}>
-              ＋ 集合引用
-              <select
+                        : "（不可发布）"
+                  }`,
+                }))}
+              />
+            </div>
+            <div className="w-48">
+              <UiSelect
                 aria-label="选择要引用的集合"
-                className="max-w-40 bg-transparent text-xs"
+                placeholder="＋ 集合引用 选择集合…"
                 disabled={busy || scopes.length === 0}
                 value=""
-                onChange={(e) => {
-                  const [spaceId, collectionId] = e.target.value.split(":");
+                onChange={(val) => {
+                  const [spaceId, collectionId] = val.split(":");
                   if (spaceId && collectionId)
                     addCollection(spaceId, collectionId);
                 }}
-              >
-                <option value="">选择集合…</option>
-                {scopes.map((s) => (
-                  <option
-                    key={`${s.spaceId}:${s.collectionId}`}
-                    value={`${s.spaceId}:${s.collectionId}`}
-                  >
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={scopes.map((s) => ({
+                  value: `${s.spaceId}:${s.collectionId}`,
+                  label: s.label,
+                }))}
+              />
+            </div>
             <button
               className={primaryClass}
               disabled={busy || (!dirty && etag !== "") || issues.length > 0}
@@ -728,27 +719,44 @@ export function SiteNavigationTab({
                     </label>
                   </fieldset>
                 )}
-                {selectedNode.kind === "page" && (
-                  <p className="text-xs text-slate-500">
-                    链接文档：{selectedNode.documentId}
-                    {selectedResolved && (
-                      <>
-                        <br />
-                        解析结果：
-                        {selectedResolved.publishable
-                          ? selectedResolved.fallback
-                            ? "回退可发布（显式标注）"
-                            : "可发布"
-                          : `${
-                              UNUSABLE_LABELS[
-                                selectedResolved.unusableReason ??
-                                  ("no_approved_revision" as const)
-                              ]
-                            }`}
-                      </>
-                    )}
-                  </p>
-                )}
+                {selectedNode.kind === "page" &&
+                  (() => {
+                    const linkedDoc = palette.find(
+                      (p) => p.documentId === selectedNode.documentId,
+                    );
+                    return (
+                      <div className="space-y-2.5 rounded-lg border border-slate-200/70 bg-slate-50/80 p-2.5 text-xs text-slate-600">
+                        <div>
+                          <span className="text-slate-400 block text-[11px] mb-0.5">
+                            链接文档
+                          </span>
+                          <div className="font-semibold text-slate-800 break-words">
+                            {linkedDoc?.label ||
+                              selectedNode.label ||
+                              "未命名文档"}
+                          </div>
+                          <div
+                            className="mt-1 font-mono text-[10px] text-slate-400 truncate select-all"
+                            title={selectedNode.documentId ?? undefined}
+                          >
+                            ID: {selectedNode.documentId}
+                          </div>
+                        </div>
+                        {selectedResolved && (
+                          <div>
+                            <span className="text-slate-400 block text-[11px] mb-1">
+                              发布状态解析
+                            </span>
+                            <PublishBadge
+                              publishable={selectedResolved.publishable}
+                              fallback={selectedResolved.fallback}
+                              reason={selectedResolved.unusableReason ?? null}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 {selectedNode.kind === "collection" && (
                   <p className="text-xs text-slate-500">
                     引用范围：{selectedNode.spaceId} /{" "}

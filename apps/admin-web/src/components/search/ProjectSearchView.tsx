@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import {
   ViewSkeleton,
   ViewErrorState,
@@ -345,52 +346,55 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-lg border border-slate-200 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             {/* Locale Filter */}
-            <div className="flex items-center space-x-1">
+            <div className="flex items-center space-x-1.5">
               <label
                 htmlFor="filter-locale"
-                className="text-slate-500 text-[11px]"
+                className="text-slate-500 text-[11px] shrink-0"
               >
                 语言:
               </label>
-              <select
-                id="filter-locale"
-                className="h-7 px-2 bg-slate-50 border border-slate-200 rounded text-slate-700 text-xs focus:ring-1 focus:ring-brand-500 focus:outline-none"
-                value={activeLocale ?? ""}
-                onChange={(e) => {
-                  setActiveLocale(e.target.value ? e.target.value : undefined);
-                  setOffset(0);
-                }}
-              >
-                <option value="">全部语言</option>
-                <option value="zh-CN">zh-CN (简体中文)</option>
-                <option value="en-US">en-US (英语)</option>
-              </select>
+              <div className="w-36">
+                <UiSelect
+                  id="filter-locale"
+                  value={activeLocale ?? ""}
+                  onChange={(val) => {
+                    setActiveLocale(val ? val : undefined);
+                    setOffset(0);
+                  }}
+                  options={[
+                    { value: "", label: "全部语言" },
+                    { value: "zh-CN", label: "zh-CN (简体中文)" },
+                    { value: "en-US", label: "en-US (英语)" },
+                  ]}
+                />
+              </div>
             </div>
 
             {/* Editorial State Filter */}
-            <div className="flex items-center space-x-1">
+            <div className="flex items-center space-x-1.5">
               <label
                 htmlFor="filter-state"
-                className="text-slate-500 text-[11px]"
+                className="text-slate-500 text-[11px] shrink-0"
               >
                 编校状态:
               </label>
-              <select
-                id="filter-state"
-                className="h-7 px-2 bg-slate-50 border border-slate-200 rounded text-slate-700 text-xs focus:ring-1 focus:ring-brand-500 focus:outline-none"
-                value={activeState ?? ""}
-                onChange={(e) => {
-                  const v = e.target.value as any;
-                  setActiveState(v ? v : undefined);
-                  setOffset(0);
-                }}
-              >
-                <option value="">全部状态</option>
-                <option value="draft">草稿 (工作副本)</option>
-                <option value="in_review">审核中</option>
-                <option value="approved">已批准</option>
-                <option value="archived">已归档</option>
-              </select>
+              <div className="w-36">
+                <UiSelect
+                  id="filter-state"
+                  value={activeState ?? ""}
+                  onChange={(val) => {
+                    setActiveState(val ? (val as any) : undefined);
+                    setOffset(0);
+                  }}
+                  options={[
+                    { value: "", label: "全部状态" },
+                    { value: "draft", label: "草稿 (工作副本)" },
+                    { value: "in_review", label: "审核中" },
+                    { value: "approved", label: "已批准" },
+                    { value: "archived", label: "已归档" },
+                  ]}
+                />
+              </div>
             </div>
 
             {/* Reset Filters */}

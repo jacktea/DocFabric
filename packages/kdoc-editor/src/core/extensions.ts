@@ -39,6 +39,8 @@ import { DocumentRefNodeView, SnippetRefNodeView } from "./kdocRefNodeViews.ts";
 import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 import {
   cellBackgroundStyle,
+  cellWidthStyle,
+  isResolvedColwidth,
   isUnsetOrPartialColwidth,
 } from "./tableDisplay.ts";
 import { borderCss } from "./border.ts";
@@ -650,11 +652,13 @@ export const createEditorExtensions = (
             ...(typeof node.attrs.indent === "number"
               ? [`margin-left: ${node.attrs.indent * INDENT_STEP_EM}em`]
               : []),
-            // P2-T033：底色透明度与单元格边框（四边统一）。
-            // 列宽由 prosemirror-tables 的 colgroup 承载（与共享渲染器一致），
-            // 不再写单元格 inline width。
+            // P2-T031/P2-T033：单元格列宽、底色透明度与边框（四边统一）。
             ...(name === "tableCell" || name === "tableHeader"
               ? [
+                  cellWidthStyle(node.attrs.colwidth),
+                  isResolvedColwidth(node.attrs.colwidth)
+                    ? `min-width: ${node.attrs.colwidth.reduce((sum: number, entry: number) => sum + entry, 0)}px`
+                    : null,
                   cellBackgroundStyle(
                     node.attrs.backgroundColor,
                     node.attrs.backgroundOpacity,

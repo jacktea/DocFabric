@@ -12,6 +12,8 @@ import {
   HttpAssetService,
 } from "../../services/assetService.ts";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import { UiSelect } from "../common/Select.tsx";
+import { Icon } from "../common/Icon.tsx";
 
 import { AssetPreview } from "./AssetPreview.tsx";
 import { base64ToBlob } from "./assetPreview.ts";
@@ -129,6 +131,50 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     "upload" | "replace" | "edit_alt" | "versions" | null
   >(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+
+  // Upload modal reactive fields (auto-derived from selected file)
+  const [createFileName, setCreateFileName] = useState("");
+  const [createMediaType, setCreateMediaType] = useState("image/png");
+  const [createAltText, setCreateAltText] = useState("");
+
+  const handleFileSelect = (file: File | undefined) => {
+    if (!file) return;
+    setCreateFileName(file.name);
+
+    let detectedType = file.type;
+    const lowerName = file.name.toLowerCase();
+    if (!detectedType || detectedType === "application/octet-stream") {
+      if (lowerName.endsWith(".svg")) detectedType = "image/svg+xml";
+      else if (lowerName.endsWith(".png")) detectedType = "image/png";
+      else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg"))
+        detectedType = "image/jpeg";
+      else if (lowerName.endsWith(".webp")) detectedType = "image/webp";
+      else if (lowerName.endsWith(".pdf")) detectedType = "application/pdf";
+    }
+
+    if (
+      detectedType === "image/svg+xml" ||
+      detectedType === "image/png" ||
+      detectedType === "image/jpeg" ||
+      detectedType === "image/webp" ||
+      detectedType === "application/pdf"
+    ) {
+      setCreateMediaType(detectedType);
+    }
+
+    const nameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+    if (!createAltText) {
+      setCreateAltText(nameWithoutExt);
+    }
+  };
+
+  useEffect(() => {
+    if (modal === "upload") {
+      setCreateFileName("");
+      setCreateMediaType("image/png");
+      setCreateAltText("");
+    }
+  }, [modal]);
 
   // Load Assets
   const loadAssets = React.useCallback(async () => {
@@ -513,48 +559,64 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <select
-                aria-label="素材类型过滤"
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
-              >
-                <option value="all">全部类型 (图片, SVG, 架构图, PDF)</option>
-                <option value="png">PNG 图片</option>
-                <option value="svg">SVG 矢量图</option>
-                <option value="image">所有图片</option>
-              </select>
+              <div className="w-44">
+                <UiSelect
+                  aria-label="素材类型过滤"
+                  value={typeFilter}
+                  onChange={(val) => setTypeFilter(val)}
+                  options={[
+                    {
+                      value: "all",
+                      label: "全部类型 (图片, SVG, 架构图, PDF)",
+                    },
+                    { value: "png", label: "PNG 图片" },
+                    { value: "svg", label: "SVG 矢量图" },
+                    { value: "image", label: "所有图片" },
+                  ]}
+                />
+              </div>
 
-              <select
-                aria-label="使用状态过滤"
-                value={usageFilter}
-                disabled={!capabilities.usageFilter}
-                onChange={(e) => setUsageFilter(e.target.value as any)}
-                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                <option value="all">
-                  {capabilities.usageFilter
-                    ? "使用状态 (全部)"
-                    : "使用状态：未提供（无引用聚合操作）"}
-                </option>
-                <option value="used">引用中</option>
-                <option value="unused">未引用</option>
-              </select>
+              <div className="w-40">
+                <UiSelect
+                  aria-label="使用状态过滤"
+                  value={usageFilter}
+                  disabled={!capabilities.usageFilter}
+                  onChange={(val) => setUsageFilter(val as any)}
+                  options={[
+                    {
+                      value: "all",
+                      label: capabilities.usageFilter
+                        ? "使用状态 (全部)"
+                        : "使用状态 (未提供)",
+                    },
+                    { value: "used", label: "引用中" },
+                    { value: "unused", label: "未引用" },
+                  ]}
+                />
+              </div>
 
-              <select
-                aria-label="排序方式"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
-                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
-              >
-                <option value="updated" disabled={!capabilities.updatedAt}>
-                  最新更新{capabilities.updatedAt ? "" : "（未提供时间戳）"}
-                </option>
-                <option value="name">文件名 A-Z</option>
-                <option value="citations" disabled={!capabilities.citations}>
-                  引用数降序{capabilities.citations ? "" : "（未提供）"}
-                </option>
-              </select>
+              <div className="w-36">
+                <UiSelect
+                  aria-label="排序方式"
+                  value={sortBy}
+                  onChange={(val) => setSortBy(val as any)}
+                  options={[
+                    {
+                      value: "updated",
+                      label: capabilities.updatedAt
+                        ? "最新更新"
+                        : "最新更新 (默认)",
+                      disabled: !capabilities.updatedAt,
+                    },
+                    { value: "name", label: "文件名 A-Z" },
+                    {
+                      value: "citations",
+                      label: "引用数降序",
+                      disabled: !capabilities.citations,
+                    },
+                  ]}
+                />
+              </div>
 
               <div className="flex items-center border border-slate-200 rounded-md p-0.5 bg-slate-100 ml-1">
                 <button
@@ -759,6 +821,18 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               {currentAssets.map((asset) => {
                 const isSelected = asset.assetId === selectedAssetId;
                 const citCount = citationCounts[asset.assetId] ?? 0;
+                const ext =
+                  asset.name.split(".").pop()?.toUpperCase() ||
+                  asset.mediaType?.split("/")[1]?.toUpperCase() ||
+                  "FILE";
+                const sizeText = asset.byteSize
+                  ? `${(asset.byteSize / 1024).toFixed(0)} KB`
+                  : capabilities.byteSize
+                    ? "1.2 MB"
+                    : null;
+                const meaningfulTags = (asset.tags ?? []).filter(
+                  (t) => t !== "素材",
+                );
 
                 return (
                   <div
@@ -769,20 +843,26 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                     }}
                     className={`group relative bg-white rounded-lg overflow-hidden transition-all cursor-pointer ${
                       isSelected
-                        ? "border-2 border-indigo-600 shadow-md ring-2 ring-indigo-500/20"
+                        ? "border-2 border-brand-600 shadow-md ring-2 ring-brand-500/20"
                         : "border border-slate-200 hover:border-slate-300 hover:shadow-sm"
                     }`}
                   >
-                    {/* Top badging */}
-                    <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5">
-                      <span className="h-5 px-1.5 bg-indigo-600 text-white rounded text-[10px] font-semibold uppercase tracking-wider flex items-center shadow-xs">
-                        v{asset.currentVersion} {isSelected ? "选中" : ""}
+                    {/* Top badging & selection state */}
+                    <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between pointer-events-none">
+                      <span className="h-5 px-1.5 bg-white/90 backdrop-blur-xs border border-slate-200/80 text-slate-700 rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
+                        v{asset.currentVersion}
                       </span>
+                      {isSelected ? (
+                        <span className="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-xs">
+                          <Icon name="check" size={13} />
+                        </span>
+                      ) : (
+                        <span className="w-5 h-5 rounded-full border border-slate-300 bg-white/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center shadow-xs" />
+                      )}
                     </div>
 
-                    {/* Thumbnail preview — real version bytes via service
-                        fetch → Blob URL (P2-T016); no filename guessing. */}
-                    <div className="h-36 w-full bg-slate-900 border-b border-slate-100 flex items-center justify-center p-2 overflow-hidden relative">
+                    {/* Thumbnail preview — clean subtle background */}
+                    <div className="h-36 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden relative">
                       <AssetPreview
                         assetId={asset.assetId}
                         version={asset.currentVersion}
@@ -794,7 +874,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                             asset.currentVersion,
                           )
                         }
-                        iconClassName="text-slate-300"
+                        iconClassName="text-slate-400"
                         iconSize={36}
                       />
                     </div>
@@ -809,43 +889,41 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                           {asset.name}
                         </h3>
                       </div>
-                      <div className="flex items-center gap-1.5 mb-2">
-                        {(asset.tags ?? ["素材"]).map((tag) => (
-                          <span
-                            key={tag}
-                            className="px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded text-[10px]"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
+                      {meaningfulTags.length > 0 && (
+                        <div className="flex items-center gap-1.5 mb-2">
+                          {meaningfulTags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded text-[10px]"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
-                        <span className="font-mono">
-                          {asset.mediaType ??
-                            (capabilities.byteSize
-                              ? asset.name.split(".").pop()?.toUpperCase()
-                              : "格式见版本")}{" "}
-                          ·{" "}
-                          {asset.dimensions ??
-                            (capabilities.dimensions
-                              ? "1920x1080"
-                              : "未提供")}{" "}
-                          ·{" "}
-                          {asset.byteSize
-                            ? `${(asset.byteSize / 1024).toFixed(0)} KB`
-                            : capabilities.byteSize
-                              ? "1.2 MB"
-                              : "字节数未提供"}
+                        <span className="font-mono flex items-center gap-1.5">
+                          <span className="text-slate-600 font-medium">
+                            {ext}
+                          </span>
+                          {sizeText && (
+                            <>
+                              <span className="text-slate-300">·</span>
+                              <span>{sizeText}</span>
+                            </>
+                          )}
+                          {asset.dimensions && (
+                            <>
+                              <span className="text-slate-300">·</span>
+                              <span>{asset.dimensions}</span>
+                            </>
+                          )}
                         </span>
-                        <span
-                          className={`font-medium ${citCount > 0 ? "text-indigo-600" : "text-slate-400"}`}
-                        >
-                          {!capabilities.citations
-                            ? "引用信息未开放"
-                            : citCount > 0
-                              ? `引用: ${citCount} 处`
-                              : "未使用"}
-                        </span>
+                        {capabilities.citations && citCount > 0 ? (
+                          <span className="font-medium text-brand-600">
+                            引用 {citCount}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -1307,11 +1385,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 type="file"
                 accept="image/*,application/pdf"
                 required={!demo}
+                onChange={(e) => handleFileSelect(e.target.files?.[0])}
                 className="w-full text-xs border border-slate-200 rounded-md p-1.5"
               />
               <span className="text-[11px] text-slate-400 block mt-1">
-                真实模式读取所选文件的精确字节（base64）并提交 createAsset；
-                {demo ? "演示模式可留空使用占位字节。" : "不会使用占位内容。"}
+                选择文件后自动解析文件名与媒体类型；亦可在下方手动调整。
               </span>
             </div>
             <div>
@@ -1322,7 +1400,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 name="name"
                 type="text"
                 required
-                defaultValue="user_workflow_guide.png"
+                value={createFileName}
+                placeholder="选择文件自动填入，如 logo.svg"
+                onChange={(e) => setCreateFileName(e.target.value)}
                 className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
               />
             </div>
@@ -1331,16 +1411,18 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <label className="block text-slate-700 font-medium mb-1">
                 媒体类型 (Media Type) *
               </label>
-              <select
+              <UiSelect
                 name="mediaType"
-                defaultValue="image/png"
-                className="w-full h-8 px-2 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
-              >
-                <option value="image/png">image/png</option>
-                <option value="image/svg+xml">image/svg+xml</option>
-                <option value="image/webp">image/webp</option>
-                <option value="application/pdf">application/pdf</option>
-              </select>
+                value={createMediaType}
+                onChange={(val) => setCreateMediaType(val)}
+                options={[
+                  { value: "image/png", label: "image/png" },
+                  { value: "image/svg+xml", label: "image/svg+xml" },
+                  { value: "image/jpeg", label: "image/jpeg" },
+                  { value: "image/webp", label: "image/webp" },
+                  { value: "application/pdf", label: "application/pdf" },
+                ]}
+              />
             </div>
 
             <div>
@@ -1351,7 +1433,8 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 name="defaultAltText"
                 type="text"
                 placeholder="留空为无默认说明"
-                defaultValue="业务操作流程步骤图解"
+                value={createAltText}
+                onChange={(e) => setCreateAltText(e.target.value)}
                 className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
               />
               <span className="text-[11px] text-slate-400 block mt-1">
@@ -1451,15 +1534,15 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <label className="block text-slate-700 font-medium mb-1">
                 媒体类型
               </label>
-              <select
+              <UiSelect
                 name="mediaType"
                 defaultValue={selectedAsset.mediaType ?? "image/png"}
-                className="w-full h-8 px-2 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
-              >
-                <option value="image/png">image/png</option>
-                <option value="image/svg+xml">image/svg+xml</option>
-                <option value="image/webp">image/webp</option>
-              </select>
+                options={[
+                  { value: "image/png", label: "image/png" },
+                  { value: "image/svg+xml", label: "image/svg+xml" },
+                  { value: "image/webp", label: "image/webp" },
+                ]}
+              />
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">

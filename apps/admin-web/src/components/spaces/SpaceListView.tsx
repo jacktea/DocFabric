@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import type { Project, SpaceItem } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import {
   ViewEmptyState,
   ViewErrorState,
@@ -268,84 +269,93 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
           </div>
 
           {/* 受众过滤 */}
-          <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs">
-            <span className="text-slate-400">默认受众:</span>
-            <select
+          <div className="w-40">
+            <UiSelect
               value={audienceFilter}
               disabled={contractMode}
-              onChange={(e) => setAudienceFilter(e.target.value)}
-              className="bg-transparent text-slate-700 font-medium focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <option value="all">
-                {contractMode ? "未提供（契约无受众字段）" : "全部"}
-              </option>
-              <option value="public">Public</option>
-              <option value="customer">Customer</option>
-              <option value="internal">Internal</option>
-              <option value="partner">Partner</option>
-              <option value="private">Private</option>
-            </select>
+              onChange={(val) => setAudienceFilter(val)}
+              options={[
+                {
+                  value: "all",
+                  label: contractMode
+                    ? "受众: 未提供（契约无受众字段）"
+                    : "默认受众: 全部",
+                },
+                { value: "public", label: "Public" },
+                { value: "customer", label: "Customer" },
+                { value: "internal", label: "Internal" },
+                { value: "partner", label: "Partner" },
+                { value: "private", label: "Private" },
+              ]}
+            />
           </div>
 
           {/* 负责人过滤 */}
-          <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs">
-            <span className="text-slate-400">负责人:</span>
-            <select
+          <div className="w-40">
+            <UiSelect
               value={ownerFilter}
               disabled={contractMode}
-              onChange={(e) => setOwnerFilter(e.target.value)}
-              className="bg-transparent text-slate-700 font-medium focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <option value="all">
-                {contractMode ? "未提供（契约无负责人字段）" : "全部"}
-              </option>
-              <option value="产品知识团队">产品知识团队</option>
-              <option value="API 团队">API 团队</option>
-              <option value="研发效能团队">研发效能团队</option>
-              <option value="运维团队">运维团队</option>
-            </select>
+              onChange={(val) => setOwnerFilter(val)}
+              options={[
+                {
+                  value: "all",
+                  label: contractMode
+                    ? "负责人: 未提供（契约无负责人）"
+                    : "负责人: 全部",
+                },
+                { value: "产品知识团队", label: "产品知识团队" },
+                { value: "API 团队", label: "API 团队" },
+                { value: "研发效能团队", label: "研发效能团队" },
+                { value: "运维团队", label: "运维团队" },
+              ]}
+            />
           </div>
 
           {/* 状态过滤 */}
-          <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-xs">
-            <span className="text-slate-400">状态:</span>
-            <select
+          <div className="w-32">
+            <UiSelect
               value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as "active" | "archived" | "all")
+              onChange={(val) =>
+                setStatusFilter(val as "active" | "archived" | "all")
               }
-              className="bg-transparent text-slate-700 font-medium focus:outline-none cursor-pointer"
-            >
-              <option value="all">全部</option>
-              <option value="active">正常</option>
-              <option value="archived">已归档</option>
-            </select>
+              options={[
+                { value: "all", label: "状态: 全部" },
+                { value: "active", label: "正常" },
+                { value: "archived", label: "已归档" },
+              ]}
+            />
           </div>
         </div>
 
         {/* 排序 */}
         <div className="flex items-center gap-2 text-xs">
           <span className="text-slate-400">排序:</span>
-          <select
-            value={sortBy}
-            onChange={(e) =>
-              setSortBy(
-                e.target.value as "updated" | "name" | "docs" | "created",
-              )
-            }
-            className="bg-slate-50 border border-slate-200 rounded-md px-2 py-1 text-slate-700 font-medium focus:outline-none cursor-pointer"
-          >
-            <option value="updated" disabled={contractMode}>
-              最近更新{contractMode ? "（未提供时间戳）" : ""}
-            </option>
-            <option value="name">名称 (A-Z)</option>
-            <option value="docs" disabled={contractMode}>
-              文档规模 (多到少){contractMode ? "（未提供）" : ""}
-            </option>
-            <option value="created" disabled={contractMode}>
-              创建时间{contractMode ? "（未提供）" : ""}
-            </option>
-          </select>
+          <div className="w-40">
+            <UiSelect
+              value={sortBy}
+              onChange={(val) =>
+                setSortBy(val as "updated" | "name" | "docs" | "created")
+              }
+              options={[
+                {
+                  value: "updated",
+                  label: `最近更新${contractMode ? "（未提供）" : ""}`,
+                  disabled: contractMode,
+                },
+                { value: "name", label: "名称 (A-Z)" },
+                {
+                  value: "docs",
+                  label: `文档规模 (多到少)${contractMode ? "（未提供）" : ""}`,
+                  disabled: contractMode,
+                },
+                {
+                  value: "created",
+                  label: `创建时间${contractMode ? "（未提供）" : ""}`,
+                  disabled: contractMode,
+                },
+              ]}
+            />
+          </div>
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import type {
   DocumentFilterParams,
 } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 
 interface DocumentToolbarProps {
   spaces: SpaceItem[];
@@ -56,134 +57,116 @@ export const DocumentToolbar: React.FC<DocumentToolbarProps> = ({
       {/* 级联与多维筛选下拉列表 */}
       <div className="flex flex-wrap items-center gap-2">
         {/* 1. 知识空间筛选 (filter-space) */}
-        <select
-          id="filter-space"
-          value={filters.spaceId ?? "all"}
-          onChange={(e) => {
-            const newSpace = e.target.value;
-            // 切换或清空 Space 时，自动重置 collectionId
-            onFilterChange({
-              spaceId: newSpace,
-              collectionId: "all",
-            });
-          }}
-          className="border border-slate-200 text-xs py-1 px-2 pr-6 rounded bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 outline-none cursor-pointer"
-        >
-          <option value="all">知识空间: 全部空间</option>
-          {spaces.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        <div className="w-40">
+          <UiSelect
+            id="filter-space"
+            value={filters.spaceId ?? "all"}
+            onChange={(val) => {
+              onFilterChange({
+                spaceId: val,
+                collectionId: "all",
+              });
+            }}
+            options={[
+              { value: "all", label: "知识空间: 全部空间" },
+              ...spaces.map((s) => ({ value: s.id, label: s.name })),
+            ]}
+          />
+        </div>
 
         {/* 2. 集合筛选 (filter-collection) —— 严格依赖 Space Filter */}
-        <select
-          id="filter-collection"
-          disabled={!isSpaceSelected}
-          value={filters.collectionId ?? ""}
-          onChange={(e) => onFilterChange({ collectionId: e.target.value })}
-          className={`border border-slate-200 text-xs py-1 px-2 pr-6 rounded outline-none transition-colors ${
-            !isSpaceSelected
-              ? "bg-slate-50 text-slate-400 disabled:cursor-not-allowed border-slate-200"
-              : "bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 cursor-pointer"
-          }`}
-        >
-          {!isSpaceSelected ? (
-            <option value="">集合: 请先选择知识空间</option>
-          ) : (
-            <>
-              <option value="all">集合: 全部集合</option>
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </>
-          )}
-        </select>
+        <div className="w-40">
+          <UiSelect
+            id="filter-collection"
+            disabled={!isSpaceSelected}
+            value={filters.collectionId ?? ""}
+            onChange={(val) => onFilterChange({ collectionId: val })}
+            options={
+              !isSpaceSelected
+                ? [{ value: "", label: "集合: 请先选择知识空间" }]
+                : [
+                    { value: "all", label: "集合: 全部集合" },
+                    ...collections.map((c) => ({ value: c.id, label: c.name })),
+                  ]
+            }
+          />
+        </div>
 
         {/* 3. 编校状态筛选 (严格禁止 published) */}
-        <select
-          value={filters.editorialState ?? "all"}
-          onChange={(e) =>
-            onFilterChange({
-              editorialState: e.target.value as any,
-            })
-          }
-          className="border border-slate-200 text-xs py-1 px-2 pr-6 rounded bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 outline-none cursor-pointer"
-        >
-          <option value="all">状态: 全部状态</option>
-          <option value="draft">草稿</option>
-          <option value="in_review">审核中</option>
-          <option value="approved">已批准</option>
-          <option value="archived">已归档</option>
-        </select>
+        <div className="w-32">
+          <UiSelect
+            value={filters.editorialState ?? "all"}
+            onChange={(val) =>
+              onFilterChange({
+                editorialState: val as any,
+              })
+            }
+            options={[
+              { value: "all", label: "状态: 全部状态" },
+              { value: "draft", label: "草稿" },
+              { value: "in_review", label: "审核中" },
+              { value: "approved", label: "已批准" },
+              { value: "archived", label: "已归档" },
+            ]}
+          />
+        </div>
 
         {/* 4. 适用版本筛选（真实模式选项来自 listProjectVersions 契约键位） */}
-        <select
-          value={filters.version ?? "all"}
-          onChange={(e) => onFilterChange({ version: e.target.value })}
-          className="border border-slate-200 text-xs py-1 px-2 pr-6 rounded bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 outline-none cursor-pointer"
-        >
-          <option value="all">适用版本: 全部版本</option>
-          {versions.map((v) => (
-            <option key={v} value={v}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <div className="w-36">
+          <UiSelect
+            value={filters.version ?? "all"}
+            onChange={(val) => onFilterChange({ version: val })}
+            options={[
+              { value: "all", label: "适用版本: 全部版本" },
+              ...versions.map((v) => ({ value: v, label: v })),
+            ]}
+          />
+        </div>
 
         {/* 5. 受众筛选 */}
-        <select
-          value={filters.audience ?? "all"}
-          onChange={(e) => onFilterChange({ audience: e.target.value })}
-          className="border border-slate-200 text-xs py-1 px-2 pr-6 rounded bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 outline-none cursor-pointer"
-        >
-          <option value="all">受众: 全部受众</option>
-          <option value="Public">Public</option>
-          <option value="Customer">Customer</option>
-          <option value="Partner">Partner</option>
-          <option value="Internal">Internal</option>
-          <option value="Private">Private</option>
-        </select>
+        <div className="w-32">
+          <UiSelect
+            value={filters.audience ?? "all"}
+            onChange={(val) => onFilterChange({ audience: val })}
+            options={[
+              { value: "all", label: "受众: 全部受众" },
+              { value: "Public", label: "Public" },
+              { value: "Customer", label: "Customer" },
+              { value: "Partner", label: "Partner" },
+              { value: "Internal", label: "Internal" },
+              { value: "Private", label: "Private" },
+            ]}
+          />
+        </div>
 
         {/* 6. 语言筛选 */}
-        <select
-          value={filters.locale ?? "all"}
-          onChange={(e) => onFilterChange({ locale: e.target.value })}
-          className="border border-slate-200 text-xs py-1 px-2 pr-6 rounded bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 outline-none cursor-pointer"
-        >
-          <option value="all">语言: 全部语言</option>
-          <option value="zh-CN">zh-CN</option>
-          <option value="en-US">en-US</option>
-        </select>
+        <div className="w-28">
+          <UiSelect
+            value={filters.locale ?? "all"}
+            onChange={(val) => onFilterChange({ locale: val })}
+            options={[
+              { value: "all", label: "语言: 全部语言" },
+              { value: "zh-CN", label: "zh-CN" },
+              { value: "en-US", label: "en-US" },
+            ]}
+          />
+        </div>
 
         {/* 7. 负责人筛选（契约未开放成员名册时显式不可用，Phase 7） */}
-        <select
-          value={filters.owner ?? "all"}
-          disabled={!ownerDirectory}
-          title={
-            ownerDirectory
-              ? undefined
-              : "正式契约未提供成员显示名（Phase 7 未开放），负责人筛选不可用"
-          }
-          onChange={(e) => onFilterChange({ owner: e.target.value })}
-          className={`border text-xs py-1 px-2 pr-6 rounded outline-none transition-colors ${
-            ownerDirectory
-              ? "border-slate-200 bg-white text-slate-700 hover:border-slate-300 focus:ring-1 focus:ring-indigo-600 focus:border-indigo-600 cursor-pointer"
-              : "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed"
-          }`}
-        >
-          <option value="all">
-            {ownerDirectory ? "负责人: 全部负责人" : "负责人: 未开放"}
-          </option>
-          {ownerOptions.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <div className="w-36">
+          <UiSelect
+            value={filters.owner ?? "all"}
+            disabled={!ownerDirectory}
+            onChange={(val) => onFilterChange({ owner: val })}
+            options={[
+              {
+                value: "all",
+                label: ownerDirectory ? "负责人: 全部负责人" : "负责人: 未开放",
+              },
+              ...ownerOptions.map((name) => ({ value: name, label: name })),
+            ]}
+          />
+        </div>
 
         {/* 重置筛选按钮 */}
         <button

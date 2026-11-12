@@ -26,6 +26,7 @@ import {
   ViewNoResults,
   ViewSkeleton,
 } from "../common/ListStates.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import {
   errorStatus,
   viewErrorFrom,
@@ -445,88 +446,92 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
           >
             检索
           </button>
-          <select
-            aria-label="编校状态过滤"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as typeof statusFilter);
-              setPage(1);
-              setSearchOffset(0);
-            }}
-            className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
-          >
-            <option value="all">编校状态: 全部</option>
-            <option value="draft">草稿</option>
-            <option value="in_review">审核中</option>
-            <option value="approved">已批准</option>
-            <option value="archived">已归档</option>
-          </select>
-          <select
-            aria-label="分类过滤"
-            value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value);
-              setPage(1);
-              setSearchOffset(0);
-            }}
-            className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
-          >
-            <option value="all">分类: 全部 FAQ 分类</option>
-            <option value="uncategorized">未分类</option>
-            {sortCategoriesForDisplay(
-              splitCategoriesByLifecycle(categories).active,
-            ).map((c) => (
-              <option key={c.categoryId} value={c.categoryId}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="受众过滤"
-            value={audienceFilter}
-            onChange={(e) => {
-              setAudienceFilter(e.target.value);
-              setPage(1);
-              setSearchOffset(0);
-            }}
-            className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
-            disabled={audienceOptions.length === 0}
-          >
-            <option value="all">受众: 全部</option>
-            {audienceOptions.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="语言过滤"
-            value={localeFilter}
-            onChange={(e) => {
-              setLocaleFilter(e.target.value);
-              setPage(1);
-              setSearchOffset(0);
-            }}
-            className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
-            disabled={localeOptions.length === 0}
-          >
-            <option value="all">语言: 全部</option>
-            {localeOptions.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="显示语言"
-            value={displayLocale}
-            onChange={(e) => setDisplayLocale(e.target.value)}
-            className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none hover:bg-slate-50"
-            title="列表主语言（同一 FAQ identity 的 Locale 变体）"
-          >
-            <option value="zh-CN">显示语言: zh-CN</option>
-            <option value="en-US">显示语言: en-US</option>
-          </select>
+          <div className="w-36">
+            <UiSelect
+              aria-label="编校状态过滤"
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val as typeof statusFilter);
+                setPage(1);
+                setSearchOffset(0);
+              }}
+              options={[
+                { value: "all", label: "编校状态: 全部" },
+                { value: "draft", label: "草稿" },
+                { value: "in_review", label: "审核中" },
+                { value: "approved", label: "已批准" },
+                { value: "archived", label: "已归档" },
+              ]}
+            />
+          </div>
+
+          <div className="w-44">
+            <UiSelect
+              aria-label="分类过滤"
+              value={categoryFilter}
+              onChange={(val) => {
+                setCategoryFilter(val);
+                setPage(1);
+                setSearchOffset(0);
+              }}
+              options={[
+                { value: "all", label: "分类: 全部 FAQ 分类" },
+                { value: "uncategorized", label: "未分类" },
+                ...sortCategoriesForDisplay(
+                  splitCategoriesByLifecycle(categories).active,
+                ).map((c) => ({
+                  value: c.categoryId,
+                  label: c.name,
+                })),
+              ]}
+            />
+          </div>
+
+          <div className="w-32">
+            <UiSelect
+              aria-label="受众过滤"
+              value={audienceFilter}
+              onChange={(val) => {
+                setAudienceFilter(val);
+                setPage(1);
+                setSearchOffset(0);
+              }}
+              disabled={audienceOptions.length === 0}
+              options={[
+                { value: "all", label: "受众: 全部" },
+                ...audienceOptions.map((a) => ({ value: a, label: a })),
+              ]}
+            />
+          </div>
+
+          <div className="w-32">
+            <UiSelect
+              aria-label="语言过滤"
+              value={localeFilter}
+              onChange={(val) => {
+                setLocaleFilter(val);
+                setPage(1);
+                setSearchOffset(0);
+              }}
+              disabled={localeOptions.length === 0}
+              options={[
+                { value: "all", label: "语言: 全部" },
+                ...localeOptions.map((l) => ({ value: l, label: l })),
+              ]}
+            />
+          </div>
+
+          <div className="w-36">
+            <UiSelect
+              aria-label="显示语言"
+              value={displayLocale}
+              onChange={(val) => setDisplayLocale(val)}
+              options={[
+                { value: "zh-CN", label: "显示语言: zh-CN" },
+                { value: "en-US", label: "显示语言: en-US" },
+              ]}
+            />
+          </div>
           {hasFilter && (
             <button
               type="button"

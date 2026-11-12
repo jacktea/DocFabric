@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import type { CreateSpaceInput } from "../../services/spaceService.ts";
 
@@ -215,12 +216,12 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 新建文档默认受众{demo ? "" : "（契约未提供）"}
               </label>
-              <select
+              <UiSelect
                 value={defaultAudience}
                 disabled={!demo}
-                onChange={(e) =>
+                onChange={(val) =>
                   setDefaultAudience(
-                    e.target.value as
+                    val as
                       | "public"
                       | "customer"
                       | "partner"
@@ -228,29 +229,29 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
                       | "private",
                   )
                 }
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors disabled:bg-slate-50 disabled:text-slate-400"
-              >
-                <option value="customer">Customer (客户可见)</option>
-                <option value="public">Public (公开受众)</option>
-                <option value="partner">Partner (合作伙伴)</option>
-                <option value="internal">Internal (内部员工)</option>
-                <option value="private">Private (私密内容)</option>
-              </select>
+                options={[
+                  { value: "customer", label: "Customer (客户可见)" },
+                  { value: "public", label: "Public (公开受众)" },
+                  { value: "partner", label: "Partner (合作伙伴)" },
+                  { value: "internal", label: "Internal (内部员工)" },
+                  { value: "private", label: "Private (私密内容)" },
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 默认主语言{demo ? "" : "（契约未提供）"}
               </label>
-              <select
+              <UiSelect
                 value={defaultLocale}
                 disabled={!demo}
-                onChange={(e) => setDefaultLocale(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors disabled:bg-slate-50 disabled:text-slate-400"
-              >
-                <option value="zh-CN">简体中文 (zh-CN)</option>
-                <option value="en-US">English (en-US)</option>
-              </select>
+                onChange={(val) => setDefaultLocale(val)}
+                options={[
+                  { value: "zh-CN", label: "简体中文 (zh-CN)" },
+                  { value: "en-US", label: "English (en-US)" },
+                ]}
+              />
             </div>
           </div>
 
@@ -259,17 +260,17 @@ export const CreateSpaceModal: React.FC<CreateSpaceModalProps> = ({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 负责团队{demo ? "" : "（契约未提供）"}
               </label>
-              <select
+              <UiSelect
                 value={ownerTeam}
                 disabled={!demo}
-                onChange={(e) => setOwnerTeam(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors disabled:bg-slate-50 disabled:text-slate-400"
-              >
-                <option value="产品知识团队">产品知识团队</option>
-                <option value="API 团队">API 团队</option>
-                <option value="研发效能团队">研发效能团队</option>
-                <option value="运维团队">运维团队</option>
-              </select>
+                onChange={(val) => setOwnerTeam(val)}
+                options={[
+                  { value: "产品知识团队", label: "产品知识团队" },
+                  { value: "API 团队", label: "API 团队" },
+                  { value: "研发效能团队", label: "研发效能团队" },
+                  { value: "运维团队", label: "运维团队" },
+                ]}
+              />
             </div>
 
             <div>

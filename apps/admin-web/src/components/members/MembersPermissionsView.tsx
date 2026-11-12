@@ -3,6 +3,7 @@ import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import { UiSelect } from "../common/Select.tsx";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 
 import type {
@@ -443,21 +444,20 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           ) : (
             <div className="px-4 py-3">
               <div className="flex flex-col sm:flex-row sm:items-end gap-2">
-                <label className="flex flex-col gap-1 text-[11px] text-slate-600">
-                  目标成员
-                  <select
-                    aria-label="选择要解释权限的成员"
-                    className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-800 min-w-48"
-                    value={explainTarget}
-                    onChange={(event) => setExplainTarget(event.target.value)}
-                  >
-                    {roster.map((member) => (
-                      <option key={member.userId} value={member.userId}>
-                        {member.displayName} · {member.userId}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <div className="flex flex-col gap-1 text-[11px] text-slate-600">
+                  <span>目标成员</span>
+                  <div className="min-w-48">
+                    <UiSelect
+                      aria-label="选择要解释权限的成员"
+                      value={explainTarget}
+                      onChange={(val) => setExplainTarget(val)}
+                      options={roster.map((member) => ({
+                        value: member.userId,
+                        label: `${member.displayName} · ${member.userId}`,
+                      }))}
+                    />
+                  </div>
+                </div>
                 <span className="text-[11px] text-slate-500 sm:pb-2">
                   作用域：{scopeTitle}
                   {scopeQuery.spaceId ? ` · ${scopeQuery.spaceId}` : ""}
@@ -648,20 +648,20 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                       空间 ID (spaceId)
                     </label>
                     {fixtureSpaces.length > 0 ? (
-                      <select
+                      <UiSelect
                         id="perm-space-id"
                         value={spaceId}
-                        onChange={(e) => setSpaceId(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs"
-                      >
-                        <option value="">（项目作用域）</option>
-                        {fixtureSpaces.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}（{s.id} ·{" "}
-                            {s.mode === "restricted" ? "受限" : "继承"}）
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setSpaceId(val)}
+                        options={[
+                          { value: "", label: "（项目作用域）" },
+                          ...fixtureSpaces.map((s) => ({
+                            value: s.id,
+                            label: `${s.name}（${s.id} · ${
+                              s.mode === "restricted" ? "受限" : "继承"
+                            }）`,
+                          })),
+                        ]}
+                      />
                     ) : (
                       <input
                         id="perm-space-id"
@@ -682,20 +682,20 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                       文档 ID (documentId)
                     </label>
                     {fixtureDocuments.length > 0 ? (
-                      <select
+                      <UiSelect
                         id="perm-document-id"
                         value={documentId}
-                        onChange={(e) => setDocumentId(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs"
-                      >
-                        <option value="">（未选择文档）</option>
-                        {fixtureDocuments.map((d) => (
-                          <option key={d.id} value={d.id}>
-                            {d.name}（{d.id} ·{" "}
-                            {d.mode === "custom" ? "自定义" : "继承"}）
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setDocumentId(val)}
+                        options={[
+                          { value: "", label: "（选择文档）" },
+                          ...fixtureDocuments.map((d) => ({
+                            value: d.id,
+                            label: `${d.name}（${d.id} · ${
+                              d.mode === "custom" ? "自定义" : "继承"
+                            }）`,
+                          })),
+                        ]}
+                      />
                     ) : (
                       <input
                         id="perm-document-id"
@@ -826,18 +826,17 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                   >
                     检查动作
                   </label>
-                  <select
-                    id="perm-check-action"
-                    value={checkAction}
-                    onChange={(e) => setCheckAction(e.target.value)}
-                    className="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
-                  >
-                    {MATRIX_ACTIONS.map((action) => (
-                      <option key={action} value={action}>
-                        {actionLabel(action)} ({action})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-56">
+                    <UiSelect
+                      id="perm-check-action"
+                      value={checkAction}
+                      onChange={(val) => setCheckAction(val)}
+                      options={MATRIX_ACTIONS.map((action) => ({
+                        value: action,
+                        label: `${actionLabel(action)} (${action})`,
+                      }))}
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() => void runActionCheck()}
@@ -953,19 +952,19 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                       </label>
                     </div>
                     {grantTarget === "team" ? (
-                      <select
+                      <UiSelect
                         id="perm-grant-team"
                         value={grantTeam}
-                        onChange={(e) => setGrantTeam(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs"
-                      >
-                        <option value="">选择组织团队…</option>
-                        {teams.map((team) => (
-                          <option key={team.teamId} value={team.teamId}>
-                            {team.name}（{team.teamId}）
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) => setGrantTeam(val)}
+                        placeholder="选择组织团队…"
+                        options={[
+                          { value: "", label: "选择组织团队…" },
+                          ...teams.map((team) => ({
+                            value: team.teamId,
+                            label: `${team.name}（${team.teamId}）`,
+                          })),
+                        ]}
+                      />
                     ) : (
                       <>
                         <input
@@ -999,23 +998,20 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                     >
                       直接角色
                     </label>
-                    <select
+                    <UiSelect
                       id="perm-grant-role"
                       value={grantRole}
-                      onChange={(e) =>
-                        setGrantRole(
-                          e.target.value as "remove" | PermissionRole,
-                        )
+                      onChange={(val) =>
+                        setGrantRole(val as "remove" | PermissionRole)
                       }
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs"
-                    >
-                      <option value="remove">移除直接授权（role=null）</option>
-                      {MATRIX_ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {roleLabel(role)}（{role}）
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: "remove", label: "移除直接授权（role=null）" },
+                        ...MATRIX_ROLES.map((role) => ({
+                          value: role,
+                          label: `${roleLabel(role)}（${role}）`,
+                        })),
+                      ]}
+                    />
                     <p className="text-[11px] text-slate-400 mt-1">
                       仅四类默认角色；移除只取消直接授予，不剥夺适用继承。
                     </p>
@@ -1028,21 +1024,20 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                       访问模式（可选）
                     </label>
                     {modeChoices.length > 0 ? (
-                      <select
+                      <UiSelect
                         id="perm-grant-mode"
                         value={grantMode}
-                        onChange={(e) =>
-                          setGrantMode(e.target.value as "" | PermissionMode)
+                        onChange={(val) =>
+                          setGrantMode(val as "" | PermissionMode)
                         }
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs"
-                      >
-                        <option value="">保持当前模式（不发送 mode）</option>
-                        {modeChoices.map((mode) => (
-                          <option key={mode} value={mode}>
-                            {modeLabel(mode)}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: "", label: "保持当前模式（不发送 mode）" },
+                          ...modeChoices.map((mode) => ({
+                            value: mode,
+                            label: `${modeLabel(mode)}（${mode}）`,
+                          })),
+                        ]}
+                      />
                     ) : (
                       <div className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500 flex items-center gap-1.5">
                         <Icon name="lock" size={12} />

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { EditorDialog } from "@docfabric/kdoc-editor/react";
 import {
   ViewEmptyState,
@@ -749,23 +750,21 @@ function EditVersionDialog({
           >
             状态推进（单向）
           </label>
-          <select
+          <UiSelect
             id="edit-version-status"
             value={statusTarget}
-            onChange={(e) =>
-              setStatusTarget(e.target.value as VersionStatus | "keep")
-            }
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-          >
-            <option value="keep">
-              保持 {versionStatusLabel(version.status)}
-            </option>
-            {targets.map((t) => (
-              <option key={t} value={t}>
-                推进到 {versionStatusLabel(t)}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setStatusTarget(val as VersionStatus | "keep")}
+            options={[
+              {
+                value: "keep",
+                label: `保持 ${versionStatusLabel(version.status)}`,
+              },
+              ...targets.map((t) => ({
+                value: t,
+                label: `推进到 ${versionStatusLabel(t)}`,
+              })),
+            ]}
+          />
           <p className="text-[11px] text-slate-400 mt-1">
             仅允许
             活跃支持→维护中→已归档（或直接归档）；逆向流转与恢复不被支持。

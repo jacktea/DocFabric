@@ -16,6 +16,7 @@ import {
   ViewErrorState,
   ViewSkeleton,
 } from "../common/ListStates.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
 /**
@@ -223,34 +224,34 @@ export const ApiTokensView: React.FC<{
               autoFocus
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-slate-600">
-            所属成员
-            <select
-              required
-              value={owner}
-              onChange={(event) => setOwner(event.target.value)}
-              className="w-full sm:w-56 px-2.5 py-2 rounded-lg border border-slate-200 text-xs"
-            >
-              {members.map((member) => (
-                <option key={member.userId} value={member.userId}>
-                  {member.displayName}（{member.role}）
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-slate-600">
-            有效期
-            <select
-              value={days}
-              onChange={(event) => setDays(Number(event.target.value))}
-              className="w-full sm:w-32 px-2.5 py-2 rounded-lg border border-slate-200 text-xs"
-            >
-              <option value={30}>30 天</option>
-              <option value={90}>90 天</option>
-              <option value={180}>180 天</option>
-              <option value={365}>365 天</option>
-            </select>
-          </label>
+          <div className="flex flex-col gap-1 text-xs text-slate-600">
+            <span>所属成员</span>
+            <div className="w-full sm:w-56">
+              <UiSelect
+                value={owner}
+                onChange={(val) => setOwner(val)}
+                options={members.map((member) => ({
+                  value: member.userId,
+                  label: `${member.displayName}（${member.role}）`,
+                }))}
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1 text-xs text-slate-600">
+            <span>有效期</span>
+            <div className="w-full sm:w-32">
+              <UiSelect
+                value={String(days)}
+                onChange={(val) => setDays(Number(val))}
+                options={[
+                  { value: "30", label: "30 天" },
+                  { value: "90", label: "90 天" },
+                  { value: "180", label: "180 天" },
+                  { value: "365", label: "365 天" },
+                ]}
+              />
+            </div>
+          </div>
           <div className="flex gap-2">
             <button
               type="submit"

@@ -6,6 +6,7 @@ import type {
 } from "../../services/documentService.ts";
 import { defaultDocumentService } from "../../services/documentService.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 interface CreateDocumentModalProps {
@@ -209,18 +210,15 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
             >
               所属知识空间 <span className="text-red-500">*</span>
             </label>
-            <select
+            <UiSelect
               id="doc-space-select"
               value={spaceId}
-              onChange={(e) => setSpaceId(e.target.value)}
-              className="w-full bg-slate-50 hover:bg-white focus:bg-white text-xs px-3 py-2 rounded-lg border border-slate-200 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-colors"
-            >
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.id})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSpaceId(val)}
+              options={spaces.map((s) => ({
+                value: s.id,
+                label: `${s.name} (${s.id})`,
+              }))}
+            />
             <p className="text-[11px] text-slate-400">
               根据领域约束，文档必须且只能归属于一个知识空间。
             </p>
@@ -305,15 +303,15 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
               >
                 首选语言
               </label>
-              <select
+              <UiSelect
                 id="doc-locale-select"
                 value={locale}
-                onChange={(e) => setLocale(e.target.value)}
-                className="w-full bg-slate-50 hover:bg-white focus:bg-white text-xs px-3 py-2 rounded-lg border border-slate-200 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-colors"
-              >
-                <option value="zh-CN">简体中文 (zh-CN)</option>
-                <option value="en-US">English (en-US)</option>
-              </select>
+                onChange={(val) => setLocale(val)}
+                options={[
+                  { value: "zh-CN", label: "简体中文 (zh-CN)" },
+                  { value: "en-US", label: "English (en-US)" },
+                ]}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -323,18 +321,18 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
               >
                 受众范围
               </label>
-              <select
+              <UiSelect
                 id="doc-audience-select"
                 value={audience}
-                onChange={(e) => setAudience(e.target.value as any)}
-                className="w-full bg-slate-50 hover:bg-white focus:bg-white text-xs px-3 py-2 rounded-lg border border-slate-200 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-colors"
-              >
-                <option value="customer">Customer (客户可见)</option>
-                <option value="public">Public (公开知识)</option>
-                <option value="partner">Partner (生态伙伴)</option>
-                <option value="internal">Internal (内部团队)</option>
-                <option value="private">Private (私密草稿)</option>
-              </select>
+                onChange={(val) => setAudience(val as any)}
+                options={[
+                  { value: "customer", label: "Customer (客户可见)" },
+                  { value: "public", label: "Public (公开知识)" },
+                  { value: "partner", label: "Partner (生态伙伴)" },
+                  { value: "internal", label: "Internal (内部团队)" },
+                  { value: "private", label: "Private (私密草稿)" },
+                ]}
+              />
             </div>
           </div>
 

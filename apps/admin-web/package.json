@@ -16,6 +16,7 @@
     "@docfabric/kdoc-editor": "workspace:*",
     "@docfabric/kdoc-renderer": "workspace:*",
     "@docfabric/kdoc-tiptap": "workspace:*",
+    "@radix-ui/react-select": "2.4.1",
     "@tiptap/core": "3.32.0",
     "@tiptap/pm": "3.32.0",
     "@tiptap/react": "3.32.0",

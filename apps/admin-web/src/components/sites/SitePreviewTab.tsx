@@ -443,14 +443,59 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
               className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4"
               aria-label="站点内容解析结果"
             >
-              <h3 className="font-semibold">站点内容解析结果</h3>
-              <p className="break-all text-xs text-slate-500">
-                {preview.previewId}
-                <br />
-                快照 {preview.publicationId}
-                <br />
-                {new Date(preview.createdAt).toLocaleString("zh-CN")}
-              </p>
+              <h3 className="font-semibold text-sm text-slate-900">
+                站点内容解析结果
+              </h3>
+              <div className="space-y-2 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs text-slate-600">
+                <div>
+                  <span className="text-[11px] text-slate-400 block mb-0.5">
+                    预览标识
+                  </span>
+                  <div className="flex items-center justify-between font-mono text-[11px] text-slate-700 bg-white px-2 py-1 rounded border border-slate-200/80">
+                    <span className="truncate" title={preview.previewId}>
+                      {preview.previewId.slice(0, 16)}…
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void navigator.clipboard.writeText(preview.previewId)
+                      }
+                      className="text-brand-600 hover:text-brand-800 text-[10px] ml-1 shrink-0"
+                      title="复制完整预览标识"
+                    >
+                      复制
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[11px] text-slate-400 block mb-0.5">
+                    关联快照
+                  </span>
+                  <div className="flex items-center justify-between font-mono text-[11px] text-slate-700 bg-white px-2 py-1 rounded border border-slate-200/80">
+                    <span className="truncate" title={preview.publicationId}>
+                      {preview.publicationId.slice(0, 16)}…
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void navigator.clipboard.writeText(
+                          preview.publicationId,
+                        )
+                      }
+                      className="text-brand-600 hover:text-brand-800 text-[10px] ml-1 shrink-0"
+                      title="复制完整快照标识"
+                    >
+                      复制
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200/50">
+                  <span>解析时间</span>
+                  <span>
+                    {new Date(preview.createdAt).toLocaleString("zh-CN")}
+                  </span>
+                </div>
+              </div>
               <dl className="space-y-2 text-sm">
                 {summaryRows(preview.snapshot.summary).map((row) => (
                   <div key={row.label} className="flex justify-between gap-3">
