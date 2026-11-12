@@ -38,6 +38,7 @@
     "0034_api_publication_payloads.sql",
     "0035_teams_and_inheritance.sql",
     "0036_oidc_identity.sql",
-    "0037_local_accounts.sql"
+    "0037_local_accounts.sql",
+    "0038_asset_cleanup.sql"
   ]
 }

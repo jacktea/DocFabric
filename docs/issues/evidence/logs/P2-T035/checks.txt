@@ -1,0 +1,144 @@
+[toolchain]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm toolchain:check
+Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+exit: 0
+
+[lint]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm lint
+原始工作树，Prettier 报 pnpm-lock.yaml 格式
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+[warn] pnpm-lock.yaml
+exit: 1
+
+[staged-lint]
+cwd: /tmp/docfabric-P2-T035-review.155CZs
+command: pnpm lint
+原始暂存副本，Prettier 报同一基线锁文件格式
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+[warn] pnpm-lock.yaml
+exit: 1
+
+[staged-lint-formatted]
+cwd: /tmp/docfabric-P2-T035-review.155CZs
+command: pnpm lint
+仅在暂存副本格式化锁文件后通过全部 lint 和 go vet
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+exit: 0
+
+[test]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm test
+根测试通过
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+Codegen check: 0.48.0, 154 operations, Go interface / TS paths / manifest reproducible
+exit: 0
+
+[build]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm build
+重建生成客户端的声明后，根构建通过
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+exit: 0
+
+[staged-build-browser]
+cwd: /tmp/docfabric-P2-T035-review.155CZs
+command: pnpm -r --filter ./packages/** build && pnpm build && node docs/issues/evidence/P2-T035-browser.mjs
+从暂存副本重建 workspace packages、根构建并完成真实浏览器验收
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+PASS: an existing history-only attachment survives the 0037 → 0038 upgrade and is indexed.
+PASS: real Worker built and activated v2 while the cleanup storage request was failing.
+PASS: real admin scan, candidate check, cancel, concurrent state conflict, focus return, 768px results, HTTP 503 object failure, Worker restart/retry and empty result.
+PASS: actual offline image insertion and draft recovery retain title/body after server rejects the retired reference.
+PASS: the retained preview returns exact v1; rollback restores the same artifact and bytes; v2 remains readable.
+PASS: real viewer session receives 403 and has no cleanup entry.
+PASS: isolated cleanup scale {"references":12000,"scanned":2403,"candidates":1200,"scanMS":410.91,"batchRows":200,"batchPlan":{"executionMS":0.896,"sharedHits":1470,"sharedReads":0,"rows":100},"baseline":{"save":{"n":8,"medianMS":7.75,"maxMS":15.15},"snapshot":{"n":8,"medianMS":7.56,"maxMS":18.71}},"overlapping":{"save":{"n":8,"medianMS":8.45,"maxMS":11.76},"snapshot":{"n":8,"medianMS":8.25,"maxMS":9.99}}}
+exit: 0
+
+[validate-contracts]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm validate-contracts
+154 个操作，457 条结构用例，1,096 条协议用例
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+PASS: FAQ payload example validates against the closed V1 envelope and KDoc V1.
+PASS: API payload example validates against the closed V1 envelope and keeps its revision bytes verbatim.
+  "operations": 154,
+  "cases": 457,
+    "cases": 1096,
+    "sequences": 43,
+Codegen check: 0.48.0, 154 operations, Go interface / TS paths / manifest reproducible
+exit: 0
+
+[codegen-check]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm codegen:check
+OpenAPI 0.48.0 的 Go、TypeScript 和 manifest 一致
+Codegen check: 0.48.0, 154 operations, Go interface / TS paths / manifest reproducible
+exit: 0
+
+[db-smoke]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm db:smoke
+38 迁移、106 表、升级、重放、漂移和事务回滚
+PASS: empty database, 38 ordered versions, 106 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.
+exit: 0
+
+[db-constraints]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm db:constraints
+空库和升级库约束矩阵通过
+PASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+exit: 0
+
+[worker-smoke]
+cwd: /Users/xiaogang/github/jacktea/DocFabric
+command: pnpm worker:smoke
+真实 Worker 领取、重放、退避、并发领取及退出
+PASS: unset database variables rejected with exit 1 and a named-variable diagnostic
+PASS: unreachable database rejected with exit 1 naming the target
+PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim)
+PASS: FOR UPDATE SKIP LOCKED boundary — second session skips the locked row; rollback releases it for redelivery
+PASS: worker started, claimed and recorded both probe successes (attempts 0, no last_error)
+PASS: unknown event type recorded failures with last_error, retried with backoff and stayed dead at the cap
+PASS: two concurrent workers processed 8 events, each exactly once
+PASS: SIGTERM after a claim exited 0, the claimed event completed and no worker connections remain
+PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown.
+exit: 0
+
+[staged-core]
+cwd: /tmp/docfabric-P2-T035-review.155CZs
+command: pnpm core:integration
+2,575 条真实响应，93 个 Publication manifest，1,051 对事件与审计
+PASS: P0 prefix 1..4 → all 38 delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.
+PASS: disposable RustFS (pinned digest) healthy at http://127.0.0.1:32802; isolated bucket docfabric-core-integration, prefix core-integration/.
+PASS: disposable Meilisearch (compose-pinned digest) healthy at http://127.0.0.1:32803; admin/reader indexes are created by the real consumers.
+PASS: actual identity-bootstrap CLI commits user, organization, explicit membership and hashed random credential; token omitted from logs.
+--- PASS: TestAssetCleanupIntegration (0.96s)
+PASS: 93 live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.
+PASS: 2575 actual HTTP responses (2455 predecessor + 120 joint) validated against formal OpenAPI schemas and headers; all 154 operations covered; 110 from the P3-T014 publishing joint acceptance suite; 66 from the P4-T008 first-document closed-loop search-joint suite.
+PASS: 1051 live Core events and paired audits validate against formal V1 schemas; all 40 source kinds and 55 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.
+exit: 0
+
+[staged-browser]
+cwd: /tmp/docfabric-P2-T035-review.155CZs
+command: node docs/issues/evidence/P2-T035-browser.mjs
+完整复验含选择器、概览计数、归档外的重试、真实发布回滚和规模样本
+PASS: an existing history-only attachment survives the 0037 → 0038 upgrade and is indexed.
+PASS: real Worker built and activated v2 while the cleanup storage request was failing.
+PASS: real admin scan, candidate check, cancel, concurrent state conflict, focus return, 768px results, HTTP 503 object failure, Worker restart/retry and empty result.
+PASS: actual offline image insertion and draft recovery retain title/body after server rejects the retired reference.
+PASS: the real editor picker reloads the current library without the retired identity.
+PASS: the retained preview returns exact v1; rollback restores the same artifact and bytes; v2 remains readable.
+PASS: real viewer session receives 403 and has no cleanup entry.
+PASS: isolated cleanup scale {"references":12000,"scanned":2403,"candidates":1200,"scanMS":511.96,"batchRows":200,"batchPlan":{"executionMS":0.81,"sharedHits":1470,"sharedReads":0,"rows":100},"baseline":{"save":{"n":8,"medianMS":7.67,"maxMS":8.93},"snapshot":{"n":8,"medianMS":7.72,"maxMS":11.48}},"overlapping":{"save":{"n":8,"medianMS":8.9,"maxMS":11.97},"snapshot":{"n":8,"medianMS":9.36,"maxMS":11.76}}}
+exit: 0

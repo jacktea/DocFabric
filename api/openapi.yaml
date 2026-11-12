@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.47.0
+  version: 0.48.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2246,6 +2246,99 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/asset-cleanup:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Assets]
+      operationId: getLatestAssetCleanup
+      summary: Read the latest project cleanup, if any
+      description: Requires the effective Project administrator role. Active work takes precedence over past results.
+      responses:
+        "200": { $ref: "#/components/responses/AssetCleanupStatus" }
+        "204":
+          description: The Project has no cleanup history.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Assets]
+      operationId: startAssetCleanup
+      summary: Scan an unarchived Project for unreferenced Assets
+      description: >-
+        Requires the effective Project administrator role. The key replays the
+        original job. Another key submitted during active work returns that job.
+        A scan only stages candidates and requires separate confirmation.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      responses:
+        "202": { $ref: "#/components/responses/AssetCleanupStatus" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/asset-cleanup/{jobId}:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+      - name: jobId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Assets]
+      operationId: getAssetCleanup
+      summary: Read a cleanup job and a page of candidates
+      description: >-
+        Requires the effective Project administrator role. The candidate list
+        becomes available when the scan finishes and is ordered by Asset ID.
+        Results expose library names and dispositions without reference sources.
+      parameters:
+        - name: after
+          in: query
+          schema: { $ref: "#/components/schemas/Id" }
+      responses:
+        "200": { $ref: "#/components/responses/AssetCleanupStatus" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    post:
+      tags: [Assets]
+      operationId: actOnAssetCleanup
+      summary: Confirm, cancel or retry an Asset cleanup job
+      description: >-
+        Requires the effective Project administrator role. Start and confirmation
+        require an unarchived Project. Retry may finish already committed
+        object reclamation in an archived Project. Confirm permanently retires only the frozen candidate set
+        after an execution-time reference and version check. Cancel is allowed
+        before confirmation. Retry resumes failed object deletions. Repeated
+        accepted commands return the same job while their result is current.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssetCleanupCommand" }
+      responses:
+        "200": { $ref: "#/components/responses/AssetCleanupStatus" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: ARCHIVED or ASSET_CLEANUP_STATE when the action is unavailable for this job.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/assets:
     parameters:
@@ -6858,6 +6951,13 @@ components:
       required: true
       schema: { type: string, pattern: "^[1-9][0-9]*$" }
   responses:
+    AssetCleanupStatus:
+      description: Cleanup status and candidate page. During scanning the candidate page is empty.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AssetCleanupJob" }
     SnippetRejected:
       description: Authorized Snippet rejection; no mutation
       headers:
@@ -8770,6 +8870,67 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Asset" }
+    AssetCleanupCommand:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: { type: string, enum: [confirm, cancel, retry] }
+    AssetCleanupCandidate:
+      type: object
+      additionalProperties: false
+      required: [assetId, name, state]
+      properties:
+        assetId: { $ref: "#/components/schemas/Id" }
+        name: { type: string }
+        state:
+          {
+            type: string,
+            enum: [pending, reclaiming, deleted, skipped, failed],
+          }
+    AssetCleanupJob:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          jobId,
+          state,
+          scannedCount,
+          candidateCount,
+          deletedCount,
+          skippedCount,
+          failedCount,
+          candidates,
+          nextAfter,
+        ]
+      properties:
+        jobId: { $ref: "#/components/schemas/Id" }
+        state:
+          {
+            type: string,
+            enum:
+              [
+                scanning,
+                awaiting_confirmation,
+                running,
+                completed,
+                failed,
+                cancelled,
+              ],
+          }
+        scannedCount: { type: integer, minimum: 0 }
+        candidateCount: { type: integer, minimum: 0 }
+        deletedCount: { type: integer, minimum: 0 }
+        skippedCount: { type: integer, minimum: 0 }
+        failedCount: { type: integer, minimum: 0 }
+        candidates:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/AssetCleanupCandidate" }
+        nextAfter:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
     AssetVersionList:
       type: object
       additionalProperties: false
@@ -8908,7 +9069,8 @@ components:
             "code":
               {
                 "type": "string",
-                "enum": ["required", "invalid", "inconsistent"],
+                "enum":
+                  ["required", "invalid", "inconsistent", "asset_unavailable"],
               },
           },
       }

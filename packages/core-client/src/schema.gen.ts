@@ -596,6 +596,59 @@ export interface paths {
     patch: operations["updateProjectVersion"];
     trace?: never;
   };
+  "/projects/{projectId}/asset-cleanup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read the latest project cleanup, if any
+     * @description Requires the effective Project administrator role. Active work takes precedence over past results.
+     */
+    get: operations["getLatestAssetCleanup"];
+    put?: never;
+    /**
+     * Scan an unarchived Project for unreferenced Assets
+     * @description Requires the effective Project administrator role. The key replays the original job. Another key submitted during active work returns that job. A scan only stages candidates and requires separate confirmation.
+     */
+    post: operations["startAssetCleanup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/projects/{projectId}/asset-cleanup/{jobId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        jobId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read a cleanup job and a page of candidates
+     * @description Requires the effective Project administrator role. The candidate list becomes available when the scan finishes and is ordered by Asset ID. Results expose library names and dispositions without reference sources.
+     */
+    get: operations["getAssetCleanup"];
+    put?: never;
+    /**
+     * Confirm, cancel or retry an Asset cleanup job
+     * @description Requires the effective Project administrator role. Start and confirmation require an unarchived Project. Retry may finish already committed object reclamation in an archived Project. Confirm permanently retires only the frozen candidate set after an execution-time reference and version check. Cancel is allowed before confirmation. Retry resumes failed object deletions. Repeated accepted commands return the same job while their result is current.
+     */
+    post: operations["actOnAssetCleanup"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/assets": {
     parameters: {
       query?: never;
@@ -3022,6 +3075,34 @@ export interface components {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Asset"][];
     };
+    AssetCleanupCommand: {
+      /** @enum {string} */
+      action: "confirm" | "cancel" | "retry";
+    };
+    AssetCleanupCandidate: {
+      assetId: components["schemas"]["Id"];
+      name: string;
+      /** @enum {string} */
+      state: "pending" | "reclaiming" | "deleted" | "skipped" | "failed";
+    };
+    AssetCleanupJob: {
+      jobId: components["schemas"]["Id"];
+      /** @enum {string} */
+      state:
+        | "scanning"
+        | "awaiting_confirmation"
+        | "running"
+        | "completed"
+        | "failed"
+        | "cancelled";
+      scannedCount: number;
+      candidateCount: number;
+      deletedCount: number;
+      skippedCount: number;
+      failedCount: number;
+      candidates: components["schemas"]["AssetCleanupCandidate"][];
+      nextAfter: components["schemas"]["Id"] | null;
+    };
     AssetVersionList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["AssetVersion"][];
@@ -3079,7 +3160,7 @@ export interface components {
     InputIssue: {
       pointer: string;
       /** @enum {string} */
-      code: "required" | "invalid" | "inconsistent";
+      code: "required" | "invalid" | "inconsistent" | "asset_unavailable";
     };
     /** @description Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description. */
     Problem: {
@@ -5032,6 +5113,16 @@ export interface components {
     };
   };
   responses: {
+    /** @description Cleanup status and candidate page. During scanning the candidate page is empty. */
+    AssetCleanupStatus: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["AssetCleanupJob"];
+      };
+    };
     /** @description Authorized Snippet rejection; no mutation */
     SnippetRejected: {
       headers: {
@@ -6920,6 +7011,112 @@ export interface operations {
       412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getLatestAssetCleanup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["AssetCleanupStatus"];
+      /** @description The Project has no cleanup history. */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  startAssetCleanup: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      202: components["responses"]["AssetCleanupStatus"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getAssetCleanup: {
+    parameters: {
+      query?: {
+        after?: components["schemas"]["Id"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        jobId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["AssetCleanupStatus"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  actOnAssetCleanup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+        jobId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssetCleanupCommand"];
+      };
+    };
+    responses: {
+      200: components["responses"]["AssetCleanupStatus"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description ARCHIVED or ASSET_CLEANUP_STATE when the action is unavailable for this job. */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
     };
   };
   listAssets: {

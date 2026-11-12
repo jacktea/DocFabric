@@ -630,6 +630,84 @@ func (e ArchivedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for AssetCleanupCandidateState.
+const (
+	AssetCleanupCandidateStateDeleted    AssetCleanupCandidateState = "deleted"
+	AssetCleanupCandidateStateFailed     AssetCleanupCandidateState = "failed"
+	AssetCleanupCandidateStatePending    AssetCleanupCandidateState = "pending"
+	AssetCleanupCandidateStateReclaiming AssetCleanupCandidateState = "reclaiming"
+	AssetCleanupCandidateStateSkipped    AssetCleanupCandidateState = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the AssetCleanupCandidateState enum.
+func (e AssetCleanupCandidateState) Valid() bool {
+	switch e {
+	case AssetCleanupCandidateStateDeleted:
+		return true
+	case AssetCleanupCandidateStateFailed:
+		return true
+	case AssetCleanupCandidateStatePending:
+		return true
+	case AssetCleanupCandidateStateReclaiming:
+		return true
+	case AssetCleanupCandidateStateSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetCleanupCommandAction.
+const (
+	Cancel  AssetCleanupCommandAction = "cancel"
+	Confirm AssetCleanupCommandAction = "confirm"
+	Retry   AssetCleanupCommandAction = "retry"
+)
+
+// Valid indicates whether the value is a known member of the AssetCleanupCommandAction enum.
+func (e AssetCleanupCommandAction) Valid() bool {
+	switch e {
+	case Cancel:
+		return true
+	case Confirm:
+		return true
+	case Retry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetCleanupJobState.
+const (
+	AssetCleanupJobStateAwaitingConfirmation AssetCleanupJobState = "awaiting_confirmation"
+	AssetCleanupJobStateCancelled            AssetCleanupJobState = "cancelled"
+	AssetCleanupJobStateCompleted            AssetCleanupJobState = "completed"
+	AssetCleanupJobStateFailed               AssetCleanupJobState = "failed"
+	AssetCleanupJobStateRunning              AssetCleanupJobState = "running"
+	AssetCleanupJobStateScanning             AssetCleanupJobState = "scanning"
+)
+
+// Valid indicates whether the value is a known member of the AssetCleanupJobState enum.
+func (e AssetCleanupJobState) Valid() bool {
+	switch e {
+	case AssetCleanupJobStateAwaitingConfirmation:
+		return true
+	case AssetCleanupJobStateCancelled:
+		return true
+	case AssetCleanupJobStateCompleted:
+		return true
+	case AssetCleanupJobStateFailed:
+		return true
+	case AssetCleanupJobStateRunning:
+		return true
+	case AssetCleanupJobStateScanning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Audience.
 const (
 	AudienceCustomer Audience = "Customer"
@@ -1673,14 +1751,17 @@ func (e IdentityProviderHasAccountsProblemType) Valid() bool {
 
 // Defines values for InputIssueCode.
 const (
-	InputIssueCodeInconsistent InputIssueCode = "inconsistent"
-	InputIssueCodeInvalid      InputIssueCode = "invalid"
-	InputIssueCodeRequired     InputIssueCode = "required"
+	InputIssueCodeAssetUnavailable InputIssueCode = "asset_unavailable"
+	InputIssueCodeInconsistent     InputIssueCode = "inconsistent"
+	InputIssueCodeInvalid          InputIssueCode = "invalid"
+	InputIssueCodeRequired         InputIssueCode = "required"
 )
 
 // Valid indicates whether the value is a known member of the InputIssueCode enum.
 func (e InputIssueCode) Valid() bool {
 	switch e {
+	case InputIssueCodeAssetUnavailable:
+		return true
 	case InputIssueCodeInconsistent:
 		return true
 	case InputIssueCodeInvalid:
@@ -4557,6 +4638,40 @@ type Asset struct {
 	Name           Name    `json:"name"`
 	ProjectId      Id      `json:"projectId"`
 }
+
+// AssetCleanupCandidate defines model for AssetCleanupCandidate.
+type AssetCleanupCandidate struct {
+	AssetId Id                         `json:"assetId"`
+	Name    string                     `json:"name"`
+	State   AssetCleanupCandidateState `json:"state"`
+}
+
+// AssetCleanupCandidateState defines model for AssetCleanupCandidate.State.
+type AssetCleanupCandidateState string
+
+// AssetCleanupCommand defines model for AssetCleanupCommand.
+type AssetCleanupCommand struct {
+	Action AssetCleanupCommandAction `json:"action"`
+}
+
+// AssetCleanupCommandAction defines model for AssetCleanupCommand.Action.
+type AssetCleanupCommandAction string
+
+// AssetCleanupJob defines model for AssetCleanupJob.
+type AssetCleanupJob struct {
+	CandidateCount int                     `json:"candidateCount"`
+	Candidates     []AssetCleanupCandidate `json:"candidates"`
+	DeletedCount   int                     `json:"deletedCount"`
+	FailedCount    int                     `json:"failedCount"`
+	JobId          Id                      `json:"jobId"`
+	NextAfter      nullable.Nullable[Id]   `json:"nextAfter"`
+	ScannedCount   int                     `json:"scannedCount"`
+	SkippedCount   int                     `json:"skippedCount"`
+	State          AssetCleanupJobState    `json:"state"`
+}
+
+// AssetCleanupJobState defines model for AssetCleanupJob.State.
+type AssetCleanupJobState string
 
 // AssetList defines model for AssetList.
 type AssetList struct {
@@ -8029,6 +8144,9 @@ type VersionId = Id
 // ArchiveRejected defines model for ArchiveRejected.
 type ArchiveRejected = ArchivedProblem
 
+// AssetCleanupStatus defines model for AssetCleanupStatus.
+type AssetCleanupStatus = AssetCleanupJob
+
 // BadRequest defines model for BadRequest.
 type BadRequest = BadRequestProblem
 
@@ -8471,6 +8589,17 @@ type CreateApiDefinition409ApplicationProblemPlusJSONResponseBody struct {
 type ArchiveProjectParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// StartAssetCleanupParams defines parameters for StartAssetCleanup.
+type StartAssetCleanupParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// GetAssetCleanupParams defines parameters for GetAssetCleanup.
+type GetAssetCleanupParams struct {
+	After *Id `form:"after,omitempty" json:"after,omitempty"`
 }
 
 // ListAssetsParams defines parameters for ListAssets.
@@ -9049,6 +9178,9 @@ type UpdateProjectJSONRequestBody = UpdateProject
 
 // CreateApiDefinitionJSONRequestBody defines body for CreateApiDefinition for application/json ContentType.
 type CreateApiDefinitionJSONRequestBody = CreateApiDefinition
+
+// ActOnAssetCleanupJSONRequestBody defines body for ActOnAssetCleanup for application/json ContentType.
+type ActOnAssetCleanupJSONRequestBody = AssetCleanupCommand
 
 // CreateAssetJSONRequestBody defines body for CreateAsset for application/json ContentType.
 type CreateAssetJSONRequestBody = CreateAsset
@@ -13810,6 +13942,18 @@ type ServerInterface interface {
 	// ArchiveProject Archive the Project explicitly
 	// (POST /projects/{projectId}/archive)
 	ArchiveProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ArchiveProjectParams)
+	// GetLatestAssetCleanup Read the latest project cleanup, if any
+	// (GET /projects/{projectId}/asset-cleanup)
+	GetLatestAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// StartAssetCleanup Scan an unarchived Project for unreferenced Assets
+	// (POST /projects/{projectId}/asset-cleanup)
+	StartAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId, params StartAssetCleanupParams)
+	// GetAssetCleanup Read a cleanup job and a page of candidates
+	// (GET /projects/{projectId}/asset-cleanup/{jobId})
+	GetAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId, jobId Id, params GetAssetCleanupParams)
+	// ActOnAssetCleanup Confirm, cancel or retry an Asset cleanup job
+	// (POST /projects/{projectId}/asset-cleanup/{jobId})
+	ActOnAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId, jobId Id)
 	// ListAssets List Asset identities of one visible Project
 	// (GET /projects/{projectId}/assets)
 	ListAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListAssetsParams)
@@ -17298,6 +17442,172 @@ func (siw *ServerInterfaceWrapper) ArchiveProject(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ArchiveProject(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLatestAssetCleanup operation middleware
+func (siw *ServerInterfaceWrapper) GetLatestAssetCleanup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLatestAssetCleanup(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartAssetCleanup operation middleware
+func (siw *ServerInterfaceWrapper) StartAssetCleanup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartAssetCleanupParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartAssetCleanup(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssetCleanup operation middleware
+func (siw *ServerInterfaceWrapper) GetAssetCleanup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAssetCleanupParams
+
+	// ------------- Optional query parameter "after" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "after", r.URL.Query(), &params.After, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "after"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "after", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssetCleanup(w, r, projectId, jobId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ActOnAssetCleanup operation middleware
+func (siw *ServerInterfaceWrapper) ActOnAssetCleanup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "jobId" -------------
+	var jobId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "jobId", r.PathValue("jobId"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "jobId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActOnAssetCleanup(w, r, projectId, jobId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21635,6 +21945,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/api-definitions", wrapper.ListApiDefinitions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/api-definitions", wrapper.CreateApiDefinition)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/archive", wrapper.ArchiveProject)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup", wrapper.GetLatestAssetCleanup)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup", wrapper.StartAssetCleanup)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup/{jobId}", wrapper.GetAssetCleanup)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup/{jobId}", wrapper.ActOnAssetCleanup)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.ListAssets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.CreateAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
@@ -21725,6 +22039,15 @@ type ArchiveRejectedApplicationProblemPlusJSONResponse struct {
 	Body ArchivedProblem
 
 	Headers ArchiveRejectedResponseHeaders
+}
+
+type AssetCleanupStatusResponseHeaders struct {
+	CacheControl string
+}
+type AssetCleanupStatusJSONResponse struct {
+	Body AssetCleanupJob
+
+	Headers AssetCleanupStatusResponseHeaders
 }
 
 type BadRequestResponseHeaders struct {
@@ -30984,6 +31307,500 @@ type ArchiveProject422ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ArchiveProject422ApplicationProblemPlusJSONResponse) VisitArchiveProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLatestAssetCleanupRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type GetLatestAssetCleanupResponseObject interface {
+	VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error
+}
+
+type GetLatestAssetCleanup200JSONResponse struct{ AssetCleanupStatusJSONResponse }
+
+func (response GetLatestAssetCleanup200JSONResponse) VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLatestAssetCleanup204ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetLatestAssetCleanup204Response struct {
+	Headers GetLatestAssetCleanup204ResponseHeaders
+}
+
+func (response GetLatestAssetCleanup204Response) VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetLatestAssetCleanup400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetLatestAssetCleanup400ApplicationProblemPlusJSONResponse) VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLatestAssetCleanup401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetLatestAssetCleanup401ApplicationProblemPlusJSONResponse) VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLatestAssetCleanup403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetLatestAssetCleanup403ApplicationProblemPlusJSONResponse) VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLatestAssetCleanup404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetLatestAssetCleanup404ApplicationProblemPlusJSONResponse) VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLatestAssetCleanup422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetLatestAssetCleanup422ApplicationProblemPlusJSONResponse) VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssetCleanupRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    StartAssetCleanupParams
+}
+
+type StartAssetCleanupResponseObject interface {
+	VisitStartAssetCleanupResponse(w http.ResponseWriter) error
+}
+
+type StartAssetCleanup202JSONResponse struct{ AssetCleanupStatusJSONResponse }
+
+func (response StartAssetCleanup202JSONResponse) VisitStartAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssetCleanup400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response StartAssetCleanup400ApplicationProblemPlusJSONResponse) VisitStartAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssetCleanup401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response StartAssetCleanup401ApplicationProblemPlusJSONResponse) VisitStartAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssetCleanup403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response StartAssetCleanup403ApplicationProblemPlusJSONResponse) VisitStartAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssetCleanup404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response StartAssetCleanup404ApplicationProblemPlusJSONResponse) VisitStartAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssetCleanup409ApplicationProblemPlusJSONResponse struct {
+	CreationRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response StartAssetCleanup409ApplicationProblemPlusJSONResponse) VisitStartAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssetCleanup422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response StartAssetCleanup422ApplicationProblemPlusJSONResponse) VisitStartAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetCleanupRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	JobId     Id        `json:"jobId"`
+	Params    GetAssetCleanupParams
+}
+
+type GetAssetCleanupResponseObject interface {
+	VisitGetAssetCleanupResponse(w http.ResponseWriter) error
+}
+
+type GetAssetCleanup200JSONResponse struct{ AssetCleanupStatusJSONResponse }
+
+func (response GetAssetCleanup200JSONResponse) VisitGetAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetCleanup400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetCleanup400ApplicationProblemPlusJSONResponse) VisitGetAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetCleanup401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetCleanup401ApplicationProblemPlusJSONResponse) VisitGetAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetCleanup403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetCleanup403ApplicationProblemPlusJSONResponse) VisitGetAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetCleanup404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetCleanup404ApplicationProblemPlusJSONResponse) VisitGetAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetCleanup422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetCleanup422ApplicationProblemPlusJSONResponse) VisitGetAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAssetCleanupRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	JobId     Id        `json:"jobId"`
+	Body      *ActOnAssetCleanupJSONRequestBody
+}
+
+type ActOnAssetCleanupResponseObject interface {
+	VisitActOnAssetCleanupResponse(w http.ResponseWriter) error
+}
+
+type ActOnAssetCleanup200JSONResponse struct{ AssetCleanupStatusJSONResponse }
+
+func (response ActOnAssetCleanup200JSONResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAssetCleanup400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnAssetCleanup400ApplicationProblemPlusJSONResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAssetCleanup401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnAssetCleanup401ApplicationProblemPlusJSONResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAssetCleanup403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnAssetCleanup403ApplicationProblemPlusJSONResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAssetCleanup404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnAssetCleanup404ApplicationProblemPlusJSONResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAssetCleanup409ResponseHeaders struct {
+	CacheControl string
+}
+
+type ActOnAssetCleanup409ApplicationProblemPlusJSONResponse struct {
+	Body    Problem
+	Headers ActOnAssetCleanup409ResponseHeaders
+}
+
+func (response ActOnAssetCleanup409ApplicationProblemPlusJSONResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ActOnAssetCleanup422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ActOnAssetCleanup422ApplicationProblemPlusJSONResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -41883,6 +42700,18 @@ type StrictServerInterface interface {
 	// ArchiveProject Archive the Project explicitly
 	// (POST /projects/{projectId}/archive)
 	ArchiveProject(ctx context.Context, request ArchiveProjectRequestObject) (ArchiveProjectResponseObject, error)
+	// GetLatestAssetCleanup Read the latest project cleanup, if any
+	// (GET /projects/{projectId}/asset-cleanup)
+	GetLatestAssetCleanup(ctx context.Context, request GetLatestAssetCleanupRequestObject) (GetLatestAssetCleanupResponseObject, error)
+	// StartAssetCleanup Scan an unarchived Project for unreferenced Assets
+	// (POST /projects/{projectId}/asset-cleanup)
+	StartAssetCleanup(ctx context.Context, request StartAssetCleanupRequestObject) (StartAssetCleanupResponseObject, error)
+	// GetAssetCleanup Read a cleanup job and a page of candidates
+	// (GET /projects/{projectId}/asset-cleanup/{jobId})
+	GetAssetCleanup(ctx context.Context, request GetAssetCleanupRequestObject) (GetAssetCleanupResponseObject, error)
+	// ActOnAssetCleanup Confirm, cancel or retry an Asset cleanup job
+	// (POST /projects/{projectId}/asset-cleanup/{jobId})
+	ActOnAssetCleanup(ctx context.Context, request ActOnAssetCleanupRequestObject) (ActOnAssetCleanupResponseObject, error)
 	// ListAssets List Asset identities of one visible Project
 	// (GET /projects/{projectId}/assets)
 	ListAssets(ctx context.Context, request ListAssetsRequestObject) (ListAssetsResponseObject, error)
@@ -44247,6 +45076,121 @@ func (sh *strictHandler) ArchiveProject(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ArchiveProjectResponseObject); ok {
 		if err := validResponse.VisitArchiveProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLatestAssetCleanup operation middleware
+func (sh *strictHandler) GetLatestAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request GetLatestAssetCleanupRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLatestAssetCleanup(ctx, request.(GetLatestAssetCleanupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLatestAssetCleanup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLatestAssetCleanupResponseObject); ok {
+		if err := validResponse.VisitGetLatestAssetCleanupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartAssetCleanup operation middleware
+func (sh *strictHandler) StartAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId, params StartAssetCleanupParams) {
+	var request StartAssetCleanupRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartAssetCleanup(ctx, request.(StartAssetCleanupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartAssetCleanup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartAssetCleanupResponseObject); ok {
+		if err := validResponse.VisitStartAssetCleanupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssetCleanup operation middleware
+func (sh *strictHandler) GetAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId, jobId Id, params GetAssetCleanupParams) {
+	var request GetAssetCleanupRequestObject
+
+	request.ProjectId = projectId
+	request.JobId = jobId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAssetCleanup(ctx, request.(GetAssetCleanupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssetCleanup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssetCleanupResponseObject); ok {
+		if err := validResponse.VisitGetAssetCleanupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ActOnAssetCleanup operation middleware
+func (sh *strictHandler) ActOnAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId, jobId Id) {
+	var request ActOnAssetCleanupRequestObject
+
+	request.ProjectId = projectId
+	request.JobId = jobId
+
+	var body ActOnAssetCleanupJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ActOnAssetCleanup(ctx, request.(ActOnAssetCleanupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ActOnAssetCleanup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ActOnAssetCleanupResponseObject); ok {
+		if err := validResponse.VisitActOnAssetCleanupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

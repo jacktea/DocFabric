@@ -220,7 +220,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|LocalAccounts)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|AssetCleanup|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|LocalAccounts)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -443,7 +443,7 @@ try {
   ]) {
     assert.equal(
       query(
-        `SELECT count(*) FROM outbox_events e LEFT JOIN ${table} r ON r.${idColumn}=e.aggregate_id AND r.${versionColumn}=(e.payload->'versions'->>'${versionField}')::bigint ${locale ? "AND r.locale=e.payload->'target'->>'locale'" : ""} WHERE e.event_type='core.change.v1' AND e.payload->'target'->>'kind'='${kind}' AND r.${idColumn} IS NULL`,
+        `SELECT count(*) FROM outbox_events e LEFT JOIN ${table} r ON r.${idColumn}=e.aggregate_id AND r.${versionColumn}=(e.payload->'versions'->>'${versionField}')::bigint ${locale ? "AND r.locale=e.payload->'target'->>'locale'" : ""} WHERE e.event_type='core.change.v1' AND e.payload->'target'->>'kind'='${kind}' AND r.${idColumn} IS NULL ${kind === "asset_version" ? "AND NOT EXISTS (SELECT 1 FROM asset_cleanup_objects o JOIN asset_cleanup_jobs j ON j.id=o.job_id WHERE j.project_id=e.project_id AND o.asset_id=e.aggregate_id AND o.version=(e.payload->'versions'->>'assetVersion')::bigint)" : ""}`,
       ),
       "0",
     );

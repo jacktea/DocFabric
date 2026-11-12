@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/oapi-codegen/nullable"
 )
@@ -163,6 +164,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		if operation == "snippet-revisions" {
 			allowed["limit"], allowed["cursor"], allowed["revision"] = true, true, true
 		}
+	}
+	if operation == "asset-cleanup-get" {
+		allowed["after"] = true
 	}
 	if operation == "asset-list" || operation == "asset-version-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
@@ -397,6 +401,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.getVersion(id)
 	case "version-update":
 		response, err = s.updateVersion(id)
+	case "asset-cleanup-get", "asset-cleanup-act":
+		response, err = s.assetCleanup(operation, id, request.(string), query)
+	case "asset-cleanup-latest", "asset-cleanup-start":
+		response, err = s.assetCleanup(operation, id, "", query)
 	case "asset-list":
 		response, err = s.listAssets(id, query)
 	case "asset-create":
@@ -415,6 +423,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.assetVersion(id, request.(coreapi.GetAssetVersionContentRequestObject).Version, true)
 	default:
 		response, err = s.project(id, operation == "update")
+	}
+	var pgerr *pgconn.PgError
+	if errors.As(err, &pgerr) && pgerr.ConstraintName == "asset_reference_available" {
+		reject := problem("VALIDATION_FAILED")
+		reject.body.(map[string]any)["errors"] = []map[string]string{{"pointer": "", "code": "asset_unavailable"}}
+		return reject, nil
 	}
 	if err != nil || response.status >= 400 {
 		return response, err

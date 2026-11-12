@@ -49,3 +49,14 @@ export async function apiFetch(
   }
   return response;
 }
+
+export const retiredAssetMessage =
+  "部分图片或附件已被清理。编辑内容已保留，请重新选择素材或移除失效引用后再保存。";
+
+export function hasRetiredAssetIssue(problem: unknown): boolean {
+  const issues = (problem as { errors?: { code?: string }[] } | null)?.errors;
+  return (
+    Array.isArray(issues) &&
+    issues.some((issue) => issue?.code === "asset_unavailable")
+  );
+}

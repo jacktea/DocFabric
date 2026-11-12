@@ -12775,6 +12775,158 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getLatestAssetCleanup-request",
+      "operationId": "getLatestAssetCleanup",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getLatestAssetCleanup-response",
+      "operationId": "getLatestAssetCleanup",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "startAssetCleanup-request",
+      "operationId": "startAssetCleanup",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "asset-cleanup-fixture-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "startAssetCleanup-response",
+      "operationId": "startAssetCleanup",
+      "direction": "response",
+      "status": 202,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "body": {
+          "jobId": "ac-1",
+          "state": "scanning",
+          "scannedCount": 0,
+          "candidateCount": 0,
+          "deletedCount": 0,
+          "skippedCount": 0,
+          "failedCount": 0,
+          "candidates": [],
+          "nextAfter": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetCleanup-request",
+      "operationId": "getAssetCleanup",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "jobId": "ac-1"
+        },
+        "query": {
+          "after": "asset-0"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetCleanup-response",
+      "operationId": "getAssetCleanup",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "body": {
+          "jobId": "ac-1",
+          "state": "awaiting_confirmation",
+          "scannedCount": 5,
+          "candidateCount": 1,
+          "deletedCount": 0,
+          "skippedCount": 0,
+          "failedCount": 0,
+          "candidates": [
+            {
+              "assetId": "asset-1",
+              "name": "old.png",
+              "state": "pending"
+            }
+          ],
+          "nextAfter": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnAssetCleanup-request",
+      "operationId": "actOnAssetCleanup",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1",
+          "jobId": "ac-1"
+        },
+        "body": {
+          "action": "confirm"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "actOnAssetCleanup-response",
+      "operationId": "actOnAssetCleanup",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "body": {
+          "jobId": "ac-1",
+          "state": "running",
+          "scannedCount": 5,
+          "candidateCount": 1,
+          "deletedCount": 0,
+          "skippedCount": 0,
+          "failedCount": 0,
+          "candidates": [
+            {
+              "assetId": "asset-1",
+              "name": "old.png",
+              "state": "pending"
+            }
+          ],
+          "nextAfter": null
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

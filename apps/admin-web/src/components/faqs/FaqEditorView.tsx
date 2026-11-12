@@ -1,3 +1,7 @@
+import {
+  hasRetiredAssetIssue,
+  retiredAssetMessage,
+} from "../../services/http.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
@@ -385,13 +389,15 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       setSaveState("error");
       const status = (e as { status?: number }).status;
       setNotice(
-        status === 422
-          ? "保存被拒绝 (422)：请检查答案中的关联文档引用是否有效。本地输入已保留。"
-          : status === 428
-            ? "缺少 If-Match 前置条件 (428)；请重新载入后再保存。"
-            : e instanceof Error
-              ? e.message
-              : "保存失败",
+        status === 422 && hasRetiredAssetIssue((e as { body?: unknown }).body)
+          ? retiredAssetMessage
+          : status === 422
+            ? "保存被拒绝 (422)：请检查答案中的关联文档引用是否有效。本地输入已保留。"
+            : status === 428
+              ? "缺少 If-Match 前置条件 (428)；请重新载入后再保存。"
+              : e instanceof Error
+                ? e.message
+                : "保存失败",
       );
       return null;
     }

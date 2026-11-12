@@ -1401,6 +1401,123 @@ func (s *Server) UpdateProjectVersion(ctx context.Context, request coreapi.Updat
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
 }
+func (s *Server) GetLatestAssetCleanup(ctx context.Context, request coreapi.GetLatestAssetCleanupRequestObject) (coreapi.GetLatestAssetCleanupResponseObject, error) {
+	e, err := prepare(ctx, "getLatestAssetCleanup", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetLatestAssetCleanup200JSONResponse
+		return response, populate(&response, e)
+	case 204:
+		var response coreapi.GetLatestAssetCleanup204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetLatestAssetCleanup400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetLatestAssetCleanup401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetLatestAssetCleanup403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetLatestAssetCleanup404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetLatestAssetCleanup422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) StartAssetCleanup(ctx context.Context, request coreapi.StartAssetCleanupRequestObject) (coreapi.StartAssetCleanupResponseObject, error) {
+	e, err := prepare(ctx, "startAssetCleanup", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 202:
+		var response coreapi.StartAssetCleanup202JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.StartAssetCleanup400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.StartAssetCleanup401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.StartAssetCleanup403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.StartAssetCleanup404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.StartAssetCleanup409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.StartAssetCleanup422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetAssetCleanup(ctx context.Context, request coreapi.GetAssetCleanupRequestObject) (coreapi.GetAssetCleanupResponseObject, error) {
+	e, err := prepare(ctx, "getAssetCleanup", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetAssetCleanup200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetAssetCleanup400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetAssetCleanup401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetAssetCleanup403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetAssetCleanup404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetAssetCleanup422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) ActOnAssetCleanup(ctx context.Context, request coreapi.ActOnAssetCleanupRequestObject) (coreapi.ActOnAssetCleanupResponseObject, error) {
+	e, err := prepare(ctx, "actOnAssetCleanup", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ActOnAssetCleanup200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ActOnAssetCleanup400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ActOnAssetCleanup401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ActOnAssetCleanup403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ActOnAssetCleanup404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ActOnAssetCleanup409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ActOnAssetCleanup422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) ListAssets(ctx context.Context, request coreapi.ListAssetsRequestObject) (coreapi.ListAssetsResponseObject, error) {
 	e, err := prepare(ctx, "listAssets", request)
 	if err != nil {

@@ -1,3 +1,4 @@
+import { hasRetiredAssetIssue } from "../../services/http.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
@@ -89,6 +90,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const [notice, setNotice] = useState("");
   const [invalidContent, setInvalidContent] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [retiredAsset, setRetiredAsset] = useState(false);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">(
     "saved",
   );
@@ -134,6 +136,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       setBody(structuredClone(draftTagged.value.body));
       savedBodyRef.current = JSON.stringify(draftTagged.value.body);
       setDirty(false);
+      setRetiredAsset(false);
       setSaveState("saved");
       setReloadToken((t) => t + 1);
     } catch (e) {
@@ -172,12 +175,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       setDraft(saved.value);
       setDraftEtag(saved.etag);
       savedBodyRef.current = JSON.stringify(saved.value.body);
+      setRetiredAsset(false);
       setSaveState("saved");
       setDirty(false);
       setDisplay(await service.getSnippetDisplayState(snippetId, locale));
       return saved.value;
     } catch (e) {
       setSaveState("error");
+      setRetiredAsset(hasRetiredAssetIssue((e as { body?: unknown }).body));
       const status = (e as { status?: number }).status;
       setNotice(
         status === 412
@@ -205,7 +210,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   }, [dirty, body, save, saveState, busy]);
 
   const writable =
-    display?.lifecycle !== "archived" && saveState !== "error" && !busy;
+    display?.lifecycle !== "archived" &&
+    (saveState !== "error" || retiredAsset) &&
+    !busy;
 
   const handleBodyChange = useCallback(
     (nextBody: SnippetBody | null, invalid: string) => {
@@ -213,9 +220,15 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       if (!nextBody) return;
       setBody(nextBody);
       // Editor normalization on mount must not count as an edit.
-      if (JSON.stringify(nextBody) !== savedBodyRef.current) setDirty(true);
+      if (JSON.stringify(nextBody) !== savedBodyRef.current) {
+        setDirty(true);
+        if (retiredAsset && JSON.stringify(nextBody) !== JSON.stringify(body)) {
+          setRetiredAsset(false);
+          setSaveState("saved");
+        }
+      }
     },
-    [],
+    [body, retiredAsset],
   );
 
   // 提交审核：把已保存草稿冻结为不可变修订（不批准、不发布）。

@@ -104,6 +104,12 @@ Unified KDoc presentation — WYSIWYG across editor, revision, preview and reade
 
 - [P2-T034 — KDoc 四端统一渲染（所见即所得）](P2-T034.md)
 
+## P2-E11
+
+Asset Library Cleanup
+
+- [P2-T035 — 清理无引用素材](P2-T035.md)，P2-EXIT 后增补。项目管理员按需扫描、确认并回收零引用素材。
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

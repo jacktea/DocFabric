@@ -59,6 +59,7 @@
         "asset-create",
         "asset-update",
         "asset-replace",
+        "asset-cleanup-retire",
         "snippet-create",
         "snippet-save",
         "snippet-freeze",

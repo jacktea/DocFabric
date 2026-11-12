@@ -107,7 +107,9 @@ func (c *Client) Delete(ctx context.Context, key string) error {
 	}
 	defer drain(response)
 	if response.StatusCode == 404 {
-		return nil
+		// A missing object is idempotent only within a reachable bucket.
+		// A missing/misconfigured bucket must leave reclamation retryable.
+		return c.HeadBucket(ctx)
 	}
 	return c.status("delete", response, 200, 204)
 }

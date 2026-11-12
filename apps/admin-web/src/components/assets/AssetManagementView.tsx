@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { Project } from "../../types.ts";
 import type {
   Asset,
@@ -15,6 +15,7 @@ import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { UiSelect } from "../common/Select.tsx";
 import { Icon } from "../common/Icon.tsx";
 
+import { AssetCleanupControl } from "./AssetCleanupControl.tsx";
 import { AssetPreview } from "./AssetPreview.tsx";
 import { base64ToBlob } from "./assetPreview.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
@@ -89,7 +90,17 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(
     initialSelectedAssetId ?? null,
   );
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(
+    () =>
+      typeof window === "undefined" ||
+      window.matchMedia("(min-width: 1280px)").matches,
+  );
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const resize = () => setInspectorOpen(desktop.matches);
+    desktop.addEventListener("change", resize);
+    return () => desktop.removeEventListener("change", resize);
+  }, []);
   const [citations, setCitations] = useState<AssetCitation[]>([]);
   const [citationCounts, setCitationCounts] = useState<Record<string, number>>(
     {},
@@ -176,8 +187,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     }
   }, [modal]);
 
-  // Load Assets
+  // Ignore superseded list requests when cleanup and filters refresh together.
+  const listRequest = useRef(0);
   const loadAssets = React.useCallback(async () => {
+    const request = ++listRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -188,27 +201,26 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
         sort: sortBy,
         limit: 100, // retrieve items for pagination
       });
+      if (request !== listRequest.current) return;
       setAssets(res.items);
       setTotalCount(res.totalCount);
-      if (!selectedAssetId && res.items.length > 0) {
-        setSelectedAssetId(res.items[0].assetId);
-      }
+      setSelectedAssetId((id) =>
+        res.items.some((asset) => asset.assetId === id)
+          ? id
+          : (res.items[0]?.assetId ?? null),
+      );
+      setPage((page) =>
+        Math.min(page, Math.max(1, Math.ceil(res.items.length / pageSize))),
+      );
     } catch (e) {
+      if (request !== listRequest.current) return;
       setError(
         viewErrorFrom(e instanceof Error ? e : new Error("获取素材列表失败")),
       );
     } finally {
-      setLoading(false);
+      if (request === listRequest.current) setLoading(false);
     }
-  }, [
-    currentProject.id,
-    search,
-    typeFilter,
-    usageFilter,
-    sortBy,
-    service,
-    selectedAssetId,
-  ]);
+  }, [currentProject.id, search, typeFilter, usageFilter, sortBy, service]);
 
   useEffect(() => {
     loadAssets();
@@ -504,7 +516,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       <main className="flex-1 flex flex-col bg-white overflow-hidden min-w-0 border-r border-slate-200">
         {/* Sub-header & Action Controls */}
         <div className="px-6 pt-5 pb-3 border-b border-slate-200 flex-shrink-0 bg-white">
-          <div className="flex items-start justify-between mb-3">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-2">
                 <h1 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -520,16 +532,17 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 项目级多媒体与图表静态资产中心。已发布站点对素材建立不可变哈希版本锁定，支持同名替换生成新版本。
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <button
-                type="button"
-                className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 text-xs font-medium flex items-center gap-1.5 shadow-xs transition-colors"
-              >
-                <span className="material-symbols-outlined text-[16px] text-slate-400">
-                  checklist
-                </span>
-                <span>批量管理</span>
-              </button>
+            <div className="flex flex-wrap justify-end items-center gap-2">
+              {service instanceof HttpAssetService &&
+                currentProject.role === "administrator" && (
+                  <AssetCleanupControl
+                    key={currentProject.id}
+                    projectId={currentProject.id}
+                    archived={currentProject.status === "archived"}
+                    service={service}
+                    onLibraryChanged={loadAssets}
+                  />
+                )}
               <button
                 type="button"
                 onClick={() => setModal("upload")}

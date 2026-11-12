@@ -1,0 +1,272 @@
+package worker
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+const assetScanBatch = 200
+const assetDeleteAttempts = 3
+
+type AssetCleanupStorage interface {
+	Delete(context.Context, string) error
+}
+
+// RunAssetCleanup uses its own claim loop, separate from build and search
+// events. A step scans one page, retires one identity, or deletes one object.
+func RunAssetCleanup(ctx context.Context, pool Pool, store AssetCleanupStorage, logger *slog.Logger, idle time.Duration) {
+	for ctx.Err() == nil {
+		step, cancel := context.WithTimeout(ctx, 8*time.Second)
+		worked, err := ProcessAssetCleanup(step, pool, store, logger)
+		cancel()
+		var pgerr *pgconn.PgError
+		if err != nil && ctx.Err() == nil && !(errors.As(err, &pgerr) && pgerr.Code == "55P03") {
+			logger.Error("asset cleanup step failed", "error", err.Error())
+		}
+		pause := idle
+		if worked && err == nil {
+			pause = 25 * time.Millisecond
+		}
+		timer := time.NewTimer(pause)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+		case <-timer.C:
+		}
+	}
+}
+
+type assetCleanupClaim struct {
+	id, project, state, scanAfter string
+	started                       time.Time
+	confirmer                     *string
+}
+
+func ProcessAssetCleanup(ctx context.Context, pool Pool, store AssetCleanupStorage, logger *slog.Logger) (bool, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx)
+	// The retirement check needs a fresh snapshot after a reference writer
+	// releases its key-share lock, regardless of the pool's database default.
+	if _, err = tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL READ COMMITTED`); err != nil {
+		return false, err
+	}
+	if _, err = tx.Exec(ctx, `SET LOCAL lock_timeout = '500ms'`); err != nil {
+		return false, err
+	}
+	var job assetCleanupClaim
+	err = tx.QueryRow(ctx, `SELECT j.id,j.project_id,j.state,j.scan_after,j.started_at,j.confirmed_by
+ FROM asset_cleanup_jobs j
+ WHERE j.state='scanning' OR (j.state='running' AND (
+   NOT EXISTS (SELECT 1 FROM asset_cleanup_candidates c WHERE c.job_id=j.id AND c.state='reclaiming')
+   OR EXISTS (SELECT 1 FROM asset_cleanup_objects o WHERE o.job_id=j.id AND o.deleted_at IS NULL
+        AND o.attempts<3 AND o.available_at<=clock_timestamp())
+ ))
+ ORDER BY j.updated_at,j.id LIMIT 1 FOR NO KEY UPDATE OF j SKIP LOCKED`).Scan(
+		&job.id, &job.project, &job.state, &job.scanAfter, &job.started, &job.confirmer)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+
+	if job.state == "scanning" {
+		err = scanAssetCleanup(ctx, tx, job)
+	} else {
+		err = runAssetCleanup(ctx, tx, job, store, logger)
+	}
+	if err != nil {
+		return true, fmt.Errorf("cleanup %s: %w", job.id, err)
+	}
+	if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET updated_at=clock_timestamp() WHERE id=$1`, job.id); err != nil {
+		return true, err
+	}
+	return true, tx.Commit(ctx)
+}
+
+func scanAssetCleanup(ctx context.Context, tx pgx.Tx, job assetCleanupClaim) error {
+	var archived bool
+	if err := tx.QueryRow(ctx, `SELECT lifecycle='archived' FROM projects WHERE id=$1`, job.project).Scan(&archived); err != nil {
+		return err
+	}
+	if archived {
+		_, err := tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET state='cancelled' WHERE id=$1`, job.id)
+		return err
+	}
+	var count int
+	var lastID *string
+	err := tx.QueryRow(ctx, `WITH batch AS MATERIALIZED (
+   SELECT id,name,metadata_version FROM assets
+   WHERE project_id=$1 AND id COLLATE "C">$2 ORDER BY id COLLATE "C" LIMIT $3
+ ), staged AS (
+   INSERT INTO asset_cleanup_candidates(job_id,asset_id,name,metadata_version)
+   SELECT $4,b.id,b.name,b.metadata_version FROM batch b
+   WHERE NOT EXISTS (SELECT 1 FROM asset_content_references r WHERE r.project_id=$1 AND r.asset_id=b.id)
+     AND NOT EXISTS (SELECT 1 FROM asset_versions v WHERE v.asset_id=b.id
+       AND v.created_at >= $5::timestamptz - interval '15 minutes')
+ )
+ SELECT count(*),max(id COLLATE "C") FROM batch`, job.project, job.scanAfter, assetScanBatch, job.id, job.started).Scan(&count, &lastID)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET scanned_count=scanned_count+$2,scan_after=coalesce($3,scan_after),
+ state=CASE WHEN $2<$4 THEN
+   CASE WHEN EXISTS (SELECT 1 FROM asset_cleanup_candidates WHERE job_id=$1) THEN 'awaiting_confirmation'
+   ELSE 'completed' END
+ ELSE 'scanning' END WHERE id=$1`, job.id, count, lastID, assetScanBatch)
+	return err
+}
+
+func runAssetCleanup(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, store AssetCleanupStorage, logger *slog.Logger) error {
+	var asset, key string
+	var version, attempts int
+	err := tx.QueryRow(ctx, `SELECT asset_id,version,object_key,attempts FROM asset_cleanup_objects
+ WHERE job_id=$1 AND deleted_at IS NULL AND attempts<3 AND available_at<=clock_timestamp()
+ ORDER BY available_at,asset_id,version LIMIT 1`, job.id).Scan(&asset, &version, &key, &attempts)
+	if err == nil {
+		return reclaimAssetObject(ctx, tx, job.id, asset, version, key, attempts, store, logger)
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	var basis string
+	err = tx.QueryRow(ctx, `SELECT asset_id,metadata_version FROM asset_cleanup_candidates
+ WHERE job_id=$1 AND state='pending' ORDER BY asset_id LIMIT 1`, job.id).Scan(&asset, &basis)
+	if errors.Is(err, pgx.ErrNoRows) {
+		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET state='completed' WHERE id=$1`, job.id)
+		return err
+	}
+	if err != nil {
+		return err
+	}
+	return retireAsset(ctx, tx, job, asset, basis)
+}
+
+func retireAsset(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, asset, basis string) error {
+	// Use the same Organization → Project → Asset lock order as Core. The job
+	// is already claimed, so NOWAIT avoids holding it while a command waits on it.
+	var organization string
+	if err := tx.QueryRow(ctx, `SELECT o.id FROM projects p JOIN organizations o ON o.id=p.organization_id
+ WHERE p.id=$1 FOR SHARE OF o NOWAIT`, job.project).Scan(&organization); err != nil {
+		return err
+	}
+	var allowed bool
+	err := tx.QueryRow(ctx, `SELECT p.lifecycle<>'archived'
+   AND coalesce(core_project_role(p.id,$2)='administrator',false)
+   AND EXISTS (SELECT 1 FROM organization_memberships m JOIN users u ON u.id=m.user_id
+     WHERE m.organization_id=$3 AND m.user_id=$2 AND u.status='active')
+ FROM projects p WHERE p.id=$1 FOR SHARE OF p`, job.project, job.confirmer, organization).Scan(&allowed)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		// No further retirement is authorized. Keep the original candidate set
+		// and record each skipped result without disclosing reference sources.
+		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_candidates SET state='skipped',finished_at=clock_timestamp()
+ WHERE job_id=$1 AND asset_id=$2`, job.id, asset)
+		return err
+	}
+
+	var currentBasis string
+	err = tx.QueryRow(ctx, `SELECT metadata_version FROM assets WHERE project_id=$1 AND id=$2 FOR UPDATE`, job.project, asset).Scan(&currentBasis)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	var referenced bool
+	if currentBasis == basis {
+		// Read after obtaining the row lock. A referencing writer that held
+		// KEY SHARE has committed by this statement's Read Committed snapshot.
+		err = tx.QueryRow(ctx, `SELECT EXISTS (
+ SELECT 1 FROM asset_content_references WHERE project_id=$1 AND asset_id=$2)`, job.project, asset).Scan(&referenced)
+		if err != nil {
+			return err
+		}
+	}
+	if currentBasis != basis || referenced {
+		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_candidates SET state='skipped',finished_at=clock_timestamp()
+ WHERE job_id=$1 AND asset_id=$2`, job.id, asset)
+		return err
+	}
+
+	mutation := sha256.Sum256([]byte(job.id + ":" + asset))
+	if _, err = tx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
+ set_config('docfabric.operation','asset-cleanup-retire',true),
+ set_config('docfabric.mutation_id',$2,true)`, job.confirmer, base64.RawURLEncoding.EncodeToString(mutation[:])); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_candidates SET state='reclaiming',retired_at=clock_timestamp()
+ WHERE job_id=$1 AND asset_id=$2`, job.id, asset); err != nil {
+		return err
+	}
+	journal, err := tx.Exec(ctx, `INSERT INTO asset_cleanup_objects(job_id,asset_id,version,object_key)
+ SELECT $1,asset_id,version,object_key FROM asset_versions WHERE asset_id=$2`, job.id, asset)
+	if err != nil {
+		return err
+	}
+	for _, stmt := range []string{
+		`DELETE FROM asset_version_create_requests WHERE asset_id=$1`,
+		`DELETE FROM asset_version_list_snapshots WHERE asset_id=$1`,
+		`DELETE FROM asset_versions WHERE asset_id=$1`,
+		`DELETE FROM assets WHERE id=$1`,
+	} {
+		if _, err = tx.Exec(ctx, stmt, asset); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM asset_list_snapshots WHERE project_id=$1`, job.project); err != nil {
+		return err
+	}
+	if journal.RowsAffected() == 0 {
+		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_candidates SET state='deleted',finished_at=clock_timestamp()
+ WHERE job_id=$1 AND asset_id=$2`, job.id, asset)
+	}
+	return err
+}
+
+func reclaimAssetObject(ctx context.Context, tx pgx.Tx, job, asset string, version int, key string, attempts int, store AssetCleanupStorage, logger *slog.Logger) error {
+	// These keys only become claimable after their retirement commits. A
+	// crash or failed commit during this step repeats the idempotent DELETE.
+	request, cancel := context.WithTimeout(ctx, 3*time.Second)
+	err := store.Delete(request, key)
+	cancel()
+	if err != nil {
+		logger.Warn("asset object reclamation failed", "job_id", job, "asset_id", asset, "version", version, "attempt", attempts+1)
+		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET attempts=attempts+1,failed_attempts=failed_attempts+1,
+ available_at=clock_timestamp() + $4::integer * interval '1 second'
+ WHERE job_id=$1 AND asset_id=$2 AND version=$3`, job, asset, version, 1<<attempts)
+		if err != nil {
+			return err
+		}
+	} else if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET deleted_at=clock_timestamp()
+ WHERE job_id=$1 AND asset_id=$2 AND version=$3`, job, asset, version); err != nil {
+		return err
+	}
+	var outstanding, failed bool
+	err = tx.QueryRow(ctx, `SELECT coalesce(bool_or(deleted_at IS NULL AND attempts<$3),false),
+ coalesce(bool_or(deleted_at IS NULL AND attempts=$3),false)
+ FROM asset_cleanup_objects WHERE job_id=$1 AND asset_id=$2`, job, asset, assetDeleteAttempts).Scan(&outstanding, &failed)
+	if err != nil || outstanding {
+		return err
+	}
+	state := "deleted"
+	if failed {
+		state = "failed"
+		if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_jobs SET state='failed' WHERE id=$1`, job); err != nil {
+			return err
+		}
+	}
+	_, err = tx.Exec(ctx, `UPDATE asset_cleanup_candidates SET state=$3,finished_at=clock_timestamp()
+ WHERE job_id=$1 AND asset_id=$2`, job, asset, state)
+	return err
+}

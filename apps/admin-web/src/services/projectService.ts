@@ -55,6 +55,7 @@ export function adaptCoreProject(
     lastUpdated: extra?.lastUpdated ?? "未提供",
     starred: extra?.starred ?? false,
     status: core.lifecycle,
+    role: core.authorization.role,
     metricsAvailable: extra?.metricsAvailable ?? false,
   };
 }

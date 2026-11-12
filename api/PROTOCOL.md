@@ -967,3 +967,33 @@ selected member's roles inside the issuing Organization and no access outside
 it. These endpoints require Organization administrator. The console never uses
 these tokens; it authenticates with the session cookie. See
 [ADR-043](../docs/adr/ADR-043-local-accounts-console-sessions.md).
+
+## P2-T035 project Asset cleanup
+
+An effective Project administrator starts a scan with a bodyless POST and
+`Idempotency-Key` at `/projects/{projectId}/asset-cleanup`. A distinct key
+during an active job binds to that job, including on subsequent replay.
+GET on the collection returns the latest job or 204. GET on
+`/projects/{projectId}/asset-cleanup/{jobId}` returns status, aggregate
+progress and at most 50 candidates. Continue with the returned
+`nextAfter` as the `after` query. Candidate names are from the Project
+library. No reference titles, source identities or reference counts are
+returned.
+
+POST to the job with `{"action":"confirm"}` authorizes only its frozen
+candidate set. `cancel` ends the job before confirmation. `retry` resumes
+failed object deletions. Incompatible commands return 409
+`ASSET_CLEANUP_STATE`. An archived Project permits job reads and prevents
+new retirement. Retry can finish reclamation of already-retired keys after
+archive. Non-admitted Projects and jobs outside the requested
+Project return the masked 404. Admitted non-administrators receive 403.
+
+A candidate can be skipped when it gains a formal reference or changes
+after scanning. The `deleted` disposition means all exact version objects
+have been reclaimed. Retired identities are unavailable from library and
+exact reads as soon as the metadata retirement commits, including while
+source reclamation is pending. A pagination cursor predating retirement
+may return `INVALID_CURSOR`; start the list again without that cursor.
+A WorkingCopy or other formal write adding a retired ID receives 422
+`VALIDATION_FAILED` with the `asset_unavailable` input issue. See
+[ADR-017](../docs/adr/ADR-017-asset-versions.md#p2-t035-project-cleanup-amendment).

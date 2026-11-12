@@ -38,6 +38,7 @@ export interface Project {
   lastUpdated: string;
   starred?: boolean;
   status: "active" | "archived";
+  role?: "administrator" | "editor" | "reviewer" | "viewer";
   /**
    * false when the representation comes from Core: the formal contract has no
    * content/site/member counts or activity timestamps, so the Hub renders them

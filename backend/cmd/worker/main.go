@@ -68,6 +68,12 @@ func main() {
 			worker.ReaderSearchProjectionHandler(pool, engine, logger),
 		),
 	})
+	cleanupCtx, stopCleanup := context.WithCancel(context.Background())
+	cleanupDone := make(chan struct{})
+	go func() {
+		defer close(cleanupDone)
+		worker.RunAssetCleanup(cleanupCtx, pool, store, logger, cfg.PollInterval)
+	}()
 	done := make(chan struct{})
 	go func() {
 		theWorker.Run(context.Background())
@@ -96,6 +102,7 @@ func main() {
 	case <-done:
 	}
 
+	stopCleanup()
 	select {
 	case <-done:
 	case <-time.After(cfg.ShutdownWait):
@@ -105,6 +112,7 @@ func main() {
 			"timeout", cfg.ShutdownWait.String())
 		os.Exit(1)
 	}
+	<-cleanupDone
 	pool.Close()
 	logger.Info("database pool closed")
 	logger.Info("shutdown complete", "reason", reason)

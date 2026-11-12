@@ -179,6 +179,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		snippetApprove := len(segment) == 5 && segment[0] == "snippets" && segment[2] == "revisions" && segment[4] == "approve" && r.Method == "POST"
 		snippetArchive := len(segment) == 3 && segment[0] == "snippets" && segment[2] == "archive" && r.Method == "POST"
 		snippetReferences := len(segment) == 3 && segment[0] == "snippets" && segment[2] == "references" && r.Method == "GET"
+		assetCleanup := len(segment) >= 3 && len(segment) <= 4 && segment[0] == "projects" &&
+			segment[2] == "asset-cleanup" && (r.Method == "GET" || r.Method == "POST")
+		startAssetCleanup := assetCleanup && len(segment) == 3 && r.Method == "POST"
 		projectAssets := len(segment) == 3 && segment[0] == "projects" && segment[2] == "assets" && (r.Method == "GET" || r.Method == "POST")
 		assetSingle := strings.HasPrefix(path, "/assets/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
@@ -187,7 +190,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
 		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
-			projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
+			assetCleanup || projectAssets || assetSingle || assetVersions || assetVersion || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
 			organizationMembers || organizationMember || organizationMemberReset ||
@@ -209,7 +212,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive {
+			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -556,6 +559,22 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			response, err = a.projectOperation(ctx, op, segment[1], target)
 			if err == nil {
 				err = response.write(w)
+			}
+		case assetCleanup:
+			op := "asset-cleanup-latest"
+			var extra any
+			if startAssetCleanup {
+				op = "asset-cleanup-start"
+			} else if len(segment) == 4 {
+				op, extra = "asset-cleanup-get", segment[3]
+				if r.Method == "POST" {
+					op = "asset-cleanup-act"
+				}
+			}
+			result, e := a.projectOperation(ctx, op, segment[1], extra)
+			err = e
+			if err == nil {
+				err = result.write(w)
 			}
 		case projectAssets && r.Method == "GET":
 			result, e := a.ListAssets(ctx, coreapi.ListAssetsRequestObject{ProjectId: segment[1]})
@@ -979,6 +998,18 @@ func (p *projectResponse) VisitGetWorkingCopyResponse(w http.ResponseWriter) err
 func (p *projectResponse) VisitSaveWorkingCopyResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitGetLatestAssetCleanupResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitStartAssetCleanupResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetAssetCleanupResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitActOnAssetCleanupResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 func (p *projectResponse) VisitListAssetsResponse(w http.ResponseWriter) error  { return p.write(w) }
 func (p *projectResponse) VisitCreateAssetResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitGetAssetResponse(w http.ResponseWriter) error    { return p.write(w) }
@@ -1056,6 +1087,7 @@ func problem(code string) *projectResponse {
 		"NOT_FOUND":                    {404, "Resource unavailable", "not-found"},
 		"ACTIVATION_CONFLICT":          {409, "Active candidate changed", "activation-conflict"},
 		"PREVIEW_STALE":                {409, "Draft preview is stale", "preview-stale"},
+		"ASSET_CLEANUP_STATE":          {409, "Cleanup action unavailable", "asset-cleanup-state"},
 		"BUILD_NOT_READY":              {409, "Build artifact is not ready", "build-not-ready"},
 		"ARCHIVED":                     {409, "Resource is archived", "archived"},
 		"IDEMPOTENCY_KEY_REUSED":       {409, "Key already used for another request", "idempotency-key-reused"},

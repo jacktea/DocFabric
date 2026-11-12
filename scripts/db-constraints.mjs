@@ -1322,7 +1322,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b101\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set, the 0034 API publication payload set, the 0035 Team/inheritance set, the 0036 OIDC/login-state/session set and the 0037 local-account selection/throttle set.
+      /\b106\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set, the 0034 API publication payload set, the 0035 Team/inheritance set, the 0036 OIDC/login-state/session set and the 0037 local-account selection/throttle set.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source

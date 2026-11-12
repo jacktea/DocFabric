@@ -20,8 +20,7 @@ locked identity row, writes the bytes under a new version-specific object key
 commits the version row, its replay record and the identity's rotated
 concurrency basis in one transaction. Earlier versions keep their bytes, digest,
 media type and object; nothing rewrites a Document reference, Revision or
-Publication. There is no delete, restore or in-place overwrite, and no Asset
-editorial state machine: library resources are not reviewed content.
+Publication. Versions support append and exact reads. Library resources have no editorial state machine. The P2-T035 amendment below defines the conditional retirement path for the entire identity.
 
 `defaultAltText` is library metadata changed by `updateAsset` under a strong
 If-Match on the Asset representation (which includes `currentVersion`, so
@@ -76,3 +75,44 @@ Actual PostgreSQL, RustFS and HTTP evidence (986 contract-validated live
 responses), failure repairs and the separate self-review are recorded in
 `docs/issues/evidence/P1-T007.md`; offline fixtures are contract evidence only.
 No UI, Snippet, publication, search or translation behavior is delivered.
+
+## P2-T035 project cleanup amendment
+
+Accepted 2026-11-12. A Project administrator may scan the library, inspect
+the frozen set of candidate identities and separately confirm permanent
+retirement. A scan never deletes bytes or metadata. Every candidate is
+rechecked against current references and the scanned metadata basis. A
+replacement, rename or new reference makes that candidate ineligible.
+Versions created during the 15 minutes preceding the scan are excluded,
+including uploads awaiting their first editorial save.
+
+The 0038 migration indexes Asset IDs from all retained Document, FAQ and
+Snippet working copies and revisions, Publication manifests and independent
+FAQ payloads. Previews retain their underlying immutable Publication. A
+Snippet dependency is covered by its own saved content, including retained
+exact revisions. API payloads carry an OpenAPI contract without a DocFabric
+Asset binding. Backfill and write triggers commit together. The ledger
+records source keys internally. The API discloses only library candidates
+and cleanup dispositions. Project access is checked on every read or
+command. The Worker rechecks Project lifecycle and the confirmer's effective
+administrator role before retiring each identity.
+
+Reference inserts and retirement serialize on the Asset row. An accepted
+retirement commits all version keys to a durable journal, removes the
+library rows and invalidates affected Asset list snapshots atomically.
+Existing create replays retain their key and return a masked 404 for a
+retired identity during their original replay window. A later write that
+adds a retired Asset ID receives a validation issue with code
+`asset_unavailable`. Editors preserve the attempted content for repair.
+
+The Worker scans at most 200 identities per step. It retires one identity
+per transaction and reclaims one exact object per storage request in a
+separate loop from builds. Each committed retirement emits the existing
+Asset and Asset-version delete event and paired Core audit records under
+`asset-cleanup-retire`. The journal records job actors, candidate outcomes,
+object attempts and completed deletions. Reclamation starts after the
+metadata transaction commits. Repeated deletion of a missing object is
+idempotent. Failed object requests pause the job after bounded attempts
+and resume from the recorded keys on administrator retry, including after
+archive for keys whose retirement already committed. This uses the
+same unversioned S3-compatible bucket as the library.

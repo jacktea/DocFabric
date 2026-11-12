@@ -1,0 +1,171 @@
+{
+  "issue": "P2-T035",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "baseline": "d5c9c3f95c4429d0fe83f9e9925d25c1c053c7b8",
+  "tested_source_tree": "479cbb83b3b4260ff8d2fa7fb2af8604e953cb46",
+  "review": "self_review",
+  "commands": [
+    {
+      "id": "toolchain",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check",
+      "exit_code": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "原始工作树，Prettier 报 pnpm-lock.yaml 格式",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "staged-lint",
+      "cwd": "/tmp/docfabric-P2-T035-review.155CZs",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "原始暂存副本，Prettier 报同一基线锁文件格式",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "staged-lint-formatted",
+      "cwd": "/tmp/docfabric-P2-T035-review.155CZs",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "result": "仅在暂存副本格式化锁文件后通过全部 lint 和 go vet",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "根测试通过",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "重建生成客户端的声明后，根构建通过",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "staged-build-browser",
+      "cwd": "/tmp/docfabric-P2-T035-review.155CZs",
+      "command": "pnpm -r --filter ./packages/** build && pnpm build && node docs/issues/evidence/P2-T035-browser.mjs",
+      "exit_code": 0,
+      "result": "从暂存副本重建 workspace packages、根构建并完成真实浏览器验收",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "154 个操作，457 条结构用例，1,096 条协议用例",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "codegen-check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "OpenAPI 0.48.0 的 Go、TypeScript 和 manifest 一致",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "db-smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "38 迁移、106 表、升级、重放、漂移和事务回滚",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "db-constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "空库和升级库约束矩阵通过",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "worker-smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm worker:smoke",
+      "exit_code": 0,
+      "result": "真实 Worker 领取、重放、退避、并发领取及退出",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "staged-core",
+      "cwd": "/tmp/docfabric-P2-T035-review.155CZs",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "2,575 条真实响应，93 个 Publication manifest，1,051 对事件与审计",
+      "evidence": "logs/P2-T035/checks.txt"
+    },
+    {
+      "id": "staged-browser",
+      "cwd": "/tmp/docfabric-P2-T035-review.155CZs",
+      "command": "node docs/issues/evidence/P2-T035-browser.mjs",
+      "exit_code": 0,
+      "result": "完整复验含选择器、概览计数、归档外的重试、真实发布回滚和规模样本",
+      "evidence": "logs/P2-T035/checks.txt"
+    }
+  ],
+  "scale": {
+    "references": 12000,
+    "scanned": 2403,
+    "candidates": 1200,
+    "scanMS": 511.96,
+    "batchRows": 200,
+    "batchPlan": {
+      "executionMS": 0.81,
+      "sharedHits": 1470,
+      "sharedReads": 0,
+      "rows": 100
+    },
+    "baseline": {
+      "save": {
+        "n": 8,
+        "medianMS": 7.67,
+        "maxMS": 8.93
+      },
+      "snapshot": {
+        "n": 8,
+        "medianMS": 7.72,
+        "maxMS": 11.48
+      }
+    },
+    "overlapping": {
+      "save": {
+        "n": 8,
+        "medianMS": 8.9,
+        "maxMS": 11.97
+      },
+      "snapshot": {
+        "n": 8,
+        "medianMS": 9.36,
+        "maxMS": 11.76
+      }
+    }
+  },
+  "setup": [
+    "Use Go 1.25.5 and Node 24.12.0 from PATH.",
+    "The review copy was created from the staging index. Offline install exited 1 because the React tarball was absent. Installed dependencies were copied into the review copy from the existing workspace.",
+    "The review copy lockfile was formatted only for lint. The original lockfile bytes and its pre-existing edits were preserved."
+  ],
+  "earlier_failures": [
+    "Toolchain check initially selected Go 1.26.10. Corrected PATH and reran.",
+    "Initial migration smoke rejected PL/pgSQL BEGIN under the migration runner guard. Adopted its existing trigger-body convention and reran.",
+    "Initial contract validation required route inventory and per-status protocol fixtures. Added them and reran.",
+    "Initial build had stale core-client declarations. Rebuilt the generated client and reran.",
+    "Integration fixture interference, missing test fixture version and incorrect audit mutation ID shape were corrected before the final integration pass.",
+    "Browser fixture needed an isolated identity key and a legacy asset version. The mobile inspector overlap was fixed and the browser matrix rerun."
+  ]
+}

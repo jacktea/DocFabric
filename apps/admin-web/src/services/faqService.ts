@@ -1,7 +1,7 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { FIXTURE_DOCUMENTS as FIXTURE_DOCUMENT_ITEMS } from "../fixtures/mockData.ts";
-import { apiFetch } from "./http.ts";
+import { apiFetch, hasRetiredAssetIssue, retiredAssetMessage } from "./http.ts";
 
 /**
  * P5-T003: FAQ 管理与结构化编辑的服务层。契约面为 OpenAPI 0.33.0 的 17 个
@@ -99,8 +99,9 @@ export function faqHttpError(
       message = "FAQ 不存在或不可见（同形 404，不区分无权与缺失）。";
       break;
     case "VALIDATION_FAILED":
-      message =
-        "FAQ 输入校验失败（422）：请检查问题、受众与答案中的关联文档引用。";
+      message = hasRetiredAssetIssue(problem)
+        ? retiredAssetMessage
+        : "FAQ 输入校验失败（422）：请检查问题、受众与答案中的关联文档引用。";
       break;
     case "IDEMPOTENCY_KEY_REUSED":
       message = "幂等键已被其他请求占用，请重试。";

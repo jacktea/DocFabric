@@ -1,7 +1,7 @@
 import type { components } from "@docfabric/core-client";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch } from "./http.ts";
+import { apiFetch, hasRetiredAssetIssue, retiredAssetMessage } from "./http.ts";
 
 export type CoreSnippet = components["schemas"]["Snippet"];
 export type CoreSnippetDraft = components["schemas"]["SnippetDraft"];
@@ -210,7 +210,9 @@ export function snippetHttpError(
       message = "Snippet 不存在或不可见（同形 404，不区分无权与缺失）。";
       break;
     case "VALIDATION_FAILED":
-      message = "Snippet 输入或精确修订引用校验失败（422）。";
+      message = hasRetiredAssetIssue(problem)
+        ? retiredAssetMessage
+        : "Snippet 输入或精确修订引用校验失败（422）。";
       break;
     default:
       if (status === 401) message = "登录已失效，请重新登录。";

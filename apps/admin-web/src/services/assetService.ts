@@ -2,6 +2,10 @@ import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { apiFetch } from "./http.ts";
 
+export type AssetCleanupJob = components["schemas"]["AssetCleanupJob"];
+export type AssetCleanupAction =
+  components["schemas"]["AssetCleanupCommand"]["action"];
+
 export type CoreAsset = components["schemas"]["Asset"];
 export type CoreAssetVersion = components["schemas"]["AssetVersion"];
 export type CoreAssetVersionContent =
@@ -855,6 +859,9 @@ export function assetHttpError(
   const problem = (body ?? {}) as AssetProblemBody;
   let message: string;
   switch (problem.code) {
+    case "ASSET_CLEANUP_STATE":
+      message = "清理任务状态已变化。请刷新任务后继续。";
+      break;
     case "ARCHIVED":
       message = "目标已归档冻结：归档的项目拒绝素材写入。";
       break;
@@ -940,8 +947,47 @@ export class HttpAssetService implements AssetService {
       throw assetHttpError(res.status, body, url);
     }
 
-    const data = (await res.json()) as T;
+    const data = (res.status === 204 ? null : await res.json()) as T;
     return { data, headers: res.headers };
+  }
+
+  async latestCleanup(projectId: string): Promise<AssetCleanupJob | null> {
+    const { data } = await this.request<AssetCleanupJob | null>(
+      `/projects/${projectId}/asset-cleanup`,
+    );
+    return data;
+  }
+
+  async startCleanup(projectId: string, key: string): Promise<AssetCleanupJob> {
+    const { data } = await this.request<AssetCleanupJob>(
+      `/projects/${projectId}/asset-cleanup`,
+      { method: "POST", headers: { "Idempotency-Key": key } },
+    );
+    return data;
+  }
+
+  async getCleanup(
+    projectId: string,
+    jobId: string,
+    after?: string,
+  ): Promise<AssetCleanupJob> {
+    const query = after ? `?${new URLSearchParams({ after })}` : "";
+    const { data } = await this.request<AssetCleanupJob>(
+      `/projects/${projectId}/asset-cleanup/${jobId}${query}`,
+    );
+    return data;
+  }
+
+  async actOnCleanup(
+    projectId: string,
+    jobId: string,
+    action: AssetCleanupAction,
+  ): Promise<AssetCleanupJob> {
+    const { data } = await this.request<AssetCleanupJob>(
+      `/projects/${projectId}/asset-cleanup/${jobId}`,
+      { method: "POST", body: JSON.stringify({ action }) },
+    );
+    return data;
   }
 
   async listAssets(
