@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -182,6 +181,7 @@ func TestAssetFoldersIntegration(t *testing.T) {
 	want(request("listAssetFolders", "GET", listPath, "", nil, nil), 401, "UNAUTHENTICATED")
 	want(request("listAssetFolders", "GET", "/projects/pf-absent/asset-folders", "admin", nil, nil), 404, "NOT_FOUND")
 	want(request("listAssetFolders", "GET", "/projects/pf-other/asset-folders", "outsider", nil, nil), 404, "NOT_FOUND")
+	want(request("queryAssets", "GET", "/projects/pf-project/assets/query", "outsider", nil, nil), 404, "NOT_FOUND")
 	want(request("createAssetFolder", "POST", createPath, "viewer", folderBody("只读"), key()), 403, "FORBIDDEN")
 	want(request("createAssetFolder", "POST", createPath, "outsider", folderBody("局外人"), key()), 404, "NOT_FOUND")
 	want(request("createAssetFolder", "POST", createPath, "admin", folderBody("   "), key()), 422, "VALIDATION_FAILED")
@@ -216,8 +216,11 @@ func TestAssetFoldersIntegration(t *testing.T) {
 	otherFolder := request("createAssetFolder", "POST", "/projects/pf-other/asset-folders", "admin", folderBody("订单模块"), key())
 	want(otherFolder, 201, "")
 	otherFolderID, _ := otherFolder.body["assetFolderId"].(string)
+	want(request("getAssetFolder", "GET", "/asset-folders/"+otherFolderID, "viewer", nil, nil), 404, "NOT_FOUND")
+	want(request("queryAssets", "GET", "/projects/pf-project/assets/query?folderId="+otherFolderID, "viewer", nil, nil), 404, "NOT_FOUND")
 	brand := request("createAssetFolder", "POST", createPath, "admin", folderBody("Brand"), key())
 	want(brand, 201, "")
+	want(request("createAssetFolder", "POST", createPath, "admin", folderBody("\u2002bRAND "), key()), 409, "ASSET_FOLDER_NAME_CONFLICT")
 
 	// Move the seeded Assets into the folder, then read the navigation counts.
 	movePath := "/projects/pf-project/assets/move"
@@ -376,26 +379,36 @@ func TestAssetFoldersIntegration(t *testing.T) {
 		want(folder, 201, "")
 		raceID, _ := folder.body["assetFolderId"].(string)
 		asset := fmt.Sprintf("pf-a%d", 1+round%3)
-		// A metadata rotation may legitimately reject the move; the invariant is
-		// that an Asset never ends up in a folder that no longer exists.
+		// Either transaction can win, but both HTTP responses must agree with
+		// the resulting folder membership.
 		raceBasis := basis(asset)
-		var wg sync.WaitGroup
-		wg.Add(2)
-		for _, action := range []string{"move", "delete"} {
-			go func(action string) {
-				defer wg.Done()
-				switch action {
-				case "move":
-					_, _ = send("moveAssets", "POST", movePath, "admin", map[string]any{
-						"folderId": raceID,
-						"items":    []map[string]any{{"assetId": asset, "metadataVersion": raceBasis}},
-					}, key())
-				case "delete":
-					_, _ = send("deleteAssetFolder", "DELETE", "/asset-folders/"+raceID, "admin", nil, nil)
-				}
-			}(action)
+		moveKey := key()
+		type outcome struct {
+			result
+			err error
 		}
-		wg.Wait()
+		moveDone := make(chan outcome, 1)
+		go func() {
+			res, err := send("moveAssets", "POST", movePath, "admin", map[string]any{
+				"folderId": raceID,
+				"items":    []map[string]any{{"assetId": asset, "metadataVersion": raceBasis}},
+			}, moveKey)
+			moveDone <- outcome{res, err}
+		}()
+		res, err := send("deleteAssetFolder", "DELETE", "/asset-folders/"+raceID, "admin", nil, nil)
+		move, deletion := <-moveDone, outcome{res, err}
+		if move.err != nil || deletion.err != nil {
+			t.Fatalf("race transport failures: move %v; delete %v", move.err, deletion.err)
+		}
+		switch move.status {
+		case 200:
+			want(deletion.result, 409, "ASSET_FOLDER_NOT_EMPTY")
+		case 404:
+			want(move.result, 404, "NOT_FOUND")
+			want(deletion.result, 204, "")
+		default:
+			t.Fatalf("unexpected move/delete race: move %d %s; delete %d %s", move.status, move.raw, deletion.status, deletion.raw)
+		}
 		if got := scalar(`SELECT count(*) FROM assets a LEFT JOIN asset_folders f ON f.id=a.folder_id
  WHERE a.folder_id=$1 AND (f.id IS NULL OR f.project_id<>a.project_id)`, raceID); got != "0" {
 			t.Fatalf("round %d: Asset references a deleted/foreign folder", round)

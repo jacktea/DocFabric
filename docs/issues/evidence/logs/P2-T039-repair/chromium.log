@@ -1,0 +1,29 @@
+P2-T039 Asset folders acceptance: cwd=/Users/xiaogang/github/jacktea/DocFabric; container=docfabric-folders-69586
+Stack ready: db=asset_folders_test; migrations=41; core=http://127.0.0.1:63004/api/v1
+PASS: real Worker built and activated a Publication with a pinned version before any folder move
+PASS: seeded 40 images; a Document draft and a FAQ answer reference asset a_t0MfpXUYcEdpNmr99R1HZkPJuKgX4Az_7A85SbJY23Q; 6 oldest Assets pre-placed in 冷目录
+PASS: real password login through the console UI
+PASS: create folder → navigation entry, current location and empty state
+PASS: duplicate folder name (case/whitespace) rejected with inline conflict feedback
+PASS: upload target defaults to the current folder; system-view upload stays 未分组
+PASS: cold folder (6 unrendered Assets) loads 6 thumbnails with one query and 0 originals
+PASS: two atomic page-sized moves (24 + 18) fill the folder; the second page is one cursor query
+PASS: folder paging is one server query per page with a folder-bound cursor
+PASS: rename keeps the folder identity and every Asset; deleting a non-empty folder is refused inline
+PASS: project-wide search shows the folder and opens it in place
+PASS: a concurrent metadata change fails the whole move (412, nothing moved) and the retry succeeds
+PASS: moving every item back to 未分组 across pages then deleting the empty folder
+PASS: moves preserve the asset ID, exact original and preview bytes, Document and FAQ AltText, active manifest and published bytes
+PASS: empty folder state and Enter-key navigation through the folder list
+PASS: 768px layout keeps the folder navigation reachable through a drawer
+PASS: rename keeps the ETag read when editing began
+PASS: retry never submits a subset after one selected asset leaves the page
+PASS: a deleted destination must be reselected before retry
+PASS: search can switch from inside a folder to the whole project
+PASS: narrow folder navigation receives and restores keyboard focus
+PASS: 390px keyboard move and upload target
+PASS: live upload/delete race over five folders (upload/delete: 404/204, 201/409, 404/204, 201/409, 201/409)
+PASS: switching Projects clears the previous folder scope and navigation
+PASS: viewer and archived administrator keep read-only folder navigation
+
+P2-T039 PASS (25 groups). Evidence: /Users/xiaogang/github/jacktea/DocFabric/logs/P2-T039-repair

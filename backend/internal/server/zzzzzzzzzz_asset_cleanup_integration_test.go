@@ -215,11 +215,12 @@ func TestAssetCleanupIntegration(t *testing.T) {
 	}
 	racing := create("new-reference.png")
 	replaced := create("replaced-later.png")
+	moved := create("moved-later.png")
 	// Use isolated historical timestamps without weakening the version
 	// immutability guard in product code.
 	exec(`ALTER TABLE asset_versions DISABLE TRIGGER asset_versions_immutable`)
 	exec(`UPDATE asset_versions SET created_at=clock_timestamp()-interval '1 day'
- WHERE asset_id IN ($1,$2,$3)`, unused, racing, replaced)
+ WHERE asset_id IN ($1,$2,$3,$4)`, unused, racing, replaced, moved)
 	exec(`ALTER TABLE asset_versions ENABLE TRIGGER asset_versions_immutable`)
 	fresh := create("first-save-grace.png")
 	exec(`INSERT INTO assets(id,project_id,name) VALUES('0-cleanup-concurrent','cleanup-project','Concurrent writer');
@@ -256,12 +257,17 @@ func TestAssetCleanupIntegration(t *testing.T) {
 	}
 	step(store)
 	found := request("getAssetCleanup", "GET", job, "admin", "", nil, 200)
-	if found.body["state"] != "awaiting_confirmation" || found.body["candidateCount"] != float64(4) ||
+	if found.body["state"] != "awaiting_confirmation" || found.body["candidateCount"] != float64(5) ||
 		strings.Contains(string(found.raw), "Private") || strings.Contains(string(found.raw), fresh) {
 		t.Fatalf("wrong candidate set: %s", found.raw)
 	}
 	request("getAssetCleanup", "GET", "/projects/cleanup-archive/asset-cleanup/"+id, "admin", "", nil, 404)
 
+	folder := request("createAssetFolder", "POST", project+"/asset-folders", "admin",
+		`{"name":"Organized after scan"}`, key("cleanup-folder"), 201).body["assetFolderId"]
+	basis := scalar("SELECT metadata_version FROM assets WHERE id=$1", moved)
+	request("moveAssets", "POST", project+"/assets/move", "admin",
+		fmt.Sprintf(`{"folderId":%q,"items":[{"assetId":%q,"metadataVersion":%q}]}`, folder, moved, basis), key("move-after-scan"), 200)
 	request("actOnAssetCleanup", "POST", job, "admin", `{"action":"confirm"}`, nil, 200)
 	request("actOnAssetCleanup", "POST", job, "admin", `{"action":"confirm"}`, nil, 200)
 	const draftPath = "/documents/cleanup-doc/draft?locale=en"
@@ -275,7 +281,6 @@ func TestAssetCleanupIntegration(t *testing.T) {
 	}
 	saved := save(initialDraft.etag, racing, 200)
 	replace(replaced, "replaced-after-confirm")
-
 	// Hold a new formal reference uncommitted while the cleanup tries to
 	// retire the same identity. It cannot pass the asset row lock.
 	writer, err := pool.Begin(ctx)
@@ -305,7 +310,7 @@ func TestAssetCleanupIntegration(t *testing.T) {
  BEGIN IF OLD.id='%s' THEN RAISE EXCEPTION 'injected retirement rollback'; END IF; RETURN OLD; END $$;
  CREATE TRIGGER cleanup_test_abort BEFORE DELETE ON assets FOR EACH ROW EXECUTE FUNCTION cleanup_test_abort()`, unused))
 	rolledBack := false
-	for range 3 {
+	for range 4 {
 		_, err := worker.ProcessAssetCleanup(ctx, pool, store, logger)
 		if err != nil {
 			if !strings.Contains(err.Error(), "injected retirement rollback") {
@@ -368,9 +373,13 @@ func TestAssetCleanupIntegration(t *testing.T) {
 		step(store)
 	}
 	complete := request("getAssetCleanup", "GET", job, "admin", "", nil, 200)
-	if complete.body["state"] != "completed" || complete.body["deletedCount"] != float64(1) || complete.body["skippedCount"] != float64(3) {
+	if complete.body["state"] != "completed" || complete.body["deletedCount"] != float64(1) || complete.body["skippedCount"] != float64(4) {
 		t.Fatalf("wrong cleanup outcome: %s", complete.raw)
 	}
+	if state := scalar("SELECT state FROM asset_cleanup_candidates WHERE job_id=$1 AND asset_id=$2", id, moved); state != "skipped" {
+		t.Fatalf("moved candidate: got %s, want skipped", state)
+	}
+	request("getAssetVersionContent", "GET", "/assets/"+moved+"/versions/1/content", "admin", "", nil, 200)
 	replay := request("startAssetCleanup", "POST", path, "admin", "", key("alias"), 202)
 	if replay.body["jobId"] != id || replay.body["state"] != "completed" {
 		t.Fatal("deduplicated key started a second scan")
@@ -401,10 +410,12 @@ func TestAssetCleanupIntegration(t *testing.T) {
 	step(store)
 	request("actOnAssetCleanup", "POST", archiveJob, "admin", `{"action":"confirm"}`, nil, 200)
 	request("archiveProject", "POST", project+"/archive", "admin", "", key("archive-project"), 200)
-	step(store)
-	step(store)
+	// The still-unreferenced moved Asset is eligible again on a new scan.
+	for range 3 {
+		step(store)
+	}
 	retained := request("getAssetCleanup", "GET", archiveJob, "admin", "", nil, 200)
-	if retained.body["skippedCount"] != float64(1) || retained.body["state"] != "completed" {
+	if retained.body["skippedCount"] != float64(2) || retained.body["state"] != "completed" {
 		t.Fatalf("archive failed to stop new retirement: %s", retained.raw)
 	}
 	request("getAssetVersionContent", "GET", "/assets/"+archiveAsset+"/versions/1/content", "admin", "", nil, 200)

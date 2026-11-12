@@ -31,11 +31,12 @@ const root = process.cwd(),
   meiliContainer = `${container}-meili`;
 const database = "asset_folders_test";
 const projectId = "project-airplm";
+const emptyProjectId = "project-folders-empty";
 const adminEmail = "folders-admin@example.com";
 const password = "DocFabric-Folders-2026";
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-folders-"));
-const evidenceDir = path.join(root, "logs/P2-T039");
-const screenshotDir = path.join(root, "docs/issues/evidence/screenshots");
+const evidenceDir = path.join(root, "logs/P2-T039-repair");
+const screenshotDir = evidenceDir;
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(screenshotDir, { recursive: true });
 const migrations = loadMigrations();
@@ -246,8 +247,12 @@ try {
   );
   query(
     `UPDATE users SET must_change_password=false WHERE email='${adminEmail}';
-     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('${projectId}','folders-org','AirPLM','zh-CN','v1');
-     INSERT INTO project_memberships VALUES('${projectId}','folders-admin','administrator');`,
+     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES
+       ('${projectId}','folders-org','AirPLM','zh-CN','v1'),
+       ('${emptyProjectId}','folders-org','Folder Sandbox','zh-CN','v1');
+     INSERT INTO project_memberships VALUES
+       ('${projectId}','folders-admin','administrator'),
+       ('${emptyProjectId}','folders-admin','administrator');`,
   );
   const reserve = http.createServer();
   reserve.listen(0, "127.0.0.1");
@@ -342,6 +347,14 @@ try {
       `${method} ${pathname}: ${response.status} ${text}`,
     );
     return text ? JSON.parse(text) : null;
+  }
+  /** @param {string} pathname */
+  async function readTagged(pathname) {
+    const response = await fetch(coreBase + pathname, { headers: bearer });
+    assert.equal(response.status, 200, pathname);
+    const etag = response.headers.get("ETag");
+    assert.ok(etag, pathname);
+    return { value: await response.json(), headers: { "If-Match": etag } };
   }
   const space = await create(`/projects/${projectId}/spaces`, {
     name: "Folders Space",
@@ -444,23 +457,25 @@ try {
   ).then((response) => response.json());
   assert.equal(previewAtSeed.image.previewState, "ready");
   assert.ok(previewAtSeed.preview?.sha256, "large preview bytes ready");
-  const documentDraft = await fetch(
-    `${coreBase}/documents/${document.documentId}/draft?locale=zh-CN`,
-    { headers: bearer },
-  );
-  assert.equal(documentDraft.status, 200);
-  await core(
-    `/documents/${document.documentId}/draft?locale=zh-CN`,
+  const productVersion = await create(`/projects/${projectId}/versions`, {
+    key: "folder-release",
+    name: "Folder release",
+  });
+  const documentPath = `/documents/${document.documentId}`;
+  const draftPath = documentPath + "/draft?locale=zh-CN";
+  const documentDraft = await readTagged(draftPath);
+  const savedDocument = await core(
+    draftPath,
     "PUT",
     {
       expectedApprovedRevision: null,
       title: "文件夹移动引用验收",
-      audience: "Customer",
-      applicableProductVersionIds: [],
+      audience: "Public",
+      applicableProductVersionIds: [productVersion.versionId],
       body: imageNode,
     },
     200,
-    { "If-Match": documentDraft.headers.get("ETag") ?? "" },
+    documentDraft.headers,
   );
   const faqDraftBefore = await fetch(
     `${coreBase}/faqs/${faq.faqId}/draft?locale=zh-CN`,
@@ -479,6 +494,126 @@ try {
     },
     200,
     { "If-Match": faqDraftBefore.headers.get("ETag") ?? "" },
+  );
+  const frozen = await create(documentPath + "/revisions?locale=zh-CN", {
+    expectedWorkingCopyVersion: savedDocument.workingCopyVersion,
+    expectedApprovedRevision: null,
+  });
+  const editorial = documentPath + "/editorial?locale=zh-CN";
+  for (const action of ["submit", "approve"]) {
+    const state = await readTagged(editorial);
+    await core(
+      editorial,
+      "POST",
+      {
+        action,
+        revision: frozen.revision,
+        expectedApprovedRevision: state.value.approvedRevision,
+        ...(action === "approve" ? { reason: "Folder acceptance" } : {}),
+      },
+      200,
+      state.headers,
+    );
+  }
+  const site = await create(`/projects/${projectId}/sites`, {
+    name: "Folder release",
+    ownerUserId: "folders-admin",
+    template: "help-center",
+  });
+  const sitePath = `/sites/${site.siteId}`;
+  await core(
+    sitePath + "/draft",
+    "PUT",
+    {
+      name: "Folder release",
+      description: "",
+      basePath: "/",
+      canonicalUrl: "",
+      defaultLocale: "zh-CN",
+      enabledLocales: ["zh-CN"],
+      missingLocalePolicy: "hide",
+      fallbackLocale: null,
+      productVersionId: productVersion.versionId,
+      accessMode: "public",
+      themePreset: "help-center",
+    },
+    200,
+    (await readTagged(sitePath)).headers,
+  );
+  await core(
+    sitePath + "/sources",
+    "PUT",
+    {
+      sources: [
+        {
+          kind: "space",
+          label: "Folders",
+          spaceId: space.spaceId,
+          collectionId: null,
+        },
+      ],
+    },
+    200,
+    (await readTagged(sitePath + "/sources")).headers,
+  );
+  await core(
+    sitePath + "/navigation",
+    "PUT",
+    {
+      nodes: [
+        {
+          kind: "page",
+          nodeId: "folder-page",
+          label: "Folders",
+          route: "/folders",
+          documentId: document.documentId,
+          children: null,
+          spaceId: null,
+          collectionId: null,
+        },
+      ],
+    },
+    200,
+    (await readTagged(sitePath + "/navigation")).headers,
+  );
+  const publication = await create(sitePath + "/publications", {});
+  const build = await create(
+    sitePath + `/publications/${publication.publicationId}/builds`,
+    {
+      retryOf: null,
+    },
+  );
+  const buildPath = sitePath + `/builds/${build.buildId}`;
+  await until(
+    async () => (await core(buildPath, "GET", undefined)).state === "succeeded",
+    "real Worker built folder acceptance Publication",
+    120000,
+  );
+  const activation = buildPath + "/activation";
+  const { comparisonToken } = await core(activation, "GET", undefined);
+  await create(activation, { confirmed: true, comparisonToken });
+  const publicPath = "/public" + sitePath + "/publication";
+  /** @param {string} pathname */
+  const readPublic = async (pathname) => {
+    const response = await fetch(coreBase + pathname);
+    assert.equal(response.status, 200, pathname);
+    return response.json();
+  };
+  const published = await readPublic(publicPath);
+  const pin = published.manifest.assets.find(
+    (/** @type {any} */ asset) => asset.assetId === referenced.assetId,
+  );
+  assert.equal(pin.version, referenced.currentVersion);
+  const resourcePath =
+    publicPath + "/resources?path=" + encodeURIComponent(pin.resource.path);
+  const publishedResource = await readPublic(resourcePath);
+  const immutableRows = query(
+    "SELECT md5(string_agg(asset_id||':'||version||':'||object_key||':'||sha256, ',' ORDER BY asset_id,version)) FROM asset_versions WHERE asset_id='" +
+      referenced.assetId +
+      "'",
+  );
+  markPass(
+    "PASS: real Worker built and activated a Publication with a pinned version before any folder move",
   );
   // A folder holding the oldest seeded Assets: they sit on page 2 of the
   // default view, so the browser never renders them before the cold-folder
@@ -1049,30 +1184,30 @@ try {
     `${coreBase}/assets/${referenced.assetId}/versions/${referenced.currentVersion}/previews/large`,
     { headers: bearer },
   ).then((response) => response.json());
-  const immutableRows = query(
-    "SELECT md5(string_agg(asset_id||':'||version||':'||object_key||':'||sha256, ',' ORDER BY asset_id,version)) FROM asset_versions",
-  );
-  const publicationRows = query(
-    "SELECT count(*) || ':' || coalesce(md5(string_agg(id||':'||metadata_version, ',' ORDER BY id)), 'none') FROM publications",
-  );
   const assetAfter = await fetch(`${coreBase}/assets/${referenced.assetId}`, {
     headers: bearer,
   }).then((response) => response.json());
   assert.equal(assetAfter.assetId, referenced.assetId);
   assert.equal(assetAfter.currentVersion, referenced.currentVersion);
+  assert.equal(assetAfter.defaultAltText, referenced.defaultAltText);
   assert.equal(
     query(
-      "SELECT md5(string_agg(asset_id||':'||version||':'||object_key||':'||sha256, ',' ORDER BY asset_id,version)) FROM asset_versions",
+      "SELECT md5(string_agg(asset_id||':'||version||':'||object_key||':'||sha256, ',' ORDER BY asset_id,version)) FROM asset_versions WHERE asset_id='" +
+        referenced.assetId +
+        "'",
     ),
     immutableRows,
     "moves never rewrite version metadata or object keys",
   );
-  assert.equal(
-    query(
-      "SELECT count(*) || ':' || coalesce(md5(string_agg(id||':'||metadata_version, ',' ORDER BY id)), 'none') FROM publications",
-    ),
-    publicationRows,
-    "moves never touch publication pinning rows",
+  assert.deepEqual(
+    await readPublic(publicPath),
+    published,
+    "active Publication and manifest stay pinned",
+  );
+  assert.deepEqual(
+    await readPublic(resourcePath),
+    publishedResource,
+    "published resource bytes stay unchanged",
   );
   assert.equal(versionBefore.sha256, contentBefore.sha256);
   // The derived preview is a different object than the source bytes; the
@@ -1110,9 +1245,10 @@ try {
     `${coreBase}/documents/${document.documentId}/draft?locale=zh-CN`,
     { headers: bearer },
   ).then((response) => response.json());
-  assert(
-    JSON.stringify(savedDraft).includes(referenced.assetId),
-    "document draft still references the moved Asset ID",
+  assert.deepEqual(
+    savedDraft.body,
+    imageNode,
+    "document reference and AltText survive",
   );
   assert.equal(
     (
@@ -1128,8 +1264,13 @@ try {
     { headers: bearer },
   );
   assert.equal(faqDraft.status, 200);
+  assert.deepEqual(
+    (await faqDraft.json()).answer,
+    imageNode,
+    "FAQ reference and AltText survive",
+  );
   markPass(
-    "PASS: move keeps assetId, exact version bytes, preview digest, Document reference and publication rows",
+    "PASS: moves preserve the asset ID, exact original and preview bytes, Document and FAQ AltText, active manifest and published bytes",
   );
 
   // ---- 11. Empty state, keyboard and narrow-screen drawer ----
@@ -1188,6 +1329,448 @@ try {
     "PASS: 768px layout keeps the folder navigation reachable through a drawer",
   );
 
+  // Regression probes use real Core changes while the browser dialog is open.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  /** @type {string[]} */
+  const failures = [];
+  /** @param {string} label @param {() => Promise<void>} check */
+  const verify = async (label, check) => {
+    try {
+      await check();
+      markPass("PASS: " + label);
+    } catch (error) {
+      failures.push(label);
+      console.error("FAIL: " + label, error);
+    }
+  };
+  const brandId = folderIds["品牌素材"];
+  const brandPath = `/asset-folders/${brandId}`;
+  await verify("rename keeps the ETag read when editing began", async () => {
+    const opened = page
+      .waitForResponse(
+        (response) =>
+          response.url().endsWith(brandPath) &&
+          response.request().method() === "GET",
+        { timeout: 2000 },
+      )
+      .catch(() => null);
+    await page.getByLabel("重命名文件夹 品牌素材").click();
+    const dialog = page.getByRole("dialog", { name: "重命名文件夹" });
+    const input = dialog.getByLabel("文件夹名称");
+    await input.fill("本地名称");
+    await opened;
+    const basis = await fetch(coreBase + brandPath, { headers: bearer });
+    await core(brandPath, "PATCH", { name: "他人已改名" }, 200, {
+      "If-Match": basis.headers.get("ETag") ?? "",
+    });
+    const patched = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(brandPath) &&
+        response.request().method() === "PATCH",
+    );
+    await dialog.getByRole("button", { name: "保存名称" }).click();
+    try {
+      assert.equal((await patched).status(), 412);
+      await dialog.getByRole("alert").waitFor();
+      assert.equal(await input.inputValue(), "本地名称");
+      assert.equal(
+        (await core(brandPath, "GET", undefined)).name,
+        "他人已改名",
+      );
+      await dialog.getByRole("button", { name: "保存名称" }).click();
+      await dialog.waitFor({ state: "hidden" });
+      assert.equal((await core(brandPath, "GET", undefined)).name, "本地名称");
+    } finally {
+      if (await dialog.isVisible())
+        await dialog.getByRole("button", { name: "取消" }).click();
+    }
+  });
+
+  const disposable = await create(`/projects/${projectId}/asset-folders`, {
+    name: "外部移出验收",
+  });
+  const subsetDestination = await create(
+    `/projects/${projectId}/asset-folders`,
+    { name: "子集重试验收" },
+  );
+  const retryDestination = await create(
+    `/projects/${projectId}/asset-folders`,
+    { name: "失效目标验收" },
+  );
+  await page.reload();
+  await page
+    .locator(`[data-asset-folder="${retryDestination.assetFolderId}"]`)
+    .waitFor();
+  const ungroupedResponse = page.waitForResponse(
+    (response) => response.url().includes("scope=ungrouped") && response.ok(),
+  );
+  await page.locator('[data-asset-scope="ungrouped"]').click();
+  const ungroupedPage = await (await ungroupedResponse).json();
+  const batch = ungroupedPage.items
+    .slice(0, 2)
+    .map((/** @type {any} */ item) => item.assetId);
+  await page.locator(`[data-asset-select="${batch[1]}"]`).waitFor();
+  await verify(
+    "retry never submits a subset after one selected asset leaves the page",
+    async () => {
+      for (const id of batch)
+        await page.locator(`[data-asset-select="${id}"]`).check();
+      await core(`/projects/${projectId}/assets/move`, "POST", {
+        folderId: disposable.assetFolderId,
+        items: [
+          {
+            assetId: batch[0],
+            metadataVersion: query(
+              `SELECT metadata_version FROM assets WHERE id='${batch[0]}'`,
+            ),
+          },
+        ],
+      });
+      const dialog = await moveSelectionTo("子集重试验收");
+      await dialog.getByRole("alert").waitFor();
+      await page
+        .locator(`[data-asset-card="${batch[0]}"]`)
+        .waitFor({ state: "hidden" });
+      try {
+        const retry = dialog.getByRole("button", { name: "重试移动" });
+        if (await retry.isEnabled()) {
+          const sent = page.waitForResponse((response) =>
+            response.url().endsWith("/assets/move"),
+          );
+          await retry.click();
+          const response = await sent;
+          assert.fail(
+            `retry submitted ${response.status()} with ${response.request().postData()}`,
+          );
+        }
+        assert.match(
+          await dialog.getByRole("alert").innerText(),
+          /重新选择素材/,
+        );
+      } finally {
+        if (await dialog.isVisible())
+          await dialog.getByRole("button", { name: "取消" }).click();
+      }
+      assert.equal(
+        query(
+          `SELECT count(*) FROM assets WHERE folder_id='${subsetDestination.assetFolderId}'`,
+        ),
+        "0",
+      );
+    },
+  );
+  await page.reload();
+  await page
+    .locator(`[data-asset-folder="${retryDestination.assetFolderId}"]`)
+    .waitFor();
+  await page.locator('[data-asset-scope="ungrouped"]').click();
+  const survivor = page.locator("[data-asset-select]").first();
+  await survivor.check();
+  const survivorId = await survivor.getAttribute("data-asset-select");
+  await verify(
+    "a deleted destination must be reselected before retry",
+    async () => {
+      await core(
+        `/asset-folders/${retryDestination.assetFolderId}`,
+        "DELETE",
+        undefined,
+        204,
+      );
+      const dialog = await moveSelectionTo("失效目标验收");
+      await dialog.getByRole("alert").waitFor();
+      try {
+        const target = dialog.getByLabel("移动目标文件夹");
+        assert.match(await target.innerText(), /选择目标/);
+        assert.equal(
+          await dialog.getByRole("button", { name: "重试移动" }).isEnabled(),
+          false,
+        );
+        await target.click();
+        await page.getByRole("option", { name: "外部移出验收" }).click();
+        await dialog.getByRole("button", { name: "重试移动" }).click();
+        await dialog.waitFor({ state: "hidden" });
+        assert.equal(
+          query(
+            `SELECT count(*) FROM assets WHERE id='${survivorId}' AND folder_id='${disposable.assetFolderId}'`,
+          ),
+          "1",
+        );
+      } finally {
+        if (await dialog.isVisible())
+          await dialog.getByRole("button", { name: "取消" }).click();
+      }
+    },
+  );
+
+  await verify(
+    "search can switch from inside a folder to the whole project",
+    async () => {
+      await page
+        .locator(`[data-asset-folder="${disposable.assetFolderId}"]`)
+        .click();
+      const scope = page.getByLabel("搜索范围");
+      await scope.click({ timeout: 2000 });
+      await page.getByRole("option", { name: "整个项目" }).click();
+      const matching = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).searchParams.get("q") === "订单截图-001" &&
+          response.ok(),
+      );
+      await page.getByLabel("搜索素材").fill("订单截图-001");
+      const response = await matching;
+      assert.equal(new URL(response.url()).searchParams.has("folderId"), false);
+      const {
+        items: [found],
+      } = await response.json();
+      assert.equal(found.assetId, referenced.assetId);
+      assert.notEqual(found.folderId, disposable.assetFolderId);
+      const match = page.locator(`[data-asset-card="${referenced.assetId}"]`);
+      assert.match(
+        await page.locator("[data-asset-location-breadcrumb]").innerText(),
+        /外部移出验收/,
+      );
+      await match.getByRole("button", { name: "打开所在位置" }).press("Enter");
+      const location = found.folderId
+        ? `[data-asset-folder="${found.folderId}"]`
+        : '[data-asset-scope="ungrouped"]';
+      await page.locator(location + '[aria-current="page"]').waitFor();
+    },
+  );
+
+  await verify(
+    "narrow folder navigation receives and restores keyboard focus",
+    async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const opener = page.getByLabel("打开文件夹导航");
+      await opener.press("Enter");
+      const close = page.getByLabel("关闭文件夹导航");
+      assert.equal(
+        await close.evaluate(
+          (element) => element === element.ownerDocument.activeElement,
+        ),
+        true,
+      );
+      await page.keyboard.press("Escape");
+      await close.waitFor({ state: "hidden", timeout: 2000 });
+      assert.equal(
+        await opener.evaluate(
+          (element) => element === element.ownerDocument.activeElement,
+        ),
+        true,
+      );
+    },
+  );
+  await verify("390px keyboard move and upload target", async () => {
+    await page.getByLabel("打开文件夹导航").press("Enter");
+    const ready = page.waitForResponse((response) => {
+      const params = new URL(response.url()).searchParams;
+      return (
+        params.get("folderId") === disposable.assetFolderId &&
+        !params.has("q") &&
+        response.ok()
+      );
+    });
+    await page
+      .locator(`[data-asset-folder="${disposable.assetFolderId}"]`)
+      .press("Enter");
+    await page.getByLabel("搜索素材").fill("");
+    await ready;
+    const checkbox = page.locator("[data-asset-select]").first();
+    await checkbox.press("Space");
+    assert.equal(await checkbox.isChecked(), true);
+    await page.getByRole("button", { name: /移动到…/ }).press("Enter");
+    const dialog = page.getByRole("dialog", { name: "移动素材到文件夹" });
+    const bounds = await dialog.boundingBox();
+    assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390);
+    await page.screenshot({
+      path: path.join(screenshotDir, "p2-t039-keyboard-move-390.png"),
+    });
+    const moved = page.waitForResponse((response) =>
+      response.url().endsWith("/assets/move"),
+    );
+    await dialog.getByRole("button", { name: "确认移动" }).press("Enter");
+    assert.equal((await moved).status(), 200);
+    await dialog.waitFor({ state: "hidden" });
+    const upload = page.getByRole("button", { name: /上传素材/ });
+    await upload.press("Enter");
+    const uploadDialog = page.getByRole("dialog", { name: "上传新素材" });
+    assert.match(
+      await uploadDialog.getByLabel("上传归属文件夹").innerText(),
+      /外部移出验收/,
+    );
+    await page.keyboard.press("Escape");
+    await uploadDialog.waitFor({ state: "hidden" });
+    assert.equal(
+      await upload.evaluate(
+        (element) => element === element.ownerDocument.activeElement,
+      ),
+      true,
+    );
+  });
+  const uploadDeleteOutcomes = [];
+  for (let round = 0; round < 5; round += 1) {
+    const folder = await create(`/projects/${projectId}/asset-folders`, {
+      name: `Upload race ${round}`,
+    });
+    const assetName = `upload-race-${round}.png`;
+    const upload = () =>
+      fetch(`${coreBase}/projects/${projectId}/assets`, {
+        method: "POST",
+        headers: { ...bearer, "Idempotency-Key": randomUUID() },
+        body: JSON.stringify({
+          name: assetName,
+          mediaType: "image/png",
+          content: PNG.toString("base64"),
+          folderId: folder.assetFolderId,
+          validation: "adminMedia",
+        }),
+      });
+    const remove = () =>
+      fetch(`${coreBase}/asset-folders/${folder.assetFolderId}`, {
+        method: "DELETE",
+        headers: bearer,
+      });
+    const [uploaded, deleted] = await Promise.all(
+      round % 2 === 0 ? [upload(), remove()] : [remove(), upload()].reverse(),
+    );
+    if (uploaded.status === 201) {
+      assert.equal(deleted.status, 409);
+      assert.equal((await deleted.json()).code, "ASSET_FOLDER_NOT_EMPTY");
+      const asset = await uploaded.json();
+      assert.equal(
+        query(`SELECT folder_id FROM assets WHERE id='${asset.assetId}'`),
+        folder.assetFolderId,
+      );
+    } else {
+      assert.equal(uploaded.status, 404);
+      assert.equal((await uploaded.json()).code, "NOT_FOUND");
+      assert.equal(deleted.status, 204);
+      assert.equal(
+        query(`SELECT count(*) FROM assets WHERE name='${assetName}'`),
+        "0",
+      );
+      assert.equal((await upload()).status, 404);
+    }
+    uploadDeleteOutcomes.push(`${uploaded.status}/${deleted.status}`);
+  }
+  markPass(
+    `PASS: live upload/delete race over five folders (upload/delete: ${uploadDeleteOutcomes.join(", ")})`,
+  );
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await verify(
+    "switching Projects clears the previous folder scope and navigation",
+    async () => {
+      await page
+        .locator(`[data-asset-folder="${disposable.assetFolderId}"]`)
+        .click();
+      await page
+        .locator(
+          `[data-asset-folder="${disposable.assetFolderId}"][aria-current="page"]`,
+        )
+        .waitFor();
+      const switchStart = requests.length;
+      await page.goto(`${consoleOrigin}/#/project/folder%20sandbox/assets`);
+      await page.getByText("素材库暂无内容").waitFor();
+      const switchedQueries = since(switchStart, queryPattern);
+      assert.equal(switchedQueries.length, 1);
+      assert.match(switchedQueries[0], new RegExp(emptyProjectId));
+      assert.equal(
+        new URL(switchedQueries[0]).searchParams.has("folderId"),
+        false,
+      );
+      assert.equal(
+        await page.locator("[data-asset-folder], [data-asset-card]").count(),
+        0,
+      );
+      await openLibrary();
+    },
+  );
+  await verify(
+    "viewer and archived administrator keep read-only folder navigation",
+    async () => {
+      const token = randomUUID() + randomUUID();
+      query(
+        `INSERT INTO users(id,display_name) VALUES('folders-maintainer','Folders Maintainer');
+         INSERT INTO organization_memberships VALUES ('folders-org','folders-maintainer','administrator');
+         INSERT INTO project_memberships VALUES ('${projectId}','folders-maintainer','administrator');
+         INSERT INTO identity_credentials(token_hash,user_id,expires_at)
+         VALUES(encode(sha256(convert_to('${token}','UTF8')),'hex'),'folders-maintainer',now()+interval '1 hour');`,
+      );
+      const permissionsPath = `/projects/${projectId}/permissions`;
+      const maintainer = { ...bearer, Authorization: `Bearer ${token}` };
+      const setRole = async (/** @type {string} */ role) => {
+        const permission = await fetch(coreBase + permissionsPath, {
+          headers: maintainer,
+        });
+        assert.equal(permission.status, 200);
+        await core(
+          permissionsPath,
+          "PUT",
+          { userId: "folders-admin", role },
+          200,
+          {
+            ...maintainer,
+            "If-Match": permission.headers.get("ETag") ?? "",
+          },
+        );
+      };
+      await page
+        .locator(`[data-asset-folder="${disposable.assetFolderId}"]`)
+        .click();
+      await page.locator("[data-asset-select]").first().check();
+      await page.getByRole("button", { name: /移动到…/ }).click();
+      const dialog = page.getByRole("dialog", { name: "移动素材到文件夹" });
+      await setRole("viewer");
+      const denied = page.waitForResponse((response) =>
+        response.url().endsWith("/assets/move"),
+      );
+      await dialog.getByRole("button", { name: "确认移动" }).click();
+      assert.equal((await denied).status(), 403);
+      assert.match(await dialog.getByRole("alert").innerText(), /已无权移动/);
+      await dialog.getByRole("button", { name: "取消" }).click();
+      for (const role of ["viewer", "archived administrator"]) {
+        if (role === "archived administrator") {
+          await setRole("administrator");
+          await core(`/projects/${projectId}/archive`, "POST", undefined);
+          const deleted = await core(
+            `/asset-folders/${disposable.assetFolderId}`,
+            "DELETE",
+            undefined,
+            409,
+          );
+          assert.equal(deleted.code, "ARCHIVED");
+        }
+        await page.reload();
+        await page
+          .locator(`[data-asset-folder="${disposable.assetFolderId}"]`)
+          .click();
+        await page.locator("[data-asset-card]").first().waitFor();
+        assert.equal(await page.getByLabel("新建文件夹").count(), 0, role);
+        assert.equal(
+          await page.getByLabel("重命名文件夹 外部移出验收").count(),
+          0,
+          role,
+        );
+        assert.equal(
+          await page.getByLabel("删除文件夹 外部移出验收").count(),
+          0,
+          role,
+        );
+        assert.equal(
+          await page.getByRole("button", { name: /上传素材/ }).count(),
+          0,
+          role,
+        );
+        assert.equal(
+          await page.locator("[data-asset-select]").count(),
+          0,
+          role,
+        );
+      }
+    },
+  );
+  assert.deepEqual(failures, [], "folder and move regression probes");
   assert.deepEqual(
     pageErrors,
     [],

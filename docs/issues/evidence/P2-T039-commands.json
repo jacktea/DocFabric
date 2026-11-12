@@ -87,5 +87,195 @@
       "result": "Disposable PostgreSQL (41 migrations), RustFS, Meilisearch, Core and Worker plus real password login in Chromium: 15 PASS groups over navigation, create/duplicate/rename/delete, upload targets, page-sized batch moves, cold-folder thumbnails, folder-bound cursor paging, cross-folder search, 412-conflict retry, identity/version/preview/reference/pinning preservation, keyboard and 768px drawer.",
       "evidence": "logs/P2-T039/asset-folders-core.log"
     }
-  ]
+  ],
+  "acceptance_repair": {
+    "baseline": "c9439efc1766c54adbfdf08baa4052f615624efe",
+    "branch": "codex/phase-7-internal-knowledge-access",
+    "date": "2026-11-12",
+    "environment": "macOS arm64，固定 Go 1.25.5、Node 24.12.0、pnpm 10.27.0。Google Chrome 157.0.8103.52。一次性 PostgreSQL、RustFS、Meilisearch、仓库 Core 和 Worker。PATH 优先使用本机仓库固定版本。",
+    "commands": [
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm --dir apps/admin-web build",
+        "exit_code": 0,
+        "result": "c9439ef 控制台产物，用于修复前复现。",
+        "evidence": "logs/P2-T039-repair/baseline-admin-build.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node scripts/asset-folders-core.mjs",
+        "exit_code": 1,
+        "result": "基线常规路径通过。新增改名探针观察到 200 覆盖，后续探针未能等到预期素材。",
+        "evidence": "logs/P2-T039-repair/baseline-folders.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node scripts/asset-folders-core.mjs",
+        "exit_code": 1,
+        "result": "基线改名覆盖再次出现。随后因同 URL 未刷新目录列表，探针未到达移动提交。",
+        "evidence": "logs/P2-T039-repair/baseline-regressions.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node scripts/.p2-t039-baseline.mjs",
+        "exit_code": 1,
+        "result": "在基线产物上跑原 15 组和新增五个探针。原路径通过，五个探针均复现。探针副本保存在 logs/P2-T039-repair/baseline-probes.mjs。",
+        "evidence": "logs/P2-T039-repair/baseline-probes.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm exec tsc --project tsconfig.json",
+        "exit_code": 2,
+        "result": "首次检查发现探针错误数组缺少类型，已补充并由后续 lint 计划覆盖。",
+        "evidence": "logs/P2-T039-repair/scripts-typecheck.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm core:integration",
+        "exit_code": 1,
+        "result": "首次添加移动清理候选后，下一次归档扫描也包含该候选。按两项候选更新归档轮次和断言后复跑。",
+        "evidence": "logs/P2-T039-repair/core-integration.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node scripts/asset-folders-core.mjs",
+        "exit_code": 1,
+        "result": "五项缺口修复探针通过。权限探针试图降级唯一管理员，触发 LAST_ADMINISTRATOR，随后加入第二管理员及正式权限端点。",
+        "evidence": "logs/P2-T039-repair/folders-first-fix.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node scripts/asset-folders-core.mjs",
+        "exit_code": 1,
+        "result": "原件、发布、并发与键盘通过，归档探针多传空对象导致 400，改为无请求体后复跑。",
+        "evidence": "logs/P2-T039-repair/folders-final.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node scripts/asset-folders-core.mjs",
+        "exit_code": 0,
+        "result": "24 组通过，覆盖首次权限复验。随后加入从选中文件夹切换 Project 的回归。",
+        "evidence": "logs/P2-T039-repair/folders-verified.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T039-repair/p2-t038-regression node scripts/asset-library-core.mjs",
+        "exit_code": 1,
+        "result": "第一版 Project 隔离导致排序重置，返回后预览探针选到默认排序中的 PDF，large 请求数为 0。",
+        "evidence": "logs/P2-T039-repair/p2-t038-regression.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T039-repair/p2-t038-regression-retry node scripts/asset-library-core.mjs",
+        "exit_code": 1,
+        "result": "同一 large 断言再次失败。",
+        "evidence": "logs/P2-T039-repair/p2-t038-regression-retry.log"
+      },
+      {
+        "cwd": "/private/tmp/docfabric-t039-base.W5Kg5j",
+        "command": "pnpm --dir apps/admin-web build",
+        "exit_code": 0,
+        "result": "临时 worktree 检出 c9439ef，借用同一锁文件对应的本地依赖，构建基线产物。",
+        "evidence": "logs/P2-T039-repair/p2-t038-baseline-build.log"
+      },
+      {
+        "cwd": "/private/tmp/docfabric-t039-base.W5Kg5j",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T039-repair/p2-t038-baseline node scripts/asset-library-core.mjs",
+        "exit_code": 0,
+        "result": "基线 22 组通过，证实排序重置来自第一版隔离方案。退出后删除临时 worktree。",
+        "evidence": "logs/P2-T039-repair/p2-t038-baseline.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm toolchain:check",
+        "exit_code": 0,
+        "result": "Go 1.25.5、Node 24.12.0、pnpm 10.27.0、TypeScript 5.9.3。",
+        "evidence": "logs/P2-T039-repair/toolchain-check.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm codegen:check",
+        "exit_code": 0,
+        "result": "OpenAPI 0.52.0、162 操作，Go、TS 和 manifest 可复现。",
+        "evidence": "logs/P2-T039-repair/codegen-check.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm validate-contracts",
+        "exit_code": 0,
+        "result": "正式 Schema、OpenAPI、协议、迁移与生成物通过。",
+        "evidence": "logs/P2-T039-repair/validate-contracts.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm lint",
+        "exit_code": 1,
+        "result": "原始计划在 Prettier 阶段因基线 pnpm-lock.yaml 格式差异退出 1。",
+        "evidence": "logs/P2-T039-repair/lint.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node --input-type=module -e 'import { plan, execute } from \"./scripts/toolchain.mjs\"; const { steps } = plan(process.cwd(), \"lint\"); steps[0].args = steps[0].args.filter((arg) => arg !== \"pnpm-lock.yaml\"); process.exitCode = execute(steps);'",
+        "exit_code": 0,
+        "result": "复用根 lint 计划，仅排除 Prettier 对锁文件的检查。通过格式、checkJs、逐包 lint、gofmt 与 go vet。",
+        "evidence": "logs/P2-T039-repair/lint-final-excluding-baseline-lock-format.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm test",
+        "exit_code": 0,
+        "result": "根脚本与 Go 测试通过。",
+        "evidence": "logs/P2-T039-repair/test-verified.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm build",
+        "exit_code": 0,
+        "result": "正式控制台产物、工作区包及 Go 构建通过。",
+        "evidence": "logs/P2-T039-repair/build-verified.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm db:smoke",
+        "exit_code": 0,
+        "result": "41 迁移、113 表，重放、漂移及事务回滚通过。",
+        "evidence": "logs/P2-T039-repair/db-smoke.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm db:constraints",
+        "exit_code": 0,
+        "result": "全新及升级库约束通过。",
+        "evidence": "logs/P2-T039-repair/db-constraints.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm core:integration",
+        "exit_code": 0,
+        "result": "2,904 HTTP 响应、162 操作、1,095 事件及配对审计、41 kind、59 mutation operation、98 manifests。",
+        "evidence": "logs/P2-T039-repair/core-integration-verified.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm --dir apps/admin-web test",
+        "exit_code": 0,
+        "result": "438 项通过。",
+        "evidence": "logs/P2-T039-repair/admin-web-test-verified.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node scripts/asset-folders-core.mjs",
+        "exit_code": 0,
+        "result": "最终 25 组真实服务和 Chromium 断言通过。覆盖项目切换时清除旧文件夹范围。",
+        "evidence": "docs/issues/evidence/logs/P2-T039-repair/chromium.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T039-repair/p2-t038-verified node scripts/asset-library-core.mjs",
+        "exit_code": 0,
+        "result": "复跑 22 组通过。2,400 张图和 24 份 PDF，项目切换保留浏览设置，图片详情与选择器回归通过。",
+        "evidence": "logs/P2-T039-repair/p2-t038-verified.log"
+      }
+    ]
+  }
 }
