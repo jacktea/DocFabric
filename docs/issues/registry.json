@@ -1232,8 +1232,8 @@
       "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T039"],
-      "owner": "ZCode (deepseek-v4.1-flash)",
-      "baseline": "codex/phase-7-internal-knowledge-access @ df6db88; OpenAPI 0.51.0 / 162 operations / 41 migrations / 113 tables",
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access @ 4fbef30f28812a6cd8727b7534757c9a67746e9f; OpenAPI 0.52.0 / 162 operations / 41 migrations / 113 tables",
       "review": "self_review_passed",
       "evidence": "evidence/P2-T040.md",
       "path": "phase-2/P2-T040.md"

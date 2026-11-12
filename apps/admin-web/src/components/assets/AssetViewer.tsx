@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type {
+  AssetService,
   CoreAssetImageInfo,
-  CoreAssetPreviewResponse,
-  CoreAssetVersionContent,
 } from "../../services/assetService.ts";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { AssetPreview } from "./AssetPreview.tsx";
@@ -21,9 +20,7 @@ export interface AssetViewerProps {
   name: string;
   alt: string;
   image?: CoreAssetImageInfo | null;
-  /** 默认只读大图预览；只有显式“查看原图/下载”才调用 loadOriginal。 */
-  loadPreview: (signal: AbortSignal) => Promise<CoreAssetPreviewResponse>;
-  loadOriginal: () => Promise<CoreAssetVersionContent>;
+  service: AssetService;
   onClose: () => void;
 }
 
@@ -42,14 +39,19 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   name,
   alt,
   image,
-  loadPreview,
-  loadOriginal,
+  service,
   onClose,
 }) => {
   const overlayRef = useDialogAccessibility({ onClose });
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [mode, setMode] = useState<"preview" | "original">("preview");
+  const [refreshedImage, setRefreshedImage] = useState<CoreAssetImageInfo>();
+  const [previewStatusError, setPreviewStatusError] = useState(false);
+  const [previewRetry, setPreviewRetry] = useState(0);
+  const originalRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => originalRequest.current?.abort(), []);
+
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [originalBusy, setOriginalBusy] = useState(false);
   const [originalError, setOriginalError] = useState<string | null>(null);
@@ -80,6 +82,40 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
     },
     [originalUrl],
   );
+
+  // An open viewer keeps its exact version while the Worker finishes it.
+  // Poll metadata while this exact version is awaiting inspection or preview.
+  const initialPreviewState = image?.previewState;
+  useEffect(() => {
+    if (
+      initialPreviewState &&
+      initialPreviewState !== "pending" &&
+      initialPreviewState !== "retrying"
+    )
+      return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      try {
+        const exact = await service.getAssetVersion(assetId, version, signal);
+        if (signal.aborted) return;
+        setRefreshedImage(exact.image);
+        if (
+          exact.image.previewState === "pending" ||
+          exact.image.previewState === "retrying"
+        )
+          timer = setTimeout(() => void refresh(), 1000);
+      } catch {
+        if (!signal.aborted) setPreviewStatusError(true);
+      }
+    };
+    timer = setTimeout(() => void refresh(), 1000);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [assetId, version, initialPreviewState, previewRetry, service]);
 
   // body 滚动锁：查看器存续期间页面不可滚动（关闭还原）。
   useEffect(() => {
@@ -113,50 +149,47 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
     return () => host.removeEventListener("wheel", onWheel);
   }, [overlayRef]);
 
-  const showOriginal = async () => {
-    if (originalUrl) {
+  const readOriginal = async (action: "view" | "download") => {
+    if (originalRequest.current) return;
+    if (action === "view" && originalUrl) {
       setMode((current) => (current === "original" ? "preview" : "original"));
       reset();
       return;
     }
+    const controller = new AbortController();
+    originalRequest.current = controller;
     setOriginalBusy(true);
     setOriginalError(null);
     try {
-      const content = await loadOriginal();
+      const content = await service.getAssetVersionContent(
+        assetId,
+        version,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
       const url = URL.createObjectURL(
         base64ToBlob(content.content, content.mediaType),
       );
-      setOriginalUrl(url);
-      setMode("original");
-      reset();
+      if (action === "view") {
+        setOriginalUrl(url);
+        setMode("original");
+        reset();
+      } else {
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = name;
+        anchor.click();
+        URL.revokeObjectURL(url);
+      }
     } catch (err) {
-      setOriginalError(
-        "原图读取失败：" + (err instanceof Error ? err.message : String(err)),
-      );
+      if (!controller.signal.aborted)
+        setOriginalError(
+          (action === "view" ? "原图读取失败：" : "下载失败：") +
+            (err instanceof Error ? err.message : String(err)),
+        );
     } finally {
-      setOriginalBusy(false);
-    }
-  };
-
-  const download = async () => {
-    setOriginalBusy(true);
-    setOriginalError(null);
-    try {
-      const content = await loadOriginal();
-      const url = URL.createObjectURL(
-        base64ToBlob(content.content, content.mediaType),
-      );
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = name;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setOriginalError(
-        "下载失败：" + (err instanceof Error ? err.message : String(err)),
-      );
-    } finally {
-      setOriginalBusy(false);
+      if (!controller.signal.aborted) setOriginalBusy(false);
+      originalRequest.current = null;
     }
   };
 
@@ -204,7 +237,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   };
 
   const hasNewerVersion =
-    latestVersion !== undefined && latestVersion !== version;
+    latestVersion !== undefined && latestVersion > version;
 
   return (
     <div
@@ -265,7 +298,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => void showOriginal()}
+          onClick={() => void readOriginal("view")}
           disabled={originalBusy}
           aria-label={mode === "original" ? "返回大图预览" : "查看原图"}
           data-asset-viewer-action="original"
@@ -279,7 +312,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => void download()}
+          onClick={() => void readOriginal("download")}
           disabled={originalBusy}
           aria-label="下载"
           data-asset-viewer-action="download"
@@ -308,7 +341,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
       )}
 
       <div
-        className={`relative flex-1 overflow-hidden flex items-center justify-center p-6 select-none ${
+        className={`relative min-h-0 flex-1 touch-none overflow-hidden flex items-center justify-center p-6 select-none ${
           scale > MIN_SCALE
             ? dragging
               ? "cursor-grabbing"
@@ -340,15 +373,38 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
               data-asset-viewer-image="original"
               className="max-h-full max-w-full object-contain"
               draggable={false}
+              onError={() => {
+                setMode("preview");
+                setOriginalUrl(null);
+                setOriginalError("浏览器无法显示该版本的原图，可下载源文件。");
+              }}
             />
+          ) : previewStatusError ? (
+            <button
+              type="button"
+              className="text-sm underline"
+              onClick={() => {
+                setPreviewStatusError(false);
+                setPreviewRetry((retry) => retry + 1);
+              }}
+            >
+              预览状态读取失败，重试
+            </button>
           ) : (
             <AssetPreview
               assetId={assetId}
               version={version}
-              image={image}
+              image={refreshedImage ?? image}
               alt={alt}
               variant="large"
-              loadPreview={loadPreview}
+              loadPreview={(signal) =>
+                service.getAssetVersionPreview(
+                  assetId,
+                  version,
+                  "large",
+                  signal,
+                )
+              }
               imageClassName="max-h-full max-w-full object-contain"
               iconClassName="text-slate-400"
               iconSize={72}

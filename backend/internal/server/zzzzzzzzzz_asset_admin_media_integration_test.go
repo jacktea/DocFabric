@@ -166,6 +166,7 @@ func TestAssetAdminMediaIntegration(t *testing.T) {
 	}{
 		{"console.png", "image/png", png},
 		{"console.jpg", "image/jpeg", jpegBytes},
+		{"console.webp", "image/webp", mustDecodeAssetBase64(t, "UklGRjgAAABXRUJQVlA4ICwAAABwAQCdASoBAAEAAgA0JaACdAFAAAD+7/3DBskU3I/+5wP/9sn//2yf+pAAAA==")},
 		{"console.svg", "image/svg+xml", svg},
 		{"console.pdf", "application/pdf", pdf},
 	} {
@@ -174,8 +175,8 @@ func TestAssetAdminMediaIntegration(t *testing.T) {
 			t.Fatalf("created = %#v", created)
 		}
 	}
-	if n := count("SELECT count(*) FROM assets WHERE project_id='am-project'"); n != 4 {
-		t.Fatalf("valid strict uploads = %d, want 4", n)
+	if n := count("SELECT count(*) FROM assets WHERE project_id='am-project'"); n != 5 {
+		t.Fatalf("valid strict uploads = %d, want 5", n)
 	}
 
 	// Rejected strict uploads write nothing.
@@ -187,13 +188,15 @@ func TestAssetAdminMediaIntegration(t *testing.T) {
 	assertIssue(declaredOther, "/mediaType", "unsupported_media_type")
 	corrupt, _ := create("broken.png", "image/png", png[:24], "adminMedia", "am-corrupt", 422)
 	assertIssue(corrupt, "/content", "content_corrupt")
+	multipleRoots, _ := create("broken.svg", "image/svg+xml", []byte("<svg/><html/>"), "adminMedia", "am-multiple-roots", 422)
+	assertIssue(multipleRoots, "/content", "content_corrupt")
 	unknown, _ := create("unknown-mode.png", "image/png", png, "legacy", "am-unknown-mode", 422)
 	assertIssue(unknown, "/validation", "invalid")
-	if n := count("SELECT count(*) FROM assets WHERE project_id='am-project'"); n != 4 {
+	if n := count("SELECT count(*) FROM assets WHERE project_id='am-project'"); n != 5 {
 		t.Fatalf("rejected strict uploads wrote metadata: %d assets", n)
 	}
 	var rejectedObjects int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM asset_versions WHERE byte_size > 1024 AND media_type NOT IN ('image/png','image/jpeg','image/svg+xml','application/pdf')`).Scan(&rejectedObjects); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM asset_versions WHERE byte_size > 1024 AND media_type NOT IN ('image/png','image/jpeg','image/webp','image/svg+xml','application/pdf')`).Scan(&rejectedObjects); err != nil {
 		t.Fatal(err)
 	}
 	if rejectedObjects != 0 {

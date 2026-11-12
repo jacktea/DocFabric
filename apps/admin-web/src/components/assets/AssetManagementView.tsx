@@ -13,6 +13,14 @@ import {
   FixtureAssetService,
   HttpAssetService,
 } from "../../services/assetService.ts";
+import {
+  ADMIN_IMAGE_TYPES,
+  ADMIN_MEDIA_TYPES,
+  MAX_UPLOAD_BYTES,
+  adminMediaTypeOf,
+  uploadFailureMessage,
+  type AdminMediaType,
+} from "../../services/adminAssetUpload.ts";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { UiSelect } from "../common/Select.tsx";
@@ -70,38 +78,8 @@ async function fileToBase64(file: File): Promise<string> {
   return btoa(binary);
 }
 
-/** 管理端明确支持的五种上传类型（P2-T040）；服务端严格模式同口径。 */
-const ADMIN_MEDIA_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/svg+xml",
-  "application/pdf",
-] as const;
-type AdminMediaType = (typeof ADMIN_MEDIA_TYPES)[number];
-const ADMIN_IMAGE_TYPES: AdminMediaType[] = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/svg+xml",
-];
-const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
-
-function adminMediaTypeOf(file: File): AdminMediaType | null {
-  const declared = file.type.toLowerCase();
-  if ((ADMIN_MEDIA_TYPES as readonly string[]).includes(declared))
-    return declared as AdminMediaType;
-  const name = file.name.toLowerCase();
-  if (name.endsWith(".png")) return "image/png";
-  if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
-  if (name.endsWith(".webp")) return "image/webp";
-  if (name.endsWith(".svg")) return "image/svg+xml";
-  if (name.endsWith(".pdf")) return "application/pdf";
-  return null;
-}
-
 /** 媒体类型 → 文件选择器 accept（扩展名 + MIME）。 */
-function acceptForMediaTypes(types: AdminMediaType[]): string {
+function acceptForMediaTypes(types: readonly AdminMediaType[]): string {
   const extensions: Record<AdminMediaType, string> = {
     "image/png": ".png",
     "image/jpeg": ".jpg,.jpeg",
@@ -119,6 +97,21 @@ const mediaTypeLabel: Record<AdminMediaType, string> = {
   "image/svg+xml": "SVG",
   "application/pdf": "PDF",
 };
+
+function replaceMediaTypes(
+  version: AssetQueryItem["currentVersion"] | undefined,
+): readonly AdminMediaType[] {
+  const kind = version?.image?.inspection.kind;
+  if (kind === "pdf") return ["application/pdf"];
+  if (kind === "raster" || kind === "vector") return ADMIN_IMAGE_TYPES;
+  if (version?.mediaType === "application/pdf") return ["application/pdf"];
+  if (version?.mediaType.startsWith("image/")) return ADMIN_IMAGE_TYPES;
+  return ADMIN_MEDIA_TYPES;
+}
+
+type UploadSubmission =
+  | { replaceTargetId: string }
+  | { folderId: string | null; defaultAltText: string };
 
 type UploadQueueStatus =
   | "pending"
@@ -144,19 +137,9 @@ interface UploadQueueItem {
   /** 同文件夹同名提示（默认仍保留独立素材）。 */
   duplicateId?: string;
   duplicateName?: string;
+  duplicateCanReplace?: boolean;
+  submission?: UploadSubmission;
   resultVersion?: number;
-}
-
-/** 服务端 errors[] 的 code → 可操作的中文失败原因。 */
-function uploadFailureMessage(err: unknown): string {
-  const body = (err as { body?: { errors?: { code?: string }[] } } | null)
-    ?.body;
-  const code = body?.errors?.[0]?.code;
-  if (code === "unsupported_media_type")
-    return "仅支持 PNG、JPEG、WebP、SVG 与 PDF";
-  if (code === "media_type_mismatch") return "文件内容与声明的媒体类型不符";
-  if (code === "content_corrupt") return "文件无法解码或已损坏";
-  return err instanceof Error ? err.message : String(err);
 }
 
 interface AssetManagementViewProps {
@@ -332,15 +315,16 @@ const ProjectAssetLibrary: React.FC<
   const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadSummary, setUploadSummary] = useState<string | null>(null);
+  const uploadFolderGeneration = useRef(0);
 
   // Exact selected version metadata (sha256 + inspection/preview state). Read
   // only after a detail is opened; the list itself needs no per-row version call.
   const [versionMeta, setVersionMeta] =
     useState<CoreAssetVersionDetails | null>(null);
   const [versionHistory, setVersionHistory] = useState<AssetVersion[]>([]);
-  // null follows the current version; a number means the user explicitly chose
-  // an exact historical version for preview/download (P2-T040).
-  const [viewedVersion, setViewedVersion] = useState<number | null>(null);
+  // null follows the current version. A history entry pins the selected version
+  // and supplies its metadata while the detail is loading (P2-T040).
+  const [viewedVersion, setViewedVersion] = useState<AssetVersion | null>(null);
   // Strong ETag of the selected Asset representation (If-Match basis).
   const [assetEtag, setAssetEtag] = useState("");
   // Explicit full-screen viewer target; version is captured on open.
@@ -370,26 +354,22 @@ const ProjectAssetLibrary: React.FC<
     useState<AdminMediaType>("image/png");
   const [replaceProgress, setReplaceProgress] = useState<number | null>(null);
   const [replaceError, setReplaceError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (modal !== "upload") return;
-    setCreateAltText("");
-    // 从具体文件夹上传默认选中该文件夹；系统视图上传默认「未分组」。
-    setCreateFolderId(scope.kind === "folder" ? scope.folderId : null);
-    setUploadSummary(null);
-    // 已完成项不跨次保留；失败项保留以便用同一幂等键重试。
-    setUploadQueue((previous) =>
-      previous.filter((item) => item.status !== "completed"),
-    );
-  }, [modal, scope]);
+  const replaceRequest = useRef<{
+    assetId: string;
+    mediaType: AdminMediaType;
+    content: string;
+    key: string;
+  } | null>(null);
 
   /** 同名检测：同一目标位置里已存在完全同名的素材时提示，默认仍新建。 */
   const checkUploadDuplicates = (
     items: UploadQueueItem[],
     folderId: string | null,
   ) => {
+    const generation = uploadFolderGeneration.current;
     for (const item of items) {
-      if (!item.mediaType) continue;
+      const mediaType = item.mediaType;
+      if (!mediaType) continue;
       void service
         .queryAssets(currentProject.id, {
           q: item.fileName,
@@ -398,16 +378,22 @@ const ProjectAssetLibrary: React.FC<
         })
         .then(
           (page) => {
-            const duplicate = page.items.find(
+            if (generation !== uploadFolderGeneration.current) return;
+            const sameName = page.items.filter(
               (entry) =>
                 entry.name === item.fileName &&
                 (entry.folderId ?? null) === folderId,
             );
+            const compatible = sameName.find((entry) =>
+              replaceMediaTypes(entry.currentVersion).includes(mediaType),
+            );
+            const duplicate = compatible ?? sameName[0];
             setUploadQueue((previous) =>
               previous.map((entry) =>
-                entry.id === item.id
+                entry.id === item.id && !entry.submission
                   ? {
                       ...entry,
+                      duplicateCanReplace: compatible !== undefined,
                       duplicateId: duplicate?.assetId,
                       duplicateName: duplicate?.name,
                     }
@@ -420,6 +406,47 @@ const ProjectAssetLibrary: React.FC<
           },
         );
     }
+  };
+
+  const changeUploadDestination = (
+    folderId: string | null,
+    opening = false,
+  ) => {
+    uploadFolderGeneration.current++;
+    setCreateFolderId(folderId);
+    const queue = opening
+      ? uploadQueue.filter((item) => item.status !== "completed")
+      : uploadQueue;
+    setUploadQueue(
+      queue.map((item) =>
+        item.submission
+          ? item
+          : {
+              ...item,
+              duplicateId: undefined,
+              duplicateName: undefined,
+              duplicateCanReplace: false,
+              replaceTargetId: undefined,
+              replaceTargetName: undefined,
+            },
+      ),
+    );
+    checkUploadDuplicates(
+      queue.filter((item) => item.status === "pending" && !item.submission),
+      folderId,
+    );
+  };
+
+  const openUpload = () => {
+    if (!uploadBusy) {
+      setCreateAltText("");
+      changeUploadDestination(
+        scope.kind === "folder" ? scope.folderId : null,
+        true,
+      );
+      setUploadSummary(null);
+    }
+    setModal("upload");
   };
 
   const addUploadFiles = (files: FileList | null | undefined) => {
@@ -463,7 +490,10 @@ const ProjectAssetLibrary: React.FC<
   const bindUploadReplacement = (itemId: string) => {
     setUploadQueue((previous) =>
       previous.map((entry) =>
-        entry.id === itemId && entry.duplicateId
+        entry.id === itemId &&
+        entry.duplicateId &&
+        entry.duplicateCanReplace &&
+        !entry.submission
           ? {
               ...entry,
               replaceTargetId: entry.duplicateId,
@@ -480,7 +510,7 @@ const ProjectAssetLibrary: React.FC<
   const keepUploadIndependent = (itemId: string) => {
     setUploadQueue((previous) =>
       previous.map((entry) =>
-        entry.id === itemId
+        entry.id === itemId && !entry.submission
           ? {
               ...entry,
               replaceTargetId: undefined,
@@ -498,7 +528,9 @@ const ProjectAssetLibrary: React.FC<
         item.status !== "completed" &&
         item.status !== "reading" &&
         item.status !== "uploading" &&
-        item.mediaType !== null,
+        item.mediaType !== null &&
+        item.fileSize > 0 &&
+        item.fileSize <= MAX_UPLOAD_BYTES,
     );
     if (runnable.length === 0 || uploadBusy) return;
     setUploadBusy(true);
@@ -506,10 +538,26 @@ const ProjectAssetLibrary: React.FC<
     let succeeded = 0;
     let failed = 0;
     for (const item of runnable) {
+      const submission =
+        item.submission ??
+        (item.replaceTargetId
+          ? { replaceTargetId: item.replaceTargetId }
+          : {
+              folderId: createFolderId,
+              defaultAltText:
+                (runnable.length === 1 && createAltText) ||
+                item.fileName.replace(/\.[^/.]+$/, ""),
+            });
       setUploadQueue((previous) =>
         previous.map((entry) =>
           entry.id === item.id
-            ? { ...entry, status: "reading", progress: 0.05, error: undefined }
+            ? {
+                ...entry,
+                submission,
+                status: "reading",
+                progress: 0.05,
+                error: undefined,
+              }
             : entry,
         ),
       );
@@ -540,9 +588,9 @@ const ProjectAssetLibrary: React.FC<
           content,
           validation: "adminMedia" as const,
         };
-        if (item.replaceTargetId) {
+        if ("replaceTargetId" in submission) {
           const version = await service.replaceAsset(
-            item.replaceTargetId,
+            submission.replaceTargetId,
             payload,
             item.idempotencyKey,
             onProgress,
@@ -567,11 +615,8 @@ const ProjectAssetLibrary: React.FC<
               name: item.fileName,
               mediaType: item.mediaType as AdminMediaType,
               content,
-              defaultAltText:
-                runnable.length > 1
-                  ? item.fileName.replace(/\.[^/.]+$/, "")
-                  : createAltText || item.fileName.replace(/\.[^/.]+$/, ""),
-              folderId: createFolderId,
+              defaultAltText: submission.defaultAltText,
+              folderId: submission.folderId,
               validation: "adminMedia",
             },
             item.idempotencyKey,
@@ -595,10 +640,7 @@ const ProjectAssetLibrary: React.FC<
                   ...entry,
                   status: "failed",
                   progress: 0,
-                  error:
-                    item.fileSize > MAX_UPLOAD_BYTES
-                      ? "超过 8 MiB 上限，无法上传"
-                      : uploadFailureMessage(err),
+                  error: uploadFailureMessage(err),
                 }
               : entry,
           ),
@@ -804,7 +846,10 @@ const ProjectAssetLibrary: React.FC<
     const controller = new AbortController();
     const { signal } = controller;
     const { assetId } = selectedAsset;
-    const version = viewedVersion ?? selectedAsset.currentVersion.version;
+    const version =
+      viewedVersion?.assetId === assetId
+        ? viewedVersion.version
+        : selectedAsset.currentVersion.version;
     service
       .getAssetVersion(assetId, version, signal)
       .then((v) => {
@@ -818,11 +863,17 @@ const ProjectAssetLibrary: React.FC<
       .then((tagged) => {
         if (!signal.aborted) setAssetEtag(tagged.etag);
       })
-      .catch(() => {
-        if (!signal.aborted) setAssetEtag("");
+      .catch((err: unknown) => {
+        if (signal.aborted) return;
+        setAssetEtag("");
+        if (errorStatus(err) === 404) {
+          setSelectedAsset((previous) =>
+            previous?.assetId === assetId ? null : previous,
+          );
+        }
       });
     return () => controller.abort();
-  }, [selectedAsset, viewedVersion, service]);
+  }, [selectedAsset, viewedVersion, reloadToken, service]);
 
   // Version history comes from listAssetVersions, never a synthesized range.
   useEffect(() => {
@@ -846,7 +897,7 @@ const ProjectAssetLibrary: React.FC<
 
   const handleDownload = async () => {
     if (!selectedAsset) return;
-    const version = viewedVersion ?? selectedAsset.currentVersion.version;
+    const version = selectedVersion;
     try {
       const content = await service.getAssetVersionContent(
         selectedAsset.assetId,
@@ -1061,7 +1112,7 @@ const ProjectAssetLibrary: React.FC<
   // adminMedia mode before writing anything.
   const handleReplaceSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedAsset) return;
+    if (!selectedAsset || replaceProgress !== null) return;
     setReplaceError(null);
     const form = new FormData(e.currentTarget);
     const file = form.get("file");
@@ -1072,47 +1123,45 @@ const ProjectAssetLibrary: React.FC<
       setReplaceError("仅支持 PNG、JPEG、WebP、SVG 与 PDF。");
       return;
     }
-    const currentKind = currentVersion?.image?.inspection.kind;
-    if (currentKind === "pdf" && mediaType !== "application/pdf") {
-      setReplaceError("当前素材是 PDF 附件；替换必须仍是 PDF。");
+    if (!replaceAllowedMediaTypes.includes(mediaType)) {
+      setReplaceError("替换必须保留当前素材的媒体类别。");
       return;
     }
-    if (currentKind === "raster" || currentKind === "vector") {
-      if (!(ADMIN_IMAGE_TYPES as string[]).includes(mediaType)) {
-        setReplaceError("当前素材是图片；替换必须仍是图片类型。");
-        return;
-      }
+    const assetId = selectedAsset.assetId;
+    if (file instanceof File && file.size > MAX_UPLOAD_BYTES) {
+      setReplaceError("超过 8 MiB 上限，无法上传。");
+      return;
     }
-    let content: string;
-    if (file instanceof File && file.size > 0) {
-      if (file.size > MAX_UPLOAD_BYTES) {
-        setReplaceError("超过 8 MiB 上限，无法上传。");
-        return;
-      }
-      content = await fileToBase64(file);
-    } else if (demo) {
-      content =
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-    } else {
-      setReplaceError("必须选择要上传的源文件；不会发送占位字节。");
+    if (!(file instanceof File && file.size > 0) && !demo) {
+      setReplaceError("必须选择要上传的源文件。");
       return;
     }
 
-    setReplaceProgress(0.1);
+    setReplaceProgress(0.05);
     try {
+      const content =
+        file instanceof File && file.size > 0
+          ? await fileToBase64(file)
+          : "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+      const previous = replaceRequest.current;
+      const key =
+        previous?.assetId === assetId &&
+        previous.mediaType === mediaType &&
+        previous.content === content
+          ? previous.key
+          : crypto.randomUUID();
+      replaceRequest.current = { assetId, mediaType, content, key };
       const newVersion = await service.replaceAsset(
-        selectedAsset.assetId,
-        {
-          mediaType,
-          content,
-          validation: "adminMedia",
-        },
-        crypto.randomUUID(),
+        assetId,
+        { mediaType, content, validation: "adminMedia" },
+        key,
         (fraction) => setReplaceProgress(0.1 + fraction * 0.9),
       );
+      replaceRequest.current = null;
       // 选中项推进到新版本：旧尺寸/预览绝不串到新版本。
       setSelectedAsset((previous) =>
-        previous
+        previous?.assetId === assetId &&
+        previous.currentVersion.version < newVersion.version
           ? {
               ...previous,
               currentVersion: {
@@ -1231,7 +1280,9 @@ const ProjectAssetLibrary: React.FC<
   // 选中项的精确当前版本；查看目标默认跟随当前版本，也可显式选历史版本。
   const currentVersion = selectedAsset?.currentVersion;
   const currentVersionNumber = currentVersion?.version ?? 0;
-  const inspectedVersion = viewedVersion ?? currentVersionNumber;
+  const historicalVersion =
+    viewedVersion?.assetId === selectedAsset?.assetId ? viewedVersion : null;
+  const inspectedVersion = historicalVersion?.version ?? currentVersionNumber;
   const exactVersionMeta =
     versionMeta?.assetId === selectedAsset?.assetId &&
     versionMeta?.version === inspectedVersion
@@ -1243,23 +1294,18 @@ const ProjectAssetLibrary: React.FC<
   const selectedVersion = inspectedVersion;
   const viewingHistorical =
     selectedAsset !== null && inspectedVersion !== currentVersionNumber;
-  // 查看器只面向图片（含尚未完成识别的上传）与 SVG；PDF 与存量其他类型
-  // 继续走附件/下载路径，不提供内联“大图”。
+  const displayedVersion =
+    exactVersionMeta ?? historicalVersion ?? currentVersion;
+  const displayedSha = exactVersionMeta?.sha256 ?? historicalVersion?.sha256;
+  // For a pending inspection the declared type can enable an image viewer.
+  // A selected historical version never borrows the current version's type.
+  const displayedKind = imageInfo?.inspection.kind;
   const canViewFullscreen =
-    selectedAsset !== null &&
-    (imageInfo == null ||
-      imageInfo.inspection.kind === "raster" ||
-      imageInfo.inspection.kind === "vector" ||
-      imageInfo.inspection.kind === "pending");
-  // 替换保持同一媒体类别：图片→图片、PDF→PDF；历史其他类型按既有读/下载
-  // 路径保留，管理端仍只接受五种明确类型。
-  const currentKind = currentVersion?.image?.inspection.kind;
-  const replaceAllowedMediaTypes: AdminMediaType[] =
-    currentKind === "pdf"
-      ? ["application/pdf"]
-      : currentKind === "raster" || currentKind === "vector"
-        ? ADMIN_IMAGE_TYPES
-        : [...ADMIN_MEDIA_TYPES];
+    displayedKind === "raster" ||
+    displayedKind === "vector" ||
+    ((displayedKind === undefined || displayedKind === "pending") &&
+      ADMIN_IMAGE_TYPES.some((type) => type === displayedVersion?.mediaType));
+  const replaceAllowedMediaTypes = replaceMediaTypes(currentVersion);
 
   return (
     <div className="flex flex-1 h-full overflow-hidden bg-slate-50 text-slate-800">
@@ -1505,7 +1551,7 @@ const ProjectAssetLibrary: React.FC<
               {canOrganize && (
                 <button
                   type="button"
-                  onClick={() => setModal("upload")}
+                  onClick={openUpload}
                   className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">
@@ -2216,22 +2262,17 @@ const ProjectAssetLibrary: React.FC<
                 <div className="flex justify-between items-baseline">
                   <span className="text-slate-500">格式与大小:</span>
                   <span className="text-slate-800 font-mono">
-                    {exactVersionMeta?.mediaType ??
-                      currentVersion?.mediaType ??
-                      "未提供"}{" "}
-                    ·{" "}
-                    {formatByteSize(
-                      exactVersionMeta?.byteSize ?? currentVersion?.byteSize,
-                    )}
+                    {displayedVersion?.mediaType ?? "未提供"} ·{" "}
+                    {formatByteSize(displayedVersion?.byteSize)}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline">
                   <span className="text-slate-500">SHA-256:</span>
                   <span
                     className="text-slate-600 font-mono text-[10px] truncate max-w-[190px]"
-                    title={exactVersionMeta?.sha256 ?? ""}
+                    title={displayedSha ?? ""}
                   >
-                    {exactVersionMeta?.sha256 ?? "读取中…"}
+                    {displayedSha ?? "读取中…"}
                   </span>
                 </div>
                 <div className="pt-1.5 border-t border-slate-200/80">
@@ -2258,11 +2299,8 @@ const ProjectAssetLibrary: React.FC<
                   <span className="text-slate-500">上传者:</span>
                   <span className="text-slate-800 font-medium">
                     {selectedAsset.uploader ?? "未提供（契约无上传者字段）"} ·{" "}
-                    {exactVersionMeta?.createdAt || currentVersion?.createdAt
-                      ? `版本创建 ${new Date(
-                          (exactVersionMeta?.createdAt ??
-                            currentVersion?.createdAt) as string,
-                        ).toLocaleDateString()}`
+                    {displayedVersion?.createdAt
+                      ? `版本创建 ${new Date(displayedVersion.createdAt).toLocaleDateString()}`
                       : "版本创建时间未提供"}
                   </span>
                 </div>
@@ -2350,7 +2388,7 @@ const ProjectAssetLibrary: React.FC<
 
           {/* Inspector Footer Actions */}
           <div className="p-4 border-t border-slate-200 bg-white space-y-2 flex-shrink-0">
-            {viewingHistorical && (
+            {historicalVersion && (
               <button
                 type="button"
                 onClick={() => setViewedVersion(null)}
@@ -2365,15 +2403,16 @@ const ProjectAssetLibrary: React.FC<
             <button
               type="button"
               onClick={() => {
+                replaceRequest.current = null;
                 setReplaceError(null);
                 setReplaceProgress(null);
                 const currentType = (
                   currentVersion?.mediaType ?? "image/png"
                 ).toLowerCase();
                 setReplaceMediaType(
-                  (ADMIN_MEDIA_TYPES as readonly string[]).includes(currentType)
-                    ? (currentType as AdminMediaType)
-                    : "image/png",
+                  replaceAllowedMediaTypes.find(
+                    (type) => type === currentType,
+                  ) ?? replaceAllowedMediaTypes[0],
                 );
                 setModal("replace");
               }}
@@ -2468,6 +2507,7 @@ const ProjectAssetLibrary: React.FC<
                 name="files"
                 type="file"
                 multiple
+                disabled={uploadBusy}
                 accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
                 onChange={(e) => {
                   addUploadFiles(e.target.files);
@@ -2577,20 +2617,22 @@ const ProjectAssetLibrary: React.FC<
                             <button
                               type="button"
                               onClick={() => keepUploadIndependent(task.id)}
+                              disabled={uploadBusy || !!task.submission}
                               className="text-indigo-700 underline"
                             >
                               改为独立新建
                             </button>
                           </div>
-                        ) : (
+                        ) : task.duplicateCanReplace && !task.submission ? (
                           <button
                             type="button"
                             onClick={() => bindUploadReplacement(task.id)}
+                            disabled={uploadBusy}
                             className="text-indigo-700 underline font-medium"
                           >
                             替换已有素材（绑定 ID）
                           </button>
-                        )}
+                        ) : null}
                       </div>
                     )}
                     {task.status === "failed" && (
@@ -2598,7 +2640,12 @@ const ProjectAssetLibrary: React.FC<
                         <button
                           type="button"
                           onClick={() => handleUploadRetry(task.id)}
-                          disabled={uploadBusy || !task.mediaType}
+                          disabled={
+                            uploadBusy ||
+                            !task.mediaType ||
+                            task.fileSize <= 0 ||
+                            task.fileSize > MAX_UPLOAD_BYTES
+                          }
                           className="text-indigo-600 hover:underline font-semibold disabled:opacity-40"
                         >
                           只重试此项
@@ -2606,6 +2653,7 @@ const ProjectAssetLibrary: React.FC<
                         <button
                           type="button"
                           onClick={() => removeUploadItem(task.id)}
+                          disabled={uploadBusy}
                           className="text-slate-500 hover:text-slate-800"
                         >
                           移除
@@ -2624,14 +2672,8 @@ const ProjectAssetLibrary: React.FC<
               <UiSelect
                 aria-label="上传归属文件夹"
                 value={createFolderId ?? ""}
-                onChange={(val) => {
-                  const next = val || null;
-                  setCreateFolderId(next);
-                  checkUploadDuplicates(
-                    uploadQueue.filter((item) => item.status === "pending"),
-                    next,
-                  );
-                }}
+                disabled={uploadBusy}
+                onChange={(val) => changeUploadDestination(val || null)}
                 options={[
                   { value: "", label: "未分组" },
                   ...folders.map((folder) => ({
@@ -2654,6 +2696,7 @@ const ProjectAssetLibrary: React.FC<
                 type="text"
                 placeholder="留空时使用文件名"
                 value={createAltText}
+                disabled={uploadBusy}
                 onChange={(e) => setCreateAltText(e.target.value)}
                 className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
               />
@@ -2702,7 +2745,9 @@ const ProjectAssetLibrary: React.FC<
       {modal === "replace" && selectedAsset && (
         <OverlayDialog
           label="替换素材生成新版本"
-          onClose={() => setModal(null)}
+          onClose={() => {
+            if (replaceProgress === null) setModal(null);
+          }}
         >
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
@@ -2714,6 +2759,7 @@ const ProjectAssetLibrary: React.FC<
             <button
               type="button"
               onClick={() => setModal(null)}
+              disabled={replaceProgress !== null}
               className="text-slate-400 hover:text-slate-600"
             >
               <span className="material-symbols-outlined text-[18px]">
@@ -2738,9 +2784,9 @@ const ProjectAssetLibrary: React.FC<
                 。既有文档和已发布站点引用的历史版本保持不变。
               </p>
               <p className="text-[11px] leading-relaxed">
-                {currentKind === "pdf"
+                {replaceAllowedMediaTypes[0] === "application/pdf"
                   ? "当前是 PDF 附件，替换文件必须仍是 PDF。"
-                  : currentKind === "raster" || currentKind === "vector"
+                  : replaceAllowedMediaTypes === ADMIN_IMAGE_TYPES
                     ? "当前是图片，替换文件必须仍是图片类型；改用途请新建素材。"
                     : "当前是既有其他类型；管理端只接受 PNG、JPEG、WebP、SVG 与 PDF。"}
               </p>
@@ -2755,6 +2801,7 @@ const ProjectAssetLibrary: React.FC<
                 type="file"
                 accept={acceptForMediaTypes(replaceAllowedMediaTypes)}
                 required={!demo}
+                disabled={replaceProgress !== null}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   const detected = file ? adminMediaTypeOf(file) : null;
@@ -2785,6 +2832,7 @@ const ProjectAssetLibrary: React.FC<
               </label>
               <UiSelect
                 name="mediaType"
+                disabled={replaceProgress !== null}
                 value={replaceMediaType}
                 onChange={(value) =>
                   setReplaceMediaType(value as AdminMediaType)
@@ -2824,6 +2872,7 @@ const ProjectAssetLibrary: React.FC<
               <button
                 type="button"
                 onClick={() => setModal(null)}
+                disabled={replaceProgress !== null}
                 className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
               >
                 取消
@@ -2975,11 +3024,7 @@ const ProjectAssetLibrary: React.FC<
                       <button
                         type="button"
                         onClick={() => {
-                          setViewedVersion(
-                            ver.version === currentVersionNumber
-                              ? null
-                              : ver.version,
-                          );
+                          setViewedVersion(ver);
                           setModal(null);
                         }}
                         className="text-indigo-600 hover:underline text-[11px] font-medium"
@@ -3195,24 +3240,15 @@ const ProjectAssetLibrary: React.FC<
         <AssetViewer
           assetId={viewerTarget.assetId}
           version={viewerTarget.version}
-          latestVersion={viewerTarget.latestVersion}
+          latestVersion={
+            selectedAsset?.assetId === viewerTarget.assetId
+              ? currentVersionNumber
+              : viewerTarget.latestVersion
+          }
           name={viewerTarget.name}
           alt={viewerTarget.alt}
           image={viewerTarget.image}
-          loadPreview={(signal) =>
-            service.getAssetVersionPreview(
-              viewerTarget.assetId,
-              viewerTarget.version,
-              "large",
-              signal,
-            )
-          }
-          loadOriginal={() =>
-            service.getAssetVersionContent(
-              viewerTarget.assetId,
-              viewerTarget.version,
-            )
-          }
+          service={service}
           onClose={() => setViewerTarget(null)}
         />
       )}

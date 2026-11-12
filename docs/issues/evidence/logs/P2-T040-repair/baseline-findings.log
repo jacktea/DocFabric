@@ -1,0 +1,13 @@
+REPRO: document paste bypasses strict validation (Core 201)
+REPRO: upload retry changed the original payload: error
+REPRO: same-name PDF offers to replace an existing image
+REPRO: an open viewer stays pending after the real derivative is ready
+REPRO: the inspector still displays an Asset after its retirement
+--- FAIL: TestAdminMediaRejectsSVGWithTrailingContent (0.00s)
+    --- FAIL: TestAdminMediaRejectsSVGWithTrailingContent/<svg/><html/> (0.00s)
+        asset_media_test.go:128: expected a rejection
+    --- FAIL: TestAdminMediaRejectsSVGWithTrailingContent/<svg/>trailing_text (0.00s)
+        asset_media_test.go:128: expected a rejection
+FAIL
+FAIL	github.com/jacktea/DocFabric/backend/internal/core	0.388s
+FAIL

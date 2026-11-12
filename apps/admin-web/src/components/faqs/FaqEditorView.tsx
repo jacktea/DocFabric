@@ -1,3 +1,4 @@
+import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
 import {
   hasRetiredAssetIssue,
   retiredAssetMessage,
@@ -17,7 +18,6 @@ import {
 import {
   createAttachmentDisplayRef,
   createImageDisplayRef,
-  fileToCreateAssetInput,
   newBlockId,
   FAQ_ANSWER_RESTRICTION,
   type KdocPreviewHostRef,
@@ -969,17 +969,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   imageDisplay={imageDisplay}
                   attachmentDisplay={attachmentDisplay}
                   previewHost={previewHost}
-                  uploadImage={async (file) => {
-                    const input = await fileToCreateAssetInput(file);
-                    const asset = await assetService.createAsset(
-                      projectId,
-                      input,
-                    );
-                    return {
-                      assetId: asset.assetId,
-                      assetVersion: asset.currentVersion || 1,
-                    };
-                  }}
+                  uploadImage={(file) =>
+                    uploadEditorImage(assetService, projectId, file)
+                  }
                   onRequestAsset={(request) => setAssetPickerRequest(request)}
                   onRequestDocumentRef={() => setDocumentPickerOpen(true)}
                 />

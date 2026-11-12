@@ -35,7 +35,9 @@ const emptyProjectId = "project-folders-empty";
 const adminEmail = "folders-admin@example.com";
 const password = "DocFabric-Folders-2026";
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-folders-"));
-const evidenceDir = path.join(root, "logs/P2-T039-repair");
+const evidenceDir = path.resolve(
+  process.env.DOCFABRIC_ASSET_EVIDENCE_DIR ?? "logs/P2-T039-repair",
+);
 const screenshotDir = evidenceDir;
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(screenshotDir, { recursive: true });

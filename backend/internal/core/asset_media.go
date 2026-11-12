@@ -90,20 +90,37 @@ func svgDetected(data []byte) bool {
 	}
 	decoder := xml.NewDecoder(bytes.NewReader(body))
 	seenRoot := false
+	depth := 0
 	for {
 		token, err := decoder.Token()
 		if err == io.EOF {
-			return seenRoot
+			return seenRoot && depth == 0
 		}
 		if err != nil {
 			return false
 		}
-		if start, ok := token.(xml.StartElement); ok {
-			if !seenRoot {
-				if start.Name.Local != "svg" {
+		switch value := token.(type) {
+		case xml.StartElement:
+			if depth == 0 {
+				if seenRoot || value.Name.Local != "svg" {
 					return false
 				}
 				seenRoot = true
+			}
+			depth++
+		case xml.EndElement:
+			depth--
+		case xml.CharData:
+			if depth == 0 && len(bytes.Trim(value, " \t\r\n")) > 0 {
+				return false
+			}
+		case xml.Directive:
+			if seenRoot {
+				return false
+			}
+		case xml.ProcInst:
+			if seenRoot && strings.EqualFold(value.Target, "xml") {
+				return false
 			}
 		}
 	}

@@ -122,5 +122,215 @@
     "Storage-level per-key deletion and three-attempt retry fault injection (covered by P2-T035 evidence; this task checks the cleanup journal plus HTTP inaccessibility).",
     "Online PDF reading, new media categories, original-file transport upgrade, reader-site preview components and production data migration (Non-goals).",
     "Independent review: the same model performed self-review."
-  ]
+  ],
+  "acceptance_repair": {
+    "baseline": "codex/phase-7-internal-knowledge-access@4fbef30f28812a6cd8727b7534757c9a67746e9f",
+    "date": "2026-11-12",
+    "environment": "macOS arm64; pinned Go 1.25.5, Node 24.12.0, pnpm 10.27.0; Chromium 157.0.8103.52; disposable PostgreSQL, RustFS and Meilisearch",
+    "commands": [
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm --dir packages/kdoc-editor build",
+        "exit_code": 1,
+        "result": "The desktop fallback pnpm wanted to rebuild the existing module directory and aborted in a non-interactive shell. The command was retried using the pinned Node and pnpm.",
+        "evidence": "logs/P2-T040-repair/baseline-editor-build.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm --dir packages/kdoc-editor build && pnpm --dir apps/admin-web build",
+        "exit_code": 0,
+        "result": "Baseline editor packages and console built with the repository-pinned toolchain.",
+        "evidence": "logs/P2-T040-repair/baseline-build-pinned.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+        "command": "go test ./internal/core -run '^TestAdminMediaRejectsSVGWithTrailingContent$'",
+        "exit_code": 1,
+        "result": "Two inputs incorrectly passed the baseline SVG validator, with a second root or trailing text.",
+        "evidence": "logs/P2-T040-repair/baseline-svg.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/baseline-viewer node scripts/asset-viewer-core.mjs",
+        "exit_code": 1,
+        "result": "Early browser probes reproduced 409 on retry and an incompatible same-name replacement. The probe fixture reused the later replacement target and was corrected.",
+        "evidence": "logs/P2-T040-repair/baseline-chromium.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/baseline-probes DOCFABRIC_ASSET_CONSOLE_DIST=logs/P2-T040-repair/baseline-dist node scripts/asset-viewer-core.mjs",
+        "exit_code": 1,
+        "result": "Expanded browser probes reproduced a corrupt direct upload (201), the 409 retry, and incompatible replacement. The draft-entry probe needed deterministic editor selection.",
+        "evidence": "logs/P2-T040-repair/baseline-probes.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/baseline-viewer-final DOCFABRIC_ASSET_CONSOLE_DIST=logs/P2-T040-repair/baseline-dist node scripts/asset-viewer-core.mjs",
+        "exit_code": 1,
+        "result": "The baseline Worker reached ready while the open viewer remained pending. The earlier browser failures also reproduced. This run then stopped at the draft-entry probe.",
+        "evidence": "logs/P2-T040-repair/baseline-viewer-final.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/baseline-joint node scripts/asset-publication-joint-core.mjs",
+        "exit_code": 0,
+        "result": "The strengthened publication probe passed against the baseline Core/Worker. It observes both derivatives and the original in RustFS before and after cleanup.",
+        "evidence": "logs/P2-T040-repair/baseline-joint.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/pre-cleanup DOCFABRIC_ASSET_CONSOLE_DIST=logs/P2-T040-repair/pre-cleanup-dist node scripts/.p2-t040-cleanup-probe.mjs",
+        "exit_code": 1,
+        "result": "Focused real-stack probe generated from the cleanup scenario in the tracked viewer script, with 24 images. The first attempt timed out on an exact accessible-name locator.",
+        "evidence": "logs/P2-T040-repair/pre-cleanup.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/pre-cleanup-retry DOCFABRIC_ASSET_CONSOLE_DIST=logs/P2-T040-repair/pre-cleanup-dist node scripts/.p2-t040-cleanup-probe.mjs",
+        "exit_code": 1,
+        "result": "After cleanup the browser list and picker passed, while the pre-fix inspector still displayed the retired identity. This disposable probe used the existing build before the inspector fix.",
+        "evidence": "logs/P2-T040-repair/pre-cleanup-retry.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm --dir apps/admin-web build",
+        "exit_code": 0,
+        "result": "Initial candidate bundle built.",
+        "evidence": "logs/P2-T040-repair/build-candidate.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/candidate-viewer node scripts/asset-viewer-core.mjs",
+        "exit_code": 1,
+        "result": "Probe initially redeclared a local identifier. Corrected before running the Chromium candidate.",
+        "evidence": "logs/P2-T040-repair/candidate-viewer-preflight.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/candidate-viewer node scripts/asset-viewer-core.mjs",
+        "exit_code": 1,
+        "result": "The repaired browser flows passed through PDF and nested viewer checks. The draft assertion read comparison text before it settled. The final check reads the restored editor and compares the real Core WorkingCopy.",
+        "evidence": "logs/P2-T040-repair/candidate-viewer.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm toolchain:check",
+        "exit_code": 0,
+        "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0, TypeScript 5.9.3.",
+        "evidence": "logs/P2-T040-repair/toolchain-check.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm codegen:check",
+        "exit_code": 0,
+        "result": "OpenAPI 0.52.0, all 162 operations and checked-in outputs reproduce.",
+        "evidence": "logs/P2-T040-repair/codegen-check.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm validate-contracts",
+        "exit_code": 0,
+        "result": "Formal contracts, fixtures, generated outputs and all 41 migrations pass.",
+        "evidence": "logs/P2-T040-repair/validate-contracts.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "git show 4fbef30:pnpm-lock.yaml | pnpm exec prettier --stdin-filepath pnpm-lock.yaml --check",
+        "exit_code": 1,
+        "result": "The baseline lockfile alone fails Prettier.",
+        "evidence": "logs/P2-T040-repair/baseline-lock-format.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm lint",
+        "exit_code": 1,
+        "result": "Prettier reports the existing pnpm-lock.yaml format difference.",
+        "evidence": "logs/P2-T040-repair/lint-final.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node --input-type=module -e 'import { plan, execute } from \"./scripts/toolchain.mjs\"; const { steps } = plan(process.cwd(), \"lint\"); steps[0].args = steps[0].args.filter((arg) => arg !== \"pnpm-lock.yaml\"); process.exitCode = execute(steps);'",
+        "exit_code": 0,
+        "result": "Full lint plan passes with only the baseline lockfile removed from the Prettier inputs.",
+        "evidence": "logs/P2-T040-repair/lint-final-without-lock-format.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm test",
+        "exit_code": 0,
+        "result": "Workspace tests pass.",
+        "evidence": "logs/P2-T040-repair/test-final.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm build",
+        "exit_code": 0,
+        "result": "Workspace, final console bundle and Go builds pass.",
+        "evidence": "logs/P2-T040-repair/build-final.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm --dir apps/admin-web test",
+        "exit_code": 0,
+        "result": "438 tests pass; effective package cwd is apps/admin-web.",
+        "evidence": "logs/P2-T040-repair/admin-web-test-final.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm core:integration",
+        "exit_code": 0,
+        "result": "2,904 HTTP responses, all 162 operations, 1,098 events with paired audits and 98 manifests. Includes real strict-media validation for all five formats and the predecessor Worker fault/race coverage.",
+        "evidence": "logs/P2-T040-repair/core-integration.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm worker:smoke",
+        "exit_code": 0,
+        "result": "Real Worker startup, claiming, retry, dead letter, concurrency and shutdown pass.",
+        "evidence": "logs/P2-T040-repair/worker-smoke.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm db:smoke",
+        "exit_code": 0,
+        "result": "Fresh PostgreSQL, 41 migrations, 113 tables, replay, drift and rollback pass.",
+        "evidence": "logs/P2-T040-repair/db-smoke.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm db:constraints",
+        "exit_code": 0,
+        "result": "Fresh and upgrade PostgreSQL constraint checks pass.",
+        "evidence": "logs/P2-T040-repair/db-constraints.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/final-viewer node scripts/asset-viewer-core.mjs",
+        "exit_code": 0,
+        "result": "Final Chromium run passes 36 groups with zero uncaught page errors. The log also records deliberate HTTP/transport failures.",
+        "evidence": "docs/issues/evidence/logs/P2-T040-repair/chromium.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/folders-final node scripts/asset-folders-core.mjs",
+        "exit_code": 0,
+        "result": "Latest P2-T039 acceptance rerun passes 25 groups.",
+        "evidence": "logs/P2-T040-repair/folders-final.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/library-final node scripts/asset-library-core.mjs",
+        "exit_code": 0,
+        "result": "Latest P2-T038 acceptance rerun passes 22 groups.",
+        "evidence": "logs/P2-T040-repair/library-final.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T040-repair/publication-joint node scripts/asset-publication-joint-core.mjs",
+        "exit_code": 0,
+        "result": "Four groups pass, including version pinning, rollback and three signed RustFS object checks before/after cleanup.",
+        "evidence": "docs/issues/evidence/logs/P2-T040-repair/publication-cleanup.log"
+      }
+    ]
+  }
 }

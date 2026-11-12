@@ -188,6 +188,7 @@ export interface AssetService {
   getAssetVersionContent(
     assetId: string,
     version: number,
+    signal?: AbortSignal,
   ): Promise<CoreAssetVersionContent>;
   getCitations(assetId: string, projectId: string): Promise<AssetCitation[]>;
   /** One flat folder navigation page plus the "未分组" count. */
@@ -1725,9 +1726,11 @@ export class HttpAssetService implements AssetService {
   async getAssetVersionContent(
     assetId: string,
     version: number,
+    signal?: AbortSignal,
   ): Promise<CoreAssetVersionContent> {
     const { data } = await this.request<CoreAssetVersionContent>(
       `/assets/${assetId}/versions/${version}/content`,
+      { signal },
     );
     return { ...data };
   }

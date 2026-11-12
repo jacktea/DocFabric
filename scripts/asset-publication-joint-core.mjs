@@ -1,19 +1,5 @@
 // @ts-nocheck
-// P2-T038: real-stack asset library / picker acceptance.
-//
-// Disposable PostgreSQL + RustFS + Meilisearch + Core + Worker, real password
-// login through the console UI, ~2,400 seeded assets and Chromium network
-// accounting. Proves:
-//  1. One query per page; no per-row version reads; list mode stays
-//     metadata-only; original bytes are never read for list/grid/thumbnail.
-//  2. Grid and pickers fetch thumbnails only for the visible range; details
-//     fetch `large`; pending/failed/non-image versions show placeholders.
-//  3. Cursor paging, debounced server search, stale-response guard, failure
-//     retry, empty state, keyboard entry, narrow layout, project switch.
-//  4. Document/FAQ image pickers exclude PDF; attachment mode finds PDF;
-//     cross-page selection, AltText override and insert are re-verifiable.
-//  5. Outsiders cannot discover assets through previews; upload/replace/
-//     version history/exact download still work for an authorized session.
+// P2-T040: real Core/Worker publication, rollback and asset reclamation.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -22,7 +8,6 @@ import http from "node:http";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
-import { chromium } from "playwright";
 import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
 import { startObjectStorage } from "./object-storage.mjs";
 
@@ -37,10 +22,10 @@ const adminEmail = "admin@example.com";
 const outsiderEmail = "outsider@example.com";
 const password = "DocFabric-Library-2026";
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-assets-"));
-const evidenceDir = path.join(root, "logs/P2-T038");
-const screenshotDir = path.join(root, "docs/issues/evidence/screenshots");
+const evidenceDir = path.resolve(
+  process.env.DOCFABRIC_ASSET_EVIDENCE_DIR ?? "logs/P2-T040/publication",
+);
 fs.mkdirSync(evidenceDir, { recursive: true });
-fs.mkdirSync(screenshotDir, { recursive: true });
 const migrations = loadMigrations();
 const manifest = JSON.parse(
   fs.readFileSync("backend/migrations/manifest.json", "utf8"),
@@ -123,7 +108,7 @@ async function until(probe, label, ms = 20000) {
 
 try {
   console.log(
-    `P2-T038 asset library acceptance: cwd=${root}; container=${container}`,
+    `P2-T040 publication and cleanup acceptance: cwd=${root}; container=${container}`,
   );
 
   // ---- 1. Build binaries, start disposable infrastructure ----
@@ -411,6 +396,50 @@ try {
   query(`ALTER TABLE asset_versions DISABLE TRIGGER asset_versions_immutable;
  UPDATE asset_versions SET created_at=clock_timestamp()-interval '1 day' WHERE asset_id='${unused.assetId}';
  ALTER TABLE asset_versions ENABLE TRIGGER asset_versions_immutable;`);
+  await poll(
+    async () =>
+      (await request("GET", `/assets/${unused.assetId}/versions/1`, 200)).body
+        .image.previewState === "ready",
+    "both derived previews ready before retirement",
+  );
+  const objectKeys =
+    query(`SELECT v.object_key || E'\\n' || a.thumbnail_key || E'\\n' || a.large_key
+    FROM asset_versions v
+    JOIN asset_preview_jobs j USING (asset_id, version)
+    JOIN asset_preview_attempts a ON a.asset_id=j.asset_id AND a.version=j.version AND a.attempt=j.attempts
+    WHERE v.asset_id='${unused.assetId}' AND j.state='ready'`).split("\n");
+  assert.equal(
+    new Set(objectKeys).size,
+    3,
+    "original, thumbnail and large have distinct keys",
+  );
+  const objectStatus = (key) =>
+    command("curl", [
+      "--silent",
+      "--show-error",
+      "--head",
+      "--output",
+      "/dev/null",
+      "--write-out",
+      "%{http_code}",
+      "--max-time",
+      "10",
+      "--aws-sigv4",
+      "aws:amz:us-east-1:s3",
+      "--user",
+      `${storage.accessKey}:${storage.secretKey}`,
+      `${storage.endpoint}/${dbEnv.DOCFABRIC_S3_BUCKET}/${key.split("/").map(encodeURIComponent).join("/")}`,
+    ]);
+  for (const object of objectKeys) assert.equal(objectStatus(object), "200");
+  for (const variant of ["thumbnail", "large"]) {
+    const preview = await request(
+      "GET",
+      `/assets/${unused.assetId}/versions/1/previews/${variant}`,
+      200,
+    );
+    assert.equal(preview.body.image.previewState, "ready");
+    assert(preview.body.preview.content);
+  }
   const started = await request("POST", cleanup, 202, undefined, key());
   const jobId = started.body.jobId;
   await poll(async () => {
@@ -446,11 +475,13 @@ try {
   assert.equal(done.deletedCount, 1);
   assert.equal(done.failedCount, 0);
   await request("GET", `/assets/${unused.assetId}/versions/1/content`, 404);
-  await request(
-    "GET",
-    `/assets/${unused.assetId}/versions/1/previews/large`,
-    404,
-  );
+  for (const variant of ["thumbnail", "large"]) {
+    await request(
+      "GET",
+      `/assets/${unused.assetId}/versions/1/previews/${variant}`,
+      404,
+    );
+  }
   await request("GET", `/assets/${unused.assetId}`, 404);
   assert.equal(
     query(
@@ -458,14 +489,11 @@ try {
     ),
     "0",
   );
-  assert(
-    Number(
-      query(
-        `SELECT count(*) FROM asset_cleanup_objects WHERE job_id='${jobId}' AND deleted_at IS NOT NULL`,
-      ),
-    ) >= 1,
-    "the original object was reclaimed and logged",
-  );
+  const reclaimed = query(
+    `SELECT object_key FROM asset_cleanup_objects WHERE job_id='${jobId}' AND asset_id='${unused.assetId}' AND deleted_at IS NOT NULL ORDER BY object_key`,
+  ).split("\n");
+  assert.deepEqual(reclaimed, [...objectKeys].sort());
+  for (const object of objectKeys) assert.equal(objectStatus(object), "404");
   await request(
     "GET",
     `/assets/${publication.asset.assetId}/versions/1/content`,
@@ -477,7 +505,7 @@ try {
     200,
   );
   markPass(
-    "PASS: cleanup retires the unreferenced Asset (content/preview/metadata 404, object reclaimed) while the locked v1 and v2 originals stay readable",
+    "PASS: cleanup retires the unreferenced Asset (Core content/both previews/metadata 404; all three RustFS keys changed from 200 to 404) while the locked v1 and v2 originals stay readable",
   );
 
   assert.deepEqual(workerError, "", `worker errors: ${workerError}`);

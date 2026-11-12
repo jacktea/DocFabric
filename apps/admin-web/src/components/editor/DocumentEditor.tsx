@@ -1,3 +1,4 @@
+import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import {
@@ -5,7 +6,6 @@ import {
   createAttachmentDisplayRef,
   createImageDisplayRef,
   downloadAssetContent,
-  fileToCreateAssetInput,
   insertKinds,
   parseBlockId,
   type AttachmentActions,
@@ -1113,17 +1113,13 @@ function EditorWorkspace({
               snippetApproved={snippetApproved}
               ariaLabel="文档正文"
               locale={s.snapshot.draft.value.locale}
-              uploadImage={async (file) => {
-                const input = await fileToCreateAssetInput(file);
-                const asset = await assetService.createAsset(
+              uploadImage={(file) =>
+                uploadEditorImage(
+                  assetService,
                   s.snapshot.document.projectId,
-                  input,
-                );
-                return {
-                  assetId: asset.assetId,
-                  assetVersion: asset.currentVersion || 1,
-                };
-              }}
+                  file,
+                )
+              }
               onRequestAsset={requestAsset}
               onRequestSnippetRef={() => pickSnippetRef()}
               onCopyBlockLink={copyBlockLink}

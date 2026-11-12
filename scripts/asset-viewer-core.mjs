@@ -37,8 +37,12 @@ const adminEmail = "admin@example.com";
 const outsiderEmail = "outsider@example.com";
 const password = "DocFabric-Library-2026";
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-assets-"));
-const evidenceDir = path.join(root, "logs/P2-T040");
-const screenshotDir = path.join(root, "docs/issues/evidence/screenshots");
+const evidenceDir = path.resolve(
+  process.env.DOCFABRIC_ASSET_EVIDENCE_DIR ?? "logs/P2-T040",
+);
+const screenshotDir = evidenceDir;
+const consoleDist =
+  process.env.DOCFABRIC_ASSET_CONSOLE_DIST ?? "apps/admin-web/dist";
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(screenshotDir, { recursive: true });
 const migrations = loadMigrations();
@@ -60,6 +64,9 @@ const PNG = Buffer.from(
 );
 const PDF = Buffer.from(
   "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+);
+const SVG = Buffer.from(
+  '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><rect width="24" height="12"/></svg>',
 );
 
 /** @type {import("node:child_process").ChildProcess[]} */
@@ -521,7 +528,7 @@ try {
       const pathname = new URL(req.url, "http://local").pathname;
       const file = path.join(
         root,
-        "apps/admin-web/dist",
+        consoleDist,
         pathname === "/" ? "index.html" : pathname,
       );
       if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -573,6 +580,8 @@ try {
   });
   const page = await context.newPage();
   const { requests, errors } = watch(page);
+  const acceptanceFailures = [];
+  console.log(`Chromium ${browser.version()}, viewport 1440x1000`);
   await page.goto(`${consoleOrigin}/#/login`);
   page.on("response", (response) => {
     if (response.url().includes("/api/v1/auth/")) {
@@ -953,7 +962,14 @@ try {
         `/api/v1/assets/${assetId}/versions/1/previews/thumbnail`,
       );
       const query = await fetch(`/api/v1/projects/${pid}/assets/query`);
-      return { thumbnail: thumbnail.status, query: query.status };
+      const original = await fetch(
+        `/api/v1/assets/${assetId}/versions/1/content`,
+      );
+      return {
+        thumbnail: thumbnail.status,
+        query: query.status,
+        original: original.status,
+      };
     },
     { assetId: firstAssetId, projectId },
   );
@@ -964,6 +980,11 @@ try {
   assert(
     outsiderChecks.query === 403 || outsiderChecks.query === 404,
     `outsider query is refused (${outsiderChecks.query})`,
+  );
+  assert.equal(
+    outsiderChecks.original,
+    404,
+    "outsider exact original is masked",
   );
   await outsiderContext.close();
   markPass(
@@ -1270,6 +1291,54 @@ try {
   markPass("PASS: attachment node persists after autosave");
   markPass("PASS: document attachment mode — PDF filter and attachment insert");
 
+  const pasteImage = async (name, bytes) => {
+    const posted = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().endsWith(`/projects/${projectId}/assets`),
+    );
+    await page
+      .locator(".tiptap")
+      .first()
+      .evaluate(
+        (editor, { name, bytes }) => {
+          const data = new DataTransfer();
+          data.items.add(
+            new File([Uint8Array.from(bytes)], name, { type: "image/png" }),
+          );
+          editor.dispatchEvent(
+            new ClipboardEvent("paste", {
+              clipboardData: data,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        },
+        { name, bytes: [...bytes] },
+      );
+    return posted;
+  };
+  const corruptPaste = await pasteImage(
+    "direct-corrupt.png",
+    PNG.subarray(0, 24),
+  );
+  if (corruptPaste.status() !== 422) {
+    acceptanceFailures.push(
+      `document paste bypasses strict validation (Core ${corruptPaste.status()})`,
+    );
+    console.log("REPRO:", acceptanceFailures.at(-1));
+  } else {
+    assert.equal((await corruptPaste.json()).errors[0].code, "content_corrupt");
+    await page.getByTestId("upload-error").waitFor();
+    assert.equal(
+      query("SELECT count(*) FROM assets WHERE name='direct-corrupt.png'"),
+      "0",
+    );
+    markPass(
+      "PASS: corrupt direct upload returns Core 422 without creating an Asset",
+    );
+  }
+
   // FAQ image picker excludes PDF as well.
   await page.goto(`${consoleOrigin}/#/project/airplm/faq?faqId=${faq.faqId}`);
   await page.locator(".tiptap").first().waitFor();
@@ -1287,8 +1356,31 @@ try {
     faqNames.every((text) => !text.includes(".pdf")),
     "FAQ image picker excludes PDF",
   );
-  await faqPicker.getByRole("button", { name: "取消" }).click();
-  markPass("PASS: FAQ image picker — no PDF attachments");
+  await faqCards.first().click();
+  const faqImageId = await faqCards
+    .first()
+    .getAttribute("data-asset-picker-item");
+  await faqPicker.getByLabel("已配 Alt").fill("FAQ 验收替代文本");
+  await faqPicker.getByRole("button", { name: /插入图片/ }).click();
+  const faqPaste = await pasteImage("faq-direct-valid.png", PNG);
+  assert.equal(faqPaste.status(), 201);
+  assert.equal(faqPaste.request().postDataJSON().validation, "adminMedia");
+  const directFaqId = (await faqPaste.json()).assetId;
+  await until(async () => {
+    const response = await fetch(
+      `${coreBase}/faqs/${faq.faqId}/draft?locale=zh-CN`,
+      { headers: bearer },
+    );
+    const draft = await response.text();
+    return (
+      draft.includes(faqImageId) &&
+      draft.includes(directFaqId) &&
+      draft.includes("FAQ 验收替代文本")
+    );
+  }, "FAQ WorkingCopy persists picked and directly uploaded images");
+  markPass(
+    "PASS: FAQ persists the picked image with AltText and the strict directly uploaded image",
+  );
 
   // ---- 18. Explicit full-screen viewer: preview-only, zoom/pan/reset, focus ----
   await page.goto(`${consoleOrigin}/#/project/airplm/assets`);
@@ -1441,8 +1533,8 @@ try {
       method: "POST",
       headers: { ...bearer, "Idempotency-Key": randomUUID() },
       body: JSON.stringify({
-        mediaType: "image/png",
-        content: PNG.toString("base64"),
+        mediaType: "image/svg+xml",
+        content: SVG.toString("base64"),
         validation: "adminMedia",
       }),
     },
@@ -1455,10 +1547,11 @@ try {
     "a concurrent replacement does not retarget the open viewer",
   );
   const afterReplaceStart = requests.length;
-  await Promise.all([
+  const [downloadAfterReplace] = await Promise.all([
     page.waitForEvent("download"),
     viewer.getByRole("button", { name: "下载", exact: true }).click(),
   ]);
+  assert.deepEqual(fs.readFileSync(await downloadAfterReplace.path()), PNG);
   assert(
     since(afterReplaceStart, contentPattern)[0].includes(
       `/assets/${viewerAssetId}/versions/${viewerVersion}/content`,
@@ -1480,10 +1573,33 @@ try {
   await page.getByRole("button", { name: /版本历史/ }).click();
   const viewerHistory = page.getByRole("dialog", { name: "版本历史" });
   await viewerHistory.waitFor();
+  const exactHistoryPath = `**/api/v1/assets/${viewerAssetId}/versions/${viewerVersion}`;
+  const historyGate = Promise.withResolvers();
+  await page.route(
+    exactHistoryPath,
+    async (route) => {
+      const response = await route.fetch();
+      await historyGate.promise;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
   await viewerHistory
     .getByRole("button", { name: `查看版本 ${viewerVersion}` })
     .click();
-  await page.waitForTimeout(800);
+  const historicalInspector = page.getByRole("complementary", {
+    name: "素材详情面板",
+  });
+  try {
+    const historicalMetadata = await historicalInspector.innerText();
+    assert.match(historicalMetadata, /image\/png/);
+    assert.doesNotMatch(historicalMetadata, /image\/svg\+xml/);
+  } finally {
+    historyGate.resolve();
+  }
+  await historicalInspector
+    .locator('[data-asset-preview-state="image"]')
+    .waitFor();
   assert(
     since(historyStart, new RegExp(`/assets/[^/]+/versions/${viewerVersion}$`))
       .length >= 1,
@@ -1503,6 +1619,7 @@ try {
     page.getByRole("button", { name: /下载 v1 精确版本源文件/ }).click(),
   ]);
   assert(historicalDownload.suggestedFilename().includes("asset-"));
+  assert.deepEqual(fs.readFileSync(await historicalDownload.path()), PNG);
   assert(
     since(historicalDownloadStart, contentPattern)[0].includes(
       `/assets/${viewerAssetId}/versions/${viewerVersion}/content`,
@@ -1534,9 +1651,6 @@ try {
     "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==",
     "base64",
   );
-  const SVG = Buffer.from(
-    '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><rect width="24" height="12"/></svg>',
-  );
 
   // Ambiguous response first: the server commits, the browser sees a failure,
   // and the retry must replay the same idempotency key instead of duplicating.
@@ -1564,6 +1678,7 @@ try {
     mimeType: "image/png",
     buffer: PNG,
   });
+  await strictUpload.getByPlaceholder("留空时使用文件名").fill("原始替代文字");
   await strictUpload
     .getByRole("button", { name: /开始上传|重试失败项/ })
     .click();
@@ -1573,11 +1688,21 @@ try {
     .waitFor({ timeout: 15000 });
   droppedOnce = false;
   await page.unroute("**/api/v1/**", uploadRoute);
+  await strictUpload.getByPlaceholder("留空时使用文件名").fill("重试时已修改");
   await strictUpload.getByRole("button", { name: "只重试此项" }).click();
   await strictUpload
     .locator('[data-upload-queue-item="retry-ambiguous.png"]')
     .and(page.locator('[data-upload-status="completed"]'))
-    .waitFor({ timeout: 15000 });
+    .waitFor({ timeout: 4000 })
+    .catch(async () => {
+      const message = await strictUpload
+        .locator('[data-upload-queue-item="retry-ambiguous.png"]')
+        .innerText();
+      acceptanceFailures.push(
+        "upload retry changed the original payload: " + message,
+      );
+      console.log("REPRO:", acceptanceFailures.at(-1));
+    });
   const retryRows = await fetch(
     `${coreBase}/projects/${projectId}/assets/query?q=retry-ambiguous&limit=10`,
     { headers: bearer },
@@ -1588,8 +1713,59 @@ try {
     1,
     "retry after an ambiguous response reuses the same identity",
   );
-  markPass(
-    "PASS: ambiguous upload failure retries with the same idempotency key — no duplicate Asset",
+  assert.equal(retryRows.items[0].defaultAltText, "原始替代文字");
+  if (!acceptanceFailures.length)
+    markPass(
+      "PASS: ambiguous upload retries the same idempotency key and original AltText even after the form changes",
+    );
+  if (acceptanceFailures.length)
+    await strictUpload.getByRole("button", { name: "移除" }).click();
+
+  const crossCategoryTarget = viewerPage.items.find(
+    (item) => item.assetId !== viewerAssetId,
+  );
+  assert(crossCategoryTarget);
+  await strictUpload.getByLabel("选择上传文件").setInputFiles({
+    name: crossCategoryTarget.name,
+    mimeType: "application/pdf",
+    buffer: PDF,
+  });
+  const crossCategory = strictUpload
+    .locator("[data-upload-queue-item]")
+    .filter({
+      hasText: crossCategoryTarget.name,
+    })
+    .filter({ hasText: /PDF ·/ });
+  await crossCategory.getByText(/同一位置已有同名素材/).waitFor();
+  if (
+    await crossCategory
+      .getByRole("button", { name: /替换已有素材/ })
+      .isEnabled()
+      .catch(() => false)
+  ) {
+    acceptanceFailures.push(
+      "same-name PDF offers to replace an existing image",
+    );
+    console.log("REPRO:", acceptanceFailures.at(-1));
+  } else {
+    markPass(
+      "PASS: a same-name PDF can be kept independently and cannot replace the image",
+    );
+  }
+  await strictUpload
+    .getByRole("button", { name: /开始上传|重试失败项/ })
+    .click();
+  await strictUpload.getByText(/本批完成/).waitFor();
+  const sameNamePdf = await fetch(
+    `${coreBase}/projects/${projectId}/assets/query?q=${crossCategoryTarget.name}&mediaType=application%2Fpdf&limit=10`,
+    { headers: bearer },
+  ).then((response) => response.json());
+  assert(
+    sameNamePdf.items.some(
+      (item) =>
+        item.assetId !== crossCategoryTarget.assetId &&
+        item.name === crossCategoryTarget.name,
+    ),
   );
 
   // Strict batch: valid, MIME mismatch, oversize, corrupt, same-name.
@@ -1612,15 +1788,18 @@ try {
   await strictUpload
     .getByText(/同一位置已有同名素材/)
     .waitFor({ timeout: 15000 });
-  const duplicateRow = strictUpload.locator(
-    `[data-upload-queue-item="${viewerItem.name}"]`,
-  );
+  const duplicateRow = strictUpload
+    .locator(`[data-upload-queue-item="${viewerItem.name}"]`)
+    .filter({ hasText: /PNG ·/ });
   assert.match(
     await duplicateRow.innerText(),
     /替换已有素材（绑定 ID）/,
     "same-name upload offers an explicit replace binding",
   );
-  await duplicateRow.getByRole("button", { name: /替换已有素材/ }).click();
+  await duplicateRow
+    .filter({ has: page.getByRole("button", { name: /替换已有素材/ }) })
+    .getByRole("button", { name: /替换已有素材/ })
+    .click();
   assert.match(
     await duplicateRow.innerText(),
     /将替换既有素材 ID: a_/,
@@ -1669,7 +1848,9 @@ try {
     { headers: bearer },
   ).then((response) => response.json());
   const sameName = duplicateRows.items.filter(
-    (item) => item.name === viewerItem.name,
+    (item) =>
+      item.name === viewerItem.name &&
+      item.currentVersion.mediaType === "image/png",
   );
   assert.equal(
     sameName.length,
@@ -1719,10 +1900,136 @@ try {
     `${consoleOrigin}/#/project/airplm/documents?documentId=${document.documentId}`,
   );
   await page.locator(".tiptap").first().waitFor();
+  worker.kill("SIGSTOP");
+  try {
+    const response = await fetch(`${coreBase}/projects/${projectId}/assets`, {
+      method: "POST",
+      headers: { ...bearer, "Idempotency-Key": randomUUID() },
+      body: JSON.stringify({
+        name: "viewer-pending.png",
+        mediaType: "image/png",
+        content: PNG.toString("base64"),
+        validation: "adminMedia",
+      }),
+    });
+    assert.equal(response.status, 201);
+    const { assetId } = await response.json();
+    query(
+      `UPDATE asset_preview_jobs SET available_at=clock_timestamp()-interval '1 day' WHERE asset_id='${assetId}'`,
+    );
+    await page.goto(`${consoleOrigin}/#/project/airplm/assets`);
+    await page
+      .getByPlaceholder("搜索素材名称或默认替代文字（服务端筛选）...")
+      .fill("viewer-pending.png");
+    await page
+      .locator(`[data-asset-card="${assetId}"], [data-asset-row="${assetId}"]`)
+      .click();
+    const pendingStart = requests.length;
+    await page.getByRole("button", { name: "查看大图" }).click();
+    const viewer = page.locator("[data-asset-viewer]");
+    await viewer.getByText(/预览生成中/).waitFor();
+    worker.kill("SIGCONT");
+    await until(async () => {
+      const response = await fetch(`${coreBase}/assets/${assetId}/versions/1`, {
+        headers: bearer,
+      });
+      return (await response.json()).image.previewState === "ready";
+    }, "Worker produces the pending viewer derivative");
+    try {
+      await viewer
+        .locator('[data-asset-preview-state="image"]')
+        .waitFor({ timeout: 6000 });
+      markPass(
+        "PASS: open pending viewer renders the same v1 derivative as soon as the Worker finishes",
+      );
+    } catch {
+      acceptanceFailures.push(
+        "an open viewer stays pending after the real derivative is ready",
+      );
+      console.log("REPRO:", acceptanceFailures.at(-1));
+    }
+    assert.equal(await viewer.getAttribute("data-asset-viewer-version"), "1");
+    assert.equal(since(pendingStart, contentPattern).length, 0);
+    await viewer.getByRole("button", { name: "关闭大图" }).click();
+    await viewer.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: /替换此素材/ }).click();
+    const retryReplacement = page.getByRole("dialog", {
+      name: "替换素材生成新版本",
+    });
+    const replaceRoute = `**/api/v1/assets/${assetId}/versions`;
+    const keys = [];
+    const dropReplaceResponse = async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      keys.push(route.request().headers()["idempotency-key"]);
+      const response = await route.fetch();
+      assert.equal(response.status(), 201);
+      if (keys.length === 1) await route.abort("failed");
+      else await route.fulfill({ response });
+    };
+    await page.route(replaceRoute, dropReplaceResponse);
+    try {
+      await retryReplacement.locator('input[type="file"]').setInputFiles({
+        name: "replace-retry.png",
+        mimeType: "image/png",
+        buffer: PNG,
+      });
+      await retryReplacement.getByRole("button", { name: /生成 v/ }).click();
+      await retryReplacement.getByRole("alert").waitFor();
+      await retryReplacement.getByRole("button", { name: /生成 v/ }).click();
+      await retryReplacement.waitFor({ state: "detached" });
+      assert.equal(keys.length, 2);
+      assert.equal(
+        keys[1],
+        keys[0],
+        "an ambiguous replacement must retry with its original key",
+      );
+      assert.equal(
+        query(
+          `SELECT count(*) FROM asset_versions WHERE asset_id='${assetId}'`,
+        ),
+        "2",
+      );
+      markPass(
+        "PASS: replacement after a dropped 201 replays the same key and appends exactly one version",
+      );
+    } finally {
+      await page.unroute(replaceRoute, dropReplaceResponse);
+    }
+    await page.goto(
+      `${consoleOrigin}/#/project/airplm/documents?documentId=${document.documentId}`,
+    );
+    await page.locator(".tiptap").first().waitFor();
+  } finally {
+    worker.kill("SIGCONT");
+  }
+
+  const draftPath = `/documents/${document.documentId}/draft?locale=zh-CN`;
+  const getCoreDraft = async () => {
+    const response = await fetch(coreBase + draftPath, { headers: bearer });
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+  const serverDraft = await getCoreDraft();
+  const draftRoute = `**/api/v1/documents/${document.documentId}/draft?*`;
+  const blockDraftSave = (route) =>
+    route.request().method() === "PUT"
+      ? route.abort("failed")
+      : route.continue();
+  await page.route(draftRoute, blockDraftSave);
   const p2t040DraftText = `未提交正文-P2T040-${Date.now()}`;
-  await page.locator(".tiptap p").first().click();
-  await page.keyboard.press("End");
-  await page.keyboard.type(p2t040DraftText);
+  const editableBody = page.locator('.tiptap[contenteditable="true"]').first();
+  await editableBody.evaluate((editor) => {
+    editor.focus();
+    const range = document.createRange();
+    const paragraph = editor.querySelector(":scope > p");
+    if (!paragraph) throw new Error("missing draft paragraph");
+    range.selectNodeContents(paragraph);
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.keyboard.insertText(p2t040DraftText);
   assert(
     (await page.locator(".tiptap").first().innerText()).includes(
       p2t040DraftText,
@@ -1734,7 +2041,10 @@ try {
   await page.getByRole("menuitem", { name: "附件 (Asset)" }).click();
   const pdfPicker = page.getByRole("dialog", { name: "选择附件素材" });
   await pdfPicker.waitFor();
-  const pdfCards = pdfPicker.locator("[data-asset-picker-item]");
+  await pdfPicker.getByLabel("筛选可用素材").fill("manual-");
+  const pdfCards = pdfPicker
+    .locator("[data-asset-picker-item]")
+    .filter({ hasText: "manual-" });
   await pdfCards.first().waitFor();
   await pdfCards.first().click();
   const pdfInfo = await pdfPicker
@@ -1749,6 +2059,7 @@ try {
     pdfPicker.getByRole("button", { name: "下载附件" }).click(),
   ]);
   assert(pdfDownload.suggestedFilename().endsWith(".pdf"));
+  assert.deepEqual(fs.readFileSync(await pdfDownload.path()), PDF);
   assert.equal(
     since(pdfDownloadStart, contentPattern).length,
     1,
@@ -1782,9 +2093,62 @@ try {
     altValue,
     "unsubmitted AltText override survives a server-side list refresh",
   );
+  const smallViewport = { width: 390, height: 844 };
+  await page.setViewportSize(smallViewport);
+  await altPicker.locator("[data-asset-picker-item]").first().click();
+  const pickerTrigger = altPicker.getByRole("button", { name: "查看大图" });
+  const nestedViewerStart = requests.length;
+  await pickerTrigger.focus();
+  await page.keyboard.press("Enter");
+  await viewer.waitFor();
+  assert(
+    await viewer.evaluate((dialog) => dialog.contains(document.activeElement)),
+  );
+  await page.keyboard.press("+");
+  assert(Number(await viewer.getAttribute("data-asset-viewer-scale")) > 1);
+  await page.keyboard.press("0");
+  assert.equal(await viewer.getAttribute("data-asset-viewer-scale"), "1.00");
+  await viewer.screenshot({
+    path: path.join(screenshotDir, "p2-t040-picker-viewer-390.png"),
+  });
+  await page.keyboard.press("Escape");
+  await viewer.waitFor({ state: "detached" });
+  assert(
+    await pickerTrigger.evaluate(
+      (trigger) => trigger === document.activeElement,
+    ),
+  );
+  assert.equal(await altPicker.getByLabel("已配 Alt").inputValue(), altValue);
+  assert.equal(since(nestedViewerStart, contentPattern).length, 0);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  markPass(
+    "PASS: nested picker viewer traps keyboard at 390px and restores focus and unsaved AltText without reading originals",
+  );
   await altPicker.getByRole("button", { name: "取消" }).click();
   markPass(
     "PASS: unsubmitted AltText override survives search/list refresh; editor body remains",
+  );
+
+  await page.reload();
+  await page.getByRole("button", { name: "恢复并比较" }).click();
+  const restoredDraft = page.getByRole("dialog", {
+    name: "当前草稿已更新，本地输入已保留",
+  });
+  await restoredDraft.waitFor();
+  await restoredDraft
+    .getByRole("button", { name: "返回编辑器（保留本地内容）" })
+    .click();
+  await until(
+    async () =>
+      (await page.locator(".tiptap").first().innerText()).includes(
+        p2t040DraftText,
+      ),
+    "restored body reappears in the editor",
+  );
+  assert.equal(await getCoreDraft(), serverDraft);
+  await page.unroute(draftRoute, blockDraftSave);
+  markPass(
+    "PASS: after failed autosave and reload, local draft recovery retains the edited body and leaves Core WorkingCopy unchanged",
   );
 
   // ---- 22. ~2,400 Assets: cross-folder lookup and visible thumbnails ----
@@ -1852,9 +2216,106 @@ try {
     "PASS: 2,400-Asset library keeps one-page folder paging, server dimensions and visible-only thumbnails",
   );
 
+  // Retire an unused version through the normal console and check both readers.
+  const cleanupTarget = await create(`/projects/${projectId}/assets`, {
+    name: "joint-retire.png",
+    mediaType: "image/png",
+    content: PNG.toString("base64"),
+    validation: "adminMedia",
+  });
+  query(`ALTER TABLE asset_versions DISABLE TRIGGER asset_versions_immutable;
+    UPDATE asset_versions SET created_at=clock_timestamp()-interval '1 day' WHERE asset_id='${cleanupTarget.assetId}';
+    ALTER TABLE asset_versions ENABLE TRIGGER asset_versions_immutable;
+    UPDATE asset_preview_jobs SET available_at=clock_timestamp()-interval '1 day' WHERE asset_id='${cleanupTarget.assetId}';`);
+  await until(async () => {
+    const response = await fetch(
+      `${coreBase}/assets/${cleanupTarget.assetId}/versions/1`,
+      { headers: bearer },
+    );
+    return (await response.json()).image.inspection.canInsertImage;
+  }, "retirement target ready to select");
+  const pickerPage = await context.newPage();
+  try {
+    await pickerPage.goto(
+      `${consoleOrigin}/#/project/airplm/faq?faqId=${faq.faqId}`,
+    );
+    await pickerPage.locator(".tiptap p").first().hover();
+    await pickerPage.getByRole("button", { name: "插入内容块" }).click();
+    await pickerPage
+      .getByRole("menuitem", { name: "图片引用 (Asset)" })
+      .click();
+    const retiringPicker = pickerPage.getByRole("dialog", {
+      name: "选择图片素材",
+    });
+    await retiringPicker.getByLabel("筛选可用素材").fill("joint-retire.png");
+    const retiringCard = retiringPicker.locator(
+      `[data-asset-picker-item="${cleanupTarget.assetId}"]`,
+    );
+    await retiringCard.click();
+    await retiringPicker
+      .getByLabel("已配 Alt")
+      .fill("清理期间未提交的替代文字");
+
+    await page.locator('[data-asset-scope="all"]').click();
+    await page
+      .getByPlaceholder("搜索素材名称或默认替代文字（服务端筛选）...")
+      .fill("joint-retire.png");
+    const managementTarget = page.locator(
+      `[data-asset-card="${cleanupTarget.assetId}"]`,
+    );
+    await managementTarget.click();
+    await page.getByRole("button", { name: "清理未使用素材" }).click();
+    const realCleanupDialog = page.getByRole("dialog", {
+      name: "清理未使用素材",
+    });
+    await realCleanupDialog.getByRole("button", { name: "开始扫描" }).click();
+    await realCleanupDialog.getByText("joint-retire.png").waitFor();
+    await realCleanupDialog
+      .getByRole("button", { name: "查看永久清理说明" })
+      .click();
+    await realCleanupDialog
+      .getByRole("button", { name: "确认永久清理" })
+      .click();
+    await realCleanupDialog.getByText("清理已完成").waitFor({ timeout: 30000 });
+    await realCleanupDialog
+      .getByRole("button", { name: "关闭", exact: true })
+      .click();
+    await managementTarget.waitFor({ state: "detached" });
+    const retiredInspector = page.getByRole("complementary", {
+      name: "素材详情面板",
+    });
+    await retiredInspector
+      .getByText("joint-retire.png", { exact: true })
+      .waitFor({ state: "detached", timeout: 5000 });
+
+    await retiringPicker.getByRole("button", { name: /插入图片/ }).click();
+    await retiringPicker
+      .getByRole("alert")
+      .filter({ hasText: /已不可用/ })
+      .waitFor();
+    assert.equal(
+      await retiringPicker.getByLabel("已配 Alt").inputValue(),
+      "清理期间未提交的替代文字",
+    );
+    const refreshedPicker = pickerPage.waitForResponse(
+      (response) =>
+        new URL(response.url()).searchParams.get("q") === "joint-retire" &&
+        response.status() === 200,
+    );
+    await retiringPicker.getByLabel("筛选可用素材").fill("joint-retire");
+    assert.deepEqual((await (await refreshedPicker).json()).items, []);
+    await retiringCard.waitFor({ state: "detached" });
+    markPass(
+      "PASS: real console cleanup refreshes the library and picker; stale confirmation is rejected and AltText is retained",
+    );
+  } finally {
+    await pickerPage.close();
+  }
+
   assert.deepEqual(errors, [], `page errors: ${errors.join("\n")}`);
   markPass("PASS: zero uncaught page errors across the journey");
-  console.log(passLines.join("\n"));
+  console.log(`P2-T040: ${passLines.length} passing groups`);
+  assert.deepEqual(acceptanceFailures, [], "P2-T040 acceptance probes");
 } catch (error) {
   console.error(error);
   throw error;

@@ -323,3 +323,16 @@ an already-open viewer keeps its captured version when the Asset is replaced
 in another session. The nested viewer is the top of a shared overlay stack, so
 its Esc does not close an underlying picker. No schema, migration, event,
 search projection or publication contract changes.
+
+The acceptance repair applies the strict mode to Document and FAQ image
+uploads from the editor and rejects SVG with multiple roots or text outside
+its root. A batch retry keeps the first request's destination, AltText or
+explicit replacement ID together with its idempotency key. Retrying an
+unchanged file in the replacement dialog replays the same request. The
+same-name control offers replacement only for a compatible media category.
+
+An open viewer can refresh pending inspection or preview state for its
+captured version and renders the derived preview once ready. The history
+entry supplies exact metadata while the version detail is loading. The
+management inspector clears an Asset when the post-cleanup refresh confirms
+its identity is unavailable.

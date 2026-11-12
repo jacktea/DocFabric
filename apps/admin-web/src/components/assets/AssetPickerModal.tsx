@@ -681,7 +681,8 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                       assetId: selected.assetId,
                       version: selected.currentVersion.version,
                       name: selected.name,
-                      alt: selected.defaultAltText || selected.name,
+                      alt:
+                        altText ?? (selected.defaultAltText || selected.name),
                       image: selected.currentVersion.image,
                     });
                   }}
@@ -756,20 +757,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
           name={viewerTarget.name}
           alt={viewerTarget.alt}
           image={viewerTarget.image}
-          loadPreview={(signal) =>
-            service.getAssetVersionPreview(
-              viewerTarget.assetId,
-              viewerTarget.version,
-              "large",
-              signal,
-            )
-          }
-          loadOriginal={() =>
-            service.getAssetVersionContent(
-              viewerTarget.assetId,
-              viewerTarget.version,
-            )
-          }
+          service={service}
           onClose={() => setViewerTarget(null)}
         />
       )}

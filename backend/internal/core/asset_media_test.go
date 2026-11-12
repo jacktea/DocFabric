@@ -69,6 +69,7 @@ func TestAdminMediaAcceptsTheFiveDeclaredTypes(t *testing.T) {
 	}{
 		{"png", "image/png", testPNG},
 		{"jpeg", "image/jpeg", testJPEG(t)},
+		{"webp", "image/webp", mustBase64("UklGRjgAAABXRUJQVlA4ICwAAABwAQCdASoBAAEAAgA0JaACdAFAAAD+7/3DBskU3I/+5wP/9sn//2yf+pAAAA==")},
 		{"svg", "image/svg+xml", testSVG()},
 		{"pdf", "application/pdf", testPDF()},
 	}
@@ -119,6 +120,17 @@ func TestAdminMediaRejectsCorruptContent(t *testing.T) {
 	pointer, code = validationCode(t, validateAdminMedia(brokenPDF, "application/pdf"))
 	if pointer != "/content" || code != "content_corrupt" {
 		t.Fatalf("pdf: got %s %s", pointer, code)
+	}
+}
+
+func TestAdminMediaRejectsSVGWithTrailingContent(t *testing.T) {
+	for _, content := range []string{`<svg/><html/>`, `<svg/>trailing text`} {
+		t.Run(content, func(t *testing.T) {
+			pointer, code := validationCode(t, validateAdminMedia([]byte(content), "image/svg+xml"))
+			if pointer != "/content" || code != "content_corrupt" {
+				t.Fatalf("got %s %s", pointer, code)
+			}
+		})
 	}
 }
 

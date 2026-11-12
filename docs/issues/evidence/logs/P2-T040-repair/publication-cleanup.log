@@ -1,0 +1,6 @@
+P2-T040 publication and cleanup acceptance: cwd=/Users/xiaogang/github/jacktea/DocFabric; container=docfabric-assets-37462
+Stack ready: db=asset_library_test; migrations=41; core=http://127.0.0.1:58233/api/v1; worker running
+PASS: real Worker built and activated the first Publication; the manifest pins the image at v1
+PASS: a second build/activation pins the replaced image at v2
+PASS: rollback restores the first artifact byte-for-byte; the reader serves the locked v1 bytes while v2 stays readable
+PASS: cleanup retires the unreferenced Asset (Core content/both previews/metadata 404; all three RustFS keys changed from 200 to 404) while the locked v1 and v2 originals stay readable
