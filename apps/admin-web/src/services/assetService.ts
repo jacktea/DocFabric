@@ -8,8 +8,18 @@ export type AssetCleanupAction =
 
 export type CoreAsset = components["schemas"]["Asset"];
 export type CoreAssetVersion = components["schemas"]["AssetVersion"];
+export type CoreAssetVersionDetails =
+  components["schemas"]["AssetVersionDetails"];
 export type CoreAssetVersionContent =
   components["schemas"]["AssetVersionContent"];
+export type CoreAssetImageInfo = components["schemas"]["AssetImageInfo"];
+export type CoreAssetImageInspection =
+  components["schemas"]["AssetImageInspection"];
+export type CoreAssetPreviewResponse =
+  components["schemas"]["AssetPreviewResponse"];
+export type CoreAssetQueryItem = components["schemas"]["AssetQueryItem"];
+export type AssetPreviewVariant = components["schemas"]["AssetPreviewVariant"];
+export type AssetQuerySortKey = components["schemas"]["AssetQuerySort"];
 export type CoreCreateAsset = components["schemas"]["CreateAsset"];
 export type CoreReplaceAsset = components["schemas"]["ReplaceAsset"];
 export type CoreUpdateAsset = components["schemas"]["UpdateAsset"];
@@ -24,6 +34,35 @@ export interface Asset extends CoreAsset {
 }
 
 export interface AssetVersion extends CoreAssetVersion {}
+
+/**
+ * One current-version summary exactly as `queryAssets` returns it. The extra
+ * optional fields exist only for the offline fixture (tags/uploader are not in
+ * the formal contract and must stay undefined for real Core responses).
+ */
+export interface AssetQueryItem extends CoreAssetQueryItem {
+  tags?: string[];
+  uploader?: string;
+}
+
+export interface AssetQueryPage {
+  items: AssetQueryItem[];
+  nextCursor: string | null;
+}
+
+/** Formal `queryAssets` filters; every page re-sends the same normalized set. */
+export interface AssetQueryParams {
+  /** Literal case-insensitive substring of name or defaultAltText. */
+  q?: string;
+  /** Exact declared media type of the current version. */
+  mediaType?: string;
+  /** Server-verified image insertion capability of the current version. */
+  canInsertImage?: boolean;
+  sort?: AssetQuerySortKey;
+  direction?: "asc" | "desc";
+  limit?: number;
+  cursor?: string;
+}
 
 export interface AssetCitation {
   id: string;
@@ -47,6 +86,7 @@ export interface AssetUploadTask {
 export interface AssetQueryOptions {
   cursor?: string;
   limit?: number;
+  /** Legacy fixture-only filters; `queryAssets` carries the formal ones. */
   search?: string;
   type?: string;
   usage?: "all" | "used" | "unused";
@@ -54,9 +94,10 @@ export interface AssetQueryOptions {
 }
 
 /**
- * Which derived fields the service can actually fill. The formal Asset
- * representation carries only identity/metadata/currentVersion; bytes, media
- * type and createdAt live on versions, and there is no citation aggregation.
+ * Which derived fields the service can actually fill. `queryAssets` returns the
+ * current version summary (media type, byte size, created time, inspection), so
+ * the library list renders metadata without any extra request. Tags, uploader,
+ * citation aggregation and a same-range total stay absent from the contract.
  */
 export interface AssetCapabilities {
   byteSize: boolean;
@@ -74,6 +115,20 @@ export interface AssetService {
   readonly demo: boolean;
   /** Calibers the underlying representation can honestly provide. */
   readonly capabilities: AssetCapabilities;
+  /**
+   * One page of current-version summaries (P2-T038 browse path). Filters,
+   * ordering and continuation happen server-side; never loop this to
+   * accumulate the whole library.
+   */
+  queryAssets(
+    projectId: string,
+    params?: AssetQueryParams,
+  ): Promise<AssetQueryPage>;
+  /**
+   * Legacy full-list operation (`listAssets`). Kept for contract completeness
+   * and older callers; the library list, grid and both pickers use
+   * `queryAssets` instead.
+   */
   listAssets(
     projectId: string,
     options?: AssetQueryOptions,
@@ -99,7 +154,17 @@ export interface AssetService {
     input: CoreReplaceAsset,
     idempotencyKey?: string,
   ): Promise<AssetVersion>;
-  getAssetVersion(assetId: string, version: number): Promise<AssetVersion>;
+  /** Exact immutable version metadata plus the inspection/preview state. */
+  getAssetVersion(
+    assetId: string,
+    version: number,
+  ): Promise<CoreAssetVersionDetails>;
+  /** Derived PNG preview of one exact version; never the source bytes. */
+  getAssetVersionPreview(
+    assetId: string,
+    version: number,
+    variant: AssetPreviewVariant,
+  ): Promise<CoreAssetPreviewResponse>;
   getAssetVersionContent(
     assetId: string,
     version: number,
@@ -117,6 +182,63 @@ interface MockAssetEntry {
   contents: Map<number, CoreAssetVersionContent>;
   citations: AssetCitation[];
   etag: string;
+}
+
+// Fixture-only derived preview: a real 64 × 36 PNG (three bars) that stands in
+// for the Worker-generated thumbnail/large object. It is deliberately honest:
+// the envelope reports the actual preview bytes, never the source dimensions.
+const FIXTURE_PREVIEW_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAkCAIAAAC2bqvFAAAAXklEQVR42u3VsQmAQBBE0W3Gyg6syA5swnouEky0AxswOS6QgQc/HvZFW0u7oisAAAAAgCnAth+f9fMe6q+dSjkUAAAAAABgCJDyoQEAAAAA5gBtfaIDAAAAAACI7gV9L1+XEntFFgAAAABJRU5ErkJggg==";
+const FIXTURE_PREVIEW_BYTES = {
+  width: 64,
+  height: 36,
+  byteSize: 151,
+  sha256: "3226cac5f1caacd64f862ea80b9814dd17896a811e4219edb3eb0cb159040a42",
+};
+
+/** "1920 × 1080" → fixed source pixels; anything else (矢量可缩放) → null. */
+export function parseFixedDimensions(
+  dimensions: string | undefined,
+): { width: number; height: number } | null {
+  const match = /^(\d+)\s*[×x]\s*(\d+)$/.exec((dimensions ?? "").trim());
+  if (!match) return null;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+function fixtureInspection(asset: Asset): CoreAssetImageInspection {
+  const mediaType = (asset.mediaType ?? "").toLowerCase();
+  const fixed = parseFixedDimensions(asset.dimensions);
+  if (mediaType === "application/pdf")
+    return { kind: "pdf", contentStatus: "verified", canInsertImage: false };
+  if (mediaType === "image/svg+xml")
+    return {
+      kind: "vector",
+      contentStatus: "verified",
+      canInsertImage: true,
+      ...(fixed ?? {}),
+    };
+  if (mediaType.startsWith("image/"))
+    return {
+      kind: "raster",
+      contentStatus: "verified",
+      canInsertImage: true,
+      ...(fixed ?? {}),
+    };
+  return {
+    kind: "unknown",
+    contentStatus: "unrecognized",
+    canInsertImage: false,
+  };
+}
+
+function fixtureImageInfo(asset: Asset): CoreAssetImageInfo {
+  const inspection = fixtureInspection(asset);
+  return {
+    inspection,
+    previewState: inspection.canInsertImage ? "ready" : "unavailable",
+  };
 }
 
 export class FixtureAssetService implements AssetService {
@@ -647,6 +769,110 @@ export class FixtureAssetService implements AssetService {
     };
   }
 
+  /**
+   * Same query shape as `GET /projects/{projectId}/assets/query`: one page,
+   * server-style filters, deterministic ordering with assetId tie-break and an
+   * opaque continuation token. No preview request and no per-row version read.
+   */
+  async queryAssets(
+    projectId: string,
+    params: AssetQueryParams = {},
+  ): Promise<AssetQueryPage> {
+    const limit = Math.min(Math.max(params.limit ?? 50, 1), 100);
+    const q = (params.q ?? "").trim().toLowerCase();
+    const mediaType = params.mediaType?.toLowerCase();
+    const entries = [...this.entries.values()].filter(
+      (entry) => entry.asset.projectId === projectId,
+    );
+    const latestVersion = (entry: MockAssetEntry) =>
+      entry.versions[entry.versions.length - 1];
+    const matches = entries.filter((entry) => {
+      if (q) {
+        const haystack = `${entry.asset.name}\n${entry.asset.defaultAltText}`;
+        if (!haystack.toLowerCase().includes(q)) return false;
+      }
+      if (mediaType && latestVersion(entry).mediaType !== mediaType)
+        return false;
+      if (
+        params.canInsertImage !== undefined &&
+        fixtureInspection(entry.asset).canInsertImage !== params.canInsertImage
+      )
+        return false;
+      return true;
+    });
+
+    const sort = params.sort ?? "updatedAt";
+    const direction = params.direction ?? (sort === "name" ? "asc" : "desc");
+    const sign = direction === "asc" ? 1 : -1;
+    const sortValue = (entry: MockAssetEntry): string | number => {
+      const latest = latestVersion(entry);
+      if (sort === "name") return entry.asset.name;
+      if (sort === "byteSize") return latest.byteSize;
+      if (sort === "addedAt") return entry.versions[0].createdAt;
+      return latest.createdAt;
+    };
+    matches.sort((a, b) => {
+      const left = sortValue(a);
+      const right = sortValue(b);
+      if (left !== right) return (left < right ? -1 : 1) * sign;
+      return a.asset.assetId < b.asset.assetId ? -1 : 1;
+    });
+
+    const offset = params.cursor ? Number(params.cursor) : 0;
+    const page = matches.slice(offset, offset + limit);
+    const nextOffset = offset + limit;
+    return {
+      items: page.map((entry) => {
+        const latest = latestVersion(entry);
+        return {
+          assetId: entry.asset.assetId,
+          name: entry.asset.name,
+          defaultAltText: entry.asset.defaultAltText,
+          addedAt: entry.versions[0].createdAt,
+          currentVersion: {
+            version: latest.version,
+            mediaType: latest.mediaType,
+            byteSize: latest.byteSize,
+            createdAt: latest.createdAt,
+            image: fixtureImageInfo(entry.asset),
+          },
+          tags: entry.asset.tags,
+          uploader: entry.asset.uploader,
+        };
+      }),
+      nextCursor: nextOffset < matches.length ? String(nextOffset) : null,
+    };
+  }
+
+  async getAssetVersionPreview(
+    assetId: string,
+    version: number,
+    variant: AssetPreviewVariant,
+  ): Promise<CoreAssetPreviewResponse> {
+    const entry = this.entries.get(assetId);
+    const found = entry?.versions.find((item) => item.version === version);
+    if (!entry || !found) {
+      const err = new Error(`Asset version ${version} not found`);
+      (err as any).status = 404;
+      throw err;
+    }
+    const image = fixtureImageInfo(entry.asset);
+    const response: CoreAssetPreviewResponse = {
+      assetId,
+      version,
+      variant,
+      image,
+    };
+    if (image.previewState === "ready") {
+      response.preview = {
+        mediaType: "image/png",
+        ...FIXTURE_PREVIEW_BYTES,
+        content: FIXTURE_PREVIEW_PNG,
+      };
+    }
+    return response;
+  }
+
   async getAsset(assetId: string): Promise<Tagged<Asset>> {
     const entry = this.entries.get(assetId);
     if (!entry) {
@@ -797,7 +1023,7 @@ export class FixtureAssetService implements AssetService {
   async getAssetVersion(
     assetId: string,
     version: number,
-  ): Promise<AssetVersion> {
+  ): Promise<CoreAssetVersionDetails> {
     const entry = this.entries.get(assetId);
     if (!entry) {
       const err = new Error("Asset not found");
@@ -810,7 +1036,9 @@ export class FixtureAssetService implements AssetService {
       (err as any).status = 404;
       throw err;
     }
-    return { ...found };
+    // The fixture keeps one inspection profile per Asset identity; real Core
+    // inspects every immutable version independently (P2-T037).
+    return { ...found, image: fixtureImageInfo(entry.asset) };
   }
 
   async getAssetVersionContent(
@@ -902,12 +1130,13 @@ export function assetHttpError(
 export class HttpAssetService implements AssetService {
   readonly demo = false;
   readonly capabilities: AssetCapabilities = {
-    // Asset carries no bytes/tags/dimensions/updatedAt/uploader, and the
-    // contract has no citation aggregation or list total.
-    byteSize: false,
-    dimensions: false,
+    // One page of current-version summaries already carries media type, byte
+    // size, created time and the server-side inspection; tags, uploader,
+    // citation aggregation and a same-range library total are not contracted.
+    byteSize: true,
+    dimensions: true,
     tags: false,
-    updatedAt: false,
+    updatedAt: true,
     uploader: false,
     citations: false,
     totalCount: false,
@@ -990,6 +1219,31 @@ export class HttpAssetService implements AssetService {
     return data;
   }
 
+  async queryAssets(
+    projectId: string,
+    params: AssetQueryParams = {},
+  ): Promise<AssetQueryPage> {
+    const query = new URLSearchParams();
+    if (params.q) query.set("q", params.q);
+    if (params.mediaType) query.set("mediaType", params.mediaType);
+    if (params.canInsertImage !== undefined)
+      query.set("canInsertImage", String(params.canInsertImage));
+    if (params.sort) query.set("sort", params.sort);
+    if (params.direction) query.set("direction", params.direction);
+    if (params.limit) query.set("limit", String(params.limit));
+    if (params.cursor) query.set("cursor", params.cursor);
+    const qs = query.toString() ? `?${query.toString()}` : "";
+    const { data } = await this.request<AssetQueryPage>(
+      `/projects/${projectId}/assets/query${qs}`,
+    );
+    return data;
+  }
+
+  /**
+   * Legacy `listAssets`: exactly one page of Asset identities. This path never
+   * accumulates the library and never filters client-side; browsing uses
+   * `queryAssets`, which also returns the current-version summary.
+   */
   async listAssets(
     projectId: string,
     options: AssetQueryOptions = {},
@@ -998,55 +1252,20 @@ export class HttpAssetService implements AssetService {
     nextCursor: string | null;
     totalCount: number;
   }> {
-    const items: Asset[] = [];
-    let cursor = options.cursor ?? null;
-    let first = true;
-    do {
-      const query = new URLSearchParams();
-      if (cursor) query.set("cursor", cursor);
-      if (options.limit) query.set("limit", String(options.limit));
-      else if (!first) query.set("limit", "100");
-      const qs = query.toString() ? `?${query.toString()}` : "";
-      const { data } = await this.request<{
-        items: CoreAsset[];
-        nextCursor: string | null;
-      }>(`/projects/${projectId}/assets${qs}`);
-      items.push(...data.items.map((a) => ({ ...a })));
-      cursor = data.nextCursor;
-      first = false;
-    } while (cursor);
-
-    let filtered = items;
-    if (options.search) {
-      const s = options.search.toLowerCase();
-      filtered = filtered.filter(
-        (i) =>
-          i.name.toLowerCase().includes(s) ||
-          i.defaultAltText.toLowerCase().includes(s),
-      );
-    }
-    if (options.type && options.type !== "all") {
-      const t = options.type.toLowerCase();
-      filtered = filtered.filter((i) => {
-        if (t === "svg") return i.name.toLowerCase().endsWith(".svg");
-        if (t === "png") return i.name.toLowerCase().endsWith(".png");
-        if (t === "pdf") return i.name.toLowerCase().endsWith(".pdf");
-        return true;
-      });
-    }
-    if (options.sort === "name") {
-      filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-    } else {
-      filtered = [...filtered].sort((a, b) =>
-        a.assetId.localeCompare(b.assetId),
-      );
-    }
-
+    const query = new URLSearchParams();
+    if (options.cursor) query.set("cursor", options.cursor);
+    if (options.limit) query.set("limit", String(options.limit));
+    const qs = query.toString() ? `?${query.toString()}` : "";
+    const { data } = await this.request<{
+      items: CoreAsset[];
+      nextCursor: string | null;
+    }>(`/projects/${projectId}/assets${qs}`);
+    const items = data.items.map((asset) => ({ ...asset }));
     return {
-      items: filtered,
-      nextCursor: null,
-      // The contract list has no total; this is the loaded authorized count.
-      totalCount: filtered.length,
+      items,
+      nextCursor: data.nextCursor,
+      // The contract has no total; report only this page's visible count.
+      totalCount: items.length,
     };
   }
 
@@ -1138,9 +1357,20 @@ export class HttpAssetService implements AssetService {
   async getAssetVersion(
     assetId: string,
     version: number,
-  ): Promise<AssetVersion> {
-    const { data } = await this.request<CoreAssetVersion>(
+  ): Promise<CoreAssetVersionDetails> {
+    const { data } = await this.request<CoreAssetVersionDetails>(
       `/assets/${assetId}/versions/${version}`,
+    );
+    return { ...data };
+  }
+
+  async getAssetVersionPreview(
+    assetId: string,
+    version: number,
+    variant: AssetPreviewVariant,
+  ): Promise<CoreAssetPreviewResponse> {
+    const { data } = await this.request<CoreAssetPreviewResponse>(
+      `/assets/${assetId}/versions/${version}/previews/${variant}`,
     );
     return { ...data };
   }

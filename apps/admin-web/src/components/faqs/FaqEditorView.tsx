@@ -1763,6 +1763,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           projectId={projectId}
           assetService={assetService}
           demo={demoMode}
+          mode={assetPickerRequest.kind === "image" ? "image" : "attachment"}
           initialAssetId={
             assetPickerRequest.mode === "replace"
               ? assetPickerRequest.assetId

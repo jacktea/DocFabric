@@ -361,8 +361,12 @@ test("S3 HttpAssetService: no fabricated metadata/citations; 403 and 412", async
     const service = new HttpAssetService("/api/v1", () => ({
       Authorization: "Bearer token",
     }));
-    assert.equal(service.capabilities.byteSize, false);
+    // P2-T038: queryAssets summaries carry media type, byte size and server
+    // inspection; the legacy listAssets response still lacks them.
+    assert.equal(service.capabilities.byteSize, true);
+    assert.equal(service.capabilities.dimensions, true);
     assert.equal(service.capabilities.citations, false);
+    assert.equal(service.capabilities.totalCount, false);
     const listed = await service.listAssets("project-airplm");
     assert.equal(listed.items[0].assetId, "ast-1");
     assert.equal(listed.items[0].byteSize, undefined);

@@ -4,6 +4,7 @@ import {
   FixtureAssetService,
   HttpAssetService,
 } from "../services/assetService.ts";
+import { describeSourceDimensions } from "../components/assets/assetPreview.ts";
 
 test("Asset: Library listing, filtering, search and cursor pagination isolated by Project", async () => {
   const service = new FixtureAssetService();
@@ -615,4 +616,204 @@ test("Asset: Editor image node AltText inheritance vs explicit override invarian
     resolveEffectiveAlt(customNode.attrs),
     "专门针对本章节的上下文描述",
   );
+});
+
+test("Asset: queryAssets returns one page of current-version summaries with server-side filters and an opaque cursor", async () => {
+  const service = new FixtureAssetService();
+
+  // 1. 第一页只含摘要：版本、媒体类型、字节数、预览状态都在摘要里，
+  //    不需要逐行读取版本详情。
+  const first = await service.queryAssets("project-airplm", { limit: 2 });
+  assert.equal(first.items.length, 2);
+  assert.equal(typeof first.nextCursor, "string");
+  for (const item of first.items) {
+    assert(item.assetId.startsWith("ast-"));
+    assert(item.currentVersion.version >= 1);
+    assert.equal(typeof item.currentVersion.byteSize, "number");
+    assert.match(item.currentVersion.mediaType, /^image\//);
+    assert.notEqual(
+      item.currentVersion.image.inspection.kind,
+      "pending",
+      "list summaries must already carry the server inspection",
+    );
+    assert.equal(typeof item.currentVersion.image.previewState, "string");
+  }
+
+  // 2. 游标向前翻页：不重不漏，直到 null。
+  const seen = new Set(first.items.map((item) => item.assetId));
+  let cursor: string | null = first.nextCursor;
+  let pages = 1;
+  while (cursor) {
+    const next = await service.queryAssets("project-airplm", {
+      limit: 2,
+      cursor,
+    });
+    pages += 1;
+    for (const item of next.items) {
+      assert(!seen.has(item.assetId), `duplicate ${item.assetId} across pages`);
+      seen.add(item.assetId);
+    }
+    cursor = next.nextCursor;
+  }
+  assert.equal(seen.size, 6);
+  assert.equal(pages, 3);
+
+  // 3. 服务端搜索：名称与默认 AltText 都可命中。
+  const byName = await service.queryAssets("project-airplm", {
+    q: "architecture",
+  });
+  assert.deepEqual(
+    byName.items.map((item) => item.assetId),
+    ["ast-arch-diagram"],
+  );
+  const byAlt = await service.queryAssets("project-airplm", {
+    q: "身份认证",
+  });
+  assert.deepEqual(
+    byAlt.items.map((item) => item.assetId),
+    ["ast-auth-flow"],
+  );
+
+  // 4. 精确媒体类型筛选（附件入口用 application/pdf；fixture 无 PDF）。
+  const png = await service.queryAssets("project-airplm", {
+    mediaType: "image/png",
+  });
+  assert(png.items.length >= 3);
+  for (const item of png.items) {
+    assert.equal(item.currentVersion.mediaType, "image/png");
+  }
+  const pdf = await service.queryAssets("project-airplm", {
+    mediaType: "application/pdf",
+  });
+  assert.equal(pdf.items.length, 0);
+  assert.equal(pdf.nextCursor, null);
+
+  // 5. 插图入口只取服务端确认可插入的图片。
+  const insertable = await service.queryAssets("project-airplm", {
+    canInsertImage: true,
+  });
+  assert.equal(insertable.items.length, 6);
+  for (const item of insertable.items) {
+    assert.equal(item.currentVersion.image.inspection.canInsertImage, true);
+  }
+
+  // 6. 排序与方向由服务端执行（assetId 兜底稳定）。
+  const byNameAsc = await service.queryAssets("project-airplm", {
+    sort: "name",
+    direction: "asc",
+  });
+  const names = byNameAsc.items.map((item) => item.name);
+  assert.deepEqual(names, [...names].sort());
+  const bySizeDesc = await service.queryAssets("project-airplm", {
+    sort: "byteSize",
+    direction: "desc",
+  });
+  const sizes = bySizeDesc.items.map((item) => item.currentVersion.byteSize);
+  assert.deepEqual(
+    sizes,
+    [...sizes].sort((a, b) => b - a),
+  );
+
+  // 7. Project 隔离：别的 Project 查不到本库素材。
+  const other = await service.queryAssets("project-nonexistent");
+  assert.equal(other.items.length, 0);
+});
+
+test("Asset: derived previews only exist for previewState=ready and are bound to the exact version", async () => {
+  const service = new FixtureAssetService();
+  const page = await service.queryAssets("project-airplm", {
+    sort: "name",
+    direction: "asc",
+  });
+  const raster = page.items.find(
+    (item) => item.currentVersion.mediaType === "image/png",
+  );
+  assert(raster);
+  const { version } = raster.currentVersion;
+
+  // 缩略图与大图是两条独立规格，都返回服务端 PNG 字节。
+  const thumb = await service.getAssetVersionPreview(
+    raster.assetId,
+    version,
+    "thumbnail",
+  );
+  assert.equal(thumb.variant, "thumbnail");
+  assert.equal(thumb.version, version);
+  assert(thumb.preview);
+  assert.equal(thumb.preview.mediaType, "image/png");
+  assert(thumb.preview.content.length > 0);
+
+  const large = await service.getAssetVersionPreview(
+    raster.assetId,
+    version,
+    "large",
+  );
+  assert.equal(large.variant, "large");
+  assert(large.preview);
+
+  // 不存在的版本必须 404：绝不回退到其他版本或原件字节。
+  await assert.rejects(
+    service.getAssetVersionPreview(raster.assetId, version + 99, "thumbnail"),
+    (err: any) => err.status === 404,
+  );
+
+  // 替换生成 v(N+1) 后，旧版本的预览与详情都保持不可变。
+  const before = await service.getAssetVersion(raster.assetId, version);
+  await service.replaceAsset(raster.assetId, {
+    mediaType: "image/png",
+    content: "bmV3LXByZXZpZXctYnl0ZXM=",
+  });
+  const after = await service.getAssetVersion(raster.assetId, version);
+  assert.deepEqual(before, after, "exact version details are immutable");
+  const oldPreview = await service.getAssetVersionPreview(
+    raster.assetId,
+    version,
+    "thumbnail",
+  );
+  assert.deepEqual(oldPreview.preview, thumb.preview);
+  const current = await service.getAsset(raster.assetId);
+  assert.equal(current.value.currentVersion, version + 1);
+});
+
+test("Asset: exact version details carry image inspection per asset (no cross-row contamination)", async () => {
+  const service = new FixtureAssetService();
+  const page = await service.queryAssets("project-airplm", {
+    sort: "name",
+    direction: "asc",
+  });
+  const raster = page.items.find(
+    (item) => item.currentVersion.mediaType === "image/png",
+  );
+  const vector = page.items.find(
+    (item) => item.currentVersion.mediaType === "image/svg+xml",
+  );
+  assert(raster && vector);
+
+  const rasterDetails = await service.getAssetVersion(
+    raster.assetId,
+    raster.currentVersion.version,
+  );
+  const vectorDetails = await service.getAssetVersion(
+    vector.assetId,
+    vector.currentVersion.version,
+  );
+
+  assert.equal(rasterDetails.image.inspection.kind, "raster");
+  assert.equal(vectorDetails.image.inspection.kind, "vector");
+  assert.match(describeSourceDimensions(rasterDetails.image), /^\d+ × \d+$/);
+  assert.equal(describeSourceDimensions(vectorDetails.image), "矢量图");
+  assert.notEqual(rasterDetails.sha256, vectorDetails.sha256);
+  assert.notEqual(rasterDetails.byteSize, vectorDetails.byteSize);
+
+  // 详情按精确版本读取：历史版本与其自身摘要一致。
+  const history = await service.listAssetVersions(raster.assetId);
+  for (const version of history) {
+    const details = await service.getAssetVersion(
+      raster.assetId,
+      version.version,
+    );
+    assert.equal(details.version, version.version);
+    assert.equal(details.byteSize, version.byteSize);
+    assert.equal(details.sha256, version.sha256);
+  }
 });

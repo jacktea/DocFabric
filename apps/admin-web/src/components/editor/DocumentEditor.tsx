@@ -2065,6 +2065,7 @@ function EditorWorkspace({
         <AssetPickerModal
           projectId={s.snapshot.document.projectId}
           assetService={assetService}
+          mode={assetPickerMode.includes("attachment") ? "attachment" : "image"}
           initialAssetId={
             assetPickerMode === "replace" ||
             assetPickerMode === "replace-attachment"

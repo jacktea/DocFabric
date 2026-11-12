@@ -7,9 +7,8 @@
 // 永不改变，可安全按 key 去重缓存。
 //
 // 本模块不依赖 React 或宿主服务实现：调用方把已授权的 fetch 结果
-// (KdocAssetVersionContent) 交给 store，store 只管理 objectURL 生命周期。
-
-import type { KdocAssetVersionContent } from "./services.ts";
+// （正文 KdocAssetVersionContent 或宿主衍生预览的 content/mediaType）交给
+// store，store 只管理 objectURL 生命周期。
 
 /** 浏览器 <img> 可解码的媒体类型（image/*，含 image/svg+xml；PDF 等归占位）。 */
 export function isImageMediaType(
@@ -34,6 +33,16 @@ export interface AssetPreviewEntry {
   mediaType: string;
 }
 
+/**
+ * 预览 store 只关心“可解码的 base64 字节 + 媒体类型”。正文原件读取返回
+ * KdocAssetVersionContent，宿主衍生预览只返回 content/mediaType，两者都可直接
+ * 交给 store，无需伪造创建时间或摘要。
+ */
+export interface PreviewBytes {
+  content: string;
+  mediaType: string;
+}
+
 export interface AssetPreviewStore {
   /** 已存在共享 objectURL 时返回它（不增加引用计数）。 */
   peek(key: string): AssetPreviewEntry | undefined;
@@ -43,7 +52,7 @@ export interface AssetPreviewStore {
    */
   load(
     key: string,
-    fetchContent: () => Promise<KdocAssetVersionContent>,
+    fetchContent: () => Promise<PreviewBytes>,
   ): Promise<{ mediaType: string }>;
   /** 引用计数 +1；首次获取时创建 objectURL。无缓存字节时返回 undefined。 */
   acquire(key: string): AssetPreviewEntry | undefined;

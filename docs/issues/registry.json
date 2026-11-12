@@ -1201,11 +1201,13 @@
       "phase": 2,
       "epic": "P2-E12",
       "title": "管理列表、网格与选择器接入轻量查询",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
+      "baseline": "codex/phase-7-internal-knowledge-access @ 4653d13 + 素材 UI/字体/锁文件未提交工作树；OpenAPI 0.50.0 / 156 操作 / 40 迁移 / 110 表",
       "depends_on": ["P2-T037", "P2-T016", "P2-T026", "P7-T008"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (deepseek-v4.1-flash)",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T038.md",
       "path": "phase-2/P2-T038.md"
     },
     {

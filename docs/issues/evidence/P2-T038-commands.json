@@ -1,0 +1,84 @@
+{
+  "baseline": "4653d138055a1ae2e17434ae6a167b1608c17a79",
+  "date": "2026-11-12",
+  "environment": "macOS arm64; Go 1.25.5 (pinned toolchain), Node 24.12.0, pnpm 10.27.0, Chromium via /Applications/Google Chrome; disposable PostgreSQL, RustFS and Meilisearch containers; repository server/worker binaries.",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check",
+      "exit_code": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0 and TypeScript 5.9.3 match the pinned toolchain.",
+      "evidence": "logs/P2-T038/toolchain-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "OpenAPI 0.50.0, 156 operations; Go interface, TS paths and manifest reproduce. The manifest input hash follows the pre-existing working-tree pnpm-lock.yaml (font/icon dependencies).",
+      "evidence": "logs/P2-T038/codegen-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "KDoc, Publication, OpenAPI, protocol, migration and codegen contracts pass; 40 ordered migrations.",
+      "evidence": "logs/P2-T038/validate-contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec prettier --write pnpm-lock.yaml && pnpm lint",
+      "exit_code": 0,
+      "result": "Prettier, tsc checkJs, gofmt, go vet and per-package lint pass. The working-tree lockfile has pre-existing formatting drift, so this step used a formatted copy and restored the original byte-for-byte (sha256 2132cd1cd8097b3139bd810982d7124e9335d4b66e2f7419261149070a67db76).",
+      "evidence": "logs/P2-T038/lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "Node script tests and all Go package tests pass.",
+      "evidence": "logs/P2-T038/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "Workspace packages, admin-web production bundle and backend Go build pass.",
+      "evidence": "logs/P2-T038/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "40 ordered migrations, 110 tables, replay, drift rejection, transactional DDL rollback and KDoc round trip pass.",
+      "evidence": "logs/P2-T038/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "All database constraints hold with the current schema.",
+      "evidence": "logs/P2-T038/db-constraints.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "426 admin-web tests pass: queryAssets paging/filters/sorting, derived preview states, exact-version isolation, byte-size formatting and the existing editor/FAQ assets.",
+      "evidence": "logs/P2-T038/admin-web-test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-library-core.mjs",
+      "exit_code": 0,
+      "result": "Disposable PostgreSQL/RustFS/Meilisearch/Core/Worker plus Chromium: 2,400 PNG + 24 PDF assets, real password login, one query per page, viewport-only thumbnails, zero original reads from list/grid, list mode metadata-only, debounced search, out-of-order guard, 503 retry, empty state, keyboard, 768px overlay, project switch, outsider 404, exact-version detail/large, replace isolation, version history, exact download, upload, cleanup entry, document image picker (no PDF, cross-page pick, AltText override), document attachment PDF, FAQ image picker (no PDF), zero page errors.",
+      "evidence": "logs/P2-T038/asset-library-core.log"
+    }
+  ],
+  "limits": [
+    "Single-run local stack (2,400 assets); production object storage, cold cache, CDN/proxy timeouts and TLS were not exercised.",
+    "A failed preview placeholder is covered by unit tests only; no real-stack sample forced previewState=failed.",
+    "Cleanup was verified at entry and latest-job read level only; candidate confirmation/deletion remains covered by P2-T035.",
+    "pnpm core:integration / worker:smoke / server:smoke were not re-run because no backend, migration or contract code changed.",
+    "Same-model self review; no independent second reviewer."
+  ]
+}

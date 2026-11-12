@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { Project } from "../../types.ts";
 import type {
-  Asset,
   AssetCitation,
+  AssetQueryItem,
   AssetService,
   AssetUploadTask,
   AssetVersion,
+  CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
 import {
   FixtureAssetService,
@@ -16,8 +17,13 @@ import { UiSelect } from "../common/Select.tsx";
 import { Icon } from "../common/Icon.tsx";
 
 import { AssetCleanupControl } from "./AssetCleanupControl.tsx";
-import { AssetPreview } from "./AssetPreview.tsx";
-import { base64ToBlob } from "./assetPreview.ts";
+import { AssetPreview, LazyAssetPreview } from "./AssetPreview.tsx";
+import {
+  base64ToBlob,
+  describeDimensionsDetailed,
+  describeSourceDimensions,
+  formatByteSize,
+} from "./assetPreview.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   ViewEmptyState,
@@ -26,6 +32,14 @@ import {
   ViewSkeleton,
 } from "../common/ListStates.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+
+/** 每页素材数：一次 queryAssets 只取这一页，游标翻页不累积整库。 */
+const PAGE_SIZE = 24;
+/** 搜索防抖：连续输入只保留最后一次查询。 */
+const SEARCH_DEBOUNCE_MS = 300;
+
+type AssetTypeFilter = "all" | "image" | "png" | "svg" | "pdf";
+type AssetSort = "updated" | "name" | "size";
 
 /** Browser File → standard padded base64 (no data URL prefix). */
 async function fileToBase64(file: File): Promise<string> {
@@ -41,7 +55,6 @@ async function fileToBase64(file: File): Promise<string> {
 interface AssetManagementViewProps {
   currentProject: Project;
   assetService?: AssetService;
-  initialSelectedAssetId?: string;
   onOpenUpload?: () => void;
   /** ?demo=fixture keeps the T009 offline journey; default is real Core. */
   demo?: boolean;
@@ -50,7 +63,6 @@ interface AssetManagementViewProps {
 export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   currentProject,
   assetService,
-  initialSelectedAssetId,
   demo = false,
 }) => {
   const demoMode = demo;
@@ -66,29 +78,30 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   useEffect(() => setService(baseService), [baseService]);
   const capabilities = service.capabilities;
 
-  const [assets, setAssets] = useState<Asset[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
+  // 一页素材摘要（无需逐行版本请求）；游标只向前，翻上页复用已记录的游标。
+  const [items, setItems] = useState<AssetQueryItem[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [cursorStack, setCursorStack] = useState<(string | undefined)[]>([
+    undefined,
+  ]);
+  const [pageIndex, setPageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
   /** Write-path failures stay inline so the authorized library is not replaced. */
   const [actionError, setActionError] = useState<ViewError | null>(null);
 
-  // Filters & State
+  // Filters & State. Search is debounced; filter/search/sort changes restart at
+  // the first page (the server cursor is bound to the normalized query).
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [usageFilter, setUsageFilter] = useState<"all" | "used" | "unused">(
-    "all",
-  );
-  const [sortBy, setSortBy] = useState<"updated" | "name" | "citations">(
-    "updated",
-  );
+  const [typeFilter, setTypeFilter] = useState<AssetTypeFilter>("all");
+  const [sortBy, setSortBy] = useState<AssetSort>("updated");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [page, setPage] = useState(1);
-  const pageSize = 6;
+  const [reloadToken, setReloadToken] = useState(0);
 
-  // Selected Asset & Inspector
-  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(
-    initialSelectedAssetId ?? null,
+  // Selected Asset & Inspector（翻页后仍保留所选素材及其精确版本）
+  const [selectedAsset, setSelectedAsset] = useState<AssetQueryItem | null>(
+    null,
   );
   const [inspectorOpen, setInspectorOpen] = useState(
     () =>
@@ -131,8 +144,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       : [],
   );
 
-  // Exact current-version metadata from the contract (Asset has no bytes/media).
-  const [versionMeta, setVersionMeta] = useState<AssetVersion | null>(null);
+  // Exact selected version metadata (sha256 + inspection/preview state). Read
+  // only after a detail is opened; the list itself needs no per-row version call.
+  const [versionMeta, setVersionMeta] =
+    useState<CoreAssetVersionDetails | null>(null);
   const [versionHistory, setVersionHistory] = useState<AssetVersion[]>([]);
   // Strong ETag of the selected Asset representation (If-Match basis).
   const [assetEtag, setAssetEtag] = useState("");
@@ -177,6 +192,8 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     if (!createAltText) {
       setCreateAltText(nameWithoutExt);
     }
+    // 尺寸、类型与预览状态一律由服务端版本元数据提供；这里不解码图片，
+    // 避免浏览器解码成为列表/详情的尺寸来源。
   };
 
   useEffect(() => {
@@ -187,69 +204,116 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     }
   }, [modal]);
 
-  // Ignore superseded list requests when cleanup and filters refresh together.
-  const listRequest = useRef(0);
-  const loadAssets = React.useCallback(async () => {
-    const request = ++listRequest.current;
+  // ---- P2-T038 轻量查询：防抖搜索 + 单页游标翻页 + 过期响应丢弃 ----
+  const queryRequest = useRef(0);
+
+  // 连续输入只保留最后一次查询；防抖到期后才改变查询条件。
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // 查询条件或 Project 变化：回到第一页并丢弃旧 Project 的选择。
+  // `cursorScope` 让条件切换后的第一渲染就使用“第一页 + 无游标”，
+  // 避免旧游标查询与新条件查询各发一次。
+  const queryKey = `${currentProject.id}|${search}|${typeFilter}|${sortBy}`;
+  const [cursorScope, setCursorScope] = useState(queryKey);
+  useEffect(() => {
+    if (cursorScope === queryKey) return;
+    setCursorScope(queryKey);
+    setCursorStack([undefined]);
+    setPageIndex(0);
+    setSelectedAsset(null);
+    setVersionMeta(null);
+    setAssetEtag("");
+  }, [cursorScope, queryKey]);
+
+  const queryParams = useMemo(
+    () => ({
+      q: search.trim() || undefined,
+      mediaType:
+        typeFilter === "png"
+          ? "image/png"
+          : typeFilter === "svg"
+            ? "image/svg+xml"
+            : typeFilter === "pdf"
+              ? "application/pdf"
+              : undefined,
+      // 插图入口只允许服务端确认可插入的图片。
+      canInsertImage: typeFilter === "image" ? true : undefined,
+      sort:
+        sortBy === "name"
+          ? ("name" as const)
+          : sortBy === "size"
+            ? ("byteSize" as const)
+            : ("updatedAt" as const),
+      direction: sortBy === "name" ? ("asc" as const) : ("desc" as const),
+      cursor: cursorScope === queryKey ? cursorStack[pageIndex] : undefined,
+      limit: PAGE_SIZE,
+    }),
+    [search, typeFilter, sortBy, cursorStack, pageIndex, cursorScope, queryKey],
+  );
+  const paramsRef = useRef(queryParams);
+  paramsRef.current = queryParams;
+  // 请求键只含规范化查询值：同一条件的重复渲染不再发请求。
+  const requestKey = JSON.stringify(queryParams);
+
+  const loadPage = React.useCallback(async () => {
+    const request = ++queryRequest.current;
     setLoading(true);
     setError(null);
     try {
-      const res = await service.listAssets(currentProject.id, {
-        search: search.trim() || undefined,
-        type: typeFilter,
-        usage: usageFilter,
-        sort: sortBy,
-        limit: 100, // retrieve items for pagination
+      const page = await service.queryAssets(
+        currentProject.id,
+        paramsRef.current,
+      );
+      if (request !== queryRequest.current) return;
+      setItems(page.items);
+      setNextCursor(page.nextCursor);
+      // 选中项跨页保留；未选中时默认第一条。
+      setSelectedAsset((previous) => {
+        if (!previous) return page.items[0] ?? null;
+        return (
+          page.items.find((item) => item.assetId === previous.assetId) ??
+          previous
+        );
       });
-      if (request !== listRequest.current) return;
-      setAssets(res.items);
-      setTotalCount(res.totalCount);
-      setSelectedAssetId((id) =>
-        res.items.some((asset) => asset.assetId === id)
-          ? id
-          : (res.items[0]?.assetId ?? null),
-      );
-      setPage((page) =>
-        Math.min(page, Math.max(1, Math.ceil(res.items.length / pageSize))),
-      );
     } catch (e) {
-      if (request !== listRequest.current) return;
+      if (request !== queryRequest.current) return;
+      setItems([]);
+      setNextCursor(null);
       setError(
         viewErrorFrom(e instanceof Error ? e : new Error("获取素材列表失败")),
       );
     } finally {
-      if (request === listRequest.current) setLoading(false);
+      if (request === queryRequest.current) setLoading(false);
     }
-  }, [currentProject.id, search, typeFilter, usageFilter, sortBy, service]);
+  }, [currentProject.id, service]);
 
   useEffect(() => {
-    loadAssets();
-  }, [loadAssets]);
+    void loadPage();
+  }, [loadPage, reloadToken, requestKey]);
 
-  // Load citations when selected asset changes
+  // Load citations when selected asset changes (fixture-only capability).
   useEffect(() => {
-    if (!selectedAssetId) {
+    if (!selectedAsset || !capabilities.citations) {
       setCitations([]);
       return;
     }
-    if (!capabilities.citations) {
-      setCitations([]);
-      return;
-    }
-    service.getCitations(selectedAssetId, currentProject.id).then((c) => {
+    service.getCitations(selectedAsset.assetId, currentProject.id).then((c) => {
       setCitations(c);
     });
-  }, [selectedAssetId, currentProject.id, service, capabilities.citations]);
+  }, [selectedAsset, currentProject.id, service, capabilities.citations]);
 
-  // Load citation counts for all assets in the current list
+  // Load citation counts for the visible page (fixture-only capability).
   useEffect(() => {
     let active = true;
-    if (assets.length === 0 || !capabilities.citations) {
+    if (items.length === 0 || !capabilities.citations) {
       setCitationCounts({});
       return;
     }
     Promise.all(
-      assets.map(async (a) => {
+      items.map(async (a) => {
         try {
           const c = await service.getCitations(a.assetId, currentProject.id);
           return [a.assetId, c.length] as const;
@@ -265,22 +329,20 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     return () => {
       active = false;
     };
-  }, [assets, currentProject.id, service, capabilities.citations]);
+  }, [items, currentProject.id, service, capabilities.citations]);
 
-  // Load the exact selected version metadata (bytes/mediaType/sha256/createdAt).
+  // 打开详情后才读取精确版本详情（sha256 + inspection/preview state）。
   useEffect(() => {
+    if (!selectedAsset) {
+      setVersionMeta(null);
+      setAssetEtag("");
+      return;
+    }
     let active = true;
-    if (!selectedAssetId) {
-      setVersionMeta(null);
-      return;
-    }
-    const asset = assets.find((a) => a.assetId === selectedAssetId);
-    if (!asset) {
-      setVersionMeta(null);
-      return;
-    }
+    const { assetId } = selectedAsset;
+    const version = selectedAsset.currentVersion.version;
     service
-      .getAssetVersion(asset.assetId, asset.currentVersion)
+      .getAssetVersion(assetId, version)
       .then((v) => {
         if (active) setVersionMeta(v);
       })
@@ -288,7 +350,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
         if (active) setVersionMeta(null);
       });
     service
-      .getAsset(asset.assetId)
+      .getAsset(assetId)
       .then((tagged) => {
         if (active) setAssetEtag(tagged.etag);
       })
@@ -298,17 +360,17 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     return () => {
       active = false;
     };
-  }, [selectedAssetId, assets, service]);
+  }, [selectedAsset, service]);
 
   // Version history comes from listAssetVersions, never a synthesized range.
   useEffect(() => {
     let active = true;
-    if (modal !== "versions" || !selectedAssetId) {
+    if (modal !== "versions" || !selectedAsset) {
       setVersionHistory([]);
       return;
     }
     service
-      .listAssetVersions(selectedAssetId)
+      .listAssetVersions(selectedAsset.assetId)
       .then((versions) => {
         if (active) setVersionHistory(versions);
       })
@@ -318,14 +380,14 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     return () => {
       active = false;
     };
-  }, [modal, selectedAssetId, service]);
+  }, [modal, selectedAsset, service]);
 
   const handleDownload = async () => {
     if (!selectedAsset) return;
     try {
       const content = await service.getAssetVersionContent(
         selectedAsset.assetId,
-        selectedAsset.currentVersion,
+        selectedAsset.currentVersion.version,
       );
       // 与预览共用同一条 base64→Blob 字节转换（P2-T016）。
       const url = URL.createObjectURL(
@@ -337,7 +399,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       anchor.click();
       URL.revokeObjectURL(url);
       setFeedbackMsg(
-        `已下载 ${selectedAsset.name} (v${selectedAsset.currentVersion} 精确版本字节)`,
+        `已下载 ${selectedAsset.name} (v${selectedAsset.currentVersion.version} 精确版本字节)`,
       );
       setTimeout(() => setFeedbackMsg(null), 3000);
     } catch (err) {
@@ -348,8 +410,6 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       });
     }
   };
-
-  const selectedAsset = assets.find((a) => a.assetId === selectedAssetId);
 
   // Upload Queue Retry Action
   const handleRetryUpload = (taskId: string) => {
@@ -405,12 +465,36 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
         mediaType,
         content,
       });
+      // 选中项推进到新版本：旧尺寸/预览绝不串到新版本。
+      setSelectedAsset((previous) =>
+        previous
+          ? {
+              ...previous,
+              currentVersion: {
+                ...previous.currentVersion,
+                version: newVersion.version,
+                mediaType: newVersion.mediaType,
+                byteSize: newVersion.byteSize,
+                createdAt: newVersion.createdAt,
+                image: {
+                  inspection: {
+                    kind: "pending",
+                    contentStatus: "pending",
+                    canInsertImage: false,
+                  },
+                  previewState: "pending",
+                },
+              },
+            }
+          : previous,
+      );
+      setVersionMeta(null);
       setFeedbackMsg(
         `已成功替换为 v${newVersion.version} 版本，旧版本不可变并保留历史引用`,
       );
       setTimeout(() => setFeedbackMsg(null), 4000);
       setModal(null);
-      await loadAssets();
+      setReloadToken((token) => token + 1);
     } catch (err) {
       setActionError({
         message:
@@ -429,19 +513,27 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     const newName = (form.get("name") as string) || selectedAsset.name;
 
     try {
-      const tagged = assetEtag
-        ? { value: selectedAsset, etag: assetEtag }
-        : await service.getAsset(selectedAsset.assetId);
+      const etag =
+        assetEtag || (await service.getAsset(selectedAsset.assetId)).etag;
       const updated = await service.updateAsset(
         selectedAsset.assetId,
         { defaultAltText: newAlt, name: newName },
-        tagged.etag,
+        etag,
       );
       setAssetEtag(updated.etag);
+      setSelectedAsset((previous) =>
+        previous
+          ? {
+              ...previous,
+              name: updated.value.name,
+              defaultAltText: updated.value.defaultAltText,
+            }
+          : previous,
+      );
       setFeedbackMsg("素材默认元数据已更新（仅影响未覆写的后续引用）");
       setTimeout(() => setFeedbackMsg(null), 3000);
       setModal(null);
-      await loadAssets();
+      setReloadToken((token) => token + 1);
     } catch (err) {
       setActionError({
         message:
@@ -495,8 +587,12 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       setFeedbackMsg(`素材 ${created.name} 已创建，首个不可变版本为 v1`);
       setTimeout(() => setFeedbackMsg(null), 3000);
       setModal(null);
-      await loadAssets();
-      setSelectedAssetId(created.assetId);
+      // 新素材默认排在第一页（按最新更新排序）；回到首页并选中它。
+      setSearchInput("");
+      setSearch("");
+      setCursorStack([undefined]);
+      setPageIndex(0);
+      setReloadToken((token) => token + 1);
     } catch (err) {
       setActionError({
         message:
@@ -506,9 +602,27 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     }
   };
 
-  // Pagination calculation
-  const totalPages = Math.max(1, Math.ceil(assets.length / pageSize));
-  const currentAssets = assets.slice((page - 1) * pageSize, page * pageSize);
+  // 游标翻页：下一页记录当前游标，上一页复用已记录的游标。
+  const handleNextPage = () => {
+    if (!nextCursor) return;
+    setCursorStack((stack) => {
+      const next = stack.slice(0, pageIndex + 1);
+      next[pageIndex + 1] = nextCursor;
+      return next;
+    });
+    setPageIndex((index) => index + 1);
+  };
+  const handlePreviousPage = () => {
+    if (pageIndex === 0) return;
+    setPageIndex((index) => Math.max(0, index - 1));
+  };
+  // 服务端没有同范围总数：只报告“本页 N 项”和“是否还有下一页”。
+  const pageLabel = `第 ${pageIndex + 1} 页`;
+
+  // 选中项的精确当前版本；图片状态以版本详情为准，列表摘要兜底。
+  const currentVersion = selectedAsset?.currentVersion;
+  const imageInfo = versionMeta?.image ?? currentVersion?.image;
+  const selectedVersion = currentVersion?.version ?? 0;
 
   return (
     <div className="flex flex-1 h-full overflow-hidden bg-slate-50 text-slate-800">
@@ -523,9 +637,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                   素材库
                 </h1>
                 <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
-                  {capabilities.totalCount
-                    ? `${totalCount} 个素材`
-                    : `已载入 ${assets.length} 项（契约未提供总数）`}
+                  {pageLabel} · 本页 {items.length} 项
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">
@@ -540,7 +652,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                     projectId={currentProject.id}
                     archived={currentProject.status === "archived"}
                     service={service}
-                    onLibraryChanged={loadAssets}
+                    onLibraryChanged={() =>
+                      setReloadToken((token) => token + 1)
+                    }
                   />
                 )}
               <button
@@ -565,9 +679,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <input
                 type="text"
                 className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-md focus:border-indigo-600 focus:bg-white outline-none transition-colors"
-                placeholder="搜索素材名称、标签或引用路径..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                placeholder="搜索素材名称或默认替代文字（服务端筛选）..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                aria-label="搜索素材"
               />
             </div>
 
@@ -576,34 +691,16 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 <UiSelect
                   aria-label="素材类型过滤"
                   value={typeFilter}
-                  onChange={(val) => setTypeFilter(val)}
+                  onChange={(val) => setTypeFilter(val as AssetTypeFilter)}
                   options={[
                     {
                       value: "all",
-                      label: "全部类型 (图片, SVG, 架构图, PDF)",
+                      label: "全部类型 (图片, SVG, PDF)",
                     },
+                    { value: "image", label: "可插入图片" },
                     { value: "png", label: "PNG 图片" },
                     { value: "svg", label: "SVG 矢量图" },
-                    { value: "image", label: "所有图片" },
-                  ]}
-                />
-              </div>
-
-              <div className="w-40">
-                <UiSelect
-                  aria-label="使用状态过滤"
-                  value={usageFilter}
-                  disabled={!capabilities.usageFilter}
-                  onChange={(val) => setUsageFilter(val as any)}
-                  options={[
-                    {
-                      value: "all",
-                      label: capabilities.usageFilter
-                        ? "使用状态 (全部)"
-                        : "使用状态 (未提供)",
-                    },
-                    { value: "used", label: "引用中" },
-                    { value: "unused", label: "未引用" },
+                    { value: "pdf", label: "PDF 附件" },
                   ]}
                 />
               </div>
@@ -612,21 +709,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 <UiSelect
                   aria-label="排序方式"
                   value={sortBy}
-                  onChange={(val) => setSortBy(val as any)}
+                  onChange={(val) => setSortBy(val as AssetSort)}
                   options={[
-                    {
-                      value: "updated",
-                      label: capabilities.updatedAt
-                        ? "最新更新"
-                        : "最新更新 (默认)",
-                      disabled: !capabilities.updatedAt,
-                    },
+                    { value: "updated", label: "最新更新" },
                     { value: "name", label: "文件名 A-Z" },
-                    {
-                      value: "citations",
-                      label: "引用数降序",
-                      disabled: !capabilities.citations,
-                    },
+                    { value: "size", label: "文件大小降序" },
                   ]}
                 />
               </div>
@@ -799,27 +886,28 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             </div>
           )}
 
-          {/* Asset Grid Mode */}
+          {/* Asset Grid / List Mode — one page of summaries, no per-row fetch */}
           {loading ? (
             <ViewSkeleton variant="compact" label="正在加载素材资源…" />
           ) : error ? (
             <ViewErrorState
               error={error}
               title="载入素材库遇到错误"
-              onRetry={loadAssets}
+              onRetry={() => setReloadToken((token) => token + 1)}
               secondary={{
                 label: "重新登录",
                 onClick: () => (window.location.hash = "#/login"),
               }}
             />
-          ) : assets.length === 0 ? (
-            search.trim() || usageFilter !== "all" ? (
+          ) : items.length === 0 ? (
+            search.trim() || typeFilter !== "all" ? (
               <ViewNoResults
                 title="素材库暂无匹配内容"
                 hint="没有素材符合当前搜索与筛选条件"
                 onReset={() => {
+                  setSearchInput("");
                   setSearch("");
-                  setUsageFilter("all");
+                  setTypeFilter("all");
                 }}
               />
             ) : (
@@ -831,27 +919,35 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             )
           ) : viewMode === "grid" ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
-              {currentAssets.map((asset) => {
-                const isSelected = asset.assetId === selectedAssetId;
-                const citCount = citationCounts[asset.assetId] ?? 0;
+              {items.map((item) => {
+                const isSelected = item.assetId === selectedAsset?.assetId;
+                const citCount = citationCounts[item.assetId] ?? 0;
+                const version = item.currentVersion;
                 const ext =
-                  asset.name.split(".").pop()?.toUpperCase() ||
-                  asset.mediaType?.split("/")[1]?.toUpperCase() ||
-                  "FILE";
-                const sizeText = asset.byteSize
-                  ? `${(asset.byteSize / 1024).toFixed(0)} KB`
-                  : capabilities.byteSize
-                    ? "1.2 MB"
-                    : null;
-                const meaningfulTags = (asset.tags ?? []).filter(
+                  version.mediaType.split("/")[1]?.toUpperCase() || "FILE";
+                const sizeText = formatByteSize(version.byteSize);
+                const dimensions = describeSourceDimensions(version.image);
+                const meaningfulTags = (item.tags ?? []).filter(
                   (t) => t !== "素材",
                 );
 
                 return (
                   <div
-                    key={asset.assetId}
+                    key={item.assetId}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`打开素材详情：${item.name}`}
+                    aria-pressed={isSelected}
+                    data-asset-card={item.assetId}
+                    data-asset-card-selected={isSelected ? "true" : "false"}
                     onClick={() => {
-                      setSelectedAssetId(asset.assetId);
+                      setSelectedAsset(item);
+                      setInspectorOpen(true);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter" && event.key !== " ") return;
+                      event.preventDefault();
+                      setSelectedAsset(item);
                       setInspectorOpen(true);
                     }}
                     className={`group relative bg-white rounded-lg overflow-hidden transition-all cursor-pointer ${
@@ -863,7 +959,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                     {/* Top badging & selection state */}
                     <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between pointer-events-none">
                       <span className="h-5 px-1.5 bg-white/90 backdrop-blur-xs border border-slate-200/80 text-slate-700 rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
-                        v{asset.currentVersion}
+                        v{version.version}
                       </span>
                       {isSelected ? (
                         <span className="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-xs">
@@ -874,19 +970,21 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                       )}
                     </div>
 
-                    {/* Thumbnail preview — clean subtle background */}
-                    <div className="h-36 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden relative">
-                      <AssetPreview
-                        assetId={asset.assetId}
-                        version={asset.currentVersion}
-                        mediaTypeHint={asset.mediaType}
-                        alt={asset.defaultAltText || asset.name}
-                        load={() =>
-                          service.getAssetVersionContent(
-                            asset.assetId,
-                            asset.currentVersion,
+                    {/* Thumbnail — 进入可视区才请求该精确版本的 thumbnail */}
+                    <div className="h-36 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center overflow-hidden relative">
+                      <LazyAssetPreview
+                        assetId={item.assetId}
+                        version={version.version}
+                        image={version.image}
+                        alt={item.defaultAltText || item.name}
+                        loadPreview={() =>
+                          service.getAssetVersionPreview(
+                            item.assetId,
+                            version.version,
+                            "thumbnail",
                           )
                         }
+                        imageClassName="w-full h-full object-contain"
                         iconClassName="text-slate-400"
                         iconSize={36}
                       />
@@ -897,9 +995,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                       <div className="flex items-start justify-between gap-1 mb-1">
                         <h3
                           className="text-xs font-semibold text-slate-800 truncate"
-                          title={asset.name}
+                          title={item.name}
                         >
-                          {asset.name}
+                          {item.name}
                         </h3>
                       </div>
                       {meaningfulTags.length > 0 && (
@@ -919,18 +1017,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                           <span className="text-slate-600 font-medium">
                             {ext}
                           </span>
-                          {sizeText && (
-                            <>
-                              <span className="text-slate-300">·</span>
-                              <span>{sizeText}</span>
-                            </>
-                          )}
-                          {asset.dimensions && (
-                            <>
-                              <span className="text-slate-300">·</span>
-                              <span>{asset.dimensions}</span>
-                            </>
-                          )}
+                          <span className="text-slate-300">·</span>
+                          <span>{sizeText}</span>
+                          <span className="text-slate-300">·</span>
+                          <span>{dimensions}</span>
                         </span>
                         {capabilities.citations && citCount > 0 ? (
                           <span className="font-medium text-brand-600">
@@ -944,7 +1034,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               })}
             </div>
           ) : (
-            /* Asset List Mode */
+            /* Asset List Mode — metadata only：不发任何预览/原件请求 */
             <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[680px] text-xs text-left">
@@ -958,13 +1048,36 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {currentAssets.map((asset) => {
-                      const isSelected = asset.assetId === selectedAssetId;
+                    {items.map((item) => {
+                      const isSelected =
+                        item.assetId === selectedAsset?.assetId;
+                      const version = item.currentVersion;
+                      const typeIcon =
+                        version.image.inspection.kind === "pdf"
+                          ? "picture_as_pdf"
+                          : version.image.inspection.kind === "vector"
+                            ? "polyline"
+                            : "image";
                       return (
                         <tr
-                          key={asset.assetId}
+                          key={item.assetId}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`打开素材详情：${item.name}`}
+                          aria-pressed={isSelected}
+                          data-asset-row={item.assetId}
+                          data-asset-row-selected={
+                            isSelected ? "true" : "false"
+                          }
                           onClick={() => {
-                            setSelectedAssetId(asset.assetId);
+                            setSelectedAsset(item);
+                            setInspectorOpen(true);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key !== "Enter" && event.key !== " ")
+                              return;
+                            event.preventDefault();
+                            setSelectedAsset(item);
                             setInspectorOpen(true);
                           }}
                           className={`hover:bg-slate-50 cursor-pointer ${
@@ -973,47 +1086,47 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                         >
                           <td className="py-2.5 px-3">
                             <div className="flex items-center gap-2">
+                              <Icon
+                                name={typeIcon}
+                                size={14}
+                                className="text-slate-400"
+                              />
                               <span className="font-mono px-1 bg-slate-100 text-slate-700 rounded text-[10px]">
-                                v{asset.currentVersion}
+                                v{version.version}
                               </span>
                               <span className="font-medium text-slate-800">
-                                {asset.name}
+                                {item.name}
                               </span>
                             </div>
                           </td>
                           <td className="py-2.5 px-3 font-mono text-slate-500 text-[11px]">
-                            {asset.mediaType ??
-                              versionMeta?.mediaType ??
-                              "未提供"}{" "}
-                            ·{" "}
-                            {(asset.byteSize ?? versionMeta?.byteSize)
-                              ? `${((asset.byteSize ?? versionMeta?.byteSize ?? 0) / 1024).toFixed(0)} KB`
-                              : "未提供"}
+                            {version.mediaType} ·{" "}
+                            {formatByteSize(version.byteSize)}
+                            <span className="text-slate-400">
+                              {" "}
+                              · {describeSourceDimensions(version.image)}
+                            </span>
                           </td>
                           <td className="py-2.5 px-3 text-slate-600 italic truncate max-w-xs">
-                            {asset.defaultAltText || "—"}
+                            {item.defaultAltText || "—"}
                           </td>
                           <td className="py-2.5 px-3">
                             <span
                               className={`font-medium ${
-                                (citationCounts[asset.assetId] ?? 0) > 0
+                                (citationCounts[item.assetId] ?? 0) > 0
                                   ? "text-indigo-600"
                                   : "text-slate-400"
                               }`}
                             >
                               {!capabilities.citations
                                 ? "引用信息未开放"
-                                : (citationCounts[asset.assetId] ?? 0) > 0
-                                  ? `${citationCounts[asset.assetId]} 处引用`
+                                : (citationCounts[item.assetId] ?? 0) > 0
+                                  ? `${citationCounts[item.assetId]} 处引用`
                                   : "未引用"}
                             </span>
                           </td>
                           <td className="py-2.5 px-3 text-slate-400 text-[11px]">
-                            {asset.updatedAt
-                              ? new Date(asset.updatedAt).toLocaleDateString()
-                              : capabilities.updatedAt
-                                ? "2026-10-18"
-                                : "未提供"}
+                            {new Date(version.createdAt).toLocaleDateString()}
                           </td>
                         </tr>
                       );
@@ -1024,25 +1137,21 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             </div>
           )}
 
-          {/* Pagination Controls */}
+          {/* Cursor pagination: 上一页复用已记录游标；服务端无同范围总数 */}
           <div className="flex items-center justify-between pt-3 pb-1 border-t border-slate-200 text-xs">
             <div className="text-slate-500 text-[11px]">
-              显示{" "}
-              <span className="font-medium text-slate-800">
-                {assets.length === 0 ? 0 : (page - 1) * pageSize + 1}–
-                {Math.min(page * pageSize, assets.length)}
-              </span>{" "}
-              / 共{" "}
-              <span className="font-medium text-slate-800">
-                {assets.length}
-              </span>{" "}
-              项 · 每页 {pageSize} 项 · 共 {totalPages} 页
+              {pageLabel} · 本页{" "}
+              <span className="font-medium text-slate-800">{items.length}</span>{" "}
+              项 · 每页 {PAGE_SIZE} 项
+              <span className="text-slate-400">
+                （服务端未提供同范围总数，仅按游标翻页）
+              </span>
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
+                onClick={handlePreviousPage}
+                disabled={pageIndex === 0 || loading}
                 className="h-7 px-2 border border-slate-200 rounded text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed bg-white flex items-center gap-0.5"
               >
                 <span className="material-symbols-outlined text-[14px]">
@@ -1050,24 +1159,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 </span>
                 上一页
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPage(p)}
-                  className={`h-7 w-7 rounded text-xs flex items-center justify-center font-medium ${
-                    p === page
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "border border-slate-200 text-slate-700 hover:bg-slate-50 bg-white"
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
               <button
                 type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
+                onClick={handleNextPage}
+                disabled={!nextCursor || loading}
                 className="h-7 px-2 border border-slate-200 rounded text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed bg-white flex items-center gap-0.5"
               >
                 下一页
@@ -1108,32 +1203,38 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
           {/* Inspector Content */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-            {/* Preview — real current-version bytes (P2-T016) */}
-            <div className="relative rounded border border-slate-200 overflow-hidden bg-slate-900 group">
-              <div className="w-full h-40 flex items-center justify-center text-slate-400">
+            {/* Preview — 精确当前版本的衍生大图（P2-T038）：只在
+                previewState=ready 时读 large，远端字节不外泄原件。 */}
+            <div className="relative rounded-lg border border-slate-200 overflow-hidden bg-slate-50 group">
+              <div className="w-full h-44 flex items-center justify-center text-slate-400">
                 <AssetPreview
                   assetId={selectedAsset.assetId}
-                  version={selectedAsset.currentVersion}
-                  mediaTypeHint={
-                    selectedAsset.mediaType ?? versionMeta?.mediaType
-                  }
+                  version={selectedVersion}
+                  image={imageInfo}
                   alt={selectedAsset.defaultAltText || selectedAsset.name}
-                  load={() =>
-                    service.getAssetVersionContent(
+                  variant="large"
+                  loadPreview={() =>
+                    service.getAssetVersionPreview(
                       selectedAsset.assetId,
-                      selectedAsset.currentVersion,
+                      selectedVersion,
+                      "large",
                     )
                   }
-                  iconClassName="text-indigo-300"
+                  imageClassName="w-full h-full object-contain"
+                  iconClassName="text-slate-400"
                   iconSize={54}
                 />
               </div>
-              <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/70 text-white rounded text-[10px] font-mono">
-                {selectedAsset.dimensions ??
-                  (capabilities.dimensions ? "1920 × 1080" : "尺寸未提供")}
+              <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-slate-900/60 backdrop-blur-xs text-white rounded text-[10px] font-mono shadow-xs">
+                {describeSourceDimensions(imageInfo)}
               </span>
-              <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-semibold">
-                当前: v{selectedAsset.currentVersion}
+              <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-semibold shadow-xs">
+                当前: v{selectedVersion}
+                {imageInfo
+                  ? imageInfo.inspection.canInsertImage
+                    ? " · 可插图"
+                    : " · 仅附件"
+                  : ""}
               </span>
             </div>
 
@@ -1148,7 +1249,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                   onClick={() => setModal("versions")}
                   className="text-indigo-600 hover:underline text-[11px] font-medium"
                 >
-                  版本历史 ({selectedAsset.currentVersion})
+                  版本历史 (v{selectedVersion})
                 </button>
               </div>
 
@@ -1165,22 +1266,19 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 <div className="flex justify-between items-baseline">
                   <span className="text-slate-500">尺寸与比例:</span>
                   <span className="text-slate-800 font-mono">
-                    {selectedAsset.dimensions ??
-                      (capabilities.dimensions
-                        ? "1920 × 1080 px (16:9)"
-                        : "未提供（契约无尺寸字段）")}
+                    {describeDimensionsDetailed(imageInfo)}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline">
                   <span className="text-slate-500">格式与大小:</span>
                   <span className="text-slate-800 font-mono">
                     {versionMeta?.mediaType ??
-                      selectedAsset.mediaType ??
+                      currentVersion?.mediaType ??
                       "未提供"}{" "}
                     ·{" "}
-                    {(versionMeta?.byteSize ?? selectedAsset.byteSize)
-                      ? `${(((versionMeta?.byteSize ?? selectedAsset.byteSize) as number) / 1024).toFixed(0)} KB`
-                      : "未提供"}
+                    {formatByteSize(
+                      versionMeta?.byteSize ?? currentVersion?.byteSize,
+                    )}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline">
@@ -1189,7 +1287,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                     className="text-slate-600 font-mono text-[10px] truncate max-w-[190px]"
                     title={versionMeta?.sha256 ?? ""}
                   >
-                    {versionMeta?.sha256 ?? "未提供"}
+                    {versionMeta?.sha256 ?? "读取中…"}
                   </span>
                 </div>
                 <div className="pt-1.5 border-t border-slate-200/80">
@@ -1216,11 +1314,12 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                   <span className="text-slate-500">上传者:</span>
                   <span className="text-slate-800 font-medium">
                     {selectedAsset.uploader ?? "未提供（契约无上传者字段）"} ·{" "}
-                    {selectedAsset.updatedAt
-                      ? new Date(selectedAsset.updatedAt).toLocaleDateString()
-                      : versionMeta?.createdAt
-                        ? `版本创建 ${new Date(versionMeta.createdAt).toLocaleDateString()}`
-                        : "未提供"}
+                    {versionMeta?.createdAt || currentVersion?.createdAt
+                      ? `版本创建 ${new Date(
+                          (versionMeta?.createdAt ??
+                            currentVersion?.createdAt) as string,
+                        ).toLocaleDateString()}`
+                      : "版本创建时间未提供"}
                   </span>
                 </div>
               </div>
@@ -1290,7 +1389,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                         </div>
                         <span
                           className={`font-mono text-[10px] px-1.5 py-0.5 rounded flex-shrink-0 ${
-                            cit.lockedVersion === selectedAsset.currentVersion
+                            cit.lockedVersion === selectedVersion
                               ? "bg-slate-100 text-slate-600"
                               : "bg-amber-100 text-amber-900 border border-amber-200"
                           }`}
@@ -1315,12 +1414,10 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <span className="material-symbols-outlined text-[16px]">
                 published_with_changes
               </span>
-              <span>
-                替换此素材 (生成 v{selectedAsset.currentVersion + 1} 版本)
-              </span>
+              <span>替换此素材 (生成 v{selectedVersion + 1} 版本)</span>
             </button>
             <p className="text-[11px] text-slate-400 leading-tight text-center">
-              替换为 v{selectedAsset.currentVersion + 1}{" "}
+              替换为 v{selectedVersion + 1}{" "}
               版本将保留历史发布对旧快照的固定引用，不会破坏既有站点构建与不可变版本。
             </p>
 
@@ -1485,7 +1582,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <span className="material-symbols-outlined text-indigo-600">
                 published_with_changes
               </span>
-              替换素材 · 生成 v{selectedAsset.currentVersion + 1} 版本
+              替换素材 · 生成 v{selectedVersion + 1} 版本
             </h3>
             <button
               type="button"
@@ -1509,8 +1606,8 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 版本不可变性规则
               </div>
               <p className="text-[11px] leading-relaxed">
-                当前素材已存在 {selectedAsset.currentVersion} 个版本。替换将追加
-                新版本 v{selectedAsset.currentVersion + 1}
+                当前素材为 v{selectedVersion}。替换将追加 新版本 v
+                {selectedVersion + 1}
                 。既有文档和已发布站点引用的历史版本保持不变。
               </p>
             </div>
@@ -1549,7 +1646,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               </label>
               <UiSelect
                 name="mediaType"
-                defaultValue={selectedAsset.mediaType ?? "image/png"}
+                defaultValue={currentVersion?.mediaType ?? "image/png"}
                 options={[
                   { value: "image/png", label: "image/png" },
                   { value: "image/svg+xml", label: "image/svg+xml" },
@@ -1570,7 +1667,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 type="submit"
                 className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
               >
-                生成 v{selectedAsset.currentVersion + 1}
+                生成 v{selectedVersion + 1}
               </button>
             </div>
           </form>
@@ -1690,7 +1787,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-slate-800 text-xs">
                         版本 #{ver.version}{" "}
-                        {ver.version === selectedAsset.currentVersion && (
+                        {ver.version === selectedVersion && (
                           <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-1.5 py-0.5 rounded ml-1">
                             当前最新
                           </span>
@@ -1701,7 +1798,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-500 font-mono">
-                      {ver.mediaType} · {(ver.byteSize / 1024).toFixed(1)} KB
+                      {ver.mediaType} · {formatByteSize(ver.byteSize)}
                     </div>
                     <div
                       className="text-[10px] text-slate-400 font-mono truncate"

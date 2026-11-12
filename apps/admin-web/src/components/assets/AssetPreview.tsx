@@ -1,8 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import type { CoreAssetVersionContent } from "../../services/assetService.ts";
+import type {
+  AssetPreviewVariant,
+  CoreAssetImageInfo,
+  CoreAssetPreviewResponse,
+} from "../../services/assetService.ts";
 import { Icon } from "../common/Icon.tsx";
 import { viewErrorKind } from "../common/listStates.ts";
-import { assetPreviews, isImageMediaType } from "./assetPreview.ts";
+import {
+  assetDerivedPreviews,
+  describeImagePreview,
+  previewBytes,
+  previewKey,
+} from "./assetPreview.ts";
 
 export type AssetPreviewStateKind =
   | "loading"
@@ -14,70 +23,71 @@ export type AssetPreviewStateKind =
 interface AssetPreviewState {
   kind: AssetPreviewStateKind;
   url?: string;
-  mediaType?: string;
+  label?: string;
+  title?: string;
+  icon?: string;
 }
 
 const initialPreviewState: AssetPreviewState = { kind: "loading" };
 
-function useAssetPreview(input: {
+/**
+ * 衍生预览读取（P2-T038）。只有服务端 `previewState=ready` 才请求
+ * thumbnail/large；同一 (asset, version, variant) 并发合并为一次，url 引用计数
+ * 共享。失败不缓存，重试会真实重发。
+ */
+function useDerivedPreview(input: {
   assetId: string;
   version: number;
-  /** 列表行已知 mediaType（契约仅 fixture 提供）；非图片可免一次内容读取。 */
-  mediaTypeHint?: string;
-  load: () => Promise<CoreAssetVersionContent>;
+  variant: AssetPreviewVariant;
+  image?: CoreAssetImageInfo | null;
+  loadPreview?: () => Promise<CoreAssetPreviewResponse>;
 }): AssetPreviewState {
-  const { assetId, version, mediaTypeHint } = input;
-  const key = `${assetId}:${version}`;
-  const loadRef = useRef(input.load);
-  loadRef.current = input.load;
+  const { assetId, version, variant, image } = input;
+  const loadRef = useRef(input.loadPreview);
+  loadRef.current = input.loadPreview;
+  const descriptor = describeImagePreview(image);
+  const key = previewKey(assetId, version, variant);
   const [state, setState] = useState<AssetPreviewState>(initialPreviewState);
 
   useEffect(() => {
     let active = true;
     let acquired = false;
-    // 已知非图片 mediaType：直接图标占位，不发起内容读取。
-    if (mediaTypeHint !== undefined && !isImageMediaType(mediaTypeHint)) {
-      setState({ kind: "placeholder", mediaType: mediaTypeHint });
+    // 非 ready、非可预览类型：直接可辨识占位，绝不回退原件。
+    if (descriptor.mode !== "preview" || !loadRef.current) {
+      setState({
+        kind: "placeholder",
+        label: descriptor.label,
+        title: descriptor.title,
+        icon: descriptor.icon,
+      });
       return;
     }
-    const existing = assetPreviews.peek(key);
-    if (existing && isImageMediaType(existing.mediaType)) {
-      const entry = assetPreviews.acquire(key);
+    const existing = assetDerivedPreviews.peek(key);
+    if (existing) {
+      const entry = assetDerivedPreviews.acquire(key);
       if (entry) {
-        acquired = true;
-        setState({ kind: "image", url: entry.url, mediaType: entry.mediaType });
-        return () => {
-          if (acquired) assetPreviews.release(key);
-        };
+        setState({ kind: "image", url: entry.url });
+        return () => assetDerivedPreviews.release(key);
       }
     }
     setState(initialPreviewState);
-    assetPreviews
-      .load(key, () => loadRef.current())
+    const load = loadRef.current;
+    assetDerivedPreviews
+      .load(key, () => load().then((response) => previewBytes(response)!))
       .then(
-        ({ mediaType }) => {
+        () => {
           if (!active) return;
-          // 非图片（如 application/pdf）保持图标占位，不渲染 <img>。
-          if (!isImageMediaType(mediaType)) {
-            setState({ kind: "placeholder", mediaType });
-            return;
-          }
-          const entry = assetPreviews.acquire(key);
+          const entry = assetDerivedPreviews.acquire(key);
           if (!active || !entry) {
             if (active) setState({ kind: "error" });
             return;
           }
           acquired = true;
-          setState({
-            kind: "image",
-            url: entry.url,
-            mediaType: entry.mediaType,
-          });
+          setState({ kind: "image", url: entry.url });
         },
         (err: unknown) => {
           if (!active) return;
-          // 401/403 按共享拒绝态语义呈现；其余读取失败回退图标占位，
-          // 均不渲染破图、不泄露资源名称/路径/计数。
+          // 401/403 按共享拒绝态呈现；其余读取失败回退图标占位。
           setState({
             kind: viewErrorKind(err) === "generic" ? "error" : "rejected",
           });
@@ -85,9 +95,11 @@ function useAssetPreview(input: {
       );
     return () => {
       active = false;
-      if (acquired) assetPreviews.release(key);
+      if (acquired) assetDerivedPreviews.release(key);
     };
-  }, [key, mediaTypeHint]);
+    // descriptor 由 image 派生；image 变化即代表状态变化。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, image, descriptor.mode]);
 
   return state;
 }
@@ -95,10 +107,13 @@ function useAssetPreview(input: {
 export interface AssetPreviewProps {
   assetId: string;
   version: number;
-  mediaTypeHint?: string;
+  /** 服务端精确版本识别与预览状态（列表摘要或版本详情）。 */
+  image?: CoreAssetImageInfo | null;
   /** 图片的替代文本（默认 AltText 或素材名；仅用于已授权渲染的 <img>）。 */
   alt: string;
-  load: () => Promise<CoreAssetVersionContent>;
+  variant?: AssetPreviewVariant;
+  /** 只在该版本 previewState=ready 时被调用。 */
+  loadPreview?: () => Promise<CoreAssetPreviewResponse>;
   /** <img> 的样式（适配容器）。 */
   imageClassName?: string;
   /** 占位/拒绝/错误图标的颜色类。 */
@@ -107,24 +122,31 @@ export interface AssetPreviewProps {
 }
 
 /**
- * 素材内容真实预览（P2-T016）：经 service fetch 取版本字节 → Blob URL 渲染
- * <img>；加载中显示骨架、401/403 显示共享拒绝语义的锁占位、其余失败与非图片
- * mediaType 回退图标占位，绝不渲染破图，也不把 Core 端点 URL 直接交给
- * <img src>（该请求无法携带 Authorization 头）。
+ * 素材衍生预览（P2-T038）：服务端已确认 ready 时读取精确版本的
+ * thumbnail/large PNG → Blob URL 渲染 <img>；其余状态呈现可辨识占位
+ * （生成中/失败/PDF/矢量图/无法预览），绝不渲染破图、绝不读取原件。
  */
 export const AssetPreview: React.FC<AssetPreviewProps> = ({
   assetId,
   version,
-  mediaTypeHint,
+  image,
   alt,
-  load,
+  variant = "thumbnail",
+  loadPreview,
   imageClassName = "max-h-full max-w-full object-contain",
   iconClassName = "text-slate-400",
   iconSize = 24,
 }) => {
-  const state = useAssetPreview({ assetId, version, mediaTypeHint, load });
-  // <img> 解码失败（如损坏字节）时回退图标占位，不渲染破图。
+  const state = useDerivedPreview({
+    assetId,
+    version,
+    variant,
+    image,
+    loadPreview,
+  });
+  // <img> 解码失败（如预览字节损坏）时回退占位，不渲染破图。
   const [decodeFailed, setDecodeFailed] = useState(false);
+
   useEffect(() => {
     setDecodeFailed(false);
   }, [state.url]);
@@ -137,6 +159,7 @@ export const AssetPreview: React.FC<AssetPreviewProps> = ({
         data-asset-preview="true"
         data-asset-preview-state="image"
         data-asset-preview-key={`${assetId}:${version}`}
+        data-asset-preview-variant={variant}
         className={imageClassName}
         draggable={false}
         onError={() => setDecodeFailed(true)}
@@ -187,25 +210,72 @@ export const AssetPreview: React.FC<AssetPreviewProps> = ({
     );
   }
 
-  // placeholder：非图片 mediaType（或解码失败回退）保持图标占位。
+  // placeholder：非图片类型、预览生成中/失败、解码失败等可辨识占位。
+  const label = decodeFailed ? "预览不可解码" : (state.label ?? "无可用预览");
+  const title = decodeFailed
+    ? "预览字节无法解码；源文件仍可按权限下载"
+    : (state.title ?? "该版本没有可用的衍生预览");
   return (
     <span
       data-asset-preview-state="placeholder"
+      data-asset-preview-label={label}
       role="img"
-      aria-label="该素材类型暂不支持内联预览"
-      title={
-        state.mediaType
-          ? `该素材类型（${state.mediaType}）以内联图标占位；可用“下载精确版本源文件”获取原始字节`
-          : "该素材类型以内联图标占位"
-      }
-      className={`inline-flex items-center justify-center ${iconClassName}`}
+      aria-label={label}
+      title={title}
+      className={`inline-flex flex-col items-center justify-center gap-1 ${iconClassName}`}
     >
-      <span
-        className="material-symbols-outlined"
-        style={{ fontSize: iconSize }}
-      >
-        image
-      </span>
+      <Icon name={state.icon ?? "image"} size={iconSize} />
+      <span className="text-[10px] leading-none">{label}</span>
+    </span>
+  );
+};
+
+/**
+ * 可见性门控：只有进入（并留有余量的）可视区才挂载真正的预览组件。
+ * 网格与选择器因此只为用户实际看到的卡片请求缩略图。
+ */
+export const LazyAssetPreview: React.FC<
+  AssetPreviewProps & { rootMargin?: string; placeholderClassName?: string }
+> = ({ rootMargin = "240px", placeholderClassName, ...preview }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof IntersectionObserver === "undefined") return true;
+    return false;
+  });
+
+  useEffect(() => {
+    if (visible) return;
+    const element = ref.current;
+    if (!element) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [visible, rootMargin]);
+
+  if (visible) return <AssetPreview {...preview} />;
+  return (
+    <span
+      ref={ref}
+      data-asset-preview-state="deferred"
+      aria-hidden="true"
+      className={
+        placeholderClassName ??
+        "inline-flex items-center justify-center text-slate-300"
+      }
+    >
+      <Icon name="image" size={preview.iconSize ?? 24} />
     </span>
   );
 };
