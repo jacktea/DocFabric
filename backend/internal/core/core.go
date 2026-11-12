@@ -158,6 +158,10 @@ func (a *API) GetAssetVersion(ctx context.Context, r coreapi.GetAssetVersionRequ
 	return a.projectOperation(ctx, "asset-version-get", r.AssetId, r)
 }
 
+func (a *API) GetAssetVersionPreview(ctx context.Context, r coreapi.GetAssetVersionPreviewRequestObject) (coreapi.GetAssetVersionPreviewResponseObject, error) {
+	return a.projectOperation(ctx, "asset-version-preview", r.AssetId, r)
+}
+
 func (a *API) GetAssetVersionContent(ctx context.Context, r coreapi.GetAssetVersionContentRequestObject) (coreapi.GetAssetVersionContentResponseObject, error) {
 	return a.projectOperation(ctx, "asset-version-content", r.AssetId, r)
 }

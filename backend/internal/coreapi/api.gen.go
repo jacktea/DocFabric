@@ -242,28 +242,28 @@ func (e ApiContractSecuritySchemeIn) Valid() bool {
 
 // Defines values for ApiContractSecuritySchemeType.
 const (
-	ApiKey        ApiContractSecuritySchemeType = "apiKey"
-	Http          ApiContractSecuritySchemeType = "http"
-	MutualTLS     ApiContractSecuritySchemeType = "mutualTLS"
-	Oauth2        ApiContractSecuritySchemeType = "oauth2"
-	OpenIdConnect ApiContractSecuritySchemeType = "openIdConnect"
-	Unknown       ApiContractSecuritySchemeType = "unknown"
+	ApiContractSecuritySchemeTypeApiKey        ApiContractSecuritySchemeType = "apiKey"
+	ApiContractSecuritySchemeTypeHttp          ApiContractSecuritySchemeType = "http"
+	ApiContractSecuritySchemeTypeMutualTLS     ApiContractSecuritySchemeType = "mutualTLS"
+	ApiContractSecuritySchemeTypeOauth2        ApiContractSecuritySchemeType = "oauth2"
+	ApiContractSecuritySchemeTypeOpenIdConnect ApiContractSecuritySchemeType = "openIdConnect"
+	ApiContractSecuritySchemeTypeUnknown       ApiContractSecuritySchemeType = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the ApiContractSecuritySchemeType enum.
 func (e ApiContractSecuritySchemeType) Valid() bool {
 	switch e {
-	case ApiKey:
+	case ApiContractSecuritySchemeTypeApiKey:
 		return true
-	case Http:
+	case ApiContractSecuritySchemeTypeHttp:
 		return true
-	case MutualTLS:
+	case ApiContractSecuritySchemeTypeMutualTLS:
 		return true
-	case Oauth2:
+	case ApiContractSecuritySchemeTypeOauth2:
 		return true
-	case OpenIdConnect:
+	case ApiContractSecuritySchemeTypeOpenIdConnect:
 		return true
-	case Unknown:
+	case ApiContractSecuritySchemeTypeUnknown:
 		return true
 	default:
 		return false
@@ -702,6 +702,162 @@ func (e AssetCleanupJobState) Valid() bool {
 	case AssetCleanupJobStateRunning:
 		return true
 	case AssetCleanupJobStateScanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetImageInspectionContentStatus.
+const (
+	AssetImageInspectionContentStatusBudgetExceeded AssetImageInspectionContentStatus = "budgetExceeded"
+	AssetImageInspectionContentStatusCorrupt        AssetImageInspectionContentStatus = "corrupt"
+	AssetImageInspectionContentStatusMimeMismatch   AssetImageInspectionContentStatus = "mimeMismatch"
+	AssetImageInspectionContentStatusPending        AssetImageInspectionContentStatus = "pending"
+	AssetImageInspectionContentStatusUnrecognized   AssetImageInspectionContentStatus = "unrecognized"
+	AssetImageInspectionContentStatusUnsafe         AssetImageInspectionContentStatus = "unsafe"
+	AssetImageInspectionContentStatusUnsupported    AssetImageInspectionContentStatus = "unsupported"
+	AssetImageInspectionContentStatusVerified       AssetImageInspectionContentStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the AssetImageInspectionContentStatus enum.
+func (e AssetImageInspectionContentStatus) Valid() bool {
+	switch e {
+	case AssetImageInspectionContentStatusBudgetExceeded:
+		return true
+	case AssetImageInspectionContentStatusCorrupt:
+		return true
+	case AssetImageInspectionContentStatusMimeMismatch:
+		return true
+	case AssetImageInspectionContentStatusPending:
+		return true
+	case AssetImageInspectionContentStatusUnrecognized:
+		return true
+	case AssetImageInspectionContentStatusUnsafe:
+		return true
+	case AssetImageInspectionContentStatusUnsupported:
+		return true
+	case AssetImageInspectionContentStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetImageInspectionKind.
+const (
+	AssetImageInspectionKindOther   AssetImageInspectionKind = "other"
+	AssetImageInspectionKindPdf     AssetImageInspectionKind = "pdf"
+	AssetImageInspectionKindPending AssetImageInspectionKind = "pending"
+	AssetImageInspectionKindRaster  AssetImageInspectionKind = "raster"
+	AssetImageInspectionKindUnknown AssetImageInspectionKind = "unknown"
+	AssetImageInspectionKindVector  AssetImageInspectionKind = "vector"
+)
+
+// Valid indicates whether the value is a known member of the AssetImageInspectionKind enum.
+func (e AssetImageInspectionKind) Valid() bool {
+	switch e {
+	case AssetImageInspectionKindOther:
+		return true
+	case AssetImageInspectionKindPdf:
+		return true
+	case AssetImageInspectionKindPending:
+		return true
+	case AssetImageInspectionKindRaster:
+		return true
+	case AssetImageInspectionKindUnknown:
+		return true
+	case AssetImageInspectionKindVector:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetPreviewBytesMediaType.
+const (
+	Imagepng AssetPreviewBytesMediaType = "image/png"
+)
+
+// Valid indicates whether the value is a known member of the AssetPreviewBytesMediaType enum.
+func (e AssetPreviewBytesMediaType) Valid() bool {
+	switch e {
+	case Imagepng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetPreviewIssue.
+const (
+	AssetPreviewIssueBudgetExceeded     AssetPreviewIssue = "budgetExceeded"
+	AssetPreviewIssueGenerationFailed   AssetPreviewIssue = "generationFailed"
+	AssetPreviewIssueInterrupted        AssetPreviewIssue = "interrupted"
+	AssetPreviewIssueSourceIntegrity    AssetPreviewIssue = "sourceIntegrity"
+	AssetPreviewIssueStorageUnavailable AssetPreviewIssue = "storageUnavailable"
+	AssetPreviewIssueUnsupportedSvg     AssetPreviewIssue = "unsupportedSvg"
+)
+
+// Valid indicates whether the value is a known member of the AssetPreviewIssue enum.
+func (e AssetPreviewIssue) Valid() bool {
+	switch e {
+	case AssetPreviewIssueBudgetExceeded:
+		return true
+	case AssetPreviewIssueGenerationFailed:
+		return true
+	case AssetPreviewIssueInterrupted:
+		return true
+	case AssetPreviewIssueSourceIntegrity:
+		return true
+	case AssetPreviewIssueStorageUnavailable:
+		return true
+	case AssetPreviewIssueUnsupportedSvg:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetPreviewState.
+const (
+	AssetPreviewStateFailed      AssetPreviewState = "failed"
+	AssetPreviewStatePending     AssetPreviewState = "pending"
+	AssetPreviewStateReady       AssetPreviewState = "ready"
+	AssetPreviewStateRetrying    AssetPreviewState = "retrying"
+	AssetPreviewStateUnavailable AssetPreviewState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the AssetPreviewState enum.
+func (e AssetPreviewState) Valid() bool {
+	switch e {
+	case AssetPreviewStateFailed:
+		return true
+	case AssetPreviewStatePending:
+		return true
+	case AssetPreviewStateReady:
+		return true
+	case AssetPreviewStateRetrying:
+		return true
+	case AssetPreviewStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetPreviewVariant.
+const (
+	Large     AssetPreviewVariant = "large"
+	Thumbnail AssetPreviewVariant = "thumbnail"
+)
+
+// Valid indicates whether the value is a known member of the AssetPreviewVariant enum.
+func (e AssetPreviewVariant) Valid() bool {
+	switch e {
+	case Large:
+		return true
+	case Thumbnail:
 		return true
 	default:
 		return false
@@ -4720,7 +4876,8 @@ type AssetCurrentVersionSummary struct {
 	ByteSize int `json:"byteSize"`
 
 	// CreatedAt Creation time of this version, used by the updatedAt sort.
-	CreatedAt time.Time `json:"createdAt"`
+	CreatedAt time.Time      `json:"createdAt"`
+	Image     AssetImageInfo `json:"image"`
 
 	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 	MediaType MediaType `json:"mediaType"`
@@ -4729,11 +4886,76 @@ type AssetCurrentVersionSummary struct {
 	Version AssetVersionNumber `json:"version"`
 }
 
+// AssetImageInfo defines model for AssetImageInfo.
+type AssetImageInfo struct {
+	// Inspection Inspection of the exact original bytes. Dimensions describe the source before resizing and appear together when fixed pixel dimensions are known. PDF recognition identifies attachment format and does not guarantee that a PDF reader can open every page.
+	Inspection   AssetImageInspection `json:"inspection"`
+	PreviewIssue *AssetPreviewIssue   `json:"previewIssue,omitempty"`
+	PreviewState AssetPreviewState    `json:"previewState"`
+}
+
+// AssetImageInspection Inspection of the exact original bytes. Dimensions describe the source before resizing and appear together when fixed pixel dimensions are known. PDF recognition identifies attachment format and does not guarantee that a PDF reader can open every page.
+type AssetImageInspection struct {
+	CanInsertImage bool                              `json:"canInsertImage"`
+	ContentStatus  AssetImageInspectionContentStatus `json:"contentStatus"`
+
+	// DetectedMediaType Lowercase media type without parameters; same shape as the Publication resource contract
+	DetectedMediaType *MediaType               `json:"detectedMediaType,omitempty"`
+	Height            *float64                 `json:"height,omitempty"`
+	Kind              AssetImageInspectionKind `json:"kind"`
+	Width             *float64                 `json:"width,omitempty"`
+}
+
+// AssetImageInspectionContentStatus defines model for AssetImageInspection.ContentStatus.
+type AssetImageInspectionContentStatus string
+
+// AssetImageInspectionKind defines model for AssetImageInspection.Kind.
+type AssetImageInspectionKind string
+
 // AssetList defines model for AssetList.
 type AssetList struct {
 	Items      []Asset                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
+
+// AssetPreviewBytes defines model for AssetPreviewBytes.
+type AssetPreviewBytes struct {
+	ByteSize  int                        `json:"byteSize"`
+	Content   []byte                     `json:"content"`
+	Height    int                        `json:"height"`
+	MediaType AssetPreviewBytesMediaType `json:"mediaType"`
+
+	// Sha256 Lowercase hex SHA-256 of the exact stored bytes
+	Sha256 Sha256 `json:"sha256"`
+	Width  int    `json:"width"`
+}
+
+// AssetPreviewBytesMediaType defines model for AssetPreviewBytes.MediaType.
+type AssetPreviewBytesMediaType string
+
+// AssetPreviewIssue defines model for AssetPreviewIssue.
+type AssetPreviewIssue string
+
+// AssetPreviewResponse defines model for AssetPreviewResponse.
+type AssetPreviewResponse struct {
+	AssetId Id             `json:"assetId"`
+	Image   AssetImageInfo `json:"image"`
+
+	// Preview Present only when previewState is ready.
+	Preview *AssetPreviewBytes `json:"preview,omitempty"`
+
+	// Variant Thumbnail fits 320 × 320 and 256 KiB. Large fits 1600 × 1600 and 2 MiB. Neither upscales a fixed-size source.
+	Variant AssetPreviewVariant `json:"variant"`
+
+	// Version Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision.
+	Version AssetVersionNumber `json:"version"`
+}
+
+// AssetPreviewState defines model for AssetPreviewState.
+type AssetPreviewState string
+
+// AssetPreviewVariant Thumbnail fits 320 × 320 and 256 KiB. Large fits 1600 × 1600 and 2 MiB. Neither upscales a fixed-size source.
+type AssetPreviewVariant string
 
 // AssetQueryDirection defines model for AssetQueryDirection.
 type AssetQueryDirection string
@@ -4783,6 +5005,23 @@ type AssetVersionContent struct {
 	// Content Complete content as standard padded base64 without whitespace. The decoded size must be 1..8388608 bytes (8 MiB) in this contract; oversized or undecodable content is invalid input at /content.
 	Content   Base64Content `json:"content"`
 	CreatedAt time.Time     `json:"createdAt"`
+
+	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
+	MediaType MediaType `json:"mediaType"`
+
+	// Sha256 Lowercase hex SHA-256 of the exact stored bytes
+	Sha256 Sha256 `json:"sha256"`
+
+	// Version Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision.
+	Version AssetVersionNumber `json:"version"`
+}
+
+// AssetVersionDetails defines model for AssetVersionDetails.
+type AssetVersionDetails struct {
+	AssetId   Id             `json:"assetId"`
+	ByteSize  int            `json:"byteSize"`
+	CreatedAt time.Time      `json:"createdAt"`
+	Image     AssetImageInfo `json:"image"`
 
 	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 	MediaType MediaType `json:"mediaType"`
@@ -8702,6 +8941,9 @@ type QueryAssetsParams struct {
 
 	// MediaType Exact declared media type of the current version.
 	MediaType *MediaType `form:"mediaType,omitempty" json:"mediaType,omitempty"`
+
+	// CanInsertImage Filter by the current version's server-verified image insertion capability. Pending inspection has capability false.
+	CanInsertImage *bool `form:"canInsertImage,omitempty" json:"canInsertImage,omitempty"`
 
 	// Sort Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order.
 	Sort *AssetQuerySort `form:"sort,omitempty" json:"sort,omitempty"`
@@ -13867,12 +14109,15 @@ type ServerInterface interface {
 	// ReplaceAsset Replace the Asset content by appending a new immutable version
 	// (POST /assets/{assetId}/versions)
 	ReplaceAsset(w http.ResponseWriter, r *http.Request, assetId AssetId, params ReplaceAssetParams)
-	// GetAssetVersion Read the immutable metadata of one exact Asset version
+	// GetAssetVersion Read metadata and image capability of one exact Asset version
 	// (GET /assets/{assetId}/versions/{version})
 	GetAssetVersion(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath)
 	// GetAssetVersionContent Read the exact bytes of one Asset version
 	// (GET /assets/{assetId}/versions/{version}/content)
 	GetAssetVersionContent(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath)
+	// GetAssetVersionPreview Read a bounded PNG preview of an exact Asset version
+	// (GET /assets/{assetId}/versions/{version}/previews/{variant})
+	GetAssetVersionPreview(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, variant AssetPreviewVariant)
 	// LoginWithPassword Sign in with a global email and password
 	// (POST /auth/login)
 	LoginWithPassword(w http.ResponseWriter, r *http.Request)
@@ -14919,6 +15164,50 @@ func (siw *ServerInterfaceWrapper) GetAssetVersionContent(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAssetVersionContent(w, r, assetId, version)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssetVersionPreview operation middleware
+func (siw *ServerInterfaceWrapper) GetAssetVersionPreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "assetId" -------------
+	var assetId AssetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "version" -------------
+	var version AssetVersionPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "version", r.PathValue("version"), &version, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "version", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "variant" -------------
+	var variant AssetPreviewVariant
+
+	err = runtime.BindStyledParameterWithOptions("simple", "variant", r.PathValue("variant"), &variant, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "variant", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssetVersionPreview(w, r, assetId, version, variant)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -17868,6 +18157,19 @@ func (siw *ServerInterfaceWrapper) QueryAssets(w http.ResponseWriter, r *http.Re
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "mediaType"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mediaType", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "canInsertImage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "canInsertImage", r.URL.Query(), &params.CanInsertImage, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "canInsertImage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "canInsertImage", Err: err})
 		}
 		return
 	}
@@ -22098,6 +22400,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/assets/{assetId}/versions", wrapper.ReplaceAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions/{version}", wrapper.GetAssetVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions/{version}/content", wrapper.GetAssetVersionContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions/{version}/previews/{variant}", wrapper.GetAssetVersionPreview)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login", wrapper.LoginWithPassword)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/login/organization", wrapper.SelectLoginOrganization)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/auth/logout", wrapper.LogoutAuthSession)
@@ -24136,7 +24439,7 @@ type GetAssetVersion200ResponseHeaders struct {
 }
 
 type GetAssetVersion200JSONResponse struct {
-	Body    AssetVersion
+	Body    AssetVersionDetails
 	Headers GetAssetVersion200ResponseHeaders
 }
 
@@ -24361,6 +24664,141 @@ type GetAssetVersionContent503ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetAssetVersionContent503ApplicationProblemPlusJSONResponse) VisitGetAssetVersionContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetVersionPreviewRequestObject struct {
+	AssetId AssetId             `json:"assetId"`
+	Version AssetVersionPath    `json:"version"`
+	Variant AssetPreviewVariant `json:"variant"`
+}
+
+type GetAssetVersionPreviewResponseObject interface {
+	VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error
+}
+
+type GetAssetVersionPreview200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetAssetVersionPreview200JSONResponse struct {
+	Body    AssetPreviewResponse
+	Headers GetAssetVersionPreview200ResponseHeaders
+}
+
+func (response GetAssetVersionPreview200JSONResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetVersionPreview400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetVersionPreview400ApplicationProblemPlusJSONResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetVersionPreview401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetVersionPreview401ApplicationProblemPlusJSONResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetVersionPreview403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetVersionPreview403ApplicationProblemPlusJSONResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetVersionPreview404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetVersionPreview404ApplicationProblemPlusJSONResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetVersionPreview422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetVersionPreview422ApplicationProblemPlusJSONResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetVersionPreview503ApplicationProblemPlusJSONResponse struct {
+	StorageUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetVersionPreview503ApplicationProblemPlusJSONResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -42853,12 +43291,15 @@ type StrictServerInterface interface {
 	// ReplaceAsset Replace the Asset content by appending a new immutable version
 	// (POST /assets/{assetId}/versions)
 	ReplaceAsset(ctx context.Context, request ReplaceAssetRequestObject) (ReplaceAssetResponseObject, error)
-	// GetAssetVersion Read the immutable metadata of one exact Asset version
+	// GetAssetVersion Read metadata and image capability of one exact Asset version
 	// (GET /assets/{assetId}/versions/{version})
 	GetAssetVersion(ctx context.Context, request GetAssetVersionRequestObject) (GetAssetVersionResponseObject, error)
 	// GetAssetVersionContent Read the exact bytes of one Asset version
 	// (GET /assets/{assetId}/versions/{version}/content)
 	GetAssetVersionContent(ctx context.Context, request GetAssetVersionContentRequestObject) (GetAssetVersionContentResponseObject, error)
+	// GetAssetVersionPreview Read a bounded PNG preview of an exact Asset version
+	// (GET /assets/{assetId}/versions/{version}/previews/{variant})
+	GetAssetVersionPreview(ctx context.Context, request GetAssetVersionPreviewRequestObject) (GetAssetVersionPreviewResponseObject, error)
 	// LoginWithPassword Sign in with a global email and password
 	// (POST /auth/login)
 	LoginWithPassword(ctx context.Context, request LoginWithPasswordRequestObject) (LoginWithPasswordResponseObject, error)
@@ -43749,6 +44190,34 @@ func (sh *strictHandler) GetAssetVersionContent(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetAssetVersionContentResponseObject); ok {
 		if err := validResponse.VisitGetAssetVersionContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssetVersionPreview operation middleware
+func (sh *strictHandler) GetAssetVersionPreview(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, variant AssetPreviewVariant) {
+	var request GetAssetVersionPreviewRequestObject
+
+	request.AssetId = assetId
+	request.Version = version
+	request.Variant = variant
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAssetVersionPreview(ctx, request.(GetAssetVersionPreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssetVersionPreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssetVersionPreviewResponseObject); ok {
+		if err := validResponse.VisitGetAssetVersionPreviewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

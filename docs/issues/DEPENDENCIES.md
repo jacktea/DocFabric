@@ -14,6 +14,8 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
+2026-11-12：Project 素材库重构 [P2-E12](phase-2/README.md#p2-e12) 中 [P2-T036](phase-2/P2-T036.md) 与 [P2-T037](phase-2/P2-T037.md) 已 Done / self_review_passed（自审）；P2-T038～P2-T040 仍为 Planned。查询、精确版本图片元数据与衍生预览已交付，下一候选 [P2-T038](phase-2/P2-T038.md) 的前置 P2-T037、P2-T016、P2-T026、P7-T008 均已满足，实施前按 [交接](handoffs/P2-T038-next-session.md) 核对证据和现场基线。
+
 2026-11-09：P7-T006（身份/授权/访问联合验收）Done / self_review_passed（自审，非独立审查），零契约变更；记录两项待 P7-EXIT 评估的契约/实现缺口（restricted 快照门、restricted comparison policy schema）。P7-EXIT 已执行并判定 **Blocked / blocked_pending_decision**（两项缺口均阻断，需授权修复后复判）；Phase 8 未启动。以下为历史入口记录，实时状态以注册表为准。
 
 2026-10-31：P4-T001 已 Done / self_review_passed（自审，非独立审查；Owner Lead (deepseek-v4.1-flash)，基线 `ff59180`）——管理/读者搜索隔离契约，合同先行交付：ADR-030 + `packages/search-projection-schema`（两份封闭文档 Schema、隔离 manifest、13 条共享用例）+ `scripts/search-projection-contract.mjs` 接入根 `validate-contracts`/`test`/lint。OpenAPI 0.24.0 / 89 操作 / 57 路径、迁移 26 份 / 71 表、事件 31 来源 / 40 写操作均不变；本项不交付索引、查询 API/页面、指标或重建矩阵。P4-T001 依赖按实际范围登记为 P1-EXIT + P3-EXIT（读者侧 Active Publication 语义来自 P3-EXIT）。下一候选 P4-T002 仅准备交接，未启动。以下说明为历史背景，实时状态以注册表为准。
@@ -109,6 +111,11 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P2-T020](phase-2/P2-T020.md) | 2 | execution | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md), [P2-T006](phase-2/P2-T006.md) |
 | [P2-T021](phase-2/P2-T021.md) | 2 | execution | [P1-EXIT](GATES.md#p1-exit), [P2-T005](phase-2/P2-T005.md) |
 | [P2-T035](phase-2/P2-T035.md) | 2 | execution | [P2-EXIT](GATES.md#p2-exit), [P2-T007](phase-2/P2-T007.md), [P2-T009](phase-2/P2-T009.md), [P2-T025](phase-2/P2-T025.md), [P2-T026](phase-2/P2-T026.md), [P3-EXIT](GATES.md#p3-exit), [P5-EXIT](GATES.md#p5-exit) |
+| [P2-T036](phase-2/P2-T036.md) | 2 | execution | [P2-EXIT](GATES.md#p2-exit), [P2-T035](phase-2/P2-T035.md) |
+| [P2-T037](phase-2/P2-T037.md) | 2 | execution | [P2-T036](phase-2/P2-T036.md), [P2-T035](phase-2/P2-T035.md) |
+| [P2-T038](phase-2/P2-T038.md) | 2 | execution | [P2-T037](phase-2/P2-T037.md), [P2-T016](phase-2/P2-T016.md), [P2-T026](phase-2/P2-T026.md), [P7-T008](phase-7/P7-T008.md) |
+| [P2-T039](phase-2/P2-T039.md) | 2 | execution | [P2-T038](phase-2/P2-T038.md) |
+| [P2-T040](phase-2/P2-T040.md) | 2 | execution | [P2-T039](phase-2/P2-T039.md) |
 | [P3-T001](phase-3/P3-T001.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit) |
 | [P3-T002](phase-3/P3-T002.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T001](phase-3/P3-T001.md), [P2-T016](phase-2/P2-T016.md), [P2-T017](phase-2/P2-T017.md), [P2-T018](phase-2/P2-T018.md), [P2-T019](phase-2/P2-T019.md), [P2-T020](phase-2/P2-T020.md), [P2-T021](phase-2/P2-T021.md) |
 | [P3-T003](phase-3/P3-T003.md) | 3 | outline | [P2-EXIT](GATES.md#p2-exit), [P3-T002](phase-3/P3-T002.md) |

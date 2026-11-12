@@ -3207,7 +3207,15 @@
           "mediaType": "image/png",
           "byteSize": 38,
           "sha256": "a18c69a44387cb5eb304e38d87e78666488925abe9f3545c3043114e94e6f294",
-          "createdAt": "2026-10-20T10:00:00Z"
+          "createdAt": "2026-10-20T10:00:00Z",
+          "image": {
+            "inspection": {
+              "kind": "pending",
+              "contentStatus": "pending",
+              "canInsertImage": false
+            },
+            "previewState": "pending"
+          }
         }
       },
       "expect": "valid"
@@ -12939,6 +12947,7 @@
         "query": {
           "q": "图示",
           "mediaType": "image/png",
+          "canInsertImage": true,
           "sort": "name",
           "direction": "asc",
           "limit": 1
@@ -12967,7 +12976,18 @@
                 "version": 2,
                 "mediaType": "image/png",
                 "byteSize": 512,
-                "createdAt": "2026-11-05T12:00:00Z"
+                "createdAt": "2026-11-05T12:00:00Z",
+                "image": {
+                  "inspection": {
+                    "kind": "raster",
+                    "contentStatus": "verified",
+                    "canInsertImage": true,
+                    "detectedMediaType": "image/png",
+                    "width": 1,
+                    "height": 1
+                  },
+                  "previewState": "ready"
+                }
               }
             }
           ],
@@ -13029,6 +13049,185 @@
             }
           ],
           "nextCursor": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersionPreview-request",
+      "operationId": "getAssetVersionPreview",
+      "direction": "request",
+      "input": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-invalid-variant",
+      "operationId": "getAssetVersionPreview",
+      "direction": "request",
+      "input": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "original"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersionPreview-response",
+      "operationId": "getAssetVersionPreview",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail",
+          "image": {
+            "inspection": {
+              "kind": "raster",
+              "contentStatus": "verified",
+              "canInsertImage": true,
+              "detectedMediaType": "image/png",
+              "width": 1,
+              "height": 1
+            },
+            "previewState": "ready"
+          },
+          "preview": {
+            "mediaType": "image/png",
+            "width": 1,
+            "height": 1,
+            "byteSize": 69,
+            "sha256": "376c3accfd7975b19d31f1f4820ac8b531b6d53003ea47c95937aa9a9babb714",
+            "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4JmYDAAMeATnZpFRVAAAAAElFTkSuQmCC"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-pending",
+      "operationId": "getAssetVersionPreview",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail",
+          "image": {
+            "inspection": {
+              "kind": "pending",
+              "contentStatus": "pending",
+              "canInsertImage": false
+            },
+            "previewState": "pending"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-pending-leaks-content",
+      "operationId": "getAssetVersionPreview",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail",
+          "image": {
+            "inspection": {
+              "kind": "pending",
+              "contentStatus": "pending",
+              "canInsertImage": false
+            },
+            "previewState": "pending"
+          },
+          "preview": {
+            "mediaType": "image/png",
+            "width": 1,
+            "height": 1,
+            "byteSize": 69,
+            "sha256": "376c3accfd7975b19d31f1f4820ac8b531b6d53003ea47c95937aa9a9babb714",
+            "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4JmYDAAMeATnZpFRVAAAAAElFTkSuQmCC"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersionPreview-ready-missing-content",
+      "operationId": "getAssetVersionPreview",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail",
+          "image": {
+            "inspection": {
+              "kind": "raster",
+              "contentStatus": "verified",
+              "canInsertImage": true,
+              "detectedMediaType": "image/png",
+              "width": 1,
+              "height": 1
+            },
+            "previewState": "ready"
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersionPreview-partial-dimensions",
+      "operationId": "getAssetVersionPreview",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail",
+          "image": {
+            "inspection": {
+              "kind": "pending",
+              "contentStatus": "pending",
+              "canInsertImage": false,
+              "width": 10
+            },
+            "previewState": "pending"
+          }
         }
       },
       "expect": "invalid"

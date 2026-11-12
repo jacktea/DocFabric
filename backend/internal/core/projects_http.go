@@ -187,11 +187,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetSingle := strings.HasPrefix(path, "/assets/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
+		assetPreview := len(segment) == 6 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "previews" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
 		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
-			assetCleanup || projectAssets || projectAssetQuery || assetSingle || assetVersions || assetVersion || assetContent ||
+			assetCleanup || projectAssets || projectAssetQuery || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
 			organizationMembers || organizationMember || organizationMemberReset ||
@@ -625,6 +626,14 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitGetAssetVersionResponse(w)
 			}
+		case assetPreview:
+			result, e := a.GetAssetVersionPreview(ctx, coreapi.GetAssetVersionPreviewRequestObject{
+				AssetId: segment[1], Version: assetVersionNumber(segment[3]), Variant: coreapi.AssetPreviewVariant(segment[5]),
+			})
+			err = e
+			if err == nil {
+				err = result.VisitGetAssetVersionPreviewResponse(w)
+			}
 		case assetContent:
 			result, e := a.GetAssetVersionContent(ctx, coreapi.GetAssetVersionContentRequestObject{AssetId: segment[1], Version: assetVersionNumber(segment[3])})
 			err = e
@@ -1027,6 +1036,9 @@ func (p *projectResponse) VisitListAssetVersionsResponse(w http.ResponseWriter) 
 }
 func (p *projectResponse) VisitReplaceAssetResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitGetAssetVersionResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitGetAssetVersionContentResponse(w http.ResponseWriter) error {

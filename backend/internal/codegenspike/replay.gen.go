@@ -1755,6 +1755,36 @@ func (s *Server) GetAssetVersion(ctx context.Context, request coreapi.GetAssetVe
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetAssetVersionPreview(ctx context.Context, request coreapi.GetAssetVersionPreviewRequestObject) (coreapi.GetAssetVersionPreviewResponseObject, error) {
+	e, err := prepare(ctx, "getAssetVersionPreview", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetAssetVersionPreview200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetAssetVersionPreview400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetAssetVersionPreview401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetAssetVersionPreview403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetAssetVersionPreview404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetAssetVersionPreview422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetAssetVersionPreview503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) GetAssetVersionContent(ctx context.Context, request coreapi.GetAssetVersionContentRequestObject) (coreapi.GetAssetVersionContentResponseObject, error) {
 	e, err := prepare(ctx, "getAssetVersionContent", request)
 	if err != nil {

@@ -23,12 +23,25 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jacktea/DocFabric/backend/internal/assetpreview/renderer"
 	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
 )
 
 func main() {
+	if handled, err := renderer.Child(os.Args[1:], os.Stdin, os.Stdout); handled {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	cfg, err := worker.LoadConfig(os.LookupEnv)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "worker configuration error: %v\n", err)
@@ -74,6 +87,11 @@ func main() {
 		defer close(cleanupDone)
 		worker.RunAssetCleanup(cleanupCtx, pool, store, logger, cfg.PollInterval)
 	}()
+	previewDone := make(chan struct{})
+	go func() {
+		defer close(previewDone)
+		worker.RunAssetPreviews(cleanupCtx, pool, store, renderer.Subprocess(executable), logger, cfg.PollInterval)
+	}()
 	done := make(chan struct{})
 	go func() {
 		theWorker.Run(context.Background())
@@ -113,6 +131,7 @@ func main() {
 		os.Exit(1)
 	}
 	<-cleanupDone
+	<-previewDone
 	pool.Close()
 	logger.Info("database pool closed")
 	logger.Info("shutdown complete", "reason", reason)

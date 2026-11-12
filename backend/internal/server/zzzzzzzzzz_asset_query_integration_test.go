@@ -152,6 +152,10 @@ func TestAssetQueryIntegration(t *testing.T) {
 		if n%5 == 0 {
 			item.CurrentVersion = coreapi.AssetCurrentVersionSummary{Version: 2, ByteSize: 200 + n%3, MediaType: "application/pdf", CreatedAt: added.Add(24 * time.Hour)}
 		}
+		item.CurrentVersion.Image = coreapi.AssetImageInfo{
+			Inspection:   coreapi.AssetImageInspection{Kind: "pending", ContentStatus: "pending"},
+			PreviewState: "pending",
+		}
 		return item
 	}
 	for _, tc := range []struct {
@@ -242,11 +246,14 @@ func TestAssetQueryIntegration(t *testing.T) {
 		})
 	}
 
-	explain := func(label, orderPattern, literals string) {
+	explain := func(label, orderPattern, literals string, params int32) {
 		t.Helper()
 		var name string
+		// Both the first page and its continuation carry the $5 capability
+		// filter; the continuation is distinguished by its two cursor binds.
 		if err := pool.QueryRow(ctx, `SELECT name FROM pg_prepared_statements
- WHERE statement LIKE 'SELECT a.id,a.name,a.default_alt_text,%' AND statement LIKE $1`, orderPattern).Scan(&name); err != nil {
+ WHERE statement LIKE 'SELECT a.id,a.name,a.default_alt_text,%' AND statement LIKE $1
+   AND cardinality(parameter_types)=$2`, orderPattern, params).Scan(&name); err != nil {
 			t.Fatal(err)
 		}
 		rows, err := pool.Query(ctx, "EXPLAIN (ANALYZE, BUFFERS) EXECUTE "+pgx.Identifier{name}.Sanitize()+"("+literals+")")
@@ -260,8 +267,8 @@ func TestAssetQueryIntegration(t *testing.T) {
 		}
 		t.Logf("P2-T036 EXPLAIN %s:\n%s", label, strings.Join(lines, "\n"))
 	}
-	explain("latest first page", "%AND ($3='' OR v.media_type=$3) ORDER BY v.created_at desc,%", "'aq-project','','',101")
-	explain("name and PNG continuation", `%$5::text::text%ORDER BY a.name COLLATE "C" desc,%`, "'aq-project','mixed %_','image/png',42,'Mixed %_ File','aq-0310'")
+	explain("latest first page", "%AND ($5::boolean IS NULL%ORDER BY v.created_at desc,%", "'aq-project','','',101,NULL", 5)
+	explain("name and PNG continuation", `%$6::text::text%ORDER BY a.name COLLATE "C" desc,%`, "'aq-project','mixed %_','image/png',42,NULL,'Mixed %_ File','aq-0310'", 7)
 
 	t.Run("summary uses committed version", func(t *testing.T) {
 		conn, err := pgx.ConnectConfig(ctx, cfg.ConnConfig.Copy())

@@ -1,0 +1,98 @@
+{
+  "baseline": "f506cdacfbc33cbf2986ca2fd27d8c0a5a178da1",
+  "date": "2026-11-12",
+  "environment": "macOS arm64; Go 1.25.5 (pinned toolchain), Node 24.12.0, pnpm 10.27.0; disposable PostgreSQL 17.2, RustFS and Meilisearch containers; repository worker binary.",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check",
+      "exit_code": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0 and direct dependency versions match.",
+      "evidence": "logs/P2-T037/toolchain-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "Fresh database, 40 ordered migrations, 110 tables, replay, drift rejection and transactional DDL rollback pass.",
+      "evidence": "logs/P2-T037/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "Fresh and upgraded constraint probes pass; 0038 to 0039 history is preserved.",
+      "evidence": "logs/P2-T037/db-constraints.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "2,849 live responses, 156 operations, 98 Publication manifests, 1,051 Core events; TestAssetPreviewIntegration passes generation lock/partial cleanup/retry, backfill/SIGKILL restart/type matrix/SVG isolation/access revocation, and replacement/publication/rollback.",
+      "evidence": "logs/P2-T037/core-integration-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm worker:smoke",
+      "exit_code": 0,
+      "result": "Claim, success, retry, dead letter, concurrent claim and SIGTERM shutdown pass with 40 migrations.",
+      "evidence": "logs/P2-T037/worker-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "Backend Go module and workspace packages build.",
+      "evidence": "logs/P2-T037/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 1,
+      "result": "Original worktree lockfile hash differs from tools/codegen/manifest.json; api-codegen.test fails before Go tests run.",
+      "evidence": "logs/P2-T037/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git show HEAD:pnpm-lock.yaml > pnpm-lock.yaml && pnpm test",
+      "exit_code": 0,
+      "result": "Node tests and all Go package tests pass with the baseline lockfile; assetpreview/renderer, core, worker and server packages are green.",
+      "evidence": "logs/P2-T037/test-head-lock.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "Prettier reports only the pre-existing worktree pnpm-lock.yaml drift.",
+      "evidence": "logs/P2-T037/lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git show HEAD:pnpm-lock.yaml > pnpm-lock.yaml && pnpm exec prettier --write pnpm-lock.yaml && pnpm lint",
+      "exit_code": 0,
+      "result": "Prettier, tsc checkJs, gofmt, go vet and per-package lint pass; lockfile restored byte-for-byte afterwards.",
+      "evidence": "logs/P2-T037/lint-formatted-lock.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git show HEAD:pnpm-lock.yaml > pnpm-lock.yaml && pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "KDoc, Publication, OpenAPI, protocol, migration and codegen contracts pass at 0.50.0.",
+      "evidence": "logs/P2-T037/validate-contracts-head-lock.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git show HEAD:pnpm-lock.yaml > pnpm-lock.yaml && pnpm codegen:check",
+      "exit_code": 0,
+      "result": "0.50.0, 156 operations, Go interface, TS paths and manifest reproduce with no drift.",
+      "evidence": "logs/P2-T037/codegen-check-head-lock.log"
+    }
+  ],
+  "limits": [
+    "The pre-existing worktree pnpm-lock.yaml (font/icon dependencies) is not part of P2-T037; it was temporarily replaced with HEAD bytes for lint/test/validate/codegen runs and restored afterwards.",
+    "The HEAD lockfile itself is not Prettier-formatted, matching the reported baseline condition of P2-T035/P2-T036.",
+    "Admin list, grid and picker integration, browser checks and visual states remain P2-T038.",
+    "PDF preview rendering, transcoding, production scale and cold-cache behavior are out of scope.",
+    "Self-review only; no independent review."
+  ]
+}

@@ -156,3 +156,77 @@ was retired because it stores the sort value and ID independently. The legacy
 identity and version lists keep their snapshot and retirement invalidation
 behavior. The exact version and original byte operations keep their existing
 contracts. P2-T037 owns image capability, dimensions and derived previews.
+
+## P2-T037 exact-version image inspection and previews
+
+The generation budget is one source per Worker process at a time. Original
+input is at most 8 MiB. Raster decode accepts at most 16 million pixels and
+8192 pixels per side, with at most 128 MiB of decoded pixel storage (8 bytes
+per pixel). Raster dimensions come from the source header, with no orientation
+transform. Previews preserve aspect ratio without upscaling. The thumbnail
+fits 320 × 320 (102,400 pixels, at most 256 KiB of PNG). The large preview
+fits 1600 × 1600 (2,560,000 pixels, at most 2 MiB of PNG). Encoding may
+downscale further to fit the byte budget. Both variants are raster PNG.
+Decode and conversion run in a credential-free subprocess with a five-second
+deadline, a 224 MiB Go heap target and bounded input and output. The heap
+target supplements the input, pixel, SVG complexity and concurrency bounds.
+
+OpenAPI 0.50.0 adds `image` to the exact-version metadata GET and the
+current-version query summary. `canInsertImage` optionally filters the
+query before pagination and is bound to the cursor. Omitting the filter
+preserves the prior cursor fingerprint. Inspection can change membership
+between pages. It is independent of the version's declared MIME and reports
+the detected format, content status, and dimensions when known. Source
+dimensions for SVG require two positive unitless or px lengths. A viewBox
+sets preview proportions without supplying intrinsic pixel dimensions.
+Static PNG, JPEG, WebP and checked SVG can qualify for image insertion.
+Animated WebP and recognized legacy formats remain available through the
+original bytes operation. PDF recognition uses the header and end marker
+for attachment classification. The existing upload API still stores
+originals under its existing contract.
+
+SVG inspection caps input at 512 KiB, XML tokens at 16,000 and nesting at
+64. The renderer takes a restricted set of SVG drawing elements from the
+normalized XML stream. It has no filesystem, URL or font resolver. DTDs,
+non-declaration processing instructions, active elements, stylesheets and
+external links are rejected before rasterization. Local fragment paint
+references may be rendered. Safe features outside the supported drawing
+subset, such as SVG text, can report `unsupportedSvg` for the preview.
+SVG source XML is never returned by the preview operation. The WebP
+decoder checks both canvas and frame dimensions before full decode.
+
+`GET /assets/{assetId}/versions/{version}/previews/{variant}` applies
+the same live Project admission and exact identity lookup as the original
+read. The variants are `thumbnail` and `large`. The endpoint returns a
+200 with metadata and state. Only `ready` includes Base64 PNG, with its
+own byte count, dimensions and SHA-256. Both dimensions and digest are
+verified before return. Unavailable or altered derived storage returns
+503. All responses use `Cache-Control: no-store`. Neither operation sends
+the object key or a URL. Archive preserves authorized reads and background
+derivation, and the existing Project write rules still apply.
+
+Forward migration 0040 adds an exact-version queue, attempt records and a
+backfill cursor. New versions enqueue in the insert transaction. A Worker
+advances the historic cursor in committed batches of at most 100. Each
+generation reserves two distinct keys and a 30-second lease in PostgreSQL
+before writing storage. The Worker takes the Asset key-share lock before the
+job lock and rechecks the attempt. It verifies the source size and digest
+before invoking the subprocess. There are three total generation attempts,
+with one- and two-second backoff for recorded transient failures. Expired
+leases can be reclaimed after process failure. A single transaction exposes
+both receipts and their inspection after both PUTs are acknowledged. An
+earlier attempt cannot overwrite the keys selected by a later one.
+
+Retirement and derivative PUTs serialize on the Asset identity. Retirement
+copies acknowledged and potentially written keys into the existing cleanup
+journal, tagged with variant and generation attempt, then cascades away
+the derivative state in the same transaction that retires the originals.
+Partially written pairs remain inaccessible and are reclaimed with the
+version. Original and derived DELETEs share the existing bounded retry and
+administrator retry mechanism. Ambiguous PUTs retain an internal tombstone.
+A Worker rechecks at most one due tombstone per cleanup iteration, with a
+five-minute first check and 24-hour checks after a successful DELETE.
+Recheck failures retry after five minutes. This handles storage writes that
+complete after the client disconnects and after retirement already deleted
+the key. Authorized reads stop at retirement commit. Publication and
+rollback continue to pin and verify the exact immutable source bytes.

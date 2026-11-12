@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.49.0
+  version: 0.50.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2351,7 +2351,7 @@ paths:
         Every Project member, including members of archived Projects, may
         read the library. Each page reads committed metadata at query time.
         With unchanged data, continuation visits each match once. Uploads,
-        replacements, metadata edits or cleanup can change page membership or
+        replacements, image inspection, metadata edits or cleanup can change page membership or
         order, causing missed or repeated items across pages. Restart at the
         first page to refresh. A retired Asset cannot
         appear on later pages, and retirement of the last item still permits
@@ -2369,6 +2369,10 @@ paths:
           in: query
           description: Exact declared media type of the current version.
           schema: { $ref: "#/components/schemas/MediaType" }
+        - name: canInsertImage
+          in: query
+          description: Filter by the current version's server-verified image insertion capability. Pending inspection has capability false.
+          schema: { type: boolean }
         - name: sort
           in: query
           description: Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order.
@@ -2596,7 +2600,7 @@ paths:
     get:
       tags: [Assets]
       operationId: getAssetVersion
-      summary: Read the immutable metadata of one exact Asset version
+      summary: Read metadata and image capability of one exact Asset version
       description: >-
         The (assetId, version) pair is the exact reference identity that
         Publication resolution pins. A missing exact version is masked 404.
@@ -2604,15 +2608,46 @@ paths:
         "422": { $ref: "#/components/responses/Invalid" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "200":
-          description: Immutable version metadata
+          description: Immutable source metadata and current image inspection and preview state
           headers:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AssetVersion" }
+              schema: { $ref: "#/components/schemas/AssetVersionDetails" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /assets/{assetId}/versions/{version}/previews/{variant}:
+    parameters:
+      - { $ref: "#/components/parameters/AssetId" }
+      - { $ref: "#/components/parameters/AssetVersionPath" }
+      - name: variant
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/AssetPreviewVariant" }
+    get:
+      tags: [Assets]
+      operationId: getAssetVersionPreview
+      summary: Read a bounded PNG preview of an exact Asset version
+      description: >-
+        Every request checks live Project membership, including for archived
+        Projects. Missing, retired and inaccessible versions are masked as
+        404. The response includes preview bytes only when ready. It never
+        includes source bytes or an object storage URL. All responses are no-store.
+      responses:
+        "200":
+          description: Exact preview state and, when ready, verified standard base64 PNG
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetPreviewResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/StorageUnavailable" }
   /assets/{assetId}/versions/{version}/content:
     parameters:
       - { $ref: "#/components/parameters/AssetId" }
@@ -8870,6 +8905,138 @@ components:
         byteSize: { type: integer, minimum: 1, maximum: 8388608 }
         sha256: { $ref: "#/components/schemas/Sha256" }
         createdAt: { type: string, format: date-time }
+    AssetVersionDetails:
+      type: object
+      additionalProperties: false
+      required:
+        [assetId, version, mediaType, byteSize, sha256, createdAt, image]
+      properties:
+        assetId: { $ref: "#/components/schemas/Id" }
+        version: { $ref: "#/components/schemas/AssetVersionNumber" }
+        mediaType: { $ref: "#/components/schemas/MediaType" }
+        byteSize: { type: integer, minimum: 1, maximum: 8388608 }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        createdAt: { type: string, format: date-time }
+        image: { $ref: "#/components/schemas/AssetImageInfo" }
+    AssetImageInspection:
+      type: object
+      additionalProperties: false
+      required: [kind, contentStatus, canInsertImage]
+      description: >-
+        Inspection of the exact original bytes. Dimensions describe the source
+        before resizing and appear together when fixed pixel dimensions
+        are known. PDF recognition identifies attachment format and does not
+        guarantee that a PDF reader can open every page.
+      properties:
+        kind:
+          type: string
+          enum: [pending, raster, vector, pdf, other, unknown]
+        contentStatus:
+          type: string
+          enum:
+            [
+              pending,
+              verified,
+              mimeMismatch,
+              corrupt,
+              unsupported,
+              unrecognized,
+              unsafe,
+              budgetExceeded,
+            ]
+        canInsertImage: { type: boolean }
+        detectedMediaType: { $ref: "#/components/schemas/MediaType" }
+        width:
+          {
+            type: number,
+            format: double,
+            exclusiveMinimum: 0,
+            maximum: 2147483647,
+          }
+        height:
+          {
+            type: number,
+            format: double,
+            exclusiveMinimum: 0,
+            maximum: 2147483647,
+          }
+      dependentRequired:
+        width: [height]
+        height: [width]
+    AssetPreviewState:
+      type: string
+      enum: [pending, retrying, ready, unavailable, failed]
+    AssetPreviewIssue:
+      type: string
+      enum:
+        [
+          unsupportedSvg,
+          budgetExceeded,
+          generationFailed,
+          storageUnavailable,
+          sourceIntegrity,
+          interrupted,
+        ]
+    AssetImageInfo:
+      type: object
+      additionalProperties: false
+      required: [inspection, previewState]
+      properties:
+        inspection: { $ref: "#/components/schemas/AssetImageInspection" }
+        previewState: { $ref: "#/components/schemas/AssetPreviewState" }
+        previewIssue: { $ref: "#/components/schemas/AssetPreviewIssue" }
+    AssetPreviewVariant:
+      type: string
+      enum: [thumbnail, large]
+      description: Thumbnail fits 320 × 320 and 256 KiB. Large fits 1600 × 1600 and 2 MiB. Neither upscales a fixed-size source.
+    AssetPreviewBytes:
+      type: object
+      additionalProperties: false
+      required: [mediaType, width, height, byteSize, sha256, content]
+      properties:
+        mediaType: { type: string, enum: [image/png] }
+        width: { type: integer, minimum: 1, maximum: 1600 }
+        height: { type: integer, minimum: 1, maximum: 1600 }
+        byteSize: { type: integer, minimum: 1, maximum: 2097152 }
+        sha256: { $ref: "#/components/schemas/Sha256" }
+        content:
+          type: string
+          minLength: 4
+          maxLength: 2796204
+          pattern: "^[A-Za-z0-9+/]+={0,2}$"
+          contentEncoding: base64
+    AssetPreviewResponse:
+      type: object
+      additionalProperties: false
+      required: [assetId, version, variant, image]
+      properties:
+        assetId: { $ref: "#/components/schemas/Id" }
+        version: { $ref: "#/components/schemas/AssetVersionNumber" }
+        variant: { $ref: "#/components/schemas/AssetPreviewVariant" }
+        image: { $ref: "#/components/schemas/AssetImageInfo" }
+        preview:
+          $ref: "#/components/schemas/AssetPreviewBytes"
+          description: Present only when previewState is ready.
+      if:
+        type: object
+        required: [image]
+        properties:
+          image:
+            type: object
+            required: [previewState]
+            properties:
+              previewState: { const: ready }
+      then:
+        type: object
+        properties:
+          preview: {}
+        required: [preview]
+      else:
+        not:
+          type: object
+          properties:
+            preview: {}
+          required: [preview]
     AssetVersionContent:
       type: object
       additionalProperties: false
@@ -8949,8 +9116,9 @@ components:
     AssetCurrentVersionSummary:
       type: object
       additionalProperties: false
-      required: [version, mediaType, byteSize, createdAt]
+      required: [version, mediaType, byteSize, createdAt, image]
       properties:
+        image: { $ref: "#/components/schemas/AssetImageInfo" }
         version: { $ref: "#/components/schemas/AssetVersionNumber" }
         mediaType: { $ref: "#/components/schemas/MediaType" }
         byteSize: { type: integer, minimum: 1, maximum: 8388608 }

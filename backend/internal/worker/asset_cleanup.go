@@ -27,6 +27,11 @@ func RunAssetCleanup(ctx context.Context, pool Pool, store AssetCleanupStorage, 
 		step, cancel := context.WithTimeout(ctx, 8*time.Second)
 		worked, err := ProcessAssetCleanup(step, pool, store, logger)
 		cancel()
+		recheck, stop := context.WithTimeout(ctx, 5*time.Second)
+		if recheckErr := recheckRetiredAssetPreview(recheck, pool, store); recheckErr != nil && ctx.Err() == nil {
+			logger.Warn("retired asset preview recheck failed", "error", recheckErr.Error())
+		}
+		stop()
 		var pgerr *pgconn.PgError
 		if err != nil && ctx.Err() == nil && !(errors.As(err, &pgerr) && pgerr.Code == "55P03") {
 			logger.Error("asset cleanup step failed", "error", err.Error())
@@ -133,7 +138,7 @@ func runAssetCleanup(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, stor
 	var version, attempts int
 	err := tx.QueryRow(ctx, `SELECT asset_id,version,object_key,attempts FROM asset_cleanup_objects
  WHERE job_id=$1 AND deleted_at IS NULL AND attempts<3 AND available_at<=clock_timestamp()
- ORDER BY available_at,asset_id,version LIMIT 1`, job.id).Scan(&asset, &version, &key, &attempts)
+ ORDER BY available_at,asset_id,version,variant,generation_attempt LIMIT 1`, job.id).Scan(&asset, &version, &key, &attempts)
 	if err == nil {
 		return reclaimAssetObject(ctx, tx, job.id, asset, version, key, attempts, store, logger)
 	}
@@ -214,6 +219,17 @@ func retireAsset(ctx context.Context, tx pgx.Tx, job assetCleanupClaim, asset, b
 	if err != nil {
 		return err
 	}
+	// Attempt reservations precede storage writes. Include partial or unknown
+	// PUTs even when the version never reached ready.
+	if _, err = tx.Exec(ctx, `INSERT INTO asset_cleanup_objects
+ (job_id,asset_id,version,object_key,variant,generation_attempt,recheck_at)
+ SELECT $1,p.asset_id,p.version,spec.object_key,spec.variant,p.attempt,
+        CASE WHEN NOT p.settled THEN clock_timestamp()+interval '5 minutes' END
+ FROM asset_preview_attempts p
+ CROSS JOIN LATERAL (VALUES ('thumbnail',p.thumbnail_key),('large',p.large_key)) AS spec(variant,object_key)
+ WHERE p.asset_id=$2 AND (NOT p.settled OR p.thumbnail IS NOT NULL)`, job.id, asset); err != nil {
+		return err
+	}
 	for _, stmt := range []string{
 		`DELETE FROM asset_version_create_requests WHERE asset_id=$1`,
 		`DELETE FROM asset_version_list_snapshots WHERE asset_id=$1`,
@@ -243,13 +259,13 @@ func reclaimAssetObject(ctx context.Context, tx pgx.Tx, job, asset string, versi
 	if err != nil {
 		logger.Warn("asset object reclamation failed", "job_id", job, "asset_id", asset, "version", version, "attempt", attempts+1)
 		_, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET attempts=attempts+1,failed_attempts=failed_attempts+1,
- available_at=clock_timestamp() + $4::integer * interval '1 second'
- WHERE job_id=$1 AND asset_id=$2 AND version=$3`, job, asset, version, 1<<attempts)
+ available_at=clock_timestamp() + $2::integer * interval '1 second'
+ WHERE object_key=$1`, key, 1<<attempts)
 		if err != nil {
 			return err
 		}
 	} else if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET deleted_at=clock_timestamp()
- WHERE job_id=$1 AND asset_id=$2 AND version=$3`, job, asset, version); err != nil {
+ WHERE object_key=$1`, key); err != nil {
 		return err
 	}
 	var outstanding, failed bool
@@ -269,4 +285,40 @@ func reclaimAssetObject(ctx context.Context, tx pgx.Tx, job, asset string, versi
 	_, err = tx.Exec(ctx, `UPDATE asset_cleanup_candidates SET state=$3,finished_at=clock_timestamp()
  WHERE job_id=$1 AND asset_id=$2`, job, asset, state)
 	return err
+}
+
+// A request lost after sending its PUT can complete after the first DELETE,
+// even if the Worker process is gone. The tombstone stays eligible for
+// periodic idempotent deletion, including after the cleanup job completes.
+func recheckRetiredAssetPreview(ctx context.Context, pool Pool, store AssetCleanupStorage) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	var key string
+	err = tx.QueryRow(ctx, `SELECT object_key FROM asset_cleanup_objects
+ WHERE deleted_at IS NOT NULL AND recheck_at<=statement_timestamp()
+ ORDER BY recheck_at,object_key LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&key)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	request, cancel := context.WithTimeout(ctx, 3*time.Second)
+	deleteErr := store.Delete(request, key)
+	cancel()
+	delay := time.Hour * 24
+	if deleteErr != nil {
+		delay = time.Minute * 5
+	}
+	if _, err = tx.Exec(ctx, `UPDATE asset_cleanup_objects SET recheck_at=clock_timestamp()+$2::interval
+ WHERE object_key=$1`, key, delay); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	return deleteErr
 }

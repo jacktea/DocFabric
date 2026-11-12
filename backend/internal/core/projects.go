@@ -172,7 +172,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "asset-query" {
-		allowed = map[string]bool{"q": true, "mediaType": true, "sort": true, "direction": true, "limit": true, "cursor": true}
+		allowed = map[string]bool{"q": true, "mediaType": true, "canInsertImage": true, "sort": true, "direction": true, "limit": true, "cursor": true}
 	}
 	if operation == "api-definition-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
@@ -424,6 +424,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.replaceAsset(id)
 	case "asset-version-get":
 		response, err = s.assetVersion(id, request.(coreapi.GetAssetVersionRequestObject).Version, false)
+	case "asset-version-preview":
+		r := request.(coreapi.GetAssetVersionPreviewRequestObject)
+		response, err = s.assetPreview(id, r.Version, r.Variant)
 	case "asset-version-content":
 		response, err = s.assetVersion(id, request.(coreapi.GetAssetVersionContentRequestObject).Version, true)
 	default:

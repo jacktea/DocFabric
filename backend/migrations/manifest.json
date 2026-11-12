@@ -40,6 +40,7 @@
     "0036_oidc_identity.sql",
     "0037_local_accounts.sql",
     "0038_asset_cleanup.sql",
-    "0039_asset_query_cursors.sql"
+    "0039_asset_query_cursors.sql",
+    "0040_asset_version_previews.sql"
   ]
 }

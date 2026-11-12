@@ -37,7 +37,7 @@ function docker(args, options = { encoding: "utf8" }) {
   return r.stdout.trim();
 }
 /** @param {string} sql */
-function query(sql) {
+function query(sql, database = "docfabric_core_integration") {
   return docker(
     [
       "exec",
@@ -51,7 +51,7 @@ function query(sql) {
       "-v",
       "ON_ERROR_STOP=on",
       "-d",
-      "docfabric_core_integration",
+      database,
     ],
     { encoding: "utf8", input: sql },
   );
@@ -229,21 +229,79 @@ try {
       maxBuffer: 64 << 20,
     },
   );
-  if (tests.status !== 0)
-    console.error(
-      tests.stdout
-        .split("\n")
-        .filter((line) =>
-          /FAIL|faq_integration_test.go|faq_publication_integration_test.go|ERROR/.test(
-            line,
-          ),
-        )
-        .join("\n"),
-    );
+  assert.equal(
+    tests.status,
+    0,
+    tests.stdout
+      ?.split("\n")
+      .filter((line) => !line.includes("LIVE_CONTRACT "))
+      .join("\n") || tests.stderr,
+  );
+  const previewDatabase = "docfabric_asset_preview_integration";
+  query(`CREATE DATABASE ${previewDatabase};`);
+  query(migrationSQL(migrations.slice(0, -1)), previewDatabase);
+  const legacyPreviewSource =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4JmYDAAMeATnZpFRVAAAAAElFTkSuQmCC";
+  const legacyBytes = Buffer.from(legacyPreviewSource, "base64");
+  const legacyDigest = crypto
+    .createHash("sha256")
+    .update(legacyBytes)
+    .digest("hex");
+  query(
+    `INSERT INTO organizations(id,name) VALUES('pv-org','Preview Organization');
+    INSERT INTO users(id,display_name) VALUES ('pv-admin','Admin'),('pv-viewer','Viewer'),('pv-outsider','Outsider');
+    INSERT INTO organization_memberships VALUES ('pv-org','pv-admin','administrator'),('pv-org','pv-viewer','viewer'),('pv-org','pv-outsider','viewer');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES
+      ('pv-project','pv-org','Preview','en','pv1'),('pv-archive','pv-org','Archive','en','pv1'),
+      ('pv-retire','pv-org','Retirement','en','pv1'),('pv-history','pv-org','Legacy','en','pv1');
+    INSERT INTO project_memberships VALUES ('pv-project','pv-admin','administrator'),('pv-project','pv-viewer','viewer'),
+      ('pv-archive','pv-admin','administrator'),('pv-retire','pv-admin','administrator'),('pv-history','pv-admin','administrator');
+    INSERT INTO assets(id,project_id,name)
+      SELECT 'pv-legacy-'||lpad(n::text,3,'0'),'pv-history','Historical '||n FROM generate_series(1,102) AS n;
+    INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256,created_at)
+      SELECT id,1,'core-integration/preview-legacy/'||id,'image/png',${legacyBytes.length},'${legacyDigest}',
+             clock_timestamp()-interval '1 day' FROM assets WHERE project_id='pv-history';`,
+    previewDatabase,
+  );
+  query(migrationSQL(migrations), previewDatabase);
+  assert.equal(
+    query("SELECT count(*) FROM asset_preview_jobs;", previewDatabase),
+    "0",
+  );
+  const previewTests = spawnSync(
+    "go",
+    [
+      "test",
+      "-count=1",
+      "-v",
+      "./internal/server",
+      "-run",
+      "^TestAssetPreviewIntegration$",
+    ],
+    {
+      cwd: new URL("../backend", import.meta.url),
+      env: {
+        ...env,
+        PGDATABASE: previewDatabase,
+        DOCFABRIC_PREVIEW_LEGACY_SOURCE: legacyPreviewSource,
+      },
+      encoding: "utf8",
+      maxBuffer: 16 << 20,
+    },
+  );
+  assert.equal(
+    previewTests.status,
+    0,
+    previewTests.stdout
+      ?.split("\n")
+      .filter((line) => !line.includes("LIVE_CONTRACT "))
+      .join("\n") || previewTests.stderr,
+  );
   const validator = compileAPI(await loadOpenAPI());
   // The frozen Publication manifest validator (schema + snapshot-integrity
   // checks incl. embedded KDoc) judges every real generated manifest that the
   // SitePublications suite fetches over live HTTP.
+  const { checkResponseSemantics } = await import("./api-protocol.mjs");
   const { createPublicationValidator } = await import(
     "./publication-contract.mjs"
   );
@@ -255,7 +313,7 @@ try {
   let searchJointCaptures = 0;
   let faqPublicationCaptures = 0;
   const coveredOperations = new Set();
-  for (const line of tests.stdout.split("\n")) {
+  for (const line of (tests.stdout + previewTests.stdout).split("\n")) {
     const marker = line.indexOf("LIVE_CONTRACT ");
     if (marker < 0) {
       console.log(line);
@@ -309,6 +367,16 @@ try {
         validatedManifests++;
       }
     }
+    if (capture.operationId === "getAssetVersionPreview") {
+      assert.deepEqual(
+        checkResponseSemantics(
+          capture.operationId,
+          capture.status,
+          capture.input,
+        ),
+        [],
+      );
+    }
     captures++;
     if (capture.suite === "knowledge-core") jointCaptures++;
     if (capture.suite === "publishing-joint") publishingJointCaptures++;
@@ -316,7 +384,6 @@ try {
     if (capture.suite === "faq-publication") faqPublicationCaptures++;
     coveredOperations.add(capture.operationId);
   }
-  assert.equal(tests.status, 0, tests.stderr);
   assert(
     captures - jointCaptures >= 1140,
     "predecessor live response coverage lost",

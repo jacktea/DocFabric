@@ -73,17 +73,33 @@ func (c *Client) Put(ctx context.Context, key string, body []byte, mediaType str
 // Get reads the complete object bytes. Metadata (media type, digest, size)
 // is owned by PostgreSQL; callers verify the bytes against it.
 func (c *Client) Get(ctx context.Context, key string) ([]byte, error) {
+	return c.get(ctx, key, nil)
+}
+
+// GetLimited bounds body reads before any integrity or decode work.
+func (c *Client) GetLimited(ctx context.Context, key string, limit int) ([]byte, error) {
+	return c.get(ctx, key, &limit)
+}
+
+func (c *Client) get(ctx context.Context, key string, limit *int) ([]byte, error) {
 	response, err := c.do(ctx, "GET", c.objectPath(key), nil, emptyHash, nil)
 	if err != nil {
 		return nil, err
 	}
-	defer drain(response)
+	defer response.Body.Close()
 	if err := c.status("get", response, 200); err != nil {
 		return nil, err
 	}
-	body, err := io.ReadAll(response.Body)
+	var reader io.Reader = response.Body
+	if limit != nil {
+		reader = io.LimitReader(reader, int64(*limit)+1)
+	}
+	body, err := io.ReadAll(reader)
 	if err != nil {
 		return nil, fmt.Errorf("object storage get: read body: %w", err)
+	}
+	if limit != nil && len(body) > *limit {
+		return nil, errors.New("object storage get: body exceeds read limit")
 	}
 	return body, nil
 }

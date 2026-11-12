@@ -26,7 +26,7 @@ Created: 2026-10-17
 | `api-operations` / 接口阅读 | `6496c78b77f64de781896dbbc65c1672` | [P6-T004](phase-6/P6-T004.md) | 待实现 |
 | `api-security` / 安全方案 | `e101194ac1294f9bb7e9a525681c3dcf` | [P6-T004](phase-6/P6-T004.md) | 待实现 |
 | `snippet-editor` / 复用内容编辑器 | `ede9c4384b9646c786fbd4deb1dfd8a9` | [P1-T008](phase-1/P1-T008.md), [P2-T010](phase-2/P2-T010.md) | 待实现 |
-| `assets` / 素材库与选择器 | `f5f6ecadf7ca4b28b1e19c302a8c1a86` | [P1-T007](phase-1/P1-T007.md), [P2-T009](phase-2/P2-T009.md) | 待实现 |
+| `assets` / 素材库与选择器 | `f5f6ecadf7ca4b28b1e19c302a8c1a86` | [P1-T007](phase-1/P1-T007.md), [P2-T009](phase-2/P2-T009.md), [P2-E12 重构计划](phase-2/asset-library-refactor-plan.md) | [基础素材库](evidence/P2-T009.md)、[查询](evidence/P2-T036.md)、[版本预览](evidence/P2-T037.md)；管理端接入及目录待实施 |
 | `versions` / 产品版本 | `f02bdc8ccb33426b8de9c424de5f7339` | [P1-T009](phase-1/P1-T009.md), [P2-T011](phase-2/P2-T011.md) | 待实现 |
 | `snippets` / 复用内容 | `63686ade1939488ba596880a439ccb65` | [P1-T008](phase-1/P1-T008.md), [P2-T010](phase-2/P2-T010.md) | 待实现 |
 | `analytics` / 访问分析 | `c8dd944262a444de981417010176c182` | [P4-T006](phase-4/P4-T006.md), [P8-T004](phase-8/P8-T004.md), [P8-T005](phase-8/P8-T005.md), [P8-T006](phase-8/P8-T006.md) | 待实现 |

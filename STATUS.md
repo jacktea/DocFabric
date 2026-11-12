@@ -1,4 +1,8 @@
+2026-11-12：**P2-T037 Done / self_review_passed（自审）**。基线 `codex/phase-7-internal-knowledge-access@f506cda`，OpenAPI 0.50.0、迁移 0040。精确素材版本新增服务端图片识别、原始宽高、320px 缩略图与 1600px 大图预览；SVG 在无凭据子进程中受限转换，存量补录、新建/替换、失败重试与退役回收接入真实 Worker。真实 PostgreSQL/RustFS/Core/Worker 验证 102 个历史版本补录、SIGKILL 重启、类型与损坏矩阵、SVG 外部资源隔离、生成/回收并发、部分失败与重试、权限撤权、发布与回滚；核心集成 2,849 响应 / 156 操作 / 98 manifest / 1,051 事件，根六项、`db:smoke`、`db:constraints`、`worker:smoke` 通过。工作区既有锁文件漂移在隔离基线锁文件下复验并恢复。管理端与选择器切换留给 P2-T038。实现提交仅本地交付。见 [验收](docs/issues/evidence/P2-T037.md)、[命令台账](docs/issues/evidence/P2-T037-commands.json) 和 [P2-T038 交接](docs/issues/handoffs/P2-T038-next-session.md)。
+
 2026-11-12：**P2-T036 Done / self_review_passed（自审）**。OpenAPI 0.49.0、迁移 0039，新增 Project 素材查询、稳定分页与当前版本摘要。真实 Core/PostgreSQL 完成 2,400 条素材八组遍历，验证权限、过期、回收后续页及旧素材读取契约。实现提交 `45a064c`，仅本地交付。见 [验收与自审](docs/issues/evidence/P2-T036.md) 和 [P2-T037 交接](docs/issues/handoffs/P2-T037-next-session.md)。
+
+2026-11-12：**Project 素材库重构计划已登记**。按 [设计参考](docs/design/screens/project-asset-library-proposal.md) 建立 [P2-E12](docs/issues/phase-2/README.md#p2-e12)，P2-T036～P2-T040 均为 Planned / execution。顺序为服务端查询、版本元数据和预览、管理端与选择器、一级文件夹、全屏及附件联合验收。下一候选为 P2-T036，见 [重构计划](docs/issues/phase-2/asset-library-refactor-plan.md) 和 [新会话交接](docs/issues/handoffs/P2-T036-next-session.md)。
 
 2026-11-12：**P2-T035 Done / self_review_passed（自审）**。基线 `codex/phase-7-internal-knowledge-access@d5c9c3f`。项目管理员可扫描、确认并回收无正式引用的素材。0038 迁移回填引用并记录精确版本回收，OpenAPI 0.48.0 新增 4 个操作。真实 Core、Worker、RustFS、Chromium 验证权限、并发、离线草稿、发布回滚和 2,403 项素材扫描。根 lint 的基线锁文件格式差异在隔离副本规范化后通过，原始改动保留。下一候选为 P8-T001。见[验收证据](docs/issues/evidence/P2-T035.md)和[命令台账](docs/issues/evidence/P2-T035-commands.json)。
 

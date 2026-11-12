@@ -21,6 +21,7 @@ var assetQueryCursorPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 type assetQuery struct {
 	keyword, mediaType, sort, direction string
 	limit                               int
+	canInsertImage                      *bool
 }
 
 func parseAssetQuery(q url.Values) (assetQuery, *projectResponse) {
@@ -34,6 +35,15 @@ func parseAssetQuery(q url.Values) (assetQuery, *projectResponse) {
 		in.mediaType = q.Get("mediaType")
 		if len(in.mediaType) > 255 || !mediaTypePattern.MatchString(in.mediaType) {
 			return in, invalid("/mediaType")
+		}
+	}
+	if q.Has("canInsertImage") {
+		switch q.Get("canInsertImage") {
+		case "true", "false":
+			value := q.Get("canInsertImage") == "true"
+			in.canInsertImage = &value
+		default:
+			return in, invalid("/canInsertImage")
 		}
 	}
 	if q.Has("sort") {
@@ -76,16 +86,18 @@ func assetQuerySQL(in assetQuery, continuing bool) string {
 		key = "initial.created_at"
 	}
 	statement := fmt.Sprintf(`SELECT a.id,a.name,a.default_alt_text,v.version,v.media_type,v.byte_size,
- initial.created_at,v.created_at,to_jsonb(%s) #>> '{}'
+ initial.created_at,v.created_at,to_jsonb(%s) #>> '{}',p.inspection,coalesce(p.state,'pending'),p.issue
  FROM assets a
  JOIN asset_versions initial ON initial.asset_id=a.id AND initial.version=1
  JOIN LATERAL (
    SELECT version,media_type,byte_size,created_at FROM asset_versions
    WHERE asset_id=a.id ORDER BY version DESC LIMIT 1
  ) v ON true
+ LEFT JOIN asset_preview_jobs p ON p.asset_id=a.id AND p.version=v.version
  WHERE a.project_id=$1
    AND ($2='' OR strpos(lower(a.name),$2)>0 OR strpos(lower(a.default_alt_text),$2)>0)
-   AND ($3='' OR v.media_type=$3)`, key)
+   AND ($3='' OR v.media_type=$3)
+   AND ($5::boolean IS NULL OR coalesce((p.inspection->>'canInsertImage')::boolean,false)=$5)`, key)
 	if continuing {
 		compare := ">"
 		if in.direction == "desc" {
@@ -93,8 +105,8 @@ func assetQuerySQL(in assetQuery, continuing bool) string {
 		}
 		// The primary comparison follows the requested direction. Tied IDs
 		// always ascend. The position is stored independently of the Asset.
-		statement += fmt.Sprintf(` AND (%[1]s %[2]s $5::text::%[3]s
-   OR (%[1]s = $5::text::%[3]s AND a.id COLLATE "C" > $6))`, key, compare, cast)
+		statement += fmt.Sprintf(` AND (%[1]s %[2]s $6::text::%[3]s
+   OR (%[1]s = $6::text::%[3]s AND a.id COLLATE "C" > $7))`, key, compare, cast)
 	}
 	return statement + fmt.Sprintf(` ORDER BY %s %s,a.id COLLATE "C" ASC LIMIT $4`, key, in.direction)
 }
@@ -118,9 +130,13 @@ func (s *projectSession) queryAssets(project string, q url.Values) (*projectResp
 	if err != nil {
 		return nil, err
 	}
-	binding, _ := json.Marshal([]any{p.Authorization.Role, in.keyword, in.mediaType, in.sort, in.direction, in.limit})
+	scope := []any{p.Authorization.Role, in.keyword, in.mediaType, in.sort, in.direction, in.limit}
+	if in.canInsertImage != nil {
+		scope = append(scope, *in.canInsertImage)
+	}
+	binding, _ := json.Marshal(scope)
 	fingerprint := digest(string(binding))
-	args := []any{project, in.keyword, in.mediaType, in.limit + 1}
+	args := []any{project, in.keyword, in.mediaType, in.limit + 1, in.canInsertImage}
 	continuing := q.Has("cursor")
 	if continuing {
 		handle := q.Get("cursor")
@@ -154,8 +170,13 @@ func (s *projectSession) queryAssets(project string, q url.Values) (*projectResp
 	for len(page.Items) < in.limit && rows.Next() {
 		var item coreapi.AssetQueryItem
 		v := &item.CurrentVersion
+		var inspection []byte
 		if err = rows.Scan(&item.AssetId, &item.Name, &item.DefaultAltText, &v.Version, &v.MediaType,
-			&v.ByteSize, &item.AddedAt, &v.CreatedAt, &lastPosition); err != nil {
+			&v.ByteSize, &item.AddedAt, &v.CreatedAt, &lastPosition,
+			&inspection, &v.Image.PreviewState, &v.Image.PreviewIssue); err != nil {
+			return nil, err
+		}
+		if err = decodeAssetInspection(inspection, &v.Image.Inspection); err != nil {
 			return nil, err
 		}
 		item.AddedAt = item.AddedAt.UTC()

@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b107\b/); // Includes the P2-T036 Asset query cursors.
+  assert.match(tableCount, /\b110\b/); // Includes the P2-T037 preview queue, attempts and backfill.
   const expectedTables = [
     "site_deactivations",
     "site_deactivate_requests",
@@ -162,6 +162,9 @@ try {
     "asset_cleanup_objects",
     "asset_content_references",
     "asset_query_cursors",
+    "asset_preview_jobs",
+    "asset_preview_attempts",
+    "asset_preview_backfill",
     "asset_list_snapshots",
     "asset_version_list_snapshots",
     "snippet_working_copies",

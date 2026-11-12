@@ -1,0 +1,92 @@
+P2-T037 checks (2026-11-12)
+Baseline: codex/phase-7-internal-knowledge-access@f506cdacfbc33cbf2986ca2fd27d8c0a5a178da1
+Toolchain: Go 1.25.5, Node 24.12.0, pnpm 10.27.0
+
+== pnpm toolchain:check ==
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+exit 0
+
+== pnpm db:smoke ==
+PASS: empty database, 40 ordered versions, 110 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.
+LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.
+exit 0
+
+== pnpm db:constraints ==
+PASS: 0038 to 0039 preserves both existing Asset versions and starts with no browse cursors.
+PASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+LIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.
+exit 0
+
+== pnpm core:integration ==
+PASS: P0 prefix 1..4 → all 40 delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.
+PASS: disposable RustFS (pinned digest) healthy at http://127.0.0.1:32837; isolated bucket docfabric-core-integration, prefix core-integration/.
+PASS: disposable Meilisearch (compose-pinned digest) healthy at http://127.0.0.1:32838; admin/reader indexes are created by the real consumers.
+PASS: actual identity-bootstrap CLI commits user, organization, explicit membership and hashed random credential; token omitted from logs.
+    zzzzzzzzzz_asset_preview_integration_test.go:461: PASS P2-T037: generation lock, partial cleanup, administrator retry, and delayed RustFS PUT reclaimed after completed retirement
+    zzzzzzzzzz_asset_preview_integration_test.go:546: PASS P2-T037: two backfill batches, Worker SIGKILL/restart, generation retry, type and size inspection, SVG external fetch denied, archived reads and live access revocation
+    zzzzzzzzzz_asset_preview_integration_test.go:652: PASS P2-T037: replacement dimensions and PNGs remain exact; protected Publication builds both originals and rollback reuses v1 artifact and digest
+PASS: 98 live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.
+PASS: 2849 actual HTTP responses (2729 predecessor + 120 joint) validated against formal OpenAPI schemas and headers; all 156 operations covered; 110 from the P3-T014 publishing joint acceptance suite; 66 from the P4-T008 first-document closed-loop search-joint suite.
+PASS: 1051 live Core events and paired audits validate against formal V1 schemas; all 40 source kinds and 55 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.
+exit 0
+
+== pnpm worker:smoke ==
+PostgreSQL 17.2 ready on 127.0.0.1:32839 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)
+Migrations applied through 40 ordered versions
+PASS: unreachable database rejected with exit 1 naming the target
+PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim)
+PASS: FOR UPDATE SKIP LOCKED boundary — second session skips the locked row; rollback releases it for redelivery
+PASS: worker started, claimed and recorded both probe successes (attempts 0, no last_error)
+PASS: unknown event type recorded failures with last_error, retried with backoff and stayed dead at the cap
+PASS: two concurrent workers processed 8 events, each exactly once
+PASS: SIGTERM after a claim exited 0, the claimed event completed and no worker connections remain
+PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown.
+LIMIT: claim-loop smoke only — Core producer/actor/transaction acceptance is in core:integration; no business consumer, search indexer, site builder or exactly-once delivery is claimed; delivery is at-least-once.
+exit 0
+
+== pnpm build ==
+RUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
+exit 0
+
+== pnpm test (original worktree lock) ==
+AssertionError [ERR_ASSERTION]: Codegen drift: tools/codegen/manifest.json
++ "pnpm-lock.yaml": "9d4d2d252deb6b95f9c629af634d4e1f2c461903cd043618d7e1eb1c71d6af06"
+- "pnpm-lock.yaml": "2132cd1cd8097b3139bd810982d7124e9335d4b66e2f7419261149070a67db76"
+exit 1
+
+== pnpm test (HEAD lockfile temporarily restored) ==
+ℹ tests 422
+ℹ pass 422
+ℹ fail 0
+ok  	github.com/jacktea/DocFabric/backend/internal/assetpreview/renderer	0.684s
+ok  	github.com/jacktea/DocFabric/backend/internal/core	0.388s
+ok  	github.com/jacktea/DocFabric/backend/internal/kdoc	0.391s
+ok  	github.com/jacktea/DocFabric/backend/internal/openapiimport	0.332s
+ok  	github.com/jacktea/DocFabric/backend/internal/search	0.346s
+ok  	github.com/jacktea/DocFabric/backend/internal/server	0.503s
+ok  	github.com/jacktea/DocFabric/backend/internal/storage	0.406s
+ok  	github.com/jacktea/DocFabric/backend/internal/worker	0.455s
+exit 0
+
+== pnpm lint (original worktree lock) ==
+[warn] pnpm-lock.yaml
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+exit 1
+
+== pnpm lint (HEAD lockfile formatted) ==
+All matched files use Prettier code style!
+RUN gofmt -l .../backend/internal/worker/asset_previews.go ...
+RUN go vet ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
+exit 0
+
+== pnpm validate-contracts (HEAD lockfile) ==
+RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.mjs check
+Codegen check: 0.50.0, 156 operations, Go interface / TS paths / manifest reproducible
+exit 0
+
+== pnpm codegen:check (HEAD lockfile) ==
+Codegen check: 0.50.0, 156 operations, Go interface / TS paths / manifest reproducible
+exit 0
+
+Worktree pnpm-lock.yaml SHA-256 after all runs: 2132cd1cd8097b3139bd810982d7124e9335d4b66e2f7419261149070a67db76 (restored).

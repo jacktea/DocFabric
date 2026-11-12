@@ -590,31 +590,19 @@ func (s *projectSession) replaceAsset(id string) (*projectResponse, error) {
 // bytes and refuses to serve anything whose size or digest differs from the
 // committed metadata.
 func (s *projectSession) assetVersion(id string, version int, content bool) (*projectResponse, error) {
-	if !idPattern.MatchString(id) {
-		return invalid("/assetId"), nil
-	}
-	if version < 1 {
-		return invalid("/version"), nil
-	}
-	project, reject, err := s.assetProject(id)
+	v, key, reject, err := s.loadExactAssetVersion(id, version)
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if _, _, reject, err = s.loadProject(project, false); reject != nil || err != nil {
-		return reject, err
-	}
-	if _, reject, err = s.loadAsset(id, false); reject != nil || err != nil {
-		return reject, err
-	}
-	v, key, err := scanAssetVersion(s.tx.QueryRow(s.ctx, selectAssetVersion+" WHERE asset_id=$1 AND version=$2", id, version))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return problem("NOT_FOUND"), nil
-	}
-	if err != nil {
-		return nil, err
-	}
 	if !content {
-		return &projectResponse{status: 200, body: v}, nil
+		image, _, _, err := s.readAssetImage(id, version, "")
+		if err != nil {
+			return nil, err
+		}
+		return &projectResponse{status: 200, body: coreapi.AssetVersionDetails{
+			AssetId: v.AssetId, Version: v.Version, MediaType: v.MediaType, ByteSize: v.ByteSize,
+			Sha256: v.Sha256, CreatedAt: v.CreatedAt, Image: image,
+		}}, nil
 	}
 	if s.storage == nil {
 		return problem("STORAGE_UNAVAILABLE"), nil
@@ -632,4 +620,29 @@ func (s *projectSession) assetVersion(id string, version int, content bool) (*pr
 		AssetId: v.AssetId, Version: v.Version, MediaType: v.MediaType, ByteSize: v.ByteSize, Sha256: v.Sha256,
 		CreatedAt: v.CreatedAt, Content: base64.StdEncoding.EncodeToString(bytes),
 	}}, nil
+}
+
+func (s *projectSession) loadExactAssetVersion(id string, version int) (coreapi.AssetVersion, string, *projectResponse, error) {
+	var empty coreapi.AssetVersion
+	if !idPattern.MatchString(id) {
+		return empty, "", invalid("/assetId"), nil
+	}
+	if version < 1 {
+		return empty, "", invalid("/version"), nil
+	}
+	project, reject, err := s.assetProject(id)
+	if reject != nil || err != nil {
+		return empty, "", reject, err
+	}
+	if _, _, reject, err = s.loadProject(project, false); reject != nil || err != nil {
+		return empty, "", reject, err
+	}
+	if _, reject, err = s.loadAsset(id, false); reject != nil || err != nil {
+		return empty, "", reject, err
+	}
+	v, key, err := scanAssetVersion(s.tx.QueryRow(s.ctx, selectAssetVersion+" WHERE asset_id=$1 AND version=$2", id, version))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return empty, "", problem("NOT_FOUND"), nil
+	}
+	return v, key, nil, err
 }

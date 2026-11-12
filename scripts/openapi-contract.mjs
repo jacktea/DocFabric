@@ -207,6 +207,10 @@ export const routes = {
   listAssetVersions: ["/assets/{assetId}/versions", "get"],
   replaceAsset: ["/assets/{assetId}/versions", "post"],
   getAssetVersion: ["/assets/{assetId}/versions/{version}", "get"],
+  getAssetVersionPreview: [
+    "/assets/{assetId}/versions/{version}/previews/{variant}",
+    "get",
+  ],
   getAssetVersionContent: [
     "/assets/{assetId}/versions/{version}/content",
     "get",
@@ -479,6 +483,7 @@ export function compileAPI(api) {
         value,
       ) && Number.isFinite(Date.parse(value)),
   });
+  ajv.addFormat("double", { type: "number", validate: Number.isFinite });
   const kdocSchema = JSON.parse(
     readFileSync(resolve(repoRoot, "packages/kdoc-schema/schema.json"), "utf8"),
   );

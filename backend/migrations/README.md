@@ -269,3 +269,13 @@ Forward 0026 (26 migrations / 71 tables) adds `sites.serving_state` (`serving` d
 ## 0037 — Local accounts, console sessions and API tokens (P7-T008/P7-T009)
 
 Forward 0037 (37 migrations / 101 tables) adds global account identity to `users` (`email` lowercased with a partial unique index, Argon2id PHC `password_hash`, `must_change_password`, `status`, `updated_at`), makes `auth_sessions.provider_id` nullable and adds `auth_method`, and adds `auth_login_selections` (five-minute single-use Organization selection after a multi-Organization password login) and `auth_login_throttles` (per-email-hash failure window). `identity_credentials` gains a stable `id`, optional `organization_id`, `name`, `token_prefix` and `created_by`; trusted CLI/bootstrap rows keep the metadata columns NULL and remain global, while console-issued tokens always carry the issuing Organization. Session and token Organization scope is enforced by the service, not by a trigger; existing 0001–0036 SQL remains byte-for-byte unchanged. Password hashes are one-way Argon2id strings; the OIDC AES-GCM key is not reused for passwords. See [ADR-043](../../docs/adr/ADR-043-local-accounts-console-sessions.md). `pnpm db:smoke`/`pnpm db:constraints` cover the upgraded 101-table shape on fresh and upgrade databases and the new identity constraints.
+
+## 0040 — Exact Asset version previews (P2-T037)
+
+Adds `asset_preview_jobs`, `asset_preview_attempts` and
+`asset_preview_backfill`. The insert trigger queues new exact versions.
+The Worker queues existing versions in bounded batches and maintains
+inspection and derived receipts separately from immutable source metadata.
+The cleanup journal gains variant and generation-attempt keys. Existing
+journal rows keep their original key, attempt history and deletion state.
+See [ADR-017](../../docs/adr/ADR-017-asset-versions.md).

@@ -12154,7 +12154,15 @@
             "mediaType": "image/png",
             "byteSize": 38,
             "sha256": "a18c69a44387cb5eb304e38d87e78666488925abe9f3545c3043114e94e6f294",
-            "createdAt": "2026-10-20T10:00:00Z"
+            "createdAt": "2026-10-20T10:00:00Z",
+            "image": {
+              "inspection": {
+                "kind": "pending",
+                "contentStatus": "pending",
+                "canInsertImage": false
+              },
+              "previewState": "pending"
+            }
           }
         }
       },
@@ -40563,6 +40571,7 @@
         "query": {
           "q": "图示",
           "mediaType": "image/png",
+          "canInsertImage": true,
           "sort": "name",
           "direction": "asc",
           "limit": 1
@@ -40586,7 +40595,18 @@
                   "version": 2,
                   "mediaType": "image/png",
                   "byteSize": 512,
-                  "createdAt": "2026-11-05T12:00:00Z"
+                  "createdAt": "2026-11-05T12:00:00Z",
+                  "image": {
+                    "inspection": {
+                      "kind": "raster",
+                      "contentStatus": "verified",
+                      "canInsertImage": true,
+                      "detectedMediaType": "image/png",
+                      "width": 1,
+                      "height": 1
+                    },
+                    "previewState": "ready"
+                  }
                 }
               }
             ],
@@ -40775,7 +40795,18 @@
                   "version": 2,
                   "mediaType": "application/pdf",
                   "byteSize": 512,
-                  "createdAt": "2026-11-05T12:00:00Z"
+                  "createdAt": "2026-11-05T12:00:00Z",
+                  "image": {
+                    "inspection": {
+                      "kind": "raster",
+                      "contentStatus": "verified",
+                      "canInsertImage": true,
+                      "detectedMediaType": "image/png",
+                      "width": 1,
+                      "height": 1
+                    },
+                    "previewState": "ready"
+                  }
                 }
               }
             ],
@@ -40784,6 +40815,305 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersionPreview-200",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "assetId": "asset-1",
+            "version": 2,
+            "variant": "thumbnail",
+            "image": {
+              "inspection": {
+                "kind": "raster",
+                "contentStatus": "verified",
+                "canInsertImage": true,
+                "detectedMediaType": "image/png",
+                "width": 1,
+                "height": 1
+              },
+              "previewState": "ready"
+            },
+            "preview": {
+              "mediaType": "image/png",
+              "width": 1,
+              "height": 1,
+              "byteSize": 69,
+              "sha256": "376c3accfd7975b19d31f1f4820ac8b531b6d53003ea47c95937aa9a9babb714",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4JmYDAAMeATnZpFRVAAAAAElFTkSuQmCC"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-200-pending",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "assetId": "asset-1",
+            "version": 2,
+            "variant": "thumbnail",
+            "image": {
+              "inspection": {
+                "kind": "pending",
+                "contentStatus": "pending",
+                "canInsertImage": false
+              },
+              "previewState": "pending"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-200-invalid-digest",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "assetId": "asset-1",
+            "version": 2,
+            "variant": "thumbnail",
+            "image": {
+              "inspection": {
+                "kind": "raster",
+                "contentStatus": "verified",
+                "canInsertImage": true,
+                "detectedMediaType": "image/png",
+                "width": 1,
+                "height": 1
+              },
+              "previewState": "ready"
+            },
+            "preview": {
+              "mediaType": "image/png",
+              "width": 1,
+              "height": 1,
+              "byteSize": 69,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4JmYDAAMeATnZpFRVAAAAAElFTkSuQmCC"
+            }
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAssetVersionPreview-400",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-401",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-403",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-404",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-422",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "bad id",
+          "version": 2,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/assetId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetVersionPreview-503",
+      "operationId": "getAssetVersionPreview",
+      "request": {
+        "path": {
+          "assetId": "asset-1",
+          "version": 1,
+          "variant": "thumbnail"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:storage-unavailable",
+            "title": "Object storage unavailable",
+            "status": 503,
+            "code": "STORAGE_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

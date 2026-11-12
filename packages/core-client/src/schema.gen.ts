@@ -660,7 +660,7 @@ export interface paths {
     };
     /**
      * Query one page of current Asset summaries
-     * @description Every Project member, including members of archived Projects, may read the library. Each page reads committed metadata at query time. With unchanged data, continuation visits each match once. Uploads, replacements, metadata edits or cleanup can change page membership or order, causing missed or repeated items across pages. Restart at the first page to refresh. A retired Asset cannot appear on later pages, and retirement of the last item still permits continuation from its saved position. Cursors expire 15 minutes from the first page. Reapply the same normalized filters, sort, direction and limit on continuation. Every page rechecks Project access. An inaccessible Project is masked as 404; an invalid, expired or mismatched cursor is 400 INVALID_CURSOR.
+     * @description Every Project member, including members of archived Projects, may read the library. Each page reads committed metadata at query time. With unchanged data, continuation visits each match once. Uploads, replacements, image inspection, metadata edits or cleanup can change page membership or order, causing missed or repeated items across pages. Restart at the first page to refresh. A retired Asset cannot appear on later pages, and retirement of the last item still permits continuation from its saved position. Cursors expire 15 minutes from the first page. Reapply the same normalized filters, sort, direction and limit on continuation. Every page rechecks Project access. An inaccessible Project is masked as 404; an invalid, expired or mismatched cursor is 400 INVALID_CURSOR.
      */
     get: operations["queryAssets"];
     put?: never;
@@ -761,10 +761,35 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Read the immutable metadata of one exact Asset version
+     * Read metadata and image capability of one exact Asset version
      * @description The (assetId, version) pair is the exact reference identity that Publication resolution pins. A missing exact version is masked 404.
      */
     get: operations["getAssetVersion"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assets/{assetId}/versions/{version}/previews/{variant}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+        /** @description Exact immutable Asset version number; not a product version or content Revision */
+        version: components["parameters"]["AssetVersionPath"];
+        variant: components["schemas"]["AssetPreviewVariant"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read a bounded PNG preview of an exact Asset version
+     * @description Every request checks live Project membership, including for archived Projects. Missing, retired and inaccessible versions are masked as 404. The response includes preview bytes only when ready. It never includes source bytes or an object storage URL. All responses are no-store.
+     */
+    get: operations["getAssetVersionPreview"];
     put?: never;
     post?: never;
     delete?: never;
@@ -3065,6 +3090,79 @@ export interface components {
       /** Format: date-time */
       createdAt: string;
     };
+    AssetVersionDetails: {
+      assetId: components["schemas"]["Id"];
+      version: components["schemas"]["AssetVersionNumber"];
+      mediaType: components["schemas"]["MediaType"];
+      byteSize: number;
+      sha256: components["schemas"]["Sha256"];
+      /** Format: date-time */
+      createdAt: string;
+      image: components["schemas"]["AssetImageInfo"];
+    };
+    /** @description Inspection of the exact original bytes. Dimensions describe the source before resizing and appear together when fixed pixel dimensions are known. PDF recognition identifies attachment format and does not guarantee that a PDF reader can open every page. */
+    AssetImageInspection: {
+      /** @enum {string} */
+      kind: "pending" | "raster" | "vector" | "pdf" | "other" | "unknown";
+      /** @enum {string} */
+      contentStatus:
+        | "pending"
+        | "verified"
+        | "mimeMismatch"
+        | "corrupt"
+        | "unsupported"
+        | "unrecognized"
+        | "unsafe"
+        | "budgetExceeded";
+      canInsertImage: boolean;
+      detectedMediaType?: components["schemas"]["MediaType"];
+      /** Format: double */
+      width?: number;
+      /** Format: double */
+      height?: number;
+    };
+    /** @enum {string} */
+    AssetPreviewState:
+      | "pending"
+      | "retrying"
+      | "ready"
+      | "unavailable"
+      | "failed";
+    /** @enum {string} */
+    AssetPreviewIssue:
+      | "unsupportedSvg"
+      | "budgetExceeded"
+      | "generationFailed"
+      | "storageUnavailable"
+      | "sourceIntegrity"
+      | "interrupted";
+    AssetImageInfo: {
+      inspection: components["schemas"]["AssetImageInspection"];
+      previewState: components["schemas"]["AssetPreviewState"];
+      previewIssue?: components["schemas"]["AssetPreviewIssue"];
+    };
+    /**
+     * @description Thumbnail fits 320 × 320 and 256 KiB. Large fits 1600 × 1600 and 2 MiB. Neither upscales a fixed-size source.
+     * @enum {string}
+     */
+    AssetPreviewVariant: "thumbnail" | "large";
+    AssetPreviewBytes: {
+      /** @enum {string} */
+      mediaType: "image/png";
+      width: number;
+      height: number;
+      byteSize: number;
+      sha256: components["schemas"]["Sha256"];
+      content: string;
+    };
+    AssetPreviewResponse: {
+      assetId: components["schemas"]["Id"];
+      version: components["schemas"]["AssetVersionNumber"];
+      variant: components["schemas"]["AssetPreviewVariant"];
+      image: components["schemas"]["AssetImageInfo"];
+      /** @description Present only when previewState is ready. */
+      preview?: components["schemas"]["AssetPreviewBytes"];
+    };
     /** @description Exact version metadata with its complete verified bytes as standard base64 */
     AssetVersionContent: {
       assetId: components["schemas"]["Id"];
@@ -3116,6 +3214,7 @@ export interface components {
       currentVersion: components["schemas"]["AssetCurrentVersionSummary"];
     };
     AssetCurrentVersionSummary: {
+      image: components["schemas"]["AssetImageInfo"];
       version: components["schemas"]["AssetVersionNumber"];
       mediaType: components["schemas"]["MediaType"];
       byteSize: number;
@@ -7180,6 +7279,8 @@ export interface operations {
         q?: string;
         /** @description Exact declared media type of the current version. */
         mediaType?: components["schemas"]["MediaType"];
+        /** @description Filter by the current version's server-verified image insertion capability. Pending inspection has capability false. */
+        canInsertImage?: boolean;
         /** @description Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order. */
         sort?: components["schemas"]["AssetQuerySort"];
         /** @description Direction of the primary sort. Defaults to ascending for name and descending for the other keys. */
@@ -7433,14 +7534,14 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Immutable version metadata */
+      /** @description Immutable source metadata and current image inspection and preview state */
       200: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["AssetVersion"];
+          "application/json": components["schemas"]["AssetVersionDetails"];
         };
       };
       400: components["responses"]["BadRequest"];
@@ -7448,6 +7549,38 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  getAssetVersionPreview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        assetId: components["parameters"]["AssetId"];
+        /** @description Exact immutable Asset version number; not a product version or content Revision */
+        version: components["parameters"]["AssetVersionPath"];
+        variant: components["schemas"]["AssetPreviewVariant"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Exact preview state and, when ready, verified standard base64 PNG */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetPreviewResponse"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["StorageUnavailable"];
     };
   };
   getAssetVersionContent: {

@@ -150,6 +150,8 @@ Document Editor 实现约束：
 
 验收结果：非技术人员可通过 Project 文档列表或 Space 内容结构进入同一 Document Editor，完成结构化编辑、自动保存、提交审核、批准/退回和修订查看；保存失败或冲突不静默丢失输入。素材 AltText 可覆写；升级 Snippet 引用只修改消费者 WorkingCopy 并重新提审。按状态矩阵验证加载、空、错误、无权限、键盘焦点与响应式行为。
 
+P2-EXIT 后增补：[Project 素材库重构计划](docs/issues/phase-2/asset-library-refactor-plan.md)覆盖服务端浏览查询、按需预览、一级文件夹、附件和版本预览，共五项本地开发任务。
+
 ### Phase 3 — Publishing
 
 实现：Site、Content Sources、Navigation、Theme、Publication、PublicationItem、Manifest、Site Build、Astro Renderer、公开站点 SSG、Preview、Activate、Rollback、站点停用和文档闭环的 Onboarding。

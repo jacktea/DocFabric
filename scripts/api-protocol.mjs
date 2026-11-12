@@ -64,22 +64,46 @@ export function checkResponseSemantics(operation, status, input) {
           "list order is not strictly ascending",
         );
     }
-    // Asset content must be the exact committed bytes: size and digest agree.
+    // Source and derived bytes each carry their own size and digest.
+    const assetBytes =
+      operation === "getAssetVersionPreview" ? body.preview : body;
     if (
-      (typeof body.content === "string" ||
-        typeof body.contentBase64 === "string") &&
-      body.sha256
+      assetBytes &&
+      (typeof assetBytes.content === "string" ||
+        typeof assetBytes.contentBase64 === "string") &&
+      assetBytes.sha256
     ) {
-      const bytes = Buffer.from(body.content ?? body.contentBase64, "base64");
+      const content = assetBytes.content ?? assetBytes.contentBase64;
+      const bytes = Buffer.from(content, "base64");
       fail(
-        bytes.toString("base64") === (body.content ?? body.contentBase64),
+        bytes.toString("base64") === content,
         "asset content is not canonical base64",
       );
-      fail(bytes.length === body.byteSize, "asset content size differs");
+      fail(bytes.length === assetBytes.byteSize, "asset content size differs");
       fail(
-        createHash("sha256").update(bytes).digest("hex") === body.sha256,
+        createHash("sha256").update(bytes).digest("hex") === assetBytes.sha256,
         "asset content digest differs",
       );
+      if (operation === "getAssetVersionPreview") {
+        const thumbnail = body.variant === "thumbnail";
+        const maxSide = thumbnail ? 320 : 1600;
+        fail(
+          bytes.length <= (thumbnail ? 262144 : 2097152),
+          "preview exceeds byte budget",
+        );
+        fail(
+          bytes.length >= 33 &&
+            bytes
+              .subarray(0, 8)
+              .equals(Buffer.from("89504e470d0a1a0a", "hex")) &&
+            bytes.toString("ascii", 12, 16) === "IHDR" &&
+            bytes.readUInt32BE(16) === assetBytes.width &&
+            bytes.readUInt32BE(20) === assetBytes.height &&
+            assetBytes.width <= maxSide &&
+            assetBytes.height <= maxSide,
+          "preview PNG dimensions differ or exceed budget",
+        );
+      }
     }
     if (["createSitePreview", "getSitePreview"].includes(operation)) {
       fail(
@@ -244,6 +268,7 @@ export function checkResponseSemantics(operation, status, input) {
         "createAsset",
         "replaceAsset",
         "getAssetVersionContent",
+        "getAssetVersionPreview",
         "getPublicationBuildContent",
         "getSitePreviewAssetContent",
         "getSiteActivationComparison",
@@ -747,17 +772,29 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
           errors.push("updated Asset metadata differs from request: " + key);
     }
     if (
-      ["replaceAsset", "getAssetVersion", "getAssetVersionContent"].includes(
-        operationId,
-      ) &&
+      [
+        "replaceAsset",
+        "getAssetVersion",
+        "getAssetVersionContent",
+        "getAssetVersionPreview",
+      ].includes(operationId) &&
       body.assetId !== request.path?.assetId
     )
       errors.push("Asset version identity mismatch");
     if (
-      ["getAssetVersion", "getAssetVersionContent"].includes(operationId) &&
+      [
+        "getAssetVersion",
+        "getAssetVersionContent",
+        "getAssetVersionPreview",
+      ].includes(operationId) &&
       body.version !== request.path?.version
     )
       errors.push("Asset version differs from requested exact version");
+    if (
+      operationId === "getAssetVersionPreview" &&
+      body.variant !== request.path?.variant
+    )
+      errors.push("Preview differs from requested variant");
     if (
       ["createAsset", "replaceAsset"].includes(operationId) &&
       request.body?.content
@@ -857,6 +894,15 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
           item.currentVersion.mediaType !== request.query.mediaType
         )
           errors.push("Asset query current version media type mismatch");
+        if (
+          operationId === "queryAssets" &&
+          request.query?.canInsertImage !== undefined &&
+          item.currentVersion.image.inspection.canInsertImage !==
+            request.query.canInsertImage
+        )
+          errors.push(
+            "Asset query current version insertion capability mismatch",
+          );
       }
       if (operationId === "listRevisions") {
         for (const item of body.items)
