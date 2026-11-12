@@ -1,4 +1,4 @@
-2026-11-12：**P2-T036 Review**。OpenAPI 0.49.0 已交付素材服务端分页查询和当前版本摘要，迁移至 0039。根六项、真实 Core 集成与数据库检查完成，详见 [P2-T036 验收](docs/issues/evidence/P2-T036.md)。
+2026-11-12：**P2-T036 Done / self_review_passed（自审）**。OpenAPI 0.49.0、迁移 0039，新增 Project 素材查询、稳定分页与当前版本摘要。真实 Core/PostgreSQL 完成 2,400 条素材八组遍历，验证权限、过期、回收后续页及旧素材读取契约。实现提交 `45a064c`，仅本地交付。见 [验收与自审](docs/issues/evidence/P2-T036.md) 和 [P2-T037 交接](docs/issues/handoffs/P2-T037-next-session.md)。
 
 2026-11-12：**P2-T035 Done / self_review_passed（自审）**。基线 `codex/phase-7-internal-knowledge-access@d5c9c3f`。项目管理员可扫描、确认并回收无正式引用的素材。0038 迁移回填引用并记录精确版本回收，OpenAPI 0.48.0 新增 4 个操作。真实 Core、Worker、RustFS、Chromium 验证权限、并发、离线草稿、发布回滚和 2,403 项素材扫描。根 lint 的基线锁文件格式差异在隔离副本规范化后通过，原始改动保留。下一候选为 P8-T001。见[验收证据](docs/issues/evidence/P2-T035.md)和[命令台账](docs/issues/evidence/P2-T035-commands.json)。
 

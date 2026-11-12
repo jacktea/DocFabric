@@ -110,6 +110,12 @@ Asset Library Cleanup
 
 - [P2-T035 — 清理无引用素材](P2-T035.md)，P2-EXIT 后增补。项目管理员按需扫描、确认并回收零引用素材。
 
+## P2-E12
+
+Project 素材库重构，P2-EXIT 后增补。设计采用一级文件夹、项目内搜索、类型筛选与按需预览。见 [重构计划](asset-library-refactor-plan.md) 和 [设计参考](../../design/screens/project-asset-library-proposal.md)。
+
+- [P2-T036 — 素材服务端查询与当前版本摘要](P2-T036.md)
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。
