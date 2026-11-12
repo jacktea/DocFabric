@@ -1518,6 +1518,33 @@ func (s *Server) ActOnAssetCleanup(ctx context.Context, request coreapi.ActOnAss
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) QueryAssets(ctx context.Context, request coreapi.QueryAssetsRequestObject) (coreapi.QueryAssetsResponseObject, error) {
+	e, err := prepare(ctx, "queryAssets", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.QueryAssets200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.QueryAssets400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.QueryAssets401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.QueryAssets403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.QueryAssets404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.QueryAssets422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) ListAssets(ctx context.Context, request coreapi.ListAssetsRequestObject) (coreapi.ListAssetsResponseObject, error) {
 	e, err := prepare(ctx, "listAssets", request)
 	if err != nil {

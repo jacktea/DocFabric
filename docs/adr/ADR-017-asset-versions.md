@@ -116,3 +116,43 @@ idempotent. Failed object requests pause the job after bounded attempts
 and resume from the recorded keys on administrator retry, including after
 archive for keys whose retirement already committed. This uses the
 same unversioned S3-compatible bucket as the library.
+
+## P2-T036 Project asset query
+
+Accepted 2026-11-12. OpenAPI 0.49.0 adds `queryAssets` at
+`GET /projects/{projectId}/assets/query`. It returns each page's library
+metadata and current version number, declared media type, size and creation
+time. The first version's creation time is the addition time. The highest
+committed version supplies the current summary and media-type filter. The
+version's creation time determines recent order, so editing a library name
+or default AltText does not change that time.
+
+PostgreSQL filters the Project and applies literal, case-insensitive substring
+matching to name and library default AltText. It uses the database locale for
+case folding. Name sorting uses the bytewise `C` collation. Name defaults to
+ascending; size, addition time and current version time default to descending.
+The Asset ID always breaks ties in ascending bytewise order. One statement
+reads identities and both versions at a consistent committed snapshot. It
+limits the result to the page plus one lookahead row. The query uses the
+existing Project/Asset and Asset/version indexes; it reads metadata only and
+does not fetch storage objects.
+
+Migration 0039 stores an opaque random handle, Project and principal IDs,
+the Organization permission generation, a fingerprint of the effective role
+and normalized query (including the page size), the last sort value and Asset
+ID, and the original expiry. Each request performs normal Project admission
+before checking its cursor. The first page starts a fixed 15-minute window
+using the database clock. Descendant cursors inherit the same expiry. Successful
+queries prune at most 100 expired handles at a time. Malformed, expired,
+foreign and otherwise mismatched handles return `400 INVALID_CURSOR` after
+admission. A revoked member receives the usual masked `404`.
+
+A cursor is a position in live data. With no intervening changes, every match
+is visited once. Concurrent changes to membership or sort values can cause
+missed or repeated rows; clients restart the query when they need a fresh
+traversal. P2-T035 retirement removes a row from subsequent queries as soon
+as retirement commits. A cursor remains usable even when its boundary Asset
+was retired because it stores the sort value and ID independently. The legacy
+identity and version lists keep their snapshot and retirement invalidation
+behavior. The exact version and original byte operations keep their existing
+contracts. P2-T037 owns image capability, dimensions and derived previews.

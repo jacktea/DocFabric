@@ -708,6 +708,48 @@ func (e AssetCleanupJobState) Valid() bool {
 	}
 }
 
+// Defines values for AssetQueryDirection.
+const (
+	Asc  AssetQueryDirection = "asc"
+	Desc AssetQueryDirection = "desc"
+)
+
+// Valid indicates whether the value is a known member of the AssetQueryDirection enum.
+func (e AssetQueryDirection) Valid() bool {
+	switch e {
+	case Asc:
+		return true
+	case Desc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetQuerySort.
+const (
+	AssetQuerySortAddedAt   AssetQuerySort = "addedAt"
+	AssetQuerySortByteSize  AssetQuerySort = "byteSize"
+	AssetQuerySortName      AssetQuerySort = "name"
+	AssetQuerySortUpdatedAt AssetQuerySort = "updatedAt"
+)
+
+// Valid indicates whether the value is a known member of the AssetQuerySort enum.
+func (e AssetQuerySort) Valid() bool {
+	switch e {
+	case AssetQuerySortAddedAt:
+		return true
+	case AssetQuerySortByteSize:
+		return true
+	case AssetQuerySortName:
+		return true
+	case AssetQuerySortUpdatedAt:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Audience.
 const (
 	AudienceCustomer Audience = "Customer"
@@ -4673,11 +4715,49 @@ type AssetCleanupJob struct {
 // AssetCleanupJobState defines model for AssetCleanupJob.State.
 type AssetCleanupJobState string
 
+// AssetCurrentVersionSummary defines model for AssetCurrentVersionSummary.
+type AssetCurrentVersionSummary struct {
+	ByteSize int `json:"byteSize"`
+
+	// CreatedAt Creation time of this version, used by the updatedAt sort.
+	CreatedAt time.Time `json:"createdAt"`
+
+	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
+	MediaType MediaType `json:"mediaType"`
+
+	// Version Append-only immutable Asset version number, allocated as exactly the current maximum plus one. It is the exact reference identity pinned by publication resolution; never a product version, content Revision or API DefinitionRevision.
+	Version AssetVersionNumber `json:"version"`
+}
+
 // AssetList defines model for AssetList.
 type AssetList struct {
 	Items      []Asset                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
+
+// AssetQueryDirection defines model for AssetQueryDirection.
+type AssetQueryDirection string
+
+// AssetQueryItem defines model for AssetQueryItem.
+type AssetQueryItem struct {
+	// AddedAt Creation time of version 1.
+	AddedAt        time.Time                  `json:"addedAt"`
+	AssetId        Id                         `json:"assetId"`
+	CurrentVersion AssetCurrentVersionSummary `json:"currentVersion"`
+
+	// DefaultAltText Library default AltText; empty means no default. A Document image node may override it per reference.
+	DefaultAltText AltText `json:"defaultAltText"`
+	Name           Name    `json:"name"`
+}
+
+// AssetQueryPage defines model for AssetQueryPage.
+type AssetQueryPage struct {
+	Items      []AssetQueryItem               `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// AssetQuerySort defines model for AssetQuerySort.
+type AssetQuerySort string
 
 // AssetVersion Immutable metadata of exactly one stored version. The object key is internal and version-specific; older versions keep their bytes after replacement so existing Publications continue to pin them.
 type AssetVersion struct {
@@ -8613,6 +8693,25 @@ type ListAssetsParams struct {
 type CreateAssetParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// QueryAssetsParams defines parameters for QueryAssets.
+type QueryAssetsParams struct {
+	// Q Literal case-insensitive substring of name or defaultAltText. Surrounding Unicode whitespace is trimmed; a blank value means no filter. Case matching follows the database locale.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// MediaType Exact declared media type of the current version.
+	MediaType *MediaType `form:"mediaType,omitempty" json:"mediaType,omitempty"`
+
+	// Sort Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order.
+	Sort *AssetQuerySort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Direction Direction of the primary sort. Defaults to ascending for name and descending for the other keys.
+	Direction *AssetQueryDirection `form:"direction,omitempty" json:"direction,omitempty"`
+	Limit     *Limit               `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Opaque keyset continuation bound to the Project, principal, permission generation, normalized query and page size.
+	Cursor *CursorToken `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
@@ -13960,6 +14059,9 @@ type ServerInterface interface {
 	// CreateAsset Create an Asset identity and its first immutable version
 	// (POST /projects/{projectId}/assets)
 	CreateAsset(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateAssetParams)
+	// QueryAssets Query one page of current Asset summaries
+	// (GET /projects/{projectId}/assets/query)
+	QueryAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params QueryAssetsParams)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams)
@@ -17717,6 +17819,113 @@ func (siw *ServerInterfaceWrapper) CreateAsset(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateAsset(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// QueryAssets operation middleware
+func (siw *ServerInterfaceWrapper) QueryAssets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params QueryAssetsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "mediaType" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "mediaType", r.URL.Query(), &params.MediaType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "mediaType"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "mediaType", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "direction" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "direction", r.URL.Query(), &params.Direction, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "direction"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "direction", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.QueryAssets(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -21951,6 +22160,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup/{jobId}", wrapper.ActOnAssetCleanup)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.ListAssets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.CreateAsset)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.ListFaqCategories)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.CreateFaqCategory)
@@ -32080,6 +32290,123 @@ func (response CreateAsset503ApplicationProblemPlusJSONResponse) VisitCreateAsse
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueryAssetsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    QueryAssetsParams
+}
+
+type QueryAssetsResponseObject interface {
+	VisitQueryAssetsResponse(w http.ResponseWriter) error
+}
+
+type QueryAssets200ResponseHeaders struct {
+	CacheControl string
+}
+
+type QueryAssets200JSONResponse struct {
+	Body    AssetQueryPage
+	Headers QueryAssets200ResponseHeaders
+}
+
+func (response QueryAssets200JSONResponse) VisitQueryAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueryAssets400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response QueryAssets400ApplicationProblemPlusJSONResponse) VisitQueryAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueryAssets401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response QueryAssets401ApplicationProblemPlusJSONResponse) VisitQueryAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueryAssets403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response QueryAssets403ApplicationProblemPlusJSONResponse) VisitQueryAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueryAssets404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response QueryAssets404ApplicationProblemPlusJSONResponse) VisitQueryAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QueryAssets422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response QueryAssets422ApplicationProblemPlusJSONResponse) VisitQueryAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42718,6 +43045,9 @@ type StrictServerInterface interface {
 	// CreateAsset Create an Asset identity and its first immutable version
 	// (POST /projects/{projectId}/assets)
 	CreateAsset(ctx context.Context, request CreateAssetRequestObject) (CreateAssetResponseObject, error)
+	// QueryAssets Query one page of current Asset summaries
+	// (GET /projects/{projectId}/assets/query)
+	QueryAssets(ctx context.Context, request QueryAssetsRequestObject) (QueryAssetsResponseObject, error)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
@@ -45252,6 +45582,33 @@ func (sh *strictHandler) CreateAsset(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateAssetResponseObject); ok {
 		if err := validResponse.VisitCreateAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// QueryAssets operation middleware
+func (sh *strictHandler) QueryAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params QueryAssetsParams) {
+	var request QueryAssetsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.QueryAssets(ctx, request.(QueryAssetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "QueryAssets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(QueryAssetsResponseObject); ok {
+		if err := validResponse.VisitQueryAssetsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

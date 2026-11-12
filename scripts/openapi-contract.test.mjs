@@ -31,12 +31,12 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P7-T002 adds five member/permission-explanation operations and eleven exchanges.
   // P7-T007 adds one restricted RollbackPolicy comparison response case.
   // P7-T008/P7-T009 add nine local-account/session/member/token operations.
-  assert.equal(report.operations, 154);
-  assert.equal(report.cases, 457);
+  assert.equal(report.operations, 155);
+  assert.equal(report.cases, 462);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    110,
+    113,
   );
 });
 

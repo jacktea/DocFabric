@@ -1166,6 +1166,18 @@
       "path": "phase-2/P2-T035.md"
     },
     {
+      "id": "P2-T036",
+      "phase": 2,
+      "epic": "P2-E12",
+      "title": "素材服务端查询与当前版本摘要",
+      "status": "Review",
+      "specification": "execution",
+      "depends_on": ["P2-EXIT", "P2-T035"],
+      "owner": "Codex (GPT-6)",
+      "review": "not_started",
+      "path": "phase-2/P2-T036.md"
+    },
+    {
       "id": "P3-T001",
       "phase": 3,
       "epic": "P3-E01",

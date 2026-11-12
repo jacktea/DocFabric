@@ -997,3 +997,21 @@ may return `INVALID_CURSOR`; start the list again without that cursor.
 A WorkingCopy or other formal write adding a retired ID receives 422
 `VALIDATION_FAILED` with the `asset_unavailable` input issue. See
 [ADR-017](../docs/adr/ADR-017-asset-versions.md#p2-t035-project-cleanup-amendment).
+
+## P2-T036 Project Asset query
+
+GET `/projects/{projectId}/assets/query` reads one page of metadata, including
+the latest committed version's declared MIME type, size and creation time
+and the first version's creation time. A member of an archived Project can
+read it. Reapply the same normalized parameters and limit with each
+`nextCursor`. The default order is current version creation time descending;
+the Asset ID breaks all ties in ascending bytewise order. The cursor's
+15-minute lifetime starts on the first page. Every request checks Project
+admission again. An admitted request with a malformed, expired or mismatched
+cursor receives `400 INVALID_CURSOR`.
+
+Each page reads committed metadata. Restart without a cursor to refresh after
+uploads, replacements, metadata edits or retirement. A continuation can pass
+a retired boundary and returns only live metadata. The legacy identity and
+version lists keep their snapshot cursor behavior. See
+[ADR-017](../docs/adr/ADR-017-asset-versions.md#p2-t036-project-asset-query).

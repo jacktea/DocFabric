@@ -130,6 +130,10 @@ func (a *API) ListAssets(ctx context.Context, r coreapi.ListAssetsRequestObject)
 	return a.projectOperation(ctx, "asset-list", r.ProjectId, r)
 }
 
+func (a *API) QueryAssets(ctx context.Context, r coreapi.QueryAssetsRequestObject) (coreapi.QueryAssetsResponseObject, error) {
+	return a.projectOperation(ctx, "asset-query", r.ProjectId, r)
+}
+
 func (a *API) CreateAsset(ctx context.Context, r coreapi.CreateAssetRequestObject) (coreapi.CreateAssetResponseObject, error) {
 	return a.projectOperation(ctx, "asset-create", r.ProjectId, r)
 }

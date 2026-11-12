@@ -171,6 +171,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "asset-list" || operation == "asset-version-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == "asset-query" {
+		allowed = map[string]bool{"q": true, "mediaType": true, "sort": true, "direction": true, "limit": true, "cursor": true}
+	}
 	if operation == "api-definition-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
 	}
@@ -407,6 +410,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.assetCleanup(operation, id, "", query)
 	case "asset-list":
 		response, err = s.listAssets(id, query)
+	case "asset-query":
+		response, err = s.queryAssets(id, query)
 	case "asset-create":
 		response, err = s.createAsset(id)
 	case "asset-get":

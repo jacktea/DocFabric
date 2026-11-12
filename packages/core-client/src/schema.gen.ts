@@ -649,6 +649,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/assets/query": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Query one page of current Asset summaries
+     * @description Every Project member, including members of archived Projects, may read the library. Each page reads committed metadata at query time. With unchanged data, continuation visits each match once. Uploads, replacements, metadata edits or cleanup can change page membership or order, causing missed or repeated items across pages. Restart at the first page to refresh. A retired Asset cannot appear on later pages, and retirement of the last item still permits continuation from its saved position. Cursors expire 15 minutes from the first page. Reapply the same normalized filters, sort, direction and limit on continuation. Every page rechecks Project access. An inaccessible Project is masked as 404; an invalid, expired or mismatched cursor is 400 INVALID_CURSOR.
+     */
+    get: operations["queryAssets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/assets": {
     parameters: {
       query?: never;
@@ -3074,6 +3096,38 @@ export interface components {
     AssetList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["Asset"][];
+    };
+    /**
+     * @default updatedAt
+     * @enum {string}
+     */
+    AssetQuerySort: "name" | "byteSize" | "addedAt" | "updatedAt";
+    /** @enum {string} */
+    AssetQueryDirection: "asc" | "desc";
+    AssetQueryItem: {
+      assetId: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+      defaultAltText: components["schemas"]["AltText"];
+      /**
+       * Format: date-time
+       * @description Creation time of version 1.
+       */
+      addedAt: string;
+      currentVersion: components["schemas"]["AssetCurrentVersionSummary"];
+    };
+    AssetCurrentVersionSummary: {
+      version: components["schemas"]["AssetVersionNumber"];
+      mediaType: components["schemas"]["MediaType"];
+      byteSize: number;
+      /**
+       * Format: date-time
+       * @description Creation time of this version, used by the updatedAt sort.
+       */
+      createdAt: string;
+    };
+    AssetQueryPage: {
+      nextCursor: components["schemas"]["CursorToken"] | null;
+      items: components["schemas"]["AssetQueryItem"][];
     };
     AssetCleanupCommand: {
       /** @enum {string} */
@@ -7116,6 +7170,46 @@ export interface operations {
           "application/problem+json": components["schemas"]["Problem"];
         };
       };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  queryAssets: {
+    parameters: {
+      query?: {
+        /** @description Literal case-insensitive substring of name or defaultAltText. Surrounding Unicode whitespace is trimmed; a blank value means no filter. Case matching follows the database locale. */
+        q?: string;
+        /** @description Exact declared media type of the current version. */
+        mediaType?: components["schemas"]["MediaType"];
+        /** @description Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order. */
+        sort?: components["schemas"]["AssetQuerySort"];
+        /** @description Direction of the primary sort. Defaults to ascending for name and descending for the other keys. */
+        direction?: components["schemas"]["AssetQueryDirection"];
+        limit?: components["parameters"]["Limit"];
+        /** @description Opaque keyset continuation bound to the Project, principal, permission generation, normalized query and page size. */
+        cursor?: components["schemas"]["CursorToken"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of Asset metadata with current version summaries */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetQueryPage"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
     };
   };

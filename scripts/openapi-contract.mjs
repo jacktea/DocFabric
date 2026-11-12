@@ -200,6 +200,7 @@ export const routes = {
   getAssetCleanup: ["/projects/{projectId}/asset-cleanup/{jobId}", "get"],
   actOnAssetCleanup: ["/projects/{projectId}/asset-cleanup/{jobId}", "post"],
   listAssets: ["/projects/{projectId}/assets", "get"],
+  queryAssets: ["/projects/{projectId}/assets/query", "get"],
   createAsset: ["/projects/{projectId}/assets", "post"],
   getAsset: ["/assets/{assetId}", "get"],
   updateAsset: ["/assets/{assetId}", "patch"],

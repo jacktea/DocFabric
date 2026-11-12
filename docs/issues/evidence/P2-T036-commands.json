@@ -1,0 +1,196 @@
+{
+  "baseline": "57618b277ba43c8c085d91cdf2a7a2c62bc04661",
+  "date": "2026-11-12",
+  "environment": "macOS arm64; root checks use Go 1.25.5 and Node 24.12.0 from PATH; real database and object services use disposable Docker containers.",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "宿主默认 Go 1.26.10 与仓库固定版本不同。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm lint",
+      "exit_code": 1,
+      "result": "根脚本使用 GOTOOLCHAIN=local，仍调用 PATH 上的 Go 1.26.10。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm install --frozen-lockfile --offline",
+      "exit_code": 1,
+      "result": "本地 store 缺少 React tarball。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "npm_config_registry=https://registry.npmjs.org pnpm install --frozen-lockfile",
+      "exit_code": 0,
+      "result": "以原锁文件安装隔离候选依赖。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 1,
+      "result": "正式验证器错误地要求新查询按 ID 单独升序。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/openapi-contract.mjs",
+      "exit_code": 1,
+      "result": "新浏览游标被旧的仅 list 操作校验拒绝。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm core:integration",
+      "exit_code": 1,
+      "result": "分页遍历运行，正式验证器仍将 INVALID_CURSOR 限于 list 操作。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "固定 Go 后仅现有锁文件格式未通过。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm codegen",
+      "exit_code": 1,
+      "result": "首次启动时隔离安装尚未完成，缺少生成器的 Node 依赖。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm codegen",
+      "exit_code": 0,
+      "result": "以提交基线锁文件生成 Go、TypeScript 和溯源清单。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exit_code": 1,
+      "result": "升级样本验证通过，但其两个额外版本干扰历史测试全库计数，改为独立升级数据库。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "空库、迁移重放及历史约束冒烟通过。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm test",
+      "exit_code": 1,
+      "result": "干净副本中 Admin Web 测试依赖的 workspace 包尚无 dist。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm build",
+      "exit_code": 2,
+      "result": "根脚本先构建 Admin Web，需先构建其 workspace 包。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm --filter './packages/**' -r build",
+      "exit_code": 0,
+      "result": "按依赖顺序生成四个 workspace 包的产物。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm toolchain:check",
+      "exit_code": 0,
+      "result": "固定 Go 1.25.5、Node 24.12.0、pnpm 10.27.0 和 TypeScript 5.9.3。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "以 Git 基线锁文件比较生成物。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "OpenAPI 0.49.0、155 操作、462 条结构用例、1,103 条协议用例及其他正式契约通过。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "真实 PostgreSQL、Core、RustFS、Meilisearch，含 2,400 条分页专项和 P2-T035 回收回归。",
+      "evidence": "logs/P2-T036/core-and-plans.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "空库、历史升级和隔离 0038→0039 存量双版本升级通过。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "39 个迁移、107 张表，重放与回滚检查通过。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "前端、workspace 包和 Go 构建通过。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "根脚本测试、各 workspace 子包测试和 Go 测试通过。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "原样 Git 基线锁文件已有 Prettier 格式差异。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm exec prettier --write pnpm-lock.yaml",
+      "exit_code": 0,
+      "result": "仅格式化隔离候选的锁文件用于 lint；验毕恢复。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "result": "隔离候选锁文件规范化后，通过根格式、TypeScript 及 Go vet。",
+      "evidence": "logs/P2-T036/checks.txt"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit_code": 1,
+      "result": "原工作区保留的锁文件改动与提交基线的生成物溯源哈希不同。",
+      "evidence": "logs/P2-T036/checks.txt"
+    }
+  ]
+}

@@ -199,7 +199,20 @@ func TestAssetCleanupIntegration(t *testing.T) {
 			`{"mediaType":"image/png","content":"djI="}`, key(suffix), 201)
 	}
 	unused := create("unreferenced.png")
-	replace(unused, "unused-v2")
+	v1 := request("queryAssets", "GET", project+"/assets/query?q=unreferenced", "admin", "", nil, 200)
+	if summary := v1.body["items"].([]any)[0].(map[string]any)["currentVersion"].(map[string]any); summary["version"] != float64(1) || summary["mediaType"] != "image/png" || summary["byteSize"] != float64(5) {
+		t.Fatalf("wrong initial summary: %s", v1.raw)
+	}
+	request("replaceAsset", "POST", "/assets/"+unused+"/versions", "admin",
+		`{"mediaType":"application/pdf","content":"djI="}`, key("unused-v2"), 201)
+	v2 := request("queryAssets", "GET", project+"/assets/query?q=unreferenced&mediaType=application%2Fpdf", "admin", "", nil, 200)
+	if summary := v2.body["items"].([]any)[0].(map[string]any)["currentVersion"].(map[string]any); summary["version"] != float64(2) || summary["mediaType"] != "application/pdf" || summary["byteSize"] != float64(2) {
+		t.Fatalf("wrong replacement summary: %s", v2.raw)
+	}
+	original := request("getAssetVersionContent", "GET", "/assets/"+unused+"/versions/1/content", "admin", "", nil, 200)
+	if original.body["content"] != "aW1hZ2U=" || original.body["mediaType"] != "image/png" {
+		t.Fatalf("replacement changed original bytes: %s", original.raw)
+	}
 	racing := create("new-reference.png")
 	replaced := create("replaced-later.png")
 	// Use isolated historical timestamps without weakening the version
@@ -217,6 +230,12 @@ func TestAssetCleanupIntegration(t *testing.T) {
 		scalar("SELECT object_key FROM asset_versions WHERE asset_id=$1 AND version=2", unused),
 	}
 	cursor := request("listAssets", "GET", project+"/assets?limit=1", "admin", "", nil, 200).body["nextCursor"].(string)
+	const browse = project + "/assets/query?limit=1&sort=name&direction=desc"
+	browseBefore := request("queryAssets", "GET", browse, "admin", "", nil, 200)
+	if browseBefore.body["items"].([]any)[0].(map[string]any)["assetId"] != unused {
+		t.Fatalf("retirement fixture must be the browse cursor boundary: %s", browseBefore.raw)
+	}
+	browseCursor := browseBefore.body["nextCursor"].(string)
 	initial := request("startAssetCleanup", "POST", path, "admin", "", key("start"), 202)
 	id := initial.body["jobId"].(string)
 	job := path + "/" + id
@@ -324,6 +343,16 @@ func TestAssetCleanupIntegration(t *testing.T) {
 	}
 	request("getAssetVersionContent", "GET", "/assets/"+unused+"/versions/1/content", "admin", "", nil, 404)
 	request("listAssets", "GET", project+"/assets?limit=1&cursor="+cursor, "admin", "", nil, 400)
+	browseAfter := request("queryAssets", "GET", browse, "admin", "", nil, 200)
+	browseContinued := request("queryAssets", "GET", browse+"&cursor="+browseCursor, "admin", "", nil, 200)
+	afterID := browseAfter.body["items"].([]any)[0].(map[string]any)["assetId"]
+	if afterID == unused || browseContinued.body["items"].([]any)[0].(map[string]any)["assetId"] != afterID {
+		t.Fatalf("retired boundary did not resume on live data: %s; %s", browseAfter.raw, browseContinued.raw)
+	}
+	noRetired := request("queryAssets", "GET", project+"/assets/query?q=unreferenced", "admin", "", nil, 200)
+	if len(noRetired.body["items"].([]any)) != 0 || noRetired.body["nextCursor"] != nil {
+		t.Fatalf("query still exposes retired metadata: %s", noRetired.raw)
+	}
 	stale := save(saved.etag, unused, 422)
 	issues := stale.body["errors"].([]any)
 	if issues[0].(map[string]any)["code"] != "asset_unavailable" {

@@ -40552,6 +40552,238 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "queryAssets-200",
+      "operationId": "queryAssets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "q": "图示",
+          "mediaType": "image/png",
+          "sort": "name",
+          "direction": "asc",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "assetId": "asset-1",
+                "name": "装配图示",
+                "defaultAltText": "机翼的装配顺序",
+                "addedAt": "2026-11-01T12:00:00Z",
+                "currentVersion": {
+                  "version": 2,
+                  "mediaType": "image/png",
+                  "byteSize": 512,
+                  "createdAt": "2026-11-05T12:00:00Z"
+                }
+              }
+            ],
+            "nextCursor": "s07fZ1kbF1tTQwxwkXRLT8YzHRFMJF7ja4l9O5P60jM"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "queryAssets-bad-cursor-400",
+      "operationId": "queryAssets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "cursor": "s07fZ1kbF1tTQwxwkXRLT8YzHRFMJF7ja4l9O5P60jM"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "queryAssets-422",
+      "operationId": "queryAssets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "limit": 101
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/limit",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "queryAssets-401",
+      "operationId": "queryAssets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {}
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "queryAssets-403",
+      "operationId": "queryAssets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {}
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "queryAssets-404",
+      "operationId": "queryAssets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {}
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "queryAssets-wrong-media-type",
+      "operationId": "queryAssets",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "q": "图示",
+          "mediaType": "image/png",
+          "sort": "name",
+          "direction": "asc",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "assetId": "asset-1",
+                "name": "装配图示",
+                "defaultAltText": "机翼的装配顺序",
+                "addedAt": "2026-11-01T12:00:00Z",
+                "currentVersion": {
+                  "version": 2,
+                  "mediaType": "application/pdf",
+                  "byteSize": 512,
+                  "createdAt": "2026-11-05T12:00:00Z"
+                }
+              }
+            ],
+            "nextCursor": null
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ],
   "sequences": [

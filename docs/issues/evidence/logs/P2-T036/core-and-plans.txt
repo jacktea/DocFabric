@@ -1,0 +1,99 @@
+PASS: P0 prefix 1..4 → all 39 delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.
+PASS: disposable RustFS (pinned digest) healthy at http://127.0.0.1:32817; isolated bucket docfabric-core-integration, prefix core-integration/.
+PASS: disposable Meilisearch (compose-pinned digest) healthy at http://127.0.0.1:32818; admin/reader indexes are created by the real consumers.
+PASS: actual identity-bootstrap CLI commits user, organization, explicit membership and hashed random credential; token omitted from logs.
+--- PASS: TestAssetsIntegration (0.79s)
+--- PASS: TestAssetCleanupIntegration (0.83s)
+P2-T036 recent-default: 2400 matches, 24 pages at limit 100, first 21482 bytes in 12.771375ms, max 21482 bytes / 13.997625ms
+P2-T036 name-asc: 1600 matches, 21 pages at limit 79, first 17654 bytes in 7.616125ms, max 17660 bytes / 8.3355ms
+P2-T036 name-desc-literal: 320 matches, 8 pages at limit 41, first 8394 bytes in 6.52175ms, max 8394 bytes / 6.52175ms
+P2-T036 size-desc: 1440 matches, 16 pages at limit 93, first 20996 bytes in 8.357417ms, max 20996 bytes / 8.969041ms
+P2-T036 size-asc: 960 matches, 10 pages at limit 100, first 20866 bytes in 7.95675ms, max 20898 bytes / 9.439625ms
+P2-T036 added-asc: 2400 matches, 24 pages at limit 100, first 21482 bytes in 14.985167ms, max 21482 bytes / 14.985167ms
+P2-T036 added-desc: 2400 matches, 24 pages at limit 100, first 21166 bytes in 7.9175ms, max 21482 bytes / 15.571166ms
+P2-T036 recent-asc: 2400 matches, 24 pages at limit 100, first 21166 bytes in 9.132ms, max 21482 bytes / 9.6735ms
+P2-T036 EXPLAIN latest first page:
+Limit  (cost=20266.18..20266.43 rows=101 width=136) (actual time=4.318..4.324 rows=101 loops=1)
+  Buffers: shared hit=7321
+  ->  Sort  (cost=20266.18..20272.18 rows=2400 width=136) (actual time=4.318..4.320 rows=101 loops=1)
+        Sort Key: asset_versions.created_at DESC, a.id COLLATE "C"
+        Sort Method: top-N heapsort  Memory: 53kB
+        Buffers: shared hit=7321
+        ->  Nested Loop  (cost=122.66..20174.28 rows=2400 width=136) (actual time=0.323..4.018 rows=2400 loops=1)
+              Buffers: shared hit=7321
+              ->  Hash Join  (cost=122.38..224.28 rows=2400 width=35) (actual time=0.314..0.739 rows=2400 loops=1)
+                    Hash Cond: ((initial.asset_id)::text = (a.id)::text)
+                    Buffers: shared hit=121
+                    ->  Seq Scan on asset_versions initial  (cost=0.00..95.51 rows=2430 width=16) (actual time=0.003..0.142 rows=2430 loops=1)
+                          Filter: ((version)::bigint = 1)
+                          Rows Removed by Filter: 491
+                          Buffers: shared hit=59
+                    ->  Hash  (cost=92.38..92.38 rows=2400 width=27) (actual time=0.307..0.307 rows=2400 loops=1)
+                          Buckets: 4096  Batches: 1  Memory Usage: 173kB
+                          Buffers: shared hit=62
+                          ->  Seq Scan on assets a  (cost=0.00..92.38 rows=2400 width=27) (actual time=0.002..0.163 rows=2400 loops=1)
+                                Filter: ((project_id)::text = 'aq-project'::text)
+                                Rows Removed by Filter: 30
+                                Buffers: shared hit=62
+              ->  Limit  (cost=0.28..8.30 rows=1 width=37) (actual time=0.001..0.001 rows=1 loops=2400)
+                    Buffers: shared hit=7200
+                    ->  Index Scan Backward using asset_versions_pkey on asset_versions  (cost=0.28..8.30 rows=1 width=37) (actual time=0.001..0.001 rows=1 loops=2400)
+                          Index Cond: ((asset_id)::text = (a.id)::text)
+                          Buffers: shared hit=7200
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.136 ms
+Execution Time: 4.339 ms
+P2-T036 EXPLAIN name and PNG continuation:
+Limit  (cost=421.59..421.60 rows=3 width=168) (actual time=1.678..1.681 rows=42 loops=1)
+  Buffers: shared hit=2232
+  ->  Sort  (cost=421.59..421.67 rows=29 width=168) (actual time=1.678..1.679 rows=42 loops=1)
+        Sort Key: a.name COLLATE "C" DESC, a.id COLLATE "C"
+        Sort Method: top-N heapsort  Memory: 30kB
+        Buffers: shared hit=2232
+        ->  Nested Loop  (cost=77.77..420.89 rows=29 width=168) (actual time=0.459..1.638 rows=279 loops=1)
+              Buffers: shared hit=2232
+              ->  Hash Join  (cost=77.49..179.39 rows=29 width=35) (actual time=0.451..0.695 rows=696 loops=1)
+                    Hash Cond: ((initial.asset_id)::text = (a.id)::text)
+                    Buffers: shared hit=144
+                    ->  Seq Scan on asset_versions initial  (cost=0.00..95.51 rows=2430 width=16) (actual time=0.005..0.132 rows=2430 loops=1)
+                          Filter: ((version)::bigint = 1)
+                          Rows Removed by Filter: 491
+                          Buffers: shared hit=59
+                    ->  Hash  (cost=77.13..77.13 rows=29 width=27) (actual time=0.412..0.412 rows=696 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 46kB
+                          Buffers: shared hit=85
+                          ->  Bitmap Heap Scan on assets a  (cost=9.43..77.13 rows=29 width=27) (actual time=0.126..0.374 rows=696 loops=1)
+                                Recheck Cond: ((project_id)::text = $1)
+                                Filter: ((((name)::text < $5) OR (((name)::text = $5) AND ((id)::text > $6))) AND (($2 = ''::text) OR (strpos(lower(name), $2) > 0) OR (strpos(lower(default_alt_text), $2) > 0)))
+                                Rows Removed by Filter: 1704
+                                Heap Blocks: exact=62
+                                Buffers: shared hit=85
+                                ->  Bitmap Index Scan on asset_cleanup_scan  (cost=0.00..9.42 rows=152 width=0) (actual time=0.081..0.081 rows=5269 loops=1)
+                                      Index Cond: ((project_id)::text = $1)
+                                      Buffers: shared hit=23
+              ->  Subquery Scan on v  (cost=0.28..8.31 rows=1 width=37) (actual time=0.001..0.001 rows=0 loops=696)
+                    Filter: (($3 = ''::text) OR (v.media_type = $3))
+                    Rows Removed by Filter: 1
+                    Buffers: shared hit=2088
+                    ->  Limit  (cost=0.28..8.30 rows=1 width=37) (actual time=0.001..0.001 rows=1 loops=696)
+                          Buffers: shared hit=2088
+                          ->  Index Scan Backward using asset_versions_pkey on asset_versions  (cost=0.28..8.30 rows=1 width=37) (actual time=0.001..0.001 rows=1 loops=696)
+                                Index Cond: ((asset_id)::text = (a.id)::text)
+                                Buffers: shared hit=2088
+Planning Time: 0.008 ms
+Execution Time: 1.699 ms
+--- PASS: TestAssetQueryIntegration (1.63s)
+    --- PASS: TestAssetQueryIntegration/recent-default (0.25s)
+    --- PASS: TestAssetQueryIntegration/name-asc (0.14s)
+    --- PASS: TestAssetQueryIntegration/name-desc-literal (0.04s)
+    --- PASS: TestAssetQueryIntegration/size-desc (0.14s)
+    --- PASS: TestAssetQueryIntegration/size-asc (0.08s)
+    --- PASS: TestAssetQueryIntegration/added-asc (0.21s)
+    --- PASS: TestAssetQueryIntegration/added-desc (0.25s)
+    --- PASS: TestAssetQueryIntegration/recent-asc (0.22s)
+    --- PASS: TestAssetQueryIntegration/summary_uses_committed_version (0.02s)
+    --- PASS: TestAssetQueryIntegration/cursor_scope,_permission_and_expiry (0.07s)
+PASS: 93 live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.
+PASS: 2760 actual HTTP responses (2640 predecessor + 120 joint) validated against formal OpenAPI schemas and headers; all 155 operations covered; 110 from the P3-T014 publishing joint acceptance suite; 66 from the P4-T008 first-document closed-loop search-joint suite.
+PASS: 1051 live Core events and paired audits validate against formal V1 schemas; all 40 source kinds and 55 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.

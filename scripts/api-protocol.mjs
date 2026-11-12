@@ -54,13 +54,15 @@ export function checkResponseSemantics(operation, status, input) {
       );
       const ids = body.items.map(listIdentity);
       fail(new Set(ids).size === ids.length, "duplicate list identity");
-      fail(
-        ids.every(
-          (/** @type {string|number} */ id, /** @type {number} */ index) =>
-            index === 0 || id > ids[index - 1],
-        ),
-        "list order is not strictly ascending",
-      );
+      // Asset query ordering depends on the request's sort and direction.
+      if (operation !== "queryAssets")
+        fail(
+          ids.every(
+            (/** @type {string|number} */ id, /** @type {number} */ index) =>
+              index === 0 || id > ids[index - 1],
+          ),
+          "list order is not strictly ascending",
+        );
     }
     // Asset content must be the exact committed bytes: size and digest agree.
     if (
@@ -215,7 +217,10 @@ export function checkResponseSemantics(operation, status, input) {
     );
   fail(body.status === status, "problem status differs from HTTP status");
   if (body.code === "INVALID_CURSOR")
-    fail(operation.startsWith("list"), "cursor error on non-list");
+    fail(
+      operation.startsWith("list") || operation === "queryAssets",
+      "cursor error on non-list",
+    );
   // Idempotency keys belong to POST creation/archive/replace commands only.
   if (body.code.startsWith("IDEMPOTENCY_"))
     fail(
@@ -801,7 +806,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         body.locale !== request.query?.locale)
     )
       errors.push("success differs from requested identity/Locale");
-    if (operationId.startsWith("list")) {
+    if (operationId.startsWith("list") || operationId === "queryAssets") {
       if (body.items.length > (request.query?.limit ?? 50))
         errors.push("page exceeds limit");
       for (const item of body.items) {
@@ -846,6 +851,12 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
           item.assetId !== request.path?.assetId
         )
           errors.push("list Asset scope mismatch");
+        if (
+          operationId === "queryAssets" &&
+          request.query?.mediaType &&
+          item.currentVersion.mediaType !== request.query.mediaType
+        )
+          errors.push("Asset query current version media type mismatch");
       }
       if (operationId === "listRevisions") {
         for (const item of body.items)

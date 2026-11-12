@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.48.0
+  version: 0.49.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2339,6 +2339,61 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/assets/query:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Assets]
+      operationId: queryAssets
+      summary: Query one page of current Asset summaries
+      description: >-
+        Every Project member, including members of archived Projects, may
+        read the library. Each page reads committed metadata at query time.
+        With unchanged data, continuation visits each match once. Uploads,
+        replacements, metadata edits or cleanup can change page membership or
+        order, causing missed or repeated items across pages. Restart at the
+        first page to refresh. A retired Asset cannot
+        appear on later pages, and retirement of the last item still permits
+        continuation from its saved position. Cursors expire 15 minutes from
+        the first page. Reapply the same normalized filters, sort, direction
+        and limit on continuation. Every page rechecks Project access.
+        An inaccessible Project is masked as 404; an invalid, expired or
+        mismatched cursor is 400 INVALID_CURSOR.
+      parameters:
+        - name: q
+          in: query
+          description: Literal case-insensitive substring of name or defaultAltText. Surrounding Unicode whitespace is trimmed; a blank value means no filter. Case matching follows the database locale.
+          schema: { type: string, maxLength: 200, pattern: '^[^\x00]*$' }
+        - name: mediaType
+          in: query
+          description: Exact declared media type of the current version.
+          schema: { $ref: "#/components/schemas/MediaType" }
+        - name: sort
+          in: query
+          description: Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order.
+          schema: { $ref: "#/components/schemas/AssetQuerySort" }
+        - name: direction
+          in: query
+          description: Direction of the primary sort. Defaults to ascending for name and descending for the other keys.
+          schema: { $ref: "#/components/schemas/AssetQueryDirection" }
+        - { $ref: "#/components/parameters/Limit" }
+        - name: cursor
+          in: query
+          description: Opaque keyset continuation bound to the Project, principal, permission generation, normalized query and page size.
+          schema: { $ref: "#/components/schemas/CursorToken" }
+      responses:
+        "200":
+          description: One page of Asset metadata with current version summaries
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetQueryPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/assets:
     parameters:
@@ -8870,6 +8925,52 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Asset" }
+    AssetQuerySort:
+      type: string
+      enum: [name, byteSize, addedAt, updatedAt]
+      default: updatedAt
+    AssetQueryDirection:
+      type: string
+      enum: [asc, desc]
+    AssetQueryItem:
+      type: object
+      additionalProperties: false
+      required: [assetId, name, defaultAltText, addedAt, currentVersion]
+      properties:
+        assetId: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/Name" }
+        defaultAltText: { $ref: "#/components/schemas/AltText" }
+        addedAt:
+          type: string
+          format: date-time
+          description: Creation time of version 1.
+        currentVersion:
+          $ref: "#/components/schemas/AssetCurrentVersionSummary"
+    AssetCurrentVersionSummary:
+      type: object
+      additionalProperties: false
+      required: [version, mediaType, byteSize, createdAt]
+      properties:
+        version: { $ref: "#/components/schemas/AssetVersionNumber" }
+        mediaType: { $ref: "#/components/schemas/MediaType" }
+        byteSize: { type: integer, minimum: 1, maximum: 8388608 }
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation time of this version, used by the updatedAt sort.
+    AssetQueryPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
+        items:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/AssetQueryItem" }
     AssetCleanupCommand:
       type: object
       additionalProperties: false

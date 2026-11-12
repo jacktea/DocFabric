@@ -14,6 +14,7 @@ const manifest = JSON.parse(
 const container = `docfabric-p0-t013-${process.pid}`;
 const FRESH = "docfabric_migration_smoke";
 const UPGRADE = "docfabric_upgrade_probe";
+const ASSET_QUERY_UPGRADE = "docfabric_asset_query_upgrade_probe";
 const guards = [
   "publication_rollbacks_immutable",
   "publication_rollback_scope",
@@ -1307,6 +1308,43 @@ try {
     ),
     "0",
   );
+  console.log(
+    `Upgrade through 0038:\n${query(UPGRADE, migrationSQL(migrations.filter((m) => m.version <= 38)))}`,
+  );
+  // Clone the 0038 baseline so its retained versions do not affect the
+  // predecessor constraint suite's global table counts.
+  query(
+    "postgres",
+    `CREATE DATABASE ${ASSET_QUERY_UPGRADE} TEMPLATE ${UPGRADE};`,
+  );
+  query(
+    ASSET_QUERY_UPGRADE,
+    `INSERT INTO organizations(id,name) VALUES ('aq-upgrade-org','Upgrade');
+     INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+       VALUES ('aq-upgrade-project','aq-upgrade-org','Upgrade','en','aq1');
+     INSERT INTO assets(id,project_id,name,default_alt_text)
+       VALUES ('aq-upgrade-asset','aq-upgrade-project','历史素材','历史替代文字');
+     INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256,created_at)
+       VALUES ('aq-upgrade-asset',1,'aq/legacy-v1','image/png',10,repeat('a',64),'2026-11-01T00:00:00Z'),
+              ('aq-upgrade-asset',2,'aq/legacy-v2','application/pdf',20,repeat('b',64),'2026-11-02T00:00:00Z');`,
+  );
+  query(ASSET_QUERY_UPGRADE, migrationSQL(migrations));
+  assert.equal(
+    query(
+      ASSET_QUERY_UPGRADE,
+      `SELECT a.name||'|'||a.default_alt_text||'|'||v.version||'|'||v.media_type||'|'||v.byte_size
+       FROM assets a JOIN asset_versions v ON v.asset_id=a.id
+       WHERE a.id='aq-upgrade-asset' ORDER BY v.version;`,
+    ),
+    "历史素材|历史替代文字|1|image/png|10\n历史素材|历史替代文字|2|application/pdf|20",
+  );
+  assert.equal(
+    query(ASSET_QUERY_UPGRADE, "SELECT count(*) FROM asset_query_cursors;"),
+    "0",
+  );
+  console.log(
+    "PASS: 0038 to 0039 preserves both existing Asset versions and starts with no browse cursors.",
+  );
   console.log(`Upgrade history:\n${query(UPGRADE, migrationSQL(migrations))}`);
   assert.equal(
     query(UPGRADE, "SELECT count(*) FROM schema_migrations;"),
@@ -1322,7 +1360,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b106\b/, // Includes 0023 audience risk, 0026 deactivation, 0027 search projection inbox, 0028 search metric detail, the 0029 FAQ editorial set, the 0030 FAQ categories/memberships, the 0031 FAQ payload set, the 0032 API definition/revision set, the 0034 API publication payload set, the 0035 Team/inheritance set, the 0036 OIDC/login-state/session set and the 0037 local-account selection/throttle set.
+      /\b107\b/, // Includes the 0039 Asset query cursors.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source

@@ -1,0 +1,204 @@
+[lint-workspace] pnpm lint
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=1
+go: expected go1.25.5; found go1.26.10;
+
+[lint-workspace-pinned] GOTOOLCHAIN=go1.25.5 pnpm lint
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=1
+go: expected go1.25.5; found go1.26.10;
+
+[install-candidate] pnpm install --frozen-lockfile --offline
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=1
+ ERR_PNPM_NO_OFFLINE_TARBALL  A package is missing from the store but cannot download it in offline mode. The missing package may be downloaded from https://registry.npmmirror.com/react/-/react-19.0.0.tgz.
+
+[install-candidate-registry] npm_config_registry=https://registry.npmjs.org pnpm install --frozen-lockfile
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Done in 1m 39.8s using pnpm v10.27.0
+
+[core-integration-initial] pnpm core:integration
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=1
+
+[openapi-initial] node scripts/openapi-contract.mjs
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=1
+queryAssets-bad-cursor-400: cursor error on non-list
+
+[core-integration-workspace-retry] GOTOOLCHAIN=go1.25.5 pnpm core:integration
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=1
+AssertionError [ERR_ASSERTION]: {"capture":{"input":{"body":{"code":"INVALID_CURSOR","status":400,"title":"Cursor unavailable","traceId":"t_gnk1z3Fj6W5TsuXvQ95fhaVtyi0CdkYwFQQnN0a9cB8","type":"urn:docfabric:problem:invalid-cursor"},"headers":{"cache-control":"no-store","content-type":"application/problem+json"}},"operationId":"queryAssets","status":400},"errors":["cursor error on non-list"]}
+
+[lint-workspace-final] pnpm lint
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=1
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+[warn] pnpm-lock.yaml
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+
+[codegen-candidate] pnpm codegen
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=1
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@apidevtools/swagger-parser' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/scripts/api-codegen.mjs
+  code: 'ERR_MODULE_NOT_FOUND'
+
+[codegen-candidate-final] pnpm codegen
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+Codegen write: 0.49.0, 155 operations, Go interface / TS paths / manifest reproducible
+
+[db-constraints-workspace] pnpm db:constraints
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=1
+PASS: 0038 to 0039 preserves both existing Asset versions and starts with no browse cursors.
+  actual: '5',
+  expected: /\b3\b/,
+
+[db-smoke-workspace] pnpm db:smoke
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=0
+PASS: empty database, 39 ordered versions, 107 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.
+
+[test-before-package-build] pnpm test
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=1
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/src/components/assets/assetPreview.ts
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/src/tests/attachment-card.test.ts
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/src/tests/block-insert.test.ts
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/src/tests/block-transform.test.ts
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/src/tests/border.test.ts
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/src/tests/bubble-context.test.ts
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/src/tests/callout-kind.test.ts
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/apps/admin-web/src/tests/color-picker.test.ts
+  code: 'ERR_MODULE_NOT_FOUND',
+
+[build-before-package-build] pnpm build
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=2
+src/components/assets/assetPreview.ts(9,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/assets/assetPreview.ts(13,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/editor/DocumentEditor.tsx(13,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/editor/DocumentEditor.tsx(18,8): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+src/components/editor/DocumentEditor.tsx(23,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+src/components/editor/DraftComparison.tsx(3,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+src/components/editor/DraftComparison.tsx(5,44): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+src/components/editor/RevisionReview.tsx(34,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+src/components/editor/RevisionReview.tsx(35,36): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/faqs/CreateFaqModal.tsx(3,28): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/faqs/FaqEditorView.tsx(16,8): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+src/components/faqs/FaqEditorView.tsx(24,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/faqs/FaqEditorView.tsx(29,8): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+src/components/faqs/FaqEditorView.tsx(30,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+src/components/sites/PreviewReader.tsx(7,8): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+src/components/sites/siteNavigation.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+src/components/sites/sitePreview.ts(1,35): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+src/components/sites/siteSources.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+src/components/sites/siteTheme.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+src/components/snippets/SnippetBodyPreview.tsx(3,51): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+src/components/snippets/SnippetBodyPreview.tsx(8,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/snippets/SnippetEditorView.tsx(9,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+src/components/snippets/SnippetEditorView.tsx(14,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/versions/VersionManagementView.tsx(5,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+
+[package-build] pnpm --filter './packages/**' -r build
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+Scope: 4 of 7 workspace projects
+packages/kdoc-renderer build: Done
+packages/kdoc-tiptap build: Done
+packages/core-client build: Done
+packages/kdoc-editor build: Done
+
+[final-toolchain-check] pnpm toolchain:check
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+
+[final-codegen-check] pnpm codegen:check
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+Codegen check: 0.49.0, 155 operations, Go interface / TS paths / manifest reproducible
+
+[final-validate-contracts] pnpm validate-contracts
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+Migration inputs OK: 39 ordered SQL files
+  "operations": 155,
+  "cases": 462,
+    "cases": 1103,
+Codegen check: 0.49.0, 155 operations, Go interface / TS paths / manifest reproducible
+
+[final-db-constraints] pnpm db:constraints
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+PostgreSQL psql (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1) image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3
+PASS: 0038 to 0039 preserves both existing Asset versions and starts with no browse cursors.
+PASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+
+[final-db-smoke] pnpm db:smoke
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+PostgreSQL psql (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1) image postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3
+PASS: empty database, 39 ordered versions, 107 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.
+
+[final-build] pnpm build
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+✓ built in 2.08s
+14:51:09 [vite] ✓ built in 396ms
+14:51:09 [vite] ✓ built in 21ms
+14:51:09 [build] 10 page(s) built in 516ms
+RUN go build ./... (cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/backend)
+
+[final-test] pnpm test
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+ℹ tests 81
+ℹ pass 81
+ℹ fail 0
+ℹ tests 418
+ℹ pass 418
+ℹ fail 0
+ℹ tests 54
+ℹ pass 54
+ℹ fail 0
+ℹ tests 15
+ℹ pass 15
+ℹ fail 0
+ℹ tests 17
+ℹ pass 17
+ℹ fail 0
+ℹ tests 105
+ℹ pass 105
+ℹ fail 0
+RUN go test ./... (cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/backend)
+ok  	github.com/jacktea/DocFabric/backend/internal/core	0.364s
+ok  	github.com/jacktea/DocFabric/backend/internal/kdoc	0.372s
+ok  	github.com/jacktea/DocFabric/backend/internal/openapiimport	0.309s
+ok  	github.com/jacktea/DocFabric/backend/internal/search	0.323s
+ok  	github.com/jacktea/DocFabric/backend/internal/server	0.400s
+
+[lint-candidate-baseline] pnpm lint
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=1
+[warn] pnpm-lock.yaml
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+
+[lint-format-candidate-lock] pnpm exec prettier --write pnpm-lock.yaml
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+pnpm-lock.yaml 156ms
+
+[final-lint] pnpm lint
+cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate exit=0
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+All matched files use Prettier code style!
+RUN go vet ./... (cwd=/private/tmp/docfabric-p2-t036-run.pKTf0C/candidate/backend)
+
+[codegen-check-workspace] pnpm codegen:check
+cwd=/Users/xiaogang/github/jacktea/DocFabric exit=1
+AssertionError [ERR_ASSERTION]: Codegen drift: tools/codegen/manifest.json
