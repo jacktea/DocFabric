@@ -1,6 +1,6 @@
 import type { components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
-import { apiFetch } from "./http.ts";
+import { apiFetch, unauthorizedEvent } from "./http.ts";
 
 export type AssetCleanupJob = components["schemas"]["AssetCleanupJob"];
 export type AssetCleanupAction =
@@ -156,6 +156,8 @@ export interface AssetService {
     projectId: string,
     input: CoreCreateAsset,
     idempotencyKey?: string,
+    /** 真实请求字节进度（0..1）；重试必须复用同一 idempotencyKey。 */
+    onProgress?: (fraction: number) => void,
   ): Promise<Asset>;
   updateAsset(
     assetId: string,
@@ -167,6 +169,7 @@ export interface AssetService {
     assetId: string,
     input: CoreReplaceAsset,
     idempotencyKey?: string,
+    onProgress?: (fraction: number) => void,
   ): Promise<AssetVersion>;
   /** Exact immutable version metadata plus the inspection/preview state. */
   getAssetVersion(
@@ -1131,7 +1134,9 @@ export class FixtureAssetService implements AssetService {
     projectId: string,
     input: CoreCreateAsset,
     _idempotencyKey?: string,
+    onProgress?: (fraction: number) => void,
   ): Promise<Asset> {
+    onProgress?.(0.35);
     const assetId = `ast-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     const newAsset: Asset = {
       assetId,
@@ -1179,6 +1184,7 @@ export class FixtureAssetService implements AssetService {
       metadataVersion: `mv-${assetId}-1`,
     });
 
+    onProgress?.(1);
     return { ...newAsset };
   }
 
@@ -1229,7 +1235,9 @@ export class FixtureAssetService implements AssetService {
     assetId: string,
     input: CoreReplaceAsset,
     _idempotencyKey?: string,
+    onProgress?: (fraction: number) => void,
   ): Promise<AssetVersion> {
+    onProgress?.(0.35);
     const entry = this.entries.get(assetId);
     if (!entry) {
       const err = new Error("Asset not found");
@@ -1262,6 +1270,7 @@ export class FixtureAssetService implements AssetService {
     entry.etag = `"ast-etag-${assetId}-${nextVer}"`;
     this.rotateBasis(entry);
 
+    onProgress?.(1);
     return { ...newVersion };
   }
 
@@ -1356,9 +1365,19 @@ export function assetHttpError(
     case "NOT_FOUND":
       message = "素材不存在或不可见（同形 404，不区分无权与缺失）。";
       break;
-    case "VALIDATION_FAILED":
-      message = "素材内容或元数据校验失败（422）。";
+    case "VALIDATION_FAILED": {
+      // 管理端严格上传模式（P2-T040）在 errors[] 里给出可操作的原因；
+      // 旧调用没有这些 code，仍使用通用文案。
+      const issue = problem.errors?.[0]?.code;
+      if (issue === "unsupported_media_type")
+        message = "仅支持 PNG、JPEG、WebP、SVG 与 PDF；该文件类型不在此范围。";
+      else if (issue === "media_type_mismatch")
+        message = "文件内容与声明的媒体类型不符，请重新选择正确的类型。";
+      else if (issue === "content_corrupt")
+        message = "文件无法解码或已损坏，请重新导出后再上传。";
+      else message = "素材内容或元数据校验失败（422）。";
       break;
+    }
     default:
       if (status === 401) message = "登录已失效，请重新登录。";
       else if (status === 403) message = "当前账号无访问权限（403）。";
@@ -1430,6 +1449,65 @@ export class HttpAssetService implements AssetService {
 
     const data = (res.status === 204 ? null : await res.json()) as T;
     return { data, headers: res.headers };
+  }
+
+  /**
+   * 上传专用请求：需要真实字节进度时使用 XHR（fetch 不暴露上传进度）。
+   * 错误仍走同一条 assetHttpError 映射；认证失效按 apiFetch 的口径广播。
+   */
+  private uploadJson<T>(
+    endpoint: string,
+    body: unknown,
+    headers: Record<string, string>,
+    onProgress?: (fraction: number) => void,
+  ): Promise<{ data: T; headers: Headers }> {
+    const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open("POST", url);
+      request.responseType = "text";
+      new Headers({
+        Accept: "application/json",
+        ...this.getHeaders(),
+        "Content-Type": "application/json",
+        ...headers,
+      }).forEach((value, key) => request.setRequestHeader(key, value));
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0)
+          onProgress?.(event.loaded / event.total);
+      };
+      request.onerror = () => reject(new Error("网络请求失败，请重试。"));
+      request.onload = () => {
+        let parsed: unknown = null;
+        if (request.responseText) {
+          try {
+            parsed = JSON.parse(request.responseText);
+          } catch {
+            // status-only error remains visible
+          }
+        }
+        if (request.status < 200 || request.status >= 300) {
+          if (request.status === 401) window.dispatchEvent(unauthorizedEvent());
+          reject(assetHttpError(request.status, parsed, url));
+          return;
+        }
+        const responseHeaders = new Headers();
+        request
+          .getAllResponseHeaders()
+          .trim()
+          .split(/[\r\n]+/)
+          .forEach((line) => {
+            const separator = line.indexOf(":");
+            if (separator > 0)
+              responseHeaders.append(
+                line.slice(0, separator).trim(),
+                line.slice(separator + 1).trim(),
+              );
+          });
+        resolve({ data: parsed as T, headers: responseHeaders });
+      };
+      request.send(JSON.stringify(body));
+    });
   }
 
   async latestCleanup(projectId: string): Promise<AssetCleanupJob | null> {
@@ -1538,20 +1616,20 @@ export class HttpAssetService implements AssetService {
     projectId: string,
     input: CoreCreateAsset,
     idempotencyKey?: string,
+    onProgress?: (fraction: number) => void,
   ): Promise<Asset> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
     };
-
-    const { data } = await this.request<CoreAsset>(
-      `/projects/${projectId}/assets`,
-      {
-        method: "POST",
-        headers,
-        body: JSON.stringify(input),
-      },
-    );
+    const endpoint = `/projects/${projectId}/assets`;
+    const { data } = onProgress
+      ? await this.uploadJson<CoreAsset>(endpoint, input, headers, onProgress)
+      : await this.request<CoreAsset>(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(input),
+        });
     return { ...data };
   }
 
@@ -1591,20 +1669,25 @@ export class HttpAssetService implements AssetService {
     assetId: string,
     input: CoreReplaceAsset,
     idempotencyKey?: string,
+    onProgress?: (fraction: number) => void,
   ): Promise<AssetVersion> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
     };
-
-    const { data } = await this.request<CoreAssetVersion>(
-      `/assets/${assetId}/versions`,
-      {
-        method: "POST",
-        headers,
-        body: JSON.stringify(input),
-      },
-    );
+    const endpoint = `/assets/${assetId}/versions`;
+    const { data } = onProgress
+      ? await this.uploadJson<CoreAssetVersion>(
+          endpoint,
+          input,
+          headers,
+          onProgress,
+        )
+      : await this.request<CoreAssetVersion>(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(input),
+        });
     return { ...data };
   }
 

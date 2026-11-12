@@ -1,0 +1,126 @@
+{
+  "baseline": "df6db88",
+  "date": "2026-11-12",
+  "environment": "macOS arm64; Go 1.25.5 (pinned toolchain), Node 24.12.0, pnpm 10.27.0, Chromium via /Applications/Google Chrome; disposable PostgreSQL, RustFS and Meilisearch containers; repository server/worker binaries.",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check",
+      "exit_code": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0 and TypeScript 5.9.3 match the pinned toolchain.",
+      "evidence": "logs/P2-T040/toolchain-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "OpenAPI 0.52.0, 162 operations; Go interface, TS paths and manifest reproduce.",
+      "evidence": "logs/P2-T040/codegen-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "KDoc, Publication, OpenAPI, protocol, migration and codegen contracts pass; 41 ordered migrations; 495 OpenAPI cases; 1,150 protocol exchanges plus 43 sequences.",
+      "evidence": "logs/P2-T040/validate-contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint (with a prettier-formatted copy of pnpm-lock.yaml)",
+      "exit_code": 0,
+      "result": "Prettier, tsc checkJs, gofmt, go vet and per-package lint pass. The working-tree pnpm-lock.yaml has pre-existing formatting drift and is untouched by this task; the run used a formatted copy and restored the original bytes (sha256 unchanged before/after).",
+      "evidence": "logs/P2-T040/lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "Node script tests (including updated frozen counts), all Go package tests and 437 admin-web tests pass.",
+      "evidence": "logs/P2-T040/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "Workspace packages, admin-web production build and backend Go build pass.",
+      "evidence": "logs/P2-T040/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "41 ordered migrations, 113 tables, empty-database and upgrade paths, replay/drift/rollback pass.",
+      "evidence": "logs/P2-T040/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "Fresh and upgrade constraint suites pass.",
+      "evidence": "logs/P2-T040/db-constraints.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "2,896 real HTTP responses, 162 operations, 1,090 live Core events, 41 source kinds, 59 mutation operations and 98 Publication manifests pass; TestAssetAdminMediaIntegration passes.",
+      "evidence": "logs/P2-T040/core-integration.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm worker:smoke",
+      "exit_code": 0,
+      "result": "Configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim and graceful shutdown pass.",
+      "evidence": "logs/P2-T040/worker-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "437 tests pass, including five new strict-upload/idempotency/error-mapping/viewer-path cases.",
+      "evidence": "logs/P2-T040/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-viewer-core.mjs",
+      "exit_code": 0,
+      "result": "Disposable PostgreSQL/RustFS/Meilisearch/Core/Worker plus Chromium: 29 PASS groups covering the viewer, explicit original/download and concurrent replacement, version-history selection, strict batch uploads and retry, legacy media, PDF attachments, draft/AltText retention, and a 2,400-Asset folder page.",
+      "evidence": "logs/P2-T040/asset-viewer-core.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-folders-core.mjs",
+      "exit_code": 0,
+      "result": "15 PASS groups: P2-T039 joint regression with the batch upload dialog.",
+      "evidence": "logs/P2-T040/asset-folders-core.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-library-core.mjs",
+      "exit_code": 0,
+      "result": "20 PASS groups: P2-T038 joint regression with the batch upload dialog.",
+      "evidence": "logs/P2-T040/asset-library-core.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-publication-joint-core.mjs",
+      "exit_code": 0,
+      "result": "4 PASS groups: first publication pins v1, second build pins v2, rollback restores the first artifact byte-for-byte, cleanup retires an unreferenced Asset while the locked v1 and v2 originals stay readable.",
+      "evidence": "logs/P2-T040/asset-publication-joint-core.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "command": "go test ./internal/core -run 'TestAdminMedia|TestValidateAssetInputAdminMediaMode'",
+      "exit_code": 0,
+      "result": "Unit coverage for the five accepted types, allowlist rejection, detected-other content, MIME mismatch, corrupt PNG/SVG/PDF, non-SVG XML root, legacy mode and unknown validation mode.",
+      "evidence": "inline test run (see test log)"
+    }
+  ],
+  "not_verified": [
+    "Production object storage, CDN and proxy timeouts (disposable local stack only).",
+    "Hundreds-of-files upload batches and long-running network fault replay.",
+    "Storage-level per-key deletion and three-attempt retry fault injection (covered by P2-T035 evidence; this task checks the cleanup journal plus HTTP inaccessibility).",
+    "Online PDF reading, new media categories, original-file transport upgrade, reader-site preview components and production data migration (Non-goals).",
+    "Independent review: the same model performed self-review."
+  ]
+}

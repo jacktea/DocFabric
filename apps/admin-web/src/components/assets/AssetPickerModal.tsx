@@ -15,7 +15,12 @@ import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
 import { LazyAssetPreview } from "./AssetPreview.tsx";
-import { describeSourceDimensions } from "./assetPreview.ts";
+import { AssetViewer } from "./AssetViewer.tsx";
+import {
+  base64ToBlob,
+  describeSourceDimensions,
+  formatByteSize,
+} from "./assetPreview.ts";
 
 export interface AssetPickerResult {
   assetId: string;
@@ -115,6 +120,43 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   const [isOverridden, setIsOverridden] = useState(
     initialAltText !== undefined,
   );
+
+  // 显式全屏查看（图片模式）与 PDF 下载；都只针对当前选中的精确版本。
+  const [viewerTarget, setViewerTarget] = useState<{
+    assetId: string;
+    version: number;
+    name: string;
+    alt: string;
+    image?: AssetQueryItem["currentVersion"]["image"];
+  } | null>(null);
+  const [downloadBusy, setDownloadBusy] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const handleDownloadSelected = async () => {
+    if (!selected || downloadBusy) return;
+    setDownloadBusy(true);
+    setDownloadError(null);
+    try {
+      const content = await service.getAssetVersionContent(
+        selected.assetId,
+        selected.currentVersion.version,
+      );
+      const url = URL.createObjectURL(
+        base64ToBlob(content.content, content.mediaType),
+      );
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = selected.name;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setDownloadError(
+        "下载失败：" + (err instanceof Error ? err.message : String(err)),
+      );
+    } finally {
+      setDownloadBusy(false);
+    }
+  };
 
   // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
   const overlayRef = useDialogAccessibility({ onClose });
@@ -592,6 +634,66 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
             </p>
           )}
 
+          {selected && (
+            <div className="flex items-center justify-between gap-2 p-2 rounded border border-slate-200 bg-white">
+              <div className="min-w-0 text-[11px] text-slate-500">
+                <p
+                  className="font-medium text-slate-800 truncate"
+                  title={selected.name}
+                >
+                  {selected.name}
+                </p>
+                <p className="font-mono text-[10px] text-slate-500">
+                  精确版本 v{selected.currentVersion.version} ·{" "}
+                  {selected.currentVersion.mediaType} ·{" "}
+                  {formatByteSize(selected.currentVersion.byteSize)} ·{" "}
+                  {describeSourceDimensions(selected.currentVersion.image)}
+                </p>
+              </div>
+              {mode === "image" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDownloadError(null);
+                    setViewerTarget({
+                      assetId: selected.assetId,
+                      version: selected.currentVersion.version,
+                      name: selected.name,
+                      alt: selected.defaultAltText || selected.name,
+                      image: selected.currentVersion.image,
+                    });
+                  }}
+                  data-asset-viewer-trigger={selected.assetId}
+                  aria-label="查看大图"
+                  className="h-7 px-2.5 rounded border border-slate-300 text-[11px] text-slate-700 hover:bg-slate-100 flex items-center gap-1 shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[14px]">
+                    open_in_full
+                  </span>
+                  查看大图
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadSelected()}
+                  disabled={downloadBusy}
+                  data-asset-download={selected.assetId}
+                  className="h-7 px-2.5 rounded border border-slate-300 text-[11px] text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center gap-1 shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[14px]">
+                    download
+                  </span>
+                  {downloadBusy ? "下载中…" : "下载附件"}
+                </button>
+              )}
+            </div>
+          )}
+          {downloadError && (
+            <p className="text-[11px] text-rose-600" role="alert">
+              {downloadError}
+            </p>
+          )}
+
           <div className="flex items-center justify-between pt-1">
             <p className="text-[11px] text-slate-400">
               {isOverridden && altText !== selected?.defaultAltText
@@ -624,6 +726,30 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
           </div>
         </div>
       </div>
+
+      {viewerTarget && (
+        <AssetViewer
+          assetId={viewerTarget.assetId}
+          version={viewerTarget.version}
+          name={viewerTarget.name}
+          alt={viewerTarget.alt}
+          image={viewerTarget.image}
+          loadPreview={() =>
+            service.getAssetVersionPreview(
+              viewerTarget.assetId,
+              viewerTarget.version,
+              "large",
+            )
+          }
+          loadOriginal={() =>
+            service.getAssetVersionContent(
+              viewerTarget.assetId,
+              viewerTarget.version,
+            )
+          }
+          onClose={() => setViewerTarget(null)}
+        />
+      )}
     </div>
   );
 };

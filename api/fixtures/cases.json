@@ -2981,6 +2981,27 @@
       "expect": "valid"
     },
     {
+      "id": "createAsset-admin-media-request",
+      "operationId": "createAsset",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000400"
+        },
+        "body": {
+          "name": "Console upload.png",
+          "defaultAltText": "Console upload",
+          "mediaType": "image/png",
+          "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "validation": "adminMedia"
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "createAsset-response",
       "operationId": "createAsset",
       "direction": "response",
@@ -3159,6 +3180,25 @@
       "expect": "valid"
     },
     {
+      "id": "replaceAsset-admin-media-request",
+      "operationId": "replaceAsset",
+      "direction": "request",
+      "input": {
+        "path": {
+          "assetId": "asset-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000402"
+        },
+        "body": {
+          "mediaType": "image/png",
+          "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "validation": "adminMedia"
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "replaceAsset-response",
       "operationId": "replaceAsset",
       "direction": "response",
@@ -3308,6 +3348,26 @@
           "defaultAltText": "Landing gear schematic, side view",
           "mediaType": "Image/PNG",
           "content": "RG9jRmFicmljIGFzc2V0IGJ5dGVzIHYx"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createAsset-unknown-validation-mode",
+      "operationId": "createAsset",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000401"
+        },
+        "body": {
+          "name": "Console upload.png",
+          "mediaType": "image/png",
+          "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "validation": "legacy"
         }
       },
       "expect": "invalid"

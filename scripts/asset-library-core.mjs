@@ -1069,7 +1069,7 @@ try {
   const downloadStart = requests.length;
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: /下载精确版本源文件/ }).click(),
+    page.getByRole("button", { name: /下载 v\d+ 精确版本源文件/ }).click(),
   ]);
   assert(
     download.suggestedFilename().includes("asset-"),
@@ -1098,9 +1098,12 @@ try {
     mimeType: "image/png",
     buffer: PNG,
   });
+  await uploadDialog.getByRole("button", { name: /开始上传/ }).click();
   await uploadDialog
-    .getByRole("button", { name: "确认上传", exact: true })
-    .click();
+    .locator('[data-upload-status="completed"]')
+    .first()
+    .waitFor({ timeout: 15000 });
+  await uploadDialog.getByRole("button", { name: "关闭", exact: true }).click();
   await page.waitForTimeout(1200);
   const uploadPosts = since(uploadStart, /\/projects\/[^/]+\/assets$/).filter(
     (url) => !url.includes("/query"),

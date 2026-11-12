@@ -60,7 +60,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P7-T007 adds one restricted rollback comparison success exchange.
   // P7-T008/P7-T009 add fifty-three local-account/session/member/token exchanges.
   // P2-T039 adds 34 folder/move protocol exchanges.
-  assert.equal(report.cases, 1146);
+  // P2-T040 adds four strict adminMedia upload exchanges.
+  assert.equal(report.cases, 1150);
   assert.equal(report.sequences, 43);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

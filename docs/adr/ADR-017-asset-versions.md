@@ -279,3 +279,47 @@ folder never enters projected text or reader content. Migration 0041 adds the
 folder table, the nullable location, the composite foreign key and the two
 24-hour replay tables; no existing Asset row is rewritten and every existing
 Asset starts "未分组".
+
+## P2-T040 strict console upload and full-screen viewing
+
+The console declares exactly five management upload capabilities: PNG, JPEG,
+WebP, SVG and PDF, under the existing 8 MiB decoded limit. Because P2-T037
+inspection is asynchronous, `createAsset` and `replaceAsset` gain an optional
+`validation` field whose only value is `adminMedia`. In that mode Core
+synchronously confirms the decoded bytes are one of the five types, match the
+declared media type, and decode or parse before writing any object or
+metadata. Raster input requires positive dimensions and a full decode within
+the 8192-side / 16-million-pixel bounded canvas (larger headers are accepted
+and the Worker records `budgetExceeded` instead of previewing them). SVG
+requires a complete, well-formed XML document whose root element is `<svg>` in
+any namespace. PDF requires the same `%PDF-` header and `%%EOF` end marker as
+the renderer. Rejections are `422 VALIDATION_FAILED` with InputIssue codes
+`unsupported_media_type` (`/mediaType` or `/content`), `media_type_mismatch`
+(`/content`) or `content_corrupt` (`/content`). Omitting `validation` leaves
+the legacy generic upload contract, existing other media types and older
+clients unchanged; replacement of an existing other type remains readable and
+downloadable even though the console only uploads the five types.
+
+The console uses this mode for every new Asset and every replacement. A
+replacement keeps an image Asset in the image types and a PDF Asset in PDF;
+changing purpose is a new Asset. A batch is uploaded file by file with real
+`XMLHttpRequest` byte progress, a per-file failure reason and retry with the
+same Idempotency-Key, so a retry after an ambiguous response replays the
+original creation rather than duplicating it. A same-name file in the target
+folder is a warning, not an error: keeping it creates an independent Asset,
+and the explicit replacement action binds the existing `assetId`. PDF remains
+an attachment: the image picker filters by `canInsertImage=true`, the
+attachment picker filters `application/pdf`, shows file information and
+downloads the exact version, and no inline PDF reader exists.
+
+The full-screen viewer is a console component, not a new operation. It opens
+from the management inspector and the image picker, captures the exact
+`(assetId, version)` at open time, reads only the `large` derived preview for
+fit/zoom/pan/reset, and restores focus to the triggering control on Esc or
+close. Only an explicit "view original" or "download" action reads
+`GET /assets/{assetId}/versions/{version}/content`. Version history selection
+switches the inspector preview, metadata and download to that exact version;
+an already-open viewer keeps its captured version when the Asset is replaced
+in another session. The nested viewer is the top of a shared overlay stack, so
+its Esc does not close an underlying picker. No schema, migration, event,
+search projection or publication contract changes.

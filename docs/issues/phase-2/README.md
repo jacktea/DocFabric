@@ -120,7 +120,7 @@ Project 素材库重构，P2-EXIT 后增补。设计采用一级文件夹、项�
 - [P2-T039 — 一级文件夹与素材批量整理](P2-T039.md)
 - [P2-T040 — 全屏预览、图片与 PDF 文件流程、联合验收](P2-T040.md)
 
-P2-T036～P2-T039 已 Done / self_review_passed（自审）；P2-T040 仍为 Planned / execution。下一候选见 [P2-T040 新会话提示词](../handoffs/P2-T040-next-session.md)。
+P2-T036～P2-T040 已 Done / self_review_passed（自审）。P2-E12 五项完成；Phase 2 门禁由 [P2-EXIT](../GATES.md#p2-exit) 汇总判定。
 
 ## Exit
 

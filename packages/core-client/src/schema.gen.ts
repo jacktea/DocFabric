@@ -3149,6 +3149,11 @@ export interface components {
     AltText: string;
     /** @description Complete content as standard padded base64 without whitespace. The decoded size must be 1..8388608 bytes (8 MiB) in this contract; oversized or undecodable content is invalid input at /content. */
     Base64Content: string;
+    /**
+     * @description Optional strict console-upload mode. `adminMedia` accepts only image/png, image/jpeg, image/webp, image/svg+xml and application/pdf whose decoded bytes match the declared media type and can be decoded or parsed. Core checks this before writing any object and returns 422 VALIDATION_FAILED with an errors[] code at /mediaType or /content: unsupported_media_type, media_type_mismatch or content_corrupt. Omitting the field keeps the legacy generic upload contract, so older clients and existing other media types are unchanged.
+     * @enum {string}
+     */
+    AssetUploadValidation: "adminMedia";
     /** @description One Project-owned Asset identity: library metadata plus the current (highest) immutable version number. Bytes, digests and media types live on versions. Appending a version rotates this representation's concurrency basis; changing the library default AltText rewrites no version, Document reference, Revision or Publication. */
     Asset: {
       assetId: components["schemas"]["Id"];
@@ -3260,6 +3265,7 @@ export interface components {
       content: components["schemas"]["Base64Content"];
       /** @description Optional primary folder for the new Asset. Omitted or null means "未分组". An absent or cross-Project folder is a masked 404. */
       folderId?: components["schemas"]["Id"] | null;
+      validation?: components["schemas"]["AssetUploadValidation"];
     };
     /** @description Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name. */
     AssetFolderName: string;
@@ -3360,6 +3366,7 @@ export interface components {
     ReplaceAsset: {
       mediaType: components["schemas"]["MediaType"];
       content: components["schemas"]["Base64Content"];
+      validation?: components["schemas"]["AssetUploadValidation"];
     };
     /** @description At least one of rename (name) or library default AltText change; identity, owner Project and versions are immutable here */
     UpdateAsset: {
@@ -3499,7 +3506,10 @@ export interface components {
         | "invalid"
         | "inconsistent"
         | "asset_unavailable"
-        | "asset_metadata_changed";
+        | "asset_metadata_changed"
+        | "unsupported_media_type"
+        | "media_type_mismatch"
+        | "content_corrupt";
     };
     /** @description Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description. */
     Problem: {

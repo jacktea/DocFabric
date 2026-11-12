@@ -1051,3 +1051,41 @@ re-observes. Folders emit `asset_folder` change/audit events for
 create/rename/delete and `asset-move` for Assets, and neither search
 projection classifies a folder as content. See
 [ADR-017](../docs/adr/ADR-017-asset-versions.md#p2-t039-flat-project-folders-and-the-batch-move).
+
+## P2-T040 strict console upload validation
+
+`createAsset` and `replaceAsset` accept an optional `validation` field.
+`validation=adminMedia` is the console upload mode: the decoded bytes must
+match one of `image/png`, `image/jpeg`, `image/webp`, `image/svg+xml` and
+`application/pdf`, must match the declared `mediaType`, and must decode or
+parse (raster header plus a full decode within the bounded canvas budget, a
+well-formed XML document whose root is `<svg>`, or a PDF header and end
+marker). Core performs this check after base64 decoding and before writing any
+object or metadata. Rejections are `422 VALIDATION_FAILED` with one InputIssue:
+`unsupported_media_type` at `/mediaType` for a declared type outside the
+allowlist or at `/content` for bytes of another format, `media_type_mismatch`
+at `/content` when the detected type differs from the declared one, and
+`content_corrupt` at `/content` when the payload cannot be decoded or parsed.
+Omitting `validation` keeps the legacy generic contract, including existing
+other media types and older clients. The 8 MiB decoded size limit and all
+idempotency/replay behavior are unchanged; a retry with the same key and body
+returns the original result instead of creating a second Asset.
+
+The console uploads PNG, JPEG, WebP, SVG and PDF files in one batch with a
+per-file status, byte progress, failure reason and retry. A same-name file in
+the target folder is a warning: keeping it creates a second independent Asset,
+while the explicit replacement action binds the existing `assetId` and appends
+a version. The replace dialog keeps an image Asset in the image types and a PDF
+Asset in PDF; the server re-checks the bytes in the same strict mode. PDF is an
+attachment only — the image picker never lists it, and the attachment picker
+shows its file information and download without rendering it inline.
+
+The full-screen viewer opens from the management detail and the image picker.
+It reads the exact version's `large` derived preview and fits it to the window;
+zoom, pan, reset and Esc never read the original. Only the explicit "view
+original" or "download" action requests
+`GET /assets/{assetId}/versions/{version}/content`, and the viewer keeps the
+version captured at open time if the Asset is replaced concurrently. Version
+history selection changes the preview, metadata and download of that exact
+version. See
+[ADR-017](../docs/adr/ADR-017-asset-versions.md#p2-t040-strict-console-upload-and-full-screen-viewing).

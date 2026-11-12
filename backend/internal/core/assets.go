@@ -151,18 +151,22 @@ func assetEdit(p coreapi.Project) *projectResponse {
 }
 
 type assetUpload struct {
-	name, altText, mediaType, sha string
-	body                          []byte
+	name, altText, mediaType, sha, validation string
+	body                                      []byte
 }
 
 // validateAssetInput accepts {name, defaultAltText?, folderId?, mediaType,
-// content} for creation and {mediaType, content} for replacement. The content
-// is strict standard base64 decoding to 1..8 MiB; byteSize/sha256 are derived
-// here. folderId is resolved (and masked) by the caller before any object is
-// written, because it names a Project-scoped resource.
+// content, validation?} for creation and {mediaType, content, validation?} for
+// replacement. The content is strict standard base64 decoding to 1..8 MiB;
+// byteSize/sha256 are derived here. folderId is resolved (and masked) by the
+// caller before any object is written, because it names a Project-scoped
+// resource. `validation=adminMedia` additionally confirms the five management
+// media types and their content before any object is written (P2-T040); its
+// absence keeps the legacy generic contract.
 func validateAssetInput(body map[string]json.RawMessage, create bool) (assetUpload, *projectResponse) {
 	var in assetUpload
 	allowed := map[string]bool{"mediaType": true, "content": true}
+	allowed["validation"] = true
 	if create {
 		allowed["name"], allowed["defaultAltText"], allowed["folderId"] = true, true, true
 	}
@@ -194,8 +198,18 @@ func validateAssetInput(body map[string]json.RawMessage, create bool) (assetUplo
 	if err != nil || len(decoded) == 0 || len(decoded) > maxAssetBytes {
 		return in, invalid("/content")
 	}
+	if raw, ok := body["validation"]; ok {
+		if string(raw) == "null" || json.Unmarshal(raw, &in.validation) != nil || in.validation != adminMediaValidation {
+			return in, invalid("/validation")
+		}
+	}
 	sum := sha256.Sum256(decoded)
 	in.body, in.sha = decoded, hex.EncodeToString(sum[:])
+	if in.validation == adminMediaValidation {
+		if reject := validateAdminMedia(decoded, in.mediaType); reject != nil {
+			return in, reject
+		}
+	}
 	return in, nil
 }
 

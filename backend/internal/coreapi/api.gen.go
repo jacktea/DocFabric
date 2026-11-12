@@ -1086,6 +1086,21 @@ func (e AssetQuerySort) Valid() bool {
 	}
 }
 
+// Defines values for AssetUploadValidation.
+const (
+	AdminMedia AssetUploadValidation = "adminMedia"
+)
+
+// Valid indicates whether the value is a known member of the AssetUploadValidation enum.
+func (e AssetUploadValidation) Valid() bool {
+	switch e {
+	case AdminMedia:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Audience.
 const (
 	AudienceCustomer Audience = "Customer"
@@ -2131,9 +2146,12 @@ func (e IdentityProviderHasAccountsProblemType) Valid() bool {
 const (
 	InputIssueCodeAssetMetadataChanged InputIssueCode = "asset_metadata_changed"
 	InputIssueCodeAssetUnavailable     InputIssueCode = "asset_unavailable"
+	InputIssueCodeContentCorrupt       InputIssueCode = "content_corrupt"
 	InputIssueCodeInconsistent         InputIssueCode = "inconsistent"
 	InputIssueCodeInvalid              InputIssueCode = "invalid"
+	InputIssueCodeMediaTypeMismatch    InputIssueCode = "media_type_mismatch"
 	InputIssueCodeRequired             InputIssueCode = "required"
+	InputIssueCodeUnsupportedMediaType InputIssueCode = "unsupported_media_type"
 )
 
 // Valid indicates whether the value is a known member of the InputIssueCode enum.
@@ -2143,11 +2161,17 @@ func (e InputIssueCode) Valid() bool {
 		return true
 	case InputIssueCodeAssetUnavailable:
 		return true
+	case InputIssueCodeContentCorrupt:
+		return true
 	case InputIssueCodeInconsistent:
 		return true
 	case InputIssueCodeInvalid:
 		return true
+	case InputIssueCodeMediaTypeMismatch:
+		return true
 	case InputIssueCodeRequired:
+		return true
+	case InputIssueCodeUnsupportedMediaType:
 		return true
 	default:
 		return false
@@ -5310,6 +5334,9 @@ type AssetQueryPage struct {
 // AssetQuerySort defines model for AssetQuerySort.
 type AssetQuerySort string
 
+// AssetUploadValidation Optional strict console-upload mode. `adminMedia` accepts only image/png, image/jpeg, image/webp, image/svg+xml and application/pdf whose decoded bytes match the declared media type and can be decoded or parsed. Core checks this before writing any object and returns 422 VALIDATION_FAILED with an errors[] code at /mediaType or /content: unsupported_media_type, media_type_mismatch or content_corrupt. Omitting the field keeps the legacy generic upload contract, so older clients and existing other media types are unchanged.
+type AssetUploadValidation string
+
 // AssetVersion Immutable metadata of exactly one stored version. The object key is internal and version-specific; older versions keep their bytes after replacement so existing Publications continue to pin them.
 type AssetVersion struct {
 	AssetId   Id        `json:"assetId"`
@@ -5559,6 +5586,9 @@ type CreateAsset struct {
 	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 	MediaType MediaType `json:"mediaType"`
 	Name      Name      `json:"name"`
+
+	// Validation Optional strict console-upload mode. `adminMedia` accepts only image/png, image/jpeg, image/webp, image/svg+xml and application/pdf whose decoded bytes match the declared media type and can be decoded or parsed. Core checks this before writing any object and returns 422 VALIDATION_FAILED with an errors[] code at /mediaType or /content: unsupported_media_type, media_type_mismatch or content_corrupt. Omitting the field keeps the legacy generic upload contract, so older clients and existing other media types are unchanged.
+	Validation *AssetUploadValidation `json:"validation,omitempty"`
 }
 
 // CreateAssetFolder defines model for CreateAssetFolder.
@@ -7733,6 +7763,9 @@ type ReplaceAsset struct {
 
 	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 	MediaType MediaType `json:"mediaType"`
+
+	// Validation Optional strict console-upload mode. `adminMedia` accepts only image/png, image/jpeg, image/webp, image/svg+xml and application/pdf whose decoded bytes match the declared media type and can be decoded or parsed. Core checks this before writing any object and returns 422 VALIDATION_FAILED with an errors[] code at /mediaType or /content: unsupported_media_type, media_type_mismatch or content_corrupt. Omitting the field keeps the legacy generic upload contract, so older clients and existing other media types are unchanged.
+	Validation *AssetUploadValidation `json:"validation,omitempty"`
 }
 
 // ReplaceFaqCategoryAssignments defines model for ReplaceFaqCategoryAssignments.

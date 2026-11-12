@@ -696,8 +696,13 @@ try {
   await uploadDialog
     .locator('input[name="defaultAltText"]')
     .fill("订单状态流转示意图");
-  await uploadDialog.getByRole("button", { name: "确认上传" }).click();
-  await page.waitForTimeout(2000);
+  await uploadDialog.getByRole("button", { name: /开始上传/ }).click();
+  await uploadDialog
+    .locator('[data-upload-status="completed"]')
+    .first()
+    .waitFor({ timeout: 15000 });
+  await uploadDialog.getByRole("button", { name: "关闭", exact: true }).click();
+  await page.waitForTimeout(1200);
   assert.equal(
     since(uploadStart, /\/projects\/[^/]+\/assets$/).length,
     1,
@@ -723,8 +728,13 @@ try {
     mimeType: "image/png",
     buffer: PNG,
   });
-  await secondUpload.getByRole("button", { name: "确认上传" }).click();
-  await page.waitForTimeout(2000);
+  await secondUpload.getByRole("button", { name: /开始上传/ }).click();
+  await secondUpload
+    .locator('[data-upload-status="completed"]')
+    .first()
+    .waitFor({ timeout: 15000 });
+  await secondUpload.getByRole("button", { name: "关闭", exact: true }).click();
+  await page.waitForTimeout(1200);
   const ungroupedQuery = await fetch(
     `${coreBase}/projects/${projectId}/assets/query?q=临时未分组&limit=5`,
     { headers: bearer },

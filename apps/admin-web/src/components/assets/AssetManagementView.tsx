@@ -4,9 +4,9 @@ import type {
   AssetCitation,
   AssetQueryItem,
   AssetService,
-  AssetUploadTask,
   AssetVersion,
   CoreAssetFolderSummary,
+  CoreAssetImageInfo,
   CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
 import {
@@ -19,6 +19,7 @@ import { Icon } from "../common/Icon.tsx";
 
 import { AssetCleanupControl } from "./AssetCleanupControl.tsx";
 import { AssetPreview, LazyAssetPreview } from "./AssetPreview.tsx";
+import { AssetViewer } from "./AssetViewer.tsx";
 import {
   base64ToBlob,
   describeDimensionsDetailed,
@@ -66,6 +67,95 @@ async function fileToBase64(file: File): Promise<string> {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
   }
   return btoa(binary);
+}
+
+/** 管理端明确支持的五种上传类型（P2-T040）；服务端严格模式同口径。 */
+const ADMIN_MEDIA_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/svg+xml",
+  "application/pdf",
+] as const;
+type AdminMediaType = (typeof ADMIN_MEDIA_TYPES)[number];
+const ADMIN_IMAGE_TYPES: AdminMediaType[] = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/svg+xml",
+];
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+
+function adminMediaTypeOf(file: File): AdminMediaType | null {
+  const declared = file.type.toLowerCase();
+  if ((ADMIN_MEDIA_TYPES as readonly string[]).includes(declared))
+    return declared as AdminMediaType;
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".png")) return "image/png";
+  if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+  if (name.endsWith(".webp")) return "image/webp";
+  if (name.endsWith(".svg")) return "image/svg+xml";
+  if (name.endsWith(".pdf")) return "application/pdf";
+  return null;
+}
+
+/** 媒体类型 → 文件选择器 accept（扩展名 + MIME）。 */
+function acceptForMediaTypes(types: AdminMediaType[]): string {
+  const extensions: Record<AdminMediaType, string> = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg,.jpeg",
+    "image/webp": ".webp",
+    "image/svg+xml": ".svg",
+    "application/pdf": ".pdf",
+  };
+  return types.flatMap((type) => [extensions[type], type]).join(",");
+}
+
+const mediaTypeLabel: Record<AdminMediaType, string> = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/webp": "WebP",
+  "image/svg+xml": "SVG",
+  "application/pdf": "PDF",
+};
+
+type UploadQueueStatus =
+  | "pending"
+  | "reading"
+  | "uploading"
+  | "completed"
+  | "failed";
+
+/** 批量上传的逐文件记录；retry 复用同一 idempotencyKey，不重复创建。 */
+interface UploadQueueItem {
+  id: string;
+  file: File;
+  fileName: string;
+  fileSize: number;
+  mediaType: AdminMediaType | null;
+  status: UploadQueueStatus;
+  progress: number;
+  error?: string;
+  idempotencyKey: string;
+  /** 显式替换绑定的既有素材 ID；空值表示新建独立素材。 */
+  replaceTargetId?: string;
+  replaceTargetName?: string;
+  /** 同文件夹同名提示（默认仍保留独立素材）。 */
+  duplicateId?: string;
+  duplicateName?: string;
+  resultVersion?: number;
+}
+
+/** 服务端 errors[] 的 code → 可操作的中文失败原因。 */
+function uploadFailureMessage(err: unknown): string {
+  const body = (err as { body?: { errors?: { code?: string }[] } } | null)
+    ?.body;
+  const code = body?.errors?.[0]?.code;
+  if (code === "unsupported_media_type")
+    return "仅支持 PNG、JPEG、WebP、SVG 与 PDF";
+  if (code === "media_type_mismatch") return "文件内容与声明的媒体类型不符";
+  if (code === "content_corrupt") return "文件无法解码或已损坏";
+  return err instanceof Error ? err.message : String(err);
 }
 
 interface AssetManagementViewProps {
@@ -157,37 +247,30 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   );
   const [citationsExpanded, setCitationsExpanded] = useState(false);
 
-  // Upload Task Queue State (matches prototype upload progress & error retry).
-  // Real Core mode starts empty: the demo queue is not core-verified data.
-  const [uploadTasks, setUploadTasks] = useState<AssetUploadTask[]>(() =>
-    demo
-      ? [
-          {
-            id: "task-1",
-            fileName: "system_topology_v3.png",
-            fileSize: 2048576,
-            progress: 78,
-            status: "uploading",
-          },
-          {
-            id: "task-2",
-            fileName: "error_log_sample.svg",
-            fileSize: 49152,
-            progress: 30,
-            status: "failed",
-            error: "网络超时 (503)",
-          },
-        ]
-      : [],
-  );
+  // 批量上传逐文件队列（P2-T040）：状态/进度/失败原因/重试与显式替换目标。
+  const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadSummary, setUploadSummary] = useState<string | null>(null);
 
   // Exact selected version metadata (sha256 + inspection/preview state). Read
   // only after a detail is opened; the list itself needs no per-row version call.
   const [versionMeta, setVersionMeta] =
     useState<CoreAssetVersionDetails | null>(null);
   const [versionHistory, setVersionHistory] = useState<AssetVersion[]>([]);
+  // null follows the current version; a number means the user explicitly chose
+  // an exact historical version for preview/download (P2-T040).
+  const [viewedVersion, setViewedVersion] = useState<number | null>(null);
   // Strong ETag of the selected Asset representation (If-Match basis).
   const [assetEtag, setAssetEtag] = useState("");
+  // Explicit full-screen viewer target; version is captured on open.
+  const [viewerTarget, setViewerTarget] = useState<{
+    assetId: string;
+    version: number;
+    name: string;
+    alt: string;
+    image?: CoreAssetImageInfo | null;
+    latestVersion?: number;
+  } | null>(null);
 
   // Modals
   const [modal, setModal] = useState<
@@ -195,54 +278,264 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   >(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
-  // Upload modal reactive fields (auto-derived from selected file)
-  const [createFileName, setCreateFileName] = useState("");
-  const [createMediaType, setCreateMediaType] = useState("image/png");
+  // Upload modal reactive fields. Media type is derived per file; the target
+  // folder applies to every new Asset in this batch.
   const [createAltText, setCreateAltText] = useState("");
   /** Upload destination: null is "未分组"; a folder id is that folder. */
   const [createFolderId, setCreateFolderId] = useState<string | null>(null);
 
-  const handleFileSelect = (file: File | undefined) => {
-    if (!file) return;
-    setCreateFileName(file.name);
-
-    let detectedType = file.type;
-    const lowerName = file.name.toLowerCase();
-    if (!detectedType || detectedType === "application/octet-stream") {
-      if (lowerName.endsWith(".svg")) detectedType = "image/svg+xml";
-      else if (lowerName.endsWith(".png")) detectedType = "image/png";
-      else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg"))
-        detectedType = "image/jpeg";
-      else if (lowerName.endsWith(".webp")) detectedType = "image/webp";
-      else if (lowerName.endsWith(".pdf")) detectedType = "application/pdf";
-    }
-
-    if (
-      detectedType === "image/svg+xml" ||
-      detectedType === "image/png" ||
-      detectedType === "image/jpeg" ||
-      detectedType === "image/webp" ||
-      detectedType === "application/pdf"
-    ) {
-      setCreateMediaType(detectedType);
-    }
-
-    const nameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
-    if (!createAltText) {
-      setCreateAltText(nameWithoutExt);
-    }
-    // 尺寸、类型与预览状态一律由服务端版本元数据提供；这里不解码图片，
-    // 避免浏览器解码成为列表/详情的尺寸来源。
-  };
+  // Replace modal (exact category and progress; validation is server-side).
+  const [replaceMediaType, setReplaceMediaType] =
+    useState<AdminMediaType>("image/png");
+  const [replaceProgress, setReplaceProgress] = useState<number | null>(null);
+  const [replaceError, setReplaceError] = useState<string | null>(null);
 
   useEffect(() => {
     if (modal !== "upload") return;
-    setCreateFileName("");
-    setCreateMediaType("image/png");
     setCreateAltText("");
     // 从具体文件夹上传默认选中该文件夹；系统视图上传默认「未分组」。
     setCreateFolderId(scope.kind === "folder" ? scope.folderId : null);
+    setUploadSummary(null);
+    // 已完成项不跨次保留；失败项保留以便用同一幂等键重试。
+    setUploadQueue((previous) =>
+      previous.filter((item) => item.status !== "completed"),
+    );
   }, [modal, scope]);
+
+  /** 同名检测：同一目标位置里已存在完全同名的素材时提示，默认仍新建。 */
+  const checkUploadDuplicates = (
+    items: UploadQueueItem[],
+    folderId: string | null,
+  ) => {
+    for (const item of items) {
+      if (!item.mediaType) continue;
+      void service
+        .queryAssets(currentProject.id, {
+          q: item.fileName,
+          ...(folderId ? { folderId } : { scope: "ungrouped" as const }),
+          limit: 20,
+        })
+        .then(
+          (page) => {
+            const duplicate = page.items.find(
+              (entry) =>
+                entry.name === item.fileName &&
+                (entry.folderId ?? null) === folderId,
+            );
+            setUploadQueue((previous) =>
+              previous.map((entry) =>
+                entry.id === item.id
+                  ? {
+                      ...entry,
+                      duplicateId: duplicate?.assetId,
+                      duplicateName: duplicate?.name,
+                    }
+                  : entry,
+              ),
+            );
+          },
+          () => {
+            // 同名提示是辅助信息，读取失败不阻塞上传；服务端仍按 ID 创建。
+          },
+        );
+    }
+  };
+
+  const addUploadFiles = (files: FileList | null | undefined) => {
+    if (!files || files.length === 0) return;
+    const added: UploadQueueItem[] = Array.from(files).map((file) => {
+      const mediaType = adminMediaTypeOf(file);
+      const base: UploadQueueItem = {
+        id: crypto.randomUUID(),
+        file,
+        fileName: file.name,
+        fileSize: file.size,
+        mediaType,
+        status: "pending",
+        progress: 0,
+        idempotencyKey: crypto.randomUUID(),
+      };
+      if (!mediaType)
+        return {
+          ...base,
+          status: "failed",
+          error: "仅支持 PNG、JPEG、WebP、SVG 与 PDF",
+        };
+      if (file.size <= 0)
+        return { ...base, status: "failed", error: "文件为空" };
+      if (file.size > MAX_UPLOAD_BYTES)
+        return {
+          ...base,
+          status: "failed",
+          error: "超过 8 MiB 上限，无法上传",
+        };
+      return base;
+    });
+    setUploadQueue((previous) => [...previous, ...added]);
+    setUploadSummary(null);
+    checkUploadDuplicates(
+      added.filter((item) => item.status === "pending"),
+      createFolderId,
+    );
+  };
+
+  const bindUploadReplacement = (itemId: string) => {
+    setUploadQueue((previous) =>
+      previous.map((entry) =>
+        entry.id === itemId && entry.duplicateId
+          ? {
+              ...entry,
+              replaceTargetId: entry.duplicateId,
+              replaceTargetName: entry.duplicateName ?? entry.fileName,
+              status: "pending",
+              error: undefined,
+              progress: 0,
+            }
+          : entry,
+      ),
+    );
+  };
+
+  const keepUploadIndependent = (itemId: string) => {
+    setUploadQueue((previous) =>
+      previous.map((entry) =>
+        entry.id === itemId
+          ? {
+              ...entry,
+              replaceTargetId: undefined,
+              replaceTargetName: undefined,
+            }
+          : entry,
+      ),
+    );
+  };
+
+  /** 顺序上传；失败项保留同一 idempotencyKey，重试不会重复创建。 */
+  const runUploadQueue = async (items: UploadQueueItem[]) => {
+    const runnable = items.filter(
+      (item) =>
+        item.status !== "completed" &&
+        item.status !== "reading" &&
+        item.status !== "uploading" &&
+        item.mediaType !== null,
+    );
+    if (runnable.length === 0 || uploadBusy) return;
+    setUploadBusy(true);
+    setUploadSummary(null);
+    let succeeded = 0;
+    let failed = 0;
+    for (const item of runnable) {
+      setUploadQueue((previous) =>
+        previous.map((entry) =>
+          entry.id === item.id
+            ? { ...entry, status: "reading", progress: 0.05, error: undefined }
+            : entry,
+        ),
+      );
+      try {
+        const content = await fileToBase64(item.file);
+        setUploadQueue((previous) =>
+          previous.map((entry) =>
+            entry.id === item.id
+              ? { ...entry, status: "uploading", progress: 0.15 }
+              : entry,
+          ),
+        );
+        const onProgress = (fraction: number) => {
+          setUploadQueue((previous) =>
+            previous.map((entry) =>
+              entry.id === item.id
+                ? {
+                    ...entry,
+                    // 20% 之后按真实请求字节推进，完成时由响应统一置 1。
+                    progress: 0.15 + Math.min(0.84, fraction * 0.84),
+                  }
+                : entry,
+            ),
+          );
+        };
+        const payload = {
+          mediaType: item.mediaType as AdminMediaType,
+          content,
+          validation: "adminMedia" as const,
+        };
+        if (item.replaceTargetId) {
+          const version = await service.replaceAsset(
+            item.replaceTargetId,
+            payload,
+            item.idempotencyKey,
+            onProgress,
+          );
+          succeeded += 1;
+          setUploadQueue((previous) =>
+            previous.map((entry) =>
+              entry.id === item.id
+                ? {
+                    ...entry,
+                    status: "completed",
+                    progress: 1,
+                    resultVersion: version.version,
+                  }
+                : entry,
+            ),
+          );
+        } else {
+          await service.createAsset(
+            currentProject.id,
+            {
+              name: item.fileName,
+              mediaType: item.mediaType as AdminMediaType,
+              content,
+              defaultAltText:
+                runnable.length > 1
+                  ? item.fileName.replace(/\.[^/.]+$/, "")
+                  : createAltText || item.fileName.replace(/\.[^/.]+$/, ""),
+              folderId: createFolderId,
+              validation: "adminMedia",
+            },
+            item.idempotencyKey,
+            onProgress,
+          );
+          succeeded += 1;
+          setUploadQueue((previous) =>
+            previous.map((entry) =>
+              entry.id === item.id
+                ? { ...entry, status: "completed", progress: 1 }
+                : entry,
+            ),
+          );
+        }
+      } catch (err) {
+        failed += 1;
+        setUploadQueue((previous) =>
+          previous.map((entry) =>
+            entry.id === item.id
+              ? {
+                  ...entry,
+                  status: "failed",
+                  progress: 0,
+                  error:
+                    item.fileSize > MAX_UPLOAD_BYTES
+                      ? "超过 8 MiB 上限，无法上传"
+                      : uploadFailureMessage(err),
+                }
+              : entry,
+          ),
+        );
+      }
+    }
+    setUploadBusy(false);
+    setUploadSummary(
+      `本批完成 ${succeeded} 项${failed > 0 ? `，失败 ${failed} 项（可逐项重试）` : ""}。`,
+    );
+    if (succeeded > 0) {
+      setSearchInput("");
+      setSearch("");
+      setCursorStack([undefined]);
+      setPageIndex(0);
+      setReloadToken((token) => token + 1);
+    }
+  };
 
   // ---- P2-T038 轻量查询：防抖搜索 + 单页游标翻页 + 过期响应丢弃 ----
   const queryRequest = useRef(0);
@@ -421,7 +714,13 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     };
   }, [items, currentProject.id, service, capabilities.citations]);
 
-  // 打开详情后才读取精确版本详情（sha256 + inspection/preview state）。
+  // 切换到另一个素材时回到其当前版本；同一素材的并发列表刷新不清掉
+  // 用户显式选择的历史版本（P2-T040）。
+  useEffect(() => {
+    setViewedVersion(null);
+  }, [selectedAsset?.assetId]);
+
+  // 打开详情或显式选择历史版本后，读取该精确版本的详情（sha256 + 预览状态）。
   useEffect(() => {
     if (!selectedAsset) {
       setVersionMeta(null);
@@ -430,7 +729,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     }
     let active = true;
     const { assetId } = selectedAsset;
-    const version = selectedAsset.currentVersion.version;
+    const version = viewedVersion ?? selectedAsset.currentVersion.version;
     service
       .getAssetVersion(assetId, version)
       .then((v) => {
@@ -450,7 +749,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     return () => {
       active = false;
     };
-  }, [selectedAsset, service]);
+  }, [selectedAsset, viewedVersion, service]);
 
   // Version history comes from listAssetVersions, never a synthesized range.
   useEffect(() => {
@@ -474,10 +773,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
   const handleDownload = async () => {
     if (!selectedAsset) return;
+    const version = viewedVersion ?? selectedAsset.currentVersion.version;
     try {
       const content = await service.getAssetVersionContent(
         selectedAsset.assetId,
-        selectedAsset.currentVersion.version,
+        version,
       );
       // 与预览共用同一条 base64→Blob 字节转换（P2-T016）。
       const url = URL.createObjectURL(
@@ -488,9 +788,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       anchor.download = selectedAsset.name;
       anchor.click();
       URL.revokeObjectURL(url);
-      setFeedbackMsg(
-        `已下载 ${selectedAsset.name} (v${selectedAsset.currentVersion.version} 精确版本字节)`,
-      );
+      setFeedbackMsg(`已下载 ${selectedAsset.name} (v${version} 精确版本字节)`);
       setTimeout(() => setFeedbackMsg(null), 3000);
     } catch (err) {
       setActionError({
@@ -499,30 +797,6 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
         err,
       });
     }
-  };
-
-  // Upload Queue Retry Action
-  const handleRetryUpload = (taskId: string) => {
-    setUploadTasks((prev) =>
-      prev.map((t) =>
-        t.id === taskId
-          ? { ...t, status: "uploading", progress: 85, error: undefined }
-          : t,
-      ),
-    );
-    setTimeout(() => {
-      setUploadTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId ? { ...t, status: "completed", progress: 100 } : t,
-        ),
-      );
-      setFeedbackMsg("上传任务已恢复并重试成功！");
-      setTimeout(() => setFeedbackMsg(null), 3000);
-    }, 600);
-  };
-
-  const handleCancelUpload = (taskId: string) => {
-    setUploadTasks((prev) => prev.filter((t) => t.id !== taskId));
   };
 
   // ---- P2-T039 文件夹管理、批量移动 ----
@@ -668,35 +942,60 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   };
 
   // Replace Asset handler — real bytes come from the selected file, never a
-  // synthesized placeholder.
+  // synthesized placeholder. The management UI keeps the same media category
+  // (image → image, PDF → PDF); the server re-validates the bytes in strict
+  // adminMedia mode before writing anything.
   const handleReplaceSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedAsset) return;
+    setReplaceError(null);
     const form = new FormData(e.currentTarget);
     const file = form.get("file");
     const mediaType =
-      (form.get("mediaType") as string) ||
-      (file instanceof File && file.type) ||
-      "image/png";
+      replaceMediaType ||
+      (file instanceof File ? adminMediaTypeOf(file) : null);
+    if (!mediaType) {
+      setReplaceError("仅支持 PNG、JPEG、WebP、SVG 与 PDF。");
+      return;
+    }
+    const currentKind = currentVersion?.image?.inspection.kind;
+    if (currentKind === "pdf" && mediaType !== "application/pdf") {
+      setReplaceError("当前素材是 PDF 附件；替换必须仍是 PDF。");
+      return;
+    }
+    if (currentKind === "raster" || currentKind === "vector") {
+      if (!(ADMIN_IMAGE_TYPES as string[]).includes(mediaType)) {
+        setReplaceError("当前素材是图片；替换必须仍是图片类型。");
+        return;
+      }
+    }
     let content: string;
     if (file instanceof File && file.size > 0) {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setReplaceError("超过 8 MiB 上限，无法上传。");
+        return;
+      }
       content = await fileToBase64(file);
     } else if (demo) {
       content =
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
     } else {
-      setActionError({
-        message: "真实 Core 模式必须选择要上传的源文件；不会发送占位字节。",
-        err: undefined,
-      });
+      setReplaceError("必须选择要上传的源文件；不会发送占位字节。");
       return;
     }
 
+    setReplaceProgress(0.1);
     try {
-      const newVersion = await service.replaceAsset(selectedAsset.assetId, {
-        mediaType,
-        content,
-      });
+      const newVersion = await service.replaceAsset(
+        selectedAsset.assetId,
+        {
+          mediaType,
+          content,
+          validation: "adminMedia",
+        },
+        crypto.randomUUID(),
+        (fraction) => setReplaceProgress(0.1 + fraction * 0.9),
+      );
       // 选中项推进到新版本：旧尺寸/预览绝不串到新版本。
       setSelectedAsset((previous) =>
         previous
@@ -726,13 +1025,11 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
       );
       setTimeout(() => setFeedbackMsg(null), 4000);
       setModal(null);
+      setReplaceProgress(null);
       setReloadToken((token) => token + 1);
     } catch (err) {
-      setActionError({
-        message:
-          "替换失败: " + (err instanceof Error ? err.message : String(err)),
-        err,
-      });
+      setReplaceError(uploadFailureMessage(err));
+      setReplaceProgress(null);
     }
   };
 
@@ -784,61 +1081,20 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     }
   };
 
-  // Create new asset handler — real bytes from the chosen file.
-  const handleCreateSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const name = form.get("name") as string;
-    const file = form.get("file");
-    const mediaType =
-      (form.get("mediaType") as string) ||
-      (file instanceof File && file.type) ||
-      "image/png";
-    const defaultAltText = (form.get("defaultAltText") as string) || "";
-    let content: string;
-    if (file instanceof File && file.size > 0) {
-      content = await fileToBase64(file);
-    } else if (demo) {
-      content =
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-    } else {
-      setActionError({
-        message: "真实 Core 模式必须选择要上传的源文件；不会发送占位字节。",
-        err: undefined,
-      });
-      return;
-    }
+  const handleUploadStart = () => {
+    // 已失败但文件本身不合法的项不会被重试；用户可移除后重新选择。
+    void runUploadQueue(uploadQueue);
+  };
 
-    try {
-      const created = await service.createAsset(currentProject.id, {
-        name,
-        mediaType,
-        content,
-        defaultAltText,
-        folderId: createFolderId,
-      });
-      const location = createFolderId
-        ? (folders.find((folder) => folder.assetFolderId === createFolderId)
-            ?.name ?? "所选文件夹")
-        : "未分组";
-      setFeedbackMsg(
-        `素材 ${created.name} 已创建并归入「${location}」，首个不可变版本为 v1`,
-      );
-      setTimeout(() => setFeedbackMsg(null), 3000);
-      setModal(null);
-      // 新素材默认排在第一页（按最新更新排序）；回到首页并选中它。
-      setSearchInput("");
-      setSearch("");
-      setCursorStack([undefined]);
-      setPageIndex(0);
-      setReloadToken((token) => token + 1);
-    } catch (err) {
-      setActionError({
-        message:
-          "上传失败: " + (err instanceof Error ? err.message : String(err)),
-        err,
-      });
-    }
+  const handleUploadRetry = (itemId: string) => {
+    const item = uploadQueue.find((entry) => entry.id === itemId);
+    if (item) void runUploadQueue([item]);
+  };
+
+  const removeUploadItem = (itemId: string) => {
+    setUploadQueue((previous) =>
+      previous.filter((entry) => entry.id !== itemId),
+    );
   };
 
   // 游标翻页：下一页记录当前游标，上一页复用已记录的游标。
@@ -858,10 +1114,33 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   // 服务端没有同范围总数：只报告“本页 N 项”和“是否还有下一页”。
   const pageLabel = `第 ${pageIndex + 1} 页`;
 
-  // 选中项的精确当前版本；图片状态以版本详情为准，列表摘要兜底。
+  // 选中项的精确当前版本；查看目标默认跟随当前版本，也可显式选历史版本。
   const currentVersion = selectedAsset?.currentVersion;
-  const imageInfo = versionMeta?.image ?? currentVersion?.image;
-  const selectedVersion = currentVersion?.version ?? 0;
+  const currentVersionNumber = currentVersion?.version ?? 0;
+  const inspectedVersion = viewedVersion ?? currentVersionNumber;
+  const imageInfo =
+    versionMeta?.image ??
+    (inspectedVersion === currentVersionNumber ? currentVersion?.image : null);
+  const selectedVersion = inspectedVersion;
+  const viewingHistorical =
+    selectedAsset !== null && inspectedVersion !== currentVersionNumber;
+  // 查看器只面向图片（含尚未完成识别的上传）与 SVG；PDF 与存量其他类型
+  // 继续走附件/下载路径，不提供内联“大图”。
+  const canViewFullscreen =
+    selectedAsset !== null &&
+    (imageInfo == null ||
+      imageInfo.inspection.kind === "raster" ||
+      imageInfo.inspection.kind === "vector" ||
+      imageInfo.inspection.kind === "pending");
+  // 替换保持同一媒体类别：图片→图片、PDF→PDF；历史其他类型按既有读/下载
+  // 路径保留，管理端仍只接受五种明确类型。
+  const currentKind = currentVersion?.image?.inspection.kind;
+  const replaceAllowedMediaTypes: AdminMediaType[] =
+    currentKind === "pdf"
+      ? ["application/pdf"]
+      : currentKind === "raster" || currentKind === "vector"
+        ? ADMIN_IMAGE_TYPES
+        : [...ADMIN_MEDIA_TYPES];
 
   return (
     <div className="flex flex-1 h-full overflow-hidden bg-slate-50 text-slate-800">
@@ -1264,100 +1543,6 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
         {/* Scrollable Canvas */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-          {/* Top Inset: Upload Progress / Error Simulation Banner */}
-          {uploadTasks.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                <span>异步上传任务队列 ({uploadTasks.length} 个任务)</span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {uploadTasks.map((task) =>
-                  task.status === "uploading" ? (
-                    <div
-                      key={task.id}
-                      className="p-3 bg-slate-50 border border-indigo-200 rounded-lg flex flex-col justify-between shadow-xs"
-                    >
-                      <div className="flex items-center justify-between text-xs mb-1.5">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="material-symbols-outlined text-indigo-600 text-[18px] animate-spin">
-                            sync
-                          </span>
-                          <span className="text-slate-800 font-medium truncate">
-                            上传中: {task.fileName}
-                          </span>
-                          <span className="text-indigo-600 font-mono text-[11px]">
-                            ({task.progress}%)
-                          </span>
-                        </div>
-                        <span className="text-slate-400 text-[11px] shrink-0">
-                          剩余 4 秒
-                        </span>
-                      </div>
-                      <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className="bg-indigo-600 h-full rounded-full transition-all duration-300"
-                          style={{ width: `${task.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  ) : task.status === "failed" ? (
-                    <div
-                      key={task.id}
-                      className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between shadow-xs"
-                    >
-                      <div className="flex items-center gap-2 overflow-hidden min-w-0">
-                        <span className="material-symbols-outlined text-red-600 text-[18px] shrink-0">
-                          error
-                        </span>
-                        <span className="text-slate-800 font-medium text-xs truncate">
-                          上传失败: {task.fileName} ({task.error ?? "网络异常"})
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 flex-shrink-0 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => handleRetryUpload(task.id)}
-                          className="text-indigo-600 hover:underline font-semibold cursor-pointer"
-                        >
-                          重试
-                        </button>
-                        <span className="text-slate-300">|</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCancelUpload(task.id)}
-                          className="text-slate-500 hover:text-slate-800 cursor-pointer"
-                        >
-                          取消
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      key={task.id}
-                      className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between shadow-xs text-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-emerald-600 text-[18px]">
-                          check_circle
-                        </span>
-                        <span className="text-slate-800 font-medium">
-                          上传成功: {task.fileName}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleCancelUpload(task.id)}
-                        className="text-slate-400 hover:text-slate-600"
-                      >
-                        清除
-                      </button>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-          )}
-
           {/* Asset Grid / List Mode — one page of summaries, no per-row fetch */}
           {loading ? (
             <ViewSkeleton variant="compact" label="正在加载素材资源…" />
@@ -1809,13 +1994,38 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 {describeSourceDimensions(imageInfo)}
               </span>
               <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-semibold shadow-xs">
-                当前: v{selectedVersion}
+                {viewingHistorical
+                  ? `查看: v${selectedVersion} · 历史版本`
+                  : `当前: v${selectedVersion}`}
                 {imageInfo
                   ? imageInfo.inspection.canInsertImage
                     ? " · 可插图"
                     : " · 仅附件"
                   : ""}
               </span>
+              {canViewFullscreen && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setViewerTarget({
+                      assetId: selectedAsset.assetId,
+                      version: selectedVersion,
+                      name: selectedAsset.name,
+                      alt: selectedAsset.defaultAltText || selectedAsset.name,
+                      image: imageInfo,
+                      latestVersion: currentVersionNumber,
+                    })
+                  }
+                  data-asset-viewer-trigger={selectedAsset.assetId}
+                  aria-label="查看大图"
+                  className="absolute bottom-2 left-2 h-7 px-2 rounded bg-white/90 hover:bg-white text-slate-800 text-[11px] font-medium shadow-xs flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[14px]">
+                    open_in_full
+                  </span>
+                  查看大图
+                </button>
+              )}
             </div>
 
             {/* Metadata Specification Table */}
@@ -1986,18 +2196,48 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
           {/* Inspector Footer Actions */}
           <div className="p-4 border-t border-slate-200 bg-white space-y-2 flex-shrink-0">
+            {viewingHistorical && (
+              <button
+                type="button"
+                onClick={() => setViewedVersion(null)}
+                className="w-full h-8 px-3 rounded-md border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  history_toggle_off
+                </span>
+                <span>回到当前版本 v{currentVersionNumber}</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setModal("replace")}
-              className="w-full h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+              onClick={() => {
+                setReplaceError(null);
+                setReplaceProgress(null);
+                const currentType = (
+                  currentVersion?.mediaType ?? "image/png"
+                ).toLowerCase();
+                setReplaceMediaType(
+                  (ADMIN_MEDIA_TYPES as readonly string[]).includes(currentType)
+                    ? (currentType as AdminMediaType)
+                    : "image/png",
+                );
+                setModal("replace");
+              }}
+              disabled={viewingHistorical}
+              title={
+                viewingHistorical
+                  ? "正在查看历史版本；请先回到当前版本再替换"
+                  : undefined
+              }
+              className="w-full h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">
                 published_with_changes
               </span>
-              <span>替换此素材 (生成 v{selectedVersion + 1} 版本)</span>
+              <span>替换此素材 (生成 v{currentVersionNumber + 1} 版本)</span>
             </button>
             <p className="text-[11px] text-slate-400 leading-tight text-center">
-              替换为 v{selectedVersion + 1}{" "}
+              替换为 v{currentVersionNumber + 1}{" "}
               版本将保留历史发布对旧快照的固定引用，不会破坏既有站点构建与不可变版本。
             </p>
 
@@ -2009,7 +2249,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <span className="material-symbols-outlined text-[16px] text-slate-500">
                 download
               </span>
-              <span>下载精确版本源文件</span>
+              <span>下载 v{inspectedVersion} 精确版本源文件</span>
             </button>
 
             <div className="pt-1">
@@ -2065,55 +2305,163 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               </span>
             </button>
           </div>
-          <form onSubmit={handleCreateSubmit} className="p-5 space-y-4 text-xs">
+          <div className="p-5 space-y-4 text-xs max-h-[72vh] overflow-y-auto">
             <div>
               <label className="block text-slate-700 font-medium mb-1">
-                源文件 *
+                源文件 *（可多选）
               </label>
               <input
-                name="file"
+                name="files"
                 type="file"
-                accept="image/*,application/pdf"
-                required={!demo}
-                onChange={(e) => handleFileSelect(e.target.files?.[0])}
+                multiple
+                accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
+                onChange={(e) => {
+                  addUploadFiles(e.target.files);
+                  e.target.value = "";
+                }}
+                aria-label="选择上传文件"
                 className="w-full text-xs border border-slate-200 rounded-md p-1.5"
               />
               <span className="text-[11px] text-slate-400 block mt-1">
-                选择文件后自动解析文件名与媒体类型；亦可在下方手动调整。
+                明确支持 PNG、JPEG、WebP、SVG 与 PDF，单个文件上限 8
+                MiB；类型与内容由服务端严格校验。
               </span>
             </div>
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                素材名称 (包含扩展名) *
-              </label>
-              <input
-                name="name"
-                type="text"
-                required
-                value={createFileName}
-                placeholder="选择文件自动填入，如 logo.svg"
-                onChange={(e) => setCreateFileName(e.target.value)}
-                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
-              />
-            </div>
 
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                媒体类型 (Media Type) *
-              </label>
-              <UiSelect
-                name="mediaType"
-                value={createMediaType}
-                onChange={(val) => setCreateMediaType(val)}
-                options={[
-                  { value: "image/png", label: "image/png" },
-                  { value: "image/svg+xml", label: "image/svg+xml" },
-                  { value: "image/jpeg", label: "image/jpeg" },
-                  { value: "image/webp", label: "image/webp" },
-                  { value: "application/pdf", label: "application/pdf" },
-                ]}
-              />
-            </div>
+            {uploadQueue.length > 0 && (
+              <div className="space-y-2" data-upload-queue="true">
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>本批 {uploadQueue.length} 个文件</span>
+                  {uploadSummary && (
+                    <span className="text-emerald-700">{uploadSummary}</span>
+                  )}
+                </div>
+                {uploadQueue.map((task) => (
+                  <div
+                    key={task.id}
+                    data-upload-queue-item={task.fileName}
+                    data-upload-status={task.status}
+                    className={`p-2.5 rounded-lg border space-y-1.5 ${
+                      task.status === "failed"
+                        ? "bg-red-50 border-red-200"
+                        : task.status === "completed"
+                          ? "bg-emerald-50 border-emerald-200"
+                          : "bg-slate-50 border-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`material-symbols-outlined text-[16px] ${
+                            task.status === "failed"
+                              ? "text-red-600"
+                              : task.status === "completed"
+                                ? "text-emerald-600"
+                                : "text-indigo-600"
+                          }`}
+                        >
+                          {task.status === "failed"
+                            ? "error"
+                            : task.status === "completed"
+                              ? "check_circle"
+                              : "sync"}
+                        </span>
+                        <span
+                          className="font-medium text-slate-800 truncate"
+                          title={task.fileName}
+                        >
+                          {task.fileName}
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                          {task.mediaType
+                            ? mediaTypeLabel[task.mediaType]
+                            : "不支持"}{" "}
+                          · {formatByteSize(task.fileSize)}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                        {task.status === "uploading" ||
+                        task.status === "reading"
+                          ? `${Math.round(task.progress * 100)}%`
+                          : task.status === "completed"
+                            ? task.replaceTargetId
+                              ? `已替换 v${task.resultVersion ?? ""}`
+                              : "已创建"
+                            : task.status === "failed"
+                              ? "失败"
+                              : "等待"}
+                      </span>
+                    </div>
+                    <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          task.status === "failed"
+                            ? "bg-red-500"
+                            : task.status === "completed"
+                              ? "bg-emerald-500"
+                              : "bg-indigo-600"
+                        }`}
+                        style={{ width: `${Math.round(task.progress * 100)}%` }}
+                      />
+                    </div>
+                    {task.error && (
+                      <p className="text-[11px] text-red-700" role="alert">
+                        {task.error}
+                      </p>
+                    )}
+                    {task.duplicateId && task.status !== "completed" && (
+                      <div className="p-1.5 rounded bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1">
+                        <p>
+                          同一位置已有同名素材「{task.duplicateName}
+                          」。默认会保留为独立素材；如需更新该素材请显式替换。
+                        </p>
+                        {task.replaceTargetId ? (
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">
+                              将替换既有素材 ID: {task.replaceTargetId}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => keepUploadIndependent(task.id)}
+                              className="text-indigo-700 underline"
+                            >
+                              改为独立新建
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => bindUploadReplacement(task.id)}
+                            className="text-indigo-700 underline font-medium"
+                          >
+                            替换已有素材（绑定 ID）
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {task.status === "failed" && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUploadRetry(task.id)}
+                          disabled={uploadBusy || !task.mediaType}
+                          className="text-indigo-600 hover:underline font-semibold disabled:opacity-40"
+                        >
+                          只重试此项
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeUploadItem(task.id)}
+                          className="text-slate-500 hover:text-slate-800"
+                        >
+                          移除
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div>
               <label className="block text-slate-700 font-medium mb-1">
@@ -2122,7 +2470,14 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <UiSelect
                 aria-label="上传归属文件夹"
                 value={createFolderId ?? ""}
-                onChange={(val) => setCreateFolderId(val || null)}
+                onChange={(val) => {
+                  const next = val || null;
+                  setCreateFolderId(next);
+                  checkUploadDuplicates(
+                    uploadQueue.filter((item) => item.status === "pending"),
+                    next,
+                  );
+                }}
                 options={[
                   { value: "", label: "未分组" },
                   ...folders.map((folder) => ({
@@ -2138,37 +2493,54 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
             <div>
               <label className="block text-slate-700 font-medium mb-1">
-                默认 AltText (全局默认说明)
+                默认 AltText（单文件时生效）
               </label>
               <input
                 name="defaultAltText"
                 type="text"
-                placeholder="留空为无默认说明"
+                placeholder="留空时使用文件名"
                 value={createAltText}
                 onChange={(e) => setCreateAltText(e.target.value)}
                 className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
               />
               <span className="text-[11px] text-slate-400 block mt-1">
-                文档正文引用时可独立覆写此默认值
+                多文件上传时逐文件使用文件名作为默认值；文档引用仍可独立覆写。
               </span>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setModal(null)}
-                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-              >
-                取消
-              </button>
-              <button
-                type="submit"
-                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
-              >
-                确认上传
-              </button>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <span className="text-[11px] text-slate-400">
+                失败重试复用同一幂等键，不会重复创建素材。
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setModal(null)}
+                  className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  {uploadBusy ? "后台继续上传" : "关闭"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUploadStart}
+                  disabled={
+                    uploadBusy ||
+                    !uploadQueue.some(
+                      (item) =>
+                        item.status === "pending" || item.status === "failed",
+                    )
+                  }
+                  className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {uploadBusy
+                    ? "上传中…"
+                    : uploadQueue.some((item) => item.status === "failed")
+                      ? "重试失败项"
+                      : `开始上传 (${uploadQueue.length})`}
+                </button>
+              </div>
             </div>
-          </form>
+          </div>
         </OverlayDialog>
       )}
 
@@ -2183,7 +2555,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <span className="material-symbols-outlined text-indigo-600">
                 published_with_changes
               </span>
-              替换素材 · 生成 v{selectedVersion + 1} 版本
+              替换素材 · 生成 v{currentVersionNumber + 1} 版本
             </h3>
             <button
               type="button"
@@ -2207,9 +2579,16 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 版本不可变性规则
               </div>
               <p className="text-[11px] leading-relaxed">
-                当前素材为 v{selectedVersion}。替换将追加 新版本 v
-                {selectedVersion + 1}
+                当前素材为 v{currentVersionNumber}。替换将追加 新版本 v
+                {currentVersionNumber + 1}
                 。既有文档和已发布站点引用的历史版本保持不变。
+              </p>
+              <p className="text-[11px] leading-relaxed">
+                {currentKind === "pdf"
+                  ? "当前是 PDF 附件，替换文件必须仍是 PDF。"
+                  : currentKind === "raster" || currentKind === "vector"
+                    ? "当前是图片，替换文件必须仍是图片类型；改用途请新建素材。"
+                    : "当前是既有其他类型；管理端只接受 PNG、JPEG、WebP、SVG 与 PDF。"}
               </p>
             </div>
 
@@ -2220,12 +2599,17 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               <input
                 name="file"
                 type="file"
-                accept="image/*,application/pdf"
+                accept={acceptForMediaTypes(replaceAllowedMediaTypes)}
                 required={!demo}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  const detected = file ? adminMediaTypeOf(file) : null;
+                  if (detected) setReplaceMediaType(detected);
+                }}
                 className="w-full text-xs border border-slate-200 rounded-md p-1.5"
               />
               <span className="text-[11px] text-slate-400 block mt-1">
-                新版本使用所选文件的精确字节；既有版本保持不变。
+                新版本使用所选文件的精确字节；服务端会核对内容与声明类型。
               </span>
             </div>
 
@@ -2247,14 +2631,40 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               </label>
               <UiSelect
                 name="mediaType"
-                defaultValue={currentVersion?.mediaType ?? "image/png"}
-                options={[
-                  { value: "image/png", label: "image/png" },
-                  { value: "image/svg+xml", label: "image/svg+xml" },
-                  { value: "image/webp", label: "image/webp" },
-                ]}
+                value={replaceMediaType}
+                onChange={(value) =>
+                  setReplaceMediaType(value as AdminMediaType)
+                }
+                options={replaceAllowedMediaTypes.map((type) => ({
+                  value: type,
+                  label: type,
+                }))}
               />
             </div>
+
+            {replaceProgress !== null && (
+              <div>
+                <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-indigo-600 h-full rounded-full transition-all"
+                    style={{
+                      width: `${Math.round(replaceProgress * 100)}%`,
+                    }}
+                  />
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  上传中 {Math.round(replaceProgress * 100)}%
+                </span>
+              </div>
+            )}
+            {replaceError && (
+              <p
+                role="alert"
+                className="p-2 rounded border border-rose-200 bg-rose-50 text-rose-800"
+              >
+                {replaceError}
+              </p>
+            )}
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
@@ -2266,9 +2676,12 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               </button>
               <button
                 type="submit"
-                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+                disabled={replaceProgress !== null}
+                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-40"
               >
-                生成 v{selectedVersion + 1}
+                {replaceProgress !== null
+                  ? "上传中…"
+                  : `生成 v${currentVersionNumber + 1}`}
               </button>
             </div>
           </form>
@@ -2383,20 +2796,45 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 .map((ver) => (
                   <div
                     key={ver.version}
-                    className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1"
+                    data-asset-version-row={ver.version}
+                    className={`p-3 rounded-lg border space-y-1 ${
+                      ver.version === selectedVersion
+                        ? "border-indigo-300 bg-indigo-50/60"
+                        : "border-slate-200 bg-slate-50"
+                    }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-slate-800 text-xs">
                         版本 #{ver.version}{" "}
-                        {ver.version === selectedVersion && (
+                        {ver.version === currentVersionNumber && (
                           <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-1.5 py-0.5 rounded ml-1">
                             当前最新
                           </span>
                         )}
+                        {ver.version === selectedVersion &&
+                          ver.version !== currentVersionNumber && (
+                            <span className="text-[10px] bg-amber-100 text-amber-900 font-semibold px-1.5 py-0.5 rounded ml-1">
+                              正在查看
+                            </span>
+                          )}
                       </span>
-                      <span className="text-[10px] text-slate-400">
-                        {new Date(ver.createdAt).toLocaleString()}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewedVersion(
+                            ver.version === currentVersionNumber
+                              ? null
+                              : ver.version,
+                          );
+                          setModal(null);
+                        }}
+                        className="text-indigo-600 hover:underline text-[11px] font-medium"
+                        aria-label={`查看版本 ${ver.version}`}
+                      >
+                        {ver.version === selectedVersion
+                          ? "保持查看"
+                          : "查看此版本"}
+                      </button>
                     </div>
                     <div className="text-[11px] text-slate-500 font-mono">
                       {ver.mediaType} · {formatByteSize(ver.byteSize)}
@@ -2592,6 +3030,32 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
             </div>
           </form>
         </OverlayDialog>
+      )}
+
+      {/* 显式全屏查看器：打开时固定精确版本，默认只读 large 预览。 */}
+      {viewerTarget && (
+        <AssetViewer
+          assetId={viewerTarget.assetId}
+          version={viewerTarget.version}
+          latestVersion={viewerTarget.latestVersion}
+          name={viewerTarget.name}
+          alt={viewerTarget.alt}
+          image={viewerTarget.image}
+          loadPreview={() =>
+            service.getAssetVersionPreview(
+              viewerTarget.assetId,
+              viewerTarget.version,
+              "large",
+            )
+          }
+          loadOriginal={() =>
+            service.getAssetVersionContent(
+              viewerTarget.assetId,
+              viewerTarget.version,
+            )
+          }
+          onClose={() => setViewerTarget(null)}
+        />
       )}
     </div>
   );

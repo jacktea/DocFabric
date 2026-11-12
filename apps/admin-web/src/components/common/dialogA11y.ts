@@ -8,6 +8,13 @@ import { isFocusableElement } from "./listStates.ts";
 // 4. 关闭后焦点恢复到打开前触发元素。
 // 原生 <dialog>.showModal()（EditorDialog）由浏览器提供同等行为，不走本 hook。
 
+/**
+ * 嵌套浮层栈（P2-T040）：document 级 keydown 监听按注册顺序执行，后开的
+ * 全屏查看器无法抢在已打开的选择器之前处理 Esc。栈让只有最上层浮层响应
+ * Esc/Tab，关闭后下层选择器保持原状。
+ */
+const overlayStack: symbol[] = [];
+
 /** 浮层内容器内的可聚焦元素（DOM 顺序）。 */
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const candidates = container.querySelectorAll<HTMLElement>(
@@ -79,6 +86,9 @@ export function useDialogAccessibility({
   useEffect(() => {
     if (!active) return;
     const container = containerRef.current;
+    // 注册顺序不等于层级顺序：只有栈顶浮层处理键盘。
+    const stackId = Symbol("overlay");
+    overlayStack.push(stackId);
     if (moveFocusOnOpen && container) {
       // React autoFocus 的元素挂载时已获得焦点；仅在无焦点时移入首个可聚焦元素。
       if (!container.contains(document.activeElement)) {
@@ -86,6 +96,8 @@ export function useDialogAccessibility({
       }
     }
     const onKeyDown = (event: KeyboardEvent) => {
+      // 嵌套查看器打开时，下层选择器不响应 Esc/Tab。
+      if (overlayStack[overlayStack.length - 1] !== stackId) return;
       if (event.key === "Escape") {
         event.stopPropagation();
         onCloseRef.current();
@@ -115,6 +127,8 @@ export function useDialogAccessibility({
     document.addEventListener("keydown", onKeyDown, true);
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
+      const index = overlayStack.lastIndexOf(stackId);
+      if (index >= 0) overlayStack.splice(index, 1);
       restoreRef.current?.focus();
     };
     // 焦点恢复目标是打开前的元素；onClose 经 ref 取最新，避免陈旧闭包。

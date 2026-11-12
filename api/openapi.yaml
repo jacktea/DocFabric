@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.51.0
+  version: 0.52.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -9115,6 +9115,18 @@ components:
         Complete content as standard padded base64 without whitespace. The
         decoded size must be 1..8388608 bytes (8 MiB) in this contract;
         oversized or undecodable content is invalid input at /content.
+    AssetUploadValidation:
+      type: string
+      enum: [adminMedia]
+      description: >-
+        Optional strict console-upload mode. `adminMedia` accepts only
+        image/png, image/jpeg, image/webp, image/svg+xml and application/pdf
+        whose decoded bytes match the declared media type and can be decoded
+        or parsed. Core checks this before writing any object and returns
+        422 VALIDATION_FAILED with an errors[] code at /mediaType or /content:
+        unsupported_media_type, media_type_mismatch or content_corrupt.
+        Omitting the field keeps the legacy generic upload contract, so older
+        clients and existing other media types are unchanged.
     Asset:
       type: object
       additionalProperties: false
@@ -9321,6 +9333,7 @@ components:
           description: >-
             Optional primary folder for the new Asset. Omitted or null means
             "未分组". An absent or cross-Project folder is a masked 404.
+        validation: { $ref: "#/components/schemas/AssetUploadValidation" }
     AssetFolderName:
       type: string
       minLength: 1
@@ -9526,6 +9539,7 @@ components:
       properties:
         mediaType: { $ref: "#/components/schemas/MediaType" }
         content: { $ref: "#/components/schemas/Base64Content" }
+        validation: { $ref: "#/components/schemas/AssetUploadValidation" }
     UpdateAsset:
       type: object
       additionalProperties: false
@@ -9828,6 +9842,9 @@ components:
                     "inconsistent",
                     "asset_unavailable",
                     "asset_metadata_changed",
+                    "unsupported_media_type",
+                    "media_type_mismatch",
+                    "content_corrupt",
                   ],
               },
           },
