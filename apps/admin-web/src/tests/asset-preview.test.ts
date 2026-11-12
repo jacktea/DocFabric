@@ -143,6 +143,38 @@ test("AssetPreview: release before acquire (unmount during load) never drops a l
   assert.deepEqual(revoked, [entry.url], "exactly one live URL is revoked");
 });
 
+test("AssetPreview: aborts the shared fetch only after its last consumer leaves and immediately allows a new load", async () => {
+  const { store } = fakeStore();
+  const first = new AbortController();
+  const second = new AbortController();
+  let finishObsolete = () => {};
+  const oldBytes = new Promise<ReturnType<typeof content>>((resolve) => {
+    finishObsolete = () => resolve(content());
+  });
+  let fetchSignal: AbortSignal | undefined;
+  const fetchContent = (signal: AbortSignal) => {
+    assert.equal(fetchSignal, undefined, "the pending fetch is shared");
+    fetchSignal = signal;
+    return oldBytes;
+  };
+  const firstLoad = store.load("ast-1:1", fetchContent, first.signal);
+  const secondLoad = store.load("ast-1:1", fetchContent, second.signal);
+  first.abort();
+  await assert.rejects(firstLoad, { name: "AbortError" });
+  assert.equal(fetchSignal?.aborted, false);
+
+  second.abort();
+  await assert.rejects(secondLoad, { name: "AbortError" });
+  assert.equal(fetchSignal?.aborted, true);
+  const replacement = store.load("ast-1:1", () => Promise.resolve(content()));
+  finishObsolete();
+  await replacement;
+  assert(
+    store.acquire("ast-1:1"),
+    "the obsolete completion cannot clear the new load",
+  );
+});
+
 test("AssetPreview: failed loads (401/403/network) are not cached and the next load retries", async () => {
   const { store } = fakeStore();
   let fetches = 0;

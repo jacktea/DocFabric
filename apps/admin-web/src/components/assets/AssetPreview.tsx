@@ -40,25 +40,26 @@ function useDerivedPreview(input: {
   version: number;
   variant: AssetPreviewVariant;
   image?: CoreAssetImageInfo | null;
-  loadPreview?: () => Promise<CoreAssetPreviewResponse>;
+  loadPreview?: (signal: AbortSignal) => Promise<CoreAssetPreviewResponse>;
 }): AssetPreviewState {
   const { assetId, version, variant, image } = input;
   const loadRef = useRef(input.loadPreview);
   loadRef.current = input.loadPreview;
-  const descriptor = describeImagePreview(image);
+  const { mode, label, title, icon } = describeImagePreview(image);
   const key = previewKey(assetId, version, variant);
   const [state, setState] = useState<AssetPreviewState>(initialPreviewState);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     let acquired = false;
     // 非 ready、非可预览类型：直接可辨识占位，绝不回退原件。
-    if (descriptor.mode !== "preview" || !loadRef.current) {
+    if (mode !== "preview" || !loadRef.current) {
       setState({
         kind: "placeholder",
-        label: descriptor.label,
-        title: descriptor.title,
-        icon: descriptor.icon,
+        label,
+        title,
+        icon,
       });
       return;
     }
@@ -73,20 +74,25 @@ function useDerivedPreview(input: {
     setState(initialPreviewState);
     const load = loadRef.current;
     assetDerivedPreviews
-      .load(key, () => load().then((response) => previewBytes(response)!))
+      .load(
+        key,
+        (sharedSignal) =>
+          load(sharedSignal).then((response) => previewBytes(response)!),
+        signal,
+      )
       .then(
         () => {
-          if (!active) return;
+          if (signal.aborted) return;
           const entry = assetDerivedPreviews.acquire(key);
-          if (!active || !entry) {
-            if (active) setState({ kind: "error" });
+          if (!entry) {
+            setState({ kind: "error" });
             return;
           }
           acquired = true;
           setState({ kind: "image", url: entry.url });
         },
         (err: unknown) => {
-          if (!active) return;
+          if (signal.aborted) return;
           // 401/403 按共享拒绝态呈现；其余读取失败回退图标占位。
           setState({
             kind: viewErrorKind(err) === "generic" ? "error" : "rejected",
@@ -94,12 +100,10 @@ function useDerivedPreview(input: {
         },
       );
     return () => {
-      active = false;
+      controller.abort();
       if (acquired) assetDerivedPreviews.release(key);
     };
-    // descriptor 由 image 派生；image 变化即代表状态变化。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, image, descriptor.mode]);
+  }, [key, mode, label, title, icon]);
 
   return state;
 }
@@ -113,7 +117,7 @@ export interface AssetPreviewProps {
   alt: string;
   variant?: AssetPreviewVariant;
   /** 只在该版本 previewState=ready 时被调用。 */
-  loadPreview?: () => Promise<CoreAssetPreviewResponse>;
+  loadPreview?: (signal: AbortSignal) => Promise<CoreAssetPreviewResponse>;
   /** <img> 的样式（适配容器）。 */
   imageClassName?: string;
   /** 占位/拒绝/错误图标的颜色类。 */

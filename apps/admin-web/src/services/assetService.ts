@@ -137,6 +137,7 @@ export interface AssetService {
   queryAssets(
     projectId: string,
     params?: AssetQueryParams,
+    signal?: AbortSignal,
   ): Promise<AssetQueryPage>;
   /**
    * Legacy full-list operation (`listAssets`). Kept for contract completeness
@@ -151,7 +152,7 @@ export interface AssetService {
     nextCursor: string | null;
     totalCount: number;
   }>;
-  getAsset(assetId: string): Promise<Tagged<Asset>>;
+  getAsset(assetId: string, signal?: AbortSignal): Promise<Tagged<Asset>>;
   createAsset(
     projectId: string,
     input: CoreCreateAsset,
@@ -175,12 +176,14 @@ export interface AssetService {
   getAssetVersion(
     assetId: string,
     version: number,
+    signal?: AbortSignal,
   ): Promise<CoreAssetVersionDetails>;
   /** Derived PNG preview of one exact version; never the source bytes. */
   getAssetVersionPreview(
     assetId: string,
     version: number,
     variant: AssetPreviewVariant,
+    signal?: AbortSignal,
   ): Promise<CoreAssetPreviewResponse>;
   getAssetVersionContent(
     assetId: string,
@@ -188,7 +191,10 @@ export interface AssetService {
   ): Promise<CoreAssetVersionContent>;
   getCitations(assetId: string, projectId: string): Promise<AssetCitation[]>;
   /** One flat folder navigation page plus the "未分组" count. */
-  listAssetFolders(projectId: string): Promise<CoreAssetFolderList>;
+  listAssetFolders(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreAssetFolderList>;
   /** One folder representation; the ETag is the rename If-Match basis. */
   getAssetFolder(folderId: string): Promise<Tagged<CoreAssetFolder>>;
   createAssetFolder(
@@ -1093,14 +1099,7 @@ export class FixtureAssetService implements AssetService {
     version: number,
     variant: AssetPreviewVariant,
   ): Promise<CoreAssetPreviewResponse> {
-    const entry = this.entries.get(assetId);
-    const found = entry?.versions.find((item) => item.version === version);
-    if (!entry || !found) {
-      const err = new Error(`Asset version ${version} not found`);
-      (err as any).status = 404;
-      throw err;
-    }
-    const image = fixtureImageInfo(entry.asset);
+    const { image } = await this.getAssetVersion(assetId, version);
     const response: CoreAssetPreviewResponse = {
       assetId,
       version,
@@ -1290,9 +1289,10 @@ export class FixtureAssetService implements AssetService {
       (err as any).status = 404;
       throw err;
     }
-    // The fixture keeps one inspection profile per Asset identity; real Core
-    // inspects every immutable version independently (P2-T037).
-    return { ...found, image: fixtureImageInfo(entry.asset) };
+    return {
+      ...found,
+      image: fixtureImageInfo({ ...entry.asset, mediaType: found.mediaType }),
+    };
   }
 
   async getAssetVersionContent(
@@ -1552,6 +1552,7 @@ export class HttpAssetService implements AssetService {
   async queryAssets(
     projectId: string,
     params: AssetQueryParams = {},
+    signal?: AbortSignal,
   ): Promise<AssetQueryPage> {
     const query = new URLSearchParams();
     if (params.q) query.set("q", params.q);
@@ -1567,6 +1568,7 @@ export class HttpAssetService implements AssetService {
     const qs = query.toString() ? `?${query.toString()}` : "";
     const { data } = await this.request<AssetQueryPage>(
       `/projects/${projectId}/assets/query${qs}`,
+      { signal },
     );
     return data;
   }
@@ -1601,9 +1603,13 @@ export class HttpAssetService implements AssetService {
     };
   }
 
-  async getAsset(assetId: string): Promise<Tagged<Asset>> {
+  async getAsset(
+    assetId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<Asset>> {
     const { data, headers } = await this.request<CoreAsset>(
       `/assets/${assetId}`,
+      { signal },
     );
     const etag = headers.get("ETag") ?? "";
     return {
@@ -1694,9 +1700,11 @@ export class HttpAssetService implements AssetService {
   async getAssetVersion(
     assetId: string,
     version: number,
+    signal?: AbortSignal,
   ): Promise<CoreAssetVersionDetails> {
     const { data } = await this.request<CoreAssetVersionDetails>(
       `/assets/${assetId}/versions/${version}`,
+      { signal },
     );
     return { ...data };
   }
@@ -1705,9 +1713,11 @@ export class HttpAssetService implements AssetService {
     assetId: string,
     version: number,
     variant: AssetPreviewVariant,
+    signal?: AbortSignal,
   ): Promise<CoreAssetPreviewResponse> {
     const { data } = await this.request<CoreAssetPreviewResponse>(
       `/assets/${assetId}/versions/${version}/previews/${variant}`,
+      { signal },
     );
     return { ...data };
   }
@@ -1733,9 +1743,13 @@ export class HttpAssetService implements AssetService {
     return [];
   }
 
-  async listAssetFolders(projectId: string): Promise<CoreAssetFolderList> {
+  async listAssetFolders(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<CoreAssetFolderList> {
     const { data } = await this.request<CoreAssetFolderList>(
       `/projects/${projectId}/asset-folders`,
+      { signal },
     );
     return data;
   }

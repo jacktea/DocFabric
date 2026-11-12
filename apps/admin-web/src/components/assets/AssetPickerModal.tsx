@@ -3,6 +3,7 @@ import type {
   AssetQueryItem,
   AssetService,
   CoreAssetFolderSummary,
+  CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
 import {
   FixtureAssetService,
@@ -26,7 +27,7 @@ export interface AssetPickerResult {
   assetId: string;
   altText?: string;
   assetName: string;
-  /** Exact current version at selection time (publication pins assetId+version). */
+  /** Exact version shown when the asset was selected. */
   assetVersion: number;
 }
 
@@ -49,7 +50,20 @@ interface AssetPickerModalProps {
   onClose: () => void;
 }
 
-export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
+function isEligible(mode: AssetPickerMode, version: CoreAssetVersionDetails) {
+  return mode === "image"
+    ? version.image.inspection.canInsertImage
+    : version.mediaType === "application/pdf";
+}
+
+export const AssetPickerModal: React.FC<AssetPickerModalProps> = (props) => (
+  <AssetPicker
+    key={JSON.stringify([props.projectId, props.mode, props.initialAssetId])}
+    {...props}
+  />
+);
+
+const AssetPicker: React.FC<AssetPickerModalProps> = ({
   projectId,
   assetService,
   mode,
@@ -60,7 +74,7 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   onClose,
 }) => {
   const demoMode = demo;
-  const baseService = useMemo(
+  const service = useMemo(
     () =>
       assetService ??
       (demoMode
@@ -68,8 +82,6 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
         : new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [assetService, demoMode],
   );
-  const [service, setService] = useState<AssetService>(baseService);
-  useEffect(() => setService(baseService), [baseService]);
   const canConnect = !assetService;
 
   const [items, setItems] = useState<AssetQueryItem[]>([]);
@@ -93,21 +105,20 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   const [ungroupedCount, setUngroupedCount] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    void service.listAssetFolders(projectId).then(
+    const controller = new AbortController();
+    const { signal } = controller;
+    void service.listAssetFolders(projectId, signal).then(
       (list) => {
-        if (!active) return;
+        if (signal.aborted) return;
         setFolders(list.items);
         setUngroupedCount(list.ungroupedAssetCount);
       },
       () => {
         // A folder read failure must not block picking; search still works.
-        if (active) setFolders([]);
+        if (!signal.aborted) setFolders([]);
       },
     );
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [service, projectId]);
 
   // 选中项跨页保留：翻页/继续搜索不会丢掉已选素材与 AltText 覆写。
@@ -116,10 +127,10 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  const [altText, setAltText] = useState(initialAltText ?? "");
-  const [isOverridden, setIsOverridden] = useState(
-    initialAltText !== undefined,
-  );
+  const [altText, setAltText] = useState(initialAltText);
+  const selectionTouched = useRef(false);
+  const confirmation = useRef<AbortController | null>(null);
+  useEffect(() => () => confirmation.current?.abort(), []);
 
   // 显式全屏查看（图片模式）与 PDF 下载；都只针对当前选中的精确版本。
   const [viewerTarget, setViewerTarget] = useState<{
@@ -159,9 +170,11 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   };
 
   // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
-  const overlayRef = useDialogAccessibility({ onClose });
-
-  const queryRequest = useRef(0);
+  const closePicker = () => {
+    confirmation.current?.abort();
+    onClose();
+  };
+  const overlayRef = useDialogAccessibility({ onClose: closePicker });
 
   useEffect(() => {
     const timer = setTimeout(
@@ -181,17 +194,6 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
     setCursorStack([undefined]);
     setPageIndex(0);
   }, [cursorScope, queryKey]);
-
-  useEffect(() => {
-    setSelected(null);
-    setSelectionGone(false);
-    setConfirmError(null);
-    setAltText(initialAltText ?? "");
-    setIsOverridden(initialAltText !== undefined);
-    setScope({ kind: "all" });
-    // 仅 Project/模式切换时清空；搜索与文件夹切换不清空已选素材。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, mode, service]);
 
   const queryParams = useMemo(
     () => ({
@@ -214,12 +216,13 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   const requestKey = JSON.stringify(queryParams);
 
   useEffect(() => {
-    const request = ++queryRequest.current;
+    const controller = new AbortController();
+    const { signal } = controller;
     setLoading(true);
     setError(null);
-    void service.queryAssets(projectId, paramsRef.current).then(
+    void service.queryAssets(projectId, paramsRef.current, signal).then(
       (page) => {
-        if (request !== queryRequest.current) return;
+        if (signal.aborted) return;
         setItems(page.items);
         setNextCursor(page.nextCursor);
         // 未选择时默认第一条；已选素材跨页保留。
@@ -227,62 +230,69 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
         setLoading(false);
       },
       (err: unknown) => {
-        if (request !== queryRequest.current) return;
+        if (signal.aborted) return;
         setItems([]);
         setNextCursor(null);
         setError(err);
         setLoading(false);
       },
     );
+    return () => controller.abort();
   }, [projectId, service, reloadToken, requestKey]);
 
-  // 替换入口：预选素材可能不在当前页，读取其精确当前版本以恢复缩略图。
+  // 替换入口：预选可能不在当前页；用户主动选择后，迟到的预选不覆盖它。
   useEffect(() => {
     if (!initialAssetId) return;
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     void (async () => {
       try {
-        const asset = (await service.getAsset(initialAssetId)).value;
+        const asset = (await service.getAsset(initialAssetId, signal)).value;
+        if (
+          signal.aborted ||
+          selectionTouched.current ||
+          asset.projectId !== projectId
+        )
+          return;
         const version = await service.getAssetVersion(
           initialAssetId,
           asset.currentVersion,
+          signal,
         );
-        if (!active) return;
-        setSelected((previous) =>
-          previous?.assetId === initialAssetId
-            ? previous
-            : {
-                assetId: asset.assetId,
-                name: asset.name,
-                defaultAltText: asset.defaultAltText,
-                addedAt: version.createdAt,
-                metadataVersion: `preselected-${asset.assetId}`,
-                folderId: null,
-                folderName: null,
-                currentVersion: {
-                  version: version.version,
-                  mediaType: version.mediaType,
-                  byteSize: version.byteSize,
-                  createdAt: version.createdAt,
-                  image: version.image,
-                },
-              },
-        );
-        if (initialAltText === undefined) setAltText(asset.defaultAltText);
+        if (
+          signal.aborted ||
+          selectionTouched.current ||
+          !isEligible(mode, version)
+        )
+          return;
+        setSelected({
+          assetId: asset.assetId,
+          name: asset.name,
+          defaultAltText: asset.defaultAltText,
+          addedAt: version.createdAt,
+          metadataVersion: `preselected-${asset.assetId}`,
+          folderId: null,
+          folderName: null,
+          currentVersion: {
+            version: version.version,
+            mediaType: version.mediaType,
+            byteSize: version.byteSize,
+            createdAt: version.createdAt,
+            image: version.image,
+          },
+        });
       } catch {
-        // 预选素材已不可访问时不阻塞选择器，确认前仍会再次校验。
+        // 预选不可访问时仍可浏览并选取其他素材。
       }
     })();
-    return () => {
-      active = false;
-    };
-  }, [initialAssetId, initialAltText, service]);
+    return () => controller.abort();
+  }, [initialAssetId, projectId, mode, service]);
 
   const handleSelectAsset = (asset: AssetQueryItem) => {
+    selectionTouched.current = true;
     setSelected(asset);
     setSelectionGone(false);
     setConfirmError(null);
-    if (!isOverridden) setAltText(asset.defaultAltText ?? "");
   };
 
   const handleNextPage = () => {
@@ -300,43 +310,59 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
     setPageIndex((index) => Math.max(0, index - 1));
   };
 
-  /** 确认前校验：素材仍可访问，且图片模式仍由服务端确认可插入。 */
+  /** 复核选中时的精确版本，包含 Project 归属和当前访问权限。 */
   const handleConfirm = async () => {
-    if (!selected || confirming) return;
+    if (!selected || selectionGone || confirmation.current) return;
+    selectionTouched.current = true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    confirmation.current = controller;
     setConfirming(true);
     setConfirmError(null);
+    const {
+      assetId,
+      currentVersion: { version },
+    } = selected;
     try {
-      const asset = (await service.getAsset(selected.assetId)).value;
-      const details = await service.getAssetVersion(
-        asset.assetId,
-        asset.currentVersion,
-      );
-      if (mode === "image" && !details.image.inspection.canInsertImage) {
-        setConfirmError("该素材最新版本已不可插入图片，请重新选择。");
+      const asset = (await service.getAsset(assetId, signal)).value;
+      if (signal.aborted) return;
+      if (asset.projectId !== projectId) {
         setSelectionGone(true);
+        setConfirmError("该素材不属于当前项目，请重新选择。");
+        return;
+      }
+      const details = await service.getAssetVersion(assetId, version, signal);
+      if (signal.aborted) return;
+      if (!isEligible(mode, details)) {
+        setSelectionGone(true);
+        setConfirmError(
+          mode === "image"
+            ? "选中的版本已不可插入图片，请重新选择。"
+            : "选中的版本不是 PDF 附件，请重新选择。",
+        );
         return;
       }
       onSelect({
-        assetId: asset.assetId,
-        altText:
-          isOverridden && altText !== asset.defaultAltText
-            ? altText
-            : undefined,
+        assetId,
+        altText,
         assetName: asset.name,
-        assetVersion: details.version,
+        assetVersion: version,
       });
     } catch (err) {
+      if (signal.aborted) return;
       const status = errorStatus(err);
-      setSelectionGone(true);
+      const unavailable = status === 403 || status === 404;
+      setSelectionGone(unavailable);
       setConfirmError(
-        status === 403 || status === 404
-          ? "该素材已被删除或你已无访问权限，请重新选择。"
+        unavailable
+          ? "选中的版本已不可用或你已无访问权限，请重新选择。"
           : `无法确认素材可用性（${
               err instanceof Error ? err.message : String(err)
             }），请重试或重新选择。`,
       );
     } finally {
-      setConfirming(false);
+      confirmation.current = null;
+      if (!signal.aborted) setConfirming(false);
     }
   };
 
@@ -489,7 +515,10 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {items.map((asset) => {
-                const isSelected = asset.assetId === selected?.assetId;
+                const isSelected =
+                  asset.assetId === selected?.assetId &&
+                  asset.currentVersion.version ===
+                    selected.currentVersion.version;
                 const version = asset.currentVersion;
                 return (
                   <button
@@ -497,6 +526,7 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
                     type="button"
                     data-asset-picker-item={asset.assetId}
                     data-asset-picker-selected={isSelected ? "true" : "false"}
+                    disabled={confirming}
                     onClick={() => handleSelectAsset(asset)}
                     className={`relative p-1.5 rounded-lg border text-left transition-all cursor-pointer group flex flex-col justify-between ${
                       isSelected
@@ -510,11 +540,12 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
                         version={version.version}
                         image={version.image}
                         alt={asset.defaultAltText || asset.name}
-                        loadPreview={() =>
+                        loadPreview={(signal) =>
                           service.getAssetVersionPreview(
                             asset.assetId,
                             version.version,
                             "thumbnail",
+                            signal,
                           )
                         }
                         imageClassName="w-full h-full object-contain"
@@ -603,38 +634,29 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
                   ? `默认: “${selected.defaultAltText || "无"}”`
                   : "留空为默认"
               }
-              value={altText}
-              onChange={(e) => {
-                setAltText(e.target.value);
-                setIsOverridden(true);
-              }}
+              value={altText ?? selected?.defaultAltText ?? ""}
+              disabled={confirming}
+              onChange={(e) => setAltText(e.target.value)}
             />
-            {isOverridden && (
+            {altText !== undefined && (
               <button
                 type="button"
                 className="text-indigo-600 hover:underline text-[11px] shrink-0 cursor-pointer"
-                onClick={() => {
-                  setAltText(selected?.defaultAltText ?? "");
-                  setIsOverridden(false);
-                }}
+                disabled={confirming}
+                onClick={() => setAltText(undefined)}
               >
                 恢复默认
               </button>
             )}
           </div>
 
-          {selectionGone && (
-            <p className="text-[11px] text-amber-700" role="alert">
-              原选中素材已不可用，请重新选择。
-            </p>
-          )}
           {confirmError && (
             <p className="text-[11px] text-rose-600" role="alert">
               {confirmError}
             </p>
           )}
 
-          {selected && (
+          {selected && !selectionGone && (
             <div className="flex items-center justify-between gap-2 p-2 rounded border border-slate-200 bg-white">
               <div className="min-w-0 text-[11px] text-slate-500">
                 <p
@@ -696,7 +718,7 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
 
           <div className="flex items-center justify-between pt-1">
             <p className="text-[11px] text-slate-400">
-              {isOverridden && altText !== selected?.defaultAltText
+              {altText !== undefined
                 ? "当前为节点独立覆写，不会修改素材库元数据"
                 : "继承素材库默认 AltText，节点不保存独立副本"}
             </p>
@@ -704,13 +726,13 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
               <button
                 type="button"
                 className="h-7 px-3 rounded border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                onClick={onClose}
+                onClick={closePicker}
               >
                 取消
               </button>
               <button
                 type="button"
-                disabled={!selected || confirming}
+                disabled={!selected || selectionGone || confirming}
                 className="h-7 px-3.5 rounded bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-xs font-medium flex items-center gap-1 shadow-xs cursor-pointer"
                 onClick={() => void handleConfirm()}
               >
@@ -734,11 +756,12 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
           name={viewerTarget.name}
           alt={viewerTarget.alt}
           image={viewerTarget.image}
-          loadPreview={() =>
+          loadPreview={(signal) =>
             service.getAssetVersionPreview(
               viewerTarget.assetId,
               viewerTarget.version,
               "large",
+              signal,
             )
           }
           loadOriginal={() =>

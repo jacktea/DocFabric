@@ -48,11 +48,12 @@ export interface AssetPreviewStore {
   peek(key: string): AssetPreviewEntry | undefined;
   /**
    * 读取版本内容并解码为 Blob；同一 key 的并发读取合并为一次。
-   * 失败（含 401/403/网络错误）不缓存，下一次调用真实重试。
+   * 失败不缓存；所有等待者取消后中止共享读取，下一次调用重新请求。
    */
   load(
     key: string,
-    fetchContent: () => Promise<PreviewBytes>,
+    fetchContent: (signal: AbortSignal) => Promise<PreviewBytes>,
+    signal?: AbortSignal,
   ): Promise<{ mediaType: string }>;
   /** 引用计数 +1；首次获取时创建 objectURL。无缓存字节时返回 undefined。 */
   acquire(key: string): AssetPreviewEntry | undefined;
@@ -67,11 +68,16 @@ export function createAssetPreviewStore(
   createUrl: (blob: Blob) => string = (blob) => URL.createObjectURL(blob),
   revokeUrl: (url: string) => void = (url) => URL.revokeObjectURL(url),
 ): AssetPreviewStore {
+  interface PendingPreview {
+    controller: AbortController;
+    promise: Promise<{ mediaType: string }>;
+    consumers: number;
+  }
   interface Slot {
     blob?: Blob;
     mediaType?: string;
     url?: string;
-    pending?: Promise<{ mediaType: string }>;
+    pending?: PendingPreview;
     refs: number;
   }
   const slots = new Map<string, Slot>();
@@ -90,24 +96,52 @@ export function createAssetPreviewStore(
         ? { url: slot.url, mediaType: slot.mediaType }
         : undefined;
     },
-    load(key, fetchContent) {
+    load(key, fetchContent, signal) {
+      if (signal?.aborted) return Promise.reject(signal.reason);
       const slot = slotOf(key);
       if (slot.blob) return Promise.resolve({ mediaType: slot.mediaType! });
       if (!slot.pending) {
-        slot.pending = fetchContent()
+        const controller = new AbortController();
+        const promise = fetchContent(controller.signal)
           .then((content) => {
+            controller.signal.throwIfAborted();
             slot.blob = base64ToBlob(content.content, content.mediaType);
             slot.mediaType = content.mediaType;
-            slot.pending = undefined;
             return { mediaType: content.mediaType };
           })
-          .catch((err) => {
+          .finally(() => {
+            if (slot.pending?.controller !== controller) return;
             slot.pending = undefined;
-            if (!slot.blob && slot.refs === 0) slots.delete(key);
-            throw err;
+            if (!slot.blob) slots.delete(key);
           });
+        slot.pending = { controller, promise, consumers: 0 };
       }
-      return slot.pending;
+      const pending = slot.pending;
+      pending.consumers += 1;
+      if (!signal) return pending.promise;
+
+      return new Promise((resolve, reject) => {
+        const onAbort = () => {
+          pending.consumers -= 1;
+          if (pending.consumers === 0 && slot.pending === pending) {
+            slot.pending = undefined;
+            if (!slot.blob) slots.delete(key);
+            pending.controller.abort();
+          }
+          reject(signal.reason);
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+        void pending.promise.then(
+          (result) => {
+            signal.removeEventListener("abort", onAbort);
+            resolve(result);
+          },
+          (error: unknown) => {
+            signal.removeEventListener("abort", onAbort);
+            reject(error);
+          },
+        );
+      });
     },
     acquire(key) {
       const slot = slots.get(key);

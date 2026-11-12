@@ -80,5 +80,156 @@
     "Cleanup was verified at entry and latest-job read level only; candidate confirmation/deletion remains covered by P2-T035.",
     "pnpm core:integration / worker:smoke / server:smoke were not re-run because no backend, migration or contract code changed.",
     "Same-model self review; no independent second reviewer."
-  ]
+  ],
+  "repair": {
+    "baseline": "53796e0f97f8f8e210df28ced3a3939d06a27db5",
+    "date": "2026-11-12",
+    "environment": "macOS arm64，Node 24.12.0、pnpm 10.27.0、Go 1.25.5（PATH 指向本机固定版本）。Chrome 157.0.8103.52。一次性 PostgreSQL、RustFS、Meilisearch、仓库 Core 与 Worker。",
+    "commands": [
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm toolchain:check",
+        "exit_code": 0,
+        "result": "Go 1.25.5、Node 24.12.0、pnpm 10.27.0、TypeScript 5.9.3。",
+        "evidence": "logs/P2-T038-repair/toolchain-check.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm codegen:check",
+        "exit_code": 0,
+        "result": "OpenAPI 0.52.0、162 操作，Go/TS 和 manifest 可复现。",
+        "evidence": "logs/P2-T038-repair/codegen-check.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm validate-contracts",
+        "exit_code": 0,
+        "result": "Schema、OpenAPI、协议、迁移与 codegen 合同通过。",
+        "evidence": "logs/P2-T038-repair/validate-contracts.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm --dir packages/kdoc-editor build",
+        "exit_code": 0,
+        "result": "更新共享预览接口的 dist 类型和运行时代码。",
+        "evidence": "logs/P2-T038-repair/editor-build.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm build",
+        "exit_code": 0,
+        "result": "工作区包、控制台生产构建和 Go 构建通过。",
+        "evidence": "logs/P2-T038-repair/build.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm test",
+        "exit_code": 0,
+        "result": "根脚本、各工作区包和 Go 全包测试通过。",
+        "evidence": "logs/P2-T038-repair/test.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm --dir apps/admin-web test",
+        "exit_code": 0,
+        "result": "438 项通过，含共享预览取消、去重与迟到完成回归。",
+        "evidence": "logs/P2-T038-repair/admin-web-test.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm db:smoke",
+        "exit_code": 0,
+        "result": "41 份迁移、113 张表，重放、漂移和回滚检查通过。",
+        "evidence": "logs/P2-T038-repair/db-smoke.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm db:constraints",
+        "exit_code": 0,
+        "result": "空库与升级库约束检查通过。",
+        "evidence": "logs/P2-T038-repair/db-constraints.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm lint",
+        "exit_code": 1,
+        "result": "仅基线 pnpm-lock.yaml 的既有格式差异导致根 Prettier 步骤退出。",
+        "evidence": "logs/P2-T038-repair/lint.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "git show 53796e0:pnpm-lock.yaml | pnpm exec prettier --check --stdin-filepath pnpm-lock.yaml",
+        "exit_code": 1,
+        "result": "同一格式差异在基线字节上复现。",
+        "evidence": "logs/P2-T038-repair/lint-baseline-lock.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "node --input-type=module -e 'import { execute, plan, versions } from \"./scripts/toolchain.mjs\"; const root = process.cwd(); versions(root); const { steps } = plan(root, \"lint\"); const prettier = steps[0]; if (!prettier.args.includes(\"pnpm-lock.yaml\")) throw new Error(\"Expected root Prettier step\"); prettier.args = prettier.args.filter((argument) => argument !== \"pnpm-lock.yaml\"); process.exitCode = execute(steps);'",
+        "exit_code": 0,
+        "result": "只从 Prettier 参数排除已确认有基线漂移的锁文件，其余根 lint 步骤通过。",
+        "evidence": "logs/P2-T038-repair/lint-except-baseline-lock.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm build",
+        "exit_code": 1,
+        "result": "初次 PATH 默认指向 Go 1.26.10，版本门禁拒绝。后续切换至仓库固定 Go 1.25.5。",
+        "evidence": "logs/P2-T038-repair/build-default-go.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm build",
+        "exit_code": 2,
+        "result": "首次使用固定 Go 后发现根 build 先编译控制台并读取旧的 editor dist。先单独构建 editor 后重跑通过。",
+        "evidence": "logs/P2-T038-repair/build-stale-editor-dist.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm exec tsc --project tsconfig.json",
+        "exit_code": 2,
+        "result": "初次脚本使用了 ES2023 库类型未暴露的 Promise.withResolvers，修正后由 lint-except-baseline-lock 完成同一检查。",
+        "evidence": "logs/P2-T038-repair/ts-check.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T038-repair node scripts/asset-library-core.mjs",
+        "exit_code": 1,
+        "result": "并发替换的文档图像通过，旧的附件文件名后缀断言失败。调整为按 Core 的媒体类型核对。",
+        "evidence": "logs/P2-T038-repair/asset-library-core-attempt1.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T038-repair node scripts/asset-library-core.mjs",
+        "exit_code": 1,
+        "result": "详情从摘要切到精确元数据时重复请求 large。将预览 effect 的依赖限定为有效描述与精确缓存键。",
+        "evidence": "logs/P2-T038-repair/asset-library-core-attempt2.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T038-repair node scripts/asset-library-core.mjs",
+        "exit_code": 1,
+        "result": "文档图片与 PDF 附件通过。FAQ 的固定样本尚未被 Worker 处理，改用真实查询返回的两个已就绪 v1。",
+        "evidence": "logs/P2-T038-repair/asset-library-core-attempt3.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T038-repair node scripts/asset-library-core.mjs",
+        "exit_code": 0,
+        "result": "22 组通过。最终复跑显式刷新第二个账号的控制台项目列表。",
+        "evidence": "logs/P2-T038-repair/asset-library-core.log"
+      },
+      {
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T038-repair/final node scripts/asset-library-core.mjs",
+        "exit_code": 0,
+        "result": "最终候选 22 组通过，含真实撤权、精确版本、搜索翻页、实际网络取消和未保存正文。",
+        "evidence": "logs/P2-T038-repair/final/asset-library-core.log"
+      }
+    ],
+    "limits": [
+      "原始根 lint 只因基线 pnpm-lock.yaml 的既有 Prettier 差异退出 1。运行同一 lint 计划时只排除该格式检查，其余检查通过。锁文件字节与基线一致。",
+      "一次性本地真实栈，生产存储、生产网络和独立复核未执行。"
+    ]
+  }
 }

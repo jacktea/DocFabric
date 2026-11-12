@@ -36,8 +36,13 @@ const adminEmail = "admin@example.com";
 const outsiderEmail = "outsider@example.com";
 const password = "DocFabric-Library-2026";
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-assets-"));
-const evidenceDir = path.join(root, "logs/P2-T038");
-const screenshotDir = path.join(root, "docs/issues/evidence/screenshots");
+const evidenceDir = path.resolve(
+  root,
+  process.env.DOCFABRIC_ASSET_EVIDENCE_DIR ?? "logs/P2-T038",
+);
+const screenshotDir = process.env.DOCFABRIC_ASSET_EVIDENCE_DIR
+  ? evidenceDir
+  : path.join(root, "docs/issues/evidence/screenshots");
 fs.mkdirSync(evidenceDir, { recursive: true });
 fs.mkdirSync(screenshotDir, { recursive: true });
 const migrations = loadMigrations();
@@ -485,6 +490,36 @@ try {
   );
   const firstAssetId = createdAssets[0].assetId;
 
+  /** @type {Map<(url: URL) => boolean, (status: number, bytes: number) => Promise<void>>} */
+  const responseHolds = new Map();
+  /** @param {(url: URL) => boolean} matches */
+  function holdResponse(matches) {
+    /** @type {{ status: number, bytes: number } | undefined} */
+    let received;
+    let releaseResponse = () => {};
+    const released = new Promise((resolve) => {
+      releaseResponse = () => resolve(undefined);
+    });
+    responseHolds.set(matches, (status, bytes) => {
+      received = { status, bytes };
+      return released;
+    });
+    return {
+      async received() {
+        await until(
+          () => Promise.resolve(received !== undefined),
+          "held Core response",
+        );
+        assert(received);
+        return received;
+      },
+      release() {
+        responseHolds.delete(matches);
+        releaseResponse();
+      },
+    };
+  }
+
   // ---- 3. Same-origin console: static dist + /api proxy ----
   frontend = http.createServer(async (req, res) => {
     try {
@@ -513,8 +548,17 @@ try {
         });
         const cookies = upstream.headers.getSetCookie?.() ?? [];
         if (cookies.length) responseHeaders["set-cookie"] = cookies;
+        const body = Buffer.from(await upstream.arrayBuffer());
+        const url = new URL(req.url, "http://local");
+        for (const [matches, hold] of responseHolds) {
+          if (!matches(url)) continue;
+          responseHolds.delete(matches);
+          await hold(upstream.status, body.length);
+          break;
+        }
+        if (res.destroyed) return;
         res.writeHead(upstream.status, /** @type {any} */ (responseHeaders));
-        res.end(Buffer.from(await upstream.arrayBuffer()));
+        res.end(body);
         return;
       }
       const pathname = new URL(req.url, "http://local").pathname;
@@ -790,21 +834,34 @@ try {
   );
   markPass("PASS: debounced server search — one query, exact server match");
 
-  // ---- 8. Stale response guard (out-of-order) ----
-  let delayed = false;
-  await page.route("**/api/v1/projects/*/assets/query*", async (route) => {
-    const url = route.request().url();
-    if (!delayed && decodeURIComponent(url).includes("q=asset-2041")) {
-      delayed = true;
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-    }
-    await route.continue();
-  });
-  await search.fill("asset-2041");
-  await page.waitForTimeout(500); // first (delayed) query is in flight
-  await search.fill("asset-2042");
-  await page.waitForTimeout(2000);
-  await page.unroute("**/api/v1/projects/*/assets/query*");
+  // ---- 8. Cancel a pending search after the real Core has responded ----
+  const oldSearch = (/** @type {URL} */ url) =>
+    queryPattern.test(url.pathname) &&
+    url.searchParams.get("q") === "asset-2041";
+  const heldSearch = holdResponse(oldSearch);
+  try {
+    const started = page.waitForEvent("request", {
+      predicate: (request) => oldSearch(new URL(request.url())),
+    });
+    const aborted = page.waitForEvent("requestfailed", {
+      predicate: (request) => oldSearch(new URL(request.url())),
+    });
+    await search.fill("asset-2041");
+    await started;
+    const upstream = await heldSearch.received();
+    assert.equal(upstream.status, 200);
+    await search.fill("asset-2042");
+    assert.equal((await aborted).failure()?.errorText, "net::ERR_ABORTED");
+    console.log(
+      `Management obsolete search: Core ${upstream.status}, ${upstream.bytes} response bytes, Chromium net::ERR_ABORTED`,
+    );
+  } finally {
+    heldSearch.release();
+  }
+  await page
+    .locator("[data-asset-card]")
+    .filter({ hasText: "asset-2042.png" })
+    .waitFor();
   const staleNames = await page
     .locator("[data-asset-card]")
     .evaluateAll((nodes) =>
@@ -815,7 +872,7 @@ try {
     `late asset-2041 response cannot overwrite asset-2042 (${staleNames.join(",")})`,
   );
   markPass(
-    "PASS: out-of-order responses — the delayed asset-2041 result never replaces asset-2042",
+    "PASS: management search aborts asset-2041; asset-2042 is the only rendered result",
   );
 
   // ---- 9. Failure and retry ----
@@ -964,7 +1021,6 @@ try {
     outsiderChecks.query === 403 || outsiderChecks.query === 404,
     `outsider query is refused (${outsiderChecks.query})`,
   );
-  await outsiderContext.close();
   markPass(
     `PASS: outsiders cannot discover assets — preview ${outsiderChecks.thumbnail}, query ${outsiderChecks.query}`,
   );
@@ -1174,7 +1230,7 @@ try {
     ),
     "server canInsertImage=true never returns PDF",
   );
-  // Cross-page selection: pick on page 2, then confirm.
+  // Select on page 2, return to page 1, then confirm after a concurrent replacement.
   await imagePicker.getByLabel("筛选可用素材").fill("asset-0");
   await page.waitForTimeout(700);
   await imagePicker.getByRole("button", { name: "下一页" }).click();
@@ -1189,8 +1245,68 @@ try {
     .getAttribute("data-asset-picker-item");
   assert(chosenAssetId);
   await secondPageCards.first().click();
-  await imagePicker.getByLabel("已配 Alt").fill("跨页选择的上下文替代文本");
+  const imageAltText = "跨页选择的上下文替代文本";
+  await imagePicker.getByLabel("已配 Alt").fill(imageAltText);
+  const priorPage = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      queryPattern.test(url.pathname) &&
+      url.searchParams.get("q") === "asset-0" &&
+      !url.searchParams.has("cursor")
+    );
+  });
+  await imagePicker.getByRole("button", { name: "上一页" }).click();
+  assert.equal((await priorPage).status(), 200);
+  await imageCards.first().waitFor();
+  assert.equal(
+    await imagePicker
+      .locator(`[data-asset-picker-item="${chosenAssetId}"]`)
+      .count(),
+    0,
+  );
+  assert.equal(
+    await imagePicker.getByLabel("已配 Alt").inputValue(),
+    imageAltText,
+  );
+  await imagePicker.getByText(/精确版本 v1 · image\/png/).waitFor();
+
+  const imageReplacement = await create(`/assets/${chosenAssetId}/versions`, {
+    mediaType: "application/pdf",
+    content: PDF.toString("base64"),
+  });
+  assert.equal(imageReplacement.version, 2);
+  const imageConfirmStart = requests.length;
+  const imageDetails = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname ===
+      `/api/v1/assets/${chosenAssetId}/versions/1`,
+  );
   await imagePicker.getByRole("button", { name: /插入图片/ }).click();
+  const checkedImage = await imageDetails;
+  assert.equal(checkedImage.status(), 200);
+  assert.equal(
+    (await checkedImage.json()).image.inspection.canInsertImage,
+    true,
+  );
+  await page
+    .locator(
+      '.tiptap [data-image-display="image"][data-image-version="1"][data-image-pinned="true"]',
+    )
+    .getByRole("img", { name: imageAltText })
+    .waitFor();
+  assert.equal(since(imageConfirmStart, versionDetailPattern).length, 1);
+  assert(
+    !requests
+      .slice(imageConfirmStart)
+      .some((url) =>
+        new URL(url).pathname.startsWith(
+          `/api/v1/assets/${chosenAssetId}/versions/2`,
+        ),
+      ),
+  );
+  console.log(
+    `Document image confirmation: selected v1, concurrent v2 application/pdf, Core exact v1 ${checkedImage.status()}, ${(await checkedImage.body()).length} response bytes, editor pinned v1`,
+  );
   await until(
     async () => {
       const response = await fetch(
@@ -1216,7 +1332,7 @@ try {
     "image node bound to the picked asset",
   );
   markPass(
-    `PASS: document image picker — no PDF, cross-page pick ${chosenName}, AltText override persisted`,
+    `PASS: document image picker — cross-page pick ${chosenName} stays on v1 after replacement, AltText override persisted`,
   );
 
   // Attachment mode in the document editor.
@@ -1227,18 +1343,14 @@ try {
   await attachmentPicker.waitFor();
   const attachmentCards = attachmentPicker.locator("[data-asset-picker-item]");
   await attachmentCards.first().waitFor();
-  const attachmentNames = await attachmentCards.evaluateAll((nodes) =>
-    nodes.map((node) => node.textContent ?? ""),
-  );
-  assert(
-    attachmentNames.length > 0 &&
-      attachmentNames.every((text) => text.includes(".pdf")),
-    "attachment picker finds PDFs only",
-  );
-  await attachmentCards.first().scrollIntoViewIfNeeded();
+  // The previous replacement is a PDF with a .png name. Filtering follows Core MIME.
+  await attachmentPicker
+    .locator(`[data-asset-picker-item="${chosenAssetId}"]`)
+    .waitFor();
+  const manual = attachmentCards.filter({ hasText: /manual-\d+\.pdf/ }).first();
+  await manual.scrollIntoViewIfNeeded();
   await page.waitForTimeout(600);
-  const pdfPreviewState = await attachmentCards
-    .first()
+  const pdfPreviewState = await manual
     .locator("[data-asset-preview-state]")
     .first()
     .getAttribute("data-asset-preview-state");
@@ -1247,12 +1359,26 @@ try {
     "placeholder",
     `PDF cards show a labelled placeholder instead of bytes (${pdfPreviewState})`,
   );
-  const chosenPdfId = await attachmentCards
-    .first()
-    .getAttribute("data-asset-picker-item");
+  const chosenPdfId = await manual.getAttribute("data-asset-picker-item");
   assert(chosenPdfId);
-  await attachmentCards.first().click();
+  await manual.click();
+  const pdfReplacement = await create(`/assets/${chosenPdfId}/versions`, {
+    mediaType: "image/png",
+    content: PNG.toString("base64"),
+  });
+  assert.equal(pdfReplacement.version, 2);
+  const pdfDetails = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname ===
+      `/api/v1/assets/${chosenPdfId}/versions/1`,
+  );
   await attachmentPicker.getByRole("button", { name: /插入附件/ }).click();
+  const checkedPdf = await pdfDetails;
+  assert.equal(checkedPdf.status(), 200);
+  assert.equal((await checkedPdf.json()).mediaType, "application/pdf");
+  console.log(
+    `Document attachment confirmation: selected PDF v1, concurrent PNG v2, Core exact v1 ${checkedPdf.status()}, ${(await checkedPdf.body()).length} response bytes`,
+  );
   await until(
     async () => {
       const response = await fetch(
@@ -1265,27 +1391,228 @@ try {
     15000,
   );
   markPass("PASS: attachment node persists after autosave");
-  markPass("PASS: document attachment mode — PDF filter and attachment insert");
+  markPass(
+    "PASS: document attachment mode — selected PDF v1 remains eligible after replacement with PNG v2",
+  );
 
-  // FAQ image picker excludes PDF as well.
+  const imageSamplesResponse = await fetch(
+    `${coreBase}/projects/${projectId}/assets/query?canInsertImage=true&limit=18&sort=name`,
+    { headers: bearer },
+  );
+  assert.equal(imageSamplesResponse.status, 200);
+  /** @type {{items: {assetId: string, name: string, currentVersion: {version: number, image: {previewState: string}}}[]}} */
+  const imageSamples = await imageSamplesResponse.json();
+  const [faqImage, revokeImage] = imageSamples.items.filter(
+    ({ currentVersion }) =>
+      currentVersion.version === 1 &&
+      currentVersion.image.previewState === "ready",
+  );
+  assert(faqImage && revokeImage, "two eligible, ready v1 samples from Core");
+
+  // FAQ uses the same exact-version confirmation and server-side image qualification.
   await page.goto(`${consoleOrigin}/#/project/airplm/faq?faqId=${faq.faqId}`);
   await page.locator(".tiptap").first().waitFor();
   await page.locator(".tiptap p").first().hover();
   await page.getByRole("button", { name: "插入内容块" }).click();
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
   const faqPicker = page.getByRole("dialog", { name: "选择图片素材" });
-  await faqPicker.waitFor();
-  const faqCards = faqPicker.locator("[data-asset-picker-item]");
-  await faqCards.first().waitFor();
-  const faqNames = await faqCards.evaluateAll((nodes) =>
-    nodes.map((node) => node.textContent ?? ""),
+  const faqSearch = faqPicker.getByLabel("筛选可用素材");
+  await faqSearch.fill(chosenName);
+  await faqPicker.getByText("未找到可插入的图片素材").waitFor();
+
+  await faqSearch.fill(faqImage.name);
+  await faqPicker
+    .locator(`[data-asset-picker-item="${faqImage.assetId}"]`)
+    .click();
+  const faqAssetId = faqImage.assetId;
+  const faqAltText = "FAQ 上下文替代文字";
+  await faqPicker.getByLabel("已配 Alt").fill(faqAltText);
+  const faqReplacement = await create(`/assets/${faqAssetId}/versions`, {
+    mediaType: "application/pdf",
+    content: PDF.toString("base64"),
+  });
+  assert.equal(faqReplacement.version, 2);
+  const faqDetails = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname ===
+      `/api/v1/assets/${faqAssetId}/versions/1`,
   );
-  assert(
-    faqNames.every((text) => !text.includes(".pdf")),
-    "FAQ image picker excludes PDF",
+  await faqPicker.getByRole("button", { name: /插入图片/ }).click();
+  const checkedFaq = await faqDetails;
+  assert.equal(checkedFaq.status(), 200);
+  assert.equal((await checkedFaq.json()).image.inspection.canInsertImage, true);
+  await page
+    .locator(
+      '.tiptap [data-image-display="image"][data-image-version="1"][data-image-pinned="true"]',
+    )
+    .getByRole("img", { name: faqAltText })
+    .waitFor();
+  await until(
+    async () => {
+      const response = await fetch(
+        `${coreBase}/faqs/${faq.faqId}/draft?locale=zh-CN`,
+        { headers: bearer },
+      );
+      const body = await response.text();
+      return (
+        response.ok && body.includes(faqAssetId) && body.includes(faqAltText)
+      );
+    },
+    "FAQ autosave with the selected image and AltText",
+    15000,
   );
-  await faqPicker.getByRole("button", { name: "取消" }).click();
-  markPass("PASS: FAQ image picker — no PDF attachments");
+  console.log(
+    `FAQ image confirmation: selected v1, concurrent v2 application/pdf, Core exact v1 ${checkedFaq.status()}, ${(await checkedFaq.body()).length} response bytes, editor pinned v1`,
+  );
+  markPass(
+    "PASS: FAQ image picker excludes PDF by type and inserts the selected v1 with its AltText after replacement",
+  );
+
+  // ---- 18. Obsolete picker requests and live revocation during confirmation ----
+  /** @param {"editor" | null} role */
+  async function changePickerMemberRole(role) {
+    const url = `${coreBase}/projects/${projectId}/permissions`;
+    const current = await fetch(url, { headers: bearer });
+    assert.equal(current.status, 200);
+    const etag = current.headers.get("etag");
+    assert(etag);
+    const update = await fetch(url, {
+      method: "PUT",
+      headers: { ...bearer, "If-Match": etag },
+      body: JSON.stringify({ userId: "asset-outsider", role }),
+    });
+    assert.equal(update.status, 200, await update.text());
+  }
+
+  await changePickerMemberRole("editor");
+  // Reload the shell's project list after granting access to the existing session.
+  await outsider.goto(
+    `${consoleOrigin}/?picker-revocation=1#/project/airplm/documents?documentId=${document.documentId}`,
+  );
+  const outsiderEditor = outsider.locator(".tiptap").first();
+  const draftUrl = `${coreBase}/documents/${document.documentId}/draft?locale=zh-CN`;
+  const draftPattern = `**/api/v1/documents/${document.documentId}/draft?*`;
+  const readDraft = async () => {
+    const response = await fetch(draftUrl, { headers: bearer });
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+  const savedDraft = await readDraft();
+  // Hold autosaves in Chromium so the body is demonstrably still local at confirmation.
+  let releaseDraftWrites = () => {};
+  const draftWrites = new Promise((resolve) => {
+    releaseDraftWrites = () => resolve(undefined);
+  });
+  await outsider.route(draftPattern, async (route) => {
+    if (route.request().method() !== "PUT") return route.continue();
+    await draftWrites;
+    await route.continue();
+  });
+  const localBody = "撤权前还未保存的正文";
+  const paragraph = outsiderEditor.locator("p").first();
+  await paragraph.click();
+  await outsider.keyboard.press("End");
+  await outsider.keyboard.insertText(localBody);
+
+  const thumbnail = (/** @type {URL} */ url) =>
+    thumbnailPattern.test(url.pathname);
+  const heldThumbnail = holdResponse(thumbnail);
+  const pickerSearch = (/** @type {URL} */ url) =>
+    queryPattern.test(url.pathname) &&
+    url.searchParams.get("q") === revokeImage.name &&
+    !url.searchParams.has("scope");
+  const heldPickerSearch = holdResponse(pickerSearch);
+  const revocationPicker = outsider.getByRole("dialog", {
+    name: "选择图片素材",
+  });
+  try {
+    const thumbnailCancelled = outsider.waitForEvent("requestfailed", {
+      predicate: (request) => thumbnail(new URL(request.url())),
+    });
+    await paragraph.hover();
+    await outsider.getByRole("button", { name: "插入内容块" }).click();
+    await outsider.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
+    const thumbnailUpstream = await heldThumbnail.received();
+    assert.equal(thumbnailUpstream.status, 200);
+    const pickerQueryCancelled = outsider.waitForEvent("requestfailed", {
+      predicate: (request) => pickerSearch(new URL(request.url())),
+    });
+    await revocationPicker.getByLabel("筛选可用素材").fill(revokeImage.name);
+    const searchUpstream = await heldPickerSearch.received();
+    assert.equal(searchUpstream.status, 200);
+    assert.equal(
+      (await thumbnailCancelled).failure()?.errorText,
+      "net::ERR_ABORTED",
+    );
+    await revocationPicker.getByRole("combobox", { name: "素材范围" }).click();
+    await outsider.getByRole("option", { name: /未分组/ }).click();
+    assert.equal(
+      (await pickerQueryCancelled).failure()?.errorText,
+      "net::ERR_ABORTED",
+    );
+    console.log(
+      `Picker aborts: thumbnail Core ${thumbnailUpstream.status}/${thumbnailUpstream.bytes} B; old-scope query Core ${searchUpstream.status}/${searchUpstream.bytes} B; both Chromium net::ERR_ABORTED`,
+    );
+  } finally {
+    heldThumbnail.release();
+    heldPickerSearch.release();
+  }
+  const revokeCard = revocationPicker.locator(
+    `[data-asset-picker-item="${revokeImage.assetId}"]`,
+  );
+  await revokeCard.click();
+  markPass(
+    "PASS: picker search aborts an obsolete thumbnail and scope change aborts a pending query",
+  );
+  const revokeAssetId = await revokeCard.getAttribute("data-asset-picker-item");
+  assert(revokeAssetId);
+  const localAlt = "撤权时尚未提交的 AltText";
+  await revocationPicker.getByLabel("已配 Alt").fill(localAlt);
+  const exactPath = `/api/v1/assets/${revokeAssetId}/versions/1`;
+  await outsider.route(
+    `**${exactPath}`,
+    async (route) => {
+      await changePickerMemberRole(null);
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const deniedDetails = outsider.waitForResponse(
+    (response) => new URL(response.url()).pathname === exactPath,
+  );
+  await revocationPicker.getByRole("button", { name: /插入图片/ }).click();
+  const denied = await deniedDetails;
+  assert.equal(denied.status(), 404);
+  await revocationPicker
+    .getByRole("alert")
+    .filter({ hasText: "无访问权限" })
+    .waitFor();
+  assert.equal(
+    await revocationPicker.getByLabel("已配 Alt").inputValue(),
+    localAlt,
+  );
+  assert.equal(
+    await revocationPicker
+      .getByRole("button", { name: /插入图片/ })
+      .isDisabled(),
+    true,
+  );
+  assert((await outsiderEditor.innerText()).includes(localBody));
+  assert.equal(
+    await outsiderEditor.getByRole("img", { name: localAlt }).count(),
+    0,
+  );
+  assert.equal(await readDraft(), savedDraft);
+  await revocationPicker.getByRole("button", { name: "取消" }).click();
+  assert((await outsiderEditor.innerText()).includes(localBody));
+  console.log(
+    `Live revoke before exact check: Core ${denied.status()}, ${(await denied.body()).length} response bytes; editor body retained; Core draft unchanged`,
+  );
+  markPass(
+    "PASS: live permission revocation blocks insertion and preserves unsaved AltText and document body",
+  );
+  releaseDraftWrites();
+  await outsiderContext.close();
 
   assert.deepEqual(errors, [], `page errors: ${errors.join("\n")}`);
   markPass("PASS: zero uncaught page errors across the journey");

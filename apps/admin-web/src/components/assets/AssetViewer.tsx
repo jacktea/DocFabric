@@ -22,7 +22,7 @@ export interface AssetViewerProps {
   alt: string;
   image?: CoreAssetImageInfo | null;
   /** 默认只读大图预览；只有显式“查看原图/下载”才调用 loadOriginal。 */
-  loadPreview: () => Promise<CoreAssetPreviewResponse>;
+  loadPreview: (signal: AbortSignal) => Promise<CoreAssetPreviewResponse>;
   loadOriginal: () => Promise<CoreAssetVersionContent>;
   onClose: () => void;
 }

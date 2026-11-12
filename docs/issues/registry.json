@@ -1203,9 +1203,9 @@
       "title": "管理列表、网格与选择器接入轻量查询",
       "status": "Done",
       "specification": "execution",
-      "baseline": "codex/phase-7-internal-knowledge-access @ 4653d13 + 素材 UI/字体/锁文件未提交工作树；OpenAPI 0.50.0 / 156 操作 / 40 迁移 / 110 表",
+      "baseline": "codex/phase-7-internal-knowledge-access @ 53796e0f97f8f8e210df28ced3a3939d06a27db5；OpenAPI 0.52.0 / 162 操作 / 41 迁移 / 113 表",
       "depends_on": ["P2-T037", "P2-T016", "P2-T026", "P7-T008"],
-      "owner": "ZCode (deepseek-v4.1-flash)",
+      "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "evidence": "evidence/P2-T038.md",
       "path": "phase-2/P2-T038.md"
