@@ -172,7 +172,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "asset-query" {
-		allowed = map[string]bool{"q": true, "mediaType": true, "canInsertImage": true, "sort": true, "direction": true, "limit": true, "cursor": true}
+		allowed = map[string]bool{"q": true, "mediaType": true, "canInsertImage": true, "sort": true, "direction": true, "limit": true, "cursor": true, "folderId": true, "scope": true}
+	}
+	if operation == "asset-folder-list" || operation == "asset-move" {
+		allowed = map[string]bool{}
 	}
 	if operation == "api-definition-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "lifecycle": true}
@@ -412,6 +415,18 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listAssets(id, query)
 	case "asset-query":
 		response, err = s.queryAssets(id, query)
+	case "asset-folder-list":
+		response, err = s.listAssetFolders(id)
+	case "asset-folder-create":
+		response, err = s.createAssetFolder(id)
+	case "asset-folder-get":
+		response, err = s.getAssetFolder(id)
+	case "asset-folder-update":
+		response, err = s.renameAssetFolder(id)
+	case "asset-folder-delete":
+		response, err = s.deleteAssetFolder(id)
+	case "asset-move":
+		response, err = s.moveAssets(id)
 	case "asset-create":
 		response, err = s.createAsset(id)
 	case "asset-get":

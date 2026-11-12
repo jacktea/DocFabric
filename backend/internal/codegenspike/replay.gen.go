@@ -1545,6 +1545,180 @@ func (s *Server) QueryAssets(ctx context.Context, request coreapi.QueryAssetsReq
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ListAssetFolders(ctx context.Context, request coreapi.ListAssetFoldersRequestObject) (coreapi.ListAssetFoldersResponseObject, error) {
+	e, err := prepare(ctx, "listAssetFolders", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListAssetFolders200JSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListAssetFolders401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListAssetFolders403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListAssetFolders404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) CreateAssetFolder(ctx context.Context, request coreapi.CreateAssetFolderRequestObject) (coreapi.CreateAssetFolderResponseObject, error) {
+	e, err := prepare(ctx, "createAssetFolder", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 201:
+		var response coreapi.CreateAssetFolder201JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.CreateAssetFolder400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.CreateAssetFolder401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.CreateAssetFolder403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.CreateAssetFolder404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.CreateAssetFolder409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.CreateAssetFolder422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetAssetFolder(ctx context.Context, request coreapi.GetAssetFolderRequestObject) (coreapi.GetAssetFolderResponseObject, error) {
+	e, err := prepare(ctx, "getAssetFolder", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetAssetFolder200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetAssetFolder400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetAssetFolder401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetAssetFolder403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetAssetFolder404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetAssetFolder422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) RenameAssetFolder(ctx context.Context, request coreapi.RenameAssetFolderRequestObject) (coreapi.RenameAssetFolderResponseObject, error) {
+	e, err := prepare(ctx, "renameAssetFolder", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.RenameAssetFolder200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RenameAssetFolder400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RenameAssetFolder401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RenameAssetFolder403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RenameAssetFolder404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.RenameAssetFolder409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.RenameAssetFolder412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.RenameAssetFolder422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.RenameAssetFolder428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
+func (s *Server) DeleteAssetFolder(ctx context.Context, request coreapi.DeleteAssetFolderRequestObject) (coreapi.DeleteAssetFolderResponseObject, error) {
+	e, err := prepare(ctx, "deleteAssetFolder", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.DeleteAssetFolder204Response
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.DeleteAssetFolder401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.DeleteAssetFolder403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.DeleteAssetFolder404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.DeleteAssetFolder409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.DeleteAssetFolder422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for delete", e.Response.Status)
+}
+func (s *Server) MoveAssets(ctx context.Context, request coreapi.MoveAssetsRequestObject) (coreapi.MoveAssetsResponseObject, error) {
+	e, err := prepare(ctx, "moveAssets", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.MoveAssets200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.MoveAssets400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.MoveAssets401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.MoveAssets403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.MoveAssets404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.MoveAssets409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.MoveAssets412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.MoveAssets422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) ListAssets(ctx context.Context, request coreapi.ListAssetsRequestObject) (coreapi.ListAssetsResponseObject, error) {
 	e, err := prepare(ctx, "listAssets", request)
 	if err != nil {

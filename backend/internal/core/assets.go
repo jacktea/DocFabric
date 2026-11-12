@@ -155,14 +155,16 @@ type assetUpload struct {
 	body                          []byte
 }
 
-// validateAssetInput accepts {name, defaultAltText?, mediaType, content} for
-// creation and {mediaType, content} for replacement. The content is strict
-// standard base64 decoding to 1..8 MiB; byteSize/sha256 are derived here.
+// validateAssetInput accepts {name, defaultAltText?, folderId?, mediaType,
+// content} for creation and {mediaType, content} for replacement. The content
+// is strict standard base64 decoding to 1..8 MiB; byteSize/sha256 are derived
+// here. folderId is resolved (and masked) by the caller before any object is
+// written, because it names a Project-scoped resource.
 func validateAssetInput(body map[string]json.RawMessage, create bool) (assetUpload, *projectResponse) {
 	var in assetUpload
 	allowed := map[string]bool{"mediaType": true, "content": true}
 	if create {
-		allowed["name"], allowed["defaultAltText"] = true, true
+		allowed["name"], allowed["defaultAltText"], allowed["folderId"] = true, true, true
 	}
 	for k := range body {
 		if !allowed[k] {
@@ -232,6 +234,17 @@ func (s *projectSession) createAsset(project string) (*projectResponse, error) {
 	if reject != nil {
 		return reject, nil
 	}
+	// The destination folder is validated in the same transaction as the
+	// upload, so an absent or cross-Project folder writes no bytes and no
+	// metadata; the composite foreign key re-checks it at insert time.
+	var folder any
+	if raw, ok := s.wire.body["folderId"]; ok {
+		var e error
+		folder, reject, e = s.assetFolderTarget(project, raw)
+		if reject != nil || e != nil {
+			return reject, e
+		}
+	}
 	idempotency, reject, err := s.idempotencyKey()
 	if reject != nil || err != nil {
 		return reject, err
@@ -273,7 +286,7 @@ func (s *projectSession) createAsset(project string) (*projectResponse, error) {
 	if reject, err = s.store(key, in); reject != nil || err != nil {
 		return reject, err
 	}
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO assets(id,project_id,name,default_alt_text,metadata_version) VALUES($1,$2,$3,$4,$5)`, id, project, in.name, in.altText, randomToken()); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO assets(id,project_id,name,default_alt_text,metadata_version,folder_id) VALUES($1,$2,$3,$4,$5,$6)`, id, project, in.name, in.altText, randomToken(), folder); err != nil {
 		return nil, err
 	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES($1,1,$2,$3,$4,$5)`, id, key, in.mediaType, len(in.body), in.sha); err != nil {

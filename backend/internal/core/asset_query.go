@@ -22,6 +22,10 @@ type assetQuery struct {
 	keyword, mediaType, sort, direction string
 	limit                               int
 	canInsertImage                      *bool
+	// P2-T039 location filters: one exact folder, or the "未分组" view. Both
+	// empty means the whole Project.
+	folder    string
+	ungrouped bool
 }
 
 func parseAssetQuery(q url.Values) (assetQuery, *projectResponse) {
@@ -73,8 +77,9 @@ func parseAssetQuery(q url.Values) (assetQuery, *projectResponse) {
 }
 
 // assetQuerySQL uses the existing (asset_id, version) primary key for both
-// version lookups. Each page reads the identity and both versions within a
-// single SQL statement and returns at most limit+1 rows to Core.
+// version lookups. Each page reads the identity, both versions and the current
+// primary location within a single SQL statement and returns at most limit+1
+// rows to Core. Location columns are joined, never fetched per row.
 func assetQuerySQL(in assetQuery, continuing bool) string {
 	key, cast := "v.created_at", "timestamptz"
 	switch in.sort {
@@ -86,7 +91,8 @@ func assetQuerySQL(in assetQuery, continuing bool) string {
 		key = "initial.created_at"
 	}
 	statement := fmt.Sprintf(`SELECT a.id,a.name,a.default_alt_text,v.version,v.media_type,v.byte_size,
- initial.created_at,v.created_at,to_jsonb(%s) #>> '{}',p.inspection,coalesce(p.state,'pending'),p.issue
+ initial.created_at,v.created_at,to_jsonb(%s) #>> '{}',p.inspection,coalesce(p.state,'pending'),p.issue,
+ a.metadata_version,a.folder_id,af.name
  FROM assets a
  JOIN asset_versions initial ON initial.asset_id=a.id AND initial.version=1
  JOIN LATERAL (
@@ -94,10 +100,13 @@ func assetQuerySQL(in assetQuery, continuing bool) string {
    WHERE asset_id=a.id ORDER BY version DESC LIMIT 1
  ) v ON true
  LEFT JOIN asset_preview_jobs p ON p.asset_id=a.id AND p.version=v.version
+ LEFT JOIN asset_folders af ON af.id=a.folder_id
  WHERE a.project_id=$1
    AND ($2='' OR strpos(lower(a.name),$2)>0 OR strpos(lower(a.default_alt_text),$2)>0)
    AND ($3='' OR v.media_type=$3)
-   AND ($5::boolean IS NULL OR coalesce((p.inspection->>'canInsertImage')::boolean,false)=$5)`, key)
+   AND ($5::boolean IS NULL OR coalesce((p.inspection->>'canInsertImage')::boolean,false)=$5)
+   AND ($6::text IS NULL OR a.folder_id=$6::text)
+   AND ($7::boolean IS NOT TRUE OR a.folder_id IS NULL)`, key)
 	if continuing {
 		compare := ">"
 		if in.direction == "desc" {
@@ -105,8 +114,8 @@ func assetQuerySQL(in assetQuery, continuing bool) string {
 		}
 		// The primary comparison follows the requested direction. Tied IDs
 		// always ascend. The position is stored independently of the Asset.
-		statement += fmt.Sprintf(` AND (%[1]s %[2]s $6::text::%[3]s
-   OR (%[1]s = $6::text::%[3]s AND a.id COLLATE "C" > $7))`, key, compare, cast)
+		statement += fmt.Sprintf(` AND (%[1]s %[2]s $8::text::%[3]s
+   OR (%[1]s = $8::text::%[3]s AND a.id COLLATE "C" > $9))`, key, compare, cast)
 	}
 	return statement + fmt.Sprintf(` ORDER BY %s %s,a.id COLLATE "C" ASC LIMIT $4`, key, in.direction)
 }
@@ -120,6 +129,11 @@ func (s *projectSession) queryAssets(project string, q url.Values) (*projectResp
 	if reject != nil {
 		return reject, nil
 	}
+	folder, ungrouped, reject, err := s.folderFilter(project, q)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	in.folder, in.ungrouped = folder, ungrouped
 
 	// loadProject holds the Organization permission lock until commit. The
 	// database lowercases both the search input and stored text in its locale.
@@ -130,13 +144,17 @@ func (s *projectSession) queryAssets(project string, q url.Values) (*projectResp
 	if err != nil {
 		return nil, err
 	}
-	scope := []any{p.Authorization.Role, in.keyword, in.mediaType, in.sort, in.direction, in.limit}
+	scope := []any{p.Authorization.Role, in.keyword, in.mediaType, in.sort, in.direction, in.limit, in.folder, in.ungrouped}
 	if in.canInsertImage != nil {
 		scope = append(scope, *in.canInsertImage)
 	}
 	binding, _ := json.Marshal(scope)
 	fingerprint := digest(string(binding))
-	args := []any{project, in.keyword, in.mediaType, in.limit + 1, in.canInsertImage}
+	var folderArg any
+	if in.folder != "" {
+		folderArg = in.folder
+	}
+	args := []any{project, in.keyword, in.mediaType, in.limit + 1, in.canInsertImage, folderArg, in.ungrouped}
 	continuing := q.Has("cursor")
 	if continuing {
 		handle := q.Get("cursor")
@@ -171,10 +189,20 @@ func (s *projectSession) queryAssets(project string, q url.Values) (*projectResp
 		var item coreapi.AssetQueryItem
 		v := &item.CurrentVersion
 		var inspection []byte
+		var itemFolder, itemFolderName *string
 		if err = rows.Scan(&item.AssetId, &item.Name, &item.DefaultAltText, &v.Version, &v.MediaType,
 			&v.ByteSize, &item.AddedAt, &v.CreatedAt, &lastPosition,
-			&inspection, &v.Image.PreviewState, &v.Image.PreviewIssue); err != nil {
+			&inspection, &v.Image.PreviewState, &v.Image.PreviewIssue,
+			&item.MetadataVersion, &itemFolder, &itemFolderName); err != nil {
 			return nil, err
+		}
+		item.FolderId = nullable.NewNullNullable[string]()
+		item.FolderName = nullable.NewNullNullable[string]()
+		if itemFolder != nil {
+			item.FolderId = nullable.NewNullableWithValue(*itemFolder)
+			if itemFolderName != nil {
+				item.FolderName = nullable.NewNullableWithValue(*itemFolderName)
+			}
 		}
 		if err = decodeAssetInspection(inspection, &v.Image.Inspection); err != nil {
 			return nil, err

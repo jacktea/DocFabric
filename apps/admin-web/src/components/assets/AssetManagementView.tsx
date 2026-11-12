@@ -6,6 +6,7 @@ import type {
   AssetService,
   AssetUploadTask,
   AssetVersion,
+  CoreAssetFolderSummary,
   CoreAssetVersionDetails,
 } from "../../services/assetService.ts";
 import {
@@ -31,7 +32,11 @@ import {
   ViewNoResults,
   ViewSkeleton,
 } from "../common/ListStates.tsx";
-import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import {
+  errorStatus,
+  viewErrorFrom,
+  type ViewError,
+} from "../common/listStates.ts";
 
 /** 每页素材数：一次 queryAssets 只取这一页，游标翻页不累积整库。 */
 const PAGE_SIZE = 24;
@@ -40,6 +45,17 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 type AssetTypeFilter = "all" | "image" | "png" | "svg" | "pdf";
 type AssetSort = "updated" | "name" | "size";
+
+/**
+ * Library system views plus one exact folder. "最近添加" is not a separate
+ * server filter: it is the whole Project ordered by first upload (addedAt),
+ * which the query contract already supports.
+ */
+type LibraryScope =
+  | { kind: "all" }
+  | { kind: "recent" }
+  | { kind: "ungrouped" }
+  | { kind: "folder"; folderId: string };
 
 /** Browser File → standard padded base64 (no data URL prefix). */
 async function fileToBase64(file: File): Promise<string> {
@@ -99,6 +115,27 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [reloadToken, setReloadToken] = useState(0);
 
+  // P2-T039 一级文件夹：导航单独读取一次；查询带 folderId 或 ungrouped。
+  const [scope, setScope] = useState<LibraryScope>({ kind: "all" });
+  const [folders, setFolders] = useState<CoreAssetFolderSummary[]>([]);
+  const [ungroupedCount, setUngroupedCount] = useState(0);
+  const [folderError, setFolderError] = useState<ViewError | null>(null);
+  const [foldersOpen, setFoldersOpen] = useState(false);
+  const [folderDialog, setFolderDialog] = useState<
+    | { kind: "create" }
+    | { kind: "rename"; folder: CoreAssetFolderSummary }
+    | { kind: "delete"; folder: CoreAssetFolderSummary }
+    | null
+  >(null);
+  const [folderNameInput, setFolderNameInput] = useState("");
+  const [folderFormError, setFolderFormError] = useState<string | null>(null);
+  const [folderBusy, setFolderBusy] = useState(false);
+  // 首版批量选择限当前页；换页/换条件时清空。
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [moveTarget, setMoveTarget] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const [moveBusy, setMoveBusy] = useState(false);
+
   // Selected Asset & Inspector（翻页后仍保留所选素材及其精确版本）
   const [selectedAsset, setSelectedAsset] = useState<AssetQueryItem | null>(
     null,
@@ -154,7 +191,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
   // Modals
   const [modal, setModal] = useState<
-    "upload" | "replace" | "edit_alt" | "versions" | null
+    "upload" | "replace" | "edit_alt" | "versions" | "move" | null
   >(null);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
@@ -162,6 +199,8 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   const [createFileName, setCreateFileName] = useState("");
   const [createMediaType, setCreateMediaType] = useState("image/png");
   const [createAltText, setCreateAltText] = useState("");
+  /** Upload destination: null is "未分组"; a folder id is that folder. */
+  const [createFolderId, setCreateFolderId] = useState<string | null>(null);
 
   const handleFileSelect = (file: File | undefined) => {
     if (!file) return;
@@ -197,12 +236,13 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   };
 
   useEffect(() => {
-    if (modal === "upload") {
-      setCreateFileName("");
-      setCreateMediaType("image/png");
-      setCreateAltText("");
-    }
-  }, [modal]);
+    if (modal !== "upload") return;
+    setCreateFileName("");
+    setCreateMediaType("image/png");
+    setCreateAltText("");
+    // 从具体文件夹上传默认选中该文件夹；系统视图上传默认「未分组」。
+    setCreateFolderId(scope.kind === "folder" ? scope.folderId : null);
+  }, [modal, scope]);
 
   // ---- P2-T038 轻量查询：防抖搜索 + 单页游标翻页 + 过期响应丢弃 ----
   const queryRequest = useRef(0);
@@ -216,7 +256,9 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   // 查询条件或 Project 变化：回到第一页并丢弃旧 Project 的选择。
   // `cursorScope` 让条件切换后的第一渲染就使用“第一页 + 无游标”，
   // 避免旧游标查询与新条件查询各发一次。
-  const queryKey = `${currentProject.id}|${search}|${typeFilter}|${sortBy}`;
+  const scopeKey =
+    scope.kind === "folder" ? `folder:${scope.folderId}` : scope.kind;
+  const queryKey = `${currentProject.id}|${search}|${typeFilter}|${sortBy}|${scopeKey}`;
   const [cursorScope, setCursorScope] = useState(queryKey);
   useEffect(() => {
     if (cursorScope === queryKey) return;
@@ -226,8 +268,12 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
     setSelectedAsset(null);
     setVersionMeta(null);
     setAssetEtag("");
+    // 切换文件夹、筛选或搜索条件时清除勾选（首版只支持当前页批量）。
+    setSelectedIds(new Set());
   }, [cursorScope, queryKey]);
 
+  // 「最近添加」固定按首次上传时间倒序；其余视图使用工具栏排序。
+  const recentView = scope.kind === "recent";
   const queryParams = useMemo(
     () => ({
       q: search.trim() || undefined,
@@ -241,17 +287,31 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               : undefined,
       // 插图入口只允许服务端确认可插入的图片。
       canInsertImage: typeFilter === "image" ? true : undefined,
-      sort:
-        sortBy === "name"
+      folderId: scope.kind === "folder" ? scope.folderId : undefined,
+      scope: scope.kind === "ungrouped" ? ("ungrouped" as const) : undefined,
+      sort: recentView
+        ? ("addedAt" as const)
+        : sortBy === "name"
           ? ("name" as const)
           : sortBy === "size"
             ? ("byteSize" as const)
             : ("updatedAt" as const),
-      direction: sortBy === "name" ? ("asc" as const) : ("desc" as const),
+      direction:
+        recentView || sortBy !== "name" ? ("desc" as const) : ("asc" as const),
       cursor: cursorScope === queryKey ? cursorStack[pageIndex] : undefined,
       limit: PAGE_SIZE,
     }),
-    [search, typeFilter, sortBy, cursorStack, pageIndex, cursorScope, queryKey],
+    [
+      search,
+      typeFilter,
+      sortBy,
+      scope,
+      recentView,
+      cursorStack,
+      pageIndex,
+      cursorScope,
+      queryKey,
+    ],
   );
   const paramsRef = useRef(queryParams);
   paramsRef.current = queryParams;
@@ -293,6 +353,36 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
   useEffect(() => {
     void loadPage();
   }, [loadPage, reloadToken, requestKey]);
+
+  // 目录导航只读取一次并在创建/改名/删除/移动后刷新。
+  useEffect(() => {
+    let active = true;
+    setFolderError(null);
+    service.listAssetFolders(currentProject.id).then(
+      (list) => {
+        if (!active) return;
+        setFolders(list.items);
+        setUngroupedCount(list.ungroupedAssetCount);
+      },
+      (err: unknown) => {
+        if (!active) return;
+        setFolders([]);
+        setFolderError(
+          viewErrorFrom(
+            err instanceof Error ? err : new Error("读取文件夹失败"),
+          ),
+        );
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [service, currentProject.id, reloadToken]);
+
+  // 翻页后清空勾选：批量移动只作用于当前页。
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [pageIndex]);
 
   // Load citations when selected asset changes (fixture-only capability).
   useEffect(() => {
@@ -433,6 +523,148 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
   const handleCancelUpload = (taskId: string) => {
     setUploadTasks((prev) => prev.filter((t) => t.id !== taskId));
+  };
+
+  // ---- P2-T039 文件夹管理、批量移动 ----
+  const openFolderCreate = () => {
+    setFolderDialog({ kind: "create" });
+    setFolderNameInput("");
+    setFolderFormError(null);
+  };
+  const openFolderRename = (folder: CoreAssetFolderSummary) => {
+    setFolderDialog({ kind: "rename", folder });
+    setFolderNameInput(folder.name);
+    setFolderFormError(null);
+  };
+  const openFolderDelete = (folder: CoreAssetFolderSummary) => {
+    setFolderDialog({ kind: "delete", folder });
+    setFolderNameInput(folder.name);
+    setFolderFormError(null);
+  };
+
+  const handleFolderSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!folderDialog || folderBusy) return;
+    setFolderBusy(true);
+    setFolderFormError(null);
+    try {
+      if (folderDialog.kind === "create") {
+        const created = await service.createAssetFolder(currentProject.id, {
+          name: folderNameInput,
+        });
+        setScope({ kind: "folder", folderId: created.value.assetFolderId });
+        setFeedbackMsg(`已创建文件夹「${created.value.name}」`);
+      } else if (folderDialog.kind === "rename") {
+        // ETag 每次从同一表示读取，绝不猜测；412 时提示重新读取后重试。
+        const tagged = await service.getAssetFolder(
+          folderDialog.folder.assetFolderId,
+        );
+        const renamed = await service.renameAssetFolder(
+          folderDialog.folder.assetFolderId,
+          { name: folderNameInput },
+          tagged.etag,
+        );
+        setFeedbackMsg(
+          `已将文件夹重命名为「${renamed.value.name}」（素材位置不变）`,
+        );
+      } else {
+        await service.deleteAssetFolder(folderDialog.folder.assetFolderId);
+        if (
+          scope.kind === "folder" &&
+          scope.folderId === folderDialog.folder.assetFolderId
+        ) {
+          setScope({ kind: "all" });
+        }
+        setFeedbackMsg(`已删除空文件夹「${folderDialog.folder.name}」`);
+      }
+      setFolderDialog(null);
+      setFolderNameInput("");
+      setReloadToken((token) => token + 1);
+      setTimeout(() => setFeedbackMsg(null), 4000);
+    } catch (err) {
+      const status = errorStatus(err);
+      const base = err instanceof Error ? err.message : String(err);
+      setFolderFormError(
+        status === 409
+          ? base
+          : status === 412
+            ? "文件夹已被并发修改，已重新读取；请确认名称后重试。"
+            : status === 404
+              ? "文件夹不存在或不可访问（可能已被他人删除）。"
+              : `操作失败：${base}`,
+      );
+      if (status === 412) setReloadToken((token) => token + 1);
+    } finally {
+      setFolderBusy(false);
+    }
+  };
+
+  const toggleSelected = (assetId: string) => {
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(assetId)) next.delete(assetId);
+      else next.add(assetId);
+      return next;
+    });
+  };
+
+  const openMoveDialog = () => {
+    setMoveError(null);
+    // 默认目标「未分组」；用户可改为任意文件夹。
+    setMoveTarget(null);
+    setModal("move");
+  };
+
+  const handleMoveSubmit = async () => {
+    if (moveBusy) return;
+    const selected = items.filter((item) => selectedIds.has(item.assetId));
+    if (selected.length === 0) {
+      setMoveError("所选素材已不在当前页，请重新选择。");
+      return;
+    }
+    setMoveBusy(true);
+    setMoveError(null);
+    try {
+      const result = await service.moveAssets(currentProject.id, {
+        folderId: moveTarget,
+        items: selected.map((item) => ({
+          assetId: item.assetId,
+          metadataVersion: item.metadataVersion,
+        })),
+      });
+      const targetName = moveTarget
+        ? (folders.find((folder) => folder.assetFolderId === moveTarget)
+            ?.name ?? "目标文件夹")
+        : "未分组";
+      setFeedbackMsg(`已移动 ${result.movedCount} 项到「${targetName}」`);
+      setTimeout(() => setFeedbackMsg(null), 4000);
+      setSelectedIds(new Set());
+      setModal(null);
+      setSelectedAsset(null);
+      setReloadToken((token) => token + 1);
+    } catch (err) {
+      const status = errorStatus(err);
+      if (status === 412) {
+        // 全成或全不成：保留所选 ID，刷新当前页拿到新的库元数据后可重试。
+        setMoveError(
+          "部分素材的库元数据已被他人修改，本次没有移动任何素材。已刷新当前页，可直接重试。",
+        );
+        setReloadToken((token) => token + 1);
+      } else if (status === 404) {
+        setMoveError("目标文件夹或部分素材已不可访问，请重新选择目标后重试。");
+        setReloadToken((token) => token + 1);
+      } else if (status === 409) {
+        setMoveError(
+          err instanceof Error ? err.message : "目标状态拒绝该移动，请重试。",
+        );
+      } else {
+        setMoveError(
+          "移动失败：" + (err instanceof Error ? err.message : String(err)),
+        );
+      }
+    } finally {
+      setMoveBusy(false);
+    }
   };
 
   // Replace Asset handler — real bytes come from the selected file, never a
@@ -583,8 +815,15 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
         mediaType,
         content,
         defaultAltText,
+        folderId: createFolderId,
       });
-      setFeedbackMsg(`素材 ${created.name} 已创建，首个不可变版本为 v1`);
+      const location = createFolderId
+        ? (folders.find((folder) => folder.assetFolderId === createFolderId)
+            ?.name ?? "所选文件夹")
+        : "未分组";
+      setFeedbackMsg(
+        `素材 ${created.name} 已创建并归入「${location}」，首个不可变版本为 v1`,
+      );
       setTimeout(() => setFeedbackMsg(null), 3000);
       setModal(null);
       // 新素材默认排在第一页（按最新更新排序）；回到首页并选中它。
@@ -626,22 +865,216 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
   return (
     <div className="flex flex-1 h-full overflow-hidden bg-slate-50 text-slate-800">
+      {/* 一级文件夹导航（P2-T039）：系统视图 + 项目内平级文件夹。 */}
+      <aside
+        aria-label="素材库文件夹导航"
+        className={`${
+          foldersOpen ? "flex" : "hidden"
+        } lg:flex flex-col w-52 flex-shrink-0 bg-white border-r border-slate-200 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-64 max-lg:shadow-2xl`}
+      >
+        <div className="h-11 px-3 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+          <span className="text-xs font-semibold text-slate-700">素材导航</span>
+          <button
+            type="button"
+            className="lg:hidden text-slate-400 hover:text-slate-700 p-1"
+            aria-label="关闭文件夹导航"
+            onClick={() => setFoldersOpen(false)}
+          >
+            <span className="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-2 text-xs space-y-0.5">
+          {[
+            { kind: "all" as const, label: "全部素材", count: undefined },
+            { kind: "recent" as const, label: "最近添加", count: undefined },
+            {
+              kind: "ungrouped" as const,
+              label: "未分组",
+              count: ungroupedCount,
+            },
+          ].map((view) => {
+            const active = scope.kind === view.kind;
+            return (
+              <button
+                key={view.kind}
+                type="button"
+                data-asset-scope={view.kind}
+                aria-current={active ? "page" : undefined}
+                onClick={() => {
+                  setScope(
+                    view.kind === "all"
+                      ? { kind: "all" }
+                      : view.kind === "recent"
+                        ? { kind: "recent" }
+                        : { kind: "ungrouped" },
+                  );
+                  setFoldersOpen(false);
+                }}
+                className={`w-full h-8 px-2 rounded-md flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                  active
+                    ? "bg-indigo-50 text-indigo-700 font-semibold"
+                    : "text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <span className="material-symbols-outlined text-[15px]">
+                    {view.kind === "all"
+                      ? "perm_media"
+                      : view.kind === "recent"
+                        ? "schedule"
+                        : "inbox"}
+                  </span>
+                  <span className="truncate">{view.label}</span>
+                </span>
+                {view.count !== undefined && (
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    {view.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          <div className="mt-3 mb-1 px-2 flex items-center justify-between">
+            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+              文件夹（平级）
+            </span>
+            <button
+              type="button"
+              onClick={openFolderCreate}
+              className="text-slate-400 hover:text-indigo-600 p-0.5 rounded cursor-pointer"
+              aria-label="新建文件夹"
+              title="新建文件夹"
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                create_new_folder
+              </span>
+            </button>
+          </div>
+
+          {folderError ? (
+            <p className="px-2 py-1 text-[11px] text-rose-600" role="alert">
+              文件夹读取失败，可稍后重试。
+            </p>
+          ) : folders.length === 0 ? (
+            <p className="px-2 py-1 text-[11px] text-slate-400">
+              暂无文件夹；上传后可在这里整理。
+            </p>
+          ) : (
+            folders.map((folder) => {
+              const active =
+                scope.kind === "folder" &&
+                scope.folderId === folder.assetFolderId;
+              return (
+                <div
+                  key={folder.assetFolderId}
+                  className={`group rounded-md flex items-center ${
+                    active ? "bg-indigo-50" : "hover:bg-slate-50"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    data-asset-folder={folder.assetFolderId}
+                    aria-current={active ? "page" : undefined}
+                    title={folder.name}
+                    onClick={() => {
+                      setScope({
+                        kind: "folder",
+                        folderId: folder.assetFolderId,
+                      });
+                      setFoldersOpen(false);
+                    }}
+                    className={`flex-1 min-w-0 h-8 pl-2 rounded-md flex items-center justify-between gap-1 text-left cursor-pointer ${
+                      active
+                        ? "text-indigo-700 font-semibold"
+                        : "text-slate-600"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span className="material-symbols-outlined text-[15px]">
+                        folder
+                      </span>
+                      <span className="truncate">{folder.name}</span>
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {folder.assetCount}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`重命名文件夹 ${folder.name}`}
+                    title="重命名"
+                    onClick={() => openFolderRename(folder)}
+                    className="p-1 text-slate-300 hover:text-indigo-600 focus:text-indigo-600 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">
+                      edit
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`删除文件夹 ${folder.name}`}
+                    title="删除空文件夹"
+                    onClick={() => openFolderDelete(folder)}
+                    className="p-1 pr-1.5 text-slate-300 hover:text-rose-600 focus:text-rose-600 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">
+                      delete
+                    </span>
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </aside>
+
       {/* Center Main Canvas */}
       <main className="flex-1 flex flex-col bg-white overflow-hidden min-w-0 border-r border-slate-200">
         {/* Sub-header & Action Controls */}
         <div className="px-6 pt-5 pb-3 border-b border-slate-200 flex-shrink-0 bg-white">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="flex items-baseline gap-2">
+              <div className="flex items-baseline gap-2 flex-wrap">
                 <h1 className="text-xl font-bold text-slate-900 tracking-tight">
                   素材库
                 </h1>
+                <button
+                  type="button"
+                  onClick={() => setFoldersOpen(true)}
+                  className="lg:hidden h-6 px-2 rounded border border-slate-200 text-[11px] text-slate-600 flex items-center gap-1 cursor-pointer"
+                  aria-label="打开文件夹导航"
+                >
+                  <span className="material-symbols-outlined text-[14px]">
+                    folder_open
+                  </span>
+                  文件夹
+                </button>
+                <span
+                  data-asset-location-breadcrumb
+                  className="text-xs text-slate-600"
+                >
+                  {scope.kind === "all"
+                    ? "全部素材"
+                    : scope.kind === "recent"
+                      ? "最近添加"
+                      : scope.kind === "ungrouped"
+                        ? "未分组"
+                        : `素材库 / ${
+                            folders.find(
+                              (folder) =>
+                                folder.assetFolderId ===
+                                (scope as { folderId: string }).folderId,
+                            )?.name ?? "文件夹"
+                          }`}
+                </span>
                 <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
                   {pageLabel} · 本页 {items.length} 项
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                项目级多媒体与图表静态资产中心。已发布站点对素材建立不可变哈希版本锁定，支持同名替换生成新版本。
+                项目级多媒体与图表静态资产中心。文件夹只组织素材库元数据；移动或改名不改变素材
+                ID、不可变版本与已发布引用。
               </p>
             </div>
             <div className="flex flex-wrap justify-end items-center gap-2">
@@ -705,18 +1138,24 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 />
               </div>
 
-              <div className="w-36">
-                <UiSelect
-                  aria-label="排序方式"
-                  value={sortBy}
-                  onChange={(val) => setSortBy(val as AssetSort)}
-                  options={[
-                    { value: "updated", label: "最新更新" },
-                    { value: "name", label: "文件名 A-Z" },
-                    { value: "size", label: "文件大小降序" },
-                  ]}
-                />
-              </div>
+              {recentView ? (
+                <span className="h-8 px-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-500 flex items-center">
+                  按最近添加
+                </span>
+              ) : (
+                <div className="w-36">
+                  <UiSelect
+                    aria-label="排序方式"
+                    value={sortBy}
+                    onChange={(val) => setSortBy(val as AssetSort)}
+                    options={[
+                      { value: "updated", label: "最新更新" },
+                      { value: "name", label: "文件名 A-Z" },
+                      { value: "size", label: "文件大小降序" },
+                    ]}
+                  />
+                </div>
+              )}
 
               <div className="flex items-center border border-slate-200 rounded-md p-0.5 bg-slate-100 ml-1">
                 <button
@@ -752,6 +1191,39 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               </div>
             </div>
           </div>
+
+          {selectedIds.size > 0 && (
+            <div
+              data-asset-selection-bar
+              className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs"
+            >
+              <span className="text-indigo-900">
+                已选 <strong>{selectedIds.size}</strong> 项
+                <span className="text-indigo-500/80 ml-1">
+                  （首版仅限当前页；换页或改条件会清除勾选）
+                </span>
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={openMoveDialog}
+                  className="h-7 px-3 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-medium flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]">
+                    drive_file_move
+                  </span>
+                  移动到…
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(new Set())}
+                  className="h-7 px-2 rounded border border-indigo-200 text-indigo-700 hover:bg-white cursor-pointer"
+                >
+                  清除选择
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Feedback Alert */}
@@ -910,6 +1382,24 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                   setTypeFilter("all");
                 }}
               />
+            ) : scope.kind === "folder" ? (
+              <ViewEmptyState
+                icon="folder_open"
+                title="该文件夹暂无素材"
+                hint="上传时选择此文件夹，或从其他视图勾选素材后「移动到…」到这里。"
+              />
+            ) : scope.kind === "ungrouped" ? (
+              <ViewEmptyState
+                icon="inbox"
+                title="没有未分组素材"
+                hint="当前项目所有素材都已归入文件夹。"
+              />
+            ) : scope.kind === "recent" ? (
+              <ViewEmptyState
+                icon="schedule"
+                title="还没有可显示的素材"
+                hint="点击上方“+ 上传素材”添加素材；最近添加按首次上传时间排列。"
+              />
             ) : (
               <ViewEmptyState
                 icon="perm_media"
@@ -946,6 +1436,7 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                     }}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter" && event.key !== " ") return;
+                      if (event.target instanceof HTMLInputElement) return;
                       event.preventDefault();
                       setSelectedAsset(item);
                       setInspectorOpen(true);
@@ -958,8 +1449,19 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                   >
                     {/* Top badging & selection state */}
                     <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between pointer-events-none">
-                      <span className="h-5 px-1.5 bg-white/90 backdrop-blur-xs border border-slate-200/80 text-slate-700 rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
-                        v{version.version}
+                      <span className="flex items-center gap-1.5 pointer-events-auto">
+                        <span className="h-5 px-1.5 bg-white/90 backdrop-blur-xs border border-slate-200/80 text-slate-700 rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
+                          v{version.version}
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(item.assetId)}
+                          onChange={() => toggleSelected(item.assetId)}
+                          onClick={(event) => event.stopPropagation()}
+                          aria-label={`选择素材 ${item.name}`}
+                          data-asset-select={item.assetId}
+                          className="h-4 w-4 rounded border-slate-300 bg-white text-indigo-600 cursor-pointer shadow-xs"
+                        />
                       </span>
                       {isSelected ? (
                         <span className="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-xs">
@@ -1000,6 +1502,35 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                           {item.name}
                         </h3>
                       </div>
+                      {scope.kind !== "folder" && item.folderName && (
+                        <div className="flex items-center gap-1 mb-1.5 min-w-0">
+                          <span
+                            data-asset-location={item.assetId}
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] min-w-0"
+                            title={`所在位置：${item.folderName}`}
+                          >
+                            <span className="material-symbols-outlined text-[12px]">
+                              folder
+                            </span>
+                            <span className="truncate">{item.folderName}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              if (item.folderId) {
+                                setScope({
+                                  kind: "folder",
+                                  folderId: item.folderId,
+                                });
+                              }
+                            }}
+                            className="text-[10px] text-indigo-600 hover:underline cursor-pointer shrink-0"
+                          >
+                            打开所在位置
+                          </button>
+                        </div>
+                      )}
                       {meaningfulTags.length > 0 && (
                         <div className="flex items-center gap-1.5 mb-2">
                           {meaningfulTags.map((tag) => (
@@ -1040,7 +1571,13 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                 <table className="w-full min-w-[680px] text-xs text-left">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
                     <tr>
+                      <th className="py-2.5 px-2 w-8">
+                        <span className="sr-only">选择</span>
+                      </th>
                       <th className="py-2.5 px-3">名称与版本</th>
+                      {scope.kind !== "folder" && (
+                        <th className="py-2.5 px-3">所在位置</th>
+                      )}
                       <th className="py-2.5 px-3">格式与大小</th>
                       <th className="py-2.5 px-3">默认 AltText</th>
                       <th className="py-2.5 px-3">引用位置</th>
@@ -1076,6 +1613,8 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                           onKeyDown={(event) => {
                             if (event.key !== "Enter" && event.key !== " ")
                               return;
+                            if (event.target instanceof HTMLInputElement)
+                              return;
                             event.preventDefault();
                             setSelectedAsset(item);
                             setInspectorOpen(true);
@@ -1084,6 +1623,17 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                             isSelected ? "bg-indigo-50/60" : ""
                           }`}
                         >
+                          <td className="py-2.5 px-2">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(item.assetId)}
+                              onChange={() => toggleSelected(item.assetId)}
+                              onClick={(event) => event.stopPropagation()}
+                              aria-label={`选择素材 ${item.name}`}
+                              data-asset-select={item.assetId}
+                              className="h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer"
+                            />
+                          </td>
                           <td className="py-2.5 px-3">
                             <div className="flex items-center gap-2">
                               <Icon
@@ -1099,6 +1649,36 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
                               </span>
                             </div>
                           </td>
+                          {scope.kind !== "folder" && (
+                            <td className="py-2.5 px-3">
+                              {item.folderName ? (
+                                <button
+                                  type="button"
+                                  data-asset-location={item.assetId}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    if (item.folderId) {
+                                      setScope({
+                                        kind: "folder",
+                                        folderId: item.folderId,
+                                      });
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] hover:underline cursor-pointer"
+                                  title="打开所在位置"
+                                >
+                                  <span className="material-symbols-outlined text-[12px]">
+                                    folder
+                                  </span>
+                                  {item.folderName}
+                                </button>
+                              ) : (
+                                <span className="text-slate-400 text-[10px]">
+                                  未分组
+                                </span>
+                              )}
+                            </td>
+                          )}
                           <td className="py-2.5 px-3 font-mono text-slate-500 text-[11px]">
                             {version.mediaType} ·{" "}
                             {formatByteSize(version.byteSize)}
@@ -1537,6 +2117,27 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
 
             <div>
               <label className="block text-slate-700 font-medium mb-1">
+                归属文件夹
+              </label>
+              <UiSelect
+                aria-label="上传归属文件夹"
+                value={createFolderId ?? ""}
+                onChange={(val) => setCreateFolderId(val || null)}
+                options={[
+                  { value: "", label: "未分组" },
+                  ...folders.map((folder) => ({
+                    value: folder.assetFolderId,
+                    label: folder.name,
+                  })),
+                ]}
+              />
+              <span className="text-[11px] text-slate-400 block mt-1">
+                从具体文件夹上传默认归入该文件夹；系统视图上传默认「未分组」。
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
                 默认 AltText (全局默认说明)
               </label>
               <input
@@ -1819,6 +2420,177 @@ export const AssetManagementView: React.FC<AssetManagementViewProps> = ({
               关闭
             </button>
           </div>
+        </OverlayDialog>
+      )}
+
+      {/* Move selected Assets (current page only) */}
+      {modal === "move" && (
+        <OverlayDialog label="移动素材到文件夹" onClose={() => setModal(null)}>
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <span className="material-symbols-outlined text-indigo-600">
+                drive_file_move
+              </span>
+              移动已选 {selectedIds.size} 项素材
+            </h3>
+            <button
+              type="button"
+              onClick={() => setModal(null)}
+              className="text-slate-400 hover:text-slate-600"
+              aria-label="关闭移动对话框"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                close
+              </span>
+            </button>
+          </div>
+          <div className="p-5 space-y-4 text-xs">
+            <p className="text-slate-500 leading-relaxed">
+              移动只更新素材库位置；素材 ID、不可变版本、文档与 FAQ
+              引用、已发布固定版本都不会改变。提交后在
+              {folders.find((folder) => folder.assetFolderId === moveTarget)
+                ?.name ?? "所选位置"}
+              可继续使用原引用。
+            </p>
+            <div>
+              <label className="block text-slate-700 font-medium mb-1">
+                目标文件夹 *
+              </label>
+              <UiSelect
+                aria-label="移动目标文件夹"
+                value={moveTarget ?? ""}
+                onChange={(val) => setMoveTarget(val || null)}
+                options={[
+                  { value: "", label: "未分组" },
+                  ...folders.map((folder) => ({
+                    value: folder.assetFolderId,
+                    label: folder.name,
+                  })),
+                ]}
+              />
+            </div>
+            {moveError && (
+              <p
+                className="p-2 rounded border border-amber-200 bg-amber-50 text-amber-900"
+                role="alert"
+              >
+                {moveError}
+              </p>
+            )}
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setModal(null)}
+                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleMoveSubmit()}
+                disabled={moveBusy || selectedIds.size === 0}
+                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {moveBusy ? "移动中…" : moveError ? "重试移动" : "确认移动"}
+              </button>
+            </div>
+          </div>
+        </OverlayDialog>
+      )}
+
+      {/* Create / rename / delete one flat folder */}
+      {folderDialog && (
+        <OverlayDialog
+          label={
+            folderDialog.kind === "create"
+              ? "新建文件夹"
+              : folderDialog.kind === "rename"
+                ? "重命名文件夹"
+                : "删除文件夹"
+          }
+          onClose={() => setFolderDialog(null)}
+        >
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <span className="material-symbols-outlined text-indigo-600">
+                {folderDialog.kind === "delete" ? "delete" : "folder"}
+              </span>
+              {folderDialog.kind === "create"
+                ? "新建文件夹"
+                : folderDialog.kind === "rename"
+                  ? `重命名「${folderDialog.folder.name}」`
+                  : `删除「${folderDialog.folder.name}」`}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setFolderDialog(null)}
+              className="text-slate-400 hover:text-slate-600"
+              aria-label="关闭文件夹对话框"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                close
+              </span>
+            </button>
+          </div>
+          <form onSubmit={handleFolderSubmit} className="p-5 space-y-4 text-xs">
+            {folderDialog.kind === "delete" ? (
+              <p className="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900 leading-relaxed">
+                只删除空文件夹，不会删除或移动其中的素材。若文件夹里仍有素材，服务端会拒绝并提示先移动。
+              </p>
+            ) : (
+              <div>
+                <label className="block text-slate-700 font-medium mb-1">
+                  文件夹名称 *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={folderNameInput}
+                  onChange={(event) => setFolderNameInput(event.target.value)}
+                  aria-label="文件夹名称"
+                  maxLength={120}
+                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+                />
+                <span className="text-[11px] text-slate-400 block mt-1">
+                  项目内名称唯一（忽略大小写与首尾空白）；一级平铺，不创建子目录。
+                </span>
+              </div>
+            )}
+            {folderFormError && (
+              <p
+                className="p-2 rounded border border-rose-200 bg-rose-50 text-rose-800"
+                role="alert"
+              >
+                {folderFormError}
+              </p>
+            )}
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setFolderDialog(null)}
+                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                disabled={folderBusy}
+                className={`h-8 px-4 rounded-md text-white font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+                  folderDialog.kind === "delete"
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-indigo-600 hover:bg-indigo-700"
+                }`}
+              >
+                {folderBusy
+                  ? "提交中…"
+                  : folderDialog.kind === "create"
+                    ? "创建"
+                    : folderDialog.kind === "rename"
+                      ? "保存名称"
+                      : "确认删除"}
+              </button>
+            </div>
+          </form>
         </OverlayDialog>
       )}
     </div>

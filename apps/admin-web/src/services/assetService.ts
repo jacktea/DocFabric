@@ -20,6 +20,14 @@ export type CoreAssetPreviewResponse =
 export type CoreAssetQueryItem = components["schemas"]["AssetQueryItem"];
 export type AssetPreviewVariant = components["schemas"]["AssetPreviewVariant"];
 export type AssetQuerySortKey = components["schemas"]["AssetQuerySort"];
+export type CoreAssetFolder = components["schemas"]["AssetFolder"];
+export type CoreAssetFolderSummary =
+  components["schemas"]["AssetFolderSummary"];
+export type CoreAssetFolderList = components["schemas"]["AssetFolderList"];
+export type CoreCreateAssetFolder = components["schemas"]["CreateAssetFolder"];
+export type CoreRenameAssetFolder = components["schemas"]["RenameAssetFolder"];
+export type CoreMoveAssets = components["schemas"]["MoveAssets"];
+export type CoreMoveAssetsResult = components["schemas"]["MoveAssetsResult"];
 export type CoreCreateAsset = components["schemas"]["CreateAsset"];
 export type CoreReplaceAsset = components["schemas"]["ReplaceAsset"];
 export type CoreUpdateAsset = components["schemas"]["UpdateAsset"];
@@ -58,6 +66,10 @@ export interface AssetQueryParams {
   mediaType?: string;
   /** Server-verified image insertion capability of the current version. */
   canInsertImage?: boolean;
+  /** One exact folder of this Project; absent means every folder. */
+  folderId?: string;
+  /** System view: whole Project (`all`) or only Assets without a folder. */
+  scope?: "all" | "ungrouped";
   sort?: AssetQuerySortKey;
   direction?: "asc" | "desc";
   limit?: number;
@@ -109,6 +121,8 @@ export interface AssetCapabilities {
   /** The list response has no total-count field; false means loaded-count only. */
   totalCount: boolean;
   usageFilter: boolean;
+  /** `listAssetFolders`/folder CRUD/move are contracted (P2-T039). */
+  folders: boolean;
 }
 
 export interface AssetService {
@@ -170,6 +184,27 @@ export interface AssetService {
     version: number,
   ): Promise<CoreAssetVersionContent>;
   getCitations(assetId: string, projectId: string): Promise<AssetCitation[]>;
+  /** One flat folder navigation page plus the "未分组" count. */
+  listAssetFolders(projectId: string): Promise<CoreAssetFolderList>;
+  /** One folder representation; the ETag is the rename If-Match basis. */
+  getAssetFolder(folderId: string): Promise<Tagged<CoreAssetFolder>>;
+  createAssetFolder(
+    projectId: string,
+    input: CoreCreateAssetFolder,
+    idempotencyKey?: string,
+  ): Promise<Tagged<CoreAssetFolder>>;
+  renameAssetFolder(
+    folderId: string,
+    input: CoreRenameAssetFolder,
+    etag: string,
+  ): Promise<Tagged<CoreAssetFolder>>;
+  deleteAssetFolder(folderId: string): Promise<void>;
+  /** All-or-nothing batch move to one folder or to "未分组". */
+  moveAssets(
+    projectId: string,
+    input: CoreMoveAssets,
+    idempotencyKey?: string,
+  ): Promise<CoreMoveAssetsResult>;
 }
 
 // --------------------------------------------------------------------------
@@ -182,6 +217,9 @@ interface MockAssetEntry {
   contents: Map<number, CoreAssetVersionContent>;
   citations: AssetCitation[];
   etag: string;
+  /** Nullable primary location and its rotating library metadata basis. */
+  folderId: string | null;
+  metadataVersion: string;
 }
 
 // Fixture-only derived preview: a real 64 × 36 PNG (three bars) that stands in
@@ -205,6 +243,14 @@ export function parseFixedDimensions(
   const width = Number(match[1]);
   const height = Number(match[2]);
   return width > 0 && height > 0 ? { width, height } : null;
+}
+
+/** Fixture-mode problem with the same status/code the real Core would return. */
+function fixtureProblem(status: number, code: string): Error {
+  const err = new Error(`${code} (${status})`);
+  (err as Error & { status: number }).status = status;
+  (err as Error & { code: string }).code = code;
+  return err;
 }
 
 function fixtureInspection(asset: Asset): CoreAssetImageInspection {
@@ -252,11 +298,65 @@ export class FixtureAssetService implements AssetService {
     citations: true,
     totalCount: true,
     usageFilter: true,
+    folders: true,
   };
   private entries = new Map<string, MockAssetEntry>();
+  private folders = new Map<
+    string,
+    { folder: CoreAssetFolder; etag: string }
+  >();
+  private folderSeq = 0;
 
   constructor() {
     this.initDefaultFixtures();
+  }
+
+  private createFixtureFolder(
+    projectId: string,
+    name: string,
+  ): CoreAssetFolder {
+    const folder: CoreAssetFolder = {
+      assetFolderId: `af-fixture-${++this.folderSeq}`,
+      projectId,
+      name,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.folders.set(folder.assetFolderId, {
+      folder,
+      etag: `"af-etag-${folder.assetFolderId}-1"`,
+    });
+    return folder;
+  }
+
+  /**
+   * The offline journey starts with one organized library so the folder
+   * navigation is explorable without Core; the two extra entries stay
+   * "未分组". These names are fixture data, never a formal default.
+   */
+  private seedFolderFixtures() {
+    const projectId = "project-airplm";
+    const orders = this.createFixtureFolder(projectId, "订单模块");
+    const brand = this.createFixtureFolder(projectId, "品牌素材");
+    const assign: Record<string, string> = {
+      "ast-db-schema": orders.assetFolderId,
+      "ast-bom-sample": orders.assetFolderId,
+      "ast-logo": brand.assetFolderId,
+      "ast-auth-flow": brand.assetFolderId,
+    };
+    for (const [assetId, folderId] of Object.entries(assign)) {
+      const entry = this.entries.get(assetId);
+      if (entry) entry.folderId = folderId;
+    }
+  }
+
+  private fixtureFolderName(folderId: string | null): string | null {
+    if (!folderId) return null;
+    return this.folders.get(folderId)?.folder.name ?? null;
+  }
+
+  private rotateBasis(entry: MockAssetEntry) {
+    entry.metadataVersion = `mv-${entry.asset.assetId}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   }
 
   private initDefaultFixtures() {
@@ -689,8 +789,144 @@ export class FixtureAssetService implements AssetService {
         contents,
         citations: item.citations,
         etag: `"ast-etag-${item.asset.assetId}-${item.asset.currentVersion}"`,
+        folderId: null,
+        metadataVersion: `mv-${item.asset.assetId}-1`,
       });
     }
+    this.seedFolderFixtures();
+  }
+
+  async listAssetFolders(projectId: string): Promise<CoreAssetFolderList> {
+    const counts = new Map<string, number>();
+    let ungrouped = 0;
+    for (const entry of this.entries.values()) {
+      if (entry.asset.projectId !== projectId) continue;
+      if (entry.folderId) {
+        counts.set(entry.folderId, (counts.get(entry.folderId) ?? 0) + 1);
+      } else {
+        ungrouped += 1;
+      }
+    }
+    const items: CoreAssetFolderSummary[] = [...this.folders.values()]
+      .filter(({ folder }) => folder.projectId === projectId)
+      .map(({ folder }) => ({
+        assetFolderId: folder.assetFolderId,
+        name: folder.name,
+        assetCount: counts.get(folder.assetFolderId) ?? 0,
+      }))
+      .sort(
+        (a, b) =>
+          a.name.localeCompare(b.name) ||
+          a.assetFolderId.localeCompare(b.assetFolderId),
+      );
+    return { items, ungroupedAssetCount: ungrouped };
+  }
+
+  async getAssetFolder(folderId: string): Promise<Tagged<CoreAssetFolder>> {
+    const entry = this.folders.get(folderId);
+    if (!entry) throw fixtureProblem(404, "NOT_FOUND");
+    return { value: { ...entry.folder }, etag: entry.etag };
+  }
+
+  async createAssetFolder(
+    projectId: string,
+    input: CoreCreateAssetFolder,
+  ): Promise<Tagged<CoreAssetFolder>> {
+    const name = input.name.trim();
+    if (!name) throw fixtureProblem(422, "VALIDATION_FAILED");
+    if (this.folderNamed(projectId, name)) {
+      throw fixtureProblem(409, "ASSET_FOLDER_NAME_CONFLICT");
+    }
+    const folder = this.createFixtureFolder(projectId, name);
+    const stored = this.folders.get(folder.assetFolderId)!;
+    return { value: { ...folder }, etag: stored.etag };
+  }
+
+  async renameAssetFolder(
+    folderId: string,
+    input: CoreRenameAssetFolder,
+    etag: string,
+  ): Promise<Tagged<CoreAssetFolder>> {
+    const stored = this.folders.get(folderId);
+    if (!stored) throw fixtureProblem(404, "NOT_FOUND");
+    if (stored.etag !== etag) throw fixtureProblem(412, "RESOURCE_CONFLICT");
+    const name = input.name.trim();
+    if (!name) throw fixtureProblem(422, "VALIDATION_FAILED");
+    const clash = this.folderNamed(stored.folder.projectId, name);
+    if (clash && clash.folder.assetFolderId !== folderId) {
+      throw fixtureProblem(409, "ASSET_FOLDER_NAME_CONFLICT");
+    }
+    stored.folder = {
+      ...stored.folder,
+      name,
+      updatedAt: new Date().toISOString(),
+    };
+    stored.etag = `"af-etag-${folderId}-${Date.now().toString(36)}"`;
+    return { value: { ...stored.folder }, etag: stored.etag };
+  }
+
+  async deleteAssetFolder(folderId: string): Promise<void> {
+    const stored = this.folders.get(folderId);
+    if (!stored) throw fixtureProblem(404, "NOT_FOUND");
+    const held = [...this.entries.values()].some(
+      (entry) => entry.folderId === folderId,
+    );
+    if (held) throw fixtureProblem(409, "ASSET_FOLDER_NOT_EMPTY");
+    this.folders.delete(folderId);
+  }
+
+  async moveAssets(
+    projectId: string,
+    input: CoreMoveAssets,
+  ): Promise<CoreMoveAssetsResult> {
+    if (input.folderId) {
+      const target = this.folders.get(input.folderId);
+      if (!target || target.folder.projectId !== projectId) {
+        throw fixtureProblem(404, "NOT_FOUND");
+      }
+    }
+    const conflicts: { pointer: string; code: string }[] = [];
+    const entries: MockAssetEntry[] = [];
+    for (const [index, item] of input.items.entries()) {
+      const entry = this.entries.get(item.assetId);
+      if (!entry || entry.asset.projectId !== projectId) {
+        throw fixtureProblem(404, "NOT_FOUND");
+      }
+      if (entry.metadataVersion !== item.metadataVersion) {
+        conflicts.push({
+          pointer: `/items/${index}`,
+          code: "asset_metadata_changed",
+        });
+      }
+      entries.push(entry);
+    }
+    if (conflicts.length > 0) {
+      const err = fixtureProblem(412, "RESOURCE_CONFLICT");
+      (err as Error & { body?: unknown }).body = { errors: conflicts };
+      throw err;
+    }
+    for (const entry of entries) {
+      entry.folderId = input.folderId ?? null;
+      this.rotateBasis(entry);
+    }
+    return {
+      movedCount: input.items.length,
+      folderId: input.folderId ?? null,
+      assetIds: input.items.map((item) => item.assetId),
+    };
+  }
+
+  private folderNamed(projectId: string, name: string) {
+    const needle = name.trim().toLowerCase();
+    for (const stored of this.folders.values()) {
+      if (
+        stored.folder.projectId === projectId &&
+        stored.folder.name.trim().toLowerCase() === needle
+      ) {
+        return stored;
+      }
+    }
+    return undefined;
   }
 
   async listAssets(
@@ -798,6 +1034,8 @@ export class FixtureAssetService implements AssetService {
         fixtureInspection(entry.asset).canInsertImage !== params.canInsertImage
       )
         return false;
+      if (params.folderId && entry.folderId !== params.folderId) return false;
+      if (params.scope === "ungrouped" && entry.folderId) return false;
       return true;
     });
 
@@ -829,6 +1067,9 @@ export class FixtureAssetService implements AssetService {
           name: entry.asset.name,
           defaultAltText: entry.asset.defaultAltText,
           addedAt: entry.versions[0].createdAt,
+          metadataVersion: entry.metadataVersion,
+          folderId: entry.folderId,
+          folderName: this.fixtureFolderName(entry.folderId),
           currentVersion: {
             version: latest.version,
             mediaType: latest.mediaType,
@@ -934,6 +1175,8 @@ export class FixtureAssetService implements AssetService {
       contents,
       citations: [],
       etag: `"ast-etag-${assetId}-1"`,
+      folderId: input.folderId ?? null,
+      metadataVersion: `mv-${assetId}-1`,
     });
 
     return { ...newAsset };
@@ -964,6 +1207,7 @@ export class FixtureAssetService implements AssetService {
     }
     entry.asset.updatedAt = new Date().toISOString();
     entry.etag = `"ast-etag-${assetId}-${Date.now()}"`;
+    this.rotateBasis(entry);
 
     return {
       value: { ...entry.asset },
@@ -1016,6 +1260,7 @@ export class FixtureAssetService implements AssetService {
     entry.asset.byteSize = newVersion.byteSize;
     entry.asset.updatedAt = new Date().toISOString();
     entry.etag = `"ast-etag-${assetId}-${nextVer}"`;
+    this.rotateBasis(entry);
 
     return { ...newVersion };
   }
@@ -1090,6 +1335,12 @@ export function assetHttpError(
     case "ASSET_CLEANUP_STATE":
       message = "清理任务状态已变化。请刷新任务后继续。";
       break;
+    case "ASSET_FOLDER_NAME_CONFLICT":
+      message = "同一项目内已存在同名文件夹（忽略大小写与首尾空白）。";
+      break;
+    case "ASSET_FOLDER_NOT_EMPTY":
+      message = "文件夹中仍有素材：请先把素材移动到其他文件夹或「未分组」。";
+      break;
     case "ARCHIVED":
       message = "目标已归档冻结：归档的项目拒绝素材写入。";
       break;
@@ -1141,6 +1392,7 @@ export class HttpAssetService implements AssetService {
     citations: false,
     totalCount: false,
     usageFilter: false,
+    folders: true,
   };
   private readonly baseUrl: string;
   private readonly getHeaders: () => Record<string, string>;
@@ -1228,6 +1480,8 @@ export class HttpAssetService implements AssetService {
     if (params.mediaType) query.set("mediaType", params.mediaType);
     if (params.canInsertImage !== undefined)
       query.set("canInsertImage", String(params.canInsertImage));
+    if (params.folderId) query.set("folderId", params.folderId);
+    if (params.scope) query.set("scope", params.scope);
     if (params.sort) query.set("sort", params.sort);
     if (params.direction) query.set("direction", params.direction);
     if (params.limit) query.set("limit", String(params.limit));
@@ -1394,5 +1648,79 @@ export class HttpAssetService implements AssetService {
     // (capabilities.citations=false); never fabricate citation rows.
     void assetId;
     return [];
+  }
+
+  async listAssetFolders(projectId: string): Promise<CoreAssetFolderList> {
+    const { data } = await this.request<CoreAssetFolderList>(
+      `/projects/${projectId}/asset-folders`,
+    );
+    return data;
+  }
+
+  async getAssetFolder(folderId: string): Promise<Tagged<CoreAssetFolder>> {
+    const { data, headers } = await this.request<CoreAssetFolder>(
+      `/asset-folders/${folderId}`,
+    );
+    return { value: { ...data }, etag: headers.get("ETag") ?? "" };
+  }
+
+  async createAssetFolder(
+    projectId: string,
+    input: CoreCreateAssetFolder,
+    idempotencyKey?: string,
+  ): Promise<Tagged<CoreAssetFolder>> {
+    const { data, headers } = await this.request<CoreAssetFolder>(
+      `/projects/${projectId}/asset-folders`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+        },
+        body: JSON.stringify(input),
+      },
+    );
+    return { value: { ...data }, etag: headers.get("ETag") ?? "" };
+  }
+
+  async renameAssetFolder(
+    folderId: string,
+    input: CoreRenameAssetFolder,
+    etag: string,
+  ): Promise<Tagged<CoreAssetFolder>> {
+    const { data, headers } = await this.request<CoreAssetFolder>(
+      `/asset-folders/${folderId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "If-Match": etag },
+        body: JSON.stringify(input),
+      },
+    );
+    return { value: { ...data }, etag: headers.get("ETag") ?? "" };
+  }
+
+  async deleteAssetFolder(folderId: string): Promise<void> {
+    await this.request<null>(`/asset-folders/${folderId}`, {
+      method: "DELETE",
+    });
+  }
+
+  async moveAssets(
+    projectId: string,
+    input: CoreMoveAssets,
+    idempotencyKey?: string,
+  ): Promise<CoreMoveAssetsResult> {
+    const { data } = await this.request<CoreMoveAssetsResult>(
+      `/projects/${projectId}/assets/move`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey ?? crypto.randomUUID(),
+        },
+        body: JSON.stringify(input),
+      },
+    );
+    return data;
   }
 }

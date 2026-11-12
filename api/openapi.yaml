@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.50.0
+  version: 0.51.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -62,7 +62,12 @@ info:
     sessions and organization switching; the console uses the session cookie
     and no longer accepts a bearer token. P7-T009 adds member account
     lifecycle (create by email, profile/status, password reset) and
-    Organization-scoped API tokens for third-party Bearer integrations. See
+    Organization-scoped API tokens for third-party Bearer integrations. P2-T039
+    adds Project-scoped, flat Asset folders, an optional Asset primary location,
+    the folder/ungrouped query filters, and the all-or-nothing batch move; a
+    folder only organizes library metadata, so moving an Asset keeps its
+    identity, immutable versions, references, object keys and pinned
+    Publication versions unchanged. See
     api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043
     for implemented scope and credential semantics.
 servers:
@@ -2373,6 +2378,22 @@ paths:
           in: query
           description: Filter by the current version's server-verified image insertion capability. Pending inspection has capability false.
           schema: { type: boolean }
+        - name: folderId
+          in: query
+          description: >-
+            Restrict the page to exactly one folder of this Project. Absent
+            means every folder; an absent or cross-Project folder is a masked
+            404 and a malformed id is 400. Mutually exclusive with
+            scope=ungrouped (422). A continuation keeps the original folder.
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: scope
+          in: query
+          description: >-
+            Library system view. `all` covers the whole Project and is the
+            default; `ungrouped` covers only Assets without a folder
+            ("未分组"). Mutually exclusive with folderId (422). "最近添加"
+            needs no separate scope: it is sort=addedAt with direction=desc.
+          schema: { type: string, enum: [all, ungrouped], default: all }
         - name: sort
           in: query
           description: Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order.
@@ -2398,6 +2419,235 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/asset-folders:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Assets]
+      operationId: listAssetFolders
+      summary: List the flat Asset folders of one visible Project
+      description: >-
+        Every Project member, including members of archived Projects, may read
+        the folder navigation. Folders are flat and Project-scoped; each
+        summary carries the number of Assets whose primary location is that
+        folder, and the envelope carries the "未分组" (no folder) count, both
+        counted in the same authorized scope as queryAssets so a client never
+        infers counts from an unauthorized scope. Folders never form an ACL:
+        they organize library metadata and are not Document, Collection, Site
+        or publication navigation. Ordered by name (bytewise, case-folded) then
+        assetFolderId.
+      responses:
+        "200":
+          description: Folder navigation of the authorized Project
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetFolderList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Assets]
+      operationId: createAssetFolder
+      summary: Create one flat Asset folder
+      description: >-
+        Requires the effective Project-scope edit action (administrator,
+        editor or reviewer; a viewer is denied) and an unarchived Project. Core
+        trims surrounding Unicode whitespace from the name and stores the
+        trimmed value; the stored name must be non-empty and at most 120
+        characters. Names are unique per Project and case-insensitive in the
+        database locale, so a second folder whose name differs only by case or
+        surrounding whitespace is 409 ASSET_FOLDER_NAME_CONFLICT. Replay within
+        24 hours returns the original creation; the same key with a different
+        body is 409 IDEMPOTENCY_KEY_REUSED.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAssetFolder" }
+      responses:
+        "201":
+          description: Folder created; ETag is the If-Match basis for renameAssetFolder
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetFolder" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: >-
+            ASSET_FOLDER_NAME_CONFLICT, ARCHIVED or IDEMPOTENCY_KEY_REUSED.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                { $ref: "#/components/schemas/AssetFolderConflictProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /asset-folders/{folderId}:
+    parameters:
+      - name: folderId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Assets]
+      operationId: getAssetFolder
+      summary: Read one visible Asset folder and its concurrency basis
+      description: >-
+        Every Project member may read a folder of a visible Project. The
+        response ETag is the If-Match basis for renameAssetFolder; an absent or
+        cross-Project folder is the same masked 404, and a malformed id is 422.
+      responses:
+        "200":
+          description: Folder representation; ETag is the If-Match basis for renameAssetFolder
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetFolder" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    patch:
+      tags: [Assets]
+      operationId: renameAssetFolder
+      summary: Rename one Asset folder
+      description: >-
+        Requires the Project-scope edit action and an unarchived Project.
+        Requires a strong If-Match from the same folder representation; a
+        missing precondition is 428, a stale tag 412 RESOURCE_CONFLICT. Only the
+        display name changes: the stable assetFolderId, every Asset location and
+        every Document/FAQ/Publication reference are untouched. A name that
+        collides per the normalization rule is 409 ASSET_FOLDER_NAME_CONFLICT.
+        An absent or cross-Project folder is the same masked 404.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RenameAssetFolder" }
+      responses:
+        "200":
+          description: Folder renamed; ETag is the new If-Match basis
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetFolder" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: ASSET_FOLDER_NAME_CONFLICT or ARCHIVED.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                { $ref: "#/components/schemas/AssetFolderConflictProblem" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+    delete:
+      tags: [Assets]
+      operationId: deleteAssetFolder
+      summary: Delete one empty Asset folder
+      description: >-
+        Requires the Project-scope edit action and an unarchived Project. Only a
+        folder with no Assets at commit time is deleted; a folder that still
+        holds an Asset is 409 ASSET_FOLDER_NOT_EMPTY and its Assets are never
+        moved, archived or deleted implicitly. There is no recursive delete.
+        The database refuses to orphan Assets even under concurrent upload,
+        move or delete. An absent or cross-Project folder is the same masked
+        404. Deleting an already deleted folder is 404, not success.
+      responses:
+        "204":
+          description: Folder deleted
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: ASSET_FOLDER_NOT_EMPTY or ARCHIVED.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema:
+                { $ref: "#/components/schemas/AssetFolderDeletionProblem" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/assets/move:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    post:
+      tags: [Assets]
+      operationId: moveAssets
+      summary: Move a batch of Assets to one folder or to "未分组"
+      description: >-
+        Requires the Project-scope edit action and an unarchived Project. The
+        body names the exact Assets and, for each, the library metadata basis
+        read from queryAssets. The whole batch commits or nothing does: every
+        Asset must belong to this Project and match its supplied basis, and the
+        target folder must belong to this Project, otherwise the request is 412
+        RESOURCE_CONFLICT with per-item pointers when a basis changed, or a
+        masked 404 when a folder or Asset is absent or from another Project. A
+        duplicate assetId or more than 100 items is 422. Moving updates only the
+        nullable folder reference and rotates each Asset's metadata basis; the
+        Asset identity, every immutable version, object key, preview, AltText,
+        Document/FAQ reference and pinned Publication version stay exactly as
+        they were. Concurrent move/delete/upload cannot leave an Asset in a
+        deleted folder: the composite foreign key and row locks decide one
+        outcome. Replay within 24 hours returns the original result; the same
+        key with a different body is 409 IDEMPOTENCY_KEY_REUSED.
+      parameters:
+        - { $ref: "#/components/parameters/IdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MoveAssets" }
+      responses:
+        "200":
+          description: Every named Asset now has the requested primary location
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MoveAssetsResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: ARCHIVED or IDEMPOTENCY_KEY_REUSED.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/AssetMoveProblem" }
+        "412":
+          description: RESOURCE_CONFLICT with one pointer per Asset whose library metadata basis changed; nothing moved.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/AssetMoveConflictProblem" }
         "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/assets:
     parameters:
@@ -9064,6 +9314,210 @@ components:
         defaultAltText: { $ref: "#/components/schemas/AltText" }
         mediaType: { $ref: "#/components/schemas/MediaType" }
         content: { $ref: "#/components/schemas/Base64Content" }
+        folderId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: >-
+            Optional primary folder for the new Asset. Omitted or null means
+            "未分组". An absent or cross-Project folder is a masked 404.
+    AssetFolderName:
+      type: string
+      minLength: 1
+      maxLength: 120
+      pattern: "^[^\\x00]+$"
+      description: >-
+        Folder display name. Core trims surrounding Unicode whitespace and
+        rejects an empty result. Uniqueness is per Project and case-insensitive
+        in the database locale (lower(name)), so names differing only by case
+        or surrounding whitespace are the same name.
+    AssetFolder:
+      type: object
+      additionalProperties: false
+      required: [assetFolderId, projectId, name, createdAt, updatedAt]
+      description: >-
+        One flat, Project-owned folder. Folders organize library metadata only:
+        they are not an ACL, not publication navigation and not a Document,
+        Collection or Site concept. assetFolderId is stable across renames and
+        Asset moves.
+      properties:
+        assetFolderId: { $ref: "#/components/schemas/Id" }
+        projectId: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/AssetFolderName" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AssetFolderSummary:
+      type: object
+      additionalProperties: false
+      required: [assetFolderId, name, assetCount]
+      properties:
+        assetFolderId: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/AssetFolderName" }
+        assetCount:
+          type: integer
+          minimum: 0
+          description: >-
+            Assets whose primary location is this folder, counted in the same
+            authorized Project scope as queryAssets.
+    AssetFolderList:
+      type: object
+      additionalProperties: false
+      required: [items, ungroupedAssetCount]
+      description: >-
+        Flat folder navigation plus the "未分组" count. There is no nested tree
+        and no pagination: the first version bounds folders per Project.
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AssetFolderSummary" }
+        ungroupedAssetCount:
+          type: integer
+          minimum: 0
+          description: Assets of this Project whose folderId is null.
+    CreateAssetFolder:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { $ref: "#/components/schemas/AssetFolderName" }
+    RenameAssetFolder:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { $ref: "#/components/schemas/AssetFolderName" }
+    AssetLocation:
+      type: object
+      additionalProperties: false
+      required: [assetId, metadataVersion]
+      description: One Asset named by identity plus the library metadata basis read from queryAssets
+      properties:
+        assetId: { $ref: "#/components/schemas/Id" }
+        metadataVersion:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: Exact basis from the same Project query; a differing basis is 412 RESOURCE_CONFLICT at this item.
+    MoveAssets:
+      type: object
+      additionalProperties: false
+      required: [folderId, items]
+      properties:
+        folderId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: Target folder, or null for "未分组". A folder of another Project or an absent folder is a masked 404 for the whole request.
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: Exact Assets to move, all-or-nothing. Duplicate assetId is 422.
+          items: { $ref: "#/components/schemas/AssetLocation" }
+    MoveAssetsResult:
+      type: object
+      additionalProperties: false
+      required: [movedCount, folderId, assetIds]
+      properties:
+        movedCount: { type: integer, minimum: 1, maximum: 100 }
+        folderId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+        assetIds:
+          type: array
+          maxItems: 100
+          description: Moved Asset identities in the requested order.
+          items: { $ref: "#/components/schemas/Id" }
+    AssetFolderNameProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:asset-folder-name-conflict",
+              },
+            "title": { "type": "string", "const": "Folder name already used" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "ASSET_FOLDER_NAME_CONFLICT" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    AssetFolderNotEmptyProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId"],
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:asset-folder-not-empty",
+              },
+            "title": { "type": "string", "const": "Folder still holds assets" },
+            "status": { "type": "integer", "const": 409 },
+            "code": { "type": "string", "const": "ASSET_FOLDER_NOT_EMPTY" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+          },
+      }
+    AssetMoveConflictProblem:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "traceId", "errors"],
+        "description": "At least one named Asset changed its library metadata basis after the page was read. No Asset moved; each pointer names the offending items[i] so the client can refresh and retry.",
+        "properties":
+          {
+            "type":
+              {
+                "type": "string",
+                "const": "urn:docfabric:problem:resource-conflict",
+              },
+            "title": { "type": "string", "const": "Resource changed" },
+            "status": { "type": "integer", "const": 412 },
+            "code": { "type": "string", "const": "RESOURCE_CONFLICT" },
+            "traceId": { "$ref": "#/components/schemas/Id" },
+            "errors":
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": { "$ref": "#/components/schemas/InputIssue" },
+              },
+          },
+      }
+    AssetFolderConflictProblem:
+      {
+        "oneOf":
+          [
+            { "$ref": "#/components/schemas/ArchivedProblem" },
+            { "$ref": "#/components/schemas/KeyReusedProblem" },
+            { "$ref": "#/components/schemas/KeyPendingProblem" },
+            { "$ref": "#/components/schemas/AssetFolderNameProblem" },
+          ],
+      }
+    AssetFolderDeletionProblem:
+      {
+        "oneOf":
+          [
+            { "$ref": "#/components/schemas/ArchivedProblem" },
+            { "$ref": "#/components/schemas/AssetFolderNotEmptyProblem" },
+          ],
+      }
+    AssetMoveProblem:
+      {
+        "oneOf":
+          [
+            { "$ref": "#/components/schemas/ArchivedProblem" },
+            { "$ref": "#/components/schemas/KeyReusedProblem" },
+            { "$ref": "#/components/schemas/KeyPendingProblem" },
+          ],
+      }
     ReplaceAsset:
       type: object
       additionalProperties: false
@@ -9102,7 +9556,17 @@ components:
     AssetQueryItem:
       type: object
       additionalProperties: false
-      required: [assetId, name, defaultAltText, addedAt, currentVersion]
+      required:
+        [
+          assetId,
+          name,
+          defaultAltText,
+          addedAt,
+          currentVersion,
+          metadataVersion,
+          folderId,
+          folderName,
+        ]
       properties:
         assetId: { $ref: "#/components/schemas/Id" }
         name: { $ref: "#/components/schemas/Name" }
@@ -9113,6 +9577,25 @@ components:
           description: Creation time of version 1.
         currentVersion:
           $ref: "#/components/schemas/AssetCurrentVersionSummary"
+        metadataVersion:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: >-
+            Opaque library metadata basis of this Asset. Resend the exact value
+            in moveAssets for this assetId; a concurrent rename, AltText edit,
+            replacement or move rotates it and makes the move a 409 conflict.
+        folderId:
+          anyOf:
+            - { $ref: "#/components/schemas/Id" }
+            - { type: "null" }
+          description: Current primary folder, or null for "未分组". A folder organizes library metadata only.
+        folderName:
+          anyOf:
+            - { $ref: "#/components/schemas/AssetFolderName" }
+            - { type: "null" }
+          description: Name of folderId at query time, so a cross-folder result can show and open its location; null exactly when folderId is null.
     AssetCurrentVersionSummary:
       type: object
       additionalProperties: false
@@ -9339,7 +9822,13 @@ components:
               {
                 "type": "string",
                 "enum":
-                  ["required", "invalid", "inconsistent", "asset_unavailable"],
+                  [
+                    "required",
+                    "invalid",
+                    "inconsistent",
+                    "asset_unavailable",
+                    "asset_metadata_changed",
+                  ],
               },
           },
       }

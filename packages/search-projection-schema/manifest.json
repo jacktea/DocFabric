@@ -184,6 +184,11 @@
           "reason": "替换素材不改写任何文档正文。"
         },
         {
+          "kind": "asset_folder",
+          "role": "irrelevant",
+          "reason": "文件夹只组织素材库元数据，不进入检索文本，也不改写正文引用。"
+        },
+        {
           "kind": "snippet",
           "role": "irrelevant",
           "reason": "Snippet 以引用身份出现，其身份修改不直接改写消费者正文。"
@@ -535,6 +540,11 @@
           "kind": "asset_version",
           "role": "irrelevant",
           "reason": "素材版本固定在快照中，替换不回写旧 Publication。"
+        },
+        {
+          "kind": "asset_folder",
+          "role": "irrelevant",
+          "reason": "文件夹只是素材库组织元数据，不参与读者检索或快照内容。"
         },
         {
           "kind": "snippet",

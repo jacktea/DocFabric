@@ -58,6 +58,7 @@ var ReaderClassification = []KindRule{
 	{Kind: "project_version", Role: RoleIrrelevant},
 	{Kind: "asset", Role: RoleIrrelevant},
 	{Kind: "asset_version", Role: RoleIrrelevant},
+	{Kind: "asset_folder", Role: RoleIrrelevant},
 	{Kind: "snippet", Role: RoleIrrelevant},
 	{Kind: "snippet_working_copy", Role: RoleIrrelevant},
 	{Kind: "snippet_revision", Role: RoleIrrelevant},

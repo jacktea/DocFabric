@@ -185,8 +185,7 @@ original bytes operation. PDF recognition uses the header and end marker
 for attachment classification. The existing upload API still stores
 originals under its existing contract.
 
-SVG inspection caps input at 512 KiB, XML tokens at 16,000 and nesting at
-64. The renderer takes a restricted set of SVG drawing elements from the
+SVG inspection caps input at 512 KiB, XML tokens at 16,000 and nesting at 64. The renderer takes a restricted set of SVG drawing elements from the
 normalized XML stream. It has no filesystem, URL or font resolver. DTDs,
 non-declaration processing instructions, active elements, stylesheets and
 external links are rejected before rasterization. Local fragment paint
@@ -200,8 +199,7 @@ the same live Project admission and exact identity lookup as the original
 read. The variants are `thumbnail` and `large`. The endpoint returns a
 200 with metadata and state. Only `ready` includes Base64 PNG, with its
 own byte count, dimensions and SHA-256. Both dimensions and digest are
-verified before return. Unavailable or altered derived storage returns
-503. All responses use `Cache-Control: no-store`. Neither operation sends
+verified before return. Unavailable or altered derived storage returns 503. All responses use `Cache-Control: no-store`. Neither operation sends
 the object key or a URL. Archive preserves authorized reads and background
 derivation, and the existing Project write rules still apply.
 
@@ -230,3 +228,54 @@ Recheck failures retry after five minutes. This handles storage writes that
 complete after the client disconnects and after retirement already deleted
 the key. Authorized reads stop at retirement commit. Publication and
 rollback continue to pin and verify the exact immutable source bytes.
+
+## P2-T039 flat Project folders and the batch move
+
+A Project member may organize the Asset library into first-level folders.
+Folders are Project-scoped rows with a stable `assetFolderId`, a display name
+and a metadata basis. They are flat: there is no parent, no depth, no tree and
+no recursive delete. They are library organization only — never an ACL,
+Collection membership, Site navigation, publication structure or Document
+concept. The existing Project-scope read (`any member`, archived included) and
+write (`administrator`/`editor`/`reviewer`, unarchived) rules already cover
+every folder operation, so no new permission, role or grant exists.
+
+An Asset has one nullable primary location. `assets.folder_id` is guarded by a
+composite foreign key on `(project_id, folder_id)`, so an Asset can only
+reference a folder of its own Project and a folder holding Assets cannot be
+deleted. Names are trimmed of surrounding Unicode whitespace by Core and unique
+per Project case-insensitively in the database locale (`lower(name)`), which is
+the same comparison the search path uses. A duplicate is
+`409 ASSET_FOLDER_NAME_CONFLICT`; a non-empty delete is
+`409 ASSET_FOLDER_NOT_EMPTY` and is decided by both a locked count and the
+foreign key, so a concurrent upload or move cannot orphan or delete Assets.
+
+`moveAssets` is all-or-nothing for one page-sized batch. The body names exact
+`assetId`s plus the library metadata basis each client read from
+`queryAssets`; any absent, retired or cross-Project Asset is a masked 404, any
+changed basis is `412 RESOURCE_CONFLICT` with one `errors[]` pointer per
+offending `items[i]`, and nothing is written. Locks are taken in Asset-ID order
+so concurrent batches cannot deadlock. A successful move rewrites only
+`folder_id` and rotates the metadata basis; the Asset identity, every immutable
+version, object key, digest, inspection, preview, AltText default, Document/FAQ
+reference and pinned Publication version are untouched. Cleanup confirmation
+therefore observes the rotated basis exactly like any other concurrent library
+edit, and the retired-identity checks are unchanged.
+
+`queryAssets` gains `folderId` (one exact folder) and `scope=ungrouped`
+(Assets without a folder), mutually exclusive, both bound into the cursor
+fingerprint so a continuation cannot silently change the folder. Items carry
+the current `folderId`/`folderName` and the metadata basis. "最近添加" needs no
+new filter: it is `sort=addedAt&direction=desc`. `listAssetFolders` returns the
+flat navigation with an accurate per-folder count and the ungrouped count, all
+in the same authorized Project scope as the query. `getAssetFolder` exposes the
+representation ETag that `renameAssetFolder` requires; renames keep the id.
+
+Folder create/rename/delete and the move produce the existing paired private
+change/audit events under the new `asset_folder` source kind and the
+`asset-folder-create`/`asset-folder-update`/`asset-folder-delete`/`asset-move`
+mutations. Both search projections classify `asset_folder` as irrelevant: a
+folder never enters projected text or reader content. Migration 0041 adds the
+folder table, the nullable location, the composite foreign key and the two
+24-hour replay tables; no existing Asset row is rewritten and every existing
+Asset starts "未分组".

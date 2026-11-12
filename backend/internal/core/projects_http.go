@@ -184,6 +184,11 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		startAssetCleanup := assetCleanup && len(segment) == 3 && r.Method == "POST"
 		projectAssets := len(segment) == 3 && segment[0] == "projects" && segment[2] == "assets" && (r.Method == "GET" || r.Method == "POST")
 		projectAssetQuery := len(segment) == 4 && segment[0] == "projects" && segment[2] == "assets" && segment[3] == "query" && r.Method == "GET"
+		// P2-T039 flat Asset folders and the batch move. Folder writes and the
+		// move carry a JSON object; the folder list takes no query parameters.
+		projectAssetFolders := len(segment) == 3 && segment[0] == "projects" && segment[2] == "asset-folders" && (r.Method == "GET" || r.Method == "POST")
+		assetFolderSingle := len(segment) == 2 && segment[0] == "asset-folders" && (r.Method == "GET" || r.Method == "PATCH" || r.Method == "DELETE")
+		projectAssetMove := len(segment) == 4 && segment[0] == "projects" && segment[2] == "assets" && segment[3] == "move" && r.Method == "POST"
 		assetSingle := strings.HasPrefix(path, "/assets/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		assetVersions := len(segment) == 3 && segment[0] == "assets" && segment[2] == "versions" && (r.Method == "GET" || r.Method == "POST")
 		assetVersion := len(segment) == 4 && segment[0] == "assets" && segment[2] == "versions" && r.Method == "GET"
@@ -192,7 +197,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
 		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
 			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
-			assetCleanup || projectAssets || projectAssetQuery || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
+			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
 			organizationMembers || organizationMember || organizationMemberReset ||
@@ -583,6 +588,42 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			err = e
 			if err == nil {
 				err = result.VisitQueryAssetsResponse(w)
+			}
+		case projectAssetFolders && r.Method == "GET":
+			result, e := a.ListAssetFolders(ctx, coreapi.ListAssetFoldersRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitListAssetFoldersResponse(w)
+			}
+		case projectAssetFolders:
+			result, e := a.CreateAssetFolder(ctx, coreapi.CreateAssetFolderRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateAssetFolderResponse(w)
+			}
+		case projectAssetMove:
+			result, e := a.MoveAssets(ctx, coreapi.MoveAssetsRequestObject{ProjectId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitMoveAssetsResponse(w)
+			}
+		case assetFolderSingle && r.Method == "GET":
+			result, e := a.GetAssetFolder(ctx, coreapi.GetAssetFolderRequestObject{FolderId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetAssetFolderResponse(w)
+			}
+		case assetFolderSingle && r.Method == "PATCH":
+			result, e := a.RenameAssetFolder(ctx, coreapi.RenameAssetFolderRequestObject{FolderId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitRenameAssetFolderResponse(w)
+			}
+		case assetFolderSingle:
+			result, e := a.DeleteAssetFolder(ctx, coreapi.DeleteAssetFolderRequestObject{FolderId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitDeleteAssetFolderResponse(w)
 			}
 		case projectAssets && r.Method == "GET":
 			result, e := a.ListAssets(ctx, coreapi.ListAssetsRequestObject{ProjectId: segment[1]})
@@ -1044,6 +1085,22 @@ func (p *projectResponse) VisitGetAssetVersionPreviewResponse(w http.ResponseWri
 func (p *projectResponse) VisitGetAssetVersionContentResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
+func (p *projectResponse) VisitListAssetFoldersResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateAssetFolderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetAssetFolderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitDeleteAssetFolderResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitListApiDefinitionsResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
@@ -1108,6 +1165,8 @@ func problem(code string) *projectResponse {
 		"ACTIVATION_CONFLICT":          {409, "Active candidate changed", "activation-conflict"},
 		"PREVIEW_STALE":                {409, "Draft preview is stale", "preview-stale"},
 		"ASSET_CLEANUP_STATE":          {409, "Cleanup action unavailable", "asset-cleanup-state"},
+		"ASSET_FOLDER_NAME_CONFLICT":   {409, "Folder name already used", "asset-folder-name-conflict"},
+		"ASSET_FOLDER_NOT_EMPTY":       {409, "Folder still holds assets", "asset-folder-not-empty"},
 		"BUILD_NOT_READY":              {409, "Build artifact is not ready", "build-not-ready"},
 		"ARCHIVED":                     {409, "Resource is archived", "archived"},
 		"IDEMPOTENCY_KEY_REUSED":       {409, "Key already used for another request", "idempotency-key-reused"},

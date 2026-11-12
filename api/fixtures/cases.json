@@ -12950,7 +12950,8 @@
           "canInsertImage": true,
           "sort": "name",
           "direction": "asc",
-          "limit": 1
+          "limit": 1,
+          "folderId": "folder-1"
         }
       },
       "expect": "valid"
@@ -12988,7 +12989,10 @@
                   },
                   "previewState": "ready"
                 }
-              }
+              },
+              "metadataVersion": "basis-asset-1",
+              "folderId": "folder-1",
+              "folderName": "订单模块"
             }
           ],
           "nextCursor": "s07fZ1kbF1tTQwxwkXRLT8YzHRFMJF7ja4l9O5P60jM"
@@ -13228,6 +13232,416 @@
             },
             "previewState": "pending"
           }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listAssetFolders-request",
+      "operationId": "listAssetFolders",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listAssetFolders-response",
+      "operationId": "listAssetFolders",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "assetFolderId": "folder-1",
+              "name": "订单模块",
+              "assetCount": 3
+            },
+            {
+              "assetFolderId": "folder-2",
+              "name": "Brand",
+              "assetCount": 0
+            }
+          ],
+          "ungroupedAssetCount": 5
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createAssetFolder-request",
+      "operationId": "createAssetFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000032"
+        },
+        "body": {
+          "name": "订单模块"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createAssetFolder-response",
+      "operationId": "createAssetFolder",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"asset-folder-1\""
+        },
+        "body": {
+          "assetFolderId": "folder-1",
+          "projectId": "project-1",
+          "name": "订单模块",
+          "createdAt": "2026-11-12T08:00:00Z",
+          "updatedAt": "2026-11-12T08:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createAssetFolder-empty-name",
+      "operationId": "createAssetFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000032"
+        },
+        "body": {
+          "name": ""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createAssetFolder-missing-name",
+      "operationId": "createAssetFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000032"
+        },
+        "body": {}
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "renameAssetFolder-request",
+      "operationId": "renameAssetFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "folderId": "folder-1"
+        },
+        "headers": {
+          "if-match": "\"asset-folder-1\""
+        },
+        "body": {
+          "name": "订单模块 (2026)"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "renameAssetFolder-response",
+      "operationId": "renameAssetFolder",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"asset-folder-1b\""
+        },
+        "body": {
+          "assetFolderId": "folder-1",
+          "projectId": "project-1",
+          "name": "订单模块 (2026)",
+          "createdAt": "2026-11-12T08:00:00Z",
+          "updatedAt": "2026-11-12T09:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "renameAssetFolder-name-overflow",
+      "operationId": "renameAssetFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "folderId": "folder-1"
+        },
+        "headers": {
+          "if-match": "\"asset-folder-1\""
+        },
+        "body": {
+          "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "deleteAssetFolder-request",
+      "operationId": "deleteAssetFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "folderId": "folder-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "deleteAssetFolder-response",
+      "operationId": "deleteAssetFolder",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "moveAssets-request",
+      "operationId": "moveAssets",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000033"
+        },
+        "body": {
+          "folderId": "folder-1",
+          "items": [
+            {
+              "assetId": "asset-1",
+              "metadataVersion": "basis-asset-1"
+            },
+            {
+              "assetId": "asset-2",
+              "metadataVersion": "basis-asset-2"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "moveAssets-response",
+      "operationId": "moveAssets",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "movedCount": 2,
+          "folderId": "folder-1",
+          "assetIds": ["asset-1", "asset-2"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "moveAssets-to-ungrouped-request",
+      "operationId": "moveAssets",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000034"
+        },
+        "body": {
+          "folderId": null,
+          "items": [
+            {
+              "assetId": "asset-1",
+              "metadataVersion": "basis-asset-1"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "moveAssets-to-ungrouped-response",
+      "operationId": "moveAssets",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "movedCount": 1,
+          "folderId": null,
+          "assetIds": ["asset-1"]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "moveAssets-empty-items",
+      "operationId": "moveAssets",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000033"
+        },
+        "body": {
+          "folderId": "folder-1",
+          "items": []
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "moveAssets-missing-folder",
+      "operationId": "moveAssets",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000033"
+        },
+        "body": {
+          "items": [
+            {
+              "assetId": "asset-1",
+              "metadataVersion": "basis-asset-1"
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "moveAssets-item-missing-basis",
+      "operationId": "moveAssets",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000033"
+        },
+        "body": {
+          "folderId": "folder-1",
+          "items": [
+            {
+              "assetId": "asset-1"
+            }
+          ]
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "queryAssets-scope-ungrouped",
+      "operationId": "queryAssets",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "scope": "ungrouped",
+          "sort": "addedAt",
+          "direction": "desc",
+          "limit": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "queryAssets-unknown-scope",
+      "operationId": "queryAssets",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "scope": "folders"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "getAssetFolder-request",
+      "operationId": "getAssetFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "folderId": "folder-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetFolder-response",
+      "operationId": "getAssetFolder",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"asset-folder-1\""
+        },
+        "body": {
+          "assetFolderId": "folder-1",
+          "projectId": "project-1",
+          "name": "订单模块",
+          "createdAt": "2026-11-12T08:00:00Z",
+          "updatedAt": "2026-11-12T08:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getAssetFolder-bad-id",
+      "operationId": "getAssetFolder",
+      "direction": "request",
+      "input": {
+        "path": {
+          "folderId": "bad id"
         }
       },
       "expect": "invalid"

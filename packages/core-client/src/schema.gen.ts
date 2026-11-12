@@ -671,6 +671,84 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/asset-folders": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List the flat Asset folders of one visible Project
+     * @description Every Project member, including members of archived Projects, may read the folder navigation. Folders are flat and Project-scoped; each summary carries the number of Assets whose primary location is that folder, and the envelope carries the "未分组" (no folder) count, both counted in the same authorized scope as queryAssets so a client never infers counts from an unauthorized scope. Folders never form an ACL: they organize library metadata and are not Document, Collection, Site or publication navigation. Ordered by name (bytewise, case-folded) then assetFolderId.
+     */
+    get: operations["listAssetFolders"];
+    put?: never;
+    /**
+     * Create one flat Asset folder
+     * @description Requires the effective Project-scope edit action (administrator, editor or reviewer; a viewer is denied) and an unarchived Project. Core trims surrounding Unicode whitespace from the name and stores the trimmed value; the stored name must be non-empty and at most 120 characters. Names are unique per Project and case-insensitive in the database locale, so a second folder whose name differs only by case or surrounding whitespace is 409 ASSET_FOLDER_NAME_CONFLICT. Replay within 24 hours returns the original creation; the same key with a different body is 409 IDEMPOTENCY_KEY_REUSED.
+     */
+    post: operations["createAssetFolder"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/asset-folders/{folderId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        folderId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one visible Asset folder and its concurrency basis
+     * @description Every Project member may read a folder of a visible Project. The response ETag is the If-Match basis for renameAssetFolder; an absent or cross-Project folder is the same masked 404, and a malformed id is 422.
+     */
+    get: operations["getAssetFolder"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete one empty Asset folder
+     * @description Requires the Project-scope edit action and an unarchived Project. Only a folder with no Assets at commit time is deleted; a folder that still holds an Asset is 409 ASSET_FOLDER_NOT_EMPTY and its Assets are never moved, archived or deleted implicitly. There is no recursive delete. The database refuses to orphan Assets even under concurrent upload, move or delete. An absent or cross-Project folder is the same masked 404. Deleting an already deleted folder is 404, not success.
+     */
+    delete: operations["deleteAssetFolder"];
+    options?: never;
+    head?: never;
+    /**
+     * Rename one Asset folder
+     * @description Requires the Project-scope edit action and an unarchived Project. Requires a strong If-Match from the same folder representation; a missing precondition is 428, a stale tag 412 RESOURCE_CONFLICT. Only the display name changes: the stable assetFolderId, every Asset location and every Document/FAQ/Publication reference are untouched. A name that collides per the normalization rule is 409 ASSET_FOLDER_NAME_CONFLICT. An absent or cross-Project folder is the same masked 404.
+     */
+    patch: operations["renameAssetFolder"];
+    trace?: never;
+  };
+  "/projects/{projectId}/assets/move": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Move a batch of Assets to one folder or to "未分组"
+     * @description Requires the Project-scope edit action and an unarchived Project. The body names the exact Assets and, for each, the library metadata basis read from queryAssets. The whole batch commits or nothing does: every Asset must belong to this Project and match its supplied basis, and the target folder must belong to this Project, otherwise the request is 412 RESOURCE_CONFLICT with per-item pointers when a basis changed, or a masked 404 when a folder or Asset is absent or from another Project. A duplicate assetId or more than 100 items is 422. Moving updates only the nullable folder reference and rotates each Asset's metadata basis; the Asset identity, every immutable version, object key, preview, AltText, Document/FAQ reference and pinned Publication version stay exactly as they were. Concurrent move/delete/upload cannot leave an Asset in a deleted folder: the composite foreign key and row locks decide one outcome. Replay within 24 hours returns the original result; the same key with a different body is 409 IDEMPOTENCY_KEY_REUSED.
+     */
+    post: operations["moveAssets"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/assets": {
     parameters: {
       query?: never;
@@ -3180,7 +3258,104 @@ export interface components {
       defaultAltText?: components["schemas"]["AltText"];
       mediaType: components["schemas"]["MediaType"];
       content: components["schemas"]["Base64Content"];
+      /** @description Optional primary folder for the new Asset. Omitted or null means "未分组". An absent or cross-Project folder is a masked 404. */
+      folderId?: components["schemas"]["Id"] | null;
     };
+    /** @description Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name. */
+    AssetFolderName: string;
+    /** @description One flat, Project-owned folder. Folders organize library metadata only: they are not an ACL, not publication navigation and not a Document, Collection or Site concept. assetFolderId is stable across renames and Asset moves. */
+    AssetFolder: {
+      assetFolderId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      name: components["schemas"]["AssetFolderName"];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    AssetFolderSummary: {
+      assetFolderId: components["schemas"]["Id"];
+      name: components["schemas"]["AssetFolderName"];
+      /** @description Assets whose primary location is this folder, counted in the same authorized Project scope as queryAssets. */
+      assetCount: number;
+    };
+    /** @description Flat folder navigation plus the "未分组" count. There is no nested tree and no pagination: the first version bounds folders per Project. */
+    AssetFolderList: {
+      items: components["schemas"]["AssetFolderSummary"][];
+      /** @description Assets of this Project whose folderId is null. */
+      ungroupedAssetCount: number;
+    };
+    CreateAssetFolder: {
+      name: components["schemas"]["AssetFolderName"];
+    };
+    RenameAssetFolder: {
+      name: components["schemas"]["AssetFolderName"];
+    };
+    /** @description One Asset named by identity plus the library metadata basis read from queryAssets */
+    AssetLocation: {
+      assetId: components["schemas"]["Id"];
+      /** @description Exact basis from the same Project query; a differing basis is 412 RESOURCE_CONFLICT at this item. */
+      metadataVersion: string;
+    };
+    MoveAssets: {
+      /** @description Target folder, or null for "未分组". A folder of another Project or an absent folder is a masked 404 for the whole request. */
+      folderId: components["schemas"]["Id"] | null;
+      /** @description Exact Assets to move, all-or-nothing. Duplicate assetId is 422. */
+      items: components["schemas"]["AssetLocation"][];
+    };
+    MoveAssetsResult: {
+      movedCount: number;
+      folderId: components["schemas"]["Id"] | null;
+      /** @description Moved Asset identities in the requested order. */
+      assetIds: components["schemas"]["Id"][];
+    };
+    AssetFolderNameProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:asset-folder-name-conflict";
+      /** @constant */
+      title: "Folder name already used";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ASSET_FOLDER_NAME_CONFLICT";
+      traceId: components["schemas"]["Id"];
+    };
+    AssetFolderNotEmptyProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:asset-folder-not-empty";
+      /** @constant */
+      title: "Folder still holds assets";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ASSET_FOLDER_NOT_EMPTY";
+      traceId: components["schemas"]["Id"];
+    };
+    /** @description At least one named Asset changed its library metadata basis after the page was read. No Asset moved; each pointer names the offending items[i] so the client can refresh and retry. */
+    AssetMoveConflictProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:resource-conflict";
+      /** @constant */
+      title: "Resource changed";
+      /** @constant */
+      status: 412;
+      /** @constant */
+      code: "RESOURCE_CONFLICT";
+      traceId: components["schemas"]["Id"];
+      errors: components["schemas"]["InputIssue"][];
+    };
+    AssetFolderConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["AssetFolderNameProblem"];
+    AssetFolderDeletionProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["AssetFolderNotEmptyProblem"];
+    AssetMoveProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"];
     /** @description Complete replacement content appended as the next immutable version; library metadata is unchanged */
     ReplaceAsset: {
       mediaType: components["schemas"]["MediaType"];
@@ -3212,6 +3387,12 @@ export interface components {
        */
       addedAt: string;
       currentVersion: components["schemas"]["AssetCurrentVersionSummary"];
+      /** @description Opaque library metadata basis of this Asset. Resend the exact value in moveAssets for this assetId; a concurrent rename, AltText edit, replacement or move rotates it and makes the move a 409 conflict. */
+      metadataVersion: string;
+      /** @description Current primary folder, or null for "未分组". A folder organizes library metadata only. */
+      folderId: components["schemas"]["Id"] | null;
+      /** @description Name of folderId at query time, so a cross-folder result can show and open its location; null exactly when folderId is null. */
+      folderName: components["schemas"]["AssetFolderName"] | null;
     };
     AssetCurrentVersionSummary: {
       image: components["schemas"]["AssetImageInfo"];
@@ -3313,7 +3494,12 @@ export interface components {
     InputIssue: {
       pointer: string;
       /** @enum {string} */
-      code: "required" | "invalid" | "inconsistent" | "asset_unavailable";
+      code:
+        | "required"
+        | "invalid"
+        | "inconsistent"
+        | "asset_unavailable"
+        | "asset_metadata_changed";
     };
     /** @description Generic stable problem+json envelope used by P7-T008/P7-T009 state conflicts whose exact code is part of the description. */
     Problem: {
@@ -7281,6 +7467,10 @@ export interface operations {
         mediaType?: components["schemas"]["MediaType"];
         /** @description Filter by the current version's server-verified image insertion capability. Pending inspection has capability false. */
         canInsertImage?: boolean;
+        /** @description Restrict the page to exactly one folder of this Project. Absent means every folder; an absent or cross-Project folder is a masked 404 and a malformed id is 400. Mutually exclusive with scope=ungrouped (422). A continuation keeps the original folder. */
+        folderId?: components["schemas"]["Id"];
+        /** @description Library system view. `all` covers the whole Project and is the default; `ungrouped` covers only Assets without a folder ("未分组"). Mutually exclusive with folderId (422). "最近添加" needs no separate scope: it is sort=addedAt with direction=desc. */
+        scope?: "all" | "ungrouped";
         /** @description Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order. */
         sort?: components["schemas"]["AssetQuerySort"];
         /** @description Direction of the primary sort. Defaults to ascending for name and descending for the other keys. */
@@ -7311,6 +7501,245 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listAssetFolders: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Folder navigation of the authorized Project */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetFolderList"];
+        };
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createAssetFolder: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateAssetFolder"];
+      };
+    };
+    responses: {
+      /** @description Folder created; ETag is the If-Match basis for renameAssetFolder */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetFolder"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description ASSET_FOLDER_NAME_CONFLICT, ARCHIVED or IDEMPOTENCY_KEY_REUSED. */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["AssetFolderConflictProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getAssetFolder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        folderId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Folder representation; ETag is the If-Match basis for renameAssetFolder */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetFolder"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  deleteAssetFolder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        folderId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Folder deleted */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description ASSET_FOLDER_NOT_EMPTY or ARCHIVED. */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["AssetFolderDeletionProblem"];
+        };
+      };
+      422: components["responses"]["Invalid"];
+    };
+  };
+  renameAssetFolder: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        folderId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RenameAssetFolder"];
+      };
+    };
+    responses: {
+      /** @description Folder renamed; ETag is the new If-Match basis */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetFolder"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description ASSET_FOLDER_NAME_CONFLICT or ARCHIVED. */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["AssetFolderConflictProblem"];
+        };
+      };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  moveAssets: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MoveAssets"];
+      };
+    };
+    responses: {
+      /** @description Every named Asset now has the requested primary location */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MoveAssetsResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description ARCHIVED or IDEMPOTENCY_KEY_REUSED. */
+      409: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["AssetMoveProblem"];
+        };
+      };
+      /** @description RESOURCE_CONFLICT with one pointer per Asset whose library metadata basis changed; nothing moved. */
+      412: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["AssetMoveConflictProblem"];
+        };
+      };
       422: components["responses"]["Invalid"];
     };
   };

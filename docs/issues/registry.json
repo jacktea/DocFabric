@@ -1215,11 +1215,13 @@
       "phase": 2,
       "epic": "P2-E12",
       "title": "一级文件夹与素材批量整理",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T038"],
-      "owner": null,
-      "review": "not_started",
+      "owner": "ZCode (deepseek-v4.1-flash)",
+      "baseline": "codex/phase-7-internal-knowledge-access @ ff12b2a55699fc7c29c6406a0ff6f237ce0c839a; OpenAPI 0.50.0 / 156 operations / 40 migrations / 110 tables",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T039.md",
       "path": "phase-2/P2-T039.md"
     },
     {

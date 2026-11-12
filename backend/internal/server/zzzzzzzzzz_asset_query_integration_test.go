@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/oapi-codegen/nullable"
 )
 
 func TestAssetQueryIntegration(t *testing.T) {
@@ -156,6 +157,10 @@ func TestAssetQueryIntegration(t *testing.T) {
 			Inspection:   coreapi.AssetImageInspection{Kind: "pending", ContentStatus: "pending"},
 			PreviewState: "pending",
 		}
+		// This suite seeds no folders: every row reports the explicit null
+		// location, never an unspecified zero value.
+		item.FolderId = nullable.NewNullNullable[string]()
+		item.FolderName = nullable.NewNullNullable[string]()
 		return item
 	}
 	for _, tc := range []struct {
@@ -227,8 +232,16 @@ func TestAssetQueryIntegration(t *testing.T) {
 					want := expected[offset+i]
 					got.AddedAt = got.AddedAt.UTC()
 					got.CurrentVersion.CreatedAt = got.CurrentVersion.CreatedAt.UTC()
-					if got != want {
-						t.Fatalf("row %d: got %+v, want %+v", offset+i, got, want)
+					if got.MetadataVersion == "" {
+						t.Fatalf("row %d: empty library metadata basis", offset+i)
+					}
+					// The basis is a per-row rotation token, not fixture data;
+					// compare every other field through its wire shape.
+					got.MetadataVersion, want.MetadataVersion = "", ""
+					gotJSON, _ := json.Marshal(got)
+					wantJSON, _ := json.Marshal(want)
+					if string(gotJSON) != string(wantJSON) {
+						t.Fatalf("row %d: got %s, want %s", offset+i, gotJSON, wantJSON)
 					}
 				}
 				offset = end
@@ -267,8 +280,8 @@ func TestAssetQueryIntegration(t *testing.T) {
 		}
 		t.Logf("P2-T036 EXPLAIN %s:\n%s", label, strings.Join(lines, "\n"))
 	}
-	explain("latest first page", "%AND ($5::boolean IS NULL%ORDER BY v.created_at desc,%", "'aq-project','','',101,NULL", 5)
-	explain("name and PNG continuation", `%$6::text::text%ORDER BY a.name COLLATE "C" desc,%`, "'aq-project','mixed %_','image/png',42,NULL,'Mixed %_ File','aq-0310'", 7)
+	explain("latest first page", "%AND ($5::boolean IS NULL%ORDER BY v.created_at desc,%", "'aq-project','','',101,NULL,NULL,false", 7)
+	explain("name and PNG continuation", `%$8::text::text%ORDER BY a.name COLLATE "C" desc,%`, "'aq-project','mixed %_','image/png',42,NULL,NULL,false,'Mixed %_ File','aq-0310'", 9)
 
 	t.Run("summary uses committed version", func(t *testing.T) {
 		conn, err := pgx.ConnectConfig(ctx, cfg.ConnConfig.Copy())

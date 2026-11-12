@@ -59,6 +59,10 @@
         "asset-create",
         "asset-update",
         "asset-replace",
+        "asset-move",
+        "asset-folder-create",
+        "asset-folder-update",
+        "asset-folder-delete",
         "asset-cleanup-retire",
         "snippet-create",
         "snippet-save",
@@ -121,6 +125,7 @@
             "editorial_decision",
             "asset",
             "asset_version",
+            "asset_folder",
             "snippet",
             "snippet_working_copy",
             "snippet_revision",
@@ -215,6 +220,7 @@
                   "collection",
                   "document",
                   "asset",
+                  "asset_folder",
                   "snippet"
                 ]
               }

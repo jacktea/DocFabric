@@ -881,6 +881,44 @@ $occ$;`,
     "UPDATE assets SET default_alt_text='library default' WHERE id='asset';",
   );
   assert.match(query(db, "SELECT count(*) FROM asset_versions;"), /\b3\b/);
+  // Asset folders (P2-T039): per-Project case-insensitive names, a
+  // same-Project composite foreign key, and no implicit delete of a folder
+  // that still holds an Asset.
+  query(
+    db,
+    "INSERT INTO asset_folders(id,project_id,name,metadata_version) VALUES ('folder1','project','Brand','f1'),('folder2','project2','Brand','f2');",
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO asset_folders(id,project_id,name,metadata_version) VALUES ('folder3','project','brand','f3');",
+      false,
+    ),
+    /asset_folders_name_unique/,
+  );
+  assert.match(
+    query(
+      db,
+      "INSERT INTO asset_folders(id,project_id,name,metadata_version) VALUES ('folder4','project',' padded ','f4');",
+      false,
+    ),
+    /asset_folders_name_check/,
+  );
+  assert.match(
+    query(db, "UPDATE assets SET folder_id='folder2' WHERE id='asset';", false),
+    /violates foreign key/,
+  );
+  query(db, "UPDATE assets SET folder_id='folder1' WHERE id='asset';");
+  assert.match(
+    query(db, "DELETE FROM asset_folders WHERE id='folder1';", false),
+    /violates foreign key/,
+  );
+  query(db, "UPDATE assets SET folder_id=NULL WHERE id='asset';");
+  query(db, "DELETE FROM asset_folders WHERE id='folder1';");
+  assert.match(
+    query(db, "SELECT count(*) FROM asset_folders WHERE id='folder1';"),
+    /\b0\b/,
+  );
   // Snippet revisions: same-statement multi-locale allocation, duplicate and
   // backfill rejection, immutable body, one-way paired approval, no deletes.
   assert.match(
@@ -1360,7 +1398,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b110\b/, // Includes the 0040 preview tables.
+      /\b113\b/, // Includes the 0040 preview tables and the three 0041 folder tables.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source
@@ -1370,7 +1408,7 @@ try {
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "42",
+      "43",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.

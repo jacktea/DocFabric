@@ -1,0 +1,91 @@
+{
+  "baseline": "ff12b2a55699fc7c29c6406a0ff6f237ce0c839a",
+  "date": "2026-11-12",
+  "environment": "macOS arm64; Go 1.25.5 (pinned toolchain), Node 24.12.0, pnpm 10.27.0, Chromium via /Applications/Google Chrome; disposable PostgreSQL, RustFS and Meilisearch containers; repository server/worker binaries.",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check",
+      "exit_code": 0,
+      "result": "Go 1.25.5, Node 24.12.0, pnpm 10.27.0 and TypeScript 5.9.3 match the pinned toolchain.",
+      "evidence": "logs/P2-T039/toolchain-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "OpenAPI 0.51.0, 162 operations; Go interface, TS paths and manifest reproduce.",
+      "evidence": "logs/P2-T039/codegen-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "KDoc, Publication, OpenAPI, protocol, migration and codegen contracts pass; 41 ordered migrations; 492 OpenAPI cases; 1,146 protocol exchanges plus 43 sequences.",
+      "evidence": "logs/P2-T039/validate-contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint (with a prettier-formatted copy of pnpm-lock.yaml)",
+      "exit_code": 0,
+      "result": "Prettier, tsc checkJs, gofmt, go vet and per-package lint pass. The working-tree pnpm-lock.yaml has pre-existing formatting drift and is untouched by this task; the run used a formatted copy and restored the original bytes (sha256 unchanged before/after).",
+      "evidence": "logs/P2-T039/lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "Node script tests (including updated frozen counts) and all Go package tests pass.",
+      "evidence": "logs/P2-T039/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "Workspace packages, admin-web production bundle and backend Go build pass.",
+      "evidence": "logs/P2-T039/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "Empty database, 41 ordered migrations, 113 tables, replay, drift rejection, transactional DDL rollback and retained history pass.",
+      "evidence": "logs/P2-T039/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "Fresh and upgrade paths pass, including per-Project case-insensitive folder names, the composite same-Project foreign key, refusal to delete a non-empty folder, and 43 Core change triggers.",
+      "evidence": "logs/P2-T039/db-constraints.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "2,896 live HTTP responses validated against the formal OpenAPI with all 162 operations covered; 1,070 live Core events and paired audits cover all 41 source kinds and 59 mutation operations; 98 Publication manifests validated. TestAssetFoldersIntegration runs the folder/move/admission/conflict/race matrix over real HTTP and PostgreSQL.",
+      "evidence": "logs/P2-T039/core-integration.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "432 tests pass (426 predecessor + 6 folder/move/HTTP formatting assertions).",
+      "evidence": "logs/P2-T039/admin-web-test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/apps/admin-web",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "Console production bundle built for the real-stack browser run.",
+      "evidence": "logs/P2-T039/admin-web-build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-folders-core.mjs",
+      "exit_code": 0,
+      "result": "Disposable PostgreSQL (41 migrations), RustFS, Meilisearch, Core and Worker plus real password login in Chromium: 15 PASS groups over navigation, create/duplicate/rename/delete, upload targets, page-sized batch moves, cold-folder thumbnails, folder-bound cursor paging, cross-folder search, 412-conflict retry, identity/version/preview/reference/pinning preservation, keyboard and 768px drawer.",
+      "evidence": "logs/P2-T039/asset-folders-core.log"
+    }
+  ]
+}

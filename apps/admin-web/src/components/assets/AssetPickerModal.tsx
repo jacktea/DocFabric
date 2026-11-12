@@ -2,12 +2,14 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import type {
   AssetQueryItem,
   AssetService,
+  CoreAssetFolderSummary,
 } from "../../services/assetService.ts";
 import {
   FixtureAssetService,
   HttpAssetService,
 } from "../../services/assetService.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
@@ -78,6 +80,31 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
 
+  // 选择器只做浏览与搜索定位：可按文件夹收窄范围，不能整理素材。
+  const [scope, setScope] = useState<
+    { kind: "all" } | { kind: "ungrouped" } | { kind: "folder"; id: string }
+  >({ kind: "all" });
+  const [folders, setFolders] = useState<CoreAssetFolderSummary[]>([]);
+  const [ungroupedCount, setUngroupedCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    void service.listAssetFolders(projectId).then(
+      (list) => {
+        if (!active) return;
+        setFolders(list.items);
+        setUngroupedCount(list.ungroupedAssetCount);
+      },
+      () => {
+        // A folder read failure must not block picking; search still works.
+        if (active) setFolders([]);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [service, projectId]);
+
   // 选中项跨页保留：翻页/继续搜索不会丢掉已选素材与 AltText 覆写。
   const [selected, setSelected] = useState<AssetQueryItem | null>(null);
   const [selectionGone, setSelectionGone] = useState(false);
@@ -103,7 +130,8 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
   }, [searchInput]);
 
   // Project / 模式 / 搜索变化：回到第一页（第一渲染即不带旧游标）。
-  const queryKey = `${projectId}|${mode}|${search}`;
+  const scopeKey = scope.kind === "folder" ? `folder:${scope.id}` : scope.kind;
+  const queryKey = `${projectId}|${mode}|${search}|${scopeKey}`;
   const [cursorScope, setCursorScope] = useState(queryKey);
   useEffect(() => {
     if (cursorScope === queryKey) return;
@@ -118,7 +146,8 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
     setConfirmError(null);
     setAltText(initialAltText ?? "");
     setIsOverridden(initialAltText !== undefined);
-    // 仅 Project/模式切换时清空；搜索不清空已选素材。
+    setScope({ kind: "all" });
+    // 仅 Project/模式切换时清空；搜索与文件夹切换不清空已选素材。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, mode, service]);
 
@@ -128,12 +157,14 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
       ...(mode === "image"
         ? { canInsertImage: true as const }
         : { mediaType: "application/pdf" }),
+      folderId: scope.kind === "folder" ? scope.id : undefined,
+      scope: scope.kind === "ungrouped" ? ("ungrouped" as const) : undefined,
       sort: "updatedAt" as const,
       direction: "desc" as const,
       cursor: cursorScope === queryKey ? cursorStack[pageIndex] : undefined,
       limit: PICKER_PAGE_SIZE,
     }),
-    [mode, search, cursorStack, pageIndex, cursorScope, queryKey],
+    [mode, search, scope, cursorStack, pageIndex, cursorScope, queryKey],
   );
   const paramsRef = useRef(queryParams);
   paramsRef.current = queryParams;
@@ -183,6 +214,9 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
                 name: asset.name,
                 defaultAltText: asset.defaultAltText,
                 addedAt: version.createdAt,
+                metadataVersion: `preselected-${asset.assetId}`,
+                folderId: null,
+                folderName: null,
                 currentVersion: {
                   version: version.version,
                   mediaType: version.mediaType,
@@ -299,6 +333,43 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
               aria-label="筛选可用素材"
             />
           </div>
+        </div>
+
+        {/* 文件夹定位：选择器只浏览与搜索，整理动作留在素材库。 */}
+        <div className="px-4 py-2 border-b border-slate-100 flex items-center gap-2 text-[11px] bg-slate-50/60">
+          <span className="text-slate-500 shrink-0">范围</span>
+          <div className="w-52">
+            <UiSelect
+              aria-label="素材范围"
+              value={
+                scope.kind === "all"
+                  ? "all"
+                  : scope.kind === "ungrouped"
+                    ? "ungrouped"
+                    : scope.id
+              }
+              onChange={(value) =>
+                setScope(
+                  value === "all"
+                    ? { kind: "all" }
+                    : value === "ungrouped"
+                      ? { kind: "ungrouped" }
+                      : { kind: "folder", id: value },
+                )
+              }
+              options={[
+                { value: "all", label: "全部素材" },
+                { value: "ungrouped", label: `未分组（${ungroupedCount}）` },
+                ...folders.map((folder) => ({
+                  value: folder.assetFolderId,
+                  label: folder.name,
+                })),
+              ]}
+            />
+          </div>
+          <span className="text-slate-400 truncate">
+            文件夹只用于定位；请到素材库整理
+          </span>
         </div>
 
         {/* Body Grid：只按当前页渲染，缩略图由可视范围懒加载。 */}
@@ -421,7 +492,9 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
                         {asset.name}
                       </span>
                       <span className="text-[10px] text-slate-400 truncate block">
-                        {describeSourceDimensions(version.image)}
+                        {scope.kind !== "folder" && asset.folderName
+                          ? `📁 ${asset.folderName}`
+                          : describeSourceDimensions(version.image)}
                       </span>
                     </div>
 

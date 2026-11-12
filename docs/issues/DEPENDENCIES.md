@@ -14,7 +14,7 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
-2026-11-12：Project 素材库重构 [P2-E12](phase-2/README.md#p2-e12) 中 [P2-T036](phase-2/P2-T036.md) 与 [P2-T037](phase-2/P2-T037.md) 已 Done / self_review_passed（自审）；P2-T038～P2-T040 仍为 Planned。查询、精确版本图片元数据与衍生预览已交付，下一候选 [P2-T038](phase-2/P2-T038.md) 的前置 P2-T037、P2-T016、P2-T026、P7-T008 均已满足，实施前按 [交接](handoffs/P2-T038-next-session.md) 核对证据和现场基线。
+2026-11-12：Project 素材库重构 [P2-E12](phase-2/README.md#p2-e12) 中 [P2-T036](phase-2/P2-T036.md)～[P2-T039](phase-2/P2-T039.md) 已 Done / self_review_passed（自审）；[P2-T040](phase-2/P2-T040.md) 仍为 Planned。查询、版本元数据与预览、管理端与选择器、一级文件夹与批量移动均已交付，下一候选 [P2-T040](phase-2/P2-T040.md) 的前置 P2-T039 已满足，实施前按 [交接](handoffs/P2-T040-next-session.md) 核对证据和现场基线。
 
 2026-11-09：P7-T006（身份/授权/访问联合验收）Done / self_review_passed（自审，非独立审查），零契约变更；记录两项待 P7-EXIT 评估的契约/实现缺口（restricted 快照门、restricted comparison policy schema）。P7-EXIT 已执行并判定 **Blocked / blocked_pending_decision**（两项缺口均阻断，需授权修复后复判）；Phase 8 未启动。以下为历史入口记录，实时状态以注册表为准。
 

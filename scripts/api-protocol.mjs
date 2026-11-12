@@ -254,6 +254,7 @@ export function checkResponseSemantics(operation, status, input) {
         operation === "applyEditorialAction" ||
         operation === "applyFaqEditorialAction" ||
         operation === "replaceAsset" ||
+        operation === "moveAssets" ||
         operation === "replaceFaqCategoryAssignments" ||
         operation === "approveSnippetRevision" ||
         operation === "confirmSiteAudienceRisk" ||
@@ -306,6 +307,8 @@ export function checkResponseSemantics(operation, status, input) {
         "updatePermissions",
         "updateProjectVersion",
         "updateAsset",
+        "renameAssetFolder",
+        "moveAssets",
         "updateApiDefinition",
         "updateTeam",
         "updateOrganizationMember",

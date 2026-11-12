@@ -1015,3 +1015,39 @@ uploads, replacements, metadata edits or retirement. A continuation can pass
 a retired boundary and returns only live metadata. The legacy identity and
 version lists keep their snapshot cursor behavior. See
 [ADR-017](../docs/adr/ADR-017-asset-versions.md#p2-t036-project-asset-query).
+
+### Asset folders and batch move (P2-T039)
+
+`listAssetFolders` (`GET /projects/{projectId}/asset-folders`) returns the flat
+first-level navigation: `items[{assetFolderId,name,assetCount}]` ordered by
+case-folded name and the `ungroupedAssetCount`. `createAssetFolder`
+(`POST`, `Idempotency-Key` required) trims surrounding Unicode whitespace and
+stores the trimmed name; a per-Project case-insensitive duplicate is
+`409 ASSET_FOLDER_NAME_CONFLICT`, and a 24-hour replay returns the original
+creation. `getAssetFolder` exposes the representation ETag that
+`renameAssetFolder` (`PATCH`, strong `If-Match`: missing 428, stale 412)
+requires; a rename keeps the id and every Asset location. `deleteAssetFolder`
+removes only a folder with no Assets at commit time — otherwise
+`409 ASSET_FOLDER_NOT_EMPTY` — and never recurses; the composite foreign key
+refuses to orphan an Asset under a concurrent upload or move. Every folder
+operation requires the Project `edit` action and an unarchived Project and
+masks absent and cross-Project folders as one 404.
+
+`queryAssets` gains `folderId` (one exact folder) and `scope=ungrouped`, which
+are mutually exclusive (422) and are both part of the cursor fingerprint, so a
+continuation cannot change the folder. Items add the current
+`folderId`/`folderName` and the opaque `metadataVersion` library basis;
+"最近添加" is `sort=addedAt&direction=desc`. `moveAssets`
+(`POST /projects/{projectId}/assets/move`, `Idempotency-Key` required) accepts
+`{folderId: id|null, items: [{assetId, metadataVersion}]}` for at most 100
+unique Assets under one page. All-or-nothing: an absent, retired or
+cross-Project Asset or folder is a masked 404, and any changed basis is
+`412 RESOURCE_CONFLICT` whose `errors[]` points at each offending `items[i]`
+with `asset_metadata_changed`, with no Asset moved. A successful move rewrites
+only the folder reference and rotates each Asset's metadata basis; identity,
+immutable versions, object keys, previews, AltText, references and pinned
+Publication versions stay unchanged, which is also what cleanup confirmation
+re-observes. Folders emit `asset_folder` change/audit events for
+create/rename/delete and `asset-move` for Assets, and neither search
+projection classifies a folder as content. See
+[ADR-017](../docs/adr/ADR-017-asset-versions.md#p2-t039-flat-project-folders-and-the-batch-move).

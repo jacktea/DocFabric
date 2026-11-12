@@ -220,7 +220,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|LocalAccounts)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|WorkingCopies|Revisions|Assets|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|LocalAccounts)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -239,7 +239,14 @@ try {
   );
   const previewDatabase = "docfabric_asset_preview_integration";
   query(`CREATE DATABASE ${previewDatabase};`);
-  query(migrationSQL(migrations.slice(0, -1)), previewDatabase);
+  // Seed the legacy library at the pre-preview schema. Cutting by name keeps
+  // that boundary fixed while later migrations (0041 Asset folders and
+  // successors) replay after the seed without re-running the preview DDL.
+  const previewBoundary = migrations.findIndex(
+    (migration) => migration.name === "0040_asset_version_previews.sql",
+  );
+  assert(previewBoundary > 0, "preview migration boundary missing");
+  query(migrationSQL(migrations.slice(0, previewBoundary)), previewDatabase);
   const legacyPreviewSource =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4JmYDAAMeATnZpFRVAAAAAElFTkSuQmCC";
   const legacyBytes = Buffer.from(legacyPreviewSource, "base64");

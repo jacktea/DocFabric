@@ -708,6 +708,126 @@ func (e AssetCleanupJobState) Valid() bool {
 	}
 }
 
+// Defines values for AssetFolderNameProblemCode.
+const (
+	ASSETFOLDERNAMECONFLICT AssetFolderNameProblemCode = "ASSET_FOLDER_NAME_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the AssetFolderNameProblemCode enum.
+func (e AssetFolderNameProblemCode) Valid() bool {
+	switch e {
+	case ASSETFOLDERNAMECONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetFolderNameProblemStatus.
+const (
+	AssetFolderNameProblemStatusN409 AssetFolderNameProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the AssetFolderNameProblemStatus enum.
+func (e AssetFolderNameProblemStatus) Valid() bool {
+	switch e {
+	case AssetFolderNameProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetFolderNameProblemTitle.
+const (
+	FolderNameAlreadyUsed AssetFolderNameProblemTitle = "Folder name already used"
+)
+
+// Valid indicates whether the value is a known member of the AssetFolderNameProblemTitle enum.
+func (e AssetFolderNameProblemTitle) Valid() bool {
+	switch e {
+	case FolderNameAlreadyUsed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetFolderNameProblemType.
+const (
+	UrnDocfabricProblemAssetFolderNameConflict AssetFolderNameProblemType = "urn:docfabric:problem:asset-folder-name-conflict"
+)
+
+// Valid indicates whether the value is a known member of the AssetFolderNameProblemType enum.
+func (e AssetFolderNameProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAssetFolderNameConflict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetFolderNotEmptyProblemCode.
+const (
+	ASSETFOLDERNOTEMPTY AssetFolderNotEmptyProblemCode = "ASSET_FOLDER_NOT_EMPTY"
+)
+
+// Valid indicates whether the value is a known member of the AssetFolderNotEmptyProblemCode enum.
+func (e AssetFolderNotEmptyProblemCode) Valid() bool {
+	switch e {
+	case ASSETFOLDERNOTEMPTY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetFolderNotEmptyProblemStatus.
+const (
+	AssetFolderNotEmptyProblemStatusN409 AssetFolderNotEmptyProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the AssetFolderNotEmptyProblemStatus enum.
+func (e AssetFolderNotEmptyProblemStatus) Valid() bool {
+	switch e {
+	case AssetFolderNotEmptyProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetFolderNotEmptyProblemTitle.
+const (
+	FolderStillHoldsAssets AssetFolderNotEmptyProblemTitle = "Folder still holds assets"
+)
+
+// Valid indicates whether the value is a known member of the AssetFolderNotEmptyProblemTitle enum.
+func (e AssetFolderNotEmptyProblemTitle) Valid() bool {
+	switch e {
+	case FolderStillHoldsAssets:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetFolderNotEmptyProblemType.
+const (
+	UrnDocfabricProblemAssetFolderNotEmpty AssetFolderNotEmptyProblemType = "urn:docfabric:problem:asset-folder-not-empty"
+)
+
+// Valid indicates whether the value is a known member of the AssetFolderNotEmptyProblemType enum.
+func (e AssetFolderNotEmptyProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAssetFolderNotEmpty:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssetImageInspectionContentStatus.
 const (
 	AssetImageInspectionContentStatusBudgetExceeded AssetImageInspectionContentStatus = "budgetExceeded"
@@ -768,6 +888,66 @@ func (e AssetImageInspectionKind) Valid() bool {
 	case AssetImageInspectionKindUnknown:
 		return true
 	case AssetImageInspectionKindVector:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetMoveConflictProblemCode.
+const (
+	AssetMoveConflictProblemCodeRESOURCECONFLICT AssetMoveConflictProblemCode = "RESOURCE_CONFLICT"
+)
+
+// Valid indicates whether the value is a known member of the AssetMoveConflictProblemCode enum.
+func (e AssetMoveConflictProblemCode) Valid() bool {
+	switch e {
+	case AssetMoveConflictProblemCodeRESOURCECONFLICT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetMoveConflictProblemStatus.
+const (
+	AssetMoveConflictProblemStatusN412 AssetMoveConflictProblemStatus = 412
+)
+
+// Valid indicates whether the value is a known member of the AssetMoveConflictProblemStatus enum.
+func (e AssetMoveConflictProblemStatus) Valid() bool {
+	switch e {
+	case AssetMoveConflictProblemStatusN412:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetMoveConflictProblemTitle.
+const (
+	AssetMoveConflictProblemTitleResourceChanged AssetMoveConflictProblemTitle = "Resource changed"
+)
+
+// Valid indicates whether the value is a known member of the AssetMoveConflictProblemTitle enum.
+func (e AssetMoveConflictProblemTitle) Valid() bool {
+	switch e {
+	case AssetMoveConflictProblemTitleResourceChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetMoveConflictProblemType.
+const (
+	AssetMoveConflictProblemTypeUrnDocfabricProblemResourceConflict AssetMoveConflictProblemType = "urn:docfabric:problem:resource-conflict"
+)
+
+// Valid indicates whether the value is a known member of the AssetMoveConflictProblemType enum.
+func (e AssetMoveConflictProblemType) Valid() bool {
+	switch e {
+	case AssetMoveConflictProblemTypeUrnDocfabricProblemResourceConflict:
 		return true
 	default:
 		return false
@@ -1949,15 +2129,18 @@ func (e IdentityProviderHasAccountsProblemType) Valid() bool {
 
 // Defines values for InputIssueCode.
 const (
-	InputIssueCodeAssetUnavailable InputIssueCode = "asset_unavailable"
-	InputIssueCodeInconsistent     InputIssueCode = "inconsistent"
-	InputIssueCodeInvalid          InputIssueCode = "invalid"
-	InputIssueCodeRequired         InputIssueCode = "required"
+	InputIssueCodeAssetMetadataChanged InputIssueCode = "asset_metadata_changed"
+	InputIssueCodeAssetUnavailable     InputIssueCode = "asset_unavailable"
+	InputIssueCodeInconsistent         InputIssueCode = "inconsistent"
+	InputIssueCodeInvalid              InputIssueCode = "invalid"
+	InputIssueCodeRequired             InputIssueCode = "required"
 )
 
 // Valid indicates whether the value is a known member of the InputIssueCode enum.
 func (e InputIssueCode) Valid() bool {
 	switch e {
+	case InputIssueCodeAssetMetadataChanged:
+		return true
 	case InputIssueCodeAssetUnavailable:
 		return true
 	case InputIssueCodeInconsistent:
@@ -3269,13 +3452,13 @@ func (e ResolvedNavigationNodeState) Valid() bool {
 
 // Defines values for ResourcePreconditionProblemCode.
 const (
-	RESOURCECONFLICT ResourcePreconditionProblemCode = "RESOURCE_CONFLICT"
+	ResourcePreconditionProblemCodeRESOURCECONFLICT ResourcePreconditionProblemCode = "RESOURCE_CONFLICT"
 )
 
 // Valid indicates whether the value is a known member of the ResourcePreconditionProblemCode enum.
 func (e ResourcePreconditionProblemCode) Valid() bool {
 	switch e {
-	case RESOURCECONFLICT:
+	case ResourcePreconditionProblemCodeRESOURCECONFLICT:
 		return true
 	default:
 		return false
@@ -3299,13 +3482,13 @@ func (e ResourcePreconditionProblemStatus) Valid() bool {
 
 // Defines values for ResourcePreconditionProblemTitle.
 const (
-	ResourceChanged ResourcePreconditionProblemTitle = "Resource changed"
+	ResourcePreconditionProblemTitleResourceChanged ResourcePreconditionProblemTitle = "Resource changed"
 )
 
 // Valid indicates whether the value is a known member of the ResourcePreconditionProblemTitle enum.
 func (e ResourcePreconditionProblemTitle) Valid() bool {
 	switch e {
-	case ResourceChanged:
+	case ResourcePreconditionProblemTitleResourceChanged:
 		return true
 	default:
 		return false
@@ -3314,13 +3497,13 @@ func (e ResourcePreconditionProblemTitle) Valid() bool {
 
 // Defines values for ResourcePreconditionProblemType.
 const (
-	UrnDocfabricProblemResourceConflict ResourcePreconditionProblemType = "urn:docfabric:problem:resource-conflict"
+	ResourcePreconditionProblemTypeUrnDocfabricProblemResourceConflict ResourcePreconditionProblemType = "urn:docfabric:problem:resource-conflict"
 )
 
 // Valid indicates whether the value is a known member of the ResourcePreconditionProblemType enum.
 func (e ResourcePreconditionProblemType) Valid() bool {
 	switch e {
-	case UrnDocfabricProblemResourceConflict:
+	case ResourcePreconditionProblemTypeUrnDocfabricProblemResourceConflict:
 		return true
 	default:
 		return false
@@ -4227,6 +4410,24 @@ func (e ListApiDefinitionsParamsLifecycle) Valid() bool {
 	}
 }
 
+// Defines values for QueryAssetsParamsScope.
+const (
+	QueryAssetsParamsScopeAll       QueryAssetsParamsScope = "all"
+	QueryAssetsParamsScopeUngrouped QueryAssetsParamsScope = "ungrouped"
+)
+
+// Valid indicates whether the value is a known member of the QueryAssetsParamsScope enum.
+func (e QueryAssetsParamsScope) Valid() bool {
+	switch e {
+	case QueryAssetsParamsScopeAll:
+		return true
+	case QueryAssetsParamsScopeUngrouped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListFaqsParamsUncategorized.
 const (
 	ListFaqsParamsUncategorizedTrue ListFaqsParamsUncategorized = true
@@ -4886,6 +5087,90 @@ type AssetCurrentVersionSummary struct {
 	Version AssetVersionNumber `json:"version"`
 }
 
+// AssetFolder One flat, Project-owned folder. Folders organize library metadata only: they are not an ACL, not publication navigation and not a Document, Collection or Site concept. assetFolderId is stable across renames and Asset moves.
+type AssetFolder struct {
+	AssetFolderId Id        `json:"assetFolderId"`
+	CreatedAt     time.Time `json:"createdAt"`
+
+	// Name Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name.
+	Name      AssetFolderName `json:"name"`
+	ProjectId Id              `json:"projectId"`
+	UpdatedAt time.Time       `json:"updatedAt"`
+}
+
+// AssetFolderConflictProblem defines model for AssetFolderConflictProblem.
+type AssetFolderConflictProblem struct {
+	union json.RawMessage
+}
+
+// AssetFolderDeletionProblem defines model for AssetFolderDeletionProblem.
+type AssetFolderDeletionProblem struct {
+	union json.RawMessage
+}
+
+// AssetFolderList Flat folder navigation plus the "未分组" count. There is no nested tree and no pagination: the first version bounds folders per Project.
+type AssetFolderList struct {
+	Items []AssetFolderSummary `json:"items"`
+
+	// UngroupedAssetCount Assets of this Project whose folderId is null.
+	UngroupedAssetCount int `json:"ungroupedAssetCount"`
+}
+
+// AssetFolderName Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name.
+type AssetFolderName = string
+
+// AssetFolderNameProblem defines model for AssetFolderNameProblem.
+type AssetFolderNameProblem struct {
+	Code    AssetFolderNameProblemCode   `json:"code"`
+	Status  AssetFolderNameProblemStatus `json:"status"`
+	Title   AssetFolderNameProblemTitle  `json:"title"`
+	TraceId Id                           `json:"traceId"`
+	Type    AssetFolderNameProblemType   `json:"type"`
+}
+
+// AssetFolderNameProblemCode defines model for AssetFolderNameProblem.Code.
+type AssetFolderNameProblemCode string
+
+// AssetFolderNameProblemStatus defines model for AssetFolderNameProblem.Status.
+type AssetFolderNameProblemStatus int
+
+// AssetFolderNameProblemTitle defines model for AssetFolderNameProblem.Title.
+type AssetFolderNameProblemTitle string
+
+// AssetFolderNameProblemType defines model for AssetFolderNameProblem.Type.
+type AssetFolderNameProblemType string
+
+// AssetFolderNotEmptyProblem defines model for AssetFolderNotEmptyProblem.
+type AssetFolderNotEmptyProblem struct {
+	Code    AssetFolderNotEmptyProblemCode   `json:"code"`
+	Status  AssetFolderNotEmptyProblemStatus `json:"status"`
+	Title   AssetFolderNotEmptyProblemTitle  `json:"title"`
+	TraceId Id                               `json:"traceId"`
+	Type    AssetFolderNotEmptyProblemType   `json:"type"`
+}
+
+// AssetFolderNotEmptyProblemCode defines model for AssetFolderNotEmptyProblem.Code.
+type AssetFolderNotEmptyProblemCode string
+
+// AssetFolderNotEmptyProblemStatus defines model for AssetFolderNotEmptyProblem.Status.
+type AssetFolderNotEmptyProblemStatus int
+
+// AssetFolderNotEmptyProblemTitle defines model for AssetFolderNotEmptyProblem.Title.
+type AssetFolderNotEmptyProblemTitle string
+
+// AssetFolderNotEmptyProblemType defines model for AssetFolderNotEmptyProblem.Type.
+type AssetFolderNotEmptyProblemType string
+
+// AssetFolderSummary defines model for AssetFolderSummary.
+type AssetFolderSummary struct {
+	// AssetCount Assets whose primary location is this folder, counted in the same authorized Project scope as queryAssets.
+	AssetCount    int `json:"assetCount"`
+	AssetFolderId Id  `json:"assetFolderId"`
+
+	// Name Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name.
+	Name AssetFolderName `json:"name"`
+}
+
 // AssetImageInfo defines model for AssetImageInfo.
 type AssetImageInfo struct {
 	// Inspection Inspection of the exact original bytes. Dimensions describe the source before resizing and appear together when fixed pixel dimensions are known. PDF recognition identifies attachment format and does not guarantee that a PDF reader can open every page.
@@ -4916,6 +5201,41 @@ type AssetImageInspectionKind string
 type AssetList struct {
 	Items      []Asset                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// AssetLocation One Asset named by identity plus the library metadata basis read from queryAssets
+type AssetLocation struct {
+	AssetId Id `json:"assetId"`
+
+	// MetadataVersion Exact basis from the same Project query; a differing basis is 412 RESOURCE_CONFLICT at this item.
+	MetadataVersion string `json:"metadataVersion"`
+}
+
+// AssetMoveConflictProblem At least one named Asset changed its library metadata basis after the page was read. No Asset moved; each pointer names the offending items[i] so the client can refresh and retry.
+type AssetMoveConflictProblem struct {
+	Code    AssetMoveConflictProblemCode   `json:"code"`
+	Errors  []InputIssue                   `json:"errors"`
+	Status  AssetMoveConflictProblemStatus `json:"status"`
+	Title   AssetMoveConflictProblemTitle  `json:"title"`
+	TraceId Id                             `json:"traceId"`
+	Type    AssetMoveConflictProblemType   `json:"type"`
+}
+
+// AssetMoveConflictProblemCode defines model for AssetMoveConflictProblem.Code.
+type AssetMoveConflictProblemCode string
+
+// AssetMoveConflictProblemStatus defines model for AssetMoveConflictProblem.Status.
+type AssetMoveConflictProblemStatus int
+
+// AssetMoveConflictProblemTitle defines model for AssetMoveConflictProblem.Title.
+type AssetMoveConflictProblemTitle string
+
+// AssetMoveConflictProblemType defines model for AssetMoveConflictProblem.Type.
+type AssetMoveConflictProblemType string
+
+// AssetMoveProblem defines model for AssetMoveProblem.
+type AssetMoveProblem struct {
+	union json.RawMessage
 }
 
 // AssetPreviewBytes defines model for AssetPreviewBytes.
@@ -4969,7 +5289,16 @@ type AssetQueryItem struct {
 
 	// DefaultAltText Library default AltText; empty means no default. A Document image node may override it per reference.
 	DefaultAltText AltText `json:"defaultAltText"`
-	Name           Name    `json:"name"`
+
+	// FolderId Current primary folder, or null for "未分组". A folder organizes library metadata only.
+	FolderId nullable.Nullable[Id] `json:"folderId"`
+
+	// FolderName Name of folderId at query time, so a cross-folder result can show and open its location; null exactly when folderId is null.
+	FolderName nullable.Nullable[AssetFolderName] `json:"folderName"`
+
+	// MetadataVersion Opaque library metadata basis of this Asset. Resend the exact value in moveAssets for this assetId; a concurrent rename, AltText edit, replacement or move rotates it and makes the move a 409 conflict.
+	MetadataVersion string `json:"metadataVersion"`
+	Name            Name   `json:"name"`
 }
 
 // AssetQueryPage defines model for AssetQueryPage.
@@ -5224,9 +5553,18 @@ type CreateAsset struct {
 	// DefaultAltText Library default AltText; empty means no default. A Document image node may override it per reference.
 	DefaultAltText *AltText `json:"defaultAltText,omitempty"`
 
+	// FolderId Optional primary folder for the new Asset. Omitted or null means "未分组". An absent or cross-Project folder is a masked 404.
+	FolderId nullable.Nullable[Id] `json:"folderId,omitempty"`
+
 	// MediaType Lowercase media type without parameters; same shape as the Publication resource contract
 	MediaType MediaType `json:"mediaType"`
 	Name      Name      `json:"name"`
+}
+
+// CreateAssetFolder defines model for CreateAssetFolder.
+type CreateAssetFolder struct {
+	// Name Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name.
+	Name AssetFolderName `json:"name"`
 }
 
 // CreateCollection New Collection in the path Space. Omitted or null parentId creates at root level; a present parentId must reference an existing Collection of the same Space. The Collection appends at the end of its sibling order; ordering and moving are updateCollection inputs.
@@ -6620,6 +6958,23 @@ type Membership struct {
 	PrimaryCollectionId nullable.Nullable[NullableId] `json:"primaryCollectionId"`
 }
 
+// MoveAssets defines model for MoveAssets.
+type MoveAssets struct {
+	// FolderId Target folder, or null for "未分组". A folder of another Project or an absent folder is a masked 404 for the whole request.
+	FolderId nullable.Nullable[Id] `json:"folderId"`
+
+	// Items Exact Assets to move, all-or-nothing. Duplicate assetId is 422.
+	Items []AssetLocation `json:"items"`
+}
+
+// MoveAssetsResult defines model for MoveAssetsResult.
+type MoveAssetsResult struct {
+	// AssetIds Moved Asset identities in the requested order.
+	AssetIds   []Id                  `json:"assetIds"`
+	FolderId   nullable.Nullable[Id] `json:"folderId"`
+	MovedCount int                   `json:"movedCount"`
+}
+
 // Name defines model for Name.
 type Name = string
 
@@ -7364,6 +7719,12 @@ type RedirectNotAllowedProblemTitle string
 
 // RedirectNotAllowedProblemType defines model for RedirectNotAllowedProblem.Type.
 type RedirectNotAllowedProblemType string
+
+// RenameAssetFolder defines model for RenameAssetFolder.
+type RenameAssetFolder struct {
+	// Name Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name.
+	Name AssetFolderName `json:"name"`
+}
 
 // ReplaceAsset Complete replacement content appended as the next immutable version; library metadata is unchanged
 type ReplaceAsset struct {
@@ -8563,6 +8924,12 @@ type ImportApiDefinitionRevision422ApplicationProblemPlusJSONResponseBody struct
 	union json.RawMessage
 }
 
+// RenameAssetFolderParams defines parameters for RenameAssetFolder.
+type RenameAssetFolderParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // UpdateAssetParams defines parameters for UpdateAsset.
 type UpdateAssetParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -8921,6 +9288,12 @@ type GetAssetCleanupParams struct {
 	After *Id `form:"after,omitempty" json:"after,omitempty"`
 }
 
+// CreateAssetFolderParams defines parameters for CreateAssetFolder.
+type CreateAssetFolderParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // ListAssetsParams defines parameters for ListAssets.
 type ListAssetsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -8930,6 +9303,12 @@ type ListAssetsParams struct {
 
 // CreateAssetParams defines parameters for CreateAsset.
 type CreateAssetParams struct {
+	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// MoveAssetsParams defines parameters for MoveAssets.
+type MoveAssetsParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
@@ -8945,6 +9324,12 @@ type QueryAssetsParams struct {
 	// CanInsertImage Filter by the current version's server-verified image insertion capability. Pending inspection has capability false.
 	CanInsertImage *bool `form:"canInsertImage,omitempty" json:"canInsertImage,omitempty"`
 
+	// FolderId Restrict the page to exactly one folder of this Project. Absent means every folder; an absent or cross-Project folder is a masked 404 and a malformed id is 400. Mutually exclusive with scope=ungrouped (422). A continuation keeps the original folder.
+	FolderId *Id `form:"folderId,omitempty" json:"folderId,omitempty"`
+
+	// Scope Library system view. `all` covers the whole Project and is the default; `ungrouped` covers only Assets without a folder ("未分组"). Mutually exclusive with folderId (422). "最近添加" needs no separate scope: it is sort=addedAt with direction=desc.
+	Scope *QueryAssetsParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+
 	// Sort Primary sort key. Names use bytewise order. Ties always use assetId in ascending bytewise order.
 	Sort *AssetQuerySort `form:"sort,omitempty" json:"sort,omitempty"`
 
@@ -8955,6 +9340,9 @@ type QueryAssetsParams struct {
 	// Cursor Opaque keyset continuation bound to the Project, principal, permission generation, normalized query and page size.
 	Cursor *CursorToken `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
+
+// QueryAssetsParamsScope defines parameters for QueryAssets.
+type QueryAssetsParamsScope string
 
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParams struct {
@@ -9439,6 +9827,9 @@ type ImportApiDefinitionRevisionJSONRequestBody = ImportApiDefinitionRevision
 // PreflightApiDefinitionRevisionJSONRequestBody defines body for PreflightApiDefinitionRevision for application/json ContentType.
 type PreflightApiDefinitionRevisionJSONRequestBody = PreflightApiDefinitionRevision
 
+// RenameAssetFolderJSONRequestBody defines body for RenameAssetFolder for application/json ContentType.
+type RenameAssetFolderJSONRequestBody = RenameAssetFolder
+
 // UpdateAssetJSONRequestBody defines body for UpdateAsset for application/json ContentType.
 type UpdateAssetJSONRequestBody = UpdateAsset
 
@@ -9523,8 +9914,14 @@ type CreateApiDefinitionJSONRequestBody = CreateApiDefinition
 // ActOnAssetCleanupJSONRequestBody defines body for ActOnAssetCleanup for application/json ContentType.
 type ActOnAssetCleanupJSONRequestBody = AssetCleanupCommand
 
+// CreateAssetFolderJSONRequestBody defines body for CreateAssetFolder for application/json ContentType.
+type CreateAssetFolderJSONRequestBody = CreateAssetFolder
+
 // CreateAssetJSONRequestBody defines body for CreateAsset for application/json ContentType.
 type CreateAssetJSONRequestBody = CreateAsset
+
+// MoveAssetsJSONRequestBody defines body for MoveAssets for application/json ContentType.
+type MoveAssetsJSONRequestBody = MoveAssets
 
 // CreateFaqCategoryJSONRequestBody defines body for CreateFaqCategory for application/json ContentType.
 type CreateFaqCategoryJSONRequestBody = CreateFaqCategory
@@ -9618,6 +10015,270 @@ type ReplaceTeamMembersJSONRequestBody = ReplaceTeamMembers
 
 // UpdateProjectVersionJSONRequestBody defines body for UpdateProjectVersion for application/json ContentType.
 type UpdateProjectVersionJSONRequestBody = UpdateProjectVersion
+
+// AsArchivedProblem returns the union data inside the AssetFolderConflictProblem as a ArchivedProblem
+func (t AssetFolderConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AssetFolderConflictProblem as the provided ArchivedProblem
+func (t *AssetFolderConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AssetFolderConflictProblem, using the provided ArchivedProblem
+func (t *AssetFolderConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the AssetFolderConflictProblem as a KeyReusedProblem
+func (t AssetFolderConflictProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the AssetFolderConflictProblem as the provided KeyReusedProblem
+func (t *AssetFolderConflictProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the AssetFolderConflictProblem, using the provided KeyReusedProblem
+func (t *AssetFolderConflictProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the AssetFolderConflictProblem as a KeyPendingProblem
+func (t AssetFolderConflictProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the AssetFolderConflictProblem as the provided KeyPendingProblem
+func (t *AssetFolderConflictProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the AssetFolderConflictProblem, using the provided KeyPendingProblem
+func (t *AssetFolderConflictProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAssetFolderNameProblem returns the union data inside the AssetFolderConflictProblem as a AssetFolderNameProblem
+func (t AssetFolderConflictProblem) AsAssetFolderNameProblem() (AssetFolderNameProblem, error) {
+	var body AssetFolderNameProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAssetFolderNameProblem overwrites any union data inside the AssetFolderConflictProblem as the provided AssetFolderNameProblem
+func (t *AssetFolderConflictProblem) FromAssetFolderNameProblem(v AssetFolderNameProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAssetFolderNameProblem performs a merge with any union data inside the AssetFolderConflictProblem, using the provided AssetFolderNameProblem
+func (t *AssetFolderConflictProblem) MergeAssetFolderNameProblem(v AssetFolderNameProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AssetFolderConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AssetFolderConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the AssetFolderDeletionProblem as a ArchivedProblem
+func (t AssetFolderDeletionProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AssetFolderDeletionProblem as the provided ArchivedProblem
+func (t *AssetFolderDeletionProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AssetFolderDeletionProblem, using the provided ArchivedProblem
+func (t *AssetFolderDeletionProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAssetFolderNotEmptyProblem returns the union data inside the AssetFolderDeletionProblem as a AssetFolderNotEmptyProblem
+func (t AssetFolderDeletionProblem) AsAssetFolderNotEmptyProblem() (AssetFolderNotEmptyProblem, error) {
+	var body AssetFolderNotEmptyProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAssetFolderNotEmptyProblem overwrites any union data inside the AssetFolderDeletionProblem as the provided AssetFolderNotEmptyProblem
+func (t *AssetFolderDeletionProblem) FromAssetFolderNotEmptyProblem(v AssetFolderNotEmptyProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAssetFolderNotEmptyProblem performs a merge with any union data inside the AssetFolderDeletionProblem, using the provided AssetFolderNotEmptyProblem
+func (t *AssetFolderDeletionProblem) MergeAssetFolderNotEmptyProblem(v AssetFolderNotEmptyProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AssetFolderDeletionProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AssetFolderDeletionProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the AssetMoveProblem as a ArchivedProblem
+func (t AssetMoveProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the AssetMoveProblem as the provided ArchivedProblem
+func (t *AssetMoveProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the AssetMoveProblem, using the provided ArchivedProblem
+func (t *AssetMoveProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyReusedProblem returns the union data inside the AssetMoveProblem as a KeyReusedProblem
+func (t AssetMoveProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
+	var body KeyReusedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyReusedProblem overwrites any union data inside the AssetMoveProblem as the provided KeyReusedProblem
+func (t *AssetMoveProblem) FromKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyReusedProblem performs a merge with any union data inside the AssetMoveProblem, using the provided KeyReusedProblem
+func (t *AssetMoveProblem) MergeKeyReusedProblem(v KeyReusedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKeyPendingProblem returns the union data inside the AssetMoveProblem as a KeyPendingProblem
+func (t AssetMoveProblem) AsKeyPendingProblem() (KeyPendingProblem, error) {
+	var body KeyPendingProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKeyPendingProblem overwrites any union data inside the AssetMoveProblem as the provided KeyPendingProblem
+func (t *AssetMoveProblem) FromKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKeyPendingProblem performs a merge with any union data inside the AssetMoveProblem, using the provided KeyPendingProblem
+func (t *AssetMoveProblem) MergeKeyPendingProblem(v KeyPendingProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AssetMoveProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AssetMoveProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
 
 // AsMalformedProblem returns the union data inside the BadRequestProblem as a MalformedProblem
 func (t BadRequestProblem) AsMalformedProblem() (MalformedProblem, error) {
@@ -14097,6 +14758,15 @@ type ServerInterface interface {
 	// GetApiDefinitionContract getApiDefinitionContract
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision}/contract)
 	GetApiDefinitionContract(w http.ResponseWriter, r *http.Request, apiDefinitionId Id, revision RevisionNumber)
+	// DeleteAssetFolder Delete one empty Asset folder
+	// (DELETE /asset-folders/{folderId})
+	DeleteAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id)
+	// GetAssetFolder Read one visible Asset folder and its concurrency basis
+	// (GET /asset-folders/{folderId})
+	GetAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id)
+	// RenameAssetFolder Rename one Asset folder
+	// (PATCH /asset-folders/{folderId})
+	RenameAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id, params RenameAssetFolderParams)
 	// GetAsset Read one visible Asset identity and library default AltText
 	// (GET /assets/{assetId})
 	GetAsset(w http.ResponseWriter, r *http.Request, assetId AssetId)
@@ -14298,12 +14968,21 @@ type ServerInterface interface {
 	// ActOnAssetCleanup Confirm, cancel or retry an Asset cleanup job
 	// (POST /projects/{projectId}/asset-cleanup/{jobId})
 	ActOnAssetCleanup(w http.ResponseWriter, r *http.Request, projectId ProjectId, jobId Id)
+	// ListAssetFolders List the flat Asset folders of one visible Project
+	// (GET /projects/{projectId}/asset-folders)
+	ListAssetFolders(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// CreateAssetFolder Create one flat Asset folder
+	// (POST /projects/{projectId}/asset-folders)
+	CreateAssetFolder(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateAssetFolderParams)
 	// ListAssets List Asset identities of one visible Project
 	// (GET /projects/{projectId}/assets)
 	ListAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListAssetsParams)
 	// CreateAsset Create an Asset identity and its first immutable version
 	// (POST /projects/{projectId}/assets)
 	CreateAsset(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateAssetParams)
+	// MoveAssets Move a batch of Assets to one folder or to "未分组"
+	// (POST /projects/{projectId}/assets/move)
+	MoveAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params MoveAssetsParams)
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params QueryAssetsParams)
@@ -14905,6 +15584,112 @@ func (siw *ServerInterfaceWrapper) GetApiDefinitionContract(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetApiDefinitionContract(w, r, apiDefinitionId, revision)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAssetFolder operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAssetFolder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "folderId" -------------
+	var folderId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "folderId", r.PathValue("folderId"), &folderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "folderId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAssetFolder(w, r, folderId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssetFolder operation middleware
+func (siw *ServerInterfaceWrapper) GetAssetFolder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "folderId" -------------
+	var folderId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "folderId", r.PathValue("folderId"), &folderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "folderId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssetFolder(w, r, folderId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameAssetFolder operation middleware
+func (siw *ServerInterfaceWrapper) RenameAssetFolder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "folderId" -------------
+	var folderId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "folderId", r.PathValue("folderId"), &folderId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "folderId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RenameAssetFolderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameAssetFolder(w, r, folderId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -18008,6 +18793,86 @@ func (siw *ServerInterfaceWrapper) ActOnAssetCleanup(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListAssetFolders operation middleware
+func (siw *ServerInterfaceWrapper) ListAssetFolders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssetFolders(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAssetFolder operation middleware
+func (siw *ServerInterfaceWrapper) CreateAssetFolder(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateAssetFolderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAssetFolder(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListAssets operation middleware
 func (siw *ServerInterfaceWrapper) ListAssets(w http.ResponseWriter, r *http.Request) {
 
@@ -18117,6 +18982,60 @@ func (siw *ServerInterfaceWrapper) CreateAsset(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// MoveAssets operation middleware
+func (siw *ServerInterfaceWrapper) MoveAssets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params MoveAssetsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveAssets(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // QueryAssets operation middleware
 func (siw *ServerInterfaceWrapper) QueryAssets(w http.ResponseWriter, r *http.Request) {
 
@@ -18170,6 +19089,32 @@ func (siw *ServerInterfaceWrapper) QueryAssets(w http.ResponseWriter, r *http.Re
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "canInsertImage"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "canInsertImage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "folderId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "folderId", r.URL.Query(), &params.FolderId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "folderId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "folderId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
 		}
 		return
 	}
@@ -22394,6 +23339,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/preflight", wrapper.PreflightApiDefinitionRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}", wrapper.GetApiDefinitionRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api-definitions/{apiDefinitionId}/revisions/{revision}/contract", wrapper.GetApiDefinitionContract)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/asset-folders/{folderId}", wrapper.DeleteAssetFolder)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/asset-folders/{folderId}", wrapper.GetAssetFolder)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/asset-folders/{folderId}", wrapper.RenameAssetFolder)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}", wrapper.GetAsset)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/assets/{assetId}", wrapper.UpdateAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/{assetId}/versions", wrapper.ListAssetVersions)
@@ -22461,8 +23409,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup", wrapper.StartAssetCleanup)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup/{jobId}", wrapper.GetAssetCleanup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/asset-cleanup/{jobId}", wrapper.ActOnAssetCleanup)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/asset-folders", wrapper.ListAssetFolders)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/asset-folders", wrapper.CreateAssetFolder)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.ListAssets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.CreateAsset)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.ListFaqCategories)
@@ -23863,6 +24814,413 @@ func (response GetApiDefinitionContract422ApplicationProblemPlusJSONResponse) Vi
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAssetFolderRequestObject struct {
+	FolderId Id `json:"folderId"`
+}
+
+type DeleteAssetFolderResponseObject interface {
+	VisitDeleteAssetFolderResponse(w http.ResponseWriter) error
+}
+
+type DeleteAssetFolder204ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteAssetFolder204Response struct {
+	Headers DeleteAssetFolder204ResponseHeaders
+}
+
+func (response DeleteAssetFolder204Response) VisitDeleteAssetFolderResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAssetFolder401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteAssetFolder401ApplicationProblemPlusJSONResponse) VisitDeleteAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAssetFolder403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteAssetFolder403ApplicationProblemPlusJSONResponse) VisitDeleteAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAssetFolder404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteAssetFolder404ApplicationProblemPlusJSONResponse) VisitDeleteAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAssetFolder409ResponseHeaders struct {
+	CacheControl string
+}
+
+type DeleteAssetFolder409ApplicationProblemPlusJSONResponse struct {
+	Body    AssetFolderDeletionProblem
+	Headers DeleteAssetFolder409ResponseHeaders
+}
+
+func (response DeleteAssetFolder409ApplicationProblemPlusJSONResponse) VisitDeleteAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAssetFolder422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteAssetFolder422ApplicationProblemPlusJSONResponse) VisitDeleteAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetFolderRequestObject struct {
+	FolderId Id `json:"folderId"`
+}
+
+type GetAssetFolderResponseObject interface {
+	VisitGetAssetFolderResponse(w http.ResponseWriter) error
+}
+
+type GetAssetFolder200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetAssetFolder200JSONResponse struct {
+	Body    AssetFolder
+	Headers GetAssetFolder200ResponseHeaders
+}
+
+func (response GetAssetFolder200JSONResponse) VisitGetAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetFolder400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetFolder400ApplicationProblemPlusJSONResponse) VisitGetAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetFolder401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetFolder401ApplicationProblemPlusJSONResponse) VisitGetAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetFolder403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetFolder403ApplicationProblemPlusJSONResponse) VisitGetAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetFolder404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetFolder404ApplicationProblemPlusJSONResponse) VisitGetAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetFolder422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetFolder422ApplicationProblemPlusJSONResponse) VisitGetAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolderRequestObject struct {
+	FolderId Id `json:"folderId"`
+	Params   RenameAssetFolderParams
+	Body     *RenameAssetFolderJSONRequestBody
+}
+
+type RenameAssetFolderResponseObject interface {
+	VisitRenameAssetFolderResponse(w http.ResponseWriter) error
+}
+
+type RenameAssetFolder200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RenameAssetFolder200JSONResponse struct {
+	Body    AssetFolder
+	Headers RenameAssetFolder200ResponseHeaders
+}
+
+func (response RenameAssetFolder200JSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolder400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RenameAssetFolder400ApplicationProblemPlusJSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolder401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RenameAssetFolder401ApplicationProblemPlusJSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolder403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RenameAssetFolder403ApplicationProblemPlusJSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolder404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RenameAssetFolder404ApplicationProblemPlusJSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolder409ResponseHeaders struct {
+	CacheControl string
+}
+
+type RenameAssetFolder409ApplicationProblemPlusJSONResponse struct {
+	Body    AssetFolderConflictProblem
+	Headers RenameAssetFolder409ResponseHeaders
+}
+
+func (response RenameAssetFolder409ApplicationProblemPlusJSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolder412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RenameAssetFolder412ApplicationProblemPlusJSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolder422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RenameAssetFolder422ApplicationProblemPlusJSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameAssetFolder428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response RenameAssetFolder428ApplicationProblemPlusJSONResponse) VisitRenameAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32461,6 +33819,230 @@ func (response ActOnAssetCleanup422ApplicationProblemPlusJSONResponse) VisitActO
 	return err
 }
 
+type ListAssetFoldersRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type ListAssetFoldersResponseObject interface {
+	VisitListAssetFoldersResponse(w http.ResponseWriter) error
+}
+
+type ListAssetFolders200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListAssetFolders200JSONResponse struct {
+	Body    AssetFolderList
+	Headers ListAssetFolders200ResponseHeaders
+}
+
+func (response ListAssetFolders200JSONResponse) VisitListAssetFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetFolders401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAssetFolders401ApplicationProblemPlusJSONResponse) VisitListAssetFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetFolders403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListAssetFolders403ApplicationProblemPlusJSONResponse) VisitListAssetFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetFolders404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListAssetFolders404ApplicationProblemPlusJSONResponse) VisitListAssetFoldersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetFolderRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    CreateAssetFolderParams
+	Body      *CreateAssetFolderJSONRequestBody
+}
+
+type CreateAssetFolderResponseObject interface {
+	VisitCreateAssetFolderResponse(w http.ResponseWriter) error
+}
+
+type CreateAssetFolder201ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type CreateAssetFolder201JSONResponse struct {
+	Body    AssetFolder
+	Headers CreateAssetFolder201ResponseHeaders
+}
+
+func (response CreateAssetFolder201JSONResponse) VisitCreateAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetFolder400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAssetFolder400ApplicationProblemPlusJSONResponse) VisitCreateAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetFolder401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAssetFolder401ApplicationProblemPlusJSONResponse) VisitCreateAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetFolder403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAssetFolder403ApplicationProblemPlusJSONResponse) VisitCreateAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetFolder404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAssetFolder404ApplicationProblemPlusJSONResponse) VisitCreateAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetFolder409ResponseHeaders struct {
+	CacheControl string
+}
+
+type CreateAssetFolder409ApplicationProblemPlusJSONResponse struct {
+	Body    AssetFolderConflictProblem
+	Headers CreateAssetFolder409ResponseHeaders
+}
+
+func (response CreateAssetFolder409ApplicationProblemPlusJSONResponse) VisitCreateAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetFolder422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAssetFolder422ApplicationProblemPlusJSONResponse) VisitCreateAssetFolderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListAssetsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListAssetsParams
@@ -32728,6 +34310,168 @@ func (response CreateAsset503ApplicationProblemPlusJSONResponse) VisitCreateAsse
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAssetsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    MoveAssetsParams
+	Body      *MoveAssetsJSONRequestBody
+}
+
+type MoveAssetsResponseObject interface {
+	VisitMoveAssetsResponse(w http.ResponseWriter) error
+}
+
+type MoveAssets200ResponseHeaders struct {
+	CacheControl string
+}
+
+type MoveAssets200JSONResponse struct {
+	Body    MoveAssetsResult
+	Headers MoveAssets200ResponseHeaders
+}
+
+func (response MoveAssets200JSONResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAssets400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response MoveAssets400ApplicationProblemPlusJSONResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAssets401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response MoveAssets401ApplicationProblemPlusJSONResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAssets403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response MoveAssets403ApplicationProblemPlusJSONResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAssets404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response MoveAssets404ApplicationProblemPlusJSONResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAssets409ResponseHeaders struct {
+	CacheControl string
+}
+
+type MoveAssets409ApplicationProblemPlusJSONResponse struct {
+	Body    AssetMoveProblem
+	Headers MoveAssets409ResponseHeaders
+}
+
+func (response MoveAssets409ApplicationProblemPlusJSONResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAssets412ResponseHeaders struct {
+	CacheControl string
+}
+
+type MoveAssets412ApplicationProblemPlusJSONResponse struct {
+	Body    AssetMoveConflictProblem
+	Headers MoveAssets412ResponseHeaders
+}
+
+func (response MoveAssets412ApplicationProblemPlusJSONResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveAssets422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response MoveAssets422ApplicationProblemPlusJSONResponse) VisitMoveAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43279,6 +45023,15 @@ type StrictServerInterface interface {
 	// GetApiDefinitionContract getApiDefinitionContract
 	// (GET /api-definitions/{apiDefinitionId}/revisions/{revision}/contract)
 	GetApiDefinitionContract(ctx context.Context, request GetApiDefinitionContractRequestObject) (GetApiDefinitionContractResponseObject, error)
+	// DeleteAssetFolder Delete one empty Asset folder
+	// (DELETE /asset-folders/{folderId})
+	DeleteAssetFolder(ctx context.Context, request DeleteAssetFolderRequestObject) (DeleteAssetFolderResponseObject, error)
+	// GetAssetFolder Read one visible Asset folder and its concurrency basis
+	// (GET /asset-folders/{folderId})
+	GetAssetFolder(ctx context.Context, request GetAssetFolderRequestObject) (GetAssetFolderResponseObject, error)
+	// RenameAssetFolder Rename one Asset folder
+	// (PATCH /asset-folders/{folderId})
+	RenameAssetFolder(ctx context.Context, request RenameAssetFolderRequestObject) (RenameAssetFolderResponseObject, error)
 	// GetAsset Read one visible Asset identity and library default AltText
 	// (GET /assets/{assetId})
 	GetAsset(ctx context.Context, request GetAssetRequestObject) (GetAssetResponseObject, error)
@@ -43480,12 +45233,21 @@ type StrictServerInterface interface {
 	// ActOnAssetCleanup Confirm, cancel or retry an Asset cleanup job
 	// (POST /projects/{projectId}/asset-cleanup/{jobId})
 	ActOnAssetCleanup(ctx context.Context, request ActOnAssetCleanupRequestObject) (ActOnAssetCleanupResponseObject, error)
+	// ListAssetFolders List the flat Asset folders of one visible Project
+	// (GET /projects/{projectId}/asset-folders)
+	ListAssetFolders(ctx context.Context, request ListAssetFoldersRequestObject) (ListAssetFoldersResponseObject, error)
+	// CreateAssetFolder Create one flat Asset folder
+	// (POST /projects/{projectId}/asset-folders)
+	CreateAssetFolder(ctx context.Context, request CreateAssetFolderRequestObject) (CreateAssetFolderResponseObject, error)
 	// ListAssets List Asset identities of one visible Project
 	// (GET /projects/{projectId}/assets)
 	ListAssets(ctx context.Context, request ListAssetsRequestObject) (ListAssetsResponseObject, error)
 	// CreateAsset Create an Asset identity and its first immutable version
 	// (POST /projects/{projectId}/assets)
 	CreateAsset(ctx context.Context, request CreateAssetRequestObject) (CreateAssetResponseObject, error)
+	// MoveAssets Move a batch of Assets to one folder or to "未分组"
+	// (POST /projects/{projectId}/assets/move)
+	MoveAssets(ctx context.Context, request MoveAssetsRequestObject) (MoveAssetsResponseObject, error)
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(ctx context.Context, request QueryAssetsRequestObject) (QueryAssetsResponseObject, error)
@@ -44015,6 +45777,92 @@ func (sh *strictHandler) GetApiDefinitionContract(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetApiDefinitionContractResponseObject); ok {
 		if err := validResponse.VisitGetApiDefinitionContractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAssetFolder operation middleware
+func (sh *strictHandler) DeleteAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id) {
+	var request DeleteAssetFolderRequestObject
+
+	request.FolderId = folderId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteAssetFolder(ctx, request.(DeleteAssetFolderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAssetFolder")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAssetFolderResponseObject); ok {
+		if err := validResponse.VisitDeleteAssetFolderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssetFolder operation middleware
+func (sh *strictHandler) GetAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id) {
+	var request GetAssetFolderRequestObject
+
+	request.FolderId = folderId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetAssetFolder(ctx, request.(GetAssetFolderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssetFolder")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssetFolderResponseObject); ok {
+		if err := validResponse.VisitGetAssetFolderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameAssetFolder operation middleware
+func (sh *strictHandler) RenameAssetFolder(w http.ResponseWriter, r *http.Request, folderId Id, params RenameAssetFolderParams) {
+	var request RenameAssetFolderRequestObject
+
+	request.FolderId = folderId
+	request.Params = params
+
+	var body RenameAssetFolderJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RenameAssetFolder(ctx, request.(RenameAssetFolderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameAssetFolder")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenameAssetFolderResponseObject); ok {
+		if err := validResponse.VisitRenameAssetFolderResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -45997,6 +47845,66 @@ func (sh *strictHandler) ActOnAssetCleanup(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ListAssetFolders operation middleware
+func (sh *strictHandler) ListAssetFolders(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ListAssetFoldersRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAssetFolders(ctx, request.(ListAssetFoldersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssetFolders")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssetFoldersResponseObject); ok {
+		if err := validResponse.VisitListAssetFoldersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAssetFolder operation middleware
+func (sh *strictHandler) CreateAssetFolder(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateAssetFolderParams) {
+	var request CreateAssetFolderRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body CreateAssetFolderJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAssetFolder(ctx, request.(CreateAssetFolderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAssetFolder")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAssetFolderResponseObject); ok {
+		if err := validResponse.VisitCreateAssetFolderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListAssets operation middleware
 func (sh *strictHandler) ListAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListAssetsParams) {
 	var request ListAssetsRequestObject
@@ -46051,6 +47959,40 @@ func (sh *strictHandler) CreateAsset(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateAssetResponseObject); ok {
 		if err := validResponse.VisitCreateAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveAssets operation middleware
+func (sh *strictHandler) MoveAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params MoveAssetsParams) {
+	var request MoveAssetsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	var body MoveAssetsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.MoveAssets(ctx, request.(MoveAssetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveAssets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveAssetsResponseObject); ok {
+		if err := validResponse.VisitMoveAssetsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

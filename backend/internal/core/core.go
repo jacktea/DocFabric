@@ -166,6 +166,30 @@ func (a *API) GetAssetVersionContent(ctx context.Context, r coreapi.GetAssetVers
 	return a.projectOperation(ctx, "asset-version-content", r.AssetId, r)
 }
 
+func (a *API) ListAssetFolders(ctx context.Context, r coreapi.ListAssetFoldersRequestObject) (coreapi.ListAssetFoldersResponseObject, error) {
+	return a.projectOperation(ctx, "asset-folder-list", r.ProjectId, r)
+}
+
+func (a *API) CreateAssetFolder(ctx context.Context, r coreapi.CreateAssetFolderRequestObject) (coreapi.CreateAssetFolderResponseObject, error) {
+	return a.projectOperation(ctx, "asset-folder-create", r.ProjectId, r)
+}
+
+func (a *API) GetAssetFolder(ctx context.Context, r coreapi.GetAssetFolderRequestObject) (coreapi.GetAssetFolderResponseObject, error) {
+	return a.projectOperation(ctx, "asset-folder-get", r.FolderId, r)
+}
+
+func (a *API) RenameAssetFolder(ctx context.Context, r coreapi.RenameAssetFolderRequestObject) (coreapi.RenameAssetFolderResponseObject, error) {
+	return a.projectOperation(ctx, "asset-folder-update", r.FolderId, r)
+}
+
+func (a *API) DeleteAssetFolder(ctx context.Context, r coreapi.DeleteAssetFolderRequestObject) (coreapi.DeleteAssetFolderResponseObject, error) {
+	return a.projectOperation(ctx, "asset-folder-delete", r.FolderId, r)
+}
+
+func (a *API) MoveAssets(ctx context.Context, r coreapi.MoveAssetsRequestObject) (coreapi.MoveAssetsResponseObject, error) {
+	return a.projectOperation(ctx, "asset-move", r.ProjectId, r)
+}
+
 func (a *API) ListApiDefinitions(ctx context.Context, r coreapi.ListApiDefinitionsRequestObject) (coreapi.ListApiDefinitionsResponseObject, error) {
 	return a.projectOperation(ctx, "api-definition-list", r.ProjectId, r)
 }
