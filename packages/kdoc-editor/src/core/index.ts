@@ -18,6 +18,7 @@ export * from "./blockHighlight.ts";
 export * from "./trailingLine.ts";
 export * from "./clipboardPaste.ts";
 export * from "./markdownPaste.ts";
+export * from "./markdownInput.ts";
 export * from "./border.ts";
 export * from "./color.ts";
 export * from "./tableDisplay.ts";

@@ -45,6 +45,7 @@ import {
 } from "./tableDisplay.ts";
 import { borderCss } from "./border.ts";
 import { highlightBackgroundStyle } from "./color.ts";
+import { createMarkdownInputExtension } from "./markdownInput.ts";
 import { CALLOUT_LABELS } from "@docfabric/kdoc-renderer";
 
 export const newBlockId = () => `b-${crypto.randomUUID()}`;
@@ -1006,6 +1007,7 @@ export const createEditorExtensions = (
     }).map(([name, tag]) =>
       Mark.create({
         name,
+        ...(name === "code" ? { code: true } : {}),
         // 外部富文本的 <strong>/<em>/<a href> 等只映射到闭合 mark 集合；
         // 未知标签/不安全链接（javascript: 等）被解析器丢弃。Tiptap 的
         // parseHTML 类型只声明 TagParseRule，但运行期 PM 同时接受
@@ -1179,8 +1181,9 @@ export const createEditorExtensions = (
             runFormat(changeIndent(this.editor.state, -1)),
         };
       },
-      addProseMirrorPlugins: () => editorStatePlugins(hostHooks),
+      addProseMirrorPlugins: () => editorStatePlugins(hostHooks, restriction),
     }),
+    createMarkdownInputExtension(newBlockId),
   ];
 };
 
