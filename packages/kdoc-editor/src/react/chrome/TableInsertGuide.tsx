@@ -35,6 +35,8 @@ interface GuideState {
   tablePos: number;
   tableBlockId?: string;
   tableRect: { top: number; left: number; width: number; height: number };
+  fullTableWidth: number;
+  scrollOffsetX: number;
   cols: ColGuide[];
   rows: RowGuide[];
   /** 含合并单元格时禁用列拖拽排序（按列号搬移会破坏 colspan/rowspan 结构）。 */
@@ -142,11 +144,31 @@ export function TableInsertGuide({
         // fallback
       }
 
+      const visibleTableRect = (tbl: HTMLTableElement) => {
+        const tableRect = tbl.getBoundingClientRect();
+        const scrollWrapper = tbl.closest(".kdoc-table-scroll, .tableWrapper");
+        const scrollRect = scrollWrapper?.getBoundingClientRect();
+        const visibleLeft = scrollRect
+          ? Math.max(tableRect.left, scrollRect.left)
+          : tableRect.left;
+        const visibleRight = scrollRect
+          ? Math.min(tableRect.right, scrollRect.right)
+          : tableRect.right;
+        return {
+          tableRect,
+          visibleLeft,
+          visibleRight,
+          visibleWidth: Math.max(0, visibleRight - visibleLeft),
+          scrollOffsetX: Math.max(0, visibleLeft - tableRect.left),
+        };
+      };
+
       const pageRect = editorElement.getBoundingClientRect();
-      const tableRect = tableDOM.getBoundingClientRect();
+      const { tableRect, visibleLeft, visibleWidth, scrollOffsetX } =
+        visibleTableRect(tableDOM);
 
       const relTop = tableRect.top - pageRect.top;
-      const relLeft = tableRect.left - pageRect.left;
+      const relLeft = visibleLeft - pageRect.left;
 
       const rows = Array.from(tableDOM.rows);
       if (rows.length === 0) {
@@ -158,34 +180,43 @@ export function TableInsertGuide({
       const cells = Array.from(firstRow.cells);
 
       // 按 colspan 展开：首行的合并单元格占多个 map 列，导轨必须与 TableMap
-      // 的列号一一对应，否则点第 N 段会选中/插入到错误的列。
+      // 的列号一一对应，否则点第 N 段会选中/插入到错误的列。使用实测
+      // DOMRect 对齐网格线，避免 offsetWidth 整数取整累积误差。
       const colGuides: ColGuide[] = [];
-      let currentX = 0;
-      cells.forEach((cell) => {
+      cells.forEach((cell, cellIdx) => {
         const span = Math.max(1, cell.colSpan || 1);
-        const per = cell.offsetWidth / span;
+        const cellRect = cell.getBoundingClientRect();
+        const cellStart = cellIdx === 0 ? 0 : cellRect.left - tableRect.left;
+        const cellEnd =
+          cellIdx === cells.length - 1
+            ? tableRect.width
+            : cellRect.right - tableRect.left;
+        const per = (cellEnd - cellStart) / span;
         for (let s = 0; s < span; s++) {
+          const startX = cellStart + per * s;
           colGuides.push({
             index: colGuides.length,
-            startX: currentX,
+            startX,
             width: per,
-            endX: currentX + per,
+            endX: startX + per,
           });
-          currentX += per;
         }
       });
 
       const rowGuides: RowGuide[] = [];
-      let currentY = 0;
       rows.forEach((row, idx) => {
-        const h = row.offsetHeight;
+        const rowRect = row.getBoundingClientRect();
+        const startY = idx === 0 ? 0 : rowRect.top - tableRect.top;
+        const endY =
+          idx === rows.length - 1
+            ? tableRect.height
+            : rowRect.bottom - tableRect.top;
         rowGuides.push({
           index: idx,
-          startY: currentY,
-          height: h,
-          endY: currentY + h,
+          startY,
+          height: Math.max(0, endY - startY),
+          endY,
         });
-        currentY += h;
       });
 
       setGuide({
@@ -194,9 +225,11 @@ export function TableInsertGuide({
         tableRect: {
           top: relTop,
           left: relLeft,
-          width: tableRect.width,
+          width: visibleWidth,
           height: tableRect.height,
         },
+        fullTableWidth: tableRect.width,
+        scrollOffsetX,
         cols: colGuides,
         rows: rowGuides,
         canReorderColumns: !hasMergedCells,
@@ -215,14 +248,24 @@ export function TableInsertGuide({
       editorElement
         .querySelectorAll<HTMLTableElement>(".tiptap table")
         .forEach((tbl) => {
-          const rect = tbl.getBoundingClientRect();
-          const dx =
-            x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
-          const dy =
-            y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+          const tableRect = tbl.getBoundingClientRect();
+          const scrollWrapper = tbl.closest(
+            ".kdoc-table-scroll, .tableWrapper",
+          );
+          const scrollRect = scrollWrapper?.getBoundingClientRect();
+          const left = scrollRect
+            ? Math.max(tableRect.left, scrollRect.left)
+            : tableRect.left;
+          const right = scrollRect
+            ? Math.min(tableRect.right, scrollRect.right)
+            : tableRect.right;
+          const top = tableRect.top;
+          const bottom = tableRect.bottom;
+          const dx = x < left ? left - x : x > right ? x - right : 0;
+          const dy = y < top ? top - y : y > bottom ? y - bottom : 0;
           const withinZone =
-            (x < rect.left ? dx <= GUIDE_ZONE.left : dx <= GUIDE_ZONE.right) &&
-            (y < rect.top ? dy <= GUIDE_ZONE.top : dy <= GUIDE_ZONE.bottom);
+            (x < left ? dx <= GUIDE_ZONE.left : dx <= GUIDE_ZONE.right) &&
+            (y < top ? dy <= GUIDE_ZONE.top : dy <= GUIDE_ZONE.bottom);
           const distance = Math.max(dx, dy);
           if (withinZone && distance < bestDistance) {
             best = tbl;
@@ -262,6 +305,7 @@ export function TableInsertGuide({
 
     editorElement.addEventListener("mousemove", handleMouseMove);
     editorElement.addEventListener("mouseleave", handleMouseLeave);
+    editorElement.addEventListener("scroll", updateGuides, true);
     editor.on("selectionUpdate", updateGuides);
     editor.on("transaction", updateGuides);
     window.addEventListener("resize", updateGuides);
@@ -270,6 +314,7 @@ export function TableInsertGuide({
     return () => {
       editorElement.removeEventListener("mousemove", handleMouseMove);
       editorElement.removeEventListener("mouseleave", handleMouseLeave);
+      editorElement.removeEventListener("scroll", updateGuides, true);
       editor.off("selectionUpdate", updateGuides);
       editor.off("transaction", updateGuides);
       window.removeEventListener("resize", updateGuides);
@@ -318,7 +363,8 @@ export function TableInsertGuide({
       }
       if (isDragging && guide && editorElement) {
         const pageLeft = editorElement.getBoundingClientRect().left;
-        const relX = me.clientX - pageLeft - guide.tableRect.left;
+        const relX =
+          me.clientX - pageLeft - guide.tableRect.left + guide.scrollOffsetX;
         let target = guide.cols.length - 1;
         for (let i = 0; i < guide.cols.length; i++) {
           const c = guide.cols[i];
@@ -336,7 +382,8 @@ export function TableInsertGuide({
       window.removeEventListener("pointerup", onPointerUp);
       if (isDragging && guide && editorElement) {
         const pageLeft = editorElement.getBoundingClientRect().left;
-        const relX = ue.clientX - pageLeft - guide.tableRect.left;
+        const relX =
+          ue.clientX - pageLeft - guide.tableRect.left + guide.scrollOffsetX;
         let target = guide.cols.length - 1;
         for (let i = 0; i < guide.cols.length; i++) {
           const c = guide.cols[i];
@@ -436,51 +483,67 @@ export function TableInsertGuide({
         }`}
       />
       <div
-        className={`absolute -top-3 left-0 right-0 h-3 flex overflow-hidden rounded-tr-[10px] pointer-events-auto transition-colors ${
+        className={`absolute -top-3 left-0 right-0 h-3 overflow-hidden rounded-tr-[10px] pointer-events-auto transition-colors ${
           selKind?.type === "all" ? "bg-[#e8f0fe]" : "bg-[#eff0f1]"
         }`}
         style={{ width: guide.tableRect.width }}
       >
-        {guide.cols.map((col) => {
-          const isSelected =
-            selKind?.type === "col" && selKind.colIndex === col.index;
-          const isBeingDragged = dragCol?.fromIndex === col.index;
-          return (
-            <div
-              key={`top-col-${col.index}`}
-              className={`relative h-full transition-colors cursor-pointer ${
-                isBeingDragged
-                  ? "bg-blue-200/60 cursor-grabbing"
-                  : "hover:bg-slate-200/70"
-              }`}
-              style={{ width: col.width }}
-              title={
-                guide.canReorderColumns
-                  ? `选中第 ${col.index + 1} 列（可拖动调整位置）`
-                  : `选中第 ${col.index + 1} 列`
-              }
-              onPointerDown={(e) => handleColPointerDown(e, col.index)}
-            >
-              {/* 选中时的深蓝色指示条：覆盖整个状态条 */}
-              {isSelected && <div className="absolute inset-0 bg-blue-600" />}
-            </div>
-          );
-        })}
+        <div
+          className="flex h-full"
+          style={{
+            width: guide.fullTableWidth,
+            transform: guide.scrollOffsetX
+              ? `translateX(-${guide.scrollOffsetX}px)`
+              : undefined,
+          }}
+        >
+          {guide.cols.map((col) => {
+            const isSelected =
+              selKind?.type === "col" && selKind.colIndex === col.index;
+            const isBeingDragged = dragCol?.fromIndex === col.index;
+            return (
+              <div
+                key={`top-col-${col.index}`}
+                className={`relative h-full shrink-0 transition-colors cursor-pointer ${
+                  isBeingDragged
+                    ? "bg-blue-200/60 cursor-grabbing"
+                    : "hover:bg-slate-200/70"
+                }`}
+                style={{ width: col.width }}
+                title={
+                  guide.canReorderColumns
+                    ? `选中第 ${col.index + 1} 列（可拖动调整位置）`
+                    : `选中第 ${col.index + 1} 列`
+                }
+                onPointerDown={(e) => handleColPointerDown(e, col.index)}
+              >
+                {/* 选中时的深蓝色指示条：覆盖整个状态条 */}
+                {isSelected && <div className="absolute inset-0 bg-blue-600" />}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* 列拖拽时的实时插入指示线 */}
-      {dragCol && guide.cols[dragCol.targetIndex] && (
-        <div
-          className="absolute -top-3 w-0.5 bg-blue-600 z-40 pointer-events-none shadow-md"
-          style={{
-            left:
-              dragCol.targetIndex > dragCol.fromIndex
-                ? guide.cols[dragCol.targetIndex].endX
-                : guide.cols[dragCol.targetIndex].startX,
-            height: guide.tableRect.height + 12,
-          }}
-        />
-      )}
+      {dragCol &&
+        guide.cols[dragCol.targetIndex] &&
+        (() => {
+          const left =
+            (dragCol.targetIndex > dragCol.fromIndex
+              ? guide.cols[dragCol.targetIndex].endX
+              : guide.cols[dragCol.targetIndex].startX) - guide.scrollOffsetX;
+          if (left < -1 || left > guide.tableRect.width + 1) return null;
+          return (
+            <div
+              className="absolute -top-3 w-0.5 bg-blue-600 z-40 pointer-events-none shadow-md"
+              style={{
+                left,
+                height: guide.tableRect.height + 12,
+              }}
+            />
+          );
+        })()}
 
       {/* 左侧行导轨：与顶部同一块灰色圆角托盘的左缘 */}
       <div
@@ -496,7 +559,7 @@ export function TableInsertGuide({
           return (
             <div
               key={`left-row-${row.index}`}
-              className={`relative w-full transition-colors cursor-pointer ${
+              className={`relative w-full shrink-0 transition-colors cursor-pointer ${
                 isBeingDragged
                   ? "bg-blue-200/60 cursor-grabbing"
                   : "hover:bg-slate-200/70"
@@ -536,13 +599,15 @@ export function TableInsertGuide({
           insertIndex: col.index,
         })),
       ].map((boundary) => {
+        const localX = boundary.x - guide.scrollOffsetX;
+        if (localX < -0.5 || localX > guide.tableRect.width + 0.5) return null;
         const isHovered = hoveredCol === boundary.insertIndex;
         return (
           <div
             key={boundary.key}
             className="absolute pointer-events-auto flex items-center justify-center cursor-pointer z-30"
             style={{
-              left: boundary.x - 8,
+              left: localX - 8,
               top: -28,
               width: 16,
               height: 16,

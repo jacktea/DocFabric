@@ -1122,6 +1122,12 @@
 /* P2-T031: 列宽拖拽手柄——真实列边界右缘的窄条（Decoration widget 挂在
    单元格内容末尾，靠 td/th 的 position:relative 锚定）。只读态隐藏：
    装饰函数读不到 editable，CSS 门闩 + pointer 守卫双保险（P2-T030 同款）。 */
+/* columnResizePlugin 在单元格末尾注入 .column-resize-handle 装饰节点，会抢走
+   :last-child 导致最后一个正文块保留 --kdoc-gap-cell-flow 下边距、行高虚增。 */
+.kdoc-body .kdoc-td > :has(+ .column-resize-handle:last-child),
+.kdoc-body .kdoc-th > :has(+ .column-resize-handle:last-child) {
+  margin-bottom: 0;
+}
 .tiptap td,
 .tiptap th {
   position: relative;
@@ -1133,10 +1139,38 @@
   right: -4px;
   width: 8px;
   cursor: col-resize;
+  touch-action: none;
   z-index: 20;
 }
-.tiptap .column-resize-handle:hover {
-  background: rgba(99, 102, 241, 0.25);
+/* 最右列手柄不越出表格右缘，避免撑出 3px 横向溢出使 .kdoc-table-scroll 产生滚动间隙。 */
+.tiptap .column-resize-handle[data-last-column="true"] {
+  right: 0;
+  width: 6px;
+}
+.tiptap .column-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: transparent;
+  pointer-events: none;
+  transition: background-color 120ms ease;
+}
+.tiptap .column-resize-handle[data-last-column="true"]::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.tiptap .column-resize-handle:hover::after,
+.tiptap .column-resize-handle[data-column-active="true"]::after {
+  background: #3b82f6;
+}
+.tiptap .column-resize-handle[data-resizing="true"]::after {
+  background: #2563eb;
+  width: 3px;
 }
 .tiptap[contenteditable="false"] .column-resize-handle {
   display: none;

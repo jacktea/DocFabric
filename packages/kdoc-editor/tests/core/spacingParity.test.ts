@@ -1,13 +1,20 @@
+import fs from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
 import { DOMSerializer } from "@tiptap/pm/model";
+import { EditorState } from "@tiptap/pm/state";
 import {
+  buildHandleDecorations,
   editorExtensions,
   ImageNodeView,
   measureBlock,
 } from "../../src/core/index.ts";
 import { createImageDisplayRef } from "../../src/core/imageDisplay.ts";
+import {
+  clearColumnHighlight,
+  setColumnHighlight,
+} from "../../src/core/tableColumnResize.ts";
 import type { AssetService } from "../../src/core/assetTypes.ts";
 
 const schema = getSchema(editorExtensions);
@@ -352,5 +359,141 @@ test("ImageNodeView leaves .image-block-caption empty when unselected without al
     await new Promise((resolve) => setTimeout(resolve, 10));
   } finally {
     (globalThis as { document?: unknown }).document = prevDocument;
+  }
+});
+
+test("table resize handles mark rightmost column and editor css zeroes last-block cell margin", () => {
+  const prevDocument = (globalThis as { document?: unknown }).document;
+  const created: Array<{
+    className: string;
+    attrs: Record<string, string>;
+    setAttribute: (k: string, v: string) => void;
+  }> = [];
+  (globalThis as { document: unknown }).document = {
+    createElement: () => {
+      const el = {
+        className: "",
+        attrs: {} as Record<string, string>,
+        setAttribute: (k: string, v: string) => {
+          el.attrs[k] = v;
+        },
+      };
+      created.push(el);
+      return el;
+    },
+  };
+
+  try {
+    const doc = schema.nodes.doc.create(null, [
+      schema.nodes.table.create({ id: "t-1" }, [
+        schema.nodes.tableRow.create(null, [
+          schema.nodes.tableCell.create(null, [
+            schema.nodes.paragraph.create(null, [schema.text("A")]),
+          ]),
+          schema.nodes.tableCell.create(null, [
+            schema.nodes.paragraph.create(null, [schema.text("B")]),
+          ]),
+        ]),
+      ]),
+    ]);
+    const state = EditorState.create({ schema, doc });
+    const decos = buildHandleDecorations(state);
+    assert.equal(decos.find().length, 2);
+    assert.equal(created[0].attrs["data-column"], "0");
+    assert.equal(created[0].attrs["data-last-column"], undefined);
+    assert.equal(created[1].attrs["data-column"], "1");
+    assert.equal(created[1].attrs["data-last-column"], "true");
+  } finally {
+    (globalThis as { document?: unknown }).document = prevDocument;
+  }
+
+  const editorCss = fs.readFileSync(
+    new URL("../../src/core/styles.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    editorCss,
+    /\.kdoc-body \.kdoc-td > :has\(\+ \.column-resize-handle:last-child\),\s*\n\.kdoc-body \.kdoc-th > :has\(\+ \.column-resize-handle:last-child\) \{\s*margin-bottom: 0;/,
+  );
+  assert.match(
+    editorCss,
+    /\.tiptap \.column-resize-handle\[data-last-column="true"\] \{\s*right: 0;/,
+  );
+  assert.match(
+    editorCss,
+    /\.tiptap \.column-resize-handle\[data-column-active="true"\]::after\s*\{/,
+  );
+  assert.match(
+    editorCss,
+    /\.tiptap \.column-resize-handle\[data-resizing="true"\]::after\s*\{/,
+  );
+});
+
+test("setColumnHighlight highlights every cell handle in target column and excludes nested tables", () => {
+  const prevHTMLElement = (globalThis as { HTMLElement?: unknown }).HTMLElement;
+  class FakeHandle {
+    attrs = new Map<string, string>();
+    ownerTable: unknown;
+    constructor(ownerTable: unknown, col: string) {
+      this.ownerTable = ownerTable;
+      this.attrs.set("data-column", col);
+    }
+    closest(selector: string) {
+      return selector === "table" ? this.ownerTable : null;
+    }
+    setAttribute(name: string, value: string) {
+      this.attrs.set(name, value);
+    }
+    removeAttribute(name: string) {
+      this.attrs.delete(name);
+    }
+    getAttribute(name: string) {
+      return this.attrs.get(name) ?? null;
+    }
+  }
+  (globalThis as { HTMLElement?: unknown }).HTMLElement = FakeHandle;
+
+  try {
+    const nestedTable = { tagName: "TABLE" };
+    const col0Row0 = new FakeHandle(null, "0");
+    const col0Row1 = new FakeHandle(null, "0");
+    const col1Row0 = new FakeHandle(null, "1");
+    const nestedCol0 = new FakeHandle(nestedTable, "0");
+    const handles = [col0Row0, col0Row1, col1Row0, nestedCol0];
+
+    const outerTable = {
+      querySelectorAll: (selector: string) => {
+        const match = /data-column="(\d+)"/.exec(selector);
+        const col = match?.[1];
+        return handles.filter((h) => h.getAttribute("data-column") === col);
+      },
+    } as unknown as HTMLTableElement;
+    col0Row0.ownerTable = outerTable;
+    col0Row1.ownerTable = outerTable;
+    col1Row0.ownerTable = outerTable;
+
+    // 悬停第 0 列：同列两行手柄全亮，其他列与嵌套表格手柄不变
+    setColumnHighlight(outerTable, 0, false);
+    assert.equal(col0Row0.getAttribute("data-column-active"), "true");
+    assert.equal(col0Row1.getAttribute("data-column-active"), "true");
+    assert.equal(col0Row0.getAttribute("data-resizing"), null);
+    assert.equal(col1Row0.getAttribute("data-column-active"), null);
+    assert.equal(nestedCol0.getAttribute("data-column-active"), null);
+
+    // 拖拽第 0 列：保持高亮并加亮拖拽状态
+    setColumnHighlight(outerTable, 0, true);
+    assert.equal(col0Row0.getAttribute("data-resizing"), "true");
+    assert.equal(col0Row1.getAttribute("data-resizing"), "true");
+
+    // 切换到第 1 列时清除第 0 列旧高亮
+    setColumnHighlight(outerTable, 1, false);
+    assert.equal(col0Row0.getAttribute("data-column-active"), null);
+    assert.equal(col0Row0.getAttribute("data-resizing"), null);
+    assert.equal(col1Row0.getAttribute("data-column-active"), "true");
+
+    clearColumnHighlight();
+    assert.equal(col1Row0.getAttribute("data-column-active"), null);
+  } finally {
+    (globalThis as { HTMLElement?: unknown }).HTMLElement = prevHTMLElement;
   }
 });

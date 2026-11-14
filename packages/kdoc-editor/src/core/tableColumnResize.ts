@@ -45,6 +45,9 @@ export const buildHandleDecorations = (state: EditorState): DecorationSet => {
         const dom = document.createElement("div");
         dom.className = "column-resize-handle";
         dom.setAttribute("data-column", String(col));
+        if (col === map.width - 1) {
+          dom.setAttribute("data-last-column", "true");
+        }
         decorations.push(
           Decoration.widget(start + cellPos + cellNode.nodeSize - 1, dom),
         );
@@ -108,12 +111,89 @@ interface ColumnDrag {
   writes: CellWrite[];
   cellSnapshots: CellDOMSnapshot[];
   domObserver: DomObserverHandle | null;
+  priorBodyCursor: string;
   onMove: (event: PointerEvent) => void;
   onUp: (event: PointerEvent) => void;
   onKey: (event: KeyboardEvent) => void;
 }
 
+interface ColumnHighlight {
+  tableDom: HTMLTableElement;
+  column: number;
+}
+
 let activeDrag: ColumnDrag | null = null;
+let activeHighlight: ColumnHighlight | null = null;
+
+/** 读取调整手柄所属的表格节点与列下标。 */
+const readHandleColumn = (
+  handle: HTMLElement,
+): { tableDom: HTMLTableElement; column: number } | null => {
+  const tableDom = handle.closest("table");
+  if (!(tableDom instanceof HTMLTableElement)) return null;
+  const raw = handle.getAttribute("data-column");
+  if (raw === null) return null;
+  const column = parseInt(raw, 10);
+  if (!Number.isInteger(column) || column < 0) return null;
+  return { tableDom, column };
+};
+
+/** 筛选直接属于目标表格（排除嵌套表格）且列下标匹配的调整手柄。 */
+const getColumnHandles = (
+  tableDom: HTMLTableElement,
+  column: number,
+): HTMLElement[] => {
+  const matches: HTMLElement[] = [];
+  const nodes = tableDom.querySelectorAll(
+    `.column-resize-handle[data-column="${column}"]`,
+  );
+  for (const node of nodes) {
+    if (node instanceof HTMLElement && node.closest("table") === tableDom) {
+      matches.push(node);
+    }
+  }
+  return matches;
+};
+
+/** 清除当前表格列的整列高亮与拖拽状态属性。 */
+export const clearColumnHighlight = (): void => {
+  if (!activeHighlight) return;
+  for (const handle of getColumnHandles(
+    activeHighlight.tableDom,
+    activeHighlight.column,
+  )) {
+    handle.removeAttribute("data-column-active");
+    handle.removeAttribute("data-resizing");
+  }
+  activeHighlight = null;
+};
+
+/**
+ * 点亮同一列所有单元格右缘的调整手柄（hover 或拖拽中）。
+ * 手柄属于 ProseMirror WidgetViewDesc，其 ignoreMutation 会忽略属性变更，
+ * 不会触发 DOMObserver 重绘表格。
+ */
+export const setColumnHighlight = (
+  tableDom: HTMLTableElement,
+  column: number,
+  dragging = false,
+): void => {
+  if (
+    activeHighlight &&
+    (activeHighlight.tableDom !== tableDom || activeHighlight.column !== column)
+  ) {
+    clearColumnHighlight();
+  }
+  activeHighlight = { tableDom, column };
+  for (const handle of getColumnHandles(tableDom, column)) {
+    handle.setAttribute("data-column-active", "true");
+    if (dragging) {
+      handle.setAttribute("data-resizing", "true");
+    } else {
+      handle.removeAttribute("data-resizing");
+    }
+  }
+};
 
 const removeListeners = (drag: ColumnDrag) => {
   try {
@@ -125,6 +205,10 @@ const removeListeners = (drag: ColumnDrag) => {
   window.removeEventListener("pointerup", drag.onUp);
   window.removeEventListener("pointercancel", drag.onUp);
   window.removeEventListener("keydown", drag.onKey);
+  if (typeof document !== "undefined" && document.body) {
+    document.body.style.cursor = drag.priorBodyCursor;
+  }
+  clearColumnHighlight();
 };
 
 export const getCellDOM = (
@@ -337,6 +421,11 @@ export const startColumnResizeDrag = (
     // 忽略环境不支持的异常
   }
 
+  const priorBodyCursor =
+    typeof document !== "undefined" && document.body
+      ? document.body.style.cursor
+      : "";
+
   const drag: ColumnDrag = {
     view,
     handle,
@@ -351,6 +440,7 @@ export const startColumnResizeDrag = (
     writes,
     cellSnapshots,
     domObserver: pauseDomObserver(view),
+    priorBodyCursor,
     onMove: (moveEvent) => {
       previewWidth(
         drag,
@@ -377,6 +467,10 @@ export const startColumnResizeDrag = (
     },
   };
   activeDrag = drag;
+  if (typeof document !== "undefined" && document.body) {
+    document.body.style.cursor = "col-resize";
+  }
+  setColumnHighlight(tableDom, column, true);
   window.addEventListener("pointermove", drag.onMove);
   window.addEventListener("pointerup", drag.onUp);
   window.addEventListener("pointercancel", drag.onUp);
@@ -385,12 +479,63 @@ export const startColumnResizeDrag = (
   return true;
 };
 
-/** 编辑器需注册的列宽拖拽插件（装饰 + pointerdown 委托）。 */
+/** 编辑器需注册的列宽拖拽插件（装饰 + pointer hover/drag 委托）。 */
 export const columnResizePlugin = () =>
   new Plugin({
+    view: (editorView) => ({
+      destroy: () => {
+        if (activeDrag?.view === editorView) {
+          endDrag(activeDrag, false);
+        }
+        clearColumnHighlight();
+      },
+    }),
     props: {
       decorations: buildHandleDecorations,
       handleDOMEvents: {
+        pointerover: (view, event) => {
+          if (activeDrag || !view.editable) return false;
+          const target = event.target;
+          if (!(target instanceof Element)) return false;
+          const handle = target.closest(".column-resize-handle");
+          if (!(handle instanceof HTMLElement)) {
+            clearColumnHighlight();
+            return false;
+          }
+          const info = readHandleColumn(handle);
+          if (!info) {
+            clearColumnHighlight();
+            return false;
+          }
+          setColumnHighlight(info.tableDom, info.column, false);
+          return false;
+        },
+        pointerout: (view, event) => {
+          if (activeDrag || !view.editable) return false;
+          const related = (event as PointerEvent).relatedTarget;
+          if (related instanceof Element) {
+            const nextHandle = related.closest(".column-resize-handle");
+            if (nextHandle instanceof HTMLElement) {
+              const info = readHandleColumn(nextHandle);
+              if (
+                info &&
+                activeHighlight &&
+                activeHighlight.tableDom === info.tableDom &&
+                activeHighlight.column === info.column
+              ) {
+                return false;
+              }
+            }
+          }
+          clearColumnHighlight();
+          return false;
+        },
+        pointerleave: () => {
+          if (!activeDrag) {
+            clearColumnHighlight();
+          }
+          return false;
+        },
         pointerdown: (view, event) => {
           const target = event.target;
           if (!(target instanceof Element)) return false;
