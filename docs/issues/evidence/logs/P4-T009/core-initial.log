@@ -1,0 +1,14 @@
+Admin search query integration: cwd=/Users/xiaogang/github/jacktea/DocFabric; containers=docfabric-search-query-86381; db=admin_search_query_test
+PostgreSQL ready (127.0.0.1:33188); migrations applied: 41
+Meilisearch ready on http://127.0.0.1:33190
+Disposable test containers and temp directory removed.
+file:///Users/xiaogang/github/jacktea/DocFabric/scripts/admin-search-query-core.mjs:86
+    if (Date.now() > deadline) throw new Error(`timeout: ${label}`);
+                                     ^
+
+Error: timeout: Core server ready:
+    at until (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/admin-search-query-core.mjs:86:38)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///Users/xiaogang/github/jacktea/DocFabric/scripts/admin-search-query-core.mjs:314:3
+
+Node.js v24.12.0

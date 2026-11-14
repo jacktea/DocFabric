@@ -15,12 +15,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
+import net from "node:net";
 import crypto from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
 import { startObjectStorage } from "./object-storage.mjs";
 
+const verifyBrowser = process.argv.includes("--browser");
+const browserEmail = "search-member@example.test";
+const browserPassword = crypto.randomBytes(18).toString("hex");
 const root = process.cwd();
 const container = `docfabric-search-query-${process.pid}`;
 const storageContainer = `${container}-storage`;
@@ -37,6 +41,11 @@ const migrationManifest = JSON.parse(
 const processes = [];
 let meiliBase = "";
 let dumpDiagnosticsOuter;
+/** @type {net.Server | undefined} */
+let searchTransport;
+/** @type {Set<net.Socket>} */
+const searchSockets = new Set();
+let searchEngineReachable = true;
 
 /** @param {string} bin @param {string[]} args @param {Omit<import("node:child_process").SpawnSyncOptionsWithStringEncoding,"encoding">} [options] */
 function command(bin, args, options = {}) {
@@ -244,6 +253,33 @@ try {
   }, "Meilisearch health");
   console.log(`Meilisearch ready on ${meiliBase}`);
 
+  let coreMeiliBase = meiliBase;
+  if (verifyBrowser) {
+    // Cut Core's real engine connection without relying on Docker to restore a
+    // published port when restarting a container.
+    searchTransport = net.createServer((client) => {
+      if (!searchEngineReachable) {
+        client.destroy();
+        return;
+      }
+      const engine = net.connect(Number(meiliPort), "127.0.0.1");
+      searchSockets.add(client);
+      client.on("error", () => engine.destroy());
+      client.on("close", () => {
+        engine.destroy();
+        searchSockets.delete(client);
+      });
+      engine.on("error", () => client.destroy());
+      engine.on("close", () => client.destroy());
+      client.pipe(engine).pipe(client);
+    });
+    searchTransport.listen(0, "127.0.0.1");
+    await once(searchTransport, "listening");
+    const address = searchTransport.address();
+    assert(address && typeof address !== "string");
+    coreMeiliBase = `http://127.0.0.1:${address.port}`;
+  }
+
   const dbEnv = {
     ...process.env,
     PGHOST: "127.0.0.1",
@@ -273,6 +309,9 @@ try {
           displayName,
           "--organization-name",
           "Query Org",
+          ...(verifyBrowser && userId === "member-user"
+            ? ["--email", browserEmail, "--password", browserPassword]
+            : []),
         ],
         { cwd: path.join(root, "backend"), env: dbEnv },
       ),
@@ -281,6 +320,9 @@ try {
   const admin = bootstrap("admin-user", "Search Admin");
   const member = bootstrap("member-user", "Search Member");
   const external = bootstrap("external-user", "External User");
+  if (verifyBrowser) {
+    sql("UPDATE users SET must_change_password=false WHERE id='member-user';");
+  }
 
   // Project setup: admin is administrator; member is editor; external is not a member of this project
   sql(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('${projectId}','query-org','Search Query PLM','zh','v1');
@@ -301,8 +343,9 @@ try {
     env: {
       ...dbEnv,
       DOCFABRIC_SERVER_ADDR: `127.0.0.1:${port}`,
-      DOCFABRIC_MEILISEARCH_URL: meiliBase,
+      DOCFABRIC_MEILISEARCH_URL: coreMeiliBase,
       DOCFABRIC_MEILISEARCH_API_KEY: meiliKey,
+      ...(verifyBrowser ? { DOCFABRIC_SESSION_COOKIE_SECURE: "false" } : {}),
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -1318,11 +1361,129 @@ try {
     "PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests",
   );
 
+  if (verifyBrowser) {
+    const { verifyAdminSearchNavigation } = await import(
+      "./admin-search-navigation-browser.mjs"
+    );
+    /** @param {string} method @param {string} route @param {unknown} body @param {Record<string,string>} [headers] @param {number} [status] */
+    const checked = async (method, route, body, headers = {}, status = 201) => {
+      const response = await op(
+        method,
+        route,
+        admin.bearerToken,
+        body,
+        headers,
+      );
+      assert.equal(response.status, status, JSON.stringify(response.body));
+      return response;
+    };
+    const faq = (
+      await checked(
+        "POST",
+        `/projects/${projectId}/faqs`,
+        {
+          locale: "zh-CN",
+          question: "单点登录常见问题",
+          audience: "Public",
+          answer: kdoc("FAQ", "单点登录配置请参阅操作指南。"),
+        },
+        idem(),
+      )
+    ).body;
+    const definition = (
+      await checked(
+        "POST",
+        `/projects/${projectId}/api-definitions`,
+        {
+          slug: "navigation-users",
+          name: "Navigation Users API",
+          description: "Search navigation acceptance",
+          applicableProductVersionIds: [],
+        },
+        idem(),
+      )
+    ).body;
+    const apiFixture = JSON.parse(
+      fs.readFileSync(
+        "packages/publication-schema/fixtures/airplm/api/airplm-users-r9-en.json",
+        "utf8",
+      ),
+    );
+    await checked(
+      "POST",
+      `/api-definitions/${definition.apiDefinitionId}/revisions`,
+      {
+        document: apiFixture.document,
+      },
+      idem(),
+    );
+    await workerIdle(5);
+    await waitForDoc(
+      `admf:${projectId}:${faq.faqId}:zh-CN`,
+      (doc) => doc.kind === "faq",
+      "FAQ indexed",
+    );
+    await until(
+      async () =>
+        (await projectDocs()).some(
+          (/** @type {{apiDefinitionId?: string}} */ doc) =>
+            doc.apiDefinitionId === definition.apiDefinitionId,
+        ),
+      "API definition indexed",
+    );
+
+    const permissionPath = `/projects/${projectId}/permissions?spaceId=${spacePublic}`;
+    /** @param {"editor" | null} role */
+    const setMemberSpaceAccess = async (role) => {
+      const permissions = await checked(
+        "GET",
+        permissionPath,
+        undefined,
+        {},
+        200,
+      );
+      await checked(
+        "PUT",
+        permissionPath,
+        { userId: "member-user", role, mode: "restricted" },
+        {
+          "If-Match": etagOf(permissions),
+        },
+        200,
+      );
+    };
+    await setMemberSpaceAccess("editor");
+    await verifyAdminSearchNavigation({
+      base,
+      projectId,
+      docId: doc7,
+      faqId: faq.faqId,
+      apiId: definition.apiDefinitionId,
+      email: browserEmail,
+      password: browserPassword,
+      setSearchEngineReachable: (reachable) => {
+        searchEngineReachable = reachable;
+        if (!reachable) {
+          for (const socket of searchSockets) socket.destroy();
+        }
+      },
+      revoke: async () => {
+        await setMemberSpaceAccess(null);
+        assert(
+          await meiliDoc(`adm:${projectId}:${doc7}:en`),
+          "English document remains indexed",
+        );
+      },
+    });
+  }
+
   console.log("\n=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===");
 } catch (error) {
   if (dumpDiagnosticsOuter) await dumpDiagnosticsOuter(error);
   throw error;
 } finally {
+  for (const socket of searchSockets) socket.destroy();
+  searchTransport?.close();
   for (const child of processes) {
     if (child.exitCode === null) child.kill("SIGKILL");
   }

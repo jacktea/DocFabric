@@ -9,6 +9,7 @@ interface TopBarProps {
   activeScope: "org" | "project";
   pageTitle?: string;
   onNavigateToHub: () => void;
+  onOpenSearch?: () => void;
   /** <1024 时打开项目导航抽屉（P2-T013 响应式，≤768 单栏/导航抽屉）。 */
   onOpenNavDrawer?: () => void;
 }
@@ -20,6 +21,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   activeScope,
   pageTitle = "当前页面",
   onNavigateToHub,
+  onOpenSearch,
   onOpenNavDrawer,
 }) => {
   return (
@@ -78,39 +80,16 @@ export const TopBar: React.FC<TopBarProps> = ({
         </nav>
       </div>
 
-      {/* Center: Global Search (Cmd+K) */}
-      <div className="flex-1 max-w-md mx-6 hidden sm:block">
-        <div
-          role="search"
-          onClick={() => {
-            if (activeScope === "project" && currentProject) {
-              window.location.hash = `#/project/${currentProject.id}/search`;
-            }
-          }}
-          className="relative flex items-center w-full cursor-pointer"
+      {onOpenSearch && (
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          className="hidden sm:flex items-center gap-2 flex-1 min-w-0 max-w-md mx-6 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs rounded-md border border-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 transition-colors"
         >
-          <Icon
-            name="search"
-            size={18}
-            className="absolute left-2.5 text-slate-400"
-          />
-          <input
-            type="text"
-            placeholder={
-              activeScope === "project"
-                ? "搜索知识、FAQ、API…"
-                : "搜索项目、成员或使用命令…"
-            }
-            readOnly
-            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs rounded-md pl-8 pr-16 py-1.5 border border-slate-200 focus:outline-none cursor-pointer transition-colors placeholder:text-slate-400"
-          />
-          <div className="absolute right-2 flex items-center gap-0.5">
-            <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white border border-slate-200 rounded shadow-[0_1px_1px_rgba(0,0,0,0.05)]">
-              ⌘K
-            </kbd>
-          </div>
-        </div>
-      </div>
+          <Icon name="search" size={18} className="shrink-0" />
+          <span className="truncate">搜索知识、FAQ、API…</span>
+        </button>
+      )}
 
       {/* Right: Actions & User Avatar */}
       <div className="flex items-center gap-1.5 shrink-0">

@@ -381,6 +381,10 @@ const AppRoot: React.FC = () => {
   };
 
   const handleSelectProjectRoute = (routeId: string) => {
+    if (routeId === "search") {
+      window.location.hash = `/project/${currentProject.id}/search${demo ? "?demo=fixture" : ""}`;
+      return;
+    }
     setActiveProjectRoute(routeId);
     window.location.hash = `/project/${currentProject.name.toLowerCase()}/${routeId}`;
   };

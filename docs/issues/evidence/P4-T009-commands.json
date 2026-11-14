@@ -1,0 +1,58 @@
+[
+  {
+    "command": "pnpm --dir apps/admin-web lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "result": "Prettier 与 TypeScript 检查通过",
+    "log": "docs/issues/evidence/logs/P4-T009/docfabric-p4-t009-lint-final.log"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "result": "443 项全部通过",
+    "log": "docs/issues/evidence/logs/P4-T009/docfabric-p4-t009-test-final.log"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "result": "TypeScript 与 Vite 构建通过，Vite 报大分包警告",
+    "log": "docs/issues/evidence/logs/P4-T009/docfabric-p4-t009-build-final.log"
+  },
+  {
+    "command": "node scripts/admin-search-query-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 1,
+    "result": "未设置 Core 必需的 DOCFABRIC_OIDC_SECRET_KEY，Core 就绪超时",
+    "log": "docs/issues/evidence/logs/P4-T009/core-initial.log"
+  },
+  {
+    "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "result": "14 条真实 Core 搜索回归通过",
+    "log": "docs/issues/evidence/logs/P4-T009/core-rerun.log"
+  },
+  {
+    "command": "DOCFABRIC_SEARCH_SCREENSHOTS=/tmp/docfabric-p4-t009-screenshots DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --browser",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "result": "14 条真实 Core 回归及 8 条真实 Chromium 场景通过",
+    "log": "docs/issues/evidence/logs/P4-T009/docfabric-p4-t009-browser-final.log"
+  },
+  {
+    "command": "node /Users/xiaogang/github/jacktea/DocFabric/scripts/admin-search-browser.mjs",
+    "cwd": "/private/tmp/docfabric-p4-t009-fixture.y5zUn4",
+    "exitCode": 0,
+    "result": "链接至最终 dist，8 个 fixture UI 场景和演示文档跳转，0 page error",
+    "log": "docs/issues/evidence/logs/P4-T009/docfabric-p4-t009-fixture-final.log"
+  },
+  {
+    "command": "pnpm exec tsc --project tsconfig.json",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 2,
+    "result": "补充检查仅在既有 scripts/kdoc-render-consistency.mjs 报错",
+    "log": "docs/issues/evidence/logs/P4-T009/docfabric-p4-t009-scripts-types-final.log"
+  }
+]

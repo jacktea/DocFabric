@@ -138,16 +138,16 @@ export class FixtureSearchService implements SearchService {
     const q = (options.q || "").toLowerCase();
     const mockHits: ProjectSearchHit[] = [
       {
-        indexId: "adm-6-airplm-15-getting-started-zh",
-        documentKey: `adm:${projectId}:doc-sso:zh-CN`,
+        indexId: `adm-${projectId.length}-${projectId}-5-doc-2-zh-CN`,
+        documentKey: `adm:${projectId}:doc-2:zh-CN`,
         kind: "document",
         projectId: projectId,
-        spaceId: "space-guides",
-        documentId: "doc-sso",
+        spaceId: "space-user-guide",
+        documentId: "doc-2",
         locale: "zh-CN",
         editorialState: "draft",
         workingCopyVersion: "wc-1",
-        title: "企业级单点登录 (SSO) 与多租户身份接入规范",
+        title: "SSO 统一身份认证集成与 SAML 规范",
         bodySnippet:
           "...支持 SAML 2.0 与 OIDC 协议接入<mark>SSO</mark>企业身份源。管理员可配置 IdP 元数据以实现免密统一登录...",
         audience: "Internal",
@@ -157,7 +157,7 @@ export class FixtureSearchService implements SearchService {
         reviewRevision: null,
         ownerUserId: "user-admin",
         highlights: {
-          title: "企业级单点登录 (<mark>SSO</mark>) 与多租户身份接入规范",
+          title: "<mark>SSO</mark> 统一身份认证集成与 SAML 规范",
           bodyText:
             "...支持 SAML 2.0 与 OIDC 协议接入<mark>SSO</mark>企业身份源...",
         },

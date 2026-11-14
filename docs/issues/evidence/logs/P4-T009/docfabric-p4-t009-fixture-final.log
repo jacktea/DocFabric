@@ -1,0 +1,29 @@
+Static server hosting admin-web dist on http://127.0.0.1:62160
+
+--- Scenario 1: Desktop Initial State ---
+Captured: P4-T003-search-desktop-initial.png (1440x900, 165509 bytes) - 管理端搜索初始界面：项目作用域说明、类型范围 Chips、搜索输入框与空白提示
+
+--- Scenario 2: Search Results with Highlights ---
+Captured: P4-T003-search-desktop-results.png (1440x900, 160037 bytes) - 管理端搜索结果列表：高亮 mark 标记、编校状态徽标、空间与语言元信息、分页组件
+PASS: explicit search fixture opens the corresponding editor fixture
+
+--- Scenario 3: Kind Chip Filter ---
+Captured: P4-T003-search-desktop-filter-chip.png (1440x900, 109041 bytes) - 类型范围过滤：切换至'复用内容'分类，结果即时按 kind=snippet 裁剪
+
+--- Scenario 4: Empty No-Results State ---
+Captured: P4-T003-search-desktop-empty.png (1440x900, 94629 bytes) - 空结果态：搜索词无匹配时呈现统一空态插画、建议与清空筛选重置入口
+
+--- Scenario 5: Error & Retry State (503) ---
+Captured: P4-T003-search-desktop-error-retry.png (1440x900, 89682 bytes) - 错误与重试态：模拟 503 SEARCH_UNAVAILABLE 故障，页面诚实呈现错误说明并提供重试动作
+
+--- Scenario 6: Loading Skeleton State ---
+Captured: P4-T003-search-desktop-loading.png (1440x900, 83861 bytes) - 加载骨架屏态：检索中展示 ViewSkeleton 与'正在检索内容…'占位动画
+
+--- Scenario 7: Tablet Responsive (1024x768) ---
+Captured: P4-T003-search-tablet-1024.png (1024x768, 102216 bytes) - 响应式适配 - 平板视口 (1024x768)：顶部搜索框自适应伸缩，卡片元信息流式折行
+
+--- Scenario 8: Mobile Responsive (768x1024) ---
+Captured: P4-T003-search-mobile-768.png (768x1024, 142369 bytes) - 响应式适配 - 移动视口 (768x1024)：常驻侧栏折叠，搜索工具栏与结果卡片垂直堆叠
+
+Report written to /private/tmp/docfabric-p4-t009-fixture.y5zUn4/docs/issues/evidence/screenshots/P4-T003-report.json (8 screenshots)
+=== ALL BROWSER JOURNEY SCENARIOS PASSED WITH 0 PAGE ERRORS ===

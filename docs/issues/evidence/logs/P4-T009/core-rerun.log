@@ -1,0 +1,51 @@
+Admin search query integration: cwd=/Users/xiaogang/github/jacktea/DocFabric; containers=docfabric-search-query-87821; db=admin_search_query_test
+PostgreSQL ready (127.0.0.1:33191); migrations applied: 41
+Meilisearch ready on http://127.0.0.1:33193
+All 7 documents indexed into Meilisearch docfabric_admin_v1
+
+--- Scenario 1: Admin full search & Chinese highlight ---
+PASS: Chinese full-text query hit with <mark> highlights verified: 统一身份认证与<mark>单点</mark><mark>登录</mark>规范指南
+PASS: All four editorial states present in admin query results: [ 'approved', 'in_review', 'draft', 'archived' ]
+
+--- Scenario 2: Filtering and Facets consistency ---
+PASS: Filters and Facets match truth exactly: {
+  editorialStates: { approved: 1, archived: 1, draft: 4, in_review: 1 },
+  kinds: { api_contract: 0, document: 7, faq: 0, snippet: 0 },
+  locales: { en: 1, zh: 6 },
+  spaces: {
+    's_UMqsLRezWH1FqZrwoem3E0wJ1t4t-OMGHOzDVoQHHGo': 1,
+    's_qnZ7-s3S_snc3lOoc5rrHytjgh5R3gio0tCjEARGWqg': 6
+  }
+}
+
+--- Scenario 3: Pagination ---
+PASS: Pagination offset and limit operate cleanly
+
+--- Scenario 4: Real-time permission trimming & Zero Leakage ---
+PASS: Member search accurately trims forbidden space and forbidden document; total & facets zero-leakage verified
+PASS: Forbidden space query returns 404 denial isomorphism
+
+--- Scenario 5: Dynamic Revocation instant effect without index re-write ---
+PASS: Space permission revocation takes effect instantly on query time with zero index modification
+
+--- Scenario 5b: Permission revocation with a stale, worker-frozen index ---
+PASS: permission revocation with the worker stopped denied instantly with zero index writes, facet leaks and denied-path metric rows
+
+--- Scenario 6: Non-member Project Access Denial ---
+PASS: Project access denial is isomorphic to non-existent project (404)
+
+--- Scenario 7: Meilisearch Fault Isolation & Honest 503 ---
+PASS: Honest 503 SEARCH_UNAVAILABLE returned when search engine is unreachable: {
+  code: 'SEARCH_UNAVAILABLE',
+  status: 503,
+  title: 'Search service unavailable',
+  traceId: 't_NsstQVZJSYHVX1g0s4_SkKG1coghSgukvkNxbLg10KM',
+  type: 'urn:docfabric:problem:search-unavailable'
+}
+PASS: Normal server continues serving requests successfully
+PASS: admin search metrics recorded only executed queries with zero-result truth
+PASS: admin search metrics carried the project and requested filters
+PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests
+
+=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===
+Disposable test containers and temp directory removed.

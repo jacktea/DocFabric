@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { UiSelect } from "../common/Select.tsx";
@@ -25,19 +31,22 @@ interface ProjectSearchViewProps {
   currentProject: Project;
   demo?: boolean;
   initialSearchTerm?: string;
-  onNavigateToDocument?: (docId: string, spaceId: string) => void;
-  onNavigateToFaq?: (faqId: string) => void;
-  onNavigateToApi?: (apiDefinitionId: string) => void;
+  focusRequest: number;
+  getHitHref: (hit: ProjectSearchHit) => string | undefined;
 }
 
 export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
   currentProject,
   demo = false,
   initialSearchTerm = "",
-  onNavigateToDocument,
-  onNavigateToFaq,
-  onNavigateToApi,
+  focusRequest,
+  getHitHref,
 }) => {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusRequest > 0) searchInputRef.current?.focus();
+  }, [focusRequest]);
+
   const searchService = useMemo<SearchService>(() => {
     if (demo) {
       return defaultSearchService;
@@ -68,6 +77,7 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ViewError | null>(null);
   const [result, setResult] = useState<ProjectSearchResult | null>(null);
+  const latestSearch = useRef(0);
 
   const doSearch = useCallback(
     async (
@@ -79,6 +89,9 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
       versionVal?: string,
       offsetVal: number = 0,
     ) => {
+      if (!currentProject.id) return;
+      // The initial browse can still be in flight when the focused form is submitted.
+      const request = ++latestSearch.current;
       setLoading(true);
       setError(null);
       try {
@@ -92,11 +105,11 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
           offset: offsetVal,
           limit,
         });
-        setResult(res);
+        if (request === latestSearch.current) setResult(res);
       } catch (err) {
-        setError(viewErrorFrom(err));
+        if (request === latestSearch.current) setError(viewErrorFrom(err));
       } finally {
-        setLoading(false);
+        if (request === latestSearch.current) setLoading(false);
       }
     },
     [searchService, currentProject.id, limit],
@@ -123,8 +136,8 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
     offset,
   ]);
 
-  const handleSearchSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     setActiveQ(inputQ.trim());
     setOffset(0);
   };
@@ -199,6 +212,7 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
               <Icon name="search" size={20} />
             </span>
             <input
+              ref={searchInputRef}
               type="text"
               data-testid="project-search-input"
               className="w-full h-10 pl-10 pr-24 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-slate-400"
@@ -206,11 +220,8 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
               value={inputQ}
               onChange={(e) => setInputQ(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Escape") {
+                if (e.key === "Escape" && !e.nativeEvent.isComposing) {
                   handleClearInput();
-                } else if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleSearchSubmit();
                 }
               }}
               aria-label="搜索关键词"
@@ -237,7 +248,7 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
           </form>
 
           {/* Quick Scope Type Tags */}
-          <div className="flex items-center space-x-2 pt-1 overflow-x-auto text-xs">
+          <div className="flex items-center space-x-2 pt-1 overflow-x-auto whitespace-nowrap text-xs">
             <span className="text-slate-500 text-[11px] font-medium mr-1 shrink-0">
               类型范围:
             </span>
@@ -449,40 +460,13 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
           <div className="space-y-4">
             {/* Hit Cards */}
             <div className="space-y-3">
-              {result.items.map((hit: ProjectSearchHit) => {
-                const openable =
-                  hit.kind === "faq"
-                    ? Boolean(hit.faqId)
-                    : hit.kind === "api_contract"
-                      ? Boolean(hit.apiDefinitionId)
-                      : Boolean(hit.documentId && hit.spaceId);
-                return (
-                  <HitCard
-                    key={hit.documentKey}
-                    hit={hit}
-                    openable={openable}
-                    onOpen={() => {
-                      if (hit.kind === "api_contract") {
-                        if (hit.apiDefinitionId) {
-                          onNavigateToApi?.(hit.apiDefinitionId);
-                        }
-                        return;
-                      }
-                      if (hit.kind === "faq") {
-                        if (hit.faqId) onNavigateToFaq?.(hit.faqId);
-                        return;
-                      }
-                      if (
-                        onNavigateToDocument &&
-                        hit.documentId &&
-                        hit.spaceId
-                      ) {
-                        onNavigateToDocument(hit.documentId, hit.spaceId);
-                      }
-                    }}
-                  />
-                );
-              })}
+              {result.items.map((hit) => (
+                <HitCard
+                  key={hit.documentKey}
+                  hit={hit}
+                  href={getHitHref(hit)}
+                />
+              ))}
             </div>
 
             {/* Pagination Footer */}
@@ -534,11 +518,10 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
 
 interface HitCardProps {
   hit: ProjectSearchHit;
-  openable: boolean;
-  onOpen?: () => void;
+  href?: string;
 }
 
-const HitCard: React.FC<HitCardProps> = ({ hit, openable, onOpen }) => {
+const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
   const kindCopy: Record<string, { label: string; icon: string }> = {
     document: { label: "文档", icon: "description" },
     faq: { label: "FAQ", icon: "quiz" },
@@ -600,7 +583,11 @@ const HitCard: React.FC<HitCardProps> = ({ hit, openable, onOpen }) => {
     ? validationCopy[hit.validationState]
     : undefined;
 
-  const highlightedTitle = hit.highlights.title || hit.title;
+  const title = hit.highlights.title ? (
+    <span dangerouslySetInnerHTML={{ __html: hit.highlights.title }} />
+  ) : (
+    hit.title
+  );
 
   return (
     <div
@@ -626,22 +613,26 @@ const HitCard: React.FC<HitCardProps> = ({ hit, openable, onOpen }) => {
               {validation.label}
             </span>
           )}
-          <h2
-            className={`text-sm font-semibold text-brand-700 ${
-              openable ? "hover:underline cursor-pointer" : ""
-            }`}
-            onClick={openable ? onOpen : undefined}
-            dangerouslySetInnerHTML={{ __html: highlightedTitle }}
-          />
+          <h2 className="text-sm font-semibold text-brand-700">
+            {href ? (
+              <a
+                href={href}
+                className="rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              >
+                {title}
+              </a>
+            ) : (
+              title
+            )}
+          </h2>
         </div>
-        {openable && (
-          <button
-            type="button"
-            onClick={onOpen}
-            className="h-7 px-2.5 text-xs bg-brand-50 text-brand-700 hover:bg-brand-100 rounded font-medium transition-colors opacity-0 group-hover:opacity-100"
+        {href && (
+          <a
+            href={href}
+            className="shrink-0 h-7 px-2.5 inline-flex items-center text-xs bg-brand-50 text-brand-700 hover:bg-brand-100 rounded font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             查看详情
-          </button>
+          </a>
         )}
       </div>
 
@@ -707,7 +698,7 @@ const HitCard: React.FC<HitCardProps> = ({ hit, openable, onOpen }) => {
               <>
                 <span>
                   空间:{" "}
-                  <strong className="font-normal text-slate-700">
+                  <strong className="break-all font-normal text-slate-700">
                     {hit.spaceId}
                   </strong>
                 </span>

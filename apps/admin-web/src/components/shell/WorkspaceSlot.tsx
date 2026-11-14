@@ -9,6 +9,7 @@ import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
 import { AssetManagementView } from "../assets/AssetManagementView.tsx";
 import type { FixtureApiDefinitionScenario } from "../../services/apiDefinitionService.ts";
 import type { ApiDefinitionRole } from "../api/apiDefinitionList.ts";
+import { buildEditorHash } from "../spaces/structureActions.ts";
 const SiteManagementView = React.lazy(() =>
   import("../sites/SiteManagementView.tsx").then((m) => ({
     default: m.SiteManagementView,
@@ -78,6 +79,7 @@ const FaqEditorView = React.lazy(() =>
 interface WorkspaceSlotProps {
   currentProject: Project;
   activeRoute: string;
+  searchFocusRequest: number;
   initialCreateOpen?: boolean;
   initialSpaceId?: string | null;
   initialSpaceTab?: "overview" | "structure" | "permissions" | "settings";
@@ -86,6 +88,7 @@ interface WorkspaceSlotProps {
 export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   currentProject,
   activeRoute,
+  searchFocusRequest,
   initialCreateOpen = false,
   initialSpaceId = null,
   initialSpaceTab = "overview",
@@ -149,6 +152,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   // T003 演示模式；编辑器子路由沿用 ?demo=editor 的演示开关。
   if (activeRoute === "documents") {
     const documentId = editorParams.get("documentId");
+    const documentDemo = editorParams.get("demo");
     if (documentId)
       return (
         <React.Suspense
@@ -160,7 +164,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             documentId={documentId}
             locale={editorParams.get("locale") ?? "zh-CN"}
             context={editorParams.get("context")}
-            demo={editorParams.get("demo") === "editor"}
+            demo={documentDemo === "editor" || documentDemo === "fixture"}
             scenario={editorParams.get("scenario") ?? ""}
           />
         </React.Suspense>
@@ -342,11 +346,27 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           currentProject={currentProject}
           demo={demo}
           initialSearchTerm={initialTerm}
-          onNavigateToFaq={(faqId) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq?faqId=${faqId}${demo ? "&demo=fixture" : ""}`;
-          }}
-          onNavigateToApi={(apiDefinitionId) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/api?apiDefinitionId=${encodeURIComponent(apiDefinitionId)}${demo ? "&demo=fixture" : ""}`;
+          focusRequest={searchFocusRequest}
+          getHitHref={(hit) => {
+            if (hit.kind === "document" && hit.documentId && hit.locale) {
+              const href = buildEditorHash({
+                projectId: currentProject.id,
+                documentId: hit.documentId,
+                locale: hit.locale,
+              });
+              return `#${href}${demo ? "&demo=fixture" : ""}`;
+            }
+            const params = new URLSearchParams();
+            if (demo) params.set("demo", "fixture");
+            const projectPath = `#/project/${currentProject.name.toLowerCase()}`;
+            if (hit.kind === "faq" && hit.faqId) {
+              params.set("faqId", hit.faqId);
+              return `${projectPath}/faq?${params}`;
+            }
+            if (hit.kind === "api_contract" && hit.apiDefinitionId) {
+              params.set("apiDefinitionId", hit.apiDefinitionId);
+              return `${projectPath}/api?${params}`;
+            }
           }}
         />
       </React.Suspense>

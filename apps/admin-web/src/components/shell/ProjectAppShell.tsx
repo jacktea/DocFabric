@@ -136,8 +136,17 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   // <1024 导航抽屉（状态矩阵"≤768单栏/导航抽屉"）；≥1024 侧边栏常驻。导航内容不变。
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
   const drawerClose = () => setNavDrawerOpen(false);
+  const [searchFocusRequest, setSearchFocusRequest] = useState(0);
+  useEffect(() => {
+    if (activeRoute !== "search") setSearchFocusRequest(0);
+  }, [activeRoute]);
   const openRoute = (routeId: string) => {
-    onSelectRoute(routeId);
+    if (routeId === "search") {
+      setSearchFocusRequest((request) => request + 1);
+      if (activeRoute !== "search") onSelectRoute(routeId);
+    } else {
+      onSelectRoute(routeId);
+    }
     drawerClose();
   };
   return (
@@ -148,6 +157,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         currentOrg={currentOrg}
         currentProject={currentProject}
         activeScope="project"
+        onOpenSearch={projectId ? () => openRoute("search") : undefined}
         onOpenNavDrawer={() => setNavDrawerOpen(true)}
         pageTitle={
           activeRoute === "overview"
@@ -189,7 +199,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           user={user}
           activeRoute={activeRoute}
           initialSwitcherOpen={initialSwitcherOpen}
-          onSelectRoute={onSelectRoute}
+          onSelectRoute={openRoute}
           onSelectProject={onSelectProject}
           onNavigateToHub={onNavigateToHub}
           onOpenCreateProject={onOpenCreateProject}
@@ -223,6 +233,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         <WorkspaceSlot
           currentProject={currentProject}
           activeRoute={activeRoute}
+          searchFocusRequest={searchFocusRequest}
           initialCreateOpen={initialCreateOpen}
           initialSpaceId={initialSpaceId}
           initialSpaceTab={initialSpaceTab}

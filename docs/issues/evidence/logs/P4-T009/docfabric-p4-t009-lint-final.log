@@ -1,0 +1,6 @@
+
+> @docfabric/admin-web@0.0.0 lint /Users/xiaogang/github/jacktea/DocFabric/apps/admin-web
+> prettier --check "package.json" "tsconfig.json" "tsconfig.node.json" "vite.config.ts" "tailwind.config.js" "postcss.config.js" "index.html" "src/**/*.{ts,tsx,css}" && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!

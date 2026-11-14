@@ -191,6 +191,26 @@ try {
     "管理端搜索结果列表：高亮 mark 标记、编校状态徽标、空间与语言元信息、分页组件",
   );
 
+  const documentTitle = page.getByRole("link", {
+    name: "SSO 统一身份认证集成与 SAML 规范",
+  });
+  await documentTitle.click();
+  await page.waitForURL(
+    "**/project-airplm/documents?documentId=doc-2&locale=zh-CN&demo=fixture",
+  );
+  await page
+    .locator(".document-editor")
+    .getByText(/演示模式/)
+    .waitFor();
+  assert.equal(
+    await page.getByLabel("文档标题").inputValue(),
+    "SSO 统一身份认证集成与 SAML 规范",
+  );
+  console.log(
+    "PASS: explicit search fixture opens the corresponding editor fixture",
+  );
+  await page.goBack();
+
   // --------------------------------------------------------------------------
   // Scenario 3: Kind Chip Filter
   // --------------------------------------------------------------------------
