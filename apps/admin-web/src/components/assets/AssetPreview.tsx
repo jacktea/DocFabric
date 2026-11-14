@@ -8,9 +8,12 @@ import { Icon } from "../common/Icon.tsx";
 import { viewErrorKind } from "../common/listStates.ts";
 import {
   assetDerivedPreviews,
+  assetPreviews,
   describeImagePreview,
+  isDirectVectorPreview,
   previewBytes,
   previewKey,
+  vectorPreviewKey,
 } from "./assetPreview.ts";
 
 export type AssetPreviewStateKind =
@@ -31,30 +34,46 @@ interface AssetPreviewState {
 const initialPreviewState: AssetPreviewState = { kind: "loading" };
 
 /**
- * 衍生预览读取（P2-T038）。只有服务端 `previewState=ready` 才请求
- * thumbnail/large；同一 (asset, version, variant) 并发合并为一次，url 引用计数
- * 共享。失败不缓存，重试会真实重发。
+ * 衍生预览读取（P2-T038）与 SVG 原图直览：
+ * - SVG 直接通过共享 `assetPreviews` store 读取精确版本原件并转为 Blob URL；
+ * - 其余图片类型仅在服务端 `previewState=ready` 时请求 thumbnail/large；
+ * - 同一缓存键并发合并为一次，失败不缓存，重试会真实重发。
  */
 function useDerivedPreview(input: {
   assetId: string;
   version: number;
   variant: AssetPreviewVariant;
+  mediaType?: string;
   image?: CoreAssetImageInfo | null;
   loadPreview?: (signal: AbortSignal) => Promise<CoreAssetPreviewResponse>;
+  loadVector?: (
+    signal: AbortSignal,
+  ) => Promise<{ content: string; mediaType: string }>;
 }): AssetPreviewState {
-  const { assetId, version, variant, image } = input;
+  const { assetId, version, variant, mediaType, image } = input;
   const loadRef = useRef(input.loadPreview);
   loadRef.current = input.loadPreview;
+  const loadVectorRef = useRef(input.loadVector);
+  loadVectorRef.current = input.loadVector;
   const { mode, label, title, icon } = describeImagePreview(image);
-  const key = previewKey(assetId, version, variant);
+  const directVector =
+    Boolean(input.loadVector) && isDirectVectorPreview(image, mediaType);
+  const key = directVector
+    ? vectorPreviewKey(assetId, version)
+    : previewKey(assetId, version, variant);
   const [state, setState] = useState<AssetPreviewState>(initialPreviewState);
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     let acquired = false;
-    // 非 ready、非可预览类型：直接可辨识占位，绝不回退原件。
-    if (mode !== "preview" || !loadRef.current) {
+    const store = directVector ? assetPreviews : assetDerivedPreviews;
+    const canFetch = directVector
+      ? Boolean(loadVectorRef.current)
+      : mode === "preview" && Boolean(loadRef.current);
+
+    // 非 ready 且非直览 SVG：直接可辨识占位，绝不回退原件。
+    if (!canFetch) {
       setState({
         kind: "placeholder",
         label,
@@ -63,47 +82,52 @@ function useDerivedPreview(input: {
       });
       return;
     }
-    const existing = assetDerivedPreviews.peek(key);
+    const existing = store.peek(key);
     if (existing) {
-      const entry = assetDerivedPreviews.acquire(key);
+      const entry = store.acquire(key);
       if (entry) {
         setState({ kind: "image", url: entry.url });
-        return () => assetDerivedPreviews.release(key);
+        return () => store.release(key);
       }
     }
     setState(initialPreviewState);
-    const load = loadRef.current;
-    assetDerivedPreviews
-      .load(
-        key,
-        (sharedSignal) =>
-          load(sharedSignal).then((response) => previewBytes(response)!),
-        signal,
-      )
-      .then(
-        () => {
-          if (signal.aborted) return;
-          const entry = assetDerivedPreviews.acquire(key);
-          if (!entry) {
-            setState({ kind: "error" });
-            return;
-          }
-          acquired = true;
-          setState({ kind: "image", url: entry.url });
-        },
-        (err: unknown) => {
-          if (signal.aborted) return;
-          // 401/403 按共享拒绝态呈现；其余读取失败回退图标占位。
-          setState({
-            kind: viewErrorKind(err) === "generic" ? "error" : "rejected",
-          });
-        },
-      );
+    const fetchBytes = (sharedSignal: AbortSignal) =>
+      directVector
+        ? loadVectorRef.current!(sharedSignal).then((content) => ({
+            content: content.content,
+            mediaType: content.mediaType
+              .toLowerCase()
+              .startsWith("image/svg+xml")
+              ? "image/svg+xml"
+              : content.mediaType,
+          }))
+        : loadRef.current!(sharedSignal).then(
+            (response) => previewBytes(response)!,
+          );
+    store.load(key, fetchBytes, signal).then(
+      () => {
+        if (signal.aborted) return;
+        const entry = store.acquire(key);
+        if (!entry) {
+          setState({ kind: "error" });
+          return;
+        }
+        acquired = true;
+        setState({ kind: "image", url: entry.url });
+      },
+      (err: unknown) => {
+        if (signal.aborted) return;
+        // 401/403 按共享拒绝态呈现；其余读取失败回退图标占位。
+        setState({
+          kind: viewErrorKind(err) === "generic" ? "error" : "rejected",
+        });
+      },
+    );
     return () => {
       controller.abort();
-      if (acquired) assetDerivedPreviews.release(key);
+      if (acquired) store.release(key);
     };
-  }, [key, mode, label, title, icon]);
+  }, [key, directVector, mode, label, title, icon]);
 
   return state;
 }
@@ -111,6 +135,8 @@ function useDerivedPreview(input: {
 export interface AssetPreviewProps {
   assetId: string;
   version: number;
+  /** 精确版本的声明媒体类型（用于识别可直接渲染的 SVG）。 */
+  mediaType?: string;
   /** 服务端精确版本识别与预览状态（列表摘要或版本详情）。 */
   image?: CoreAssetImageInfo | null;
   /** 图片的替代文本（默认 AltText 或素材名；仅用于已授权渲染的 <img>）。 */
@@ -118,6 +144,10 @@ export interface AssetPreviewProps {
   variant?: AssetPreviewVariant;
   /** 只在该版本 previewState=ready 时被调用。 */
   loadPreview?: (signal: AbortSignal) => Promise<CoreAssetPreviewResponse>;
+  /** 仅用于无需转换的 SVG：直接读取精确版本原件 bytes。 */
+  loadVector?: (
+    signal: AbortSignal,
+  ) => Promise<{ content: string; mediaType: string }>;
   /** <img> 的样式（适配容器）。 */
   imageClassName?: string;
   /** 占位/拒绝/错误图标的颜色类。 */
@@ -126,17 +156,20 @@ export interface AssetPreviewProps {
 }
 
 /**
- * 素材衍生预览（P2-T038）：服务端已确认 ready 时读取精确版本的
- * thumbnail/large PNG → Blob URL 渲染 <img>；其余状态呈现可辨识占位
- * （生成中/失败/PDF/矢量图/无法预览），绝不渲染破图、绝不读取原件。
+ * 素材衍生预览（P2-T038）与 SVG 直览：
+ * - SVG 直接通过精确版本原件 → Blob URL 渲染完整矢量 <img>；
+ * - 其余图片在服务端已确认 ready 时读取精确版本的 thumbnail/large PNG；
+ * - 非可用状态呈现可辨识占位（生成中/失败/PDF/无法预览），绝不渲染破图。
  */
 export const AssetPreview: React.FC<AssetPreviewProps> = ({
   assetId,
   version,
+  mediaType,
   image,
   alt,
   variant = "thumbnail",
   loadPreview,
+  loadVector,
   imageClassName = "max-h-full max-w-full object-contain",
   iconClassName = "text-slate-400",
   iconSize = 24,
@@ -145,8 +178,10 @@ export const AssetPreview: React.FC<AssetPreviewProps> = ({
     assetId,
     version,
     variant,
+    mediaType,
     image,
     loadPreview,
+    loadVector,
   });
   // <img> 解码失败（如预览字节损坏）时回退占位，不渲染破图。
   const [decodeFailed, setDecodeFailed] = useState(false);

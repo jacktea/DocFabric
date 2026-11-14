@@ -388,6 +388,8 @@ const parseRulesForMark = (name: string): (TagParseRule | StyleParseRule)[] => {
  */
 export interface EditorHostHooks {
   onImageFiles?: (files: File[]) => void;
+  /** 编辑或操作文档末尾非空块时自动在末尾生成下一个空段落块。 */
+  ensureTrailingBlock?: boolean;
 }
 
 /**
@@ -427,8 +429,9 @@ export const editorStatePlugins = (
   // P2-T021: the block-link flash is a node decoration in the editor state,
   // so ProseMirror redraws re-apply it instead of wiping a DOM class.
   blockHighlightPlugin(),
-  // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）。
-  trailingLinePlugin(newBlockId),
+  // 2026-11-10: 文档底部常驻一条可点击的虚拟空行（不写入 KDoc）；
+  // 开启 ensureTrailingBlock 时，在编辑/操作末尾块后自动补齐真实可操作空段落。
+  trailingLinePlugin(newBlockId, Boolean(hooks.ensureTrailingBlock)),
   new Plugin({
     appendTransaction(transactions, _oldState, state) {
       if (!transactions.some((t) => t.docChanged)) return;
@@ -820,6 +823,13 @@ export const createEditorExtensions = (
               html,
               ["summary", { class: "kdoc-details-summary" }, summary],
               0,
+            ];
+          }
+          if (name === "table") {
+            return [
+              "div",
+              { class: "kdoc-table-scroll" },
+              ["table", html, ["tbody", 0]],
             ];
           }
           return [tag, html, 0];
@@ -1377,6 +1387,7 @@ export const insertKinds = [
   ["heading-1", "标题 1"],
   ["heading-2", "标题 2"],
   ["heading-3", "标题 3"],
+  ["heading-4", "标题 4"],
   ["bulletList", "无序列表"],
   ["orderedList", "有序列表"],
   ["taskList", "任务列表"],

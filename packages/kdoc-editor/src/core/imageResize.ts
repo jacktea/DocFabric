@@ -16,6 +16,57 @@
 export const IMAGE_MAX_PX = 2000;
 /** 拖拽下限：合同允许 1..2000，但拖拽手柄在 <40px 时无法再抓取，取 40。 */
 export const IMAGE_MIN_PX = 40;
+/** 无 width/height 的 SVG 在未测到编辑器列宽时的默认宽度（正文列 820px 的一半）。 */
+export const DEFAULT_SVG_WIDTH_FALLBACK = 410;
+
+export interface ImageAssetSizeHint {
+  mediaType?: string;
+  width?: number | null;
+  height?: number | null;
+}
+
+export function isSvgMediaType(mediaType?: string | null): boolean {
+  return mediaType?.toLowerCase().split(";")[0]?.trim() === "image/svg+xml";
+}
+
+/** 计算无尺寸 SVG 在当前编辑器容器下的默认宽度（容器内容宽度的一半）。 */
+export function defaultSvgWidthForContainer(
+  containerWidth: number | null | undefined,
+): number {
+  if (
+    typeof containerWidth !== "number" ||
+    !Number.isFinite(containerWidth) ||
+    containerWidth <= 0
+  ) {
+    return DEFAULT_SVG_WIDTH_FALLBACK;
+  }
+  const maxPx = Math.max(
+    IMAGE_MIN_PX,
+    Math.min(IMAGE_MAX_PX, Math.floor(containerWidth)),
+  );
+  return clampImageSize(Math.round(containerWidth / 2), maxPx);
+}
+
+/**
+ * 仅当插入或替换为 SVG 且缺少显式像素宽高时，返回默认宽度（编辑区宽度的一半），
+ * 避免只有 viewBox 或无 width/height 的 SVG 在 inline-block 容器中收缩成一个点。
+ */
+export function resolveDefaultInsertWidth(
+  containerWidth: number | null | undefined,
+  hint?: ImageAssetSizeHint,
+): number | undefined {
+  if (!isSvgMediaType(hint?.mediaType)) return undefined;
+  const hasWidth =
+    typeof hint?.width === "number" &&
+    Number.isFinite(hint.width) &&
+    hint.width > 0;
+  const hasHeight =
+    typeof hint?.height === "number" &&
+    Number.isFinite(hint.height) &&
+    hint.height > 0;
+  if (hasWidth && hasHeight) return undefined;
+  return defaultSvgWidthForContainer(containerWidth);
+}
 
 export type ImageAlign = "left" | "center" | "right";
 export const imageAligns: readonly ImageAlign[] = ["left", "center", "right"];

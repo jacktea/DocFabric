@@ -1,0 +1,907 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+} from "react";
+import {
+  blockAlignLabels,
+  blockAligns,
+  CONVERT_GRID_ENTRIES,
+  groupInsertItems,
+  MAX_INDENT,
+  type BlockAlign,
+  type BlockConvertTarget,
+  type BorderState,
+  type InsertMenuEntry,
+} from "../../core/index.ts";
+import { BorderPanelContent } from "./BorderPanel.tsx";
+import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
+import { TableGridPicker } from "./TableGridPicker.tsx";
+
+export type BlockHandleMenuMode = "insert" | "block";
+type BlockSubmenuKind = "align-indent" | "table-border" | "insert-below" | null;
+
+export interface TableMenuControls {
+  headerRow: boolean;
+  headerCol: boolean;
+  border: BorderState;
+  onToggleHeaderRow: () => void;
+  onToggleHeaderColumn: () => void;
+  onDistributeColumns: () => void;
+  onSetBorder: (border: BorderState) => void;
+  onResetBorder: () => void;
+}
+
+export interface BlockHandleMenuProps {
+  mode: BlockHandleMenuMode;
+  menuRef: RefObject<HTMLDivElement | null>;
+  anchor: { top: number; left: number; flipTop: number } | null;
+  insertItems: readonly (readonly [string, string])[];
+  convertible: boolean;
+  allowedConvertTargets: ReadonlySet<BlockConvertTarget>;
+  isCurrentConvertTarget: (target: BlockConvertTarget) => boolean;
+  formattable: boolean;
+  currentAlign: BlockAlign;
+  currentIndent: number;
+  tableControls?: TableMenuControls | null;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onClose: () => void;
+  onInsert: (kind: string, forceAfter: boolean) => void;
+  onInsertTable: (rows: number, cols: number, forceAfter: boolean) => void;
+  onConvert: (target: BlockConvertTarget) => void;
+  onAlign: (align: BlockAlign) => void;
+  onIndent: (delta: number) => void;
+  onCut: () => void;
+  onCopy: () => void;
+  onDuplicate: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onCopyLink: () => void;
+  onDelete: () => void;
+}
+
+const ALIGN_ICONS: Record<BlockAlign, EditorIconName> = {
+  left: "align-left",
+  center: "align-center",
+  right: "align-right",
+  justify: "align-justify",
+};
+
+function InsertMenuContent({
+  basic,
+  common,
+  forceAfter,
+  tableOpen,
+  onHoverNonTable,
+  onOpenTable,
+  onSelectKind,
+}: {
+  basic: readonly InsertMenuEntry[];
+  common: readonly InsertMenuEntry[];
+  forceAfter: boolean;
+  tableOpen: boolean;
+  onHoverNonTable: () => void;
+  onOpenTable: (trigger: HTMLElement) => void;
+  onSelectKind: (kind: string, forceAfter: boolean) => void;
+}) {
+  return (
+    <>
+      {basic.length > 0 && (
+        <div className="editor-menu-section">
+          <div className="editor-menu-section-title" role="presentation">
+            基础
+          </div>
+          <div className="editor-menu-grid" role="group" aria-label="基础块">
+            {basic.map((entry) => (
+              <button
+                key={entry.kind}
+                type="button"
+                role="menuitem"
+                className="editor-menu-grid-btn"
+                title={entry.label}
+                aria-label={entry.label}
+                onMouseEnter={onHoverNonTable}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onSelectKind(entry.kind, forceAfter)}
+              >
+                <span
+                  className={`editor-menu-item-icon tone-${entry.tone ?? "slate"}`}
+                >
+                  <EditorIcon name={entry.icon as EditorIconName} size={17} />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {basic.length > 0 && common.length > 0 && (
+        <div className="editor-menu-divider" role="separator" />
+      )}
+      {common.length > 0 && (
+        <div className="editor-menu-section">
+          <div className="editor-menu-section-title" role="presentation">
+            常用
+          </div>
+          <div className="editor-menu-list" role="group" aria-label="常用块">
+            {common.map((entry) => {
+              const isTable = entry.kind === "table";
+              return (
+                <button
+                  key={entry.kind}
+                  type="button"
+                  role="menuitem"
+                  aria-haspopup={isTable ? "menu" : undefined}
+                  aria-expanded={isTable ? tableOpen : undefined}
+                  className={`editor-menu-list-btn${
+                    isTable && tableOpen ? " is-submenu-open" : ""
+                  }`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={(e) => {
+                    if (isTable) onOpenTable(e.currentTarget);
+                    else onHoverNonTable();
+                  }}
+                  onClick={(e) => {
+                    if (isTable) {
+                      onOpenTable(e.currentTarget);
+                      return;
+                    }
+                    onSelectKind(entry.kind, forceAfter);
+                  }}
+                >
+                  <span
+                    className={`editor-menu-item-icon tone-${entry.tone ?? "slate"}`}
+                  >
+                    <EditorIcon name={entry.icon as EditorIconName} size={16} />
+                  </span>
+                  <span className="editor-menu-item-label">{entry.label}</span>
+                  {entry.hasSubmenu && (
+                    <span className="editor-menu-item-chevron">
+                      <EditorIcon name="chevron-right" size={14} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** 保持浮层在画布与视口范围内，空间不足时自动左翻或上移。 */
+function placeFlyoutRelative(
+  flyout: HTMLElement,
+  anchorRow: HTMLElement | null,
+  panel: HTMLElement,
+) {
+  const boundsEl = panel.closest<HTMLElement>(".editor-canvas");
+  const bounds = boundsEl?.getBoundingClientRect() ?? {
+    left: 8,
+    top: 8,
+    right: window.innerWidth - 8,
+    bottom: window.innerHeight - 8,
+  };
+  const maxRight = Math.min(bounds.right, window.innerWidth - 8);
+  const minLeft = Math.max(bounds.left, 8);
+  const maxBottom = Math.min(bounds.bottom, window.innerHeight - 8);
+  const minTop = Math.max(bounds.top, 8);
+
+  const panelRect = panel.getBoundingClientRect();
+  const rowRect = anchorRow?.getBoundingClientRect();
+  let topOffset = rowRect ? rowRect.top - panelRect.top - 6 : 0;
+  const flyoutHeight = flyout.offsetHeight;
+  const projectedBottom = panelRect.top + topOffset + flyoutHeight;
+  if (projectedBottom > maxBottom) {
+    topOffset -= projectedBottom - maxBottom;
+  }
+  if (panelRect.top + topOffset < minTop) {
+    topOffset = minTop - panelRect.top;
+  }
+  flyout.style.top = `${Math.round(topOffset)}px`;
+
+  const flyoutWidth = flyout.offsetWidth;
+  if (
+    panelRect.right + 6 + flyoutWidth > maxRight &&
+    panelRect.left - 6 - flyoutWidth >= minLeft
+  ) {
+    flyout.style.left = "auto";
+    flyout.style.right = "calc(100% + 6px)";
+    flyout.dataset.side = "left";
+  } else {
+    flyout.style.right = "auto";
+    flyout.style.left = "calc(100% + 6px)";
+    flyout.dataset.side = "right";
+  }
+}
+
+export function BlockHandleMenu({
+  mode,
+  menuRef,
+  anchor,
+  insertItems,
+  convertible,
+  allowedConvertTargets,
+  isCurrentConvertTarget,
+  formattable,
+  currentAlign,
+  currentIndent,
+  tableControls = null,
+  canMoveUp,
+  canMoveDown,
+  onClose,
+  onInsert,
+  onInsertTable,
+  onConvert,
+  onAlign,
+  onIndent,
+  onCut,
+  onCopy,
+  onDuplicate,
+  onMoveUp,
+  onMoveDown,
+  onCopyLink,
+  onDelete,
+}: BlockHandleMenuProps) {
+  const [subMenu, setSubMenu] = useState<BlockSubmenuKind>(null);
+  const [tableState, setTableState] = useState<{
+    forceAfter: boolean;
+    source: "root" | "submenu";
+  } | null>(null);
+
+  const subMenuRef = useRef<HTMLDivElement>(null);
+  const tableFlyoutRef = useRef<HTMLDivElement>(null);
+  const alignTriggerRef = useRef<HTMLButtonElement>(null);
+  const borderTriggerRef = useRef<HTMLButtonElement>(null);
+  const insertBelowTriggerRef = useRef<HTMLButtonElement>(null);
+  const tableTriggerRef = useRef<HTMLElement | null>(null);
+  const closeTimerRef = useRef<number>(0);
+
+  const { basic, common } = useMemo(
+    () => groupInsertItems(insertItems),
+    [insertItems],
+  );
+  const convertEntries = useMemo(
+    () =>
+      CONVERT_GRID_ENTRIES.filter((entry) =>
+        allowedConvertTargets.has(entry.target),
+      ),
+    [allowedConvertTargets],
+  );
+
+  // 模式切换时重置子菜单与表格拾取器状态。
+  useEffect(() => {
+    setSubMenu(null);
+    setTableState(null);
+  }, [mode]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  const cancelPendingClose = () => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = 0;
+    }
+  };
+
+  const scheduleSubmenuClose = () => {
+    cancelPendingClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setSubMenu(null);
+      setTableState(null);
+    }, 110);
+  };
+
+  useLayoutEffect(() => {
+    const panel = menuRef.current;
+    const sub = subMenuRef.current;
+    if (!panel || !sub || !subMenu) return;
+    const trigger =
+      subMenu === "align-indent"
+        ? alignTriggerRef.current
+        : subMenu === "table-border"
+          ? borderTriggerRef.current
+          : insertBelowTriggerRef.current;
+    placeFlyoutRelative(sub, trigger, panel);
+  }, [subMenu, menuRef, basic.length, common.length]);
+
+  useLayoutEffect(() => {
+    const flyout = tableFlyoutRef.current;
+    if (!flyout || !tableState) return;
+    const hostPanel =
+      tableState.source === "submenu" ? subMenuRef.current : menuRef.current;
+    if (!hostPanel) return;
+    placeFlyoutRelative(flyout, tableTriggerRef.current, hostPanel);
+  }, [tableState, menuRef]);
+
+  const moveFocusIn = (container: HTMLElement | null, delta: 1 | -1) => {
+    if (!container) return;
+    const buttons = [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        "button:not([disabled])",
+      ),
+    ];
+    if (buttons.length === 0) return;
+    const current = buttons.indexOf(
+      document.activeElement as HTMLButtonElement,
+    );
+    const next =
+      current === -1
+        ? delta === 1
+          ? 0
+          : buttons.length - 1
+        : (current + delta + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  };
+
+  const handleRootKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const activeTarget = e.target as HTMLElement | null;
+    const inSub = Boolean(subMenuRef.current?.contains(activeTarget));
+
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (tableState) {
+        setTableState(null);
+        tableTriggerRef.current?.focus();
+        return;
+      }
+      if (inSub && subMenu) {
+        const trigger =
+          subMenu === "align-indent"
+            ? alignTriggerRef.current
+            : subMenu === "table-border"
+              ? borderTriggerRef.current
+              : insertBelowTriggerRef.current;
+        setSubMenu(null);
+        trigger?.focus();
+        return;
+      }
+      onClose();
+      return;
+    }
+
+    if (e.key === "ArrowLeft" && inSub && subMenu) {
+      e.preventDefault();
+      const trigger =
+        subMenu === "align-indent"
+          ? alignTriggerRef.current
+          : subMenu === "table-border"
+            ? borderTriggerRef.current
+            : insertBelowTriggerRef.current;
+      setTableState(null);
+      setSubMenu(null);
+      trigger?.focus();
+      return;
+    }
+
+    if (e.key === "ArrowRight" && !inSub) {
+      if (activeTarget === alignTriggerRef.current) {
+        e.preventDefault();
+        setSubMenu("align-indent");
+        requestAnimationFrame(() =>
+          subMenuRef.current
+            ?.querySelector<HTMLButtonElement>("button:not([disabled])")
+            ?.focus(),
+        );
+        return;
+      }
+      if (activeTarget === borderTriggerRef.current) {
+        e.preventDefault();
+        setSubMenu("table-border");
+        requestAnimationFrame(() =>
+          subMenuRef.current
+            ?.querySelector<HTMLButtonElement>("button:not([disabled])")
+            ?.focus(),
+        );
+        return;
+      }
+      if (activeTarget === insertBelowTriggerRef.current) {
+        e.preventDefault();
+        setSubMenu("insert-below");
+        requestAnimationFrame(() =>
+          subMenuRef.current
+            ?.querySelector<HTMLButtonElement>("button:not([disabled])")
+            ?.focus(),
+        );
+        return;
+      }
+    }
+
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const container = inSub ? subMenuRef.current : menuRef.current;
+      moveFocusIn(container, e.key === "ArrowDown" ? 1 : -1);
+    }
+  };
+
+  const openTableFrom = (
+    trigger: HTMLElement,
+    forceAfter: boolean,
+    source: "root" | "submenu",
+  ) => {
+    cancelPendingClose();
+    tableTriggerRef.current = trigger;
+    setTableState({ forceAfter, source });
+  };
+
+  return (
+    <div
+      className={`editor-menu editor-block-menu editor-block-menu--${mode}`}
+      ref={menuRef}
+      role="menu"
+      aria-label={mode === "insert" ? "插入内容" : "块操作"}
+      data-menu-mode={mode}
+      style={{
+        top: anchor?.top ?? 0,
+        left: anchor?.left ?? 0,
+      }}
+      onKeyDown={handleRootKeyDown}
+    >
+      <div className="editor-menu-scroll">
+        {mode === "insert" ? (
+          <InsertMenuContent
+            basic={basic}
+            common={common}
+            forceAfter={false}
+            tableOpen={tableState?.source === "root"}
+            onHoverNonTable={() => setTableState(null)}
+            onOpenTable={(trigger) => openTableFrom(trigger, false, "root")}
+            onSelectKind={(kind, forceAfter) => onInsert(kind, forceAfter)}
+          />
+        ) : (
+          <>
+            {convertible && convertEntries.length > 0 && (
+              <>
+                <div className="editor-menu-section">
+                  <div
+                    className="editor-menu-grid"
+                    role="group"
+                    aria-label="转换为"
+                  >
+                    {convertEntries.map((entry) => {
+                      const active = isCurrentConvertTarget(entry.target);
+                      return (
+                        <button
+                          key={entry.target}
+                          type="button"
+                          role="menuitem"
+                          aria-label={entry.label}
+                          title={entry.label}
+                          aria-pressed={active}
+                          disabled={active}
+                          className={`editor-menu-grid-btn${
+                            active ? " is-active" : ""
+                          }`}
+                          onMouseEnter={scheduleSubmenuClose}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => onConvert(entry.target)}
+                        >
+                          <span
+                            className={`editor-menu-item-icon tone-${entry.tone ?? "slate"}`}
+                          >
+                            <EditorIcon
+                              name={entry.icon as EditorIconName}
+                              size={17}
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="editor-menu-divider" role="separator" />
+              </>
+            )}
+
+            {formattable && (
+              <>
+                <div className="editor-menu-list">
+                  <button
+                    ref={alignTriggerRef}
+                    type="button"
+                    role="menuitem"
+                    aria-haspopup="menu"
+                    aria-expanded={subMenu === "align-indent"}
+                    className={`editor-menu-list-btn${
+                      subMenu === "align-indent" ? " is-submenu-open" : ""
+                    }`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => {
+                      cancelPendingClose();
+                      setTableState(null);
+                      setSubMenu("align-indent");
+                    }}
+                    onMouseLeave={scheduleSubmenuClose}
+                    onClick={() => {
+                      cancelPendingClose();
+                      setTableState(null);
+                      setSubMenu((prev) =>
+                        prev === "align-indent" ? null : "align-indent",
+                      );
+                    }}
+                  >
+                    <span className="editor-menu-item-icon">
+                      <EditorIcon name="align-left" size={16} />
+                    </span>
+                    <span className="editor-menu-item-label">缩进和对齐</span>
+                    <span className="editor-menu-item-chevron">
+                      <EditorIcon name="chevron-right" size={14} />
+                    </span>
+                  </button>
+                </div>
+                <div className="editor-menu-divider" role="separator" />
+              </>
+            )}
+
+            {tableControls && (
+              <>
+                <div className="editor-menu-list">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={tableControls.headerRow}
+                    className="editor-menu-list-btn"
+                    onMouseEnter={scheduleSubmenuClose}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={tableControls.onToggleHeaderRow}
+                  >
+                    <span className="editor-menu-item-icon">
+                      <EditorIcon name="table-header-row" size={16} />
+                    </span>
+                    <span className="editor-menu-item-label">标题行</span>
+                    <span
+                      className={`editor-menu-switch${tableControls.headerRow ? " is-on" : ""}`}
+                      aria-hidden="true"
+                    >
+                      <span className="editor-menu-switch-thumb" />
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={tableControls.headerCol}
+                    className="editor-menu-list-btn"
+                    onMouseEnter={scheduleSubmenuClose}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={tableControls.onToggleHeaderColumn}
+                  >
+                    <span className="editor-menu-item-icon">
+                      <EditorIcon name="table-header-column" size={16} />
+                    </span>
+                    <span className="editor-menu-item-label">标题列</span>
+                    <span
+                      className={`editor-menu-switch${tableControls.headerCol ? " is-on" : ""}`}
+                      aria-hidden="true"
+                    >
+                      <span className="editor-menu-switch-thumb" />
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="editor-menu-list-btn"
+                    onMouseEnter={scheduleSubmenuClose}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={tableControls.onDistributeColumns}
+                  >
+                    <span className="editor-menu-item-icon">
+                      <EditorIcon name="columns-even" size={16} />
+                    </span>
+                    <span className="editor-menu-item-label">均分列宽</span>
+                  </button>
+                  <button
+                    ref={borderTriggerRef}
+                    type="button"
+                    role="menuitem"
+                    aria-haspopup="dialog"
+                    aria-expanded={subMenu === "table-border"}
+                    className={`editor-menu-list-btn${
+                      subMenu === "table-border" ? " is-submenu-open" : ""
+                    }`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => {
+                      cancelPendingClose();
+                      setTableState(null);
+                      setSubMenu("table-border");
+                    }}
+                    onMouseLeave={scheduleSubmenuClose}
+                    onClick={() => {
+                      cancelPendingClose();
+                      setTableState(null);
+                      setSubMenu((prev) =>
+                        prev === "table-border" ? null : "table-border",
+                      );
+                    }}
+                  >
+                    <span className="editor-menu-item-icon">
+                      <EditorIcon name="border" size={16} />
+                    </span>
+                    <span className="editor-menu-item-label">表格边框</span>
+                    <span className="editor-menu-item-chevron">
+                      <EditorIcon name="chevron-right" size={14} />
+                    </span>
+                  </button>
+                </div>
+                <div className="editor-menu-divider" role="separator" />
+              </>
+            )}
+
+            <div className="editor-menu-list">
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn"
+                onMouseEnter={scheduleSubmenuClose}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onCut}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="scissors" size={16} />
+                </span>
+                <span className="editor-menu-item-label">剪切</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn"
+                onMouseEnter={scheduleSubmenuClose}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onCopy}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="copy" size={16} />
+                </span>
+                <span className="editor-menu-item-label">复制</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn"
+                onMouseEnter={scheduleSubmenuClose}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onDuplicate}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="duplicate" size={16} />
+                </span>
+                <span className="editor-menu-item-label">创建副本</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn"
+                disabled={!canMoveUp}
+                onMouseEnter={scheduleSubmenuClose}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onMoveUp}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="arrow-up" size={16} />
+                </span>
+                <span className="editor-menu-item-label">上移</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn"
+                disabled={!canMoveDown}
+                onMouseEnter={scheduleSubmenuClose}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onMoveDown}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="arrow-down" size={16} />
+                </span>
+                <span className="editor-menu-item-label">下移</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn is-danger"
+                onMouseEnter={scheduleSubmenuClose}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onDelete}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="trash" size={16} />
+                </span>
+                <span className="editor-menu-item-label">删除</span>
+              </button>
+            </div>
+
+            <div className="editor-menu-divider" role="separator" />
+
+            <div className="editor-menu-list">
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn"
+                onMouseEnter={scheduleSubmenuClose}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onCopyLink}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="link" size={16} />
+                </span>
+                <span className="editor-menu-item-label">复制块链接</span>
+              </button>
+            </div>
+
+            <div className="editor-menu-divider" role="separator" />
+
+            <div className="editor-menu-list">
+              <button
+                ref={insertBelowTriggerRef}
+                type="button"
+                role="menuitem"
+                aria-haspopup="menu"
+                aria-expanded={subMenu === "insert-below"}
+                className={`editor-menu-list-btn${
+                  subMenu === "insert-below" ? " is-submenu-open" : ""
+                }`}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => {
+                  cancelPendingClose();
+                  setTableState(null);
+                  setSubMenu("insert-below");
+                }}
+                onMouseLeave={scheduleSubmenuClose}
+                onClick={() => {
+                  cancelPendingClose();
+                  setTableState(null);
+                  setSubMenu((prev) =>
+                    prev === "insert-below" ? null : "insert-below",
+                  );
+                }}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="plus-square" size={16} />
+                </span>
+                <span className="editor-menu-item-label">在下方添加</span>
+                <span className="editor-menu-item-chevron">
+                  <EditorIcon name="chevron-right" size={14} />
+                </span>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {mode === "block" && subMenu && (
+        <div
+          ref={subMenuRef}
+          className={
+            subMenu === "table-border"
+              ? "editor-submenu-border"
+              : `editor-menu editor-block-menu editor-submenu${
+                  subMenu === "align-indent" ? " editor-submenu--compact" : ""
+                }`
+          }
+          role={subMenu === "table-border" ? "dialog" : "menu"}
+          aria-label={
+            subMenu === "align-indent"
+              ? "缩进和对齐"
+              : subMenu === "table-border"
+                ? "表格边框"
+                : "在下方添加"
+          }
+          data-submenu={subMenu}
+          onMouseEnter={cancelPendingClose}
+          onMouseLeave={scheduleSubmenuClose}
+        >
+          {subMenu === "table-border" && tableControls ? (
+            <BorderPanelContent
+              value={tableControls.border}
+              onChange={tableControls.onSetBorder}
+              onReset={tableControls.onResetBorder}
+              label="表格边框"
+            />
+          ) : subMenu === "align-indent" ? (
+            <div className="editor-menu-list">
+              {blockAligns.map((align) => {
+                const active = currentAlign === align;
+                return (
+                  <button
+                    key={align}
+                    type="button"
+                    role="menuitem"
+                    aria-pressed={active}
+                    className={`editor-menu-list-btn${active ? " is-active" : ""}`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => onAlign(align)}
+                  >
+                    <span className="editor-menu-item-icon">
+                      <EditorIcon name={ALIGN_ICONS[align]} size={15} />
+                    </span>
+                    <span className="editor-menu-item-label">
+                      {blockAlignLabels[align]}
+                    </span>
+                  </button>
+                );
+              })}
+              <div className="editor-menu-divider" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn"
+                disabled={currentIndent >= MAX_INDENT}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onIndent(1)}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="indent-increase" size={15} />
+                </span>
+                <span className="editor-menu-item-label">增加缩进</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="editor-menu-list-btn"
+                disabled={currentIndent <= 0}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onIndent(-1)}
+              >
+                <span className="editor-menu-item-icon">
+                  <EditorIcon name="indent-decrease" size={15} />
+                </span>
+                <span className="editor-menu-item-label">减少缩进</span>
+              </button>
+            </div>
+          ) : (
+            <div className="editor-menu-scroll">
+              <InsertMenuContent
+                basic={basic}
+                common={common}
+                forceAfter={true}
+                tableOpen={tableState?.source === "submenu"}
+                onHoverNonTable={() => setTableState(null)}
+                onOpenTable={(trigger) =>
+                  openTableFrom(trigger, true, "submenu")
+                }
+                onSelectKind={(kind, forceAfter) => onInsert(kind, forceAfter)}
+              />
+            </div>
+          )}
+
+          {tableState && tableState.source === "submenu" && (
+            <div ref={tableFlyoutRef} className="editor-submenu-table">
+              <TableGridPicker
+                onSelect={(rows, cols) => {
+                  onInsertTable(rows, cols, tableState.forceAfter);
+                  setTableState(null);
+                }}
+                onClose={() => setTableState(null)}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {tableState && tableState.source === "root" && (
+        <div
+          ref={tableFlyoutRef}
+          className="editor-submenu-table"
+          onMouseEnter={cancelPendingClose}
+        >
+          <TableGridPicker
+            onSelect={(rows, cols) => {
+              onInsertTable(rows, cols, tableState.forceAfter);
+              setTableState(null);
+            }}
+            onClose={() => setTableState(null)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

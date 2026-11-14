@@ -608,10 +608,14 @@ function EditorWorkspace({
     assetId,
     altText,
     assetVersion,
+    mediaType,
+    width,
+    height,
   }: AssetPickerResult) => {
     const handle = kdocRef.current;
+    const sizeHint = { mediaType, width, height };
     if (assetPickerMode === "insert") {
-      handle?.insertImage(assetId, altText, assetVersion);
+      handle?.insertImage(assetId, altText, assetVersion, sizeHint);
     } else if (assetPickerMode === "insert-attachment") {
       handle?.insertAttachment(assetId);
     } else if (
@@ -625,7 +629,13 @@ function EditorWorkspace({
       selectedRef &&
       typeof selectedRef.id === "string"
     ) {
-      handle?.replaceAsset(selectedRef.id, assetId, altText, assetVersion);
+      handle?.replaceAsset(
+        selectedRef.id,
+        assetId,
+        altText,
+        assetVersion,
+        sizeHint,
+      );
     }
     setAssetPickerMode(null);
   };

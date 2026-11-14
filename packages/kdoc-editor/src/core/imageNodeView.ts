@@ -18,8 +18,10 @@ import {
 import {
   aspectRatioOf,
   clampImageSize,
+  defaultSvgWidthForContainer,
   displaySizeOf,
   imageAlignOf,
+  isSvgMediaType,
   resizeFromCornerDrag,
   type ResizeCorner,
   IMAGE_MAX_PX,
@@ -52,6 +54,8 @@ export class ImageNodeView {
   private generation = 0;
   /** 当前持有的共享 objectURL 引用（(assetId, version) 缓存键）。 */
   private acquiredKey: string | null = null;
+  /** 最近一次解析出的媒体类型（用于无尺寸 SVG 渲染期半宽兜底）。 */
+  private resolvedMediaType: string | null = null;
   private body: HTMLElement;
   private figure: HTMLElement;
   private meta: HTMLElement;
@@ -140,6 +144,31 @@ export class ImageNodeView {
     this.meta.append(label, caliber, alt);
   }
 
+  private containerContentWidth(): number | null {
+    const raw =
+      this.dom.clientWidth ||
+      this.body.clientWidth ||
+      (this.dom.parentElement ? this.dom.parentElement.clientWidth : 0);
+    return Number.isFinite(raw) && raw > 0 ? raw : null;
+  }
+
+  private applyZeroSizeSvgFallback(img: HTMLImageElement) {
+    const attrs = this.node.attrs as { width?: unknown; height?: unknown };
+    const { width, height } = displaySizeOf(attrs);
+    if (width !== null || height !== null) return;
+    if (!isSvgMediaType(this.resolvedMediaType)) return;
+    const measuredWidth =
+      typeof img.getBoundingClientRect === "function"
+        ? img.getBoundingClientRect().width
+        : Number.POSITIVE_INFINITY;
+    const lacksIntrinsicWidth = img.complete
+      ? img.naturalWidth === 0 || measuredWidth < 2
+      : measuredWidth < 2;
+    if (!lacksIntrinsicWidth) return;
+    img.style.width = `${defaultSvgWidthForContainer(this.containerContentWidth())}px`;
+    img.style.height = "auto";
+  }
+
   /**
    * P2-T030：按 attrs 渲染显示口径。width/height 以整数 px 写在 img（缺省
    * 保持自适应/最大宽度行为）；align 缺省 = left 即当前行为——img 是
@@ -157,8 +186,25 @@ export class ImageNodeView {
       const ratio = aspectRatioOf(attrs, img);
       if (ratio && Number.isFinite(ratio) && ratio > 0) {
         img.style.aspectRatio = `${ratio}`;
+      } else {
+        img.style.aspectRatio = "";
       }
       img.style.height = height !== null ? `${height}px` : "auto";
+      if (
+        width === null &&
+        height === null &&
+        isSvgMediaType(this.resolvedMediaType)
+      ) {
+        if (img.complete) {
+          this.applyZeroSizeSvgFallback(img);
+        } else {
+          img.addEventListener(
+            "load",
+            () => this.applyZeroSizeSvgFallback(img),
+            { once: true },
+          );
+        }
+      }
     }
   }
 
@@ -423,6 +469,7 @@ export class ImageNodeView {
   private apply(state: ImageDisplayState) {
     this.dom.setAttribute("data-image-display", state.kind);
     if (state.kind === "loading") return this.showLoading();
+    this.resolvedMediaType = state.kind === "image" ? state.mediaType : null;
     this.dom.setAttribute("data-image-pinned", String(state.pinned));
     if (state.version !== undefined)
       this.dom.setAttribute("data-image-version", String(state.version));

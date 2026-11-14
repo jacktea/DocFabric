@@ -15,25 +15,27 @@ import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { undo, redo } from "@tiptap/pm/history";
 import {
-  blockAlignLabels,
   blockAlignOf,
-  blockAligns,
   blockContent,
   blockHighlightKey,
   blockPosAtY,
+  blockTypeIcon,
+  blockTypeTone,
   beginBlockDrag,
   bubbleView,
   changeIndent,
   contentForEditor,
-  convertBlock,
+  copyBlockToClipboard,
   createTableContent,
+  currentTableBorder,
+  deleteBlockTransaction,
   describeUploadFailure,
+  distributeTableColumnsEvenly,
   dragBlockRange,
   editorJSON,
   endBlockDrag,
   filterSlashItems,
   fontSizeOptions,
-  HANDLE_OFFSET,
   HANDLE_SIZE,
   highlightColor,
   imageAlignAttr,
@@ -45,16 +47,24 @@ import {
   isCellSelection,
   isContractOpacity,
   isConvertibleBlock,
-  MAX_INDENT,
+  isEmptyParagraphBlock,
   measureBlock,
   moveSlashIndex,
   newBlockId,
   normalizeIndent,
+  planBlockConvert,
+  resolveDefaultInsertWidth,
   sameBlock,
+  selectBlockInTransaction,
   selectionBlockPos,
   setAlign,
+  setTableBorder,
   slashInsertTarget,
   slashQueryFromParagraph,
+  tableMetrics,
+  toggleTableHeaderColumn,
+  toggleTableHeaderRow,
+  UNSET_BORDER,
   validateUploadFile,
   type AttachmentActions,
   type AttachmentDisplayRef,
@@ -63,11 +73,16 @@ import {
   type BlockConvertTarget,
   type EditorBlockRestriction,
   type ImageAlign,
+  type ImageAssetSizeHint,
   type ImageDisplayRef,
   type KdocPreviewHostRef,
 } from "../core/index.ts";
+import {
+  BlockHandleMenu,
+  type TableMenuControls,
+} from "./chrome/BlockHandleMenu.tsx";
 import { EditorDialog } from "./chrome/EditorDialog.tsx";
-import { EditorIcon } from "./chrome/EditorIcon.tsx";
+import { EditorIcon, type EditorIconName } from "./chrome/EditorIcon.tsx";
 import { IconButton } from "./chrome/IconButton.tsx";
 import {
   ImageCropModal,
@@ -128,9 +143,13 @@ export interface KdocEditorProps {
   insertKinds?: readonly KdocInsertKind[];
   snippetApproved?: Record<string, number[] | null>;
   /** 粘贴/拖入/上传按钮的直传入口；未接线时隐藏上传菜单项。 */
-  uploadImage?: (
-    file: File,
-  ) => Promise<{ assetId: string; assetVersion: number }>;
+  uploadImage?: (file: File) => Promise<{
+    assetId: string;
+    assetVersion: number;
+    mediaType?: string;
+    width?: number;
+    height?: number;
+  }>;
 
   onRequestAsset?: (request: KdocAssetRequest) => void;
   onRequestDocumentRef?: (blockId: string) => void;
@@ -148,13 +167,19 @@ export interface KdocEditorProps {
 }
 
 export interface KdocEditorHandle {
-  insertImage(assetId: string, altText?: string, assetVersion?: number): void;
+  insertImage(
+    assetId: string,
+    altText?: string,
+    assetVersion?: number,
+    sizeHint?: ImageAssetSizeHint,
+  ): void;
   insertAttachment(assetId: string): void;
   replaceAsset(
     blockId: string,
     assetId: string,
     altText?: string,
     assetVersion?: number,
+    sizeHint?: ImageAssetSizeHint,
   ): void;
   insertSnippetRef(snippetId: string, revision: number): void;
   insertDocumentRef(documentId: string, blockId?: string): void;
@@ -243,9 +268,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const uploadRef = useRef(uploadImage);
     uploadRef.current = uploadImage;
 
-    const [menu, setMenu] = useState<
-      "insert" | "block" | "block-convert" | null
-    >(null);
+    const [menu, setMenu] = useState<"insert" | "block" | null>(null);
     const [uploads, setUploads] = useState<UploadCard[]>([]);
     const uploadInputRef = useRef<HTMLInputElement>(null);
     const [lightbox, setLightbox] = useState<ImageLightboxTarget | null>(null);
@@ -290,6 +313,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const menuRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLDivElement>(null);
     const pendingInsertAnchor = useRef<number | null>(null);
+    const pendingInsertForceAfter = useRef<boolean>(false);
     const startImageUploadsRef = useRef<(files: File[]) => void>(() => {});
     const slashKeyRef = useRef<
       (view: EditorView, event: KeyboardEvent) => boolean
@@ -519,6 +543,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         restriction,
         hostHooks: {
           onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
+          ensureTrailingBlock: editable && !preview,
         },
       },
       ariaLabel,
@@ -633,8 +658,16 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     useEffect(() => {
       if (menu)
-        menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+        menuRef.current
+          ?.querySelector<HTMLButtonElement>("button:not([disabled])")
+          ?.focus();
     }, [menu]);
+
+    useEffect(() => {
+      if (!notice) return;
+      const timer = window.setTimeout(() => setNotice(""), 2600);
+      return () => window.clearTimeout(timer);
+    }, [notice]);
 
     // Initial measure once EditorContent has attached the view, then keep up
     // with window resizes.
@@ -683,10 +716,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       };
     }, [editor, syncFloating]);
 
-    // Hover tracking: the handle follows the block nearest to the pointer.
+    // Hover tracking: the handle follows the block nearest to the pointer,
+    // and yields back to the active cursor when typing or closing a menu.
     useEffect(() => {
       const page = stageOf(rootRef.current);
       if (!editor || !page) return;
+      const dom = editor.view.dom;
       let frame = 0;
       const move = (event: MouseEvent) => {
         if (frame) return;
@@ -702,11 +737,26 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         frame = 0;
         setHoverBlock(null);
       };
+      const keyDown = (event: KeyboardEvent) => {
+        if (
+          event.key === "Shift" ||
+          event.key === "Control" ||
+          event.key === "Meta" ||
+          event.key === "Alt"
+        ) {
+          return;
+        }
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        setHoverBlock((prev) => (prev === null ? prev : null));
+      };
       page.addEventListener("mousemove", move);
       page.addEventListener("mouseleave", leave);
+      dom.addEventListener("keydown", keyDown);
       return () => {
         page.removeEventListener("mousemove", move);
         page.removeEventListener("mouseleave", leave);
+        dom.removeEventListener("keydown", keyDown);
         if (frame) cancelAnimationFrame(frame);
       };
     }, [editor]);
@@ -758,8 +808,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const spaceBelow = bounds.bottom - rect.top;
       const anchorTop = rect.top - (menuAnchor.top - menuAnchor.flipTop);
       const spaceAbove = anchorTop - bounds.top;
-      if (rect.height > spaceBelow && spaceAbove > spaceBelow)
-        el.style.top = `${menuAnchor.flipTop - rect.height}px`;
+      if (rect.height > spaceBelow && spaceAbove > spaceBelow) {
+        el.style.top = `${Math.max(8, menuAnchor.flipTop - rect.height)}px`;
+      } else if (rect.height > spaceBelow) {
+        el.style.top = `${Math.max(8, menuAnchor.top - (rect.height - spaceBelow) - 8)}px`;
+      }
       if (rect.right > bounds.right)
         el.style.left = `${Math.max(0, menuAnchor.left - (rect.right - bounds.right) - 8)}px`;
     }, [menu, menuAnchor]);
@@ -829,8 +882,93 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const insertAnchorPos = (anchor?: number | null) =>
       anchor ?? selectionBlockPos(editor);
 
-    const insertBlockAt = (pos: number, content: JSONContent) => {
-      insertKdocBlock(editor, content, pos);
+    const insertBlockAt = (
+      pos: number,
+      content: JSONContent,
+      forceAfter = false,
+    ) => {
+      insertKdocBlock(editor, content, pos, forceAfter);
+    };
+
+    const editorContentWidth = (): number | null => {
+      const dom = editor?.view?.dom;
+      if (!dom) return null;
+      const cs = window.getComputedStyle(dom);
+      const padL = Number.parseFloat(cs.paddingLeft || "0") || 0;
+      const padR = Number.parseFloat(cs.paddingRight || "0") || 0;
+      const w = dom.clientWidth - padL - padR;
+      return Number.isFinite(w) && w > 0 ? w : null;
+    };
+
+    const findScrollParent = (el: HTMLElement | null): HTMLElement | null => {
+      let cur = el?.parentElement ?? null;
+      while (cur) {
+        const overflowY = window.getComputedStyle(cur).overflowY;
+        if (
+          (overflowY === "auto" ||
+            overflowY === "scroll" ||
+            overflowY === "overlay") &&
+          cur.scrollHeight > cur.clientHeight
+        ) {
+          return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    };
+
+    const keepBlockInPlaceAfterReplace = (blockId: string) => {
+      const container = findScrollParent(rootRef.current);
+      const selector = `[data-block-id="${CSS.escape(blockId)}"]`;
+      const beforeEl = editor.view.dom.querySelector<HTMLElement>(selector);
+      const savedScrollTop = container?.scrollTop ?? window.scrollY;
+      const savedScrollLeft = container?.scrollLeft ?? window.scrollX;
+      let wasVisible = false;
+      let beforeOffsetTop: number | null = null;
+      if (beforeEl) {
+        const rect = beforeEl.getBoundingClientRect();
+        const viewTop = container ? container.getBoundingClientRect().top : 0;
+        const viewBottom = container
+          ? container.getBoundingClientRect().bottom
+          : window.innerHeight;
+        wasVisible = rect.bottom >= viewTop && rect.top <= viewBottom;
+        beforeOffsetTop = rect.top - viewTop;
+      }
+
+      const restore = () => {
+        if (editor.isDestroyed) return;
+        const currentEl = editor.view.dom.querySelector<HTMLElement>(selector);
+        if (container) {
+          container.scrollTop = savedScrollTop;
+          container.scrollLeft = savedScrollLeft;
+          if (currentEl) {
+            if (wasVisible && beforeOffsetTop !== null) {
+              const delta =
+                currentEl.getBoundingClientRect().top -
+                container.getBoundingClientRect().top -
+                beforeOffsetTop;
+              if (Math.abs(delta) > 2) {
+                container.scrollTop = Math.max(0, container.scrollTop + delta);
+              }
+            } else if (!wasVisible) {
+              currentEl.scrollIntoView({ block: "center" });
+            }
+          }
+        } else {
+          window.scrollTo(savedScrollLeft, savedScrollTop);
+          if (currentEl && !wasVisible) {
+            currentEl.scrollIntoView({ block: "center" });
+          }
+        }
+      };
+
+      return () => {
+        restore();
+        requestAnimationFrame(() => {
+          restore();
+          requestAnimationFrame(restore);
+        });
+      };
     };
 
     const insertImageAsset = (
@@ -838,26 +976,38 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       altText: string | undefined,
       assetVersion: number,
       anchor?: number | null,
+      sizeHint?: ImageAssetSizeHint,
+      forceAfter = false,
     ) => {
       const attrs: Record<string, unknown> = {
         id: newBlockId(),
         assetId,
       };
       if (altText !== undefined) attrs.altText = altText;
+      const defaultWidth = resolveDefaultInsertWidth(
+        editorContentWidth(),
+        sizeHint,
+      );
+      if (defaultWidth !== undefined) attrs.width = defaultWidth;
       imageDisplay.current.record.pin(
         attrs.id as string,
         assetId,
         assetVersion,
       );
-      insertBlockAt(insertAnchorPos(anchor), {
-        type: "image",
-        attrs,
-      });
+      insertBlockAt(
+        insertAnchorPos(anchor),
+        {
+          type: "image",
+          attrs,
+        },
+        forceAfter,
+      );
     };
 
     const runImageUploads = async (
       files: File[],
       anchor: number | null = null,
+      forceAfter = false,
     ) => {
       const batch = files.map((file) => ({
         id: crypto.randomUUID(),
@@ -886,11 +1036,23 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           }
           if (!uploadRef.current) throw new Error("未配置图片上传");
           const uploaded = await uploadRef.current(item.file);
+          const inferredMediaType =
+            uploaded.mediaType ??
+            (item.file.type === "image/svg+xml" ||
+            item.file.name.toLowerCase().endsWith(".svg")
+              ? "image/svg+xml"
+              : undefined);
           insertImageAsset(
             uploaded.assetId,
             undefined,
             uploaded.assetVersion,
             anchor,
+            {
+              mediaType: inferredMediaType,
+              width: uploaded.width,
+              height: uploaded.height,
+            },
+            forceAfter,
           );
           setUploads((prev) => prev.filter((u) => u.id !== item.id));
         } catch (err) {
@@ -913,15 +1075,22 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const openMenuAt = (kind: "insert" | "block", block: BlockBox) => {
       const node = editor.state.doc.nodeAt(block.pos);
       if (!node) return;
-      const target = node.isAtom
-        ? NodeSelection.create(editor.state.doc, block.pos)
-        : TextSelection.near(editor.state.doc.resolve(block.pos + 1));
-      if (!editor.state.selection.eq(target))
-        editor.view.dispatch(editor.state.tr.setSelection(target));
+      const samePos = selectionBlockPos(editor) === block.pos;
+      const alreadySelected = node.isAtom
+        ? editor.state.selection instanceof NodeSelection &&
+          editor.state.selection.from === block.pos
+        : samePos;
+      if (!alreadySelected) {
+        const target = node.isAtom
+          ? NodeSelection.create(editor.state.doc, block.pos)
+          : TextSelection.near(editor.state.doc.resolve(block.pos + 1));
+        if (!editor.state.selection.eq(target))
+          editor.view.dispatch(editor.state.tr.setSelection(target));
+      }
       setMenuAnchor({
-        top: block.top + block.line + HANDLE_SIZE / 2 + 4,
-        left: block.left - HANDLE_OFFSET,
-        flipTop: block.top + block.line - HANDLE_SIZE / 2 - 4,
+        top: block.top + block.line + HANDLE_SIZE / 2 + 6,
+        left: Math.max(8, block.left - (node.type.name === "table" ? 64 : 46)),
+        flipTop: block.top + block.line - HANDLE_SIZE / 2 - 6,
       });
       setMenu(kind);
     };
@@ -929,7 +1098,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const closeMenu = () => {
       setMenu(null);
       setTablePicker(null);
-      editor.commands.focus();
+      setHoverBlock(null);
+      editor.view.focus();
     };
 
     const blockIdAt = (pos: number): string | null => {
@@ -937,10 +1107,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       return typeof id === "string" ? id : null;
     };
 
-    const insert = (kind: string, anchor?: number | null) => {
+    const insert = (
+      kind: string,
+      anchor?: number | null,
+      forceAfter = false,
+    ) => {
       if (kind === "image") {
         closeMenu();
         pendingInsertAnchor.current = anchor ?? null;
+        pendingInsertForceAfter.current = forceAfter;
         callbacksRef.current.onRequestAsset?.({
           kind: "image",
           mode: "insert",
@@ -951,6 +1126,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (kind === "attachment") {
         closeMenu();
         pendingInsertAnchor.current = anchor ?? null;
+        pendingInsertForceAfter.current = forceAfter;
         callbacksRef.current.onRequestAsset?.({
           kind: "attachment",
           mode: "insert",
@@ -961,12 +1137,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (kind === "image-upload") {
         closeMenu();
         pendingInsertAnchor.current = anchor ?? null;
+        pendingInsertForceAfter.current = forceAfter;
         uploadInputRef.current?.click();
         return;
       }
       if (kind === "snippetRef") {
         closeMenu();
         pendingInsertAnchor.current = anchor ?? null;
+        pendingInsertForceAfter.current = forceAfter;
         callbacksRef.current.onRequestSnippetRef?.(
           blockIdAt(insertAnchorPos(anchor)) ?? "",
         );
@@ -996,7 +1174,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           }
         }
       }
-      insertBlockAt(insertAnchorPos(anchor), blockContent(kind));
+      insertBlockAt(insertAnchorPos(anchor), blockContent(kind), forceAfter);
       closeMenu();
     };
 
@@ -1072,8 +1250,37 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const tr = changeIndent(editor.state, delta);
       if (tr) editor.view.dispatch(tr);
     };
+    const tableMenuControls = (): TableMenuControls | null => {
+      if (menu !== "block") return null;
+      const pos = selectionBlockPos(editor);
+      if (editor.state.doc.nodeAt(pos)?.type.name !== "table") return null;
+      const metrics = tableMetrics(editor.state);
+      return {
+        headerRow: Boolean(metrics?.headerRow),
+        headerCol: Boolean(metrics?.headerCol),
+        border: currentTableBorder(editor.state),
+        onToggleHeaderRow: () => {
+          toggleTableHeaderRow(editor);
+        },
+        onToggleHeaderColumn: () => {
+          toggleTableHeaderColumn(editor);
+        },
+        onDistributeColumns: () => {
+          distributeTableColumnsEvenly(editor, pos);
+          closeMenu();
+        },
+        onSetBorder: (border) => {
+          setTableBorder(border)(editor);
+        },
+        onResetBorder: () => {
+          setTableBorder(UNSET_BORDER)(editor);
+        },
+      };
+    };
 
-    const blockAction = (action: "duplicate" | "delete" | "up" | "down") => {
+    const blockAction = (
+      action: "duplicate" | "delete" | "up" | "down" | "cut" | "copy",
+    ) => {
       const { $from } = editor.state.selection,
         index = $from.index(0);
       if (index >= editor.state.doc.childCount) {
@@ -1082,8 +1289,34 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       }
       const pos = $from.depth ? $from.before(1) : $from.pos,
         node = editor.state.doc.child(index);
+      if (action === "copy") {
+        void copyBlockToClipboard(editor, pos).then((ok) => {
+          setNotice(ok ? "已复制块内容" : "复制失败，请使用快捷键复制");
+        });
+        closeMenu();
+        return;
+      }
+      if (action === "cut") {
+        void copyBlockToClipboard(editor, pos);
+        const delTr = deleteBlockTransaction(editor.state, pos);
+        if (delTr) editor.view.dispatch(delTr);
+        setNotice("已剪切块内容");
+        closeMenu();
+        return;
+      }
+      if (action === "delete") {
+        const delTr = deleteBlockTransaction(editor.state, pos);
+        if (delTr) editor.view.dispatch(delTr);
+        closeMenu();
+        return;
+      }
       const tr = editor.state.tr;
-      if (action === "delete") tr.delete(pos, pos + node.nodeSize);
+      const inNode =
+        editor.state.selection.from >= pos &&
+        editor.state.selection.from < pos + node.nodeSize;
+      const relOffset = inNode
+        ? Math.max(1, editor.state.selection.from - pos)
+        : 1;
       if (action === "duplicate") {
         const fresh = (value: JSONContent): JSONContent => ({
           ...value,
@@ -1097,41 +1330,62 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           editor.schema.nodeFromJSON(fresh(node.toJSON())),
         );
       }
-      if (action === "up" && index > 0)
-        tr.delete(pos, pos + node.nodeSize).insert(
-          pos - editor.state.doc.child(index - 1).nodeSize,
-          node,
+      if (action === "up" && index > 0) {
+        const destPos = pos - editor.state.doc.child(index - 1).nodeSize;
+        tr.delete(pos, pos + node.nodeSize).insert(destPos, node);
+        selectBlockInTransaction(
+          tr,
+          destPos,
+          destPos + node.nodeSize,
+          relOffset,
         );
-      if (action === "down" && index < editor.state.doc.childCount - 1)
-        tr.delete(pos, pos + node.nodeSize).insert(
-          pos + editor.state.doc.child(index + 1).nodeSize,
-          node,
+      }
+      if (action === "down" && index < editor.state.doc.childCount - 1) {
+        const destPos = pos + editor.state.doc.child(index + 1).nodeSize;
+        tr.delete(pos, pos + node.nodeSize).insert(destPos, node);
+        selectBlockInTransaction(
+          tr,
+          destPos,
+          destPos + node.nodeSize,
+          relOffset,
         );
+      }
       editor.view.dispatch(tr);
       closeMenu();
     };
 
+    const currentBlockIndex = () => editor.state.selection.$from.index(0);
+    const canMoveUp = currentBlockIndex() > 0;
+    const canMoveDown = currentBlockIndex() < editor.state.doc.childCount - 1;
+
     const allowsContainer = (name: string) =>
       !restriction?.containers || restriction.containers.includes(name);
-    const convertTargets: [BlockConvertTarget, string][] = (
-      [
-        ["paragraph", "段落"],
-        ["heading-1", "标题 1"],
-        ["heading-2", "标题 2"],
-        ["heading-3", "标题 3"],
-        ["orderedList", "有序列表"],
-        ["bulletList", "无序列表"],
-        ["taskList", "任务列表"],
-        ["codeBlock", "代码块"],
-        ["blockquote", "引用"],
-        ["callout", "提示 Callout"],
-      ] as [BlockConvertTarget, string][]
-    ).filter(([target]) =>
-      target === "taskList"
-        ? allowsContainer("taskList") && allowsContainer("taskItem")
-        : target.startsWith("heading-")
-          ? allowsContainer("heading")
-          : allowsContainer(target),
+    const allowedConvertTargets = useMemo(
+      () =>
+        new Set<BlockConvertTarget>(
+          (
+            [
+              "paragraph",
+              "heading-1",
+              "heading-2",
+              "heading-3",
+              "heading-4",
+              "orderedList",
+              "bulletList",
+              "taskList",
+              "codeBlock",
+              "blockquote",
+              "callout",
+            ] as BlockConvertTarget[]
+          ).filter((target) =>
+            target === "taskList"
+              ? allowsContainer("taskList") && allowsContainer("taskItem")
+              : target.startsWith("heading-")
+                ? allowsContainer("heading")
+                : allowsContainer(target),
+          ),
+        ),
+      [restriction],
     );
     const isCurrentConvertTarget = (target: BlockConvertTarget) => {
       const node = currentBlock();
@@ -1146,21 +1400,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     };
     const convertBlockTo = (target: BlockConvertTarget) => {
       const pos = selectionBlockPos(editor);
-      const node = editor.state.doc.nodeAt(pos);
-      if (!node || !isConvertibleBlock(node.type.name)) {
-        closeMenu();
-        return;
-      }
-      const replacements = convertBlock(node.toJSON(), target);
-      editor.view.dispatch(
-        editor.state.tr.replaceWith(
-          pos,
-          pos + node.nodeSize,
-          replacements.map((replacement) =>
-            editor.schema.nodeFromJSON(replacement),
-          ),
-        ),
-      );
+      const tr = planBlockConvert(editor.state, pos, target);
+      if (tr) editor.view.dispatch(tr);
       closeMenu();
     };
 
@@ -1178,22 +1419,37 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     useImperativeHandle(
       ref,
       () => ({
-        insertImage(assetId, altText, assetVersion = 1) {
+        insertImage(assetId, altText, assetVersion = 1, sizeHint) {
           if (!editor) return;
           const anchor = pendingInsertAnchor.current;
+          const forceAfter = pendingInsertForceAfter.current;
           pendingInsertAnchor.current = null;
-          insertImageAsset(assetId, altText, assetVersion, anchor);
+          pendingInsertForceAfter.current = false;
+          insertImageAsset(
+            assetId,
+            altText,
+            assetVersion,
+            anchor,
+            sizeHint,
+            forceAfter,
+          );
         },
         insertAttachment(assetId) {
           if (!editor) return;
           const anchor = pendingInsertAnchor.current;
+          const forceAfter = pendingInsertForceAfter.current;
           pendingInsertAnchor.current = null;
-          insertBlockAt(insertAnchorPos(anchor), {
-            type: "attachment",
-            attrs: { id: newBlockId(), assetId },
-          });
+          pendingInsertForceAfter.current = false;
+          insertBlockAt(
+            insertAnchorPos(anchor),
+            {
+              type: "attachment",
+              attrs: { id: newBlockId(), assetId },
+            },
+            forceAfter,
+          );
         },
-        replaceAsset(blockId, assetId, altText, assetVersion) {
+        replaceAsset(blockId, assetId, altText, assetVersion, sizeHint) {
           if (!editor) return;
           let targetPos: number | null = null;
           let targetAttrs: Record<string, unknown> | null = null;
@@ -1207,6 +1463,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           });
           if (targetPos === null || !targetAttrs) return;
           const targetNode = editor.state.doc.nodeAt(targetPos);
+          const prevAssetId = (targetAttrs as Record<string, unknown>).assetId;
+          const assetChanged = prevAssetId !== assetId;
           const nextAttrs: Record<string, unknown> = {
             ...(targetAttrs as Record<string, unknown>),
             assetId,
@@ -1214,34 +1472,68 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           if (targetNode?.type.name === "image") {
             if (altText !== undefined) nextAttrs.altText = altText;
             else delete nextAttrs.altText;
+            if (assetChanged) {
+              // 更换素材时清除旧图残留尺寸，并在替换为无尺寸 SVG 时给予编辑区半宽默认宽度
+              delete nextAttrs.width;
+              delete nextAttrs.height;
+              const defaultWidth = resolveDefaultInsertWidth(
+                editorContentWidth(),
+                sizeHint,
+              );
+              if (defaultWidth !== undefined) nextAttrs.width = defaultWidth;
+            }
             if (assetVersion !== undefined)
               imageDisplay.current.record.pin(blockId, assetId, assetVersion);
           }
-          editor.view.dispatch(
-            editor.state.tr.setNodeMarkup(targetPos, undefined, nextAttrs),
+          const keepScroll = keepBlockInPlaceAfterReplace(blockId);
+          const tr = editor.state.tr.setNodeMarkup(
+            targetPos,
+            undefined,
+            nextAttrs,
           );
+          if (targetNode?.type.name === "image") {
+            try {
+              tr.setSelection(NodeSelection.create(tr.doc, targetPos));
+            } catch {
+              /* ignore selection fallback */
+            }
+          }
+          editor.view.dispatch(tr);
+          keepScroll();
         },
         insertSnippetRef(snippetId, revision) {
           if (!editor) return;
           const anchor = pendingInsertAnchor.current;
+          const forceAfter = pendingInsertForceAfter.current;
           pendingInsertAnchor.current = null;
-          insertBlockAt(insertAnchorPos(anchor), {
-            type: "snippetRef",
-            attrs: { id: newBlockId(), snippetId, revision },
-          });
+          pendingInsertForceAfter.current = false;
+          insertBlockAt(
+            insertAnchorPos(anchor),
+            {
+              type: "snippetRef",
+              attrs: { id: newBlockId(), snippetId, revision },
+            },
+            forceAfter,
+          );
         },
         insertDocumentRef(documentId, blockId) {
           if (!editor) return;
           const anchor = pendingInsertAnchor.current;
+          const forceAfter = pendingInsertForceAfter.current;
           pendingInsertAnchor.current = null;
-          insertBlockAt(insertAnchorPos(anchor), {
-            type: "documentRef",
-            attrs: {
-              id: newBlockId(),
-              documentId,
-              ...(blockId ? { blockId } : {}),
+          pendingInsertForceAfter.current = false;
+          insertBlockAt(
+            insertAnchorPos(anchor),
+            {
+              type: "documentRef",
+              attrs: {
+                id: newBlockId(),
+                documentId,
+                ...(blockId ? { blockId } : {}),
+              },
             },
-          });
+            forceAfter,
+          );
         },
         updateSnippetRevision(blockId, revision) {
           if (!editor) return;
@@ -1310,62 +1602,85 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     return (
       <div className={className} ref={rootRef} data-kdoc-editor="">
-        {!disabled && chromeOptions.blockRail && handleBlock && (
-          <div
-            className={`block-handle${handleVisible ? " is-visible" : ""}`}
-            aria-label="当前块操作"
-            style={{
-              top: handleBlock.top + handleBlock.line - HANDLE_SIZE / 2,
-              left: handleBlock.left - HANDLE_OFFSET,
-            }}
-          >
-            <button
-              type="button"
-              aria-label="插入内容块"
-              aria-expanded={menu === "insert"}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() =>
-                menu === "insert"
-                  ? closeMenu()
-                  : openMenuAt("insert", handleBlock)
-              }
-            >
-              <EditorIcon name="plus" size={14} />
-            </button>
-            <button
-              type="button"
-              aria-label="块菜单"
-              aria-expanded={menu === "block"}
-              title="点击弹出块菜单；按住拖动可移动该块（P2-T027）"
-              draggable={chromeOptions.drag}
-              // 与“插入内容块”一致：mousedown 阻止默认聚焦，避免编辑器在
-              // mousedown 与 click 之间因失焦重渲染而吞掉第一次点击。
-              onMouseDown={(e) => e.preventDefault()}
-              onDragStart={(e) => {
-                const range = dragBlockRange(
-                  editor.state.doc,
-                  editor.state.selection.from,
-                  editor.state.selection.to,
-                  handleBlock.pos,
-                );
-                if (!range) {
-                  e.preventDefault();
-                  return;
-                }
-                if (!beginBlockDrag(editor, range, e.nativeEvent))
-                  e.preventDefault();
-              }}
-              onDragEnd={() => endBlockDrag(editor)}
-              onClick={() =>
-                menu === "block"
-                  ? closeMenu()
-                  : openMenuAt("block", handleBlock)
-              }
-            >
-              <EditorIcon name="grip-vertical" size={14} />
-            </button>
-          </div>
-        )}
+        {!disabled &&
+          chromeOptions.blockRail &&
+          handleBlock &&
+          (() => {
+            const handleNode = editor.state.doc.nodeAt(handleBlock.pos);
+            const isEmpty = isEmptyParagraphBlock(handleNode);
+            const handleIcon = blockTypeIcon(handleNode);
+            const handleTone = blockTypeTone(handleNode);
+            const targetMode = isEmpty ? "insert" : "block";
+            return (
+              <div
+                className={`block-handle${handleVisible ? " is-visible" : ""}`}
+                aria-label="当前块操作"
+                style={{
+                  top: handleBlock.top + handleBlock.line - HANDLE_SIZE / 2,
+                  left:
+                    handleBlock.left -
+                    (handleNode?.type.name === "table" ? 26 : 8),
+                }}
+              >
+                <button
+                  type="button"
+                  className={`block-handle-btn${isEmpty ? " is-empty" : " is-block"}${menu === targetMode ? " is-open" : ""}`}
+                  data-handle-mode={isEmpty ? "empty" : "block"}
+                  aria-label={isEmpty ? "插入内容块" : "块菜单"}
+                  aria-expanded={menu !== null}
+                  title={
+                    isEmpty
+                      ? "点击选择当前块类型"
+                      : "点击弹出块菜单；按住拖动可移动该块"
+                  }
+                  draggable={chromeOptions.drag && !isEmpty}
+                  // mousedown 阻止默认聚焦，避免编辑器在 mousedown 与 click
+                  // 之间因失焦重渲染而吞掉第一次点击。
+                  onMouseDown={(e) => e.preventDefault()}
+                  onDragStart={(e) => {
+                    if (isEmpty) {
+                      e.preventDefault();
+                      return;
+                    }
+                    const range = dragBlockRange(
+                      editor.state.doc,
+                      editor.state.selection.from,
+                      editor.state.selection.to,
+                      handleBlock.pos,
+                    );
+                    if (!range) {
+                      e.preventDefault();
+                      return;
+                    }
+                    if (!beginBlockDrag(editor, range, e.nativeEvent))
+                      e.preventDefault();
+                  }}
+                  onDragEnd={() => endBlockDrag(editor)}
+                  onClick={() =>
+                    menu === targetMode
+                      ? closeMenu()
+                      : openMenuAt(targetMode, handleBlock)
+                  }
+                >
+                  {isEmpty ? (
+                    <EditorIcon name="plus" size={14} />
+                  ) : (
+                    <>
+                      <span className={`block-handle-type tone-${handleTone}`}>
+                        <EditorIcon
+                          name={handleIcon as EditorIconName}
+                          size={14}
+                        />
+                      </span>
+                      <span className="block-handle-grip">
+                        <EditorIcon name="grip-vertical" size={12} />
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            );
+          })()}
         {!disabled &&
           chromeOptions.blockMenu &&
           contextual &&
@@ -1520,131 +1835,41 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             </div>
           )}
         {menu && !disabled && chromeOptions.blockMenu && (
-          <div
-            className="editor-menu"
-            ref={menuRef}
-            role="menu"
-            aria-label={
-              menu === "insert"
-                ? "插入内容"
-                : menu === "block"
-                  ? "块操作"
-                  : "块转换"
-            }
-            style={{
-              top: menuAnchor?.top ?? 0,
-              left: menuAnchor?.left ?? 0,
+          <BlockHandleMenu
+            mode={menu}
+            menuRef={menuRef}
+            anchor={menuAnchor}
+            insertItems={menuItems}
+            convertible={isConvertibleBlock(currentBlock()?.type.name ?? "")}
+            allowedConvertTargets={allowedConvertTargets}
+            isCurrentConvertTarget={isCurrentConvertTarget}
+            formattable={blockFormattable()}
+            currentAlign={currentAlign()}
+            currentIndent={currentIndent()}
+            tableControls={tableMenuControls()}
+            canMoveUp={canMoveUp}
+            canMoveDown={canMoveDown}
+            onClose={closeMenu}
+            onInsert={(kind, forceAfter) => insert(kind, null, forceAfter)}
+            onInsertTable={(rows, cols, forceAfter) => {
+              insertBlockAt(
+                insertAnchorPos(null),
+                createTableContent(rows, cols),
+                forceAfter,
+              );
+              closeMenu();
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                e.stopPropagation();
-                closeMenu();
-              }
-              if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-                e.preventDefault();
-                const buttons = [
-                  ...e.currentTarget.querySelectorAll<HTMLButtonElement>(
-                    "button:not([disabled])",
-                  ),
-                ];
-                const index = buttons.indexOf(
-                  document.activeElement as HTMLButtonElement,
-                );
-                buttons[
-                  (index + (e.key === "ArrowDown" ? 1 : buttons.length - 1)) %
-                    buttons.length
-                ]?.focus();
-              }
-            }}
-          >
-            {menu === "insert" ? (
-              menuItems.map(([kind, label]) => (
-                <button role="menuitem" key={kind} onClick={() => insert(kind)}>
-                  {label}
-                </button>
-              ))
-            ) : menu === "block-convert" ? (
-              <>
-                <button role="menuitem" onClick={() => setMenu("block")}>
-                  ‹ 返回块操作
-                </button>
-                {convertTargets.map(([target, label]) => (
-                  <button
-                    role="menuitem"
-                    key={target}
-                    disabled={isCurrentConvertTarget(target)}
-                    onClick={() => convertBlockTo(target)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </>
-            ) : (
-              <>
-                {isConvertibleBlock(currentBlock()?.type.name ?? "") && (
-                  <button
-                    role="menuitem"
-                    onClick={() => setMenu("block-convert")}
-                  >
-                    转换为…
-                  </button>
-                )}
-                {blockFormattable() && (
-                  <>
-                    <span
-                      className="text-slate-400 text-xs px-1"
-                      role="presentation"
-                    >
-                      对齐与缩进
-                    </span>
-                    {blockAligns.map((align) => (
-                      <button
-                        role="menuitem"
-                        key={align}
-                        aria-pressed={currentAlign() === align}
-                        onClick={() => applyBlockAlign(align)}
-                      >
-                        {blockAlignLabels[align]}
-                      </button>
-                    ))}
-                    <button
-                      role="menuitem"
-                      disabled={currentIndent() >= MAX_INDENT}
-                      onClick={() => adjustBlockIndent(1)}
-                    >
-                      增加缩进
-                    </button>
-                    <button
-                      role="menuitem"
-                      disabled={currentIndent() <= 0}
-                      onClick={() => adjustBlockIndent(-1)}
-                    >
-                      减少缩进
-                    </button>
-                  </>
-                )}
-                <button
-                  role="menuitem"
-                  onClick={() => blockAction("duplicate")}
-                >
-                  复制块
-                </button>
-                <button role="menuitem" onClick={() => blockAction("up")}>
-                  上移
-                </button>
-                <button role="menuitem" onClick={() => blockAction("down")}>
-                  下移
-                </button>
-                <button role="menuitem" onClick={() => copyBlockLink()}>
-                  复制块链接
-                </button>
-                <button role="menuitem" onClick={() => blockAction("delete")}>
-                  删除块
-                </button>
-              </>
-            )}
-          </div>
+            onConvert={convertBlockTo}
+            onAlign={applyBlockAlign}
+            onIndent={adjustBlockIndent}
+            onCut={() => blockAction("cut")}
+            onCopy={() => blockAction("copy")}
+            onDuplicate={() => blockAction("duplicate")}
+            onMoveUp={() => blockAction("up")}
+            onMoveDown={() => blockAction("down")}
+            onCopyLink={() => copyBlockLink()}
+            onDelete={() => blockAction("delete")}
+          />
         )}
         {slash?.open &&
           !disabled &&
@@ -2219,8 +2444,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               const files = e.target.files;
               if (files && files.length > 0) {
                 const anchor = pendingInsertAnchor.current;
+                const forceAfter = pendingInsertForceAfter.current;
                 pendingInsertAnchor.current = null;
-                void runImageUploads(Array.from(files), anchor);
+                pendingInsertForceAfter.current = false;
+                void runImageUploads(Array.from(files), anchor, forceAfter);
               }
               e.target.value = "";
             }}
@@ -2277,14 +2504,53 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     type: "image/png",
                   });
                   const uploaded = await uploadRef.current(file);
-                  editor.commands.updateAttributes("image", {
-                    assetId: uploaded.assetId,
+                  const keepScroll = keepBlockInPlaceAfterReplace(
+                    cropTarget.blockId,
+                  );
+                  let targetPos: number | null = null;
+                  let targetAttrs: Record<string, unknown> | null = null;
+                  editor.state.doc.descendants((node, pos) => {
+                    if (
+                      node.type.name === "image" &&
+                      node.attrs?.id === cropTarget.blockId
+                    ) {
+                      targetPos = pos;
+                      targetAttrs = node.attrs as Record<string, unknown>;
+                      return false;
+                    }
+                    return true;
                   });
+                  if (targetPos !== null && targetAttrs) {
+                    const nextAttrs: Record<string, unknown> = {
+                      ...(targetAttrs as Record<string, unknown>),
+                      assetId: uploaded.assetId,
+                    };
+                    delete nextAttrs.width;
+                    delete nextAttrs.height;
+                    const tr = editor.state.tr.setNodeMarkup(
+                      targetPos,
+                      undefined,
+                      nextAttrs,
+                    );
+                    try {
+                      tr.setSelection(NodeSelection.create(tr.doc, targetPos));
+                    } catch {
+                      /* ignore */
+                    }
+                    editor.view.dispatch(tr);
+                  } else {
+                    editor.commands.updateAttributes("image", {
+                      assetId: uploaded.assetId,
+                      width: null,
+                      height: null,
+                    });
+                  }
                   imageDisplay.current.record.pin(
                     cropTarget.blockId,
                     uploaded.assetId,
                     uploaded.assetVersion,
                   );
+                  keepScroll();
                   setNotice("图片裁剪完成并已更新");
                   setTimeout(() => setNotice(""), 2500);
                 } catch {

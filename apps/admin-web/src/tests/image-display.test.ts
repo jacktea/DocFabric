@@ -604,3 +604,117 @@ test("ImageDisplay: ImageNodeView.update preserves rendered image DOM on altText
     (globalThis as any).document = originalDoc;
   }
 });
+
+test("ImageDisplay: SVG without explicit width/height falls back to half width instead of 0px point", async () => {
+  const originalDoc = (globalThis as any).document;
+  try {
+    const createMockEl = (tag: string) => {
+      const children: any[] = [];
+      const attrs = new Map<string, string>();
+      const el: any = {
+        tagName: tag.toUpperCase(),
+        children,
+        style: {},
+        clientWidth: tag.toLowerCase() === "div" ? 800 : 0,
+        complete: true,
+        naturalWidth: 0,
+        naturalHeight: 0,
+        getBoundingClientRect: () => ({ width: 0, height: 0 }),
+        classList: { add() {}, remove() {}, contains: () => false },
+        setAttribute(k: string, v: string) {
+          attrs.set(k, v);
+        },
+        getAttribute(k: string) {
+          return attrs.get(k);
+        },
+        append(...nodes: any[]) {
+          children.push(...nodes);
+        },
+        prepend(...nodes: any[]) {
+          children.unshift(...nodes);
+        },
+        querySelector(sel: string) {
+          const findIn = (node: any): any => {
+            if (sel.includes("img") && node.tagName === "IMG") return node;
+            if (
+              sel.includes("image-figure") &&
+              node.className === "image-figure"
+            )
+              return node;
+            if (
+              sel.includes("image-wrapper") &&
+              node.className === "image-wrapper"
+            )
+              return node;
+            if (
+              sel.includes("image-block-placeholder") &&
+              node.className === "image-block-placeholder"
+            )
+              return node;
+            for (const child of node.children ?? []) {
+              const res = findIn(child);
+              if (res) return res;
+            }
+            return null;
+          };
+          return findIn(el);
+        },
+        querySelectorAll() {
+          return [];
+        },
+        contains(node: any) {
+          const check = (parent: any): boolean => {
+            if (parent === node) return true;
+            return (parent.children ?? []).some(check);
+          };
+          return check(el);
+        },
+        remove() {},
+        addEventListener() {},
+      };
+      return el;
+    };
+    (globalThis as any).document = { createElement: createMockEl };
+
+    const svgBytes = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10"/></svg>',
+    ).toString("base64");
+    const svgService = {
+      getAsset: async (id: string) => ({
+        ok: true as const,
+        value: { id, defaultAltText: "svg diagram", currentVersion: 1 },
+        status: 200,
+      }),
+      getAssetVersionContent: async () => ({
+        mediaType: "image/svg+xml",
+        content: svgBytes,
+      }),
+    } as unknown as AssetService;
+
+    const displayRef = createImageDisplayRef(svgService);
+    const nodeView = new ImageNodeView(
+      {
+        node: {
+          type: { name: "image" },
+          attrs: { id: "blk-svg", assetId: "ast-svg" },
+        } as unknown as ProseMirrorNode,
+        view: { editable: true },
+      },
+      displayRef,
+    );
+
+    await new Promise((r) => setTimeout(r, 30));
+    const renderedImg = nodeView.dom.querySelector(
+      "img.image-block-img",
+    ) as any;
+    assert.ok(renderedImg);
+    assert.equal(renderedImg.style.width, "400px");
+    assert.equal(renderedImg.style.height, "auto");
+
+    nodeView.destroy();
+  } finally {
+    assetPreviews.release("ast-svg:1");
+    assetPreviews.reset();
+    (globalThis as any).document = originalDoc;
+  }
+});

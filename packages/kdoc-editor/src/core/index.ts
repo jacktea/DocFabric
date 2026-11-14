@@ -4,6 +4,7 @@ export * from "./services.ts";
 export * from "./assetPreviewStore.ts";
 export * from "./extensions.ts";
 export * from "./blockInsert.ts";
+export * from "./blockMenu.ts";
 export * from "./blockRail.ts";
 export * from "./diff.ts";
 export * from "./blockTransform.ts";

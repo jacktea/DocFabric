@@ -8,9 +8,11 @@ import {
   describeSourceDimensions,
   formatByteSize,
   formatDimensions,
+  isDirectVectorPreview,
   isImageMediaType,
   previewBytes,
   previewKey,
+  vectorPreviewKey,
 } from "../components/assets/assetPreview.ts";
 import type {
   CoreAssetImageInfo,
@@ -368,4 +370,89 @@ test("AssetPreview: formatDimensions computes exact dimensions and simplified as
   // Edge cases: non-positive dimensions
   const zero = formatDimensions(0, 0);
   assert.equal(zero.dimensions, "未知尺寸");
+});
+
+test("vectorPreviewKey 与 isDirectVectorPreview: SVG 原图直览判定边界", () => {
+  assert.equal(vectorPreviewKey("ast-svg", 3), "ast-svg:3");
+
+  // 矢量检查 verified / unsafe / pending（无论后端 PNG 预览是否可用）均可原图直览
+  assert.equal(
+    isDirectVectorPreview(
+      imageInfo({
+        inspection: {
+          kind: "vector",
+          contentStatus: "verified",
+          canInsertImage: true,
+        },
+        previewState: "unavailable",
+      }),
+    ),
+    true,
+  );
+  assert.equal(
+    isDirectVectorPreview(
+      imageInfo({
+        inspection: {
+          kind: "vector",
+          contentStatus: "unsafe",
+          canInsertImage: false,
+        },
+        previewState: "unavailable",
+      }),
+    ),
+    true,
+  );
+  assert.equal(
+    isDirectVectorPreview(
+      imageInfo({
+        inspection: {
+          kind: "vector",
+          contentStatus: "pending",
+          canInsertImage: false,
+        },
+        previewState: "pending",
+      }),
+    ),
+    true,
+  );
+
+  // image 信息尚未就绪或为空时，凭 image/svg+xml 也可直接预览
+  assert.equal(isDirectVectorPreview(null, "image/svg+xml"), true);
+  assert.equal(
+    isDirectVectorPreview(undefined, "IMAGE/SVG+XML; charset=utf-8"),
+    true,
+  );
+
+  // 内容损坏或 MIME 不匹配不触发直览
+  assert.equal(
+    isDirectVectorPreview(
+      imageInfo({
+        inspection: {
+          kind: "vector",
+          contentStatus: "corrupt",
+          canInsertImage: false,
+        },
+      }),
+      "image/svg+xml",
+    ),
+    false,
+  );
+  assert.equal(
+    isDirectVectorPreview(
+      imageInfo({
+        inspection: {
+          kind: "vector",
+          contentStatus: "mimeMismatch",
+          canInsertImage: false,
+        },
+      }),
+      "image/svg+xml",
+    ),
+    false,
+  );
+
+  // 栅格图与非图片（如 PDF）返回 false
+  assert.equal(isDirectVectorPreview(imageInfo(), "image/png"), false);
+  assert.equal(isDirectVectorPreview(null, "application/pdf"), false);
+  assert.equal(isDirectVectorPreview(null), false);
 });

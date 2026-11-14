@@ -259,7 +259,8 @@ const ProjectAssetLibrary: React.FC<
     setProjectSearch(false);
     setFoldersOpen(false);
   };
-  const showLocation = scope.kind !== "folder" || projectSearch;
+  const showLocation =
+    (scope.kind !== "folder" && scope.kind !== "ungrouped") || projectSearch;
   const [folderDialog, setFolderDialog] = useState<
     | { kind: "create" }
     | { kind: "rename"; folder: CoreAssetFolderSummary }
@@ -331,6 +332,7 @@ const ProjectAssetLibrary: React.FC<
   const [viewerTarget, setViewerTarget] = useState<{
     assetId: string;
     version: number;
+    mediaType?: string;
     name: string;
     alt: string;
     image?: CoreAssetImageInfo | null;
@@ -1791,6 +1793,7 @@ const ProjectAssetLibrary: React.FC<
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
               {items.map((item) => {
                 const isSelected = item.assetId === selectedAsset?.assetId;
+                const isChecked = selectedIds.has(item.assetId);
                 const citCount = citationCounts[item.assetId] ?? 0;
                 const version = item.currentVersion;
                 const ext =
@@ -1827,30 +1830,40 @@ const ProjectAssetLibrary: React.FC<
                         : "border border-slate-200 hover:border-slate-300 hover:shadow-sm"
                     }`}
                   >
-                    {/* Top badging & selection state */}
+                    {/* Top badging & batch-selection checkbox */}
                     <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between pointer-events-none">
-                      <span className="flex items-center gap-1.5 pointer-events-auto">
-                        <span className="h-5 px-1.5 bg-white/90 backdrop-blur-xs border border-slate-200/80 text-slate-700 rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
-                          v{version.version}
-                        </span>
-                        {canOrganize && (
+                      <span className="h-5 px-1.5 bg-white/90 backdrop-blur-xs border border-slate-200/80 text-slate-700 rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
+                        v{version.version}
+                      </span>
+                      {canOrganize && (
+                        <span className="relative inline-flex items-center justify-center w-5 h-5 pointer-events-auto">
                           <input
                             type="checkbox"
-                            checked={selectedIds.has(item.assetId)}
+                            checked={isChecked}
                             onChange={() => toggleSelected(item.assetId)}
                             onClick={(event) => event.stopPropagation()}
                             aria-label={`选择素材 ${item.name}`}
                             data-asset-select={item.assetId}
-                            className="h-4 w-4 rounded border-slate-300 bg-white text-indigo-600 cursor-pointer shadow-xs"
+                            className="peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0"
                           />
-                        )}
-                      </span>
-                      {isSelected ? (
-                        <span className="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-xs">
-                          <Icon name="check" size={13} />
+                          {isChecked ? (
+                            <span
+                              aria-hidden="true"
+                              className="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-1"
+                            >
+                              <Icon name="check" size={13} />
+                            </span>
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className={`w-5 h-5 rounded-full border border-slate-300 bg-white/70 transition-opacity flex items-center justify-center shadow-xs peer-focus-visible:opacity-100 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-1 ${
+                                selectedIds.size > 0
+                                  ? "opacity-100"
+                                  : "opacity-0 group-hover:opacity-100 max-md:opacity-100"
+                              }`}
+                            />
+                          )}
                         </span>
-                      ) : (
-                        <span className="w-5 h-5 rounded-full border border-slate-300 bg-white/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center shadow-xs" />
                       )}
                     </div>
 
@@ -1859,6 +1872,7 @@ const ProjectAssetLibrary: React.FC<
                       <LazyAssetPreview
                         assetId={item.assetId}
                         version={version.version}
+                        mediaType={version.mediaType}
                         image={version.image}
                         alt={item.defaultAltText || item.name}
                         loadPreview={(signal) =>
@@ -1866,6 +1880,13 @@ const ProjectAssetLibrary: React.FC<
                             item.assetId,
                             version.version,
                             "thumbnail",
+                            signal,
+                          )
+                        }
+                        loadVector={(signal) =>
+                          service.getAssetVersionContent(
+                            item.assetId,
+                            version.version,
                             signal,
                           )
                         }
@@ -1899,20 +1920,21 @@ const ProjectAssetLibrary: React.FC<
                               {item.folderName ?? "未分组"}
                             </span>
                           </span>
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              navigateScope(
-                                item.folderId
-                                  ? { kind: "folder", folderId: item.folderId }
-                                  : { kind: "ungrouped" },
-                              );
-                            }}
-                            className="text-[10px] text-indigo-600 hover:underline cursor-pointer shrink-0"
-                          >
-                            打开所在位置
-                          </button>
+                          {item.folderId && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                navigateScope({
+                                  kind: "folder",
+                                  folderId: item.folderId!,
+                                });
+                              }}
+                              className="text-[10px] text-indigo-600 hover:underline cursor-pointer shrink-0"
+                            >
+                              打开所在位置
+                            </button>
+                          )}
                         </div>
                       )}
                       {meaningfulTags.length > 0 && (
@@ -2038,28 +2060,36 @@ const ProjectAssetLibrary: React.FC<
                           </td>
                           {showLocation && (
                             <td className="py-2.5 px-3">
-                              <button
-                                type="button"
-                                data-asset-location={item.assetId}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  navigateScope(
-                                    item.folderId
-                                      ? {
-                                          kind: "folder",
-                                          folderId: item.folderId,
-                                        }
-                                      : { kind: "ungrouped" },
-                                  );
-                                }}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] hover:underline cursor-pointer"
-                                title="打开所在位置"
-                              >
-                                <span className="material-symbols-outlined text-[12px]">
-                                  folder
+                              {item.folderId ? (
+                                <button
+                                  type="button"
+                                  data-asset-location={item.assetId}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    navigateScope({
+                                      kind: "folder",
+                                      folderId: item.folderId!,
+                                    });
+                                  }}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] hover:underline cursor-pointer"
+                                  title="打开所在位置"
+                                >
+                                  <span className="material-symbols-outlined text-[12px]">
+                                    folder
+                                  </span>
+                                  {item.folderName ?? "未分组"}
+                                </button>
+                              ) : (
+                                <span
+                                  data-asset-location={item.assetId}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px]"
+                                >
+                                  <span className="material-symbols-outlined text-[12px]">
+                                    folder
+                                  </span>
+                                  未分组
                                 </span>
-                                {item.folderName ?? "未分组"}
-                              </button>
+                              )}
                             </td>
                           )}
                           <td className="py-2.5 px-3 font-mono text-slate-500 text-[11px]">
@@ -2174,6 +2204,7 @@ const ProjectAssetLibrary: React.FC<
                   key={`${selectedAsset.assetId}:${selectedVersion}`}
                   assetId={selectedAsset.assetId}
                   version={selectedVersion}
+                  mediaType={displayedVersion?.mediaType}
                   image={imageInfo}
                   alt={selectedAsset.defaultAltText || selectedAsset.name}
                   variant="large"
@@ -2182,6 +2213,13 @@ const ProjectAssetLibrary: React.FC<
                       selectedAsset.assetId,
                       selectedVersion,
                       "large",
+                      signal,
+                    )
+                  }
+                  loadVector={(signal) =>
+                    service.getAssetVersionContent(
+                      selectedAsset.assetId,
+                      selectedVersion,
                       signal,
                     )
                   }
@@ -2210,6 +2248,7 @@ const ProjectAssetLibrary: React.FC<
                     setViewerTarget({
                       assetId: selectedAsset.assetId,
                       version: selectedVersion,
+                      mediaType: displayedVersion?.mediaType,
                       name: selectedAsset.name,
                       alt: selectedAsset.defaultAltText || selectedAsset.name,
                       image: imageInfo,
@@ -3245,6 +3284,7 @@ const ProjectAssetLibrary: React.FC<
               ? currentVersionNumber
               : viewerTarget.latestVersion
           }
+          mediaType={viewerTarget.mediaType}
           name={viewerTarget.name}
           alt={viewerTarget.alt}
           image={viewerTarget.image}

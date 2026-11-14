@@ -129,7 +129,10 @@ export function useDialogAccessibility({
       document.removeEventListener("keydown", onKeyDown, true);
       const index = overlayStack.lastIndexOf(stackId);
       if (index >= 0) overlayStack.splice(index, 1);
-      restoreRef.current?.focus();
+      const target = restoreRef.current;
+      if (target && target.isConnected !== false) {
+        target.focus({ preventScroll: true });
+      }
     };
     // 焦点恢复目标是打开前的元素；onClose 经 ref 取最新，避免陈旧闭包。
     // eslint-disable-next-line react-hooks/exhaustive-deps

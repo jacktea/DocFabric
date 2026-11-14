@@ -32,7 +32,7 @@ test("过滤：CJK 与英文标签的包含匹配", () => {
   const headings = filterSlashItems(items, "标题");
   assert.deepEqual(
     headings.map((h) => h.kind),
-    ["heading-1", "heading-2", "heading-3"],
+    ["heading-1", "heading-2", "heading-3", "heading-4"],
   );
   assert.equal(filterSlashItems(items, "附件").length, 1);
   // 空查询返回全部条目。

@@ -38,18 +38,30 @@ export function measureBlock(
   const rect = dom.getBoundingClientRect();
   // Lists and tables carry their first line inside a descendant box; measure
   // that one so the handle lines up with the text, not the container border.
-  const probe = dom.matches("table, ul, ol")
+  const probe = dom.matches("table, .kdoc-table-scroll, ul, ol")
     ? (dom.querySelector("td, th, li") ?? dom)
     : dom;
   const probeRect = probe.getBoundingClientRect();
   const style = getComputedStyle(probe);
-  const lineHeight = parseFloat(style.lineHeight);
+  const rawLineHeight = parseFloat(style.lineHeight);
+  const lineHeight =
+    Number.isFinite(rawLineHeight) && rawLineHeight > 0
+      ? rawLineHeight
+      : (parseFloat(style.fontSize) || 16) * 1.75;
   const inset =
     (parseFloat(style.paddingTop) || 0) +
     (parseFloat(style.borderTopWidth) || 0);
-  const line = Number.isFinite(lineHeight)
-    ? Math.min(lineHeight, probeRect.height)
-    : probeRect.height;
+  const isImage =
+    node.type?.name === "image" || dom.classList?.contains("kdoc-image");
+  // 图片块外层为消除 inline baseline 缝隙设为 line-height: 0，且左上角有
+  // resize 圆点；将手柄中心下移至图片顶部下方 22px（矮图按高度居中），避免偏上贴顶边。
+  const centerFromProbeTop = isImage
+    ? Math.min(22, probeRect.height / 2)
+    : inset +
+      (Number.isFinite(lineHeight)
+        ? Math.min(lineHeight, probeRect.height)
+        : probeRect.height) /
+        2;
   return {
     pos,
     id: node.attrs.id ?? null,
@@ -57,7 +69,7 @@ export function measureBlock(
     left: rect.left - pageRect.left,
     width: rect.width,
     height: rect.height,
-    line: probeRect.top - rect.top + inset + line / 2,
+    line: probeRect.top - rect.top + centerFromProbeTop,
   };
 }
 

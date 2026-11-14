@@ -34,6 +34,7 @@ export function planBlockInsert(
   pos: number,
   content: JSONContent | readonly JSONContent[],
   paragraphId: () => string = newBlockId,
+  forceAfter = false,
 ): Transaction | null {
   let nodes: ProseMirrorNode[];
   try {
@@ -44,7 +45,7 @@ export function planBlockInsert(
     return null;
   }
   if (nodes.length === 0) return null;
-  const range = insertRangeAt(state.doc, pos);
+  const range = insertRangeAt(state.doc, pos, forceAfter);
   const tr = state.tr;
   tr.replaceWith(range.from, range.to, nodes);
   const insertedEnd =
@@ -70,8 +71,15 @@ export function insertKdocBlock(
   editor: Editor,
   content: JSONContent | readonly JSONContent[],
   pos: number = selectionBlockPos(editor),
+  forceAfter = false,
 ): boolean {
-  const tr = planBlockInsert(editor.state, pos, content);
+  const tr = planBlockInsert(
+    editor.state,
+    pos,
+    content,
+    newBlockId,
+    forceAfter,
+  );
   if (!tr) return false;
   editor.view.dispatch(tr.scrollIntoView());
   editor.commands.focus();

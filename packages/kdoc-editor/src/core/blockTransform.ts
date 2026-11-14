@@ -1,4 +1,10 @@
 import type { JSONContent } from "@tiptap/core";
+import {
+  NodeSelection,
+  Selection,
+  type EditorState,
+  type Transaction,
+} from "@tiptap/pm/state";
 
 /**
  * P2-T021 block-menu “转换为” — pure conversion rules for the ten KDoc block
@@ -27,6 +33,7 @@ export type BlockConvertTarget =
   | "heading-1"
   | "heading-2"
   | "heading-3"
+  | "heading-4"
   | "orderedList"
   | "bulletList"
   | "taskList"
@@ -326,4 +333,83 @@ export function convertBlock(
       content: [inner],
     },
   ];
+}
+
+/**
+ * 将选区显式落在 `[blockPos, blockEnd]` 范围之内（优先保留在块内的相对偏移），
+ * 防止块转换或块移动时 ProseMirror 把选区默认推进下一个相邻块。
+ */
+export function selectBlockInTransaction(
+  tr: Transaction,
+  blockPos: number,
+  blockEnd: number,
+  relOffset = 1,
+): Transaction {
+  const docSize = tr.doc.content.size;
+  const clampedStart = Math.max(0, Math.min(blockPos, docSize));
+  const clampedEnd = Math.max(clampedStart, Math.min(blockEnd, docSize));
+  const node = tr.doc.nodeAt(clampedStart);
+  if (!node) return tr;
+  if (node.isAtom) {
+    try {
+      return tr.setSelection(NodeSelection.create(tr.doc, clampedStart));
+    } catch {
+      return tr;
+    }
+  }
+  const innerLimit = Math.max(clampedStart + 1, clampedEnd - 1);
+  const hint = Math.max(
+    clampedStart + 1,
+    Math.min(clampedStart + Math.max(1, relOffset), innerLimit),
+  );
+  const firstCandidate = Selection.near(
+    tr.doc.resolve(Math.min(hint, docSize)),
+    -1,
+  );
+  if (firstCandidate.from >= clampedStart && firstCandidate.to <= clampedEnd) {
+    return tr.setSelection(firstCandidate);
+  }
+  const forwardCandidate = Selection.near(
+    tr.doc.resolve(Math.min(clampedStart + 1, docSize)),
+    1,
+  );
+  if (
+    forwardCandidate.from >= clampedStart &&
+    forwardCandidate.to <= clampedEnd
+  ) {
+    return tr.setSelection(forwardCandidate);
+  }
+  return tr;
+}
+
+/**
+ * 生成“转换为”事务，并把操作焦点保持在转换后的当前块内部。
+ * 若原块不可转换或位置非法则返回 null。
+ */
+export function planBlockConvert(
+  state: EditorState,
+  pos: number,
+  target: BlockConvertTarget,
+  options: ConvertOptions = {},
+): Transaction | null {
+  const node = state.doc.nodeAt(pos);
+  if (!node || !isConvertibleBlock(node.type.name)) return null;
+  const inNode =
+    state.selection.from >= pos && state.selection.from < pos + node.nodeSize;
+  const relOffset = inNode ? Math.max(1, state.selection.from - pos) : 1;
+  const replacements = convertBlock(node.toJSON(), target, options);
+  const newNodes = replacements.map((replacement) =>
+    state.schema.nodeFromJSON(replacement),
+  );
+  if (newNodes.length === 0) return null;
+  const tr = state.tr.replaceWith(pos, pos + node.nodeSize, newNodes);
+  const totalSize = newNodes.reduce((sum, item) => sum + item.nodeSize, 0);
+  const firstEnd = pos + newNodes[0].nodeSize;
+  selectBlockInTransaction(
+    tr,
+    pos,
+    pos + totalSize,
+    Math.min(relOffset, Math.max(1, firstEnd - pos - 1)),
+  );
+  return tr;
 }

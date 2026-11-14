@@ -7,6 +7,7 @@
 // Image/attachment leaves are covered by their NodeViews and the shared CSS
 // alignment; their no-context fallback is intentionally a missing card.
 
+import fs from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getSchema } from "@tiptap/core";
@@ -95,9 +96,6 @@ const assertClassParity = (kdoc: KDocNode) => {
   const editorClasses = editorClassesOf(pmNodeOf(kdoc));
   const staticClasses = new Set(classesOf(staticHtml(kdoc)));
   for (const name of staticClasses) {
-    // PM's TableView owns the scroll wrapper (`.tableWrapper`); the shared
-    // stylesheet styles both selectors identically.
-    if (name === "kdoc-table-scroll") continue;
     assert.ok(
       editorClasses.has(name),
       `editor misses shared class "${name}" for ${kdoc.type}`,
@@ -379,4 +377,115 @@ test("mark classes match the shared renderer", () => {
   assert.equal(specs[1][1].class, "kdoc-mark");
   assert.equal(specs[2][1].class, "kdoc-link");
   assert.equal(specs[3][1].class, "kdoc-text-style");
+});
+
+test("editor table spec outputs .kdoc-table-scroll > .kdoc-table > tbody matching static renderer", () => {
+  const tableNode = pmNodeOf({
+    type: "table",
+    id: "tbl-dom",
+    content: [
+      {
+        type: "tableRow",
+        id: "tr-1",
+        content: [
+          {
+            type: "tableCell",
+            id: "td-1",
+            content: [
+              {
+                type: "paragraph",
+                id: "tp-1",
+                content: [{ type: "text", text: "cell" }],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const spec = specOf(tableNode) as [
+    string,
+    Record<string, unknown>,
+    [string, Record<string, unknown>, [string, number]],
+  ];
+  assert.equal(spec[0], "div");
+  assert.equal(spec[1].class, "kdoc-table-scroll");
+  assert.equal(spec[2][0], "table");
+  assert.equal(spec[2][1].class, "kdoc-table");
+  assert.equal(spec[2][1]["data-block-id"], "tbl-dom");
+  assert.equal(spec[2][2][0], "tbody");
+  assert.equal(spec[2][2][1], 0);
+});
+
+test("shared stylesheet tokens, container collapse, cell flow and editor caption overrides match standard", () => {
+  const rendererCss = fs.readFileSync(
+    new URL(
+      "../../../../packages/kdoc-renderer/src/styles.css",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  for (const token of [
+    "--kdoc-gap-flow: 1rem;",
+    "--kdoc-gap-block: 1.25rem;",
+    "--kdoc-gap-section: 1.75rem;",
+    "--kdoc-gap-cell-flow: 0.5rem;",
+  ]) {
+    assert.ok(
+      rendererCss.includes(token),
+      `renderer styles.css missing spacing token: ${token}`,
+    );
+  }
+  assert.match(
+    rendererCss,
+    /\.kdoc-body \.kdoc-p \{\s*margin: 0 0 var\(--kdoc-gap-flow\);/,
+  );
+  assert.match(
+    rendererCss,
+    /\.kdoc-body \.kdoc-image \{\s*margin: var\(--kdoc-gap-block\) 0;\s*line-height: 0;/,
+  );
+  assert.match(
+    rendererCss,
+    /\.kdoc-body \.kdoc-table-scroll,\s*\n\.kdoc-body \.tableWrapper \{\s*overflow-x: auto;\s*margin: var\(--kdoc-gap-block\) 0;/,
+  );
+  assert.match(
+    rendererCss,
+    /\.kdoc-body \.kdoc-td > \.kdoc-p,\s*\n\.kdoc-body \.kdoc-th > \.kdoc-p \{\s*margin: 0 0 var\(--kdoc-gap-cell-flow\);/,
+  );
+  assert.match(
+    rendererCss,
+    /\.kdoc-body \.kdoc-td > :last-child,\s*\n\.kdoc-body \.kdoc-th > :last-child \{\s*margin-bottom: 0;/,
+  );
+
+  const editorCss = fs.readFileSync(
+    new URL(
+      "../../../../packages/kdoc-editor/src/core/styles.css",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(
+    editorCss,
+    /\.editor-body\[data-empty="true"\] \.tiptap > p:first-child::before \{[^}]*font-size: inherit;/,
+  );
+  assert.match(
+    editorCss,
+    /\.tiptap \.image-block \.image-block-caption:empty \{\s*display: none;/,
+  );
+  assert.doesNotMatch(
+    editorCss,
+    /\.tiptap \.image-block \.image-block-caption \{[^}]*(margin-top|min-height)/,
+  );
+  assert.match(
+    editorCss,
+    /\.tiptap \.attachment-block \{[^}]*margin: var\(--kdoc-gap-block, 1\.25rem\) 0;/,
+  );
+  assert.match(
+    editorCss,
+    /\.tiptap \.attachment-block \.kdoc-attachment \{\s*margin: 0;/,
+  );
+  assert.match(
+    editorCss,
+    /\.tiptap:not\(\[contenteditable="false"\]\)[\s\S]*?\.image-block:not\(\.image-block-selected\)[\s\S]*?\.image-figure:hover[\s\S]*?\.image-wrapper\s*\{[^}]*outline:\s*2px solid rgba\(59,\s*130,\s*246,\s*0\.45\);/,
+  );
 });

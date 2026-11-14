@@ -23,6 +23,8 @@ KDoc V1 的**唯一内容呈现层**。四端（编辑器只读预览、修订�
 
 编辑器（Tiptap）保留编校能力，但 `renderHTML`/NodeView 输出同一组类名；只读预览与读者端像素一致，编辑态只额外显示作者 chrome（块手柄、气泡、选区、缩放）。
 
+排版、块间距与未来扩展规范见 [KDoc 内容排版、块间距统一与编辑器扩展规范](../../docs/design/kdoc-editor/content-typography-and-block-spacing-standard.md)（Draft）。
+
 ## 命令
 
 ```bash

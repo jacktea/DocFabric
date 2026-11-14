@@ -6,17 +6,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
+  DEFAULT_SVG_WIDTH_FALLBACK,
   IMAGE_MAX_PX,
   IMAGE_MIN_PX,
   aspectRatioOf,
   clampImageSize,
+  defaultSvgWidthForContainer,
   displaySizeOf,
   imageAlignAttr,
   imageAlignLabels,
   imageAlignOf,
   imageAligns,
+  isSvgMediaType,
   resizeFromDrag,
   resizeFromCornerDrag,
+  resolveDefaultInsertWidth,
 } from "@docfabric/kdoc-editor/core";
 import { toKdocInput } from "@docfabric/kdoc-editor/core";
 
@@ -255,4 +259,42 @@ test("ImageResize: locks both width and height when reaching maxPx and never exc
 
   // 验证纵横比严格一致：width / height === ratio
   assert.equal(beyondMax.width / (beyondMax.height ?? 1), ratio);
+});
+
+test("ImageResize: SVG without width/height defaults to half of editor container width", () => {
+  assert.equal(isSvgMediaType("image/svg+xml"), true);
+  assert.equal(isSvgMediaType("IMAGE/SVG+XML; charset=utf-8"), true);
+  assert.equal(isSvgMediaType("image/png"), false);
+
+  assert.equal(defaultSvgWidthForContainer(820), 410);
+  assert.equal(defaultSvgWidthForContainer(672), 336);
+  assert.equal(defaultSvgWidthForContainer(60), IMAGE_MIN_PX);
+  assert.equal(defaultSvgWidthForContainer(null), DEFAULT_SVG_WIDTH_FALLBACK);
+  assert.equal(defaultSvgWidthForContainer(0), DEFAULT_SVG_WIDTH_FALLBACK);
+
+  // 无宽高的 SVG（例如仅有 viewBox 或 width="100%"）：插入/替换时赋予容器宽度一半
+  assert.equal(
+    resolveDefaultInsertWidth(820, { mediaType: "image/svg+xml" }),
+    410,
+  );
+  assert.equal(
+    resolveDefaultInsertWidth(800, {
+      mediaType: "image/svg+xml",
+      width: 200,
+    }),
+    400,
+  );
+  // 已有明确像素宽高的 SVG 与普通栅格图保持自然尺寸，不强制覆盖
+  assert.equal(
+    resolveDefaultInsertWidth(820, {
+      mediaType: "image/svg+xml",
+      width: 120,
+      height: 80,
+    }),
+    undefined,
+  );
+  assert.equal(
+    resolveDefaultInsertWidth(820, { mediaType: "image/png" }),
+    undefined,
+  );
 });

@@ -110,7 +110,10 @@ export function useDialogAccessibility({
     document.addEventListener("keydown", onKeyDown, true);
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
-      restoreRef.current?.focus();
+      const target = restoreRef.current;
+      if (target && target.isConnected !== false) {
+        target.focus({ preventScroll: true });
+      }
     };
   }, [active, moveFocusOnOpen]);
   return containerRef;

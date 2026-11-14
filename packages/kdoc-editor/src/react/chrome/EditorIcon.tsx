@@ -12,20 +12,34 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="17" y1="10" x2="3" y2="10"/>\n  <line x1="21" y1="6" x2="3" y2="6"/>\n  <line x1="21" y1="14" x2="3" y2="14"/>\n  <line x1="17" y1="18" x2="3" y2="18"/>\n</svg>',
   "align-right":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="21" y1="10" x2="7" y2="10"/>\n  <line x1="21" y1="6" x2="3" y2="6"/>\n  <line x1="21" y1="14" x2="3" y2="14"/>\n  <line x1="21" y1="18" x2="7" y2="18"/>\n</svg>',
+  "arrow-down":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="12" y1="5" x2="12" y2="19"/>\n  <polyline points="19 12 12 19 5 12"/>\n</svg>',
+  "arrow-up":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="12" y1="19" x2="12" y2="5"/>\n  <polyline points="5 12 12 5 19 12"/>\n</svg>',
   bold: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M7 4h6a4 4 0 0 1 0 8H7z"/>\n  <path d="M7 12h7a4 4 0 0 1 0 8H7z"/>\n</svg>',
   border:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <g stroke="var(--editor-icon-accent, currentColor)">\n    <path d="M5 3a2 2 0 0 0-2 2"/>\n    <path d="M19 3a2 2 0 0 1 2 2"/>\n    <path d="M21 19a2 2 0 0 1-2 2"/>\n    <path d="M5 21a2 2 0 0 1-2-2"/>\n    <path d="M9 3h1"/>\n    <path d="M14 3h1"/>\n    <path d="M9 21h1"/>\n    <path d="M14 21h1"/>\n    <path d="M3 9v1"/>\n    <path d="M21 9v1"/>\n    <path d="M3 14v1"/>\n    <path d="M21 14v1"/>\n  </g>\n</svg>',
+  "bullet-list":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="9" y1="6" x2="20" y2="6"/>\n  <line x1="9" y1="12" x2="20" y2="12"/>\n  <line x1="9" y1="18" x2="20" y2="18"/>\n  <circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/>\n  <circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/>\n  <circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/>\n</svg>',
+  callout:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="5" y1="5" x2="5" y2="19"/>\n  <line x1="9" y1="7" x2="20" y2="7"/>\n  <line x1="9" y1="12" x2="18" y2="12"/>\n  <line x1="9" y1="17" x2="15" y2="17"/>\n</svg>',
   "chevron-down":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="6 9 12 15 18 9"/>\n</svg>',
   "chevron-right":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="9 6 15 12 9 18"/>\n</svg>',
   code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="16 18 22 12 16 6"/>\n  <polyline points="8 6 2 12 8 18"/>\n</svg>',
+  "code-block":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M8 5a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2"/>\n  <path d="M16 5a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2"/>\n</svg>',
   "columns-even":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <path d="M9 3v18"/>\n  <path d="M15 3v18"/>\n</svg>',
   copy: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="9" y="9" width="12" height="12" rx="2"/>\n  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>\n</svg>',
   crop: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M6 2v14a2 2 0 0 0 2 2h14"/>\n  <path d="M18 22V8a2 2 0 0 0-2-2H2"/>\n</svg>',
+  divider:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="7" y1="6" x2="17" y2="6"/>\n  <line x1="3" y1="12" x2="7" y2="12"/>\n  <line x1="10" y1="12" x2="14" y2="12"/>\n  <line x1="17" y1="12" x2="21" y2="12"/>\n  <line x1="7" y1="18" x2="17" y2="18"/>\n</svg>',
   download:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>\n  <polyline points="7 10 12 15 17 10"/>\n  <line x1="12" y1="15" x2="12" y2="3"/>\n</svg>',
+  duplicate:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="8" y="8" width="12" height="12" rx="2"/>\n  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>\n  <line x1="14" y1="11" x2="14" y2="17"/>\n  <line x1="11" y1="14" x2="17" y2="14"/>\n</svg>',
   edit: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M12 20h9"/>\n  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>\n</svg>',
   "external-link":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M15 3h6v6"/>\n  <path d="M10 14 21 3"/>\n  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>\n</svg>',
@@ -34,10 +48,22 @@ const ICONS = {
   fill: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/>\n  <path d="m5 2 5 5"/>\n  <path d="M2 13h15"/>\n  <path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>\n  <path d="M4 22h16" stroke="var(--editor-icon-accent, currentColor)" stroke-width="2"/>\n</svg>',
   "grip-vertical":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="9" cy="5" r="1.3" fill="currentColor" stroke="none"/>\n  <circle cx="15" cy="5" r="1.3" fill="currentColor" stroke="none"/>\n  <circle cx="9" cy="12" r="1.3" fill="currentColor" stroke="none"/>\n  <circle cx="15" cy="12" r="1.3" fill="currentColor" stroke="none"/>\n  <circle cx="9" cy="19" r="1.3" fill="currentColor" stroke="none"/>\n  <circle cx="15" cy="19" r="1.3" fill="currentColor" stroke="none"/>\n</svg>',
+  "heading-1":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M4 6v12"/>\n  <path d="M12 6v12"/>\n  <path d="M4 12h8"/>\n  <path d="M17 11.5 19 10v8"/>\n  <path d="M17 18h4"/>\n</svg>',
+  "heading-2":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M4 6v12"/>\n  <path d="M12 6v12"/>\n  <path d="M4 12h8"/>\n  <path d="M16 11.5a2.2 2.2 0 0 1 4.2.8c0 1.7-4.2 3.2-4.2 5.7h4.5"/>\n</svg>',
+  "heading-3":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M4 6v12"/>\n  <path d="M12 6v12"/>\n  <path d="M4 12h8"/>\n  <path d="M16.5 10.5h3.5l-2 2.8a2.2 2.2 0 1 1-1.7 3.7"/>\n</svg>',
+  "heading-4":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M4 6v12"/>\n  <path d="M12 6v12"/>\n  <path d="M4 12h8"/>\n  <path d="M19.5 18v-8l-3.8 5.4h4.8"/>\n</svg>',
   highlight:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m9 11-6 6v3h9l3-3"/>\n  <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>\n</svg>',
   image:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <circle cx="9" cy="9" r="2"/>\n  <path d="m21 15-4.35-4.35a1.5 1.5 0 0 0-2.12 0L5 20"/>\n</svg>',
+  "indent-decrease":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="7 8 3 12 7 16"/>\n  <line x1="21" y1="6" x2="11" y2="6"/>\n  <line x1="21" y1="12" x2="11" y2="12"/>\n  <line x1="21" y1="18" x2="11" y2="18"/>\n</svg>',
+  "indent-increase":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="3 8 7 12 3 16"/>\n  <line x1="21" y1="6" x2="11" y2="6"/>\n  <line x1="21" y1="12" x2="11" y2="12"/>\n  <line x1="21" y1="18" x2="11" y2="18"/>\n</svg>',
   italic:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="19" y1="4" x2="10" y2="4"/>\n  <line x1="14" y1="20" x2="5" y2="20"/>\n  <line x1="15" y1="4" x2="9" y2="20"/>\n</svg>',
   link: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>\n  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>\n</svg>',
@@ -47,9 +73,15 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/>\n  <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>\n  <circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/>\n</svg>',
   "no-color":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="12" cy="12" r="9" stroke-width="1.6"/>\n  <line x1="5.6" y1="18.4" x2="18.4" y2="5.6" stroke-width="1.6"/>\n</svg>',
+  "ordered-list":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="10" y1="6" x2="21" y2="6"/>\n  <line x1="10" y1="12" x2="21" y2="12"/>\n  <line x1="10" y1="18" x2="21" y2="18"/>\n  <path d="M4 6h1v4"/>\n  <path d="M4 10h2"/>\n  <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>\n</svg>',
   paperclip:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>\n</svg>',
   plus: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="12" y1="5" x2="12" y2="19"/>\n  <line x1="5" y1="12" x2="19" y2="12"/>\n</svg>',
+  "plus-square":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="3"/>\n  <line x1="12" y1="8" x2="12" y2="16"/>\n  <line x1="8" y1="12" x2="16" y2="12"/>\n</svg>',
+  quote:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none">\n  <path d="M10 11H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7c0 2.2-1.4 4-3.5 4.6a.8.8 0 0 1-1-.6l-.2-.6a.8.8 0 0 1 .5-1c1.1-.4 1.7-1.2 1.8-2.4H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v4Z"/>\n  <path d="M19 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v7c0 2.2-1.4 4-3.5 4.6a.8.8 0 0 1-1-.6l-.2-.6a.8.8 0 0 1 .5-1c1.1-.4 1.7-1.2 1.8-2.4H15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v4Z"/>\n</svg>',
   replace:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <polyline points="15 3 21 3 21 9"/>\n  <polyline points="9 21 3 21 3 15"/>\n  <line x1="21" y1="3" x2="14" y2="10"/>\n  <line x1="3" y1="21" x2="10" y2="14"/>\n</svg>',
   scissors:
@@ -68,6 +100,8 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <path d="M5 3h14a2 2 0 0 1 2 2v4H3V5a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".22" stroke="none"/>\n  <path d="M3 9h18"/>\n  <path d="M9 9v12"/>\n  <path d="M15 9v12"/>\n</svg>',
   table:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="3" y="3" width="18" height="18" rx="2"/>\n  <line x1="3" y1="9" x2="21" y2="9"/>\n  <line x1="3" y1="15" x2="21" y2="15"/>\n  <line x1="9" y1="3" x2="9" y2="21"/>\n  <line x1="15" y1="3" x2="15" y2="21"/>\n</svg>',
+  "task-list":
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <rect x="4" y="4" width="16" height="16" rx="3"/>\n  <polyline points="8.5 12.2 11 14.8 15.8 9.5"/>\n</svg>',
   "text-color":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M5 17.5 11 5h2l6 12.5"/>\n  <path d="M8.2 12.5h7.6"/>\n  <path d="M4 21.5h16" stroke="var(--editor-icon-accent, currentColor)" stroke-width="3"/>\n</svg>',
   "text-type":

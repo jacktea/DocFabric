@@ -217,7 +217,7 @@ const PROBE_HTML = `
       <tbody>
         <tr class="kdoc-tr">
           <th scope="col" class="kdoc-th"><p class="kdoc-p">表头</p></th>
-          <td class="kdoc-td"><p class="kdoc-p">单元格</p></td>
+          <td class="kdoc-td"><p class="kdoc-p">单元格第一段</p><p class="kdoc-p" data-probe-cell-last>单元格末段</p></td>
         </tr>
       </tbody>
     </table>
@@ -232,6 +232,25 @@ const PROBE_HTML = `
     <span class="kdoc-ref-arrow" aria-hidden="true">→</span>
   </a>
   <div class="kdoc-missing">不可用</div>
+  <div data-rhythm-suite>
+    <p class="kdoc-p" data-r="p-a">文本段落 A</p>
+    <p class="kdoc-p" data-r="p-b">文本段落 B</p>
+    <div class="kdoc-table-scroll" data-r="table">
+      <table class="kdoc-table">
+        <tbody><tr class="kdoc-tr"><td class="kdoc-td"><p class="kdoc-p">表</p></td></tr></tbody>
+      </table>
+    </div>
+    <p class="kdoc-p" data-r="p-c">表格后文本段落 C</p>
+    <figure class="kdoc-image" data-r="img-nocap">
+      <img class="kdoc-image-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" />
+    </figure>
+    <p class="kdoc-p" data-r="p-d">无描述图片后文本段落 D</p>
+    <figure class="kdoc-image" data-r="img-cap">
+      <img class="kdoc-image-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="图" />
+      <figcaption class="kdoc-image-caption">有描述</figcaption>
+    </figure>
+    <p class="kdoc-p" data-r="p-e">有描述图片后文本段落 E</p>
+  </div>
 `;
 
 /**
@@ -369,8 +388,10 @@ try {
   );
 
   /** @param {string} query */
+  // AuthProvider checks `hash.includes("demo=fixture")`, while WorkspaceSlot
+  // reads the first `demo=` query param (`demo=editor`) for editor demo mode.
   const adminUrl = (query) =>
-    `${adminBase}/#/project/airplm/documents?documentId=doc-1&demo=editor&scenario=review${query}`;
+    `${adminBase}/#/project/airplm/documents?documentId=doc-1&demo=editor&demo=fixture&scenario=review${query}`;
   /**
    * @param {string} query
    * @param {string} selector
@@ -427,7 +448,7 @@ try {
     ".kdoc-snippet-label",
   ];
   await page.goto(
-    `${adminBase}/#/project/airplm/documents?documentId=doc-1&demo=editor`,
+    `${adminBase}/#/project/airplm/documents?documentId=doc-1&demo=editor&demo=fixture`,
   );
   await page.waitForSelector('.kdoc-body[contenteditable="true"]', {
     timeout: 15000,
@@ -435,7 +456,7 @@ try {
   const extraEdit = await measure(page, EXTRA_SELECTORS);
   await shot("P2-T034-editor-extra-blocks");
   await page.goto(
-    `${adminBase}/#/project/airplm/documents?documentId=doc-1&demo=editor&mode=preview`,
+    `${adminBase}/#/project/airplm/documents?documentId=doc-1&demo=editor&demo=fixture&mode=preview`,
   );
   await page.waitForSelector('.kdoc-body[contenteditable="false"]', {
     timeout: 15000,
@@ -495,6 +516,110 @@ try {
       ".kdoc-snippet",
     ]),
   ];
+
+  // 验证统一间距契约：文本↔文本(16px)、文本↔对象块(20px 前后对称)、单元格多段(8px, 末段 bottom=0)、无描述图片无 baseline 缝隙
+  const measureRhythm = async (label) => {
+    const check = await page.evaluate((id) => {
+      const root = document.getElementById(id);
+      if (!root) return { label: "missing", issues: ["probe root missing"] };
+      const suite = root.querySelector("[data-rhythm-suite]");
+      if (!suite) return { label: "missing", issues: ["rhythm suite missing"] };
+      const box = (sel) => suite.querySelector(sel).getBoundingClientRect();
+      const gap = (a, b) => Number((b.top - a.bottom).toFixed(2));
+      const pA = box('[data-r="p-a"]');
+      const pB = box('[data-r="p-b"]');
+      const tbl = box('[data-r="table"]');
+      const pC = box('[data-r="p-c"]');
+      const imgNoCap = box('[data-r="img-nocap"]');
+      const imgNoCapImg = box('[data-r="img-nocap"] img');
+      const pD = box('[data-r="p-d"]');
+      const imgCap = box('[data-r="img-cap"]');
+      const pE = box('[data-r="p-e"]');
+
+      const cellPs = root.querySelectorAll(".kdoc-td > .kdoc-p");
+      const cellGap =
+        cellPs.length >= 2
+          ? Number(
+              (
+                cellPs[1].getBoundingClientRect().top -
+                cellPs[0].getBoundingClientRect().bottom
+              ).toFixed(2),
+            )
+          : -1;
+      const cellLastMarginBottom =
+        cellPs.length >= 2 ? getComputedStyle(cellPs[1]).marginBottom : "";
+
+      const issues = [];
+      const near = (actual, expected, name) => {
+        if (Math.abs(actual - expected) > 0.5) {
+          issues.push(`${name}: expected ${expected}px, got ${actual}px`);
+        }
+      };
+
+      const flowGap = gap(pA, pB);
+      const beforeTable = gap(pB, tbl);
+      const afterTable = gap(tbl, pC);
+      const beforeImgNoCap = gap(pC, imgNoCap);
+      const afterImgNoCap = gap(imgNoCap, pD);
+      const beforeImgCap = gap(pD, imgCap);
+      const afterImgCap = gap(imgCap, pE);
+      const baselineStrut = Number(
+        (imgNoCap.bottom - imgNoCapImg.bottom).toFixed(2),
+      );
+
+      near(flowGap, 16, "text-to-text");
+      near(beforeTable, 20, "text-to-table");
+      near(afterTable, 20, "table-to-text");
+      near(beforeTable - afterTable, 0, "table-before-after-symmetry");
+      near(beforeImgNoCap, 20, "text-to-image(nocap)");
+      near(afterImgNoCap, 20, "image(nocap)-to-text");
+      near(beforeImgNoCap - afterImgNoCap, 0, "image(nocap)-symmetry");
+      near(beforeImgCap, 20, "text-to-image(cap)");
+      near(afterImgCap, 20, "image(cap)-to-text");
+      near(beforeImgCap - afterImgCap, 0, "image(cap)-symmetry");
+      near(baselineStrut, 0, "image-nocap-baseline-strut");
+      near(cellGap, 8, "table-cell-multi-paragraph-gap");
+      if (cellLastMarginBottom !== "0px") {
+        issues.push(
+          `cell-last-paragraph marginBottom: expected 0px, got ${cellLastMarginBottom}`,
+        );
+      }
+
+      return {
+        metrics: {
+          flowGap,
+          beforeTable,
+          afterTable,
+          beforeImgNoCap,
+          afterImgNoCap,
+          beforeImgCap,
+          afterImgCap,
+          baselineStrut,
+          cellGap,
+          cellLastMarginBottom,
+        },
+        issues,
+      };
+    }, PROBE_ID);
+    return {
+      label: `block-rhythm (${label})`,
+      differences: check.issues.map((msg) => ({ message: msg })),
+      metrics: check.metrics,
+    };
+  };
+
+  await openAdmin("", '.kdoc-body[contenteditable="true"]');
+  await injectProbe(page);
+  comparisons.push(await measureRhythm("edit"));
+
+  await openAdmin("&mode=preview", '.kdoc-body[contenteditable="false"]');
+  await injectProbe(page);
+  comparisons.push(await measureRhythm("preview"));
+
+  await page.goto(`${siteBase}/zh-CN/v1/create-user/`);
+  await page.waitForSelector(".kdoc-body");
+  await injectProbe(page);
+  comparisons.push(await measureRhythm("site"));
 
   const report = {
     generatedAt: new Date().toISOString(),

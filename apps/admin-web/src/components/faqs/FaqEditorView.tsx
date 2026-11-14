@@ -1770,12 +1770,18 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             const request = assetPickerRequest;
             setAssetPickerRequest(null);
             const handle = kdocRef.current;
+            const sizeHint = {
+              mediaType: result.mediaType,
+              width: result.width,
+              height: result.height,
+            };
             if (request.mode === "insert") {
               if (request.kind === "image")
                 handle?.insertImage(
                   result.assetId,
                   result.altText,
                   result.assetVersion,
+                  sizeHint,
                 );
               else handle?.insertAttachment(result.assetId);
               return;
@@ -1787,6 +1793,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 result.assetId,
                 result.altText,
                 result.assetVersion,
+                sizeHint,
               );
             else handle?.replaceAsset(request.blockId, result.assetId);
           }}

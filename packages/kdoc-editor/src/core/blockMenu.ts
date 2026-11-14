@@ -1,0 +1,310 @@
+// 块手柄合并交互与菜单分类纯逻辑：空块 `+` 与有内容 `[类型图标 + 6点]` 的
+// 状态判定、图标映射、基础/常用分组、顶部转换网格与剪贴板/删除事务。
+import type { Editor } from "@tiptap/core";
+import {
+  DOMSerializer,
+  Fragment,
+  type Node as ProseMirrorNode,
+} from "@tiptap/pm/model";
+import {
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from "@tiptap/pm/state";
+import type { BlockConvertTarget } from "./blockTransform.ts";
+import { newBlockId } from "./extensions.ts";
+
+export type BlockMenuIconName =
+  | "text-type"
+  | "heading-1"
+  | "heading-2"
+  | "heading-3"
+  | "heading-4"
+  | "ordered-list"
+  | "bullet-list"
+  | "task-list"
+  | "code-block"
+  | "quote"
+  | "callout"
+  | "divider"
+  | "table"
+  | "image"
+  | "paperclip"
+  | "snippet"
+  | "plus";
+
+export type InsertItemTone = "emerald" | "amber" | "sky" | "indigo" | "slate";
+
+export interface InsertMenuEntry {
+  kind: string;
+  label: string;
+  icon: BlockMenuIconName;
+  hasSubmenu?: boolean;
+  tone?: InsertItemTone;
+}
+
+export interface ConvertGridEntry {
+  target: BlockConvertTarget;
+  label: string;
+  icon: BlockMenuIconName;
+  tone?: InsertItemTone;
+}
+
+/** 仅当块是空段落时视为空块（左侧显示 `+`，点击用于选择当前块类型）。 */
+export function isEmptyParagraphBlock(
+  node: ProseMirrorNode | null | undefined,
+): boolean {
+  return !!node && node.type.name === "paragraph" && node.content.size === 0;
+}
+
+/** 根据块节点映射与新建面板一致的颜色 tone（桌面/常用同源）。 */
+export function blockTypeTone(
+  node: ProseMirrorNode | null | undefined,
+): InsertItemTone {
+  if (!node) return "slate";
+  if (node.type.name === "heading") {
+    const level = Number(node.attrs?.level ?? 2);
+    const kind = `heading-${Math.min(4, Math.max(1, level))}`;
+    return INSERT_META[kind]?.tone ?? "slate";
+  }
+  return INSERT_META[node.type.name]?.tone ?? "slate";
+}
+
+/** 根据块节点映射左侧合并手柄及转换网格的类型图标。 */
+export function blockTypeIcon(
+  node: ProseMirrorNode | null | undefined,
+): BlockMenuIconName {
+  if (!node) return "text-type";
+  switch (node.type.name) {
+    case "paragraph":
+      return "text-type";
+    case "heading": {
+      const level = Number(node.attrs?.level ?? 2);
+      if (level === 1) return "heading-1";
+      if (level === 2) return "heading-2";
+      if (level === 3) return "heading-3";
+      return "heading-4";
+    }
+    case "orderedList":
+      return "ordered-list";
+    case "bulletList":
+      return "bullet-list";
+    case "taskList":
+      return "task-list";
+    case "codeBlock":
+      return "code-block";
+    case "blockquote":
+      return "quote";
+    case "callout":
+      return "callout";
+    case "horizontalRule":
+      return "divider";
+    case "table":
+      return "table";
+    case "image":
+      return "image";
+    case "attachment":
+      return "paperclip";
+    case "snippetRef":
+      return "snippet";
+    default:
+      return "text-type";
+  }
+}
+
+/** `+` 模式“基础”分类的固定展示顺序（6 列网格布局）。 */
+export const INSERT_BASIC_ORDER: readonly string[] = [
+  "paragraph",
+  "heading-1",
+  "heading-2",
+  "heading-3",
+  "heading-4",
+  "orderedList",
+  "bulletList",
+  "taskList",
+  "codeBlock",
+  "blockquote",
+  "callout",
+  "horizontalRule",
+];
+
+const BASIC_SET = new Set(INSERT_BASIC_ORDER);
+
+const INSERT_META: Record<
+  string,
+  { icon: BlockMenuIconName; hasSubmenu?: boolean; tone?: InsertItemTone }
+> = {
+  paragraph: { icon: "text-type" },
+  "heading-1": { icon: "heading-1" },
+  "heading-2": { icon: "heading-2" },
+  "heading-3": { icon: "heading-3" },
+  "heading-4": { icon: "heading-4" },
+  orderedList: { icon: "ordered-list" },
+  bulletList: { icon: "bullet-list" },
+  taskList: { icon: "task-list" },
+  codeBlock: { icon: "code-block" },
+  blockquote: { icon: "quote" },
+  callout: { icon: "callout" },
+  horizontalRule: { icon: "divider" },
+  table: { icon: "table", hasSubmenu: true, tone: "emerald" },
+  image: { icon: "image", tone: "amber" },
+  "image-upload": { icon: "image", tone: "amber" },
+  attachment: { icon: "paperclip", tone: "sky" },
+  snippetRef: { icon: "snippet", tone: "indigo" },
+};
+
+const COMMON_ORDER: readonly string[] = [
+  "image",
+  "image-upload",
+  "attachment",
+  "table",
+  "snippetRef",
+];
+
+/** 将宿主传入或核心 insertKinds 分组为“基础（图标网格）”和“常用（列表）”。 */
+export function groupInsertItems(
+  items: readonly (readonly [string, string])[],
+): { basic: InsertMenuEntry[]; common: InsertMenuEntry[] } {
+  const byKind = new Map<string, string>();
+  for (const [kind, label] of items) {
+    if (!byKind.has(kind)) byKind.set(kind, label);
+  }
+  const basic: InsertMenuEntry[] = [];
+  for (const kind of INSERT_BASIC_ORDER) {
+    const label = byKind.get(kind);
+    if (!label) continue;
+    const meta = INSERT_META[kind] ?? { icon: "text-type" };
+    basic.push({
+      kind,
+      label,
+      icon: meta.icon,
+      tone: meta.tone ?? "slate",
+    });
+  }
+
+  const common: InsertMenuEntry[] = [];
+  const seenCommon = new Set<string>();
+  for (const kind of COMMON_ORDER) {
+    const label = byKind.get(kind);
+    if (!label) continue;
+    seenCommon.add(kind);
+    const meta = INSERT_META[kind] ?? { icon: "plus", tone: "slate" };
+    common.push({
+      kind,
+      label,
+      icon: meta.icon,
+      hasSubmenu: meta.hasSubmenu,
+      tone: meta.tone ?? "slate",
+    });
+  }
+  // 兜底保留宿主提供的其余未知类型，避免受限或扩展项丢失。
+  for (const [kind, label] of items) {
+    if (BASIC_SET.has(kind) || seenCommon.has(kind)) continue;
+    seenCommon.add(kind);
+    const meta = INSERT_META[kind] ?? { icon: "plus", tone: "slate" };
+    common.push({
+      kind,
+      label,
+      icon: meta.icon,
+      hasSubmenu: meta.hasSubmenu,
+      tone: meta.tone ?? "slate",
+    });
+  }
+  return { basic, common };
+}
+
+const RAW_CONVERT_GRID_ENTRIES: readonly ConvertGridEntry[] = [
+  { target: "paragraph", label: "正文文本", icon: "text-type" },
+  { target: "heading-1", label: "标题 1", icon: "heading-1" },
+  { target: "heading-2", label: "标题 2", icon: "heading-2" },
+  { target: "heading-3", label: "标题 3", icon: "heading-3" },
+  { target: "heading-4", label: "标题 4", icon: "heading-4" },
+  { target: "orderedList", label: "有序列表", icon: "ordered-list" },
+  { target: "bulletList", label: "无序列表", icon: "bullet-list" },
+  { target: "taskList", label: "任务列表", icon: "task-list" },
+  { target: "codeBlock", label: "代码块", icon: "code-block" },
+  { target: "blockquote", label: "引用", icon: "quote" },
+  { target: "callout", label: "提示 Callout", icon: "callout" },
+];
+
+/** 有内容模式顶部类型切换网格（6 列）。 */
+export const CONVERT_GRID_ENTRIES: readonly ConvertGridEntry[] =
+  RAW_CONVERT_GRID_ENTRIES.map((entry) => ({
+    ...entry,
+    tone: INSERT_META[entry.target]?.tone ?? "slate",
+  }));
+
+/**
+ * 删除指定顶层块；若删除后文档不再包含任何块，则补充一个新空段落，
+ * 保证编辑器始终存在可落光标的块和左侧 `+` 入口。
+ */
+export function deleteBlockTransaction(
+  state: EditorState,
+  pos: number,
+  paragraphId: () => string = newBlockId,
+): Transaction | null {
+  const node = state.doc.nodeAt(pos);
+  if (!node) return null;
+  const tr = state.tr.delete(pos, pos + node.nodeSize);
+  if (tr.doc.childCount === 0 && state.schema.nodes.paragraph) {
+    const empty = state.schema.nodes.paragraph.create({ id: paragraphId() });
+    tr.insert(0, empty);
+    tr.setSelection(TextSelection.near(tr.doc.resolve(1)));
+  }
+  return tr;
+}
+
+/** 将单个块节点序列化为剪贴板可用的 HTML 与纯文本。 */
+export function serializeBlockForClipboard(
+  editor: Editor,
+  node: ProseMirrorNode,
+): { html: string; text: string } {
+  const text = node.textContent || (node.isAtom ? `[${node.type.name}]` : "");
+  if (typeof document === "undefined") {
+    return { html: "", text };
+  }
+  const container = document.createElement("div");
+  const fragment = DOMSerializer.fromSchema(editor.schema).serializeFragment(
+    Fragment.from(node),
+  );
+  container.appendChild(fragment);
+  return { html: container.innerHTML, text };
+}
+
+/** 把指定位置的顶层块写入系统剪贴板（优先 HTML + 纯文本，降级纯文本）。 */
+export async function copyBlockToClipboard(
+  editor: Editor,
+  pos: number,
+): Promise<boolean> {
+  const node = editor.state.doc.nodeAt(pos);
+  if (!node) return false;
+  const { html, text } = serializeBlockForClipboard(editor, node);
+  const clipboard =
+    typeof navigator !== "undefined" ? navigator.clipboard : undefined;
+  if (!clipboard) return false;
+  try {
+    if (html && typeof ClipboardItem !== "undefined" && clipboard.write) {
+      await clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([text], { type: "text/plain" }),
+        }),
+      ]);
+      return true;
+    }
+    if (clipboard.writeText) {
+      await clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    try {
+      if (clipboard.writeText) {
+        await clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}

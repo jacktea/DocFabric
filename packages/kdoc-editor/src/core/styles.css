@@ -108,7 +108,7 @@
   height: 0;
   pointer-events: none;
   color: #94a3b8;
-  font-size: 14px;
+  font-size: inherit;
 }
 .tiptap[contenteditable="false"] .block-handle {
   display: none;
@@ -162,6 +162,7 @@
   background: #fff;
   color: #6b7280;
   font-size: 12px;
+  line-height: 1.4;
 }
 .tiptap .image-block .image-block-placeholder[title] {
   cursor: pointer;
@@ -169,6 +170,13 @@
 .tiptap .image-block .image-block-placeholder[title]:hover {
   color: #5945d4;
   border-color: #5945d4;
+}
+.tiptap:not([contenteditable="false"])
+  .image-block:not(.image-block-selected)
+  .image-figure:hover
+  .image-wrapper {
+  outline: 2px solid rgba(59, 130, 246, 0.45);
+  outline-offset: 1px;
 }
 .image-block-selected {
   outline: none;
@@ -215,20 +223,22 @@
 .tiptap .image-block:not(.image-block-selected) .image-resize-handle {
   display: none;
 }
-/* 图片下方描述展示与输入，在图片下方正中央 */
+/* 图片下方描述展示与输入，在图片下方正中央；无描述且未选中时不占位 */
 .tiptap .image-block .image-block-caption {
   display: flex;
   justify-content: center;
   align-items: center;
   width: 100%;
-  margin-top: 0.5rem;
-  min-height: 20px;
+}
+.tiptap .image-block .image-block-caption:empty {
+  display: none;
 }
 .tiptap .image-block .image-caption-text {
   text-align: center;
   cursor: pointer;
   padding: 2px 8px;
   border-radius: 4px;
+  line-height: 1.5;
 }
 .tiptap .image-block .image-caption-text:hover {
   background: #f1f5f9;
@@ -239,11 +249,13 @@
 }
 .tiptap .image-block .image-caption-input {
   font-size: 12px;
+  line-height: 1.5;
   color: #334155;
   text-align: center;
   border: 1px solid #cbd5e1;
   border-radius: 4px;
   padding: 3px 8px;
+  margin-top: 0.5rem;
   outline: none;
   width: 60%;
   max-width: 320px;
@@ -253,13 +265,13 @@
   border-color: #6366f1;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
 }
-/* Floating block handle: one pair of buttons that follows the hovered or
-   focused top-level block and aligns with its first line of text. */
+/* Floating block handle: merged single button aligned to the block's left
+   gutter. Empty paragraphs render `+`; populated blocks render `[type + 6-dots]`. */
 .block-handle {
   position: absolute;
   z-index: 4;
   display: flex;
-  gap: 2px;
+  transform: translateX(-100%);
   opacity: 0;
   transition: opacity 100ms ease;
 }
@@ -267,26 +279,57 @@
 .block-handle:focus-within {
   opacity: 1;
 }
-.block-handle button {
-  display: flex;
+.block-handle .block-handle-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
   height: 24px;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  background: #f4f5f7;
+  color: #525967;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.block-handle .block-handle-btn.is-empty {
+  width: 24px;
   padding: 0;
-  border-radius: 4px;
-  font-size: 13px;
-  line-height: 24px;
-  text-align: center;
-  background: white;
-  color: #857f9d;
 }
-.block-handle button:hover,
-.block-handle button[aria-expanded="true"] {
-  background: #f1f0ff;
-  color: #4936cb;
+.block-handle .block-handle-btn.is-block {
+  gap: 2px;
+  padding: 0 4px 0 5px;
+  cursor: grab;
 }
-.block-handle button:focus-visible {
+.block-handle .block-handle-btn.is-block:active {
+  cursor: grabbing;
+}
+.block-handle .block-handle-type {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #525967;
+}
+.block-handle .block-handle-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #8f959e;
+}
+.block-handle .block-handle-btn:hover,
+.block-handle .block-handle-btn.is-open,
+.block-handle .block-handle-btn[aria-expanded="true"] {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4f46e5;
+}
+.block-handle .block-handle-btn:hover .block-handle-grip,
+.block-handle .block-handle-btn.is-open .block-handle-grip {
+  color: #6366f1;
+}
+.block-handle .block-handle-btn:focus-visible {
   outline: 2px solid #7b67ec;
   outline-offset: 1px;
 }
@@ -321,7 +364,7 @@
   box-shadow: 0 10px 30px #27205220;
   padding: 5px;
 }
-.editor-menu button {
+.editor-menu:not(.editor-block-menu) button {
   display: block;
   width: 100%;
   text-align: left;
@@ -329,11 +372,231 @@
   font-size: 13px;
   border-radius: 4px;
 }
-.editor-menu button:hover,
-.editor-menu button:focus {
+.editor-menu:not(.editor-block-menu) button:hover,
+.editor-menu:not(.editor-block-menu) button:focus {
   background: #f2efff;
   outline: none;
   color: #4e37cb;
+}
+/* 飞书风格块菜单（`+` 插入分类面板 & 有内容操作面板 + 二级弹出子菜单） */
+.editor-menu.editor-block-menu {
+  z-index: 20;
+  width: 252px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.editor-menu-scroll {
+  max-height: min(460px, 72vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.editor-menu-section {
+  padding: 2px 0;
+}
+.editor-menu-section-title {
+  padding: 4px 8px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #8f959e;
+  user-select: none;
+}
+.editor-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  padding: 2px 4px 4px;
+}
+.editor-block-menu button.editor-menu-grid-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1f2329;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.editor-block-menu button.editor-menu-grid-btn:hover,
+.editor-block-menu button.editor-menu-grid-btn:focus-visible {
+  background: #f2f3f5;
+  color: #1f2329;
+  outline: none;
+}
+.editor-block-menu button.editor-menu-grid-btn.is-active,
+.editor-block-menu button.editor-menu-grid-btn.is-active:disabled {
+  background: #eef2ff;
+  color: #4f46e5;
+  opacity: 1;
+  cursor: default;
+}
+.editor-block-menu
+  button.editor-menu-grid-btn.is-active
+  .editor-menu-item-icon {
+  color: #4f46e5;
+}
+.editor-menu-divider {
+  height: 1px;
+  margin: 5px 4px;
+  background: #eef0f3;
+}
+.editor-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.editor-block-menu button.editor-menu-list-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1f2329;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.editor-block-menu button.editor-menu-list-btn:hover,
+.editor-block-menu button.editor-menu-list-btn:focus-visible,
+.editor-block-menu button.editor-menu-list-btn.is-submenu-open {
+  background: #f2f3f5;
+  color: #1f2329;
+  outline: none;
+}
+.editor-block-menu button.editor-menu-list-btn.is-active {
+  background: #eef2ff;
+  color: #4f46e5;
+  font-weight: 500;
+}
+.editor-block-menu button.editor-menu-list-btn.is-danger:hover,
+.editor-block-menu button.editor-menu-list-btn.is-danger:focus-visible {
+  background: #fef2f2;
+  color: #dc2626;
+}
+.editor-block-menu
+  button.editor-menu-list-btn.is-danger:hover
+  .editor-menu-item-icon,
+.editor-block-menu
+  button.editor-menu-list-btn.is-danger:focus-visible
+  .editor-menu-item-icon {
+  color: #dc2626;
+}
+.editor-menu-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: #525967;
+}
+.editor-menu-item-icon.tone-slate,
+.block-handle .block-handle-type.tone-slate {
+  color: #525967;
+}
+.editor-menu-item-icon.tone-emerald,
+.block-handle .block-handle-type.tone-emerald {
+  color: #059669;
+}
+.editor-menu-item-icon.tone-amber,
+.block-handle .block-handle-type.tone-amber {
+  color: #d97706;
+}
+.editor-menu-item-icon.tone-sky,
+.block-handle .block-handle-type.tone-sky {
+  color: #0284c7;
+}
+.editor-menu-item-icon.tone-indigo,
+.block-handle .block-handle-type.tone-indigo {
+  color: #4f46e5;
+}
+.editor-menu-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-menu-item-chevron {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: #8f959e;
+}
+.editor-menu.editor-block-menu.editor-submenu {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  z-index: 25;
+}
+.editor-menu.editor-block-menu.editor-submenu--compact {
+  width: 172px;
+}
+.editor-menu-switch {
+  margin-left: auto;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #c9cdd4;
+  display: inline-flex;
+  align-items: center;
+  transition: background 120ms ease;
+}
+.editor-menu-switch.is-on {
+  background: #3370ff;
+}
+.editor-menu-switch-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+  transition: transform 120ms ease;
+}
+.editor-menu-switch.is-on .editor-menu-switch-thumb {
+  transform: translateX(12px);
+}
+.editor-submenu::before,
+.editor-submenu-table::before,
+.editor-submenu-border::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: -10px;
+  width: 12px;
+}
+.editor-submenu[data-side="left"]::before,
+.editor-submenu-table[data-side="left"]::before,
+.editor-submenu-border[data-side="left"]::before {
+  left: auto;
+  right: -10px;
+}
+.editor-submenu-table,
+.editor-submenu-border {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  z-index: 30;
 }
 /* Bubble is absolutely anchored above the selection so appearing and
    disappearing never shifts the document under the pointer. */
@@ -777,8 +1040,12 @@
    the self-built component stack; metadata resolved at runtime).
    P2-T034：卡片主体复用共享 `.kdoc-attachment`（名称 + mediaType），这里
    只保留选中态与作者操作按钮。 */
-.attachment-block {
+.tiptap .attachment-block {
   padding: 0;
+  margin: var(--kdoc-gap-block, 1.25rem) 0;
+}
+.tiptap .attachment-block .kdoc-attachment {
+  margin: 0;
 }
 .attachment-card {
   max-width: 560px;

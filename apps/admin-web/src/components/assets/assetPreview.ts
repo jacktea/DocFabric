@@ -72,6 +72,26 @@ export interface PreviewDescriptor {
   icon: string;
 }
 
+/** 精确版本原件缓存键（与编辑器 NodeView 共用 `assetPreviews` store）。 */
+export function vectorPreviewKey(assetId: string, version: number): string {
+  return `${assetId}:${version}`;
+}
+
+/**
+ * 判断是否应直接渲染 SVG 原图而不经过服务端栅格转换：
+ * - 仅在服务端未判定为损坏/MIME 不符时放行；
+ * - 由浏览器在 <img> Blob URL 沙箱中直接呈现完整矢量图。
+ */
+export function isDirectVectorPreview(
+  image: CoreAssetImageInfo | null | undefined,
+  mediaType?: string,
+): boolean {
+  const status = image?.inspection.contentStatus;
+  if (status === "corrupt" || status === "mimeMismatch") return false;
+  if (image?.inspection.kind === "vector") return true;
+  return mediaType?.toLowerCase().split(";")[0]?.trim() === "image/svg+xml";
+}
+
 /**
  * 由服务端 `image` 状态决定呈现方式，绝不猜测扩展名、也不回退原件。
  * ready 才请求预览；pending/retrying/failed/unavailable 与 PDF 一律占位。

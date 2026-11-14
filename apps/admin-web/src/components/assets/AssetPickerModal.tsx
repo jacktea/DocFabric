@@ -29,6 +29,9 @@ export interface AssetPickerResult {
   assetName: string;
   /** Exact version shown when the asset was selected. */
   assetVersion: number;
+  mediaType?: string;
+  width?: number;
+  height?: number;
 }
 
 /** 插图只接受服务端确认可插入的图片；附件选择器按 PDF 类型筛选。 */
@@ -136,6 +139,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
   const [viewerTarget, setViewerTarget] = useState<{
     assetId: string;
     version: number;
+    mediaType?: string;
     name: string;
     alt: string;
     image?: AssetQueryItem["currentVersion"]["image"];
@@ -347,6 +351,9 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
         altText,
         assetName: asset.name,
         assetVersion: version,
+        mediaType: details.mediaType,
+        width: details.image.inspection.width,
+        height: details.image.inspection.height,
       });
     } catch (err) {
       if (signal.aborted) return;
@@ -538,6 +545,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                       <LazyAssetPreview
                         assetId={asset.assetId}
                         version={version.version}
+                        mediaType={version.mediaType}
                         image={version.image}
                         alt={asset.defaultAltText || asset.name}
                         loadPreview={(signal) =>
@@ -545,6 +553,13 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                             asset.assetId,
                             version.version,
                             "thumbnail",
+                            signal,
+                          )
+                        }
+                        loadVector={(signal) =>
+                          service.getAssetVersionContent(
+                            asset.assetId,
+                            version.version,
                             signal,
                           )
                         }
@@ -680,6 +695,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                     setViewerTarget({
                       assetId: selected.assetId,
                       version: selected.currentVersion.version,
+                      mediaType: selected.currentVersion.mediaType,
                       name: selected.name,
                       alt:
                         altText ?? (selected.defaultAltText || selected.name),
@@ -754,6 +770,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
         <AssetViewer
           assetId={viewerTarget.assetId}
           version={viewerTarget.version}
+          mediaType={viewerTarget.mediaType}
           name={viewerTarget.name}
           alt={viewerTarget.alt}
           image={viewerTarget.image}

@@ -555,11 +555,21 @@ test("Block links: the deep-link shape anchors document+locale+block, appends de
   assert.equal(parseBlockId("#/project/p1/documents"), null);
 });
 
-test("Insert menu: the three heading levels are offered directly and map onto the wire heading type with an exact level", () => {
+test("Insert menu: the four heading levels are offered directly and map onto the wire heading type with an exact level", () => {
   const kinds = insertKinds.map(([kind]) => kind);
-  for (const level of ["heading-1", "heading-2", "heading-3"] as const)
+  for (const level of [
+    "heading-1",
+    "heading-2",
+    "heading-3",
+    "heading-4",
+  ] as const)
     assert.ok(kinds.includes(level), `${level} is offered directly`);
-  for (const level of ["heading-1", "heading-2", "heading-3"] as const) {
+  for (const level of [
+    "heading-1",
+    "heading-2",
+    "heading-3",
+    "heading-4",
+  ] as const) {
     const json = blockContent(level);
     assert.equal(json.type, "heading");
     assert.equal(
@@ -575,10 +585,17 @@ test("Insert menu: the three heading levels are offered directly and map onto th
   }
 });
 
-test("UI pins: the block menu wires the convert submenu, the copy-link toast, the skip-disabled keyboard nav and the temporary highlight styles", () => {
+test("UI pins: the block menu wires the convert grid, insert-below submenu, copy-link toast, skip-disabled keyboard nav and temporary highlight styles", () => {
   const editorSource = fs.readFileSync(
     new URL(
       "../../../../packages/kdoc-editor/src/react/KdocEditor.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const blockMenuSource = fs.readFileSync(
+    new URL(
+      "../../../../packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",
       import.meta.url,
     ),
     "utf8",
@@ -587,16 +604,17 @@ test("UI pins: the block menu wires the convert submenu, the copy-link toast, th
     new URL("../components/editor/DocumentEditor.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(editorSource, /"block-convert"/, "the convert submenu state");
-  assert.match(editorSource, /转换为…/);
-  assert.match(editorSource, /复制块链接/);
+  assert.match(editorSource, /<BlockHandleMenu/, "merged block handle menu");
+  assert.match(blockMenuSource, /aria-label="转换为"/, "top convert grid");
+  assert.match(blockMenuSource, /在下方添加/, "insert-below submenu");
+  assert.match(blockMenuSource, /复制块链接/);
   assert.match(
     editorSource,
     /data-testid="block-link-copied"/,
     "copying confirms with a status toast, never an alert",
   );
   assert.match(
-    editorSource,
+    blockMenuSource,
     /button:not\(\[disabled\]\)/,
     "arrow navigation skips the disabled current-shape item",
   );

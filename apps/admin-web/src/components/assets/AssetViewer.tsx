@@ -5,7 +5,7 @@ import type {
 } from "../../services/assetService.ts";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { AssetPreview } from "./AssetPreview.tsx";
-import { base64ToBlob } from "./assetPreview.ts";
+import { base64ToBlob, isDirectVectorPreview } from "./assetPreview.ts";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 8;
@@ -17,6 +17,7 @@ export interface AssetViewerProps {
   version: number;
   /** 当前最新版本（仅用于提示“已有新版本”，不切换查看目标）。 */
   latestVersion?: number;
+  mediaType?: string;
   name: string;
   alt: string;
   image?: CoreAssetImageInfo | null;
@@ -36,6 +37,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   assetId,
   version,
   latestVersion,
+  mediaType,
   name,
   alt,
   image,
@@ -238,6 +240,8 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
 
   const hasNewerVersion =
     latestVersion !== undefined && latestVersion > version;
+  const effectiveImage = refreshedImage ?? image;
+  const directVector = isDirectVectorPreview(effectiveImage, mediaType);
 
   return (
     <div
@@ -260,7 +264,11 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
           </p>
           <p className="text-[11px] text-slate-400 font-mono">
             精确版本 v{version}
-            {mode === "original" ? " · 原图字节" : " · 大图预览"}
+            {mode === "original"
+              ? " · 原图字节"
+              : directVector
+                ? " · SVG 原图直览"
+                : " · 大图预览"}
             {hasNewerVersion ? ` · 最新已到 v${latestVersion}` : ""}
           </p>
         </div>
@@ -296,20 +304,22 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
         >
           适应窗口
         </button>
-        <button
-          type="button"
-          onClick={() => void readOriginal("view")}
-          disabled={originalBusy}
-          aria-label={mode === "original" ? "返回大图预览" : "查看原图"}
-          data-asset-viewer-action="original"
-          className="h-8 px-2.5 rounded border border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/10 disabled:opacity-40 text-xs"
-        >
-          {originalBusy && !originalUrl
-            ? "读取原图中…"
-            : mode === "original"
-              ? "返回预览"
-              : "查看原图"}
-        </button>
+        {!directVector && (
+          <button
+            type="button"
+            onClick={() => void readOriginal("view")}
+            disabled={originalBusy}
+            aria-label={mode === "original" ? "返回大图预览" : "查看原图"}
+            data-asset-viewer-action="original"
+            className="h-8 px-2.5 rounded border border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/10 disabled:opacity-40 text-xs"
+          >
+            {originalBusy && !originalUrl
+              ? "读取原图中…"
+              : mode === "original"
+                ? "返回预览"
+                : "查看原图"}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void readOriginal("download")}
@@ -394,7 +404,8 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
             <AssetPreview
               assetId={assetId}
               version={version}
-              image={refreshedImage ?? image}
+              mediaType={mediaType}
+              image={effectiveImage}
               alt={alt}
               variant="large"
               loadPreview={(signal) =>
@@ -405,7 +416,14 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
                   signal,
                 )
               }
-              imageClassName="max-h-full max-w-full object-contain"
+              loadVector={(signal) =>
+                service.getAssetVersionContent(assetId, version, signal)
+              }
+              imageClassName={
+                directVector
+                  ? "w-full h-full object-contain"
+                  : "max-h-full max-w-full object-contain"
+              }
               iconClassName="text-slate-400"
               iconSize={72}
             />
@@ -416,7 +434,9 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
       <footer className="px-4 py-1.5 border-t border-white/10 text-[10px] text-slate-400 flex items-center gap-3">
         <span>滚轮或 + / − 缩放，拖动平移，0 适应窗口，Esc 关闭。</span>
         <span className="ml-auto font-mono">
-          默认只读衍生预览；只有“查看原图”或“下载”读取精确版本原件。
+          {directVector
+            ? "SVG 无需转换，直接读取精确版本原图预览与下载。"
+            : "默认只读衍生预览；只有“查看原图”或“下载”读取精确版本原件。"}
         </span>
       </footer>
     </div>

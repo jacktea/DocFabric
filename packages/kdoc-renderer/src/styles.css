@@ -51,6 +51,12 @@
   --kdoc-callout-danger-accent: #dc2626;
   --kdoc-callout-danger-bg: #fef2f2;
 
+  /* 统一垂直节奏令牌（见 docs/design/kdoc-editor/content-typography-and-block-spacing-standard.md） */
+  --kdoc-gap-flow: 1rem;
+  --kdoc-gap-block: 1.25rem;
+  --kdoc-gap-section: 1.75rem;
+  --kdoc-gap-cell-flow: 0.5rem;
+
   font-family: var(--kdoc-font);
   font-size: 1rem;
   line-height: 1.75;
@@ -59,10 +65,14 @@
   min-width: 0;
 }
 
+.kdoc-body > :first-child {
+  margin-top: 0;
+}
+
 /* ------------------------------------------------------------- typography */
 
 .kdoc-body .kdoc-p {
-  margin: 0 0 1.1rem;
+  margin: 0 0 var(--kdoc-gap-flow);
 }
 
 .kdoc-body .kdoc-heading {
@@ -74,24 +84,24 @@
 
 .kdoc-body .kdoc-h1 {
   font-size: 1.6rem;
-  margin: 1.75rem 0 0.85rem;
+  margin: 1.75rem 0 0.75rem;
 }
 
 .kdoc-body .kdoc-h2 {
   font-size: 1.375rem;
-  margin: 1.6rem 0 0.75rem;
+  margin: 1.5rem 0 0.65rem;
 }
 
 .kdoc-body .kdoc-h3 {
   font-size: 1.125rem;
-  margin: 1.4rem 0 0.6rem;
+  margin: 1.35rem 0 0.55rem;
 }
 
 .kdoc-body .kdoc-h4,
 .kdoc-body .kdoc-h5,
 .kdoc-body .kdoc-h6 {
   font-size: 1rem;
-  margin: 1.2rem 0 0.5rem;
+  margin: 1.25rem 0 0.5rem;
 }
 
 .kdoc-body strong {
@@ -139,7 +149,11 @@
   background: var(--kdoc-quote-bg);
   border-radius: 5px;
   padding: 14px 18px;
-  margin: 1.1rem 0;
+  margin: var(--kdoc-gap-block) 0;
+}
+
+.kdoc-body .kdoc-blockquote > :first-child {
+  margin-top: 0;
 }
 
 .kdoc-body .kdoc-blockquote > :last-child {
@@ -156,7 +170,7 @@
   background: var(--kdoc-callout-bg);
   border-radius: 0 6px 6px 0;
   padding: 0.9rem 1.1rem;
-  margin: 1.25rem 0;
+  margin: var(--kdoc-gap-block) 0;
 }
 
 .kdoc-body .kdoc-callout[data-kind="info"] {
@@ -203,6 +217,10 @@
   mask: var(--kdoc-callout-icon) center / contain no-repeat;
 }
 
+.kdoc-body .kdoc-callout-body > :first-child {
+  margin-top: 0;
+}
+
 .kdoc-body .kdoc-callout-body > :last-child {
   margin-bottom: 0;
 }
@@ -210,7 +228,7 @@
 /* ------------------------------------------------------------------ code */
 
 .kdoc-body .kdoc-code {
-  margin: 1.25rem 0;
+  margin: var(--kdoc-gap-block) 0;
   border: 1px solid var(--kdoc-border);
   border-radius: 8px;
   overflow: hidden;
@@ -272,13 +290,13 @@
 .kdoc-body .kdoc-divider {
   border: none;
   border-top: 1px solid var(--kdoc-border);
-  margin: 1.75rem 0;
+  margin: var(--kdoc-gap-section) 0;
 }
 
 /* ------------------------------------------------------------------ lists */
 
 .kdoc-body .kdoc-list {
-  margin: 0 0 1.1rem;
+  margin: 0 0 var(--kdoc-gap-flow);
   padding-left: 1.4rem;
   list-style: disc;
 }
@@ -295,6 +313,10 @@
   margin: 0 0 0.35rem;
 }
 
+.kdoc-body .kdoc-list-item > :first-child {
+  margin-top: 0;
+}
+
 .kdoc-body .kdoc-list-item > :last-child {
   margin-bottom: 0;
 }
@@ -305,7 +327,7 @@
 
 .kdoc-body .kdoc-tasklist {
   list-style: none;
-  margin: 0 0 1.1rem;
+  margin: 0 0 var(--kdoc-gap-flow);
   padding-left: 0;
 }
 
@@ -358,7 +380,15 @@
 }
 
 .kdoc-body .kdoc-task-body > .kdoc-p {
-  margin: 0;
+  margin: 0 0 0.35rem;
+}
+
+.kdoc-body .kdoc-task-body > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-body .kdoc-task-body > :last-child {
+  margin-bottom: 0;
 }
 
 /* ----------------------------------------------------------------- steps */
@@ -366,7 +396,7 @@
 .kdoc-body .kdoc-steps {
   list-style: none;
   counter-reset: kdoc-step;
-  margin: 1.25rem 0;
+  margin: var(--kdoc-gap-block) 0;
   padding-left: 0;
 }
 
@@ -396,6 +426,10 @@
   border: 1px solid var(--kdoc-border);
 }
 
+.kdoc-body .kdoc-step > :first-child {
+  margin-top: 0;
+}
+
 .kdoc-body .kdoc-step > :last-child {
   margin-bottom: 0;
 }
@@ -405,7 +439,7 @@
 .kdoc-body .kdoc-tabs {
   border: 1px solid var(--kdoc-border);
   border-radius: 8px;
-  margin: 1.25rem 0;
+  margin: var(--kdoc-gap-block) 0;
 }
 
 .kdoc-body .kdoc-tab {
@@ -424,6 +458,10 @@
   margin: 0 0 0.5rem;
 }
 
+.kdoc-body .kdoc-tab > .kdoc-tab-label + * {
+  margin-top: 0;
+}
+
 .kdoc-body .kdoc-tab > :last-child {
   margin-bottom: 0;
 }
@@ -434,12 +472,16 @@
   border: 1px solid var(--kdoc-border);
   border-radius: 8px;
   padding: 0.75rem 1rem;
-  margin: 1.25rem 0;
+  margin: var(--kdoc-gap-block) 0;
 }
 
 .kdoc-body .kdoc-details-summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+.kdoc-body .kdoc-details > .kdoc-details-summary + * {
+  margin-top: 0;
 }
 
 .kdoc-body .kdoc-details > :last-child {
@@ -449,7 +491,8 @@
 /* ----------------------------------------------------------------- images */
 
 .kdoc-body .kdoc-image {
-  margin: 1.4rem 0;
+  margin: var(--kdoc-gap-block) 0;
+  line-height: 0;
 }
 
 .kdoc-body .kdoc-image-img {
@@ -458,10 +501,12 @@
   border: 1px solid var(--kdoc-border);
   border-radius: 6px;
   background: var(--kdoc-page);
+  vertical-align: top;
 }
 
 .kdoc-body .kdoc-image-caption {
   font-size: 0.8125rem;
+  line-height: 1.5;
   color: var(--kdoc-muted);
   margin-top: 0.5rem;
   text-align: center;
@@ -476,7 +521,7 @@
   border: 1px solid var(--kdoc-border);
   border-radius: 8px;
   padding: 0.6rem 0.85rem;
-  margin: 1rem 0;
+  margin: var(--kdoc-gap-block) 0;
   background: var(--kdoc-container);
   color: inherit;
   text-decoration: none;
@@ -525,7 +570,7 @@
 .kdoc-body .kdoc-table-scroll,
 .kdoc-body .tableWrapper {
   overflow-x: auto;
-  margin: 1.25rem 0;
+  margin: var(--kdoc-gap-block) 0;
 }
 
 .kdoc-body .kdoc-table {
@@ -566,13 +611,23 @@
 
 .kdoc-body .kdoc-td > .kdoc-p,
 .kdoc-body .kdoc-th > .kdoc-p {
-  margin: 0;
+  margin: 0 0 var(--kdoc-gap-cell-flow);
   min-height: 1.5em;
   line-height: 1.5;
 }
 
 .kdoc-body .kdoc-td > .kdoc-list,
 .kdoc-body .kdoc-th > .kdoc-list {
+  margin-bottom: var(--kdoc-gap-cell-flow);
+}
+
+.kdoc-body .kdoc-td > :first-child,
+.kdoc-body .kdoc-th > :first-child {
+  margin-top: 0;
+}
+
+.kdoc-body .kdoc-td > :last-child,
+.kdoc-body .kdoc-th > :last-child {
   margin-bottom: 0;
 }
 
@@ -582,7 +637,7 @@
   border: 1px solid var(--kdoc-border);
   border-radius: 8px;
   padding: 1rem 1.1rem;
-  margin: 1.25rem 0;
+  margin: var(--kdoc-gap-block) 0;
   background: var(--kdoc-container);
 }
 
@@ -593,6 +648,10 @@
   letter-spacing: 0.02em;
   color: var(--kdoc-muted);
   margin-bottom: 0.5rem;
+}
+
+.kdoc-body .kdoc-snippet-body > :first-child {
+  margin-top: 0;
 }
 
 .kdoc-body .kdoc-snippet-body > :last-child {
@@ -608,7 +667,7 @@
   border: 1px solid var(--kdoc-border);
   border-radius: 6px;
   padding: 0.8rem 1rem;
-  margin: 1.1rem 0;
+  margin: var(--kdoc-gap-block) 0;
   color: inherit;
   text-decoration: none;
 }
@@ -643,7 +702,7 @@
   border: 1px dashed var(--kdoc-border);
   border-radius: 6px;
   padding: 0.7rem 1rem;
-  margin: 1rem 0;
+  margin: var(--kdoc-gap-block) 0;
   font-size: 0.875rem;
   color: var(--kdoc-muted);
 }

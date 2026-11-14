@@ -29,3 +29,8 @@ reserves at least 48px on the left for the block rail. The rail handle, insert
 menu, block menu, slash menu and selection bubble use `.editor-page` as their
 coordinate stage; without it they are positioned against the viewport and the
 rail cannot be clicked. Both document and FAQ hosts use a 64px left gutter.
+
+## Standards & Extension Guide
+
+- [KDoc Editor Engine Spec](../../docs/design/kdoc-editor/spec.md)
+- [KDoc 内容排版、块间距统一与编辑器扩展规范](../../docs/design/kdoc-editor/content-typography-and-block-spacing-standard.md)（Draft）

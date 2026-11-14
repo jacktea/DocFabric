@@ -66,7 +66,28 @@ export async function uploadEditorImage(
       mediaType,
       validation: "adminMedia",
     });
-    return { assetId: asset.assetId, assetVersion: asset.currentVersion || 1 };
+    const assetVersion = asset.currentVersion || 1;
+    let width: number | undefined;
+    let height: number | undefined;
+    if (mediaType === "image/svg+xml") {
+      try {
+        const details = await service.getAssetVersion(
+          asset.assetId,
+          assetVersion,
+        );
+        width = details.image.inspection.width;
+        height = details.image.inspection.height;
+      } catch {
+        // 读取尺寸元数据失败时仍按无尺寸 SVG 处理（应用默认半宽）。
+      }
+    }
+    return {
+      assetId: asset.assetId,
+      assetVersion,
+      mediaType,
+      width,
+      height,
+    };
   } catch (err) {
     const message = mediaValidationMessage(err);
     if (message) throw new Error(message, { cause: err });

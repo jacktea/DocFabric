@@ -22,15 +22,18 @@ export function selectionInsertAnchor($from: ResolvedPos): BlockAnchor {
 
 /**
  * 插入范围：空段落原位替换（保持父容器不变），其余情况插到锚块之后。
+ * `forceAfter = true` 时（例如块菜单“在下方添加”）即使是空段落也插到之后。
  * 返回 {from, to}，调用方直接交给 insertContentAt。
  */
 export function insertRangeAt(
   doc: ProseMirrorNode,
   pos: number,
+  forceAfter = false,
 ): { from: number; to: number } {
   const node = doc.nodeAt(pos);
   if (!node) return { from: pos, to: pos };
-  const replace = node.type.name === "paragraph" && node.content.size === 0;
+  const replace =
+    !forceAfter && node.type.name === "paragraph" && node.content.size === 0;
   const after = pos + node.nodeSize;
   return replace ? { from: pos, to: after } : { from: after, to: after };
 }

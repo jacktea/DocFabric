@@ -17,7 +17,9 @@ export function EditorDialog({
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.showModal();
     return () => {
-      previous?.focus();
+      if (previous && previous.isConnected !== false) {
+        previous.focus({ preventScroll: true });
+      }
     };
   }, []);
   return (
