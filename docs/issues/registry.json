@@ -196,6 +196,13 @@
       "path": "phase-2/README.md#p2-e12"
     },
     {
+      "id": "P2-E13",
+      "phase": 2,
+      "title": "已交付界面视觉收敛",
+      "issue_ids": ["P2-T041"],
+      "path": "phase-2/README.md#p2-e13"
+    },
+    {
       "id": "P3-E01",
       "phase": 3,
       "title": "Site Configuration & Resolution",
@@ -1237,6 +1244,28 @@
       "review": "self_review_passed",
       "evidence": "evidence/P2-T040.md",
       "path": "phase-2/P2-T040.md"
+    },
+    {
+      "id": "P2-T041",
+      "phase": 2,
+      "epic": "P2-E13",
+      "title": "管理台共享视觉、项目框架与文档列表样板",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P0-T016",
+        "P2-T002",
+        "P2-T003",
+        "P2-T013",
+        "P2-EXIT",
+        "P3-T001",
+        "P4-T009"
+      ],
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access @ d729e94dfa673c7e2e1760a3a74c3e768c5af5f0",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T041.md",
+      "path": "phase-2/P2-T041.md"
     },
     {
       "id": "P3-T001",

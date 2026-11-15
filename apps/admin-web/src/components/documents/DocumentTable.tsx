@@ -30,116 +30,52 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
   const someSelected =
     documents.some((d) => selectedDocIds.has(d.id)) && !allSelected;
 
-  // 渲染编校状态徽章
-  const renderEditorialStateBadge = (
+  const editorialStates: Record<
+    EditorialState,
+    { label: string; dot: string }
+  > = {
+    draft: { label: "草稿", dot: "bg-amber-500" },
+    in_review: { label: "审核中", dot: "bg-orange-600" },
+    approved: { label: "已批准", dot: "bg-emerald-600" },
+    archived: { label: "已归档", dot: "bg-slate-500" },
+  };
+
+  const renderEditorialState = (
     state: EditorialState,
     revisionText: string,
   ) => {
-    switch (state) {
-      case "draft":
-        return (
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              <span>草稿</span>
-            </div>
-            {revisionText && (
-              <div className="text-[10px] text-slate-400 mt-1 font-mono">
-                {revisionText}
-              </div>
-            )}
+    const entry = editorialStates[state];
+    if (!entry) return null;
+    return (
+      <div>
+        <div className="flex items-center gap-2 whitespace-nowrap font-medium text-[var(--console-ink)]">
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ${entry.dot}`}
+          />
+          {entry.label}
+        </div>
+        {revisionText && (
+          <div className="console-muted mt-1 text-xs tabular-nums">
+            {revisionText}
           </div>
-        );
-      case "in_review":
-        return (
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
-              <span>审核中</span>
-            </div>
-            {revisionText && (
-              <div className="text-[10px] text-slate-400 mt-1 font-mono">
-                {revisionText}
-              </div>
-            )}
-          </div>
-        );
-      case "approved":
-        return (
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-              <span>已批准</span>
-            </div>
-            {revisionText && (
-              <div className="text-[10px] text-slate-400 mt-1 font-mono">
-                {revisionText}
-              </div>
-            )}
-          </div>
-        );
-      case "archived":
-        return (
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-              <span>已归档</span>
-            </div>
-            {revisionText && (
-              <div className="text-[10px] text-slate-400 mt-1 font-mono">
-                {revisionText}
-              </div>
-            )}
-          </div>
-        );
-      default:
-        return null;
-    }
-  };
-
-  // 渲染受众标签
-  const renderAudienceBadge = (audience: string) => {
-    switch (audience.toLowerCase()) {
-      case "customer":
-        return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100/80">
-            Customer
-          </span>
-        );
-      case "partner":
-        return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-50 text-purple-700 border border-purple-100/80">
-            Partner
-          </span>
-        );
-      case "internal":
-        return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100/80">
-            Internal
-          </span>
-        );
-      case "public":
-        return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
-            Public
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600">
-            {audience}
-          </span>
-        );
-    }
+        )}
+      </div>
+    );
   };
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left border-collapse text-xs min-w-[1100px]">
+    <div
+      role="region"
+      aria-label="文档表格"
+      tabIndex={0}
+      className="overflow-x-auto focus-visible:outline-offset-[-2px]"
+    >
+      <table className="w-full text-left border-collapse text-[13px] min-w-[1100px] tabular-nums">
         {/* 表头 */}
         <thead>
-          <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-medium h-9">
-            <th className="py-2 pl-3.5 pr-2 w-8">
+          <tr className="bg-[var(--console-sidebar)] border-b border-[var(--console-line)] font-medium h-10">
+            <th className="py-2 pl-4 pr-2 w-8">
               <input
                 type="checkbox"
                 checked={allSelected}
@@ -147,20 +83,21 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                   if (el) el.indeterminate = someSelected;
                 }}
                 onChange={(e) => onSelectAll(e.target.checked)}
-                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5 cursor-pointer"
+                className="h-4 w-4 accent-[var(--console-accent)] cursor-pointer"
+                aria-label="全选当前页文档"
                 title="全选当前页文档"
               />
             </th>
             <th className="py-2 px-3 font-semibold text-slate-700 min-w-[240px]">
               文档标题与摘要
             </th>
-            <th className="py-2 px-2.5 font-semibold text-slate-700 w-32">
+            <th className="py-2 px-3 font-semibold text-slate-700 w-32">
               编校状态
             </th>
-            <th className="py-2 px-2.5 font-semibold text-slate-700 w-24">
+            <th className="py-2 px-3 font-semibold text-slate-700 w-24">
               知识空间
             </th>
-            <th className="py-2 px-2.5 font-semibold text-slate-700 w-48 min-w-[160px]">
+            <th className="py-2 px-3 font-semibold text-slate-700 w-48 min-w-[160px]">
               集合归属
             </th>
             <th className="py-2 px-2 font-semibold text-slate-700 w-24">
@@ -172,10 +109,10 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
             <th className="py-2 px-2 font-semibold text-slate-700 w-28">
               受众
             </th>
-            <th className="py-2 px-2.5 font-semibold text-slate-700 w-32">
+            <th className="py-2 px-3 font-semibold text-slate-700 w-32">
               负责人
             </th>
-            <th className="py-2 px-2.5 font-semibold text-slate-700 w-36">
+            <th className="py-2 px-3 font-semibold text-slate-700 w-36">
               最近更新
             </th>
             <th className="py-2 pl-2 pr-4 font-semibold text-slate-700 text-right w-28">
@@ -185,28 +122,27 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
         </thead>
 
         {/* 表体 */}
-        <tbody className="divide-y divide-slate-100 font-body-sm">
+        <tbody className="divide-y divide-[var(--console-line)]">
           {documents.map((doc) => {
             const isChecked = selectedDocIds.has(doc.id);
             return (
               <tr
                 key={doc.id}
                 data-testid={`document-row-${doc.id}`}
-                className={`transition-colors group ${
+                className={`transition-colors focus-within:[&>td:first-child]:shadow-[inset_2px_0_var(--console-accent)] ${
                   isChecked
-                    ? "bg-indigo-50/40"
-                    : doc.editorialState === "archived"
-                      ? "hover:bg-slate-50/80 opacity-85"
-                      : "hover:bg-indigo-50/20"
+                    ? "bg-[var(--console-selected)]"
+                    : "hover:bg-[var(--console-canvas)]"
                 }`}
               >
                 {/* 勾选框 */}
-                <td className="py-3 pl-3.5 pr-2 align-top">
+                <td className="py-3 pl-4 pr-2 align-top">
                   <input
                     type="checkbox"
                     checked={isChecked}
+                    aria-label={`选择 ${doc.title}`}
                     onChange={() => onToggleSelect(doc.id)}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5 mt-0.5 cursor-pointer"
+                    className="h-4 w-4 accent-[var(--console-accent)] mt-0.5 cursor-pointer"
                   />
                 </td>
 
@@ -228,7 +164,7 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                       </button>
                       {/* 正式契约未提供文档摘要口径时如实留空（真实模式），不伪造文案 */}
                       {doc.summary && (
-                        <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
+                        <p className="console-muted text-xs mt-0.5 line-clamp-1">
                           {doc.summary}
                         </p>
                       )}
@@ -237,24 +173,19 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                 </td>
 
                 {/* 编校状态 */}
-                <td className="py-3 px-2.5 align-top whitespace-nowrap">
-                  {renderEditorialStateBadge(
-                    doc.editorialState,
-                    doc.revisionText,
-                  )}
+                <td className="py-3 px-3 align-top whitespace-nowrap">
+                  {renderEditorialState(doc.editorialState, doc.revisionText)}
                 </td>
 
                 {/* 知识空间 */}
-                <td className="py-3 px-2.5 align-top whitespace-nowrap">
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
-                    {doc.spaceName}
-                  </span>
+                <td className="py-3 px-3 align-top whitespace-nowrap">
+                  <span className="text-slate-700">{doc.spaceName}</span>
                 </td>
 
                 {/* 集合归属 (多 Collection membership 聚合) */}
-                <td className="py-3 px-2.5 align-top min-w-[160px]">
+                <td className="py-3 px-3 align-top min-w-[160px]">
                   {doc.collections.length === 0 ? (
-                    <span className="text-[11px] text-slate-400 font-normal">
+                    <span className="console-muted text-xs font-normal">
                       Space 根节点
                     </span>
                   ) : (
@@ -287,9 +218,7 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                     {doc.locales.map((loc, idx) => (
                       <React.Fragment key={loc}>
                         {idx > 0 && <span className="text-slate-400">·</span>}
-                        <span className="bg-slate-100 px-1 py-0.5 rounded">
-                          {loc}
-                        </span>
+                        <span className="console-muted">{loc}</span>
                       </React.Fragment>
                     ))}
                   </div>
@@ -306,33 +235,31 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                 <td className="py-3 px-2 align-top whitespace-nowrap">
                   <div className="flex flex-wrap items-center gap-1">
                     {doc.audiences.map((aud) => (
-                      <React.Fragment key={aud}>
-                        {renderAudienceBadge(aud)}
-                      </React.Fragment>
+                      <span className="console-muted" key={aud}>
+                        {aud}
+                      </span>
                     ))}
                   </div>
                 </td>
 
                 {/* 负责人（真实模式：契约只提供 ownerUserId 标识，无显示名/团队） */}
-                <td className="py-3 px-2.5 align-top whitespace-nowrap">
+                <td className="py-3 px-3 align-top whitespace-nowrap">
                   <div className="text-xs text-slate-800 font-medium">
                     {doc.ownerName}
                   </div>
                   {doc.ownerTeam && (
-                    <div className="text-[10px] text-slate-400">
-                      {doc.ownerTeam}
-                    </div>
+                    <div className="console-muted text-xs">{doc.ownerTeam}</div>
                   )}
                 </td>
 
                 {/* 最近更新（契约未提供时间戳口径时显式未开放，真实模式） */}
-                <td className="py-3 px-2.5 align-top whitespace-nowrap">
+                <td className="py-3 px-3 align-top whitespace-nowrap">
                   {doc.lastUpdated ? (
                     <>
                       <div className="text-[11px] text-slate-600">
                         {doc.lastUpdated}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="console-muted text-xs">
                         由 {doc.lastUpdatedBy}
                       </div>
                     </>

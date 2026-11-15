@@ -19,20 +19,16 @@ export const SelectTrigger = React.forwardRef<
 >(({ className = "", children, sizeVariant = "sm", ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
-    className={`flex w-full items-center justify-between rounded-md border border-slate-300 bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50 transition-colors ${
+    className={`console-input flex w-full items-center justify-between gap-2 text-slate-800 transition-colors ${
       sizeVariant === "sm"
-        ? "h-8 px-2.5 py-1 text-xs"
-        : "h-9 px-3 py-1.5 text-sm"
+        ? "min-h-8 px-2 py-1 text-xs"
+        : "min-h-9 px-3 py-1 text-[13px]"
     } ${className}`}
     {...props}
   >
     <div className="flex-1 truncate text-left">{children}</div>
     <SelectPrimitive.Icon asChild>
-      <Icon
-        name="expand_more"
-        size={16}
-        className="text-slate-400 shrink-0 ml-1.5"
-      />
+      <Icon name="expand_more" size={16} className="console-muted shrink-0" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -45,7 +41,7 @@ export const SelectContent = React.forwardRef<
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
-      className={`relative z-50 min-w-[8rem] max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 text-slate-700 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 ${
+      className={`console-panel relative z-50 min-w-[8rem] max-h-80 overflow-y-auto p-1 text-slate-700 shadow-lg ${
         position === "popper"
           ? "data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1"
           : ""
@@ -73,7 +69,7 @@ export const SelectLabel = React.forwardRef<
 >(({ className = "", ...props }, ref) => (
   <SelectPrimitive.Label
     ref={ref}
-    className={`px-2 py-1.5 text-[11px] font-semibold text-slate-500 ${className}`}
+    className={`console-muted px-2 py-1 text-xs font-medium ${className}`}
     {...props}
   />
 ));
@@ -85,7 +81,7 @@ export const SelectItem = React.forwardRef<
 >(({ className = "", children, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
-    className={`relative flex w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-2 pr-7 text-xs text-slate-700 outline-none hover:bg-slate-100 hover:text-slate-900 focus:bg-brand-50 focus:text-brand-900 data-[disabled]:pointer-events-none data-[disabled]:opacity-40 transition-colors ${className}`}
+    className={`relative flex w-full cursor-pointer select-none items-center min-h-8 rounded-md pl-2 pr-8 text-[13px] text-slate-700 outline-none hover:bg-[var(--console-hover)] focus:bg-[var(--console-selected)] focus:text-brand-900 data-[disabled]:pointer-events-none data-[disabled]:opacity-40 transition-colors ${className}`}
     {...props}
   >
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

@@ -45,8 +45,9 @@ export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
             type="text"
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="搜索项目名称、代号或负责人..."
-            className="w-full h-8 pl-8 pr-7 text-xs bg-white border border-slate-200 rounded focus:border-brand-500 focus:ring-1 focus:ring-brand-500 placeholder:text-slate-400 text-slate-800 outline-none transition-all"
+            placeholder="搜索项目"
+            aria-label="搜索项目"
+            className="console-input w-full pl-8 pr-8"
           />
           {searchTerm && (
             <button
@@ -61,6 +62,7 @@ export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
         {/* Status Filter */}
         <div className="w-36">
           <UiSelect
+            sizeVariant="md"
             value={statusFilter}
             onChange={(val) => onStatusFilterChange(val)}
             options={[
@@ -74,6 +76,7 @@ export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
         {/* Team Filter */}
         <div className="w-44">
           <UiSelect
+            sizeVariant="md"
             value={teamFilter}
             disabled={!metricsAvailable}
             onChange={(val) => onTeamFilterChange(val)}
@@ -89,9 +92,10 @@ export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
       </div>
 
       {/* Sort & View Toggle */}
-      <div className="flex items-center space-x-2 shrink-0">
-        <div className="w-48">
+      <div className="flex items-center gap-2 md:shrink-0">
+        <div className="min-w-0 flex-1 md:w-48">
           <UiSelect
+            sizeVariant="md"
             value={sortBy}
             onChange={(val) => onSortByChange(val)}
             options={[
@@ -118,25 +122,27 @@ export const ProjectFilterToolbar: React.FC<ProjectFilterToolbarProps> = ({
         </div>
 
         {/* View Mode Toggle */}
-        <div className="inline-flex rounded border border-slate-200 bg-white p-0.5">
+        <div className="console-panel inline-flex shrink-0 rounded-lg p-1">
           <button
             onClick={() => onViewModeChange("grid")}
-            className={`h-7 w-7 flex items-center justify-center rounded cursor-pointer transition-colors ${
+            className={`h-7 w-7 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
               viewMode === "grid"
-                ? "bg-slate-100 text-brand-700 shadow-2xs font-semibold"
+                ? "bg-[var(--console-selected)] text-brand-700"
                 : "text-slate-400 hover:text-slate-700"
             }`}
+            aria-pressed={viewMode === "grid"}
             title="网格卡片视图"
           >
             <Icon name="grid_view" size={16} />
           </button>
           <button
             onClick={() => onViewModeChange("list")}
-            className={`h-7 w-7 flex items-center justify-center rounded cursor-pointer transition-colors ${
+            className={`h-7 w-7 flex items-center justify-center rounded-md cursor-pointer transition-colors ${
               viewMode === "list"
-                ? "bg-slate-100 text-brand-700 shadow-2xs font-semibold"
+                ? "bg-[var(--console-selected)] text-brand-700"
                 : "text-slate-400 hover:text-slate-700"
             }`}
+            aria-pressed={viewMode === "list"}
             title="紧凑列表清单视图"
           >
             <Icon name="view_list" size={16} />

@@ -29,8 +29,13 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (
+        e.key === "Escape" &&
+        e.target instanceof Node &&
+        popoverRef.current?.contains(e.target)
+      ) {
         e.preventDefault();
+        e.stopPropagation();
         onClose();
         triggerRef?.current?.focus();
       }
@@ -38,15 +43,16 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
     const handleClickOutside = (e: MouseEvent) => {
       if (
         popoverRef.current &&
-        !popoverRef.current.contains(e.target as Node)
+        !popoverRef.current.contains(e.target as Node) &&
+        !triggerRef?.current?.contains(e.target as Node)
       ) {
         onClose();
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [onClose, triggerRef]);
@@ -62,7 +68,7 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
       ref={popoverRef}
       role="dialog"
       aria-label="切换组织"
-      className="absolute left-2.5 top-[calc(100%+6px)] w-76 bg-white rounded-lg border border-slate-200 shadow-xl z-50 flex flex-col overflow-hidden animate-in fade-in select-none text-slate-800"
+      className="console-panel absolute left-0 top-[calc(100%+8px)] w-72 max-w-[calc(100vw-24px)] shadow-lg z-50 flex flex-col overflow-hidden select-none text-slate-800"
     >
       {/* Top Search Header */}
       <div className="p-2.5 pb-2 bg-slate-50/60 border-b border-slate-100">
@@ -77,8 +83,9 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="搜索所属组织..."
-            className="w-full bg-white text-slate-800 text-xs rounded pl-7 pr-8 py-1.5 border border-slate-200 focus:outline-none placeholder:text-slate-400 font-sans shadow-inner"
+            aria-label="搜索组织"
+            placeholder="搜索组织"
+            className="console-input w-full pl-8 pr-8"
           />
           <span className="absolute right-2 px-1 py-0.5 text-[9px] font-mono text-slate-400 bg-slate-100 rounded border border-slate-200">
             ESC
@@ -95,7 +102,7 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
       </div>
 
       {/* Section Label: 冻结决定——组织管理与所属组织 */}
-      <div className="px-2.5 py-1.5 text-[10px] font-semibold text-slate-400 tracking-wider uppercase border-b border-slate-50">
+      <div className="console-muted px-3 py-2 text-xs font-medium border-b border-slate-100">
         所属企业与组织
       </div>
 
@@ -109,20 +116,22 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
           filteredOrgs.map((org) => {
             const isCurrent = org.id === currentOrg.id;
             return (
-              <div
+              <button
                 key={org.id}
+                type="button"
+                aria-current={isCurrent ? "true" : undefined}
                 onClick={() => {
                   onSelectOrg(org);
                   onClose();
                 }}
-                className={`p-2 rounded-md cursor-pointer transition-colors flex items-center justify-between ${
+                className={`w-full min-h-10 text-left p-2 rounded-md cursor-pointer transition-colors flex items-center justify-between ${
                   isCurrent
                     ? "bg-brand-50 border border-brand-200/80 text-brand-900"
                     : "hover:bg-slate-50 border border-transparent text-slate-700"
                 }`}
               >
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  <div
+                <span className="flex items-center space-x-2.5 min-w-0">
+                  <span
                     className={`w-7 h-7 rounded flex items-center justify-center font-bold text-xs shrink-0 ${
                       isCurrent
                         ? "bg-brand-700 text-white"
@@ -130,9 +139,9 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
                     }`}
                   >
                     {org.name.slice(0, 1)}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center space-x-1.5">
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center space-x-1.5">
                       <span className="text-xs font-semibold truncate">
                         {org.name}
                       </span>
@@ -141,12 +150,12 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
                           {org.badge}
                         </span>
                       )}
-                    </div>
-                    <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                    </span>
+                    <span className="console-muted block text-xs truncate">
                       {org.projectsCount} 个项目 · {org.membersCount} 位成员
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </span>
 
                 {isCurrent && (
                   <Icon
@@ -155,7 +164,7 @@ export const OrgSwitcherPopover: React.FC<OrgSwitcherPopoverProps> = ({
                     className="text-brand-700 shrink-0 ml-2"
                   />
                 )}
-              </div>
+              </button>
             );
           })
         )}

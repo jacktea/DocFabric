@@ -56,63 +56,39 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
   const opsItems = PROJECT_NAV_ITEMS.filter((i) => i.section === "operations");
   const mgmtItems = PROJECT_NAV_ITEMS.filter((i) => i.section === "management");
 
+  const renderNavItem = (item: ProjectNavItem) => {
+    // 计数以真实或演示服务的读取结果为准，缺失时省略。
+    const count = counts?.[item.id];
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => onSelectRoute(item.id)}
+        aria-current={activeRoute === item.id ? "page" : undefined}
+        className="console-nav-item"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <Icon name={item.icon} size={16} />
+          <span className="truncate">{item.label}</span>
+        </span>
+        {count !== undefined && <span className="console-count">{count}</span>}
+      </button>
+    );
+  };
+
   const renderNavGroup = (title: string, items: ProjectNavItem[]) => (
     <div>
-      <div className="px-2.5 pb-1 text-[11px] font-semibold text-slate-400 tracking-wider">
-        {title}
-      </div>
-      <div className="space-y-0.5">
-        {items.map((item) => {
-          const isActive = activeRoute === item.id;
-          // 计数只能来自真实读取（演示模式也读 fixture service），没有读数
-          // 就不显示徽标，不回退到 fixtures 里的常量。
-          const count = counts?.[item.id];
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectRoute(item.id)}
-              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md transition-colors text-left cursor-pointer group ${
-                isActive
-                  ? "nav-active"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <Icon
-                  name={item.icon}
-                  size={18}
-                  className={`shrink-0 ${
-                    isActive
-                      ? "text-brand-700"
-                      : "text-slate-400 group-hover:text-slate-600"
-                  }`}
-                />
-                <span className="truncate">{item.label}</span>
-              </div>
-              {count !== undefined && (
-                <span
-                  className={`text-[11px] font-mono px-1.5 py-0.2 rounded transition-colors shrink-0 ${
-                    isActive
-                      ? "bg-brand-100 text-brand-700 font-medium"
-                      : "text-slate-400 bg-slate-100 group-hover:bg-slate-200/60"
-                  }`}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <div className="console-nav-label">{title}</div>
+      <div className="space-y-1">{items.map(renderNavItem)}</div>
     </div>
   );
 
   return (
     <aside
-      className={`w-60 bg-white border-r border-slate-200 flex-col justify-between shrink-0 select-none z-30 relative h-full ${className}`}
+      className={`console-sidebar w-60 border-r flex-col justify-between shrink-0 select-none z-30 relative h-full ${className}`}
     >
       {/* Project Switcher Header (Single Switcher, No Org Switcher inside Project) */}
-      <div className="p-2.5 border-b border-slate-200/80 bg-slate-50/50">
+      <div className="p-3 border-b border-[var(--console-line)]">
         <div className="relative">
           <div
             ref={triggerRef}
@@ -124,30 +100,30 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
                 setSwitcherOpen(!switcherOpen);
               }
             }}
-            className={`group flex items-center justify-between p-2 rounded-md border shadow-xs transition-all cursor-pointer outline-none focus:ring-2 focus:ring-brand-500 ${
+            className={`group flex items-center justify-between p-2 rounded-lg border transition-colors cursor-pointer ${
               switcherOpen
-                ? "bg-brand-50/80 border-brand-200"
-                : "bg-white border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/50"
+                ? "bg-[var(--console-selected)] border-[var(--console-line)]"
+                : "bg-white border-[var(--console-line)] hover:bg-[var(--console-hover)]"
             }`}
             title="切换项目 (组织内)"
             role="button"
             aria-expanded={switcherOpen}
             aria-haspopup="dialog"
           >
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-7 h-7 rounded bg-brand-50 border border-brand-200/80 flex items-center justify-center text-brand-700 shrink-0 font-bold text-xs">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="w-8 h-8 rounded-lg bg-[var(--console-hover)] flex items-center justify-center text-[var(--console-ink)] shrink-0 font-semibold text-xs">
                 {currentProject.code}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-slate-900 truncate tracking-tight">
+                  <span className="text-[13px] font-semibold text-[var(--console-ink)] truncate">
                     {currentProject.name}
                   </span>
-                  <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1 py-0.2 rounded border border-slate-200 leading-none shrink-0">
+                  <span className="console-count">
                     {currentProject.version}
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-400 truncate leading-none mt-1">
+                <div className="console-muted text-xs truncate">
                   {currentOrg.fullName}
                 </div>
               </div>
@@ -179,32 +155,9 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
       {/* Navigation Routes (Exactly 13 Project-scoped Routes) */}
       <nav
         aria-label="项目导航"
-        className="flex-1 overflow-y-auto px-2 py-3 space-y-4 text-xs font-medium"
+        className="flex-1 overflow-y-auto px-3 py-4 space-y-4"
       >
-        {/* 1. 总览 */}
-        <div>
-          <button
-            onClick={() => onSelectRoute("overview")}
-            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md transition-colors text-left cursor-pointer group ${
-              activeRoute === "overview"
-                ? "nav-active"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <Icon
-                name={overviewItem.icon}
-                size={18}
-                className={
-                  activeRoute === "overview"
-                    ? "text-brand-700"
-                    : "text-slate-400"
-                }
-              />
-              <span>{overviewItem.label}</span>
-            </div>
-          </button>
-        </div>
+        {renderNavItem(overviewItem)}
 
         {/* 2. 内容 */}
         {renderNavGroup("内容", contentItems)}
@@ -220,10 +173,10 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
       </nav>
 
       {/* Bottom Footer: Help */}
-      <div className="p-2 border-t border-slate-100">
+      <div className="p-3 border-t border-[var(--console-line)]">
         <a
           href="javascript:void(0)"
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+          className="console-nav-item !justify-start"
         >
           <Icon name="help_center" size={18} className="text-slate-400" />
           <span>帮助与文档</span>

@@ -21,49 +21,51 @@ export const DocumentBulkActionBar: React.FC<DocumentBulkActionBarProps> = ({
   return (
     <div
       id="bulk-action-bar"
-      className="bg-indigo-50/95 border-b border-indigo-100 px-4 py-2 flex items-center justify-between transition-all animate-fadeIn"
+      className="bg-[var(--console-selected)] border-b border-[var(--console-line)] px-4 py-2 flex flex-wrap items-center justify-between gap-2"
     >
-      <div className="flex items-center gap-2 text-xs text-indigo-900 font-medium">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-indigo-900 font-medium">
         <Icon name="check_circle" size={16} className="text-indigo-600" />
         <span>
-          已选定 <strong className="font-bold">{selectedCount}</strong> 篇文档
+          已选定{" "}
+          <strong className="font-semibold tabular-nums">
+            {selectedCount}
+          </strong>{" "}
+          篇文档
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onChangeOwner}
-          className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 px-2.5 py-1 rounded text-xs font-medium shadow-2xs flex items-center gap-1 transition-colors"
+          className="console-button min-h-8 px-2"
         >
-          <Icon name="person" size={14} className="text-slate-500" />
+          <Icon name="person" size={16} className="text-slate-500" />
           <span>更改负责人</span>
         </button>
 
         <button
           type="button"
           onClick={onChangeAudience}
-          className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 px-2.5 py-1 rounded text-xs font-medium shadow-2xs flex items-center gap-1 transition-colors"
+          className="console-button min-h-8 px-2"
         >
-          <Icon name="groups" size={14} className="text-slate-500" />
+          <Icon name="groups" size={16} className="text-slate-500" />
           <span>调整受众</span>
         </button>
 
         <button
           type="button"
           onClick={onArchive}
-          className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 px-2.5 py-1 rounded text-xs font-medium shadow-2xs flex items-center gap-1 transition-colors"
+          className="console-button min-h-8 px-2"
         >
-          <Icon name="archive" size={14} className="text-slate-500" />
+          <Icon name="archive" size={16} className="text-slate-500" />
           <span>归档</span>
         </button>
-
-        <div className="h-3.5 w-px bg-indigo-200 mx-1" />
 
         <button
           type="button"
           onClick={onClearSelection}
-          className="text-xs text-slate-500 hover:text-slate-800 transition-colors"
+          className="console-button min-h-8 px-2"
         >
           取消选择
         </button>

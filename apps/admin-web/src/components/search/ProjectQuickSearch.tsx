@@ -46,7 +46,7 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
           event.currentTarget.focus();
           setOpen(true);
         }}
-        className="ml-2 mr-1 flex h-8 shrink-0 items-center justify-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 text-xs text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:mx-4 sm:min-w-0 sm:max-w-md sm:flex-1 sm:justify-start sm:px-3"
+        className="console-button h-9 w-9 p-0 sm:mx-4 sm:w-auto sm:min-w-0 sm:max-w-md sm:flex-1 sm:justify-start sm:px-3"
       >
         <Icon name="search" size={18} className="shrink-0" />
         <span className="hidden truncate sm:block">{triggerLabel}</span>

@@ -22,7 +22,11 @@ import { DocumentEmptyState } from "./DocumentEmptyState.tsx";
 import { CreateDocumentModal } from "./CreateDocumentModal.tsx";
 import { Icon } from "../common/Icon.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
-import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import {
+  viewErrorFrom,
+  viewErrorKind,
+  type ViewError,
+} from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 
 interface DocumentManagementViewProps {
@@ -252,11 +256,11 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     }
   };
 
-  if (loading) {
+  if (loading && !loaded) {
     return <ViewSkeleton label="正在加载文档管理列表" />;
   }
 
-  if (error && !loaded) {
+  if (error && (!loaded || viewErrorKind(error.err) !== "generic")) {
     return (
       <div className="flex-1 flex flex-col bg-slate-50/50">
         <ViewErrorState
@@ -277,27 +281,24 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   }
 
   return (
-    <main className="flex-1 flex flex-col min-w-0 bg-slate-50 overflow-y-auto">
-      <div className="p-6 max-w-7xl w-full mx-auto space-y-4">
+    <main className="console-page flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <div className="p-4 sm:p-6 xl:px-8 max-w-[1500px] w-full mx-auto space-y-4">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              文档
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              管理 {currentProject.name}{" "}
-              项目中的全部知识文档、工作状态与内容归属。
+            <h1 className="console-page-title">文档</h1>
+            <p className="console-muted text-[13px] mt-1">
+              查看和管理 {currentProject.name} 各知识空间的文档
             </p>
           </div>
 
           {/* Header Actions */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!docService.demo && (
               <button
                 type="button"
                 onClick={() => (window.location.hash = "#/login")}
-                className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded text-xs font-medium shadow-2xs flex items-center gap-1.5 transition-colors"
+                className="console-button"
               >
                 <Icon name="link" size={16} className="text-slate-500" />
                 <span>重新登录</span>
@@ -306,7 +307,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             <button
               type="button"
               onClick={() => alert("导入文档功能待后续接入")}
-              className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded text-xs font-medium shadow-2xs flex items-center gap-1.5 transition-colors"
+              className="console-button"
             >
               <Icon name="file_upload" size={16} className="text-slate-500" />
               <span>导入文档</span>
@@ -315,7 +316,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
             <button
               type="button"
               onClick={() => setCreateModalOpen(true)}
-              className="bg-indigo-600 text-white px-3.5 py-1.5 rounded text-xs font-medium hover:bg-indigo-700 shadow-xs flex items-center gap-1.5 transition-all active:scale-[0.99]"
+              className="console-button console-button-primary"
             >
               <Icon name="add" size={16} />
               <span>新建文档</span>
@@ -346,7 +347,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         />
 
         {/* 4. 高密度企业级文档表格与状态矩阵 */}
-        <div className="bg-white border border-slate-200/90 rounded-lg overflow-hidden shadow-2xs">
+        <div className="console-panel overflow-hidden">
           {/* 批量操作条 */}
           <DocumentBulkActionBar
             selectedCount={selectedDocIds.size}
@@ -357,7 +358,9 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
           />
 
           {/* 状态机判断与渲染 */}
-          {error ? (
+          {loading ? (
+            <DocumentEmptyState type="loading" />
+          ) : error ? (
             <DocumentEmptyState
               type="error"
               errorMessage={error.message}
@@ -398,7 +401,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
           {/* 底部紧凑分页栏 */}
           {!loading && !error && documents.length > 0 && (
-            <div className="border-t border-slate-200 px-4 py-2.5 bg-slate-50/60 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-3 font-medium">
+            <div className="border-t border-slate-200 px-4 py-3 bg-[var(--console-sidebar)] flex flex-wrap items-center justify-between text-xs text-slate-500 gap-3 font-medium tabular-nums">
               <div className="flex items-center gap-3">
                 <span>
                   显示 1–{documents.length} / 共{" "}
@@ -412,7 +415,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
                   <select
                     value={pageSize}
                     onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="border border-slate-200 text-xs py-0.5 px-2 rounded bg-white text-slate-700 focus:outline-none focus:border-indigo-600 cursor-pointer"
+                    aria-label="每页文档数"
+                    className="console-input min-h-8 px-2"
                   >
                     <option value={50}>50 条</option>
                     <option value={20}>20 条</option>

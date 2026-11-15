@@ -7,6 +7,7 @@ import {
   type ProjectService,
 } from "./services/projectService.ts";
 import { TopBar } from "./components/layout/TopBar.tsx";
+import { NavigationDrawer } from "./components/layout/NavigationDrawer.tsx";
 import {
   OrgSidebar,
   type OrgNavCounts,
@@ -169,6 +170,10 @@ const AppRoot: React.FC = () => {
     demo ? FIXTURE_PROJECTS[0] : EMPTY_PROJECT,
   );
   const [activeScope, setActiveScope] = useState<"org" | "project">("org");
+  const [orgDrawerOpen, setOrgDrawerOpen] = useState(false);
+  useEffect(() => {
+    if (activeScope === "project") setOrgDrawerOpen(false);
+  }, [activeScope]);
   const [activeProjectRoute, setActiveProjectRoute] =
     useState<string>("overview");
   const [activeOrgNav, setActiveOrgNav] = useState<string>("projects");
@@ -418,8 +423,27 @@ const AppRoot: React.FC = () => {
   );
 
   if (activeScope === "org") {
+    const sidebarProps = {
+      currentOrg: shellOrg,
+      organizations: organizations.length ? organizations : [shellOrg],
+      user: auth.user,
+      activeNav: activeOrgNav,
+      counts: {
+        // An in-flight or failed project read must not render as "0".
+        projects: loading || hubError ? undefined : orgFilteredHub.length,
+        teams: orgCounts.teams,
+        members: orgCounts.members,
+        oidc: orgCounts.oidc,
+      },
+      initialOrgSwitcherOpen: initialSwitcherOpen,
+      onSelectNav: (nav: string) => {
+        setActiveOrgNav(nav);
+        setOrgDrawerOpen(false);
+      },
+      onSelectOrg: (org: Organization) => void handleSelectOrg(org),
+    };
     return (
-      <div className="h-full flex flex-col overflow-hidden bg-slate-50">
+      <div className="console-shell h-full flex flex-col overflow-hidden">
         <TopBar
           user={auth.user}
           currentOrg={shellOrg}
@@ -427,24 +451,18 @@ const AppRoot: React.FC = () => {
           activeScope="org"
           pageTitle="项目中心"
           onNavigateToHub={handleNavigateToHub}
+          onOpenNavDrawer={() => setOrgDrawerOpen(true)}
         />
         <div className="flex-1 flex overflow-hidden">
-          <OrgSidebar
-            currentOrg={shellOrg}
-            organizations={organizations.length ? organizations : [shellOrg]}
-            user={auth.user}
-            activeNav={activeOrgNav}
-            counts={{
-              // An in-flight or failed project read must not render as "0".
-              projects: loading || hubError ? undefined : orgFilteredHub.length,
-              teams: orgCounts.teams,
-              members: orgCounts.members,
-              oidc: orgCounts.oidc,
-            }}
-            initialOrgSwitcherOpen={initialSwitcherOpen}
-            onSelectNav={setActiveOrgNav}
-            onSelectOrg={(org) => void handleSelectOrg(org)}
-          />
+          <OrgSidebar {...sidebarProps} className="hidden lg:flex" />
+          {orgDrawerOpen && (
+            <NavigationDrawer
+              label="组织导航"
+              onClose={() => setOrgDrawerOpen(false)}
+            >
+              <OrgSidebar {...sidebarProps} className="flex" />
+            </NavigationDrawer>
+          )}
           {activeOrgNav === "integrations" ? (
             <IdentityIntegration currentOrg={shellOrg} demo={demo} />
           ) : activeOrgNav === "tokens" ? (

@@ -26,7 +26,7 @@ export const DocumentEmptyState: React.FC<DocumentEmptyStateProps> = ({
   onCreateDocument,
 }) => {
   if (type === "loading") {
-    return <ViewSkeleton variant="compact" label="加载知识文档列表中..." />;
+    return <ViewSkeleton variant="compact" label="正在加载文档…" />;
   }
 
   if (type === "error") {
@@ -46,7 +46,7 @@ export const DocumentEmptyState: React.FC<DocumentEmptyStateProps> = ({
     return (
       <ViewNoResults
         title="未找到匹配的文档"
-        hint="没有找到符合当前搜索或筛选条件的文档，请尝试清除部分筛选条件或调整搜索词。"
+        hint="调整搜索词或重置筛选条件后再试"
         onReset={onResetFilters}
         resetLabel="重置全部筛选"
       />
@@ -58,7 +58,7 @@ export const DocumentEmptyState: React.FC<DocumentEmptyStateProps> = ({
     <ViewEmptyState
       icon="article"
       title="暂无知识文档"
-      hint="当前项目或空间下尚未创建任何知识文档。开始创建第一篇文档，构建您的产品知识库体系。"
+      hint="在知识空间中创建第一篇文档"
       primary={
         onCreateDocument
           ? { label: "新建第一篇文档", onClick: onCreateDocument }

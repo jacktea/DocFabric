@@ -35,8 +35,13 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
   // Handle ESC key and outside click; restore focus on close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (
+        e.key === "Escape" &&
+        e.target instanceof Node &&
+        popoverRef.current?.contains(e.target)
+      ) {
         e.preventDefault();
+        e.stopPropagation();
         onClose();
         triggerRef?.current?.focus();
       }
@@ -44,15 +49,16 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
     const handleClickOutside = (e: MouseEvent) => {
       if (
         popoverRef.current &&
-        !popoverRef.current.contains(e.target as Node)
+        !popoverRef.current.contains(e.target as Node) &&
+        !triggerRef?.current?.contains(e.target as Node)
       ) {
         onClose();
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [onClose, triggerRef]);
@@ -80,7 +86,7 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
       ref={popoverRef}
       role="dialog"
       aria-label="切换项目"
-      className="absolute left-0 top-[calc(100%+6px)] w-[288px] bg-white rounded-lg border border-slate-200 shadow-[0_12px_32px_-4px_rgba(15,23,42,0.14),0_4px_12px_-2px_rgba(15,23,42,0.06)] z-50 overflow-hidden flex flex-col text-slate-800 animate-in fade-in"
+      className="console-panel absolute left-0 top-[calc(100%+8px)] w-72 max-w-[calc(100vw-24px)] shadow-lg z-50 overflow-hidden flex flex-col text-slate-800"
     >
       {/* Search Filter Bar */}
       <div className="p-2.5 border-b border-slate-100 bg-slate-50/60">
@@ -96,7 +102,7 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="搜索项目名称、代号或版本…"
-            className="w-full bg-white text-slate-700 text-xs rounded pl-7 pr-10 py-1.5 border border-slate-200 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-slate-400 text-[11px]"
+            className="console-input w-full pl-8 pr-10"
           />
           <div className="absolute right-1.5 flex items-center">
             <kbd className="px-1 py-0.5 text-[9px] font-mono text-slate-400 bg-slate-100 border border-slate-200 rounded leading-none">
@@ -110,7 +116,7 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
       <div className="max-h-[340px] overflow-y-auto p-1.5 space-y-2.5">
         {/* Group 1: 当前组织可访问项目 */}
         <div>
-          <div className="px-2 py-1 text-[10px] font-semibold text-slate-400 tracking-wider flex items-center justify-between">
+          <div className="console-muted px-2 py-2 text-xs font-medium flex items-center justify-between">
             <span>当前组织项目</span>
             <span className="text-[10px] font-mono font-normal text-slate-400">
               {currentOrg.name} ({matchedProjects.length})
@@ -126,20 +132,22 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
               matchedProjects.map((project) => {
                 const isActive = project.id === currentProject.id;
                 return (
-                  <div
+                  <button
+                    type="button"
+                    aria-current={isActive ? "true" : undefined}
                     key={project.id}
                     onClick={() => {
                       onSelectProject(project);
                       onClose();
                     }}
-                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-md cursor-pointer transition-colors group ${
+                    className={`flex w-full min-h-10 text-left items-center justify-between px-2 py-2 rounded-md cursor-pointer transition-colors group ${
                       isActive
                         ? "bg-brand-50/80 border border-brand-200/60 text-slate-900"
                         : "hover:bg-slate-50 border border-transparent hover:border-slate-100 text-slate-800"
                     }`}
                   >
-                    <div className="min-w-0 flex-1 pr-2">
-                      <div className="flex items-center gap-1.5">
+                    <span className="min-w-0 flex-1 pr-2">
+                      <span className="flex items-center gap-1.5">
                         <span
                           className={`w-2 h-2 rounded-full shrink-0 ${
                             isActive
@@ -165,15 +173,15 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
                         >
                           {project.version}
                         </span>
-                      </div>
-                      <div
-                        className={`text-[11px] mt-0.5 truncate pl-3.5 ${
+                      </span>
+                      <span
+                        className={`block text-xs truncate pl-4 ${
                           isActive ? "text-brand-700/80" : "text-slate-400"
                         }`}
                       >
                         {project.team} · {project.sitesCount}个发布站点
-                      </div>
-                    </div>
+                      </span>
+                    </span>
 
                     {isActive ? (
                       <Icon
@@ -192,7 +200,7 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
                         }`}
                       />
                     )}
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -202,21 +210,22 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
         {/* Group 2: 星标收藏 (快捷访问) */}
         {starredProjects.length > 0 && (
           <div className="pt-1 border-t border-slate-100">
-            <div className="px-2 py-1 text-[10px] font-semibold text-slate-400 tracking-wider flex items-center gap-1">
+            <div className="console-muted px-2 py-2 text-xs font-medium flex items-center gap-1">
               <Icon name="grade" size={13} className="text-amber-500" />
               <span>快捷星标收藏</span>
             </div>
             <div className="space-y-0.5 mt-0.5">
               {starredProjects.map((sp) => (
-                <div
+                <button
+                  type="button"
                   key={`starred-${sp.id}`}
                   onClick={() => {
                     onSelectProject(sp);
                     onClose();
                   }}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-md hover:bg-slate-50 text-slate-700 cursor-pointer transition-colors group"
+                  className="flex w-full min-h-9 text-left items-center justify-between px-2 py-2 rounded-md hover:bg-slate-50 text-slate-700 cursor-pointer transition-colors group"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex items-center gap-2 min-w-0">
                     <Icon
                       name="folder"
                       size={16}
@@ -225,11 +234,11 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
                     <span className="text-xs font-medium truncate">
                       {sp.name}
                     </span>
-                  </div>
+                  </span>
                   <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1 py-0.2 rounded">
                     {sp.version}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           </div>

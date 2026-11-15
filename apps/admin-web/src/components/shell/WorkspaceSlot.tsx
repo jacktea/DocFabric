@@ -171,6 +171,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     const listDemo = editorParams.get("demo") === "fixture";
     return (
       <DocumentManagementView
+        key={`${currentProject.id}/${listDemo}`}
         currentProject={currentProject}
         initialCreateOpen={initialCreateOpen}
         demo={listDemo}

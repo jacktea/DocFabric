@@ -122,6 +122,12 @@ Project 素材库重构，P2-EXIT 后增补。设计采用一级文件夹、项�
 
 P2-T036～P2-T040 已 Done / self_review_passed（自审）。P2-E12 五项完成；Phase 2 门禁由 [P2-EXIT](../GATES.md#p2-exit) 汇总判定。
 
+## P2-E13
+
+已交付界面视觉收敛，按用户确认的批次实施。
+
+- [P2-T041 — 管理台共享视觉、项目框架与文档列表样板](P2-T041.md)
+
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。

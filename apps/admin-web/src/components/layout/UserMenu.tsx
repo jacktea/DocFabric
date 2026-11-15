@@ -48,12 +48,12 @@ export const UserMenu: React.FC<{
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded hover:bg-slate-100 transition-colors"
+          className="flex items-center gap-1 px-1 py-1 rounded-lg hover:bg-[var(--console-hover)] transition-colors"
           title={`${user.name} (${user.title})`}
           aria-haspopup="menu"
           aria-expanded={open}
         >
-          <div className="w-6 h-6 rounded bg-slate-800 text-white font-medium text-[11px] flex items-center justify-center tracking-tight">
+          <div className="w-7 h-7 rounded-md bg-[var(--console-hover)] text-[var(--console-ink)] font-medium text-xs flex items-center justify-center">
             {user.initials}
           </div>
           <span className="text-xs font-medium text-slate-700 hidden md:inline">

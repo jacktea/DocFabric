@@ -129,7 +129,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   };
 
   return (
-    <main className="flex-1 flex flex-col min-w-0 bg-slate-50/50 overflow-y-auto">
+    <main className="console-page flex-1 flex flex-col min-w-0 overflow-y-auto">
       {/* 顶部提示 Toast */}
       {successToast && (
         <div className="fixed top-14 right-6 z-50 bg-emerald-700 text-white px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium flex items-center space-x-2 animate-in slide-in-from-top-2">
@@ -139,26 +139,19 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
       )}
 
       {/* Page Header Banner Area */}
-      <div className="px-6 pt-6 pb-4 bg-white border-b border-slate-200">
+      <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-6 xl:px-8 bg-white border-b border-[var(--console-line)]">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <div className="flex items-center space-x-2 mb-1">
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                项目
-              </h1>
-              <span className="px-2 py-0.5 rounded text-[11px] bg-slate-100 text-slate-600 border border-slate-200 font-medium">
-                组织中心
-              </span>
+              <h1 className="console-page-title">项目</h1>
             </div>
-            <p className="text-xs text-slate-500">
-              {currentOrg.fullName} · 统一组织下的知识管理与多端发布项目
-            </p>
+            <p className="console-muted text-[13px]">{currentOrg.fullName}</p>
           </div>
 
           <div className="flex items-center space-x-2 shrink-0">
             <button
               onClick={() => setCreateModalOpen(true)}
-              className="h-8 px-3.5 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-medium flex items-center space-x-1.5 shadow-xs transition-colors cursor-pointer"
+              className="console-button console-button-primary"
             >
               <Icon name="add" size={16} />
               <span>新建项目</span>
@@ -167,9 +160,8 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
         </div>
 
         {/* Global Org Stats */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+        <div className="console-muted mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] tabular-nums">
           <div className="flex items-center space-x-1.5">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-600"></span>
             <span>
               <strong className="font-semibold text-slate-800 font-mono">
                 {projects.length}
@@ -208,15 +200,15 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
             </span>
           </div>
           {!demo && (
-            <span className="text-[11px] text-slate-400">
-              （契约 0.11.0 未提供内容/站点/成员统计口径）
+            <span className="console-muted text-xs">
+              内容、站点及成员统计暂不可用
             </span>
           )}
         </div>
       </div>
 
       {/* Main Body Container */}
-      <div className="p-6 space-y-6 max-w-7xl">
+      <div className="p-4 sm:p-6 xl:px-8 space-y-6 w-full max-w-[1500px]">
         {/* Loading State: Skeleton */}
         {loading && (
           <div
@@ -224,10 +216,10 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
             role="status"
             aria-label="正在加载项目列表"
           >
-            <div className="h-6 w-32 bg-slate-200 rounded animate-pulse"></div>
+            <div className="h-6 w-32 bg-slate-200 rounded"></div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="h-44 bg-white border border-slate-200 rounded-lg p-4 animate-pulse"></div>
-              <div className="h-44 bg-white border border-slate-200 rounded-lg p-4 animate-pulse"></div>
+              <div className="h-44 bg-white border border-slate-200 rounded-lg p-4"></div>
+              <div className="h-44 bg-white border border-slate-200 rounded-lg p-4"></div>
             </div>
           </div>
         )}
@@ -276,7 +268,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                 </p>
                 <button
                   onClick={() => setCreateModalOpen(true)}
-                  className="mt-4 h-8 px-4 bg-brand-700 hover:bg-brand-800 text-white rounded-md text-xs font-medium flex items-center space-x-1.5 shadow-xs transition-colors cursor-pointer"
+                  className="mt-4 console-button console-button-primary"
                 >
                   <Icon name="add" size={16} />
                   <span>立即新建项目</span>
@@ -288,7 +280,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                 {recentProjects.length > 0 && (
                   <div>
                     <div className="flex items-center justify-between mb-2.5">
-                      <h2 className="text-sm font-bold text-slate-800 flex items-center space-x-1.5">
+                      <h2 className="console-section-title flex items-center gap-2">
                         <Icon
                           name="history"
                           size={18}
@@ -306,10 +298,10 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                         <div
                           key={`recent-${p.id}`}
                           onClick={() => onEnterProject(p)}
-                          className="bg-white border border-slate-200 rounded-lg hover:border-brand-500/70 p-3.5 transition-all duration-150 cursor-pointer shadow-xs group flex items-start justify-between"
+                          className="console-panel p-4 transition-colors hover:border-slate-300 cursor-pointer group flex items-start justify-between"
                         >
                           <div className="flex items-start space-x-3 min-w-0 flex-1 pr-2">
-                            <div className="w-10 h-10 rounded-lg bg-brand-50 border border-brand-200/60 flex items-center justify-center text-brand-700 font-bold text-sm shrink-0 mt-0.5">
+                            <div className="w-10 h-10 rounded-lg bg-[var(--console-hover)] flex items-center justify-center text-[var(--console-ink)] font-semibold text-sm shrink-0">
                               {p.code}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -317,14 +309,14 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                                 <span className="text-sm font-bold text-slate-900 group-hover:text-brand-700 transition-colors">
                                   {p.name}
                                 </span>
-                                <span className="text-xs px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-mono">
+                                <span className="console-count">
                                   {p.version}
                                 </span>
                               </div>
                               <p className="text-xs text-slate-500 line-clamp-1 mt-1">
                                 {p.description}
                               </p>
-                              <div className="flex items-center space-x-2 text-[11px] text-slate-400 mt-2 flex-wrap">
+                              <div className="flex items-center space-x-2 console-muted text-xs mt-2 flex-wrap">
                                 <span className="font-mono">
                                   {p.contentCount} 项内容
                                 </span>
@@ -346,7 +338,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                                 e.stopPropagation();
                                 onEnterProject(p);
                               }}
-                              className="h-7 px-2.5 rounded bg-brand-50 hover:bg-brand-700 hover:text-white text-brand-700 text-xs font-medium transition-colors flex items-center space-x-1 cursor-pointer"
+                              className="console-button"
                             >
                               <span>进入项目</span>
                               <Icon name="arrow_forward" size={13} />
@@ -377,9 +369,9 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                 {/* All Projects Cards Section */}
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-sm font-bold text-slate-800 flex items-center space-x-1.5">
+                    <h2 className="console-section-title flex items-center gap-2">
                       <span>全部项目</span>
-                      <span className="text-xs px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 font-mono font-medium">
+                      <span className="console-count">
                         {filteredProjects.length}
                       </span>
                     </h2>
@@ -404,7 +396,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                           setStatusFilter("all");
                           setTeamFilter("all");
                         }}
-                        className="mt-3 text-xs text-brand-700 hover:text-brand-800 font-medium px-3 py-1.5 rounded border border-brand-200 bg-brand-50/50 hover:bg-brand-50 cursor-pointer"
+                        className="console-button mt-4"
                       >
                         重置所有筛选
                       </button>
@@ -451,14 +443,13 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        按冻结决议与 ADR-009：Project Template
-                        仅用于创建时一次性初始化，不形成永久 Project Type。
+                        模板为新项目提供初始结构
                       </p>
                     </div>
                   </div>
                   <button
                     onClick={() => setCreateModalOpen(true)}
-                    className="h-8 px-3.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer shrink-0 shadow-2xs"
+                    className="console-button"
                   >
                     初始化新项目
                   </button>

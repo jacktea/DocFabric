@@ -8,6 +8,15 @@ interface IconProps {
 
 // Crisp, self-contained SVG paths for standard Material Symbols (24x24 viewBox)
 const ICONS: Record<string, React.ReactNode> = {
+  menu: (
+    <path
+      d="M3 6h18M3 12h18M3 18h18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+  ),
   dashboard: (
     <path
       d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"
