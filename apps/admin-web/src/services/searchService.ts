@@ -1,5 +1,5 @@
 import type { components } from "@docfabric/core-client";
-import { apiFetch } from "./http.ts";
+import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
 
 type Schemas = components["schemas"];
 export type ProjectSearchResult = Schemas["ProjectSearchResult"];
@@ -25,6 +25,7 @@ export interface SearchService {
   search(
     projectId: string,
     options?: SearchQueryOptions,
+    signal?: AbortSignal,
   ): Promise<ProjectSearchResult>;
 }
 
@@ -46,6 +47,7 @@ export class HttpSearchService implements SearchService {
   async search(
     projectId: string,
     options: SearchQueryOptions = {},
+    signal?: AbortSignal,
   ): Promise<ProjectSearchResult> {
     const origin =
       typeof window !== "undefined" && window.location?.origin
@@ -86,6 +88,7 @@ export class HttpSearchService implements SearchService {
 
     const response = await apiFetch(url.toString(), {
       method: "GET",
+      signal,
       headers: {
         Accept: "application/json, application/problem+json",
         ...this.headers(),
@@ -296,3 +299,8 @@ export class FixtureSearchService implements SearchService {
 }
 
 export const defaultSearchService = new FixtureSearchService();
+const httpSearchService = new HttpSearchService(DEFAULT_API_BASE_URL);
+
+export function projectSearchService(demo: boolean): SearchService {
+  return demo ? defaultSearchService : httpSearchService;
+}

@@ -1,3 +1,5 @@
+2026-11-15：[P4-T009](docs/issues/phase-4/P4-T009.md) 顶部搜索设计修订 **Done / self_review_passed（自审）**。项目顶部在原页搜索并通过浮层结果直达文档、FAQ 和 API，窄屏保留入口。「查看全部」带关键词进入完整搜索。真实 Core 14 条、Chromium 9 条、管理端 443 项测试通过，管理端 lint/build 通过。[复验证据](docs/issues/evidence/P4-T009.md#2026-11-15-顶部搜索浮层复验) · [P8-T001 交接](docs/issues/handoffs/P8-T001-next-session.md)
+
 2026-11-14：[P4-T009](docs/issues/phase-4/P4-T009.md) **Done / self_review_passed（自审）**。项目顶部搜索和窄屏导航可将焦点交给关键词框，重复激活保留查询及筛选。文档标题和详情打开命中语言，真实撤权返回 404。Core 14 条、Chromium 8 条和管理端 443 项测试通过，管理端 lint/build 通过。下一候选 P8-T001 仍为 Planned / outline。[验收证据](docs/issues/evidence/P4-T009.md) · [命令台账](docs/issues/evidence/P4-T009-commands.json)
 
 2026-11-12 **P2-T040 验收缺口修复 Done / self_review_passed（自审）**。基线 `codex/phase-7-internal-knowledge-access@4fbef30`。修复精确版本大图刷新、历史元数据、上传重试、同名媒体类别、文档/FAQ 图片直传、SVG 校验及清理后的详情。真实 Chromium 36 组，P2-T038 22 组，P2-T039 25 组，发布清理 4 组。Core 集成 2,904 响应，管理端 438 项通过。原始 lint 因既有锁文件格式退出 1，其余 lint 检查通过。仅本地交付。[复验证据](docs/issues/evidence/P2-T040.md#2026-11-12-验收缺口复验) · [命令台账](docs/issues/evidence/P2-T040-commands.json)

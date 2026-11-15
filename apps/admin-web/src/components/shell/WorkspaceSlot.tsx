@@ -9,7 +9,6 @@ import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
 import { AssetManagementView } from "../assets/AssetManagementView.tsx";
 import type { FixtureApiDefinitionScenario } from "../../services/apiDefinitionService.ts";
 import type { ApiDefinitionRole } from "../api/apiDefinitionList.ts";
-import { buildEditorHash } from "../spaces/structureActions.ts";
 const SiteManagementView = React.lazy(() =>
   import("../sites/SiteManagementView.tsx").then((m) => ({
     default: m.SiteManagementView,
@@ -308,6 +307,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
             key={`${currentProject.id}/${faqId}/${editorParams.get("locale") ?? "zh-CN"}/${faqDemo}`}
             projectId={currentProject.id}
             faqId={faqId}
+            initialLocale={editorParams.get("locale") ?? undefined}
             demo={faqDemo}
             onBack={() => {
               window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq${faqDemo ? "?demo=fixture" : ""}`;
@@ -347,27 +347,6 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           demo={demo}
           initialSearchTerm={initialTerm}
           focusRequest={searchFocusRequest}
-          getHitHref={(hit) => {
-            if (hit.kind === "document" && hit.documentId && hit.locale) {
-              const href = buildEditorHash({
-                projectId: currentProject.id,
-                documentId: hit.documentId,
-                locale: hit.locale,
-              });
-              return `#${href}${demo ? "&demo=fixture" : ""}`;
-            }
-            const params = new URLSearchParams();
-            if (demo) params.set("demo", "fixture");
-            const projectPath = `#/project/${currentProject.name.toLowerCase()}`;
-            if (hit.kind === "faq" && hit.faqId) {
-              params.set("faqId", hit.faqId);
-              return `${projectPath}/faq?${params}`;
-            }
-            if (hit.kind === "api_contract" && hit.apiDefinitionId) {
-              params.set("apiDefinitionId", hit.apiDefinitionId);
-              return `${projectPath}/api?${params}`;
-            }
-          }}
         />
       </React.Suspense>
     );

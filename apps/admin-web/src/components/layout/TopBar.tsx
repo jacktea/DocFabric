@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Organization, Project, OperatorUser } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { UserMenu } from "./UserMenu.tsx";
@@ -9,7 +10,7 @@ interface TopBarProps {
   activeScope: "org" | "project";
   pageTitle?: string;
   onNavigateToHub: () => void;
-  onOpenSearch?: () => void;
+  search?: ReactNode;
   /** <1024 时打开项目导航抽屉（P2-T013 响应式，≤768 单栏/导航抽屉）。 */
   onOpenNavDrawer?: () => void;
 }
@@ -21,7 +22,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   activeScope,
   pageTitle = "当前页面",
   onNavigateToHub,
-  onOpenSearch,
+  search,
   onOpenNavDrawer,
 }) => {
   return (
@@ -80,16 +81,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </nav>
       </div>
 
-      {onOpenSearch && (
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          className="hidden sm:flex items-center gap-2 flex-1 min-w-0 max-w-md mx-6 px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs rounded-md border border-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 transition-colors"
-        >
-          <Icon name="search" size={18} className="shrink-0" />
-          <span className="truncate">搜索知识、FAQ、API…</span>
-        </button>
-      )}
+      {search}
 
       {/* Right: Actions & User Avatar */}
       <div className="flex items-center gap-1.5 shrink-0">

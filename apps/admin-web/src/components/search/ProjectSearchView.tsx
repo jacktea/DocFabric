@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-  useRef,
-} from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { UiSelect } from "../common/Select.tsx";
@@ -18,21 +12,18 @@ import {
   errorStatus,
   type ViewError,
 } from "../common/listStates.ts";
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  type SearchService,
+  projectSearchService,
   type ProjectSearchResult,
   type ProjectSearchHit,
-  HttpSearchService,
-  defaultSearchService,
 } from "../../services/searchService.ts";
+import { projectSearchHitHref, searchKindCopy } from "./searchNavigation.ts";
 
 interface ProjectSearchViewProps {
   currentProject: Project;
   demo?: boolean;
   initialSearchTerm?: string;
   focusRequest: number;
-  getHitHref: (hit: ProjectSearchHit) => string | undefined;
 }
 
 export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
@@ -40,19 +31,13 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
   demo = false,
   initialSearchTerm = "",
   focusRequest,
-  getHitHref,
 }) => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (focusRequest > 0) searchInputRef.current?.focus();
   }, [focusRequest]);
 
-  const searchService = useMemo<SearchService>(() => {
-    if (demo) {
-      return defaultSearchService;
-    }
-    return new HttpSearchService(DEFAULT_API_BASE_URL, NO_HEADERS);
-  }, [demo]);
+  const searchService = projectSearchService(demo);
 
   const [inputQ, setInputQ] = useState(initialSearchTerm);
   const [activeQ, setActiveQ] = useState(initialSearchTerm);
@@ -464,7 +449,7 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
                 <HitCard
                   key={hit.documentKey}
                   hit={hit}
-                  href={getHitHref(hit)}
+                  href={projectSearchHitHref(currentProject.id, hit, demo)}
                 />
               ))}
             </div>
@@ -522,13 +507,7 @@ interface HitCardProps {
 }
 
 const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
-  const kindCopy: Record<string, { label: string; icon: string }> = {
-    document: { label: "文档", icon: "description" },
-    faq: { label: "FAQ", icon: "quiz" },
-    api_contract: { label: "API 契约", icon: "api" },
-    snippet: { label: "复用内容", icon: "token" },
-  };
-  const kind = kindCopy[hit.kind] || { label: hit.kind, icon: "article" };
+  const kind = searchKindCopy[hit.kind] || { label: hit.kind, icon: "article" };
   const isApi = hit.kind === "api_contract";
 
   const stateCopy: Record<string, { label: string; badge: string }> = {

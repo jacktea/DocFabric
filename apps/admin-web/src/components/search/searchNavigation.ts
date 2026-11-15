@@ -1,0 +1,49 @@
+import type { ProjectSearchHit } from "../../services/searchService.ts";
+import { buildEditorHash } from "../spaces/structureActions.ts";
+
+export const searchKindCopy = {
+  document: { label: "文档", icon: "description" },
+  faq: { label: "FAQ", icon: "quiz" },
+  api_contract: { label: "API 契约", icon: "api" },
+  snippet: { label: "复用内容", icon: "token" },
+};
+
+export function projectSearchHitHref(
+  projectId: string,
+  hit: ProjectSearchHit,
+  demo: boolean,
+): string | undefined {
+  if (hit.projectId !== projectId) return;
+  if (hit.kind === "document" && hit.documentId && hit.locale) {
+    const route = buildEditorHash({
+      projectId,
+      documentId: hit.documentId,
+      locale: hit.locale,
+    });
+    return `#${route}${demo ? "&demo=fixture" : ""}`;
+  }
+
+  const params = new URLSearchParams();
+  const projectPath = `#/project/${projectId}`;
+  if (hit.kind === "faq" && hit.faqId) {
+    params.set("faqId", hit.faqId);
+    if (hit.locale && hit.locale !== "zh-CN") params.set("locale", hit.locale);
+    if (demo) params.set("demo", "fixture");
+    return `${projectPath}/faq?${params}`;
+  }
+  if (hit.kind === "api_contract" && hit.apiDefinitionId) {
+    params.set("apiDefinitionId", hit.apiDefinitionId);
+    if (demo) params.set("demo", "fixture");
+    return `${projectPath}/api?${params}`;
+  }
+}
+
+export function projectSearchHref(
+  projectId: string,
+  query: string,
+  demo: boolean,
+) {
+  const params = new URLSearchParams({ q: query });
+  if (demo) params.set("demo", "fixture");
+  return `#/project/${projectId}/search?${params}`;
+}

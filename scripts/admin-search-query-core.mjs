@@ -1390,6 +1390,21 @@ try {
         idem(),
       )
     ).body;
+    await checked(
+      "POST",
+      `/faqs/${faq.faqId}/locales`,
+      {
+        locale: "en",
+        question: "Federated login questions",
+        audience: "Public",
+        answer: kdoc(
+          "FAQ",
+          "See the guide for signing in with your identity provider.",
+        ),
+        applicableProductVersionIds: [],
+      },
+      idem(),
+    );
     const definition = (
       await checked(
         "POST",
@@ -1422,6 +1437,11 @@ try {
       `admf:${projectId}:${faq.faqId}:zh-CN`,
       (doc) => doc.kind === "faq",
       "FAQ indexed",
+    );
+    await waitForDoc(
+      `admf:${projectId}:${faq.faqId}:en`,
+      (doc) => doc.kind === "faq",
+      "English FAQ indexed",
     );
     await until(
       async () =>

@@ -21,6 +21,7 @@ import { TopBar } from "../layout/TopBar.tsx";
 import { ProjectSidebar } from "../layout/ProjectSidebar.tsx";
 import { WorkspaceSlot } from "./WorkspaceSlot.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import { ProjectQuickSearch } from "../search/ProjectQuickSearch.tsx";
 
 interface ProjectAppShellProps {
   demo: boolean;
@@ -157,7 +158,15 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
         currentOrg={currentOrg}
         currentProject={currentProject}
         activeScope="project"
-        onOpenSearch={projectId ? () => openRoute("search") : undefined}
+        search={
+          projectId && (
+            <ProjectQuickSearch
+              key={`${projectId}/${demo}`}
+              project={currentProject}
+              demo={demo}
+            />
+          )
+        }
         onOpenNavDrawer={() => setNavDrawerOpen(true)}
         pageTitle={
           activeRoute === "overview"

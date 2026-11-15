@@ -120,6 +120,7 @@ function parseFaqAnswer(answer: FaqAnswer): ParsedFaqAnswer {
 interface FaqEditorViewProps {
   projectId: string;
   faqId: string;
+  initialLocale?: string;
   faqService?: FaqService;
   demo?: boolean;
   onBack: () => void;
@@ -137,6 +138,7 @@ interface FaqEditorViewProps {
 export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   projectId,
   faqId,
+  initialLocale = "zh-CN",
   faqService,
   demo = false,
   onBack,
@@ -192,7 +194,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         : new HttpProjectAdminService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
-  const [locale, setLocale] = useState("zh-CN");
+  const [locale, setLocale] = useState(initialLocale);
   const [faq, setFaq] = useState<CoreFaq | null>(null);
   const [draft, setDraft] = useState<CoreFaqWorkingCopy | null>(null);
   const [draftEtag, setDraftEtag] = useState("");
