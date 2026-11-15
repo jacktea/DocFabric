@@ -69,7 +69,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-slate-100 px-4 py-10">
+    <div className="console-palette min-h-screen w-full flex items-center justify-center bg-slate-100 px-4 py-10">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-3 mb-6 justify-center">
           <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm text-sm font-bold tracking-tight">

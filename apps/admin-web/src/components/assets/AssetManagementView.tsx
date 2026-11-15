@@ -295,17 +295,27 @@ const ProjectAssetLibrary: React.FC<
   const [selectedAsset, setSelectedAsset] = useState<AssetQueryItem | null>(
     null,
   );
-  const [inspectorOpen, setInspectorOpen] = useState(
+  const [showInlineInspector, setShowInlineInspector] = useState(
     () =>
       typeof window === "undefined" ||
       window.matchMedia("(min-width: 1280px)").matches,
   );
+  const [inspectorOpen, setInspectorOpen] = useState(showInlineInspector);
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1280px)");
-    const resize = () => setInspectorOpen(desktop.matches);
+    const resize = () => {
+      setShowInlineInspector(desktop.matches);
+      setInspectorOpen(desktop.matches);
+    };
     desktop.addEventListener("change", resize);
     return () => desktop.removeEventListener("change", resize);
   }, []);
+  const closeInspector = () => setInspectorOpen(false);
+  const drawerOpen = !showInlineInspector && inspectorOpen && !!selectedAsset;
+  const inspectorRef = useDialogAccessibility({
+    active: drawerOpen,
+    onClose: closeInspector,
+  });
   const [citations, setCitations] = useState<AssetCitation[]>([]);
   const [citationCounts, setCitationCounts] = useState<Record<string, number>>(
     {},
@@ -1310,7 +1320,7 @@ const ProjectAssetLibrary: React.FC<
   const replaceAllowedMediaTypes = replaceMediaTypes(currentVersion);
 
   return (
-    <div className="flex flex-1 h-full overflow-hidden bg-slate-50 text-slate-800">
+    <div className="console-management flex flex-1 h-full overflow-hidden">
       {/* 一级文件夹导航（P2-T039）：系统视图 + 项目内平级文件夹。 */}
       {foldersOpen && (
         <div
@@ -1326,7 +1336,7 @@ const ProjectAssetLibrary: React.FC<
         aria-label="素材库文件夹导航"
         className={`${
           foldersOpen ? "flex" : "hidden"
-        } lg:flex flex-col w-52 flex-shrink-0 bg-white border-r border-slate-200 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-64 max-lg:shadow-2xl`}
+        } lg:flex flex-col w-52 flex-shrink-0 bg-[var(--console-sidebar)] border-r border-slate-200 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-64 max-lg:shadow-2xl`}
       >
         <div className="h-11 px-3 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
           <span className="text-xs font-semibold text-slate-700">素材导航</span>
@@ -1490,15 +1500,13 @@ const ProjectAssetLibrary: React.FC<
       </div>
 
       {/* Center Main Canvas */}
-      <main className="flex-1 flex flex-col bg-white overflow-hidden min-w-0 border-r border-slate-200">
+      <main className="flex-1 flex flex-col bg-[var(--console-canvas)] overflow-hidden min-w-0 border-r border-slate-200">
         {/* Sub-header & Action Controls */}
-        <div className="px-6 pt-5 pb-3 border-b border-slate-200 flex-shrink-0 bg-white">
+        <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6 border-b border-slate-200 flex-shrink-0 bg-white">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-2 flex-wrap">
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                  素材库
-                </h1>
+                <h1 className="console-page-title break-words">素材库</h1>
                 <button
                   type="button"
                   onClick={() => setFoldersOpen(true)}
@@ -1528,11 +1536,11 @@ const ProjectAssetLibrary: React.FC<
                             )?.name ?? "文件夹"
                           }`}
                 </span>
-                <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
+                <span className="console-count">
                   {pageLabel} · 本页 {items.length} 项
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+              <p className="console-management-copy">
                 项目级多媒体与图表静态资产中心。文件夹只组织素材库元数据；移动或改名不改变素材
                 ID、不可变版本与已发布引用。
               </p>
@@ -1554,12 +1562,15 @@ const ProjectAssetLibrary: React.FC<
                 <button
                   type="button"
                   onClick={openUpload}
-                  className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                  className="console-button console-button-primary"
                 >
-                  <span className="material-symbols-outlined text-[16px]">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined text-[16px]"
+                  >
                     upload
                   </span>
-                  <span>+ 上传素材</span>
+                  <span>上传素材</span>
                 </button>
               )}
             </div>
@@ -1573,7 +1584,7 @@ const ProjectAssetLibrary: React.FC<
               </span>
               <input
                 type="text"
-                className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-md focus:border-indigo-600 focus:bg-white outline-none transition-colors"
+                className="console-input w-full pl-8"
                 placeholder="搜索素材名称或默认替代文字（服务端筛选）..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -1824,7 +1835,7 @@ const ProjectAssetLibrary: React.FC<
                       setSelectedAsset(item);
                       setInspectorOpen(true);
                     }}
-                    className={`group relative bg-white rounded-lg overflow-hidden transition-all cursor-pointer ${
+                    className={`group relative bg-white rounded-lg overflow-hidden transition-colors cursor-pointer ${
                       isSelected
                         ? "border-2 border-brand-600 shadow-md ring-2 ring-brand-500/20"
                         : "border border-slate-200 hover:border-slate-300 hover:shadow-sm"
@@ -1973,7 +1984,12 @@ const ProjectAssetLibrary: React.FC<
           ) : (
             /* Asset List Mode — metadata only：不发任何预览/原件请求 */
             <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-              <div className="overflow-x-auto">
+              <div
+                className="console-management-table"
+                role="region"
+                aria-label="素材表格"
+                tabIndex={0}
+              >
                 <table className="w-full min-w-[680px] text-xs text-left">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
                     <tr>
@@ -2169,9 +2185,19 @@ const ProjectAssetLibrary: React.FC<
       </main>
 
       {/* RIGHT INSPECTOR PANEL (~340px) */}
+      {drawerOpen && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-slate-900/40"
+          onClick={closeInspector}
+        />
+      )}
       {inspectorOpen && selectedAsset && (
         <aside
-          className="max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:shadow-2xl w-[340px] h-full bg-white border-l border-slate-200 flex flex-col flex-shrink-0 z-20"
+          ref={inspectorRef}
+          role={drawerOpen ? "dialog" : "complementary"}
+          aria-modal={drawerOpen || undefined}
+          className="max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:shadow-xl w-[340px] max-w-full h-full bg-white border-l border-slate-200 flex flex-col flex-shrink-0 z-20"
           aria-label="素材详情面板"
         >
           {/* Inspector Header */}
@@ -2184,7 +2210,7 @@ const ProjectAssetLibrary: React.FC<
             </span>
             <button
               type="button"
-              onClick={() => setInspectorOpen(false)}
+              onClick={closeInspector}
               className="text-slate-400 hover:text-slate-700 p-1 rounded"
               aria-label="关闭面板"
             >

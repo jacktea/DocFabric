@@ -3516,7 +3516,7 @@ try {
   fs.writeFileSync(path.join(temp, "s3-v2.png"), s3V2);
   const s3UploadName = `s3_upload_${Date.now().toString(36)}.png`;
   // The same assets view is still mounted and connected after the 412 check.
-  await page.getByRole("button", { name: "+ 上传素材" }).click();
+  await page.getByRole("button", { name: "上传素材", exact: true }).click();
   const s3UploadDialog = page.getByRole("dialog", { name: "上传新素材" });
   await s3UploadDialog
     .locator('input[name="file"]')
@@ -3725,7 +3725,7 @@ try {
     true,
     "the library reads real Snippets from the contract",
   );
-  await page.getByRole("button", { name: "+ 新建复用内容" }).click();
+  await page.getByRole("button", { name: "新建复用内容", exact: true }).click();
   const s4CreateDialog = page.getByRole("dialog", {
     name: "新建复用内容",
   });

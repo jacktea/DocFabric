@@ -87,6 +87,14 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null);
   // <1280 时检查器为抽屉形态（状态矩阵"1024检查器抽屉"）；行点击打开，可显式关闭
   const [inspectorDrawerOpen, setInspectorDrawerOpen] = useState(false);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setInspectorDrawerOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   // 新建弹窗
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -154,12 +162,10 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-50/50">
+    <div className="console-management flex-1 flex flex-col h-full overflow-hidden">
       {/* 顶部面包屑与页头 */}
-      <header className="px-8 pt-6 pb-4 bg-white border-b border-slate-200/80 shrink-0">
+      <header className="px-4 pt-4 pb-4 sm:px-6 sm:pt-6 xl:px-8 bg-white border-b border-slate-200/80 shrink-0">
         <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-          <span>智汇科技</span>
-          <span>/</span>
           <span className="text-slate-700 font-medium">
             {currentProject.name}
           </span>
@@ -167,17 +173,12 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
           <span className="text-brand-600 font-medium">知识空间</span>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="console-management-header">
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                知识空间
-              </h1>
-              <span className="text-xs font-mono font-medium text-slate-400">
-                Knowledge Spaces
-              </span>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h1 className="console-page-title break-words">知识空间</h1>
             </div>
-            <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+            <p className="console-management-copy">
               组织 {currentProject.name}{" "}
               项目内不同领域的文档结构、集合体系与默认分类。多端发布站点按需从各空间引用已批准的文档实体。
             </p>
@@ -186,7 +187,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
           <button
             type="button"
             onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white rounded-lg text-xs font-medium shadow-sm transition-colors shrink-0 whitespace-nowrap"
+            className="console-button console-button-primary"
           >
             <Icon name="add" size={16} />
             新建知识空间
@@ -195,7 +196,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
         {/* 统计指标与产品不变量提示条 */}
         <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-6 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600">
             <div className="flex items-center gap-1.5">
               <Icon name="hub" size={16} className="text-brand-600" />
               <span className="font-semibold text-slate-800">
@@ -243,10 +244,10 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
       </header>
 
       {/* 工具栏：搜索、过滤与排序 */}
-      <div className="px-8 py-3 bg-white border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[320px]">
+      <div className="px-4 py-3 sm:px-6 xl:px-8 bg-white border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[min(100%,320px)]">
           {/* 搜索框 */}
-          <div className="relative w-64">
+          <div className="relative w-64 max-w-full">
             <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
               <Icon name="search" size={16} />
             </span>
@@ -254,8 +255,9 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="搜索空间名称、标识或描述..."
-              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-colors"
+              aria-label="搜索知识空间"
+              placeholder="搜索空间名称、标识或描述"
+              className="console-input w-full pl-8 pr-8"
             />
             {search && (
               <button
@@ -362,7 +364,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
       {/* 主体工作区：列表表格 + 右侧 Inspector */}
       <div className="flex-1 flex overflow-hidden">
         {/* 左侧表格列表区域 */}
-        <div className="flex-1 overflow-auto p-8">
+        <div className="flex-1 min-w-0 overflow-auto p-4 sm:p-6 xl:p-8">
           {loading ? (
             <ViewSkeleton variant="compact" label="正在载入知识空间列表..." />
           ) : error ? (
@@ -404,10 +406,15 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             )
           ) : (
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
+              <div
+                className="console-management-table"
+                role="region"
+                aria-label="知识空间表格"
+                tabIndex={0}
+              >
                 <table className="w-full min-w-[960px] text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
                       <th className="py-3 px-4">空间名称</th>
                       <th className="py-3 px-4">文档规模</th>
                       <th className="py-3 px-4">集合数</th>
@@ -422,14 +429,17 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                     {spaces.map((s) => {
                       const isSelected = s.id === selectedSpaceId;
                       const isArchived = s.lifecycle === "archived";
+                      const openInspector = () => {
+                        setSelectedSpaceId(s.id);
+                        setInspectorDrawerOpen(
+                          !window.matchMedia("(min-width: 1280px)").matches,
+                        );
+                      };
 
                       return (
                         <tr
                           key={s.id}
-                          onClick={() => {
-                            setSelectedSpaceId(s.id);
-                            setInspectorDrawerOpen(true);
-                          }}
+                          onClick={openInspector}
                           className={`cursor-pointer transition-colors ${
                             isSelected
                               ? "bg-brand-50/50 hover:bg-brand-50/70"
@@ -463,14 +473,17 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-slate-900 truncate">
+                                  <button
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    className="text-left font-semibold text-slate-900 truncate hover:text-brand-700"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      openInspector();
+                                    }}
+                                  >
                                     {s.name}
-                                  </span>
-                                  {isSelected && (
-                                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-brand-100 text-brand-700 border border-brand-200">
-                                      SELECTED
-                                    </span>
-                                  )}
+                                  </button>
                                 </div>
                                 <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
                                   {s.description ??
@@ -507,24 +520,12 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
                           {/* 默认受众 */}
                           <td className="py-3.5 px-4">
-                            {s.defaultAudience === undefined ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-50 text-slate-500 border-slate-200">
-                                未提供
-                              </span>
-                            ) : (
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
-                                  s.defaultAudience === "public"
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                    : s.defaultAudience === "internal"
-                                      ? "bg-amber-50 text-amber-700 border-amber-200"
-                                      : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                }`}
-                              >
-                                {s.defaultAudience.charAt(0).toUpperCase() +
+                            <span className="console-muted">
+                              {s.defaultAudience === undefined
+                                ? "未提供"
+                                : s.defaultAudience.charAt(0).toUpperCase() +
                                   s.defaultAudience.slice(1)}
-                              </span>
-                            )}
+                            </span>
                           </td>
 
                           {/* 负责人 */}
@@ -546,7 +547,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                           </td>
 
                           {/* 状态 */}
-                          <td className="py-3.5 px-4">
+                          <td className="py-3.5 px-4 whitespace-nowrap">
                             {isArchived ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
                                 <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
@@ -561,7 +562,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                           </td>
 
                           {/* 操作 */}
-                          <td className="py-3.5 px-4 text-right">
+                          <td className="py-3.5 px-4 whitespace-nowrap text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 type="button"

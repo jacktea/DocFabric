@@ -191,12 +191,12 @@ export const SpaceContentStructureTab: React.FC<
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-50/50">
+    <div className="flex flex-col bg-slate-50/50 lg:h-full lg:overflow-hidden">
       {/* 顶部工具栏 */}
-      <div className="px-8 py-3 bg-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3">
+      <div className="px-4 py-3 sm:px-6 xl:px-8 bg-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {/* 搜索过滤 */}
-          <div className="relative w-60">
+          <div className="relative w-60 max-w-full">
             <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
               <Icon name="search" size={14} />
             </span>
@@ -223,7 +223,7 @@ export const SpaceContentStructureTab: React.FC<
         </div>
 
         {/* 右侧动作条 */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!isArchived && (
             <>
               <button
@@ -265,7 +265,7 @@ export const SpaceContentStructureTab: React.FC<
       </div>
 
       {/* 提示条（根据 1677ec2b21ab4fd4b0f515b45758fb12 原型） */}
-      <div className="px-8 py-2 bg-brand-50/50 border-b border-brand-100 text-[11px] text-brand-900 flex items-center justify-between shrink-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-600 sm:px-6 xl:px-8">
         <div className="flex items-center gap-2">
           <Icon name="info" size={14} className="text-brand-600" />
           <span>
@@ -280,9 +280,9 @@ export const SpaceContentStructureTab: React.FC<
       </div>
 
       {/* 主体双栏：左侧树形导航 + 右侧属性检查器 (Inspector) */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
         {/* 左侧树形结构区域 */}
-        <div className="flex-1 overflow-auto p-6">
+        <div className="min-w-0 flex-1 overflow-auto p-4 sm:p-6">
           <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm min-h-full">
             {/* 空间根节点 */}
             <div
@@ -639,7 +639,7 @@ export const SpaceContentStructureTab: React.FC<
         </div>
 
         {/* 右侧节点属性与集合归属检查器 (Inspector) */}
-        <aside className="w-88 border-l border-slate-200 bg-white p-6 overflow-y-auto shrink-0 flex flex-col justify-between">
+        <aside className="flex shrink-0 flex-col justify-between border-t border-slate-200 bg-white p-4 sm:p-6 lg:w-80 lg:overflow-y-auto lg:border-l lg:border-t-0">
           {selectedDoc ? (
             /* 选中文档时的属性与集合归属面板 */
             <div className="space-y-5">

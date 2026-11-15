@@ -22,16 +22,47 @@
 
 /* Console surfaces. KDoc and publication themes own their content styles. */
 :root {
-  --console-canvas: #f8f8f6;
-  --console-sidebar: #f5f5f2;
-  --console-hover: #efefeb;
-  --console-line: #e3e3df;
-  --console-ink: #222321;
-  --console-secondary: #50534e;
-  --console-muted: #656962;
-  --console-accent: #4338ca;
-  --console-selected: #eeedf8;
+  --console-canvas-channels: 244 246 244;
+  --console-sidebar-channels: 234 239 236;
+  --console-hover-channels: 238 242 239;
+  --console-line-channels: 219 226 221;
+  --console-control-line-channels: 189 204 195;
+  --console-ink-channels: 26 40 33;
+  --console-secondary-channels: 57 75 65;
+  --console-muted-channels: 81 100 89;
+  --console-accent-channels: 26 94 72;
+  --console-accent-strong-channels: 18 72 54;
+  --console-selected-channels: 225 239 231;
+  --console-selection-line-channels: 185 215 198;
+
+  --console-canvas: rgb(var(--console-canvas-channels));
+  --console-sidebar: rgb(var(--console-sidebar-channels));
+  --console-hover: rgb(var(--console-hover-channels));
+  --console-line: rgb(var(--console-line-channels));
+  --console-control-line: rgb(var(--console-control-line-channels));
+  --console-ink: rgb(var(--console-ink-channels));
+  --console-secondary: rgb(var(--console-secondary-channels));
+  --console-muted: rgb(var(--console-muted-channels));
+  --console-accent: rgb(var(--console-accent-channels));
+  --console-accent-strong: rgb(var(--console-accent-strong-channels));
+  --console-selected: rgb(var(--console-selected-channels));
+  --console-selection-line: rgb(var(--console-selection-line-channels));
   --console-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Scoped channels support opacity modifiers on existing Tailwind utilities. */
+:where(.console-palette, .console-page, .console-management, .console-sidebar) {
+  --console-canvas-rgb: var(--console-canvas-channels);
+  --console-hover-rgb: var(--console-hover-channels);
+  --console-line-rgb: var(--console-line-channels);
+  --console-control-line-rgb: var(--console-control-line-channels);
+  --console-ink-rgb: var(--console-ink-channels);
+  --console-secondary-rgb: var(--console-secondary-channels);
+  --console-muted-rgb: var(--console-muted-channels);
+  --console-accent-rgb: var(--console-accent-channels);
+  --console-accent-strong-rgb: var(--console-accent-strong-channels);
+  --console-selected-rgb: var(--console-selected-channels);
+  --console-selection-line-rgb: var(--console-selection-line-channels);
 }
 
 @layer components {
@@ -87,7 +118,7 @@
   }
 
   .console-button-primary:hover:not(:disabled) {
-    background: #3730a3;
+    background: var(--console-accent-strong);
   }
 
   .console-input::placeholder {
@@ -135,6 +166,48 @@
     @apply shrink-0 text-xs tabular-nums;
     color: var(--console-muted);
   }
+
+  .console-management {
+    @apply min-w-0 tabular-nums;
+    background: var(--console-canvas);
+    color: var(--console-ink);
+    accent-color: var(--console-accent);
+  }
+
+  .console-management-header {
+    @apply flex flex-wrap items-start justify-between gap-3;
+  }
+
+  .console-management-copy {
+    @apply mt-1 max-w-3xl text-[13px] leading-5;
+    color: var(--console-muted);
+  }
+
+  .console-management-table {
+    @apply min-w-0 overflow-x-auto;
+  }
+
+  .console-management-table table {
+    background: white;
+  }
+
+  .console-management-table thead,
+  .console-management-table thead tr {
+    background: var(--console-sidebar);
+    color: var(--console-secondary);
+  }
+
+  .console-management-table th {
+    @apply h-10 whitespace-nowrap font-medium;
+  }
+
+  .console-management-table tbody tr:focus-within > td:first-child {
+    box-shadow: inset 2px 0 var(--console-accent);
+  }
+
+  .console-management-table:focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 :where(.console-shell, .console-drawer)
@@ -143,6 +216,7 @@
     a[href],
     input,
     select,
+    textarea,
     [role="button"],
     [tabindex]
   ):focus-visible,

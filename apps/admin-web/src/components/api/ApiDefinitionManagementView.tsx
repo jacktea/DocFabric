@@ -231,26 +231,24 @@ export const ApiDefinitionManagementView: React.FC<
   }
 
   return (
-    <main className="flex-1 bg-slate-50/50 flex flex-col overflow-auto">
-      <div className="px-6 py-5 border-b border-slate-200 bg-white">
+    <main className="console-management flex-1 flex flex-col overflow-auto">
+      <div className="px-4 py-4 sm:px-6 sm:py-6 border-b border-slate-200 bg-white">
         <div className="max-w-[1280px] mx-auto flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-lg font-semibold text-slate-900 tracking-tight">
-              API 定义
-            </h1>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+            <h1 className="console-page-title break-words">API 定义</h1>
+            <p className="console-management-copy">
               在项目内管理 OpenAPI
               定义与不可变修订。导入只追加历史，不发布、不构建，也不改变当前激活站点。
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200 rounded px-2 py-1">
+            <span className="console-count">
               已载入 {items.length} 条{nextCursor ? " · 还有更多" : ""}
             </span>
             {canWrite && (
               <button
                 type="button"
-                className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm"
+                className="console-button console-button-primary"
                 onClick={() => setCreateOpen(true)}
               >
                 新建 API 定义
@@ -265,7 +263,7 @@ export const ApiDefinitionManagementView: React.FC<
         )}
       </div>
 
-      <div className="flex-1 px-6 py-4 overflow-auto">
+      <div className="flex-1 px-4 py-4 sm:px-6 overflow-auto">
         <div className="max-w-[1280px] mx-auto space-y-3">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span className="text-slate-500 mr-1">已载入范围：</span>
@@ -292,7 +290,7 @@ export const ApiDefinitionManagementView: React.FC<
                   key={key}
                   type="button"
                   aria-pressed={selected}
-                  className={`rounded-full border px-2 py-0.5 font-medium transition ${
+                  className={`rounded-md border px-2 py-1 font-medium transition-colors ${
                     selected
                       ? "border-brand-200 bg-brand-50 text-brand-700"
                       : "border-slate-200 bg-white text-slate-500 hover:border-brand-200"
@@ -320,7 +318,7 @@ export const ApiDefinitionManagementView: React.FC<
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative flex-1 min-w-[240px]">
+            <label className="relative flex-1 min-w-[min(100%,240px)]">
               <span className="sr-only">搜索 API 定义</span>
               <input
                 value={filters.query}
@@ -328,7 +326,7 @@ export const ApiDefinitionManagementView: React.FC<
                   setFilters({ ...filters, query: event.target.value })
                 }
                 placeholder="在已载入结果中搜索名称、slug 或描述"
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="console-input w-full pl-8"
               />
               <span className="absolute left-2.5 top-2.5 text-slate-400">
                 <Icon name="search" size={15} />
@@ -344,7 +342,7 @@ export const ApiDefinitionManagementView: React.FC<
                     .value as ApiDefinitionFilters["lifecycle"],
                 })
               }
-              className="px-2.5 py-2 text-xs rounded-lg border border-slate-200 bg-white"
+              className="console-input"
             >
               <option value="all">全部生命周期</option>
               <option value="active">使用中</option>
@@ -360,7 +358,7 @@ export const ApiDefinitionManagementView: React.FC<
                     .value as ApiDefinitionFilters["validation"],
                 })
               }
-              className="px-2.5 py-2 text-xs rounded-lg border border-slate-200 bg-white"
+              className="console-input"
             >
               <option value="all">全部验证状态</option>
               <option value="valid">有效</option>
@@ -405,7 +403,12 @@ export const ApiDefinitionManagementView: React.FC<
               />
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+            <div
+              className="console-panel console-management-table"
+              role="region"
+              aria-label="API 定义表格"
+              tabIndex={0}
+            >
               <table className="w-full min-w-[980px] text-xs">
                 <thead className="bg-slate-50 text-slate-500">
                   <tr>
@@ -508,7 +511,7 @@ export const ApiDefinitionManagementView: React.FC<
                           <div className="flex items-center gap-3">
                             <button
                               type="button"
-                              className="text-brand-700 hover:text-brand-800 font-medium"
+                              className="whitespace-nowrap text-brand-700 hover:text-brand-800 font-medium"
                               onClick={() =>
                                 onOpenDefinition(item.apiDefinitionId)
                               }

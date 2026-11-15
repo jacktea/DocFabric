@@ -1,3 +1,5 @@
+2026-11-15：[P2-T042](docs/issues/phase-2/P2-T042.md) **Done / self_review_passed（自审）**。控制台改用深松绿和微绿灰，统一八个管理模块并修复窄屏检查器占宽、键盘焦点和 FAQ 筛选清除。管理端 lint、build、443 项测试、四档 Chromium、162 个真实 Core 操作与素材文件夹 25 组验证通过。编辑器选择器脚本定位超时详见[验收与截图](docs/issues/evidence/P2-T042.md)。[下一批交接](docs/issues/handoffs/P2-T043-next-session.md)。
+
 2026-11-15：[P2-T041](docs/issues/phase-2/P2-T041.md) **Done / self_review_passed（自审）**。首批收敛共享控件、组织与项目框架、总览和文档列表。管理端 lint/build 与 443 项测试通过，1440/1024/768/390px Chromium 布局、焦点与筛选通过；真实搜索回归 14 条 Core、9 条 Chromium 通过。[验收与对照截图](docs/issues/evidence/P2-T041.md) · [下一批交接](docs/issues/handoffs/P2-T042-next-session.md)。
 
 2026-11-15：[P4-T009](docs/issues/phase-4/P4-T009.md) 顶部搜索设计修订 **Done / self_review_passed（自审）**。项目顶部在原页搜索并通过浮层结果直达文档、FAQ 和 API，窄屏保留入口。「查看全部」带关键词进入完整搜索。真实 Core 14 条、Chromium 9 条、管理端 443 项测试通过，管理端 lint/build 通过。[复验证据](docs/issues/evidence/P4-T009.md#2026-11-15-顶部搜索浮层复验) · [P8-T001 交接](docs/issues/handoffs/P8-T001-next-session.md)

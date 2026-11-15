@@ -825,7 +825,9 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
 
     // 2. Create modal with Escape close (explicit entry, no fake import)
-    await page.getByRole("button", { name: "+ 新建复用内容" }).click();
+    await page
+      .getByRole("button", { name: "新建复用内容", exact: true })
+      .click();
     await page.getByRole("dialog", { name: "新建复用内容" }).waitFor();
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
@@ -1842,7 +1844,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
       "seeded 1×1 fixture PNGs decode as real images, not placeholders",
     );
 
-    await page.getByRole("button", { name: "+ 上传素材" }).click();
+    await page.getByRole("button", { name: "上传素材", exact: true }).click();
     const t016Upload = page.getByRole("dialog", { name: "上传新素材" });
     await t016Upload.waitFor();
     await t016Upload.locator('input[name="file"]').setInputFiles({
@@ -2342,7 +2344,7 @@ export async function editorScreenshots(baseUrl, outputDir) {
     );
 
     // Upload in real mode: the created asset is previewable immediately.
-    await page.getByRole("button", { name: "+ 上传素材" }).click();
+    await page.getByRole("button", { name: "上传素材", exact: true }).click();
     const t016CoreUpload = page.getByRole("dialog", { name: "上传新素材" });
     await t016CoreUpload.waitFor();
     await t016CoreUpload.locator('input[name="file"]').setInputFiles({

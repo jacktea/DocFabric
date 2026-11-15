@@ -536,7 +536,12 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         </div>
 
         {/* 表格（窄屏保持可访问：横向滚动而非单字竖排） */}
-        <div className="overflow-x-auto">
+        <div
+          className="console-management-table"
+          role="region"
+          aria-label="空间直接授权表格"
+          tabIndex={0}
+        >
           <table className="w-full min-w-[720px] text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">

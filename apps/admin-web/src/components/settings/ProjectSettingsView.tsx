@@ -147,25 +147,21 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   };
 
   return (
-    <div className="flex flex-1 h-full overflow-auto bg-slate-50 text-slate-800">
-      <main className="flex-1 min-w-0 px-8 py-6 max-w-4xl">
+    <div className="console-management flex flex-1 h-full overflow-auto">
+      <main className="flex-1 min-w-0 px-4 py-4 sm:px-6 sm:py-6 xl:px-8 max-w-4xl">
         {/* 页头：脏状态与取消/保存（原型 8c2535dc 顶部右侧） */}
-        <div className="flex items-start justify-between gap-4 mb-5">
+        <div className="console-management-header mb-6">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                项目设置
-              </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                {currentProject.code}
-              </span>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h1 className="console-page-title break-words">项目设置</h1>
+              <span className="console-count">{currentProject.code}</span>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="console-management-copy">
               配置 {project.name}
               项目的基本元数据、默认语言与默认产品版本基线。
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             {dirty && !isArchivedProject && (
               <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
                 <span aria-hidden>●</span> 未保存的更改
@@ -177,7 +173,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
                   type="button"
                   disabled={!dirty || saving}
                   onClick={handleCancel}
-                  className="px-4 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 disabled:opacity-40"
+                  className="console-button"
                 >
                   取消
                 </button>
@@ -185,7 +181,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
                   type="button"
                   disabled={!dirty || saving}
                   onClick={() => void handleSave()}
-                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold shadow-sm disabled:opacity-40 flex items-center gap-1.5"
+                  className="console-button console-button-primary"
                 >
                   <Icon
                     name={saving ? "refresh" : "check"}
@@ -248,7 +244,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
 
         {/* 基本信息 */}
         <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-5">
-          <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mb-4">
+          <h2 className="console-section-title flex items-center gap-1.5 mb-4">
             <Icon name="badge" size={16} className="text-brand-600" />
             基本信息
           </h2>
@@ -301,7 +297,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
 
         {/* 语言与多语言 */}
         <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-5">
-          <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mb-4">
+          <h2 className="console-section-title flex items-center gap-1.5 mb-4">
             <Icon name="translate" size={16} className="text-brand-600" />
             语言与多语言支持
           </h2>
@@ -340,7 +336,7 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
         {/* 默认产品版本 */}
         <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <h2 className="console-section-title flex items-center gap-1.5">
               <Icon name="deployed_code" size={16} className="text-brand-600" />
               默认产品版本
             </h2>

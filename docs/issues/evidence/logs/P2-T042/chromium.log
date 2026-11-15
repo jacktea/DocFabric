@@ -1,0 +1,49 @@
+PASS layout 1024 overview { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 1440 overview { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 1024 documents { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 768 overview { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 768 documents { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 390 overview { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS layout 1440 documents { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 390 documents { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS keyboard table scroll, focus ring, API no results and reset
+PASS layout 1024 faq { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 768 faq { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 1440 faq { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 390 faq { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS FAQ search no-results reset clears the query and category
+PASS API browser-controlled loading, 503, 403, retry, first empty and viewer permissions
+PASS layout 1024 api { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 768 api { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 1440 api { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 390 api { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS keyboard drawer and focus restore 片段详情与内容预览
+PASS keyboard drawer and focus restore 素材库文件夹导航
+PASS keyboard drawer and focus restore 素材详情面板
+PASS keyboard drawer and focus restore 空间详情检查器
+PASS space structure panel uses one column on mobile
+PASS layout 1024 snippets { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 768 snippets { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 1024 assets { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 1024 spaces { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 768 assets { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 768 spaces { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 1440 snippets { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 390 snippets { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS layout 390 assets { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS layout 390 spaces { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS layout 1440 assets { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 1440 spaces { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS keyboard drawer and focus restore 新建产品版本
+PASS layout 1024 versions { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 768 versions { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 390 versions { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS layout 1440 versions { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 1024 members { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 768 members { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 1440 members { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 390 members { font: '28px', viewport: 390, width: 390, scroll: 390 }
+PASS layout 1440 settings { font: '28px', viewport: 1440, width: 1200, scroll: 1200 }
+PASS layout 768 settings { font: '28px', viewport: 768, width: 768, scroll: 768 }
+PASS layout 1024 settings { font: '28px', viewport: 1024, width: 784, scroll: 784 }
+PASS layout 390 settings { font: '28px', viewport: 390, width: 390, scroll: 390 }

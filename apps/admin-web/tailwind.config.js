@@ -1,3 +1,43 @@
+import colors from "tailwindcss/colors.js";
+
+const brand = {
+  50: "#eef2ff",
+  100: "#e0e7ff",
+  200: "#c7d2fe",
+  500: "#6366f1",
+  600: "#4f46e5",
+  700: "#4338ca",
+  800: "#3730a3",
+  900: "#312e81",
+};
+
+// Preserve the existing utility colors outside the console palette scope.
+function consoleColors(palette, roles) {
+  return Object.fromEntries(
+    Object.entries(roles).map(([shade, role]) => {
+      const rgb = palette[shade]
+        .slice(1)
+        .match(/../g)
+        .map((channel) => parseInt(channel, 16))
+        .join(" ");
+      return [shade, `rgb(var(--console-${role}-rgb, ${rgb}) / <alpha-value>)`];
+    }),
+  );
+}
+
+const accentRoles = {
+  50: "selected",
+  100: "selected",
+  200: "selection-line",
+  300: "selection-line",
+  400: "accent",
+  500: "accent",
+  600: "accent",
+  700: "accent-strong",
+  800: "accent-strong",
+  900: "accent-strong",
+};
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -32,16 +72,26 @@ export default {
         ],
       },
       colors: {
-        brand: {
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          800: "#3730a3",
-          900: "#312e81",
-        },
+        brand: consoleColors(
+          brand,
+          Object.fromEntries(
+            Object.keys(brand).map((shade) => [shade, accentRoles[shade]]),
+          ),
+        ),
+        indigo: consoleColors(colors.indigo, accentRoles),
+        slate: consoleColors(colors.slate, {
+          50: "canvas",
+          100: "hover",
+          200: "line",
+          300: "control-line",
+          400: "muted",
+          500: "muted",
+          600: "secondary",
+          700: "secondary",
+          800: "ink",
+          900: "ink",
+          950: "ink",
+        }),
       },
     },
   },

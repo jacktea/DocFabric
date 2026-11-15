@@ -26,7 +26,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenNavDrawer,
 }) => {
   return (
-    <header className="h-14 w-full bg-white border-b border-[var(--console-line)] flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0 z-40">
+    <header className="console-palette h-14 w-full bg-white border-b border-[var(--console-line)] flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0 z-40">
       {/* Left: Brand + Breadcrumbs */}
       <div className="flex flex-1 sm:flex-initial items-center gap-2 sm:gap-3 min-w-0">
         {onOpenNavDrawer && (

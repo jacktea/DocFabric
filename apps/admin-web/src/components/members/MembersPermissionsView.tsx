@@ -330,19 +330,15 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         : "文档作用域";
 
   return (
-    <div className="flex flex-1 h-full overflow-auto bg-slate-50 text-slate-800">
-      <main className="flex-1 min-w-0 px-8 py-6 max-w-6xl">
+    <div className="console-management flex flex-1 h-full overflow-auto">
+      <main className="flex-1 min-w-0 px-4 py-4 sm:px-6 sm:py-6 xl:px-8 max-w-6xl">
         {/* 页头（原型 0b523ac9 标题区，契约内收敛） */}
         <div className="mb-5">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              成员与权限
-            </h1>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
-              {currentProject.code}
-            </span>
+            <h1 className="console-page-title break-words">成员与权限</h1>
+            <span className="console-count">{currentProject.code}</span>
           </div>
-          <p className="text-xs text-slate-500 mt-1 max-w-3xl">
+          <p className="console-management-copy">
             管理 {currentProject.name}
             项目内生产协同人员与角色职能。项目授权独立于发布站点读者鉴权；以下有效权限均为
             <span className="font-semibold text-slate-700">服务器合成结果</span>
@@ -354,7 +350,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         <div className="mb-4 bg-white rounded-xl border border-slate-200 shadow-sm">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <h2 className="console-section-title flex items-center gap-1.5">
                 <Icon name="group" size={16} className="text-brand-600" />
                 项目成员名册
               </h2>
@@ -421,7 +417,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         <div className="mb-4 bg-white rounded-xl border border-slate-200 shadow-sm">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <h2 className="console-section-title flex items-center gap-1.5">
                 <Icon name="search" size={16} className="text-brand-600" />
                 有效权限解释
               </h2>
@@ -594,7 +590,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           <section className="xl:col-span-2 space-y-5">
             {/* 作用域选择器 */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mb-4">
+              <h2 className="console-section-title flex items-center gap-1.5 mb-4">
                 <Icon
                   name="shield_person"
                   size={16}
@@ -863,7 +859,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
 
             {/* 直接授权管理 */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mb-1">
+              <h2 className="console-section-title flex items-center gap-1.5 mb-1">
                 <Icon
                   name="verified_user"
                   size={16}
@@ -1083,13 +1079,18 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           {/* 右列：角色动作矩阵与原则 */}
           <section className="space-y-5">
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-              <h2 className="text-sm font-bold text-slate-800 mb-1">
+              <h2 className="console-section-title mb-1">
                 角色与动作矩阵（ROLE-ACTION）
               </h2>
               <p className="text-[11px] text-slate-400 mb-3">
                 严格四类默认角色；构建/激活/回滚归项目管理员，不设第五角色。
               </p>
-              <div className="overflow-x-auto">
+              <div
+                className="console-management-table"
+                role="region"
+                aria-label="项目授权表格"
+                tabIndex={0}
+              >
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="text-[11px] font-semibold text-slate-500 border-b border-slate-200">

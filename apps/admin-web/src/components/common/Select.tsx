@@ -41,7 +41,7 @@ export const SelectContent = React.forwardRef<
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
-      className={`console-panel relative z-50 min-w-[8rem] max-h-80 overflow-y-auto p-1 text-slate-700 shadow-lg ${
+      className={`console-palette console-panel relative z-50 min-w-[8rem] max-h-80 overflow-y-auto p-1 text-slate-700 shadow-lg ${
         position === "popper"
           ? "data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1"
           : ""

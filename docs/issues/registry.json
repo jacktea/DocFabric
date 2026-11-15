@@ -199,7 +199,7 @@
       "id": "P2-E13",
       "phase": 2,
       "title": "已交付界面视觉收敛",
-      "issue_ids": ["P2-T041"],
+      "issue_ids": ["P2-T041", "P2-T042"],
       "path": "phase-2/README.md#p2-e13"
     },
     {
@@ -1266,6 +1266,31 @@
       "review": "self_review_passed",
       "evidence": "evidence/P2-T041.md",
       "path": "phase-2/P2-T041.md"
+    },
+    {
+      "id": "P2-T042",
+      "phase": 2,
+      "epic": "P2-E13",
+      "title": "控制台配色重整与内容管理页面视觉收敛",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-EXIT",
+        "P2-T041",
+        "P2-T004",
+        "P2-T010",
+        "P2-T011",
+        "P2-T040",
+        "P5-EXIT",
+        "P6-EXIT",
+        "P7-T002",
+        "P7-EXIT"
+      ],
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access @ cd85ace192ddc1fc2a7ee9dd4c163fce7cea06e2",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T042.md",
+      "path": "phase-2/P2-T042.md"
     },
     {
       "id": "P3-T001",

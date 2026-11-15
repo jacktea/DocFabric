@@ -1,0 +1,49 @@
+P2-T040 asset viewer acceptance: cwd=/Users/xiaogang/github/jacktea/DocFabric; container=docfabric-assets-311
+Stack ready: db=asset_library_test; migrations=41; core=http://127.0.0.1:63989/api/v1; worker running
+Seeded 2400 images + 24 PDFs in 31687ms
+First page previews ready in 197ms; library states: pending=2228 ready=172 unavailable=24
+Chromium 157.0.8103.52, viewport 1440x1000
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+auth response: 401 http://127.0.0.1:63988/api/v1/auth/session
+console error: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+auth response: 200 http://127.0.0.1:63988/api/v1/auth/login
+auth response: 200 http://127.0.0.1:63988/api/v1/auth/organizations
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+PASS: real password login (docfabric_session) through the console UI
+PASS: first screen — 1 queryAssets page, 9 viewport thumbnails, 0 original reads, 1 selected-detail read, dimensions from inspection
+PASS: list mode renders metadata only — no preview/original reads
+PASS: cursor paging — 1 query per page, 6 new thumbnails, previous cursor reused
+PASS: debounced server search — one query, exact server match
+PASS: out-of-order responses — the delayed asset-2041 result never replaces asset-2042
+console error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+PASS: failed query shows an error state and retry recovers
+PASS: empty search result renders the no-results state
+PASS: keyboard focuses/selects cards; 768px inspector is an overlay
+PASS: project switch — queries only the new project, no stale results
+PASS: outsiders cannot discover assets — preview 404, query 404
+PASS: inspector binds one exact-version detail + one large preview; replace creates v2 without leaking v1 dimensions/preview
+PASS: version history lists exact digests; explicit download reads the exact original once
+PASS: upload still creates a new asset from real file bytes
+PASS: cleanup entry still reads the latest job from Core
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: '插入内容块' })[22m
+
+    at /Users/xiaogang/github/jacktea/DocFabric/scripts/asset-viewer-core.mjs:1157:53 {
+  log: [ "  - waiting for getByRole('button', { name: '插入内容块' })" ],
+  name: 'TimeoutError'
+}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: '插入内容块' })[22m
+
+    at /Users/xiaogang/github/jacktea/DocFabric/scripts/asset-viewer-core.mjs:1157:53 {
+  log: [ "  - waiting for getByRole('button', { name: '插入内容块' })" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.12.0

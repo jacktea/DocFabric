@@ -163,20 +163,15 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
   }
 
   return (
-    <div className="flex flex-1 h-full overflow-hidden bg-slate-50 text-slate-800">
-      <main className="flex-1 flex flex-col overflow-auto min-w-0 px-8 py-6">
+    <div className="console-management flex flex-1 h-full overflow-hidden">
+      <main className="flex-1 flex flex-col overflow-auto min-w-0 px-4 py-4 sm:px-6 sm:py-6 xl:px-8">
         {/* 页头 */}
-        <div className="flex items-start justify-between gap-4 mb-5">
+        <div className="console-management-header mb-6">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                产品版本管理
-              </h1>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-brand-50 text-brand-700 border border-brand-200">
-                独立分类维度
-              </span>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h1 className="console-page-title break-words">产品版本管理</h1>
             </div>
-            <p className="text-xs text-slate-500 mt-1 max-w-3xl leading-relaxed">
+            <p className="console-management-copy">
               管理 {currentProject.name}
               项目支持的产品版本元数据。产品版本仅作为内容适用性分类维度，独立于定义修订
               (Revision) 与发布快照 (Publication)。
@@ -185,7 +180,7 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             {!admin.demo && (
               <button
-                className="px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-700"
+                className="console-button"
                 onClick={() => (window.location.hash = "#/login")}
               >
                 重新登录
@@ -196,7 +191,7 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
               disabled={!writable}
               title={writable ? undefined : (governanceNote ?? undefined)}
               onClick={() => setCreateOpen(true)}
-              className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="console-button console-button-primary"
             >
               <Icon name="add" size={14} />
               新建产品版本
@@ -250,8 +245,8 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
 
         {/* 版本列表 */}
         <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <header className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-slate-800 shrink-0">
+          <header className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="console-section-title shrink-0">
               产品版本列表（共 {versions.length} 个版本）
             </h2>
             <span className="text-[11px] text-slate-400 text-right">
@@ -265,8 +260,13 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
               hint="新建第一个版本后，新建文档/FAQ 即可选择适用范围"
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+            <div
+              className="console-management-table"
+              role="region"
+              aria-label="产品版本表格"
+              tabIndex={0}
+            >
+              <table className="w-full min-w-[560px] text-xs">
                 <thead>
                   <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
                     <th className="px-5 py-2.5 font-medium">版本标识</th>
@@ -536,7 +536,7 @@ function CreateVersionDrawer({
         className="w-[420px] max-w-[90vw] h-full bg-white shadow-2xl border-l border-slate-200 flex flex-col"
       >
         <header className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <h2 className="console-section-title flex items-center gap-2">
             <Icon name="deployed_code" size={18} className="text-brand-600" />
             新建产品版本
           </h2>

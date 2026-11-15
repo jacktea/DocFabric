@@ -15,7 +15,7 @@ export function ViewSkeleton({
   if (variant === "compact") {
     return (
       <div
-        className="flex-1 flex items-center justify-center p-10"
+        className="console-palette flex-1 flex items-center justify-center p-10"
         role="status"
         aria-label={label}
       >
@@ -27,7 +27,11 @@ export function ViewSkeleton({
     );
   }
   return (
-    <div className="flex-1 min-w-0 p-6 sm:p-8" role="status" aria-label={label}>
+    <div
+      className="console-palette flex-1 min-w-0 p-6 sm:p-8"
+      role="status"
+      aria-label={label}
+    >
       <div className="space-y-4 max-w-5xl">
         <div className="h-8 w-64 max-w-full bg-slate-200 rounded" />
         <div className="h-4 w-96 max-w-full bg-slate-100 rounded" />
@@ -61,7 +65,7 @@ export function ViewErrorState({
 }: ViewErrorStateProps) {
   const copy = viewErrorCopy(error.err);
   return (
-    <div className="flex-1 min-w-0 p-6 sm:p-8" role="alert">
+    <div className="console-palette flex-1 min-w-0 p-6 sm:p-8" role="alert">
       <div className="max-w-5xl">
         <div className="flex items-start gap-3">
           <span

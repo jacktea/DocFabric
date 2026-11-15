@@ -29,6 +29,8 @@ import {
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
+import { Icon } from "../common/Icon.tsx";
+import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 const DISPLAY_LOCALE = "zh-CN";
 
@@ -133,6 +135,24 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   const [selectedSnippetId, setSelectedSnippetId] = useState<string | null>(
     initialSelectedSnippetId ?? null,
   );
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [showInlineInspector, setShowInlineInspector] = useState(
+    () => window.matchMedia("(min-width: 1280px)").matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1280px)");
+    const onResize = () => {
+      setShowInlineInspector(media.matches);
+      setInspectorOpen(false);
+    };
+    media.addEventListener("change", onResize);
+    return () => media.removeEventListener("change", onResize);
+  }, []);
+  const closeInspector = () => setInspectorOpen(false);
+  const selectSnippet = (snippetId: string) => {
+    setSelectedSnippetId(snippetId);
+    if (!showInlineInspector) setInspectorOpen(true);
+  };
   const [selectedDraft, setSelectedDraft] = useState<CoreSnippetDraft | null>(
     null,
   );
@@ -272,6 +292,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   const selectedState = selectedSnippetId
     ? states[selectedSnippetId]
     : undefined;
+  const drawerOpen = !showInlineInspector && inspectorOpen && !!selectedSnippet;
+  const inspectorRef = useDialogAccessibility({
+    active: drawerOpen,
+    onClose: closeInspector,
+  });
 
   const stats = {
     total: totalCount,
@@ -325,23 +350,21 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   };
 
   return (
-    <div className="flex flex-1 h-full overflow-hidden bg-slate-50 text-slate-800">
+    <div className="console-management flex flex-1 h-full overflow-hidden">
       {/* Center Main Canvas */}
       <main className="flex-1 flex flex-col bg-white overflow-hidden min-w-0 border-r border-slate-200">
-        <div className="px-6 pt-5 pb-3 border-b border-slate-200 flex-shrink-0 bg-white">
-          <div className="flex items-start justify-between mb-2">
+        <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6 border-b border-slate-200 flex-shrink-0 bg-white">
+          <div className="console-management-header mb-4">
             <div>
-              <div className="flex items-baseline gap-2">
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                  复用内容
-                </h1>
-                <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <h1 className="console-page-title break-words">复用内容</h1>
+                <span className="console-count">
                   {service.capabilities.totalCount
                     ? `${totalCount} 个片段`
                     : `已载入 ${snippets.length} 项（契约未提供总数）`}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+              <p className="console-management-copy">
                 管理 {currentProject.name}{" "}
                 项目内跨文档共享的结构化内容片段与合规条款；不可变已批准修订供站点稳定解析。
               </p>
@@ -351,7 +374,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                 type="button"
                 disabled
                 title="片段导入为后续开放能力，当前仅保留入口"
-                className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-400 text-xs font-medium flex items-center gap-1.5 cursor-not-allowed"
+                className="console-button"
               >
                 <span className="material-symbols-outlined text-[16px]">
                   download
@@ -361,29 +384,32 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                className="console-button console-button-primary"
               >
-                <span className="material-symbols-outlined text-[16px]">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[16px]"
+                >
                   add
                 </span>
-                <span>+ 新建复用内容</span>
+                <span>新建复用内容</span>
               </button>
             </div>
           </div>
 
           {/* Stats bar */}
-          <div className="flex items-center justify-between gap-3 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50/60">
-            <div className="flex items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-y border-slate-200 py-2">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
               <span className="font-semibold text-slate-700">
                 全部片段: {stats.total}
               </span>
               <span className="text-emerald-700">
                 ● 已批准: {stats.approved}
               </span>
-              <span className="text-amber-600">● 草稿: {stats.draft}</span>
+              <span className="text-amber-800">● 草稿: {stats.draft}</span>
               <span className="text-slate-500">● 已归档: {stats.archived}</span>
             </div>
-            <div className="text-[10px] text-slate-500 flex items-center gap-1.5">
+            <div className="text-xs text-slate-500 flex items-center gap-2">
               <span className="material-symbols-outlined text-[14px] text-slate-400">
                 info
               </span>
@@ -392,15 +418,15 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
           </div>
 
           {/* Filter & Search Toolbar */}
-          <div className="flex items-center justify-between gap-3 pt-2.5">
-            <div className="relative flex-1 max-w-md">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+            <div className="relative flex-1 min-w-40 max-w-md">
               <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
                 search
               </span>
               <input
                 type="text"
                 aria-label="搜索复用内容"
-                className="w-full h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-md focus:border-indigo-600 focus:bg-white outline-none transition-colors"
+                className="console-input w-full pl-8"
                 placeholder="搜索片段名称或内容关键字..."
                 value={search}
                 onChange={(e) => {
@@ -417,7 +443,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                   setStatusFilter(e.target.value as typeof statusFilter);
                   setPage(1);
                 }}
-                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
+                className="console-input"
               >
                 <option value="all">编校状态 (全部)</option>
                 <option value="approved">已批准</option>
@@ -431,7 +457,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                   setUsageFilter(e.target.value as typeof usageFilter);
                   setPage(1);
                 }}
-                className="h-8 px-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700 outline-none hover:bg-slate-50"
+                className="console-input"
               >
                 <option value="all">引用情况 (全部)</option>
                 <option value="referenced">被引用</option>
@@ -539,7 +565,12 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
             />
           )
         ) : viewMode === "list" ? (
-          <div className="flex-1 overflow-auto">
+          <div
+            className="console-management-table flex-1 overflow-auto"
+            role="region"
+            aria-label="复用内容表格"
+            tabIndex={0}
+          >
             <table className="w-full min-w-[640px] text-xs">
               <thead className="text-slate-400 bg-slate-50/80 sticky top-0">
                 <tr className="text-left">
@@ -563,11 +594,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                           ? "bg-indigo-50/40 border-l-2 border-l-indigo-600"
                           : ""
                       }`}
-                      onClick={() => setSelectedSnippetId(snippet.snippetId)}
+                      onClick={() => selectSnippet(snippet.snippetId)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          setSelectedSnippetId(snippet.snippetId);
+                          selectSnippet(snippet.snippetId);
                         }
                       }}
                     >
@@ -617,7 +648,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
             </table>
           </div>
         ) : (
-          <div className="flex-1 overflow-auto p-4 grid grid-cols-2 lg:grid-cols-3 gap-3 content-start">
+          <div className="flex-1 overflow-auto p-4 grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3 content-start">
             {currentSnippets.map((snippet) => {
               const state = states[snippet.snippetId];
               const active = snippet.snippetId === selectedSnippetId;
@@ -626,7 +657,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                   type="button"
                   key={snippet.snippetId}
                   aria-pressed={active}
-                  onClick={() => setSelectedSnippetId(snippet.snippetId)}
+                  onClick={() => selectSnippet(snippet.snippetId)}
                   className={`text-left p-3 rounded-lg border bg-white transition-colors ${
                     active
                       ? "border-indigo-500 ring-1 ring-indigo-300"
@@ -654,7 +685,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         )}
 
         {/* Pagination */}
-        <div className="flex items-center justify-between px-6 py-2.5 border-t border-slate-200 text-xs text-slate-500 flex-shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 border-t border-slate-200 text-xs text-slate-500 flex-shrink-0">
           <span>
             显示 {snippets.length === 0 ? 0 : (page - 1) * pageSize + 1}-
             {Math.min(page * pageSize, snippets.length)} 条 · 每页 {pageSize} 条
@@ -697,12 +728,38 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
       </main>
 
       {/* Right Inspector */}
-      <aside
-        className={`w-[330px] flex-shrink-0 bg-white overflow-y-auto ${
-          viewMode === "list" ? "" : ""
+      {drawerOpen && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-slate-900/40"
+          onClick={closeInspector}
+        />
+      )}
+      <div
+        ref={inspectorRef}
+        role={drawerOpen ? "dialog" : "complementary"}
+        aria-modal={drawerOpen || undefined}
+        className={`w-[330px] max-w-full shrink-0 bg-white overflow-y-auto ${
+          drawerOpen
+            ? "fixed inset-y-0 right-0 z-40 shadow-xl"
+            : showInlineInspector
+              ? ""
+              : "hidden"
         }`}
         aria-label="片段详情与内容预览"
       >
+        {drawerOpen && (
+          <div className="sticky top-0 z-10 flex justify-end border-b border-slate-200 bg-white px-4 py-2">
+            <button
+              type="button"
+              aria-label="关闭片段详情"
+              className="console-button h-9 w-9 p-0"
+              onClick={closeInspector}
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+        )}
         {!selectedSnippet || !selectedState ? (
           <div className="p-8 text-center text-xs text-slate-400">
             在左侧选择一个片段以查看详情与被引用位置
@@ -710,7 +767,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         ) : (
           <div className="p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+              <h2 className="console-section-title flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px] text-indigo-600">
                   token
                 </span>
@@ -867,7 +924,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
             </div>
           </div>
         )}
-      </aside>
+      </div>
 
       <CreateSnippetModal
         isOpen={createOpen}

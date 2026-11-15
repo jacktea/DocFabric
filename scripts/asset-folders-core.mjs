@@ -818,7 +818,7 @@ try {
   await page.locator(`[data-asset-folder="${folderIds["订单模块"]}"]`).click();
   await page.waitForTimeout(900);
   const uploadStart = requests.length;
-  await page.getByRole("button", { name: /\+ 上传素材/ }).click();
+  await page.getByRole("button", { name: "上传素材", exact: true }).click();
   const uploadDialog = page.getByRole("dialog", { name: "上传新素材" });
   await uploadDialog.waitFor();
   assert.match(
@@ -858,7 +858,7 @@ try {
 
   await page.locator('[data-asset-scope="ungrouped"]').click();
   await page.waitForTimeout(900);
-  await page.getByRole("button", { name: /\+ 上传素材/ }).click();
+  await page.getByRole("button", { name: "上传素材", exact: true }).click();
   const secondUpload = page.getByRole("dialog", { name: "上传新素材" });
   await secondUpload.locator('input[type="file"]').setInputFiles({
     name: "临时未分组.png",
@@ -1507,6 +1507,19 @@ try {
   await verify(
     "search can switch from inside a folder to the whole project",
     async () => {
+      // Earlier probes move Assets back to 未分组. Put this match in a
+      // known folder so its location action is available deterministically.
+      await core(`/projects/${projectId}/assets/move`, "POST", {
+        folderId: subsetDestination.assetFolderId,
+        items: [
+          {
+            assetId: referenced.assetId,
+            metadataVersion: query(
+              `SELECT metadata_version FROM assets WHERE id='${referenced.assetId}'`,
+            ),
+          },
+        ],
+      });
       await page
         .locator(`[data-asset-folder="${disposable.assetFolderId}"]`)
         .click();
@@ -1525,16 +1538,14 @@ try {
         items: [found],
       } = await response.json();
       assert.equal(found.assetId, referenced.assetId);
-      assert.notEqual(found.folderId, disposable.assetFolderId);
+      assert.equal(found.folderId, subsetDestination.assetFolderId);
       const match = page.locator(`[data-asset-card="${referenced.assetId}"]`);
       assert.match(
         await page.locator("[data-asset-location-breadcrumb]").innerText(),
         /外部移出验收/,
       );
       await match.getByRole("button", { name: "打开所在位置" }).press("Enter");
-      const location = found.folderId
-        ? `[data-asset-folder="${found.folderId}"]`
-        : '[data-asset-scope="ungrouped"]';
+      const location = `[data-asset-folder="${found.folderId}"]`;
       await page.locator(location + '[aria-current="page"]').waitFor();
     },
   );

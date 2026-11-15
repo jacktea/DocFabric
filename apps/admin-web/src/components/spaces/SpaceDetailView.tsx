@@ -262,12 +262,10 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
   const isArchived = space.lifecycle === "archived";
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-50/50">
+    <div className="console-management flex-1 flex flex-col h-full overflow-hidden">
       {/* 顶部面包屑与空间头部 (对应 55434780443a4991890f936bc704e50c) */}
-      <header className="px-8 pt-5 pb-0 bg-white border-b border-slate-200/80 shrink-0">
+      <header className="px-4 pt-4 pb-0 sm:px-6 sm:pt-5 xl:px-8 bg-white border-b border-slate-200/80 shrink-0">
         <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-          <span>智汇科技</span>
-          <span>/</span>
           <span className="text-slate-700 font-medium">
             {currentProject.name}
           </span>
@@ -283,7 +281,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
           <span className="text-brand-600 font-medium">{space.name}</span>
         </div>
 
-        <div className="flex items-start justify-between pb-4">
+        <div className="console-management-header pb-4">
           <div className="flex items-start gap-3.5">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center border shadow-sm shrink-0 ${
@@ -306,10 +304,8 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
               />
             </div>
             <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                  {space.name}
-                </h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="console-page-title break-words">{space.name}</h1>
                 {isArchived ? (
                   <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
                     已归档
@@ -320,7 +316,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-1 line-clamp-1 max-w-2xl">
+              <p className="console-management-copy">
                 {space.description ??
                   (contractMode
                     ? "正式契约未提供空间描述"
@@ -364,7 +360,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
           <button
             type="button"
             onClick={onBackToList}
-            className="px-3 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5"
+            className="console-button"
           >
             <Icon name="arrow_back" size={14} />
             返回空间列表
@@ -372,7 +368,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
         </div>
 
         {/* 4 个 Tab 切换条 */}
-        <div className="flex items-center gap-6 text-xs font-medium border-t border-slate-100 pt-1 -mb-px">
+        <div className="flex flex-wrap items-center gap-x-4 text-xs font-medium border-t border-slate-100 pt-1 -mb-px">
           <button
             type="button"
             onClick={() => setActiveTab("overview")}

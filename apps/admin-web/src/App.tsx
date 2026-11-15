@@ -443,7 +443,7 @@ const AppRoot: React.FC = () => {
       onSelectOrg: (org: Organization) => void handleSelectOrg(org),
     };
     return (
-      <div className="console-shell h-full flex flex-col overflow-hidden">
+      <div className="console-shell console-palette h-full flex flex-col overflow-hidden">
         <TopBar
           user={auth.user}
           currentOrg={shellOrg}
