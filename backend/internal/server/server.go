@@ -90,13 +90,13 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 	return mux
 }
 
-// publicReaderCORS marks the anonymous /public/sites reads as consumable from
-// any origin (P4-T005): deployed reader sites are static exports on their own
-// origin and the reader search page is the first browser caller of the
-// gateway. Only the anonymous public GETs carry the wildcard header —
-// authenticated operations never do — and a simple GET with safelisted
-// headers never triggers a preflight, so answering OPTIONS keeps interactive
-// clients honest without widening anything.
+// publicReaderCORS marks the anonymous /public/sites reads and the P8-T004
+// reader analytics writes as consumable from any origin (P4-T005/P8-T004):
+// deployed reader sites are static exports on their own origin, and the reader
+// search page and feedback widget are browser callers of the gateway. Only the
+// anonymous public paths carry the wildcard header — authenticated operations
+// never do — and the analytics POST preflight is answered explicitly. A
+// credentialed request is never exposed to a wildcard origin (P7-T004).
 func publicReaderCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		credentialed := len(r.Header.Values("Authorization")) > 0
@@ -104,12 +104,16 @@ func publicReaderCORS(next http.Handler) http.Handler {
 			_, credentialErr := r.Cookie("docfabric_session")
 			credentialed = credentialErr == nil
 		}
+		analyticsWrite := r.Method == http.MethodPost &&
+			(strings.HasSuffix(r.URL.Path, "/analytics/page-views") ||
+				strings.HasSuffix(r.URL.Path, "/analytics/feedback"))
 		// The wildcard origin is anonymous-only (P7-T004): a restricted reader
 		// request carries credentials and must not be exposed to any origin.
-		if !credentialed && strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") && (r.Method == http.MethodGet || r.Method == http.MethodOptions) {
+		if !credentialed && strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") &&
+			(r.Method == http.MethodGet || r.Method == http.MethodOptions || analyticsWrite) {
 			w.Header().Set("Access-Control-Allow-Origin", "*")
 			if r.Method == http.MethodOptions {
-				w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 				w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type")
 				w.WriteHeader(http.StatusNoContent)
 				return

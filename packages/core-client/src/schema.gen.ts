@@ -1620,6 +1620,52 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/public/sites/{siteId}/analytics/page-views": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reader page-view event of the current active publication (P8-T004)
+     * @description Records one successful reader page load against the exact serving head resolved from the database at request time; the client cannot choose the publication. Anonymous public-mode Sites ignore credentials. A restricted-mode Site applies the same live reader gate as the publication reads (401 without a valid credential, generic 403 without effective Project access, no title or count disclosure). Unknown Site, deactivated Site and absent head share the reader's 404 body. The route is a Publication V1 route shape; the event is best-effort telemetry and never changes editorial state, Revisions, Site Draft, an Active Publication, search results or governance markers. The anonymous session is only used to derive a Site+UTC-day scoped visitor key; no identity, IP, UA or raw session is stored or logged. A database or write failure is an honest 503 ANALYTICS_UNAVAILABLE, never a fabricated 204. ADR-047.
+     */
+    post: operations["recordSitePageView"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/sites/{siteId}/analytics/feedback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Reader helpful-vote tally of the current active publication (P8-T004)
+     * @description Returns the deduplicated helpful/not-helpful vote tally for one reader route. Completed UTC days come from the long-term daily aggregate; the current UTC day is read from raw detail so a vote is visible immediately. The helpful rate is null when the denominator is zero and is never 0%. Anonymous public-mode Sites ignore credentials; restricted-mode Sites apply the live reader gate with no content or count disclosure on 401/403. Unknown/deactivated/absent head is the reader 404. The tally is observational feedback, not editorial or publication state. ADR-047.
+     */
+    get: operations["getSiteFeedback"];
+    put?: never;
+    /**
+     * Submit one reader helpful vote for the current active publication (P8-T004)
+     * @description Upserts the caller's current vote for one reader route and returns the deduplicated tally. A vote is unique per Site + route + UTC day + anonymous session: repeating the same value is idempotent, the opposite value replaces the vote without increasing the total, and a new UTC day is a new vote. Anonymous public-mode Sites ignore credentials; restricted-mode Sites apply the live reader gate with no content or count disclosure on 401/403. The body's route, vote and session are validated; the serving publication is resolved server-side. A vote never changes editorial state, Revisions, Site Draft, an Active Publication, search results or governance markers. ADR-047.
+     */
+    post: operations["submitSiteFeedback"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/faqs": {
     parameters: {
       query?: never;
@@ -5351,6 +5397,41 @@ export interface components {
       | components["schemas"]["AccountNotLinkedProblem"]
       | components["schemas"]["OrganizationAccessDeniedProblem"]
       | components["schemas"]["OidcTokenInvalidProblem"];
+    /** @description Publication V1 reader route shape (location.pathname). */
+    ReaderAnalyticsRoute: string;
+    /** @description Anonymous reader-generated session value. Core only stores a Site+UTC-day scoped hash; this value is never logged or persisted. */
+    ReaderAnalyticsSession: string;
+    ReaderAnalyticsPageView: {
+      route: components["schemas"]["ReaderAnalyticsRoute"];
+      anonymousSessionId: components["schemas"]["ReaderAnalyticsSession"];
+    };
+    ReaderAnalyticsFeedback: {
+      route: components["schemas"]["ReaderAnalyticsRoute"];
+      /**
+       * @description The reader's current helpful choice for this route and UTC day.
+       * @enum {string}
+       */
+      vote: "helpful" | "not_helpful";
+      anonymousSessionId: components["schemas"]["ReaderAnalyticsSession"];
+    };
+    /** @description Deduplicated reader feedback for one route. helpfulRate is null when totalVotes is zero; it must never be rendered as 0%. */
+    ReaderFeedbackTally: {
+      route: components["schemas"]["ReaderAnalyticsRoute"];
+      helpfulVotes: number;
+      totalVotes: number;
+      helpfulRate: number | null;
+    };
+    AnalyticsUnavailableProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:analytics-unavailable";
+      /** @constant */
+      title: "Analytics service unavailable";
+      /** @constant */
+      status: 503;
+      /** @constant */
+      code: "ANALYTICS_UNAVAILABLE";
+      traceId: components["schemas"]["Id"];
+    };
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -5916,6 +5997,16 @@ export interface components {
       };
       content: {
         "application/problem+json": components["schemas"]["ResourcePreconditionProblem"];
+      };
+    };
+    /** @description Analytics event storage is unavailable; no fabricated success */
+    AnalyticsUnavailable: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["AnalyticsUnavailableProblem"];
       };
     };
     /** @description Object storage write/read failed after authorization; no metadata was committed and the same Idempotency-Key may be retried */
@@ -9886,6 +9977,98 @@ export interface operations {
           "application/problem+json": components["schemas"]["SearchUnavailableProblem"];
         };
       };
+    };
+  };
+  recordSitePageView: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReaderAnalyticsPageView"];
+      };
+    };
+    responses: {
+      /** @description Page view accepted; no body */
+      204: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["AnalyticsUnavailable"];
+    };
+  };
+  getSiteFeedback: {
+    parameters: {
+      query: {
+        route: components["schemas"]["ReaderAnalyticsRoute"];
+      };
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description ReaderFeedbackTally */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReaderFeedbackTally"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["AnalyticsUnavailable"];
+    };
+  };
+  submitSiteFeedback: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReaderAnalyticsFeedback"];
+      };
+    };
+    responses: {
+      /** @description ReaderFeedbackTally after the upsert */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReaderFeedbackTally"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      503: components["responses"]["AnalyticsUnavailable"];
     };
   };
   listFaqs: {

@@ -1,0 +1,206 @@
+---
+// P8-T004 reader helpful-vote widget (ADR-047). The widget is a real event
+// surface only in remote/private reader mode; the offline fixture keeps the
+// approved card but states honestly that nothing is recorded.
+import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
+
+interface Props {
+  config: ReaderAnalyticsConfig | null;
+}
+
+const { config } = Astro.props;
+const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
+---
+
+<div
+  class="reader-feedback"
+  data-test="reader-feedback"
+  data-reader-feedback
+  aria-busy="false"
+>
+  <span class="feedback-question">这篇文章对您有帮助吗？</span>
+  <div class="feedback-actions" role="group" aria-label="文档反馈">
+    <button
+      type="button"
+      class="feedback-button"
+      data-feedback-helpful
+      data-test="feedback-helpful"
+      aria-pressed="false"
+      disabled
+    >
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path
+          d="M7.2 8.4 9.5 3.6a1.5 1.5 0 0 1 2.8.8v3.1h2.6a1.4 1.4 0 0 1 1.4 1.7l-1 5.1a1.6 1.6 0 0 1-1.6 1.3H7.2M7.2 8.4v7.2H4.4a.8.8 0 0 1-.8-.8V9.2a.8.8 0 0 1 .8-.8h2.8Z"
+          stroke="currentColor"
+          stroke-width="1.4"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+      <span>有帮助</span>
+      <span class="feedback-count" data-feedback-helpful-count></span>
+    </button>
+    <button
+      type="button"
+      class="feedback-button"
+      data-feedback-not-helpful
+      data-test="feedback-not-helpful"
+      aria-pressed="false"
+      disabled
+    >
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path
+          d="m12.8 11.6-2.3 4.8a1.5 1.5 0 0 1-2.8-.8V12.5H5.1a1.4 1.4 0 0 1-1.4-1.7l1-5.1A1.6 1.6 0 0 1 6.3 4.4h5.9m.6 7.2V4.4h2.8a.8.8 0 0 1 .8.8v5.6a.8.8 0 0 1-.8.8h-2.8Z"
+          stroke="currentColor"
+          stroke-width="1.4"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+      <span>没有帮助</span>
+      <span class="feedback-count" data-feedback-not-helpful-count></span>
+    </button>
+  </div>
+  <p
+    class="feedback-status"
+    data-feedback-status
+    data-test="feedback-status"
+    role="status"
+    aria-live="polite"
+  ></p>
+</div>
+
+<script
+  type="application/json"
+  data-reader-feedback-config
+  set:html={configJson}
+/>
+<script>
+  import {
+    cookieVisitorValue,
+    ensureVisitorSession,
+    fetchFeedbackTally,
+    readStoredVote,
+    submitFeedback,
+    utcDayKey,
+    visitorCookie,
+    voteStorageKey,
+    writeStoredVote,
+    type FeedbackTally,
+    type ReaderAnalyticsConfig,
+    type StoredVote,
+  } from "../lib/readerAnalytics";
+
+  const root = document.querySelector<HTMLElement>("[data-reader-feedback]");
+  const configElement = document.querySelector<HTMLScriptElement>(
+    "[data-reader-feedback-config]",
+  );
+  let config: ReaderAnalyticsConfig | null = null;
+  try {
+    config = JSON.parse(configElement?.textContent ?? "null");
+  } catch {
+    config = null;
+  }
+
+  if (root) {
+    const helpful = root.querySelector<HTMLButtonElement>(
+      "[data-feedback-helpful]",
+    );
+    const notHelpful = root.querySelector<HTMLButtonElement>(
+      "[data-feedback-not-helpful]",
+    );
+    const helpfulCount = root.querySelector<HTMLElement>(
+      "[data-feedback-helpful-count]",
+    );
+    const notHelpfulCount = root.querySelector<HTMLElement>(
+      "[data-feedback-not-helpful-count]",
+    );
+    const status = root.querySelector<HTMLElement>("[data-feedback-status]");
+    const route = window.location.pathname;
+
+    const storage = (() => {
+      try {
+        return window.localStorage;
+      } catch {
+        return null;
+      }
+    })();
+    const day = utcDayKey();
+
+    const setBusy = (busy: boolean): void => {
+      root.setAttribute("aria-busy", String(busy));
+      if (helpful) helpful.disabled = busy || !config;
+      if (notHelpful) notHelpful.disabled = busy || !config;
+    };
+    const setPressed = (vote: StoredVote): void => {
+      helpful?.setAttribute("aria-pressed", String(vote === "helpful"));
+      notHelpful?.setAttribute("aria-pressed", String(vote === "not_helpful"));
+    };
+    const setCounts = (tally: FeedbackTally): void => {
+      if (helpfulCount) helpfulCount.textContent = `(${tally.helpfulVotes})`;
+      if (notHelpfulCount) {
+        notHelpfulCount.textContent = `(${tally.totalVotes - tally.helpfulVotes})`;
+      }
+    };
+
+    if (!config) {
+      setBusy(false);
+      if (status) status.textContent = "演示模式不记录反馈";
+    } else {
+      const storageKey = voteStorageKey(config.siteId, route, day);
+      const sessionStore = (() => {
+        try {
+          return window.sessionStorage;
+        } catch {
+          return null;
+        }
+      })();
+      const session = ensureVisitorSession({
+        cookieValue: cookieVisitorValue(document.cookie),
+        setCookie: (value) =>
+          (document.cookie = visitorCookie(
+            value,
+            window.location.protocol === "https:",
+          )),
+        sessionStore,
+      });
+
+      const stored = readStoredVote(storage, storageKey);
+      if (stored) {
+        setPressed(stored);
+        if (status) {
+          status.textContent =
+            stored === "helpful"
+              ? "今天已选择：有帮助"
+              : "今天已选择：没有帮助";
+        }
+      }
+
+      setBusy(true);
+      void fetchFeedbackTally(config, route).then((tally) => {
+        if (tally) setCounts(tally);
+        else if (status)
+          status.textContent = "反馈统计暂不可用，仍可尝试提交。";
+        setBusy(false);
+      });
+
+      const vote = async (value: boolean): Promise<void> => {
+        if (!config) return;
+        setBusy(true);
+        if (status) status.textContent = "正在记录…";
+        const tally = await submitFeedback(config, route, value, session);
+        if (tally) {
+          setCounts(tally);
+          const storedVote = value ? "helpful" : "not_helpful";
+          setPressed(storedVote);
+          writeStoredVote(storage, storageKey, storedVote);
+          if (status) status.textContent = "感谢反馈，已记录你的选择。";
+        } else if (status) {
+          status.textContent = "反馈暂时无法记录，请稍后重试。";
+        }
+        setBusy(false);
+      };
+
+      helpful?.addEventListener("click", () => void vote(true));
+      notHelpful?.addEventListener("click", () => void vote(false));
+    }
+  }
+</script>

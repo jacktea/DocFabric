@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.55.0
+  version: 0.56.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -68,7 +68,7 @@ info:
     folder only organizes library metadata, so moving an Asset keeps its
     identity, immutable versions, references, object keys and pinned
     Publication versions unchanged. See
-    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043/045
+    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043/045/047
     for implemented scope and credential semantics.
 servers:
   - url: /api/v1
@@ -4913,6 +4913,87 @@ paths:
             },
         },
     }
+  /public/sites/{siteId}/analytics/page-views:
+    post:
+      tags: ["Sites"]
+      operationId: recordSitePageView
+      security: [{}, { bearerAuth: [] }, { cookieAuth: [] }]
+      summary: "Reader page-view event of the current active publication (P8-T004)"
+      description: "Records one successful reader page load against the exact serving head resolved from the database at request time; the client cannot choose the publication. Anonymous public-mode Sites ignore credentials. A restricted-mode Site applies the same live reader gate as the publication reads (401 without a valid credential, generic 403 without effective Project access, no title or count disclosure). Unknown Site, deactivated Site and absent head share the reader's 404 body. The route is a Publication V1 route shape; the event is best-effort telemetry and never changes editorial state, Revisions, Site Draft, an Active Publication, search results or governance markers. The anonymous session is only used to derive a Site+UTC-day scoped visitor key; no identity, IP, UA or raw session is stored or logged. A database or write failure is an honest 503 ANALYTICS_UNAVAILABLE, never a fabricated 204. ADR-047."
+      parameters:
+        - name: siteId
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/Id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReaderAnalyticsPageView" }
+      responses:
+        "204":
+          description: Page view accepted; no body
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AnalyticsUnavailable" }
+  /public/sites/{siteId}/analytics/feedback:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: ["Sites"]
+      operationId: getSiteFeedback
+      security: [{}, { bearerAuth: [] }, { cookieAuth: [] }]
+      summary: "Reader helpful-vote tally of the current active publication (P8-T004)"
+      description: "Returns the deduplicated helpful/not-helpful vote tally for one reader route. Completed UTC days come from the long-term daily aggregate; the current UTC day is read from raw detail so a vote is visible immediately. The helpful rate is null when the denominator is zero and is never 0%. Anonymous public-mode Sites ignore credentials; restricted-mode Sites apply the live reader gate with no content or count disclosure on 401/403. Unknown/deactivated/absent head is the reader 404. The tally is observational feedback, not editorial or publication state. ADR-047."
+      parameters:
+        - name: route
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/ReaderAnalyticsRoute" }
+      responses:
+        "200":
+          description: ReaderFeedbackTally
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReaderFeedbackTally" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AnalyticsUnavailable" }
+    post:
+      tags: ["Sites"]
+      operationId: submitSiteFeedback
+      security: [{}, { bearerAuth: [] }, { cookieAuth: [] }]
+      summary: "Submit one reader helpful vote for the current active publication (P8-T004)"
+      description: "Upserts the caller's current vote for one reader route and returns the deduplicated tally. A vote is unique per Site + route + UTC day + anonymous session: repeating the same value is idempotent, the opposite value replaces the vote without increasing the total, and a new UTC day is a new vote. Anonymous public-mode Sites ignore credentials; restricted-mode Sites apply the live reader gate with no content or count disclosure on 401/403. The body's route, vote and session are validated; the serving publication is resolved server-side. A vote never changes editorial state, Revisions, Site Draft, an Active Publication, search results or governance markers. ADR-047."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReaderAnalyticsFeedback" }
+      responses:
+        "200":
+          description: ReaderFeedbackTally after the upsert
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReaderFeedbackTally" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AnalyticsUnavailable" }
   "/projects/{projectId}/faqs":
     {
       "get":
@@ -7624,6 +7705,13 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ResourcePreconditionProblem" }
+    AnalyticsUnavailable:
+      description: Analytics event storage is unavailable; no fabricated success
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/AnalyticsUnavailableProblem" }
     StorageUnavailable:
       description: Object storage write/read failed after authorization; no metadata was committed and the same Idempotency-Key may be retried
       headers:
@@ -14727,3 +14815,61 @@ components:
         - { $ref: "#/components/schemas/AccountNotLinkedProblem" }
         - { $ref: "#/components/schemas/OrganizationAccessDeniedProblem" }
         - { $ref: "#/components/schemas/OidcTokenInvalidProblem" }
+
+    ReaderAnalyticsRoute:
+      type: string
+      minLength: 1
+      maxLength: 512
+      pattern: "^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$"
+      description: Publication V1 reader route shape (location.pathname).
+    ReaderAnalyticsSession:
+      type: string
+      minLength: 16
+      maxLength: 128
+      pattern: "^[A-Za-z0-9_-]{16,128}$"
+      description: Anonymous reader-generated session value. Core only stores a Site+UTC-day scoped hash; this value is never logged or persisted.
+    ReaderAnalyticsPageView:
+      type: object
+      additionalProperties: false
+      required: [route, anonymousSessionId]
+      properties:
+        route: { $ref: "#/components/schemas/ReaderAnalyticsRoute" }
+        anonymousSessionId:
+          { $ref: "#/components/schemas/ReaderAnalyticsSession" }
+    ReaderAnalyticsFeedback:
+      type: object
+      additionalProperties: false
+      required: [route, vote, anonymousSessionId]
+      properties:
+        route: { $ref: "#/components/schemas/ReaderAnalyticsRoute" }
+        vote:
+          type: string
+          enum: [helpful, not_helpful]
+          description: The reader's current helpful choice for this route and UTC day.
+        anonymousSessionId:
+          { $ref: "#/components/schemas/ReaderAnalyticsSession" }
+    ReaderFeedbackTally:
+      type: object
+      additionalProperties: false
+      required: [route, helpfulVotes, totalVotes, helpfulRate]
+      description: Deduplicated reader feedback for one route. helpfulRate is null when totalVotes is zero; it must never be rendered as 0%.
+      properties:
+        route: { $ref: "#/components/schemas/ReaderAnalyticsRoute" }
+        helpfulVotes: { type: integer, minimum: 0 }
+        totalVotes: { type: integer, minimum: 0 }
+        helpfulRate:
+          anyOf:
+            - { type: number, minimum: 0, maximum: 1 }
+            - { type: "null" }
+    AnalyticsUnavailableProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:analytics-unavailable"
+        title: { type: string, const: "Analytics service unavailable" }
+        status: { type: integer, const: 503 }
+        code: { type: string, const: ANALYTICS_UNAVAILABLE }
+        traceId: { $ref: "#/components/schemas/Id" }

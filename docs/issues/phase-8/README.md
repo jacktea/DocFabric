@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 6 个 Issue，归为 2 个 Epic。P8-T001、P8-T002、P8-T003 已于 2026-11-15 Done / self_review_passed（自审，非独立审查）；P8-T003 交付项目治理 Dashboard、过滤清单、详情与发起复核入口。其余仍为 outline，不按此目录自动批量执行。状态始终以注册表为准。
+本阶段 6 个 Issue，归为 2 个 Epic。P8-T001、P8-T002、P8-T003 已于 2026-11-15 Done / self_review_passed（自审，非独立审查）；P8-T003 交付项目治理 Dashboard、过滤清单、详情与发起复核入口。P8-T004 已于 2026-11-15 Done / self_review_passed（自审，非独立审查）：读者 PV/UV、有帮助投票、90 天原始明细、长期日聚合、Worker 调度与保留期命令；管理端 Analytics 读取 API/看板归 P8-T005。P8-T005、P8-T006 仍为 outline，不按此目录自动批量执行。状态始终以注册表为准。
 
 ## P8-E01
 

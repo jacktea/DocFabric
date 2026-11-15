@@ -172,6 +172,66 @@ func (e ActivationConflictProblemType) Valid() bool {
 	}
 }
 
+// Defines values for AnalyticsUnavailableProblemCode.
+const (
+	ANALYTICSUNAVAILABLE AnalyticsUnavailableProblemCode = "ANALYTICS_UNAVAILABLE"
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsUnavailableProblemCode enum.
+func (e AnalyticsUnavailableProblemCode) Valid() bool {
+	switch e {
+	case ANALYTICSUNAVAILABLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnalyticsUnavailableProblemStatus.
+const (
+	AnalyticsUnavailableProblemStatusN503 AnalyticsUnavailableProblemStatus = 503
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsUnavailableProblemStatus enum.
+func (e AnalyticsUnavailableProblemStatus) Valid() bool {
+	switch e {
+	case AnalyticsUnavailableProblemStatusN503:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnalyticsUnavailableProblemTitle.
+const (
+	AnalyticsServiceUnavailable AnalyticsUnavailableProblemTitle = "Analytics service unavailable"
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsUnavailableProblemTitle enum.
+func (e AnalyticsUnavailableProblemTitle) Valid() bool {
+	switch e {
+	case AnalyticsServiceUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnalyticsUnavailableProblemType.
+const (
+	UrnDocfabricProblemAnalyticsUnavailable AnalyticsUnavailableProblemType = "urn:docfabric:problem:analytics-unavailable"
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsUnavailableProblemType enum.
+func (e AnalyticsUnavailableProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemAnalyticsUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApiContractParameterIn.
 const (
 	ApiContractParameterInCookie ApiContractParameterIn = "cookie"
@@ -3577,6 +3637,24 @@ func (e PublicationHistoryEntryDisabledReason) Valid() bool {
 	}
 }
 
+// Defines values for ReaderAnalyticsFeedbackVote.
+const (
+	Helpful    ReaderAnalyticsFeedbackVote = "helpful"
+	NotHelpful ReaderAnalyticsFeedbackVote = "not_helpful"
+)
+
+// Valid indicates whether the value is a known member of the ReaderAnalyticsFeedbackVote enum.
+func (e ReaderAnalyticsFeedbackVote) Valid() bool {
+	switch e {
+	case Helpful:
+		return true
+	case NotHelpful:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RedirectNotAllowedProblemCode.
 const (
 	REDIRECTURINOTALLOWED RedirectNotAllowedProblemCode = "REDIRECT_URI_NOT_ALLOWED"
@@ -4831,6 +4909,27 @@ type ActivationConflictProblemType string
 
 // AltText Library default AltText; empty means no default. A Document image node may override it per reference.
 type AltText = string
+
+// AnalyticsUnavailableProblem defines model for AnalyticsUnavailableProblem.
+type AnalyticsUnavailableProblem struct {
+	Code    AnalyticsUnavailableProblemCode   `json:"code"`
+	Status  AnalyticsUnavailableProblemStatus `json:"status"`
+	Title   AnalyticsUnavailableProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    AnalyticsUnavailableProblemType   `json:"type"`
+}
+
+// AnalyticsUnavailableProblemCode defines model for AnalyticsUnavailableProblem.Code.
+type AnalyticsUnavailableProblemCode string
+
+// AnalyticsUnavailableProblemStatus defines model for AnalyticsUnavailableProblem.Status.
+type AnalyticsUnavailableProblemStatus int
+
+// AnalyticsUnavailableProblemTitle defines model for AnalyticsUnavailableProblem.Title.
+type AnalyticsUnavailableProblemTitle string
+
+// AnalyticsUnavailableProblemType defines model for AnalyticsUnavailableProblem.Type.
+type AnalyticsUnavailableProblemType string
 
 // ApiContractConstraints defines model for ApiContractConstraints.
 type ApiContractConstraints struct {
@@ -8146,6 +8245,46 @@ type PublicationSnapshotSummary struct {
 	Visible                  int                            `json:"visible"`
 }
 
+// ReaderAnalyticsFeedback defines model for ReaderAnalyticsFeedback.
+type ReaderAnalyticsFeedback struct {
+	// AnonymousSessionId Anonymous reader-generated session value. Core only stores a Site+UTC-day scoped hash; this value is never logged or persisted.
+	AnonymousSessionId ReaderAnalyticsSession `json:"anonymousSessionId"`
+
+	// Route Publication V1 reader route shape (location.pathname).
+	Route ReaderAnalyticsRoute `json:"route"`
+
+	// Vote The reader's current helpful choice for this route and UTC day.
+	Vote ReaderAnalyticsFeedbackVote `json:"vote"`
+}
+
+// ReaderAnalyticsFeedbackVote The reader's current helpful choice for this route and UTC day.
+type ReaderAnalyticsFeedbackVote string
+
+// ReaderAnalyticsPageView defines model for ReaderAnalyticsPageView.
+type ReaderAnalyticsPageView struct {
+	// AnonymousSessionId Anonymous reader-generated session value. Core only stores a Site+UTC-day scoped hash; this value is never logged or persisted.
+	AnonymousSessionId ReaderAnalyticsSession `json:"anonymousSessionId"`
+
+	// Route Publication V1 reader route shape (location.pathname).
+	Route ReaderAnalyticsRoute `json:"route"`
+}
+
+// ReaderAnalyticsRoute Publication V1 reader route shape (location.pathname).
+type ReaderAnalyticsRoute = string
+
+// ReaderAnalyticsSession Anonymous reader-generated session value. Core only stores a Site+UTC-day scoped hash; this value is never logged or persisted.
+type ReaderAnalyticsSession = string
+
+// ReaderFeedbackTally Deduplicated reader feedback for one route. helpfulRate is null when totalVotes is zero; it must never be rendered as 0%.
+type ReaderFeedbackTally struct {
+	HelpfulRate  nullable.Nullable[float32] `json:"helpfulRate"`
+	HelpfulVotes int                        `json:"helpfulVotes"`
+
+	// Route Publication V1 reader route shape (location.pathname).
+	Route      ReaderAnalyticsRoute `json:"route"`
+	TotalVotes int                  `json:"totalVotes"`
+}
+
 // RedirectNotAllowedProblem defines model for RedirectNotAllowedProblem.
 type RedirectNotAllowedProblem struct {
 	Code    RedirectNotAllowedProblemCode   `json:"code"`
@@ -9278,6 +9417,9 @@ type UserId = Id
 // VersionId defines model for VersionId.
 type VersionId = Id
 
+// AnalyticsUnavailable defines model for AnalyticsUnavailable.
+type AnalyticsUnavailable = AnalyticsUnavailableProblem
+
 // ArchiveRejected defines model for ArchiveRejected.
 type ArchiveRejected = ArchivedProblem
 
@@ -10007,6 +10149,11 @@ type CreateProjectVersionParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// GetSiteFeedbackParams defines parameters for GetSiteFeedback.
+type GetSiteFeedbackParams struct {
+	Route ReaderAnalyticsRoute `form:"route" json:"route"`
+}
+
 // GetPublicSitePublicationResourceParams defines parameters for GetPublicSitePublicationResource.
 type GetPublicSitePublicationResourceParams struct {
 	// Path Artifact-relative manifest resource path
@@ -10435,6 +10582,12 @@ type CreateSpaceJSONRequestBody = CreateSpace
 
 // CreateProjectVersionJSONRequestBody defines body for CreateProjectVersion for application/json ContentType.
 type CreateProjectVersionJSONRequestBody = CreateProjectVersion
+
+// SubmitSiteFeedbackJSONRequestBody defines body for SubmitSiteFeedback for application/json ContentType.
+type SubmitSiteFeedbackJSONRequestBody = ReaderAnalyticsFeedback
+
+// RecordSitePageViewJSONRequestBody defines body for RecordSitePageView for application/json ContentType.
+type RecordSitePageViewJSONRequestBody = ReaderAnalyticsPageView
 
 // UpdateSiteJSONRequestBody defines body for UpdateSite for application/json ContentType.
 type UpdateSiteJSONRequestBody = UpdateSite
@@ -15547,6 +15700,15 @@ type ServerInterface interface {
 	// CreateProjectVersion Create a product version in the path Project
 	// (POST /projects/{projectId}/versions)
 	CreateProjectVersion(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateProjectVersionParams)
+	// GetSiteFeedback Reader helpful-vote tally of the current active publication (P8-T004)
+	// (GET /public/sites/{siteId}/analytics/feedback)
+	GetSiteFeedback(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteFeedbackParams)
+	// SubmitSiteFeedback Submit one reader helpful vote for the current active publication (P8-T004)
+	// (POST /public/sites/{siteId}/analytics/feedback)
+	SubmitSiteFeedback(w http.ResponseWriter, r *http.Request, siteId Id)
+	// RecordSitePageView Reader page-view event of the current active publication (P8-T004)
+	// (POST /public/sites/{siteId}/analytics/page-views)
+	RecordSitePageView(w http.ResponseWriter, r *http.Request, siteId Id)
 	// GetPublicSitePublication Reader manifest of the current active publication (P3-T010, P7-T004 restricted runtime)
 	// (GET /public/sites/{siteId}/publication)
 	GetPublicSitePublication(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -21183,6 +21345,100 @@ func (siw *ServerInterfaceWrapper) CreateProjectVersion(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetSiteFeedback operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteFeedback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetSiteFeedbackParams
+
+	// ------------- Required query parameter "route" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "route", r.URL.Query(), &params.Route, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "route"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "route", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteFeedback(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubmitSiteFeedback operation middleware
+func (siw *ServerInterfaceWrapper) SubmitSiteFeedback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubmitSiteFeedback(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordSitePageView operation middleware
+func (siw *ServerInterfaceWrapper) RecordSitePageView(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordSitePageView(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPublicSitePublication operation middleware
 func (siw *ServerInterfaceWrapper) GetPublicSitePublication(w http.ResponseWriter, r *http.Request) {
 
@@ -24204,6 +24460,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.CreateSpace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/versions", wrapper.ListProjectVersions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/versions", wrapper.CreateProjectVersion)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/analytics/feedback", wrapper.GetSiteFeedback)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/analytics/feedback", wrapper.SubmitSiteFeedback)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/public/sites/{siteId}/analytics/page-views", wrapper.RecordSitePageView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/publication", wrapper.GetPublicSitePublication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/publication/resources", wrapper.GetPublicSitePublicationResource)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/public/sites/{siteId}/search", wrapper.SearchSite)
@@ -24264,6 +24523,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/versions/{versionId}", wrapper.UpdateProjectVersion)
 
 	return m
+}
+
+type AnalyticsUnavailableResponseHeaders struct {
+	CacheControl string
+}
+type AnalyticsUnavailableApplicationProblemPlusJSONResponse struct {
+	Body AnalyticsUnavailableProblem
+
+	Headers AnalyticsUnavailableResponseHeaders
 }
 
 type ArchiveRejectedResponseHeaders struct {
@@ -38474,6 +38742,349 @@ func (response CreateProjectVersion422ApplicationProblemPlusJSONResponse) VisitC
 	return err
 }
 
+type GetSiteFeedbackRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params GetSiteFeedbackParams
+}
+
+type GetSiteFeedbackResponseObject interface {
+	VisitGetSiteFeedbackResponse(w http.ResponseWriter) error
+}
+
+type GetSiteFeedback200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetSiteFeedback200JSONResponse struct {
+	Body    ReaderFeedbackTally
+	Headers GetSiteFeedback200ResponseHeaders
+}
+
+func (response GetSiteFeedback200JSONResponse) VisitGetSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteFeedback400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteFeedback400ApplicationProblemPlusJSONResponse) VisitGetSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteFeedback401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteFeedback401ApplicationProblemPlusJSONResponse) VisitGetSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteFeedback403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteFeedback403ApplicationProblemPlusJSONResponse) VisitGetSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteFeedback404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteFeedback404ApplicationProblemPlusJSONResponse) VisitGetSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSiteFeedback503ApplicationProblemPlusJSONResponse struct {
+	AnalyticsUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetSiteFeedback503ApplicationProblemPlusJSONResponse) VisitGetSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSiteFeedbackRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Body   *SubmitSiteFeedbackJSONRequestBody
+}
+
+type SubmitSiteFeedbackResponseObject interface {
+	VisitSubmitSiteFeedbackResponse(w http.ResponseWriter) error
+}
+
+type SubmitSiteFeedback200ResponseHeaders struct {
+	CacheControl string
+}
+
+type SubmitSiteFeedback200JSONResponse struct {
+	Body    ReaderFeedbackTally
+	Headers SubmitSiteFeedback200ResponseHeaders
+}
+
+func (response SubmitSiteFeedback200JSONResponse) VisitSubmitSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSiteFeedback400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SubmitSiteFeedback400ApplicationProblemPlusJSONResponse) VisitSubmitSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSiteFeedback401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SubmitSiteFeedback401ApplicationProblemPlusJSONResponse) VisitSubmitSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSiteFeedback403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SubmitSiteFeedback403ApplicationProblemPlusJSONResponse) VisitSubmitSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSiteFeedback404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SubmitSiteFeedback404ApplicationProblemPlusJSONResponse) VisitSubmitSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSiteFeedback503ApplicationProblemPlusJSONResponse struct {
+	AnalyticsUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response SubmitSiteFeedback503ApplicationProblemPlusJSONResponse) VisitSubmitSiteFeedbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordSitePageViewRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Body   *RecordSitePageViewJSONRequestBody
+}
+
+type RecordSitePageViewResponseObject interface {
+	VisitRecordSitePageViewResponse(w http.ResponseWriter) error
+}
+
+type RecordSitePageView204ResponseHeaders struct {
+	CacheControl string
+}
+
+type RecordSitePageView204Response struct {
+	Headers RecordSitePageView204ResponseHeaders
+}
+
+func (response RecordSitePageView204Response) VisitRecordSitePageViewResponse(w http.ResponseWriter) error {
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(204)
+	return nil
+}
+
+type RecordSitePageView400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RecordSitePageView400ApplicationProblemPlusJSONResponse) VisitRecordSitePageViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordSitePageView401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RecordSitePageView401ApplicationProblemPlusJSONResponse) VisitRecordSitePageViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordSitePageView403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RecordSitePageView403ApplicationProblemPlusJSONResponse) VisitRecordSitePageViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordSitePageView404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RecordSitePageView404ApplicationProblemPlusJSONResponse) VisitRecordSitePageViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordSitePageView503ApplicationProblemPlusJSONResponse struct {
+	AnalyticsUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response RecordSitePageView503ApplicationProblemPlusJSONResponse) VisitRecordSitePageViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPublicSitePublicationRequestObject struct {
 	SiteId Id `json:"siteId"`
 }
@@ -46732,6 +47343,15 @@ type StrictServerInterface interface {
 	// CreateProjectVersion Create a product version in the path Project
 	// (POST /projects/{projectId}/versions)
 	CreateProjectVersion(ctx context.Context, request CreateProjectVersionRequestObject) (CreateProjectVersionResponseObject, error)
+	// GetSiteFeedback Reader helpful-vote tally of the current active publication (P8-T004)
+	// (GET /public/sites/{siteId}/analytics/feedback)
+	GetSiteFeedback(ctx context.Context, request GetSiteFeedbackRequestObject) (GetSiteFeedbackResponseObject, error)
+	// SubmitSiteFeedback Submit one reader helpful vote for the current active publication (P8-T004)
+	// (POST /public/sites/{siteId}/analytics/feedback)
+	SubmitSiteFeedback(ctx context.Context, request SubmitSiteFeedbackRequestObject) (SubmitSiteFeedbackResponseObject, error)
+	// RecordSitePageView Reader page-view event of the current active publication (P8-T004)
+	// (POST /public/sites/{siteId}/analytics/page-views)
+	RecordSitePageView(ctx context.Context, request RecordSitePageViewRequestObject) (RecordSitePageViewResponseObject, error)
 	// GetPublicSitePublication Reader manifest of the current active publication (P3-T010, P7-T004 restricted runtime)
 	// (GET /public/sites/{siteId}/publication)
 	GetPublicSitePublication(ctx context.Context, request GetPublicSitePublicationRequestObject) (GetPublicSitePublicationResponseObject, error)
@@ -50152,6 +50772,99 @@ func (sh *strictHandler) CreateProjectVersion(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateProjectVersionResponseObject); ok {
 		if err := validResponse.VisitCreateProjectVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSiteFeedback operation middleware
+func (sh *strictHandler) GetSiteFeedback(w http.ResponseWriter, r *http.Request, siteId Id, params GetSiteFeedbackParams) {
+	var request GetSiteFeedbackRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetSiteFeedback(ctx, request.(GetSiteFeedbackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSiteFeedback")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSiteFeedbackResponseObject); ok {
+		if err := validResponse.VisitGetSiteFeedbackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubmitSiteFeedback operation middleware
+func (sh *strictHandler) SubmitSiteFeedback(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request SubmitSiteFeedbackRequestObject
+
+	request.SiteId = siteId
+
+	var body SubmitSiteFeedbackJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SubmitSiteFeedback(ctx, request.(SubmitSiteFeedbackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubmitSiteFeedback")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SubmitSiteFeedbackResponseObject); ok {
+		if err := validResponse.VisitSubmitSiteFeedbackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordSitePageView operation middleware
+func (sh *strictHandler) RecordSitePageView(w http.ResponseWriter, r *http.Request, siteId Id) {
+	var request RecordSitePageViewRequestObject
+
+	request.SiteId = siteId
+
+	var body RecordSitePageViewJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RecordSitePageView(ctx, request.(RecordSitePageViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordSitePageView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordSitePageViewResponseObject); ok {
+		if err := validResponse.VisitRecordSitePageViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

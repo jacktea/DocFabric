@@ -19,6 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/jacktea/DocFabric/backend/internal/analytics"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/search"
 )
@@ -47,6 +48,10 @@ type API struct {
 	// search response, and a nil writer (skeleton without a pool) records
 	// nothing.
 	metrics search.MetricWriter
+	// events records P8-T004 reader page views and helpful votes (ADR-047).
+	// A nil writer (skeleton without a pool) answers the analytics operations
+	// honestly instead of fabricating a write.
+	events analytics.Writer
 	// identity holds the OIDC client-secret encryption key and browser-session
 	// policy (P7-T003/ADR-040). The zero value keeps provider configuration
 	// unavailable rather than falling back to plaintext.
@@ -92,6 +97,7 @@ func New(pools ...*pgxpool.Pool) *API {
 	if len(pools) > 0 {
 		api.db = pools[0]
 		api.metrics = search.NewPostgresMetricWriter(pools[0])
+		api.events = analytics.NewPostgresWriter(pools[0])
 	}
 	return api
 }
@@ -103,6 +109,7 @@ func NewWithStorage(pool *pgxpool.Pool, store ObjectStore) *API {
 		db:      pool,
 		storage: store,
 		metrics: search.NewPostgresMetricWriter(pool),
+		events:  analytics.NewPostgresWriter(pool),
 	}
 }
 
@@ -113,6 +120,7 @@ func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient
 		storage: store,
 		search:  searchClient,
 		metrics: search.NewPostgresMetricWriter(pool),
+		events:  analytics.NewPostgresWriter(pool),
 	}
 }
 

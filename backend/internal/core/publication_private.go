@@ -52,7 +52,11 @@ func publicForbiddenProblem() coreapi.ForbiddenProblem {
 // Authorization header fails closed instead of falling back to the cookie.
 func (a *API) PublicReaderHandler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if a.db == nil || r.Method != http.MethodGet || !strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") {
+		// P8-T004: the two analytics POSTs are reader-scoped too, so a
+		// restricted Site can authorize them with the same live credential.
+		// Only GET and the two analytics write paths reach the resolver.
+		analyticsWrite := r.Method == http.MethodPost && isAnalyticsPath(r.URL.Path)
+		if a.db == nil || (!analyticsWrite && r.Method != http.MethodGet) || !strings.HasPrefix(r.URL.Path, "/api/v1/public/sites/") {
 			next.ServeHTTP(w, r)
 			return
 		}

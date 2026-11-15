@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.match(tableCount, /\b114\b/); // Includes the P2-T037 preview queue, attempts and backfill, the three P2-T039 folder tables and the P8-T003 governance snapshot table.
+  assert.match(tableCount, /\b120\b/); // Includes the P2-T037 preview queue, attempts and backfill, the three P2-T039 folder tables, the P8-T003 governance snapshot table and the six P8-T004 analytics tables.
   const expectedTables = [
     "site_deactivations",
     "site_deactivate_requests",
@@ -97,6 +97,12 @@ try {
     "publication_build_inbox",
     "search_projection_inbox",
     "search_query_metrics",
+    "analytics_page_views",
+    "analytics_feedback_votes",
+    "analytics_daily_page_views",
+    "analytics_daily_visitors",
+    "analytics_daily_feedback",
+    "analytics_daily_searches",
     "publication_build_requests",
     "publication_build_list_snapshots",
     "publications",

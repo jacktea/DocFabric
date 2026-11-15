@@ -247,6 +247,10 @@ export const routes = {
   updatePermissions: ["/projects/{projectId}/permissions", "put"],
   searchProject: ["/projects/{projectId}/search", "get"],
   searchSite: ["/public/sites/{siteId}/search", "get"],
+  // P8-T004 reader analytics: anonymous page-view and feedback events.
+  recordSitePageView: ["/public/sites/{siteId}/analytics/page-views", "post"],
+  getSiteFeedback: ["/public/sites/{siteId}/analytics/feedback", "get"],
+  submitSiteFeedback: ["/public/sites/{siteId}/analytics/feedback", "post"],
   // P7-T003 Organization OIDC identity. Login/session/logout are anonymous by
   // contract (cookie-only or no credential); management operations accept the
   // bearer credential or the same session cookie.
@@ -331,6 +335,15 @@ const privateReaderOperations = new Set([
   "getPublicSitePublication",
   "getPublicSitePublicationResource",
   "searchSite",
+  // P8-T004 reader analytics: anonymous plus the optional restricted-reader
+  // credential, with the two write operations declared as POST.
+  "recordSitePageView",
+  "getSiteFeedback",
+  "submitSiteFeedback",
+]);
+const privateReaderWriteOperations = new Set([
+  "recordSitePageView",
+  "submitSiteFeedback",
 ]);
 
 /** @param {any} value @param {(value:any)=>void} visit */
@@ -391,7 +404,9 @@ export async function loadOpenAPI(
         // Anonymous remains a valid alternative; credentials are optional so
         // a public Site keeps serving unauthenticated readers unchanged.
         assert(
-          method === "get" &&
+          (method === "get" ||
+            (method === "post" &&
+              privateReaderWriteOperations.has(op.operationId))) &&
             JSON.stringify(op.security) ===
               JSON.stringify([{}, { bearerAuth: [] }, { cookieAuth: [] }]),
           `${op.operationId} must accept anonymous, bearerAuth or cookieAuth`,
@@ -445,7 +460,7 @@ export async function loadOpenAPI(
           ? []
           : ["401", "403"]),
         ...(pathName.includes("{") ? ["404"] : []),
-        ...(method !== "get" ? ["422"] : []),
+        ...(method !== "get" && !privateReader ? ["422"] : []),
         ...((["put", "patch"].includes(method) &&
           // A Team rename has no archived or last-administrator state; stale
           // metadata is 412 and an Organization-unique name clash is 422.

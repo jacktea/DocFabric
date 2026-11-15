@@ -6,6 +6,9 @@ import Header from "../components/Header.astro";
 import NavTree from "../components/NavTree.astro";
 import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
+import ReaderFeedback from "../components/ReaderFeedback.astro";
+import { remoteReaderConfig } from "../lib/loader";
+import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
 import "@docfabric/kdoc-renderer/styles.css";
 import "../styles/reader.css";
 
@@ -29,6 +32,8 @@ interface Props {
   breadcrumbTrail?: Array<{ label: string; href?: string }>;
   /** API pages replace the article feedback prompt with contract notes. */
   hideFeedback?: boolean;
+  /** Error/denial pages are not reader page views and record nothing. */
+  disableAnalytics?: boolean;
 }
 
 const {
@@ -46,6 +51,7 @@ const {
   wide = false,
   breadcrumbTrail = null,
   hideFeedback = false,
+  disableAnalytics = false,
 } = Astro.props;
 
 const siteName = manifest.site.name;
@@ -56,6 +62,25 @@ const pageTitle = currentRoute
 // just its title is worse than no column, and the mobile drawer has nothing to
 // open either.
 const showNav = !hideNav && navSections(manifest, currentLocale).length > 0;
+
+// P8-T004 analytics (ADR-047): remote static exports call Core cross-origin;
+// private SSR calls the same-origin middleware proxy so the reader credential
+// never leaves this origin. The offline fixture records nothing and says so.
+const remote = remoteReaderConfig();
+const analyticsConfig: ReaderAnalyticsConfig | null = disableAnalytics
+  ? null
+  : source.mode === "remote" && remote
+    ? {
+        siteId: manifest.site.siteId,
+        coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
+      }
+    : source.mode === "private"
+      ? { siteId: manifest.site.siteId, coreBaseUrl: "" }
+      : null;
+const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
+  /</g,
+  "\\u003c",
+);
 ---
 
 <!doctype html>
@@ -178,11 +203,8 @@ const showNav = !hideNav && navSections(manifest, currentLocale).length > 0;
 
           <slot />
 
-          {currentRoute && !hideFeedback && (
-            <div class="reader-feedback" data-test="reader-feedback">
-              <span class="feedback-question">这篇文章对您有帮助吗？</span>
-              <span class="feedback-state">反馈收集将在 Phase 8 开放</span>
-            </div>
+          {currentDocument && !hideFeedback && (
+            <ReaderFeedback config={analyticsConfig} />
           )}
         </div>
       </main>
@@ -322,5 +344,52 @@ const showNav = !hideNav && navSections(manifest, currentLocale).length > 0;
         }
       });
     </script>
+    {analyticsConfig && (
+      <script
+        type="application/json"
+        data-reader-analytics-config
+        set:html={analyticsConfigJson}
+      />
+    )}
+    {analyticsConfig && <script>
+      import {
+        cookieVisitorValue,
+        ensureVisitorSession,
+        reportPageView,
+        visitorCookie,
+        type ReaderAnalyticsConfig,
+      } from "../lib/readerAnalytics";
+
+      const configElement = document.querySelector<HTMLScriptElement>(
+        "[data-reader-analytics-config]",
+      );
+      let config: ReaderAnalyticsConfig | null = null;
+      try {
+        config = JSON.parse(configElement?.textContent ?? "null");
+      } catch {
+        config = null;
+      }
+      if (config) {
+        const sessionStore = (() => {
+          try {
+            return window.sessionStorage;
+          } catch {
+            return null;
+          }
+        })();
+        const session = ensureVisitorSession({
+          cookieValue: cookieVisitorValue(document.cookie),
+          setCookie: (value) =>
+            (document.cookie = visitorCookie(
+              value,
+              window.location.protocol === "https:",
+            )),
+          sessionStore,
+        });
+        // PV counts one successful page load. The request is fire-and-forget
+        // and never blocks or alters the reader page on failure.
+        void reportPageView(config, window.location.pathname, session);
+      }
+    </script>}
   </body>
 </html>

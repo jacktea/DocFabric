@@ -23,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jacktea/DocFabric/backend/internal/analytics"
 	"github.com/jacktea/DocFabric/backend/internal/assetpreview/renderer"
 	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
@@ -92,6 +93,14 @@ func main() {
 		defer close(previewDone)
 		worker.RunAssetPreviews(cleanupCtx, pool, store, renderer.Subprocess(executable), logger, cfg.PollInterval)
 	}()
+	// P8-T004 analytics retention: aggregate raw detail and enforce the frozen
+	// 90-day window. The first run happens immediately, then per the configured
+	// interval; the advisory lock makes restart/concurrent workers safe.
+	retentionDone := make(chan struct{})
+	go func() {
+		defer close(retentionDone)
+		analytics.RunRetention(cleanupCtx, pool, logger, cfg.AnalyticsRetentionInterval)
+	}()
 	done := make(chan struct{})
 	go func() {
 		theWorker.Run(context.Background())
@@ -132,6 +141,7 @@ func main() {
 	}
 	<-cleanupDone
 	<-previewDone
+	<-retentionDone
 	pool.Close()
 	logger.Info("database pool closed")
 	logger.Info("shutdown complete", "reason", reason)

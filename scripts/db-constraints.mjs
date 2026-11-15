@@ -1398,7 +1398,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b114\b/, // Includes the 0040 preview tables, the three 0041 folder tables and the 0043 governance snapshot table.
+      /\b120\b/, // Includes the 0040 preview tables, the three 0041 folder tables, the 0043 governance snapshot table and the six 0044 analytics tables.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source
@@ -1480,6 +1480,42 @@ SELECT zero_result FROM search_query_metrics WHERE project_id='project' AND quer
       `INSERT INTO search_query_metrics(surface,project_id,query_text,result_total) VALUES ('admin','project','negative',-1)`,
     ])
       assert.match(query(db, invalid, false), /check constraint/);
+
+    // P8-T004: reader analytics raw detail and the long-term daily aggregates.
+    query(
+      db,
+      `INSERT INTO analytics_page_views(site_id,publication_id,route,visitor_day_key) VALUES ('site','pub','/docs/a','0123456789abcdef0123456789abcdef');
+INSERT INTO analytics_feedback_votes(site_id,publication_id,route,visitor_day_key,helpful) VALUES ('site','pub','/docs/a','0123456789abcdef0123456789abcdef',true);
+INSERT INTO analytics_daily_page_views(day,site_id,route,page_views) VALUES ('2026-11-15','site','/docs/a',1);
+INSERT INTO analytics_daily_visitors(day,site_id,unique_visitors) VALUES ('2026-11-15','site',1);
+INSERT INTO analytics_daily_feedback(day,site_id,route,helpful_votes,total_votes) VALUES ('2026-11-15','site','/docs/a',1,1);
+INSERT INTO analytics_daily_searches(day,surface,project_id,searches,zero_results) VALUES ('2026-11-15','admin','project',2,1);
+INSERT INTO analytics_daily_searches(day,surface,site_id,publication_id,searches,zero_results) VALUES ('2026-11-15','reader','site','pub',1,0);`,
+    );
+    for (const invalid of [
+      `INSERT INTO analytics_page_views(site_id,publication_id,route,visitor_day_key) VALUES ('site','pub','docs/a','0123456789abcdef0123456789abcdef')`,
+      `INSERT INTO analytics_page_views(site_id,publication_id,route,visitor_day_key) VALUES ('site','pub','/docs/a','not-a-key')`,
+      `INSERT INTO analytics_feedback_votes(site_id,publication_id,route,visitor_day_key,helpful) VALUES ('site','pub','/docs/a','0123456789abcdef0123456789abcdef',true)`,
+      `INSERT INTO analytics_daily_page_views(day,site_id,route,page_views) VALUES ('2026-11-15','site','/docs/a',0)`,
+      `INSERT INTO analytics_daily_feedback(day,site_id,route,helpful_votes,total_votes) VALUES ('2026-11-16','site','/docs/a',2,1)`,
+      `INSERT INTO analytics_daily_visitors(day,site_id,unique_visitors) VALUES ('2026-11-16','site',-1)`,
+      `INSERT INTO analytics_daily_searches(day,surface,project_id,site_id,searches,zero_results) VALUES ('2026-11-16','admin','project','site',1,0)`,
+      `INSERT INTO analytics_daily_searches(day,surface,searches,zero_results) VALUES ('2026-11-16','admin',1,0)`,
+      `INSERT INTO analytics_daily_searches(day,surface,site_id,publication_id,searches,zero_results) VALUES ('2026-11-16','reader','site','pub',1,2)`,
+      `INSERT INTO analytics_daily_searches(day,surface,site_id,publication_id,searches,zero_results) VALUES ('2026-11-15','reader','site','pub',1,0)`,
+    ])
+      assert.match(query(db, invalid, false), /constraint|duplicate key/);
+    query(
+      db,
+      `INSERT INTO analytics_feedback_votes(site_id,publication_id,route,visitor_day_key,helpful) VALUES ('site','pub','/docs/a','0123456789abcdef0123456789abcdef',false) ON CONFLICT (site_id,route,visitor_day_key) DO UPDATE SET helpful=EXCLUDED.helpful;`,
+    );
+    assert.equal(
+      query(
+        db,
+        "SELECT count(*)||'|'||bool_and(NOT helpful) FROM analytics_feedback_votes WHERE site_id='site' AND route='/docs/a';",
+      ),
+      "1|true",
+    );
 
     // P5-T001: Project-owned FAQ identity, exact Revision allocation/immutability,
     // append-only editorial decisions and the two archive freezes.

@@ -36,12 +36,13 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P8-T001 adds Document governance get/replace operations and eight cases.
   // P8-T002 adds Document/Publication health reads and eight cases (two invalid).
   // P8-T003 adds the project governance dashboard read and five cases (two invalid).
-  assert.equal(report.operations, 167);
-  assert.equal(report.cases, 514);
+  // P8-T004 adds three reader analytics operations and ten cases (three invalid).
+  assert.equal(report.operations, 170);
+  assert.equal(report.cases, 524);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    134,
+    137,
   );
 });
 

@@ -1,0 +1,126 @@
+{
+  "issue": "P8-T004",
+  "date": "2026-11-15",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "codex/phase-7-internal-knowledge-access @ a3b6a0a",
+  "toolchain": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3",
+  "commands": [
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "OpenAPI 0.56.0 / 170 operations; Go interface, TS paths, replay and manifest generated"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "OpenAPI 0.56.0 / 170 operations reproducible"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "OpenAPI + KDoc + publication + search projection + Core Events contracts pass; cases 524 / protocol 1202"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "Only the pre-existing pnpm-lock.yaml Prettier drift; git diff pnpm-lock.yaml is empty. OpenAPI, fixtures, site-renderer lint/tsc, admin lint and go vet pass."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root tests pass; Node 105 tests + Go all packages; analytics package unit tests included"
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer test",
+      "exitCode": 0,
+      "result": "62 tests pass, including reader analytics helper, visitor session, tally, vote and private proxy tests"
+    },
+    {
+      "command": "pnpm --dir apps/site-renderer lint",
+      "exitCode": 0,
+      "result": "Prettier check + tsc --noEmit pass"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "459 tests pass (admin unchanged; generated client compatibility regression)"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web lint",
+      "exitCode": 0,
+      "result": "Prettier check + tsc --noEmit pass (admin unchanged)"
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "TS packages + admin-web + go build ./... pass"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exitCode": 0,
+      "result": "44 ordered migrations / 120 tables; empty DB, replay, drift rejection, transactional DDL rollback, KDoc round trip and independent draft/revision pass"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and upgrade databases pass, including the new analytics route/visitor/count/isolation/aggregate constraints and vote upsert"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "health/readyz/401 split/SIGTERM/zero leaked connections pass"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "44 migrations; claim/success/retry/dead-letter/concurrent exactly-once/graceful shutdown pass; startup analytics retention executed"
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "3030 HTTP responses / all 170 operations covered / 1134 Core events / 41 source kinds / 60 mutation operations / 102 manifests; TestAnalyticsEventsIntegration six subtests PASS"
+    },
+    {
+      "command": "node docs/issues/evidence/P8-T004-retention-check.mjs",
+      "exitCode": 0,
+      "result": "analytics-retention dry-run/real/second-run and legacy search-metrics-purge aggregate-before-delete PASS"
+    },
+    {
+      "command": "node scripts/reader-search-query-core.mjs",
+      "exitCode": 0,
+      "result": "P4-T005 real-stack reader search regression and search-metrics-purge aggregate-before-delete/90-day boundary PASS; historical P4-T005 screenshot rewrites restored to HEAD"
+    },
+    {
+      "command": "node docs/issues/evidence/P8-T004-ui-check.mjs",
+      "exitCode": 0,
+      "result": "Real Core/PostgreSQL/RustFS/Worker/Astro private SSR/Chromium: PV/UV, helpful vote, repeat, changed vote, keyboard, failure state and 390px PASS; 3 screenshots"
+    }
+  ],
+  "artifacts": [
+    "docs/issues/evidence/P8-T004.md",
+    "docs/issues/evidence/P8-T004-review.md",
+    "docs/issues/evidence/P8-T004-retention-check.mjs",
+    "docs/issues/evidence/P8-T004-ui-check.mjs",
+    "docs/issues/evidence/screenshots/P8-T004-reader-feedback.png",
+    "docs/issues/evidence/screenshots/P8-T004-reader-feedback-selected.png",
+    "docs/issues/evidence/screenshots/P8-T004-reader-feedback-390.png",
+    "docs/adr/ADR-047-analytics-events-retention.md",
+    "backend/migrations/0044_analytics_events.sql"
+  ],
+  "limitations": [
+    "Self-review only; no independent reviewer.",
+    "No non-Chromium, screen-reader or real touch-device verification.",
+    "No production-scale load/concurrency test.",
+    "Reader PV requires JavaScript; blocked cookies/storage may fall back to session-scoped UV.",
+    "Remote static-export cross-origin browser instrumentation was not run in a separate browser; CORS is proven by Go integration, URL/credential behavior by helper tests, and the private SSR browser run covers the full event path.",
+    "Route is shape-validated only; title mapping for TOP content is P8-T005.",
+    "Admin Analytics read API/dashboard, trends, TOP content and failed-query views are P8-T005.",
+    "No hot-search, aliases, auto-routing, AI/realtime, bot filtering or rate limiting.",
+    "Root pnpm lint exits 1 only for the pre-existing pnpm-lock Prettier drift; manual root tsc still reports pre-existing scripts/kdoc-render-consistency.mjs type errors."
+  ]
+}

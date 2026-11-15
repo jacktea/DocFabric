@@ -323,6 +323,64 @@ export async function fetchPrivateSearch(
   };
 }
 
+/** P8-T004: the reader analytics page-view POST and feedback GET/POST are
+ * same-origin in private mode, so the middleware proxies them with the
+ * reader's own credential exactly like the search gateway. */
+export function isPrivateAnalyticsPath(
+  pathname: string,
+  siteId: string,
+): boolean {
+  return (
+    pathname === `/api/v1/public/sites/${siteId}/analytics/page-views` ||
+    pathname === `/api/v1/public/sites/${siteId}/analytics/feedback`
+  );
+}
+
+export interface PrivateAnalyticsResult {
+  status: number;
+  mediaType: string;
+  bytes: Buffer;
+}
+
+/** Forward one reader analytics request to Core, preserving the method, body
+ * and query. Credentials are only forwarded, never minted; the answer is never
+ * cached. A 204 carries an empty body. */
+export async function fetchPrivateAnalytics(
+  config: PrivateReaderConfig,
+  headers: Record<string, string>,
+  request: Request,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PrivateAnalyticsResult> {
+  const url = new URL(request.url);
+  const prefix = `/api/v1/public/sites/${config.siteId}`;
+  if (!url.pathname.startsWith(prefix)) {
+    throw new Error("analytics path is outside the configured reader Site");
+  }
+  const suffix = url.pathname.slice(prefix.length);
+  const body =
+    request.method === "GET" || request.method === "HEAD"
+      ? undefined
+      : await request.text();
+  const forwardHeaders: Record<string, string> = { ...headers };
+  const contentType = request.headers.get("content-type");
+  if (body !== undefined && contentType)
+    forwardHeaders["content-type"] = contentType;
+  const response = await fetchImpl(
+    `${config.coreBaseUrl}/public/sites/${config.siteId}${suffix}${url.search}`,
+    {
+      method: request.method,
+      headers: forwardHeaders,
+      body,
+      cache: "no-store",
+    },
+  );
+  return {
+    status: response.status,
+    mediaType: response.headers.get("content-type") || "",
+    bytes: Buffer.from(await response.arrayBuffer()),
+  };
+}
+
 /** Map a decoded /publication/<path> URL segment to the Core resource path. */
 export function publicationResourcePath(pathname: string): string | null {
   const prefix = "/publication/";

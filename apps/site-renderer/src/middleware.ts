@@ -3,10 +3,12 @@ import {
   PrivateAccessError,
   checkPrivateEnvelope,
   denialHtml,
+  fetchPrivateAnalytics,
   fetchPrivatePayloads,
   fetchPrivatePublication,
   fetchPrivateResource,
   fetchPrivateSearch,
+  isPrivateAnalyticsPath,
   isPrivateMode,
   isPrivateSearchPath,
   privateReaderConfig,
@@ -14,6 +16,7 @@ import {
   privateResponseHeaders,
   publicationResourcePath,
   readerCredentialHeaders,
+  type PrivateAnalyticsResult,
   type PrivateSearchResult,
 } from "./lib/private";
 
@@ -68,6 +71,38 @@ export const onRequest = defineMiddleware(async (context, next) => {
         "content-type": result.mediaType,
       },
     });
+  }
+  // P8-T004 same-origin analytics gateway: the reader page's PV and feedback
+  // calls stay on this origin so the reader credential never leaves it. The
+  // Core answer (204, tally, 401/403/404/503 problem) is proxied verbatim and
+  // never cached.
+  if (
+    (context.request.method === "GET" || context.request.method === "POST") &&
+    isPrivateAnalyticsPath(context.url.pathname, config.siteId)
+  ) {
+    let result: PrivateAnalyticsResult;
+    try {
+      result = await fetchPrivateAnalytics(
+        config,
+        credentials,
+        context.request,
+      );
+    } catch {
+      return new Response(null, {
+        status: 503,
+        headers: privateResponseHeaders(),
+      });
+    }
+    return new Response(
+      result.status === 204 ? null : new Uint8Array(result.bytes),
+      {
+        status: result.status,
+        headers: {
+          ...privateResponseHeaders(),
+          ...(result.mediaType ? { "content-type": result.mediaType } : {}),
+        },
+      },
+    );
   }
   const resourcePath = publicationResourcePath(context.url.pathname);
   if (resourcePath) {

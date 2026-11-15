@@ -117,7 +117,9 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=docfabric \
   `PGDATABASE`，可选 `PGPORT`/`PGCONNECT_TIMEOUT` 及其余 libpq 变量）。Worker 专属可选：
   `DOCFABRIC_WORKER_POLL_INTERVAL`（默认 1s）、`DOCFABRIC_WORKER_MAX_ATTEMPTS`（默认 5，
   ≥1）、`DOCFABRIC_WORKER_RETRY_BACKOFF`（默认 1s，指数退避基数）、
-  `DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT`（默认 10s）；`DOCFABRIC_LOG_LEVEL` 与 server 共用
+  `DOCFABRIC_WORKER_SHUTDOWN_TIMEOUT`（默认 10s）、
+  `DOCFABRIC_ANALYTICS_RETENTION_INTERVAL`（P8-T004 访问/反馈日聚合与 90 天原始明细清理的
+  周期，默认 1h；启动时先执行一次）；`DOCFABRIC_LOG_LEVEL` 与 server 共用
   语义。配置错误在退出前点名变量并 exit 1。
 - 领取语义：每个事件在**同一数据库事务**内 `SELECT ... FOR UPDATE SKIP LOCKED` 领取、
   处理并落账——并发 worker 不会同时持有同一事件；成功提交 `processed_at`（并清空

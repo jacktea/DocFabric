@@ -3261,6 +3261,87 @@ func (s *Server) SearchSite(ctx context.Context, request coreapi.SearchSiteReque
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) RecordSitePageView(ctx context.Context, request coreapi.RecordSitePageViewRequestObject) (coreapi.RecordSitePageViewResponseObject, error) {
+	e, err := prepare(ctx, "recordSitePageView", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 204:
+		var response coreapi.RecordSitePageView204Response
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.RecordSitePageView400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.RecordSitePageView401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.RecordSitePageView403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.RecordSitePageView404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.RecordSitePageView503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
+func (s *Server) GetSiteFeedback(ctx context.Context, request coreapi.GetSiteFeedbackRequestObject) (coreapi.GetSiteFeedbackResponseObject, error) {
+	e, err := prepare(ctx, "getSiteFeedback", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetSiteFeedback200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetSiteFeedback400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetSiteFeedback401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetSiteFeedback403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetSiteFeedback404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetSiteFeedback503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) SubmitSiteFeedback(ctx context.Context, request coreapi.SubmitSiteFeedbackRequestObject) (coreapi.SubmitSiteFeedbackResponseObject, error) {
+	e, err := prepare(ctx, "submitSiteFeedback", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SubmitSiteFeedback200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SubmitSiteFeedback400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SubmitSiteFeedback401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SubmitSiteFeedback403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.SubmitSiteFeedback404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.SubmitSiteFeedback503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) ListFaqs(ctx context.Context, request coreapi.ListFaqsRequestObject) (coreapi.ListFaqsResponseObject, error) {
 	e, err := prepare(ctx, "listFaqs", request)
 	if err != nil {

@@ -17,6 +17,9 @@ const (
 	DefaultLogLevel       = "info"
 	DefaultDatabasePort   = "5432"
 	DefaultConnectTimeout = 5 * time.Second
+	// DefaultAnalyticsRetentionInterval is the P8-T004 aggregate + 90-day purge
+	// cadence. The worker also runs once at startup.
+	DefaultAnalyticsRetentionInterval = time.Hour
 )
 
 // Config is the validated worker configuration. Like the server config it
@@ -49,6 +52,9 @@ type Config struct {
 	// never appears in logs.
 	MeiliEndpoint string
 	MeiliAPIKey   string
+	// AnalyticsRetentionInterval is how often the P8-T004 aggregate + raw
+	// purge transaction runs. A startup run always happens first.
+	AnalyticsRetentionInterval time.Duration
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -143,6 +149,11 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		return cfg, err
 	}
 	cfg.ShutdownWait = shutdownWait
+	retentionInterval, err := durationOrDefault(getenv, "DOCFABRIC_ANALYTICS_RETENTION_INTERVAL", DefaultAnalyticsRetentionInterval)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.AnalyticsRetentionInterval = retentionInterval
 
 	cfg.LogLevel = DefaultLogLevel
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_LOG_LEVEL"); ok {

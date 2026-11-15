@@ -14175,6 +14175,169 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "recordSitePageView-request",
+      "operationId": "recordSitePageView",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "body": {
+          "route": "/en/v1/getting-started",
+          "anonymousSessionId": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "recordSitePageView-response",
+      "operationId": "recordSitePageView",
+      "direction": "response",
+      "status": 204,
+      "input": {
+        "headers": {
+          "cache-control": "no-store"
+        },
+        "body": null
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteFeedback-request",
+      "operationId": "getSiteFeedback",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "query": {
+          "route": "/en/v1/getting-started"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getSiteFeedback-response",
+      "operationId": "getSiteFeedback",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "route": "/en/v1/getting-started",
+          "helpfulVotes": 3,
+          "totalVotes": 4,
+          "helpfulRate": 0.75
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "submitSiteFeedback-request",
+      "operationId": "submitSiteFeedback",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "body": {
+          "route": "/en/v1/getting-started",
+          "vote": "helpful",
+          "anonymousSessionId": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "submitSiteFeedback-response",
+      "operationId": "submitSiteFeedback",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "route": "/en/v1/getting-started",
+          "helpfulVotes": 1,
+          "totalVotes": 1,
+          "helpfulRate": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t004-page-view-bad-route",
+      "operationId": "recordSitePageView",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "body": {
+          "route": "en/v1/getting-started",
+          "anonymousSessionId": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p8-t004-feedback-missing-helpful",
+      "operationId": "submitSiteFeedback",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "body": {
+          "route": "/en/v1/getting-started",
+          "anonymousSessionId": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p8-t004-tally-missing-rate",
+      "operationId": "getSiteFeedback",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "route": "/en/v1/getting-started",
+          "helpfulVotes": 0,
+          "totalVotes": 0
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p8-t004-tally-zero-denominator",
+      "operationId": "getSiteFeedback",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "route": "/en/v1/getting-started",
+          "helpfulVotes": 0,
+          "totalVotes": 0,
+          "helpfulRate": null
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

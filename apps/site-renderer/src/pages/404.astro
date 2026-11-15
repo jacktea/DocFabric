@@ -11,6 +11,7 @@ const source = Astro.locals.source ?? loadReaderSource();
   source={source}
   currentLocale={source.manifest.locales.default}
   currentRoute={null}
+  disableAnalytics
 >
   <section class="reader-empty-state" data-test="reader-404">
     <h1>页面不存在</h1>

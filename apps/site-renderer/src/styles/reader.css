@@ -1357,7 +1357,7 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   flex-wrap: wrap;
   background: var(--reader-container);
 }
@@ -1365,11 +1365,93 @@ a:hover {
 .feedback-question {
   font-weight: 600;
   font-size: 0.8125rem;
+  color: var(--reader-text);
 }
 
-.feedback-state {
+.feedback-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.feedback-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--reader-control-line);
+  border-radius: 999px;
+  background: var(--reader-page);
+  color: var(--reader-text);
+  font: inherit;
   font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 0.15s var(--reader-ease),
+    background 0.15s var(--reader-ease),
+    color 0.15s var(--reader-ease);
+}
+
+.feedback-button svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.feedback-button:hover:not(:disabled) {
+  border-color: var(--reader-selection-line);
+  background: var(--reader-selected);
+}
+
+.feedback-button[aria-pressed="true"] {
+  border-color: var(--reader-brand);
+  background: var(--reader-selected);
+  color: var(--reader-brand-strong);
+}
+
+.feedback-button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.feedback-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   color: var(--reader-muted);
+}
+
+.feedback-button[aria-pressed="true"] .feedback-count {
+  color: inherit;
+}
+
+.feedback-status {
+  width: 100%;
+  min-height: 1.1em;
+  font-size: 0.6875rem;
+  color: var(--reader-muted);
+}
+
+.feedback-status:empty {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .reader-feedback {
+    align-items: flex-start;
+  }
+
+  .feedback-actions {
+    width: 100%;
+  }
+
+  .feedback-button {
+    flex: 1 1 auto;
+  }
 }
 
 /* TOC aside */

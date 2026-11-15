@@ -6,10 +6,12 @@ import {
   PrivateAccessError,
   checkPrivateEnvelope,
   denialHtml,
+  fetchPrivateAnalytics,
   fetchPrivatePayload,
   fetchPrivatePublication,
   fetchPrivateResource,
   fetchPrivateSearch,
+  isPrivateAnalyticsPath,
   isPrivateMode,
   isPrivateSearchPath,
   loginUrl,
@@ -340,6 +342,115 @@ test("resource proxy verifies bytes and maps denials without content", async () 
   );
   assert.deepEqual(result, {
     status: 403,
+    mediaType: "",
+    bytes: Buffer.alloc(0),
+  });
+});
+
+test("analytics proxy forwards the exact method, body, query and credential", async () => {
+  assert.equal(
+    isPrivateAnalyticsPath(
+      "/api/v1/public/sites/site-1/analytics/page-views",
+      "site-1",
+    ),
+    true,
+  );
+  assert.equal(
+    isPrivateAnalyticsPath(
+      "/api/v1/public/sites/site-1/analytics/feedback",
+      "site-1",
+    ),
+    true,
+  );
+  assert.equal(
+    isPrivateAnalyticsPath(
+      "/api/v1/public/sites/site-2/analytics/feedback",
+      "site-1",
+    ),
+    false,
+  );
+  assert.equal(
+    isPrivateAnalyticsPath("/api/v1/public/sites/site-1/search", "site-1"),
+    false,
+  );
+
+  const captured: Array<{ url: string; init: RequestInit }> = [];
+  const fake = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    captured.push({ url: String(input), init: init ?? {} });
+    return new Response(
+      JSON.stringify({
+        route: "/secret/guide",
+        helpfulVotes: 1,
+        totalVotes: 2,
+        helpfulRate: 0.5,
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  }) as typeof fetch;
+  const request = new Request(
+    "https://reader.example/api/v1/public/sites/site-1/analytics/feedback?route=%2Fsecret%2Fguide",
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: "docfabric_session=reader-session",
+        authorization: "Bearer reader-token",
+      },
+      body: JSON.stringify({
+        route: "/secret/guide",
+        vote: "helpful",
+        anonymousSessionId: "0123456789abcdef0123456789abcdef",
+      }),
+    },
+  );
+  const result = await fetchPrivateAnalytics(
+    config,
+    {
+      accept: "application/json",
+      cookie: "docfabric_session=reader-session",
+      authorization: "Bearer reader-token",
+    },
+    request,
+    fake,
+  );
+  assert.equal(result.status, 200);
+  assert.equal(result.mediaType, "application/json");
+  assert.equal(captured.length, 1);
+  const seen = captured[0]!;
+  assert.equal(
+    seen.url,
+    "https://core.example/public/sites/site-1/analytics/feedback?route=%2Fsecret%2Fguide",
+  );
+  assert.equal(seen.init.method, "POST");
+  const headers = new Headers(seen.init.headers);
+  assert.equal(headers.get("cookie"), "docfabric_session=reader-session");
+  assert.equal(headers.get("authorization"), "Bearer reader-token");
+  assert.equal(headers.get("content-type"), "application/json");
+  assert.equal(
+    seen.init.body,
+    JSON.stringify({
+      route: "/secret/guide",
+      vote: "helpful",
+      anonymousSessionId: "0123456789abcdef0123456789abcdef",
+    }),
+  );
+
+  const pageView = new Request(
+    "https://reader.example/api/v1/public/sites/site-1/analytics/page-views",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        route: "/secret/guide",
+        anonymousSessionId: "0123456789abcdef0123456789abcdef",
+      }),
+    },
+  );
+  const noContent = (async () =>
+    new Response(null, { status: 204 })) as typeof fetch;
+  const accepted = await fetchPrivateAnalytics(config, {}, pageView, noContent);
+  assert.deepEqual(accepted, {
+    status: 204,
     mediaType: "",
     bytes: Buffer.alloc(0),
   });
