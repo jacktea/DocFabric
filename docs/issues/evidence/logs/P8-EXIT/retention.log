@@ -1,0 +1,7 @@
+DRY: analytics-retention: mode=dry-run skipped=false cutoff=2026-08-17T13:04:06Z days=3 page_view_days=0 visitor_days=0 feedback_days=0 search_days=0 page_views_deleted=2 feedback_votes_deleted=1 search_metrics_deleted=1
+RUN: analytics-retention: mode=retention skipped=false cutoff=2026-08-17T13:04:06Z days=3 page_view_days=3 visitor_days=3 feedback_days=2 search_days=2 page_views_deleted=2 feedback_votes_deleted=1 search_metrics_deleted=1
+SECOND: analytics-retention: mode=retention skipped=false cutoff=2026-08-17T13:04:06Z days=2 page_view_days=1 visitor_days=1 feedback_days=1 search_days=1 page_views_deleted=0 feedback_votes_deleted=0 search_metrics_deleted=0
+PASS: analytics-retention dry-run, 90-day boundary, long-term aggregate, cutoff-day safety and idempotent rerun.
+LEGACY DRY: search-metrics-purge: cutoff=2026-08-17T13:04:07Z deleted=1 dry_run=true retention_days=90
+LEGACY RUN: search-metrics-purge: cutoff=2026-08-17T13:04:08Z deleted=1 dry_run=false retention_days=90
+PASS: search-metrics-purge aggregates its day before deletion.

@@ -1,0 +1,19 @@
+scripts/kdoc-render-consistency.mjs(521,32): error TS7006: Parameter 'label' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(527,20): error TS7006: Parameter 'sel' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(528,20): error TS7006: Parameter 'a' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(528,23): error TS7006: Parameter 'b' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,21): error TS7006: Parameter 'actual' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,29): error TS7006: Parameter 'expected' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,39): error TS7006: Parameter 'name' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(613,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+scripts/kdoc-render-consistency.mjs(617,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+scripts/kdoc-render-consistency.mjs(622,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.

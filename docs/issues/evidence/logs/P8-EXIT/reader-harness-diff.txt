@@ -1,0 +1,91 @@
+--- docs/issues/evidence/P8-T004-ui-check.mjs
++++ logs/P8-EXIT/reader-feedback.mjs
+@@ -12,14 +12,14 @@
+ import { spawn, spawnSync } from "node:child_process";
+ import { once } from "node:events";
+ import { chromium } from "playwright";
+-import { loadMigrations, migrationSQL } from "../../../scripts/db-migrate.mjs";
+-import { startObjectStorage } from "../../../scripts/object-storage.mjs";
++import { loadMigrations, migrationSQL } from "../../scripts/db-migrate.mjs";
++import { startObjectStorage } from "../../scripts/object-storage.mjs";
+
+ const root = process.cwd();
+ const container = `docfabric-p8t004-${process.pid}`;
+ const storageContainer = `${container}-storage`;
+ const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-p8t004-ui-"));
+-const screenshots = path.join(root, "docs/issues/evidence/screenshots");
++const screenshots = path.join(root, "logs/P8-EXIT/reader-feedback");
+ fs.mkdirSync(screenshots, { recursive: true });
+ const migrationsManifest = JSON.parse(
+   fs.readFileSync("backend/migrations/manifest.json", "utf8"),
+
+--- docs/issues/evidence/P8-T004-ui-check.mjs
++++ logs/P8-EXIT/reader-remote.mjs
+@@ -12,14 +12,14 @@
+ import { spawn, spawnSync } from "node:child_process";
+ import { once } from "node:events";
+ import { chromium } from "playwright";
+-import { loadMigrations, migrationSQL } from "../../../scripts/db-migrate.mjs";
+-import { startObjectStorage } from "../../../scripts/object-storage.mjs";
++import { loadMigrations, migrationSQL } from "../../scripts/db-migrate.mjs";
++import { startObjectStorage } from "../../scripts/object-storage.mjs";
+
+ const root = process.cwd();
+ const container = `docfabric-p8t004-${process.pid}`;
+ const storageContainer = `${container}-storage`;
+ const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-p8t004-ui-"));
+-const screenshots = path.join(root, "docs/issues/evidence/screenshots");
++const screenshots = path.join(root, "logs/P8-EXIT/reader-remote");
+ fs.mkdirSync(screenshots, { recursive: true });
+ const migrationsManifest = JSON.parse(
+   fs.readFileSync("backend/migrations/manifest.json", "utf8"),
+@@ -292,27 +292,24 @@
+   );
+
+   const astroPort = await freePort();
++  const readerEnv = {
++    ...process.env,
++    DOCFABRIC_SITE_MODE: "remote",
++    DOCFABRIC_SITE_ID: site,
++    DOCFABRIC_CORE_URL: base,
++  };
++  command("pnpm", ["--dir", "apps/site-renderer", "build", "--outDir", path.join(temp, "dist")], {
++    cwd: root,
++    env: readerEnv,
++  });
++  console.log("PASS: Astro static export built against the actual serving Publication.");
+   frontend = spawn(
+     "pnpm",
+-    [
+-      "--dir",
+-      "apps/site-renderer",
+-      "dev",
+-      "--host",
+-      "127.0.0.1",
+-      "--port",
+-      String(astroPort),
+-    ],
++    ["--dir", "apps/site-renderer", "preview", "--outDir", path.join(temp, "dist"), "--host", "127.0.0.1", "--port", String(astroPort)],
+     {
+       cwd: root,
+-      env: {
+-        ...process.env,
+-        DOCFABRIC_SITE_MODE: "private",
+-        DOCFABRIC_SITE_ID: site,
+-        DOCFABRIC_CORE_URL: base,
+-        DOCFABRIC_ORGANIZATION_ID: "p8t004-org",
+-      },
+-      stdio: ["ignore", "pipe", "pipe"],
++      env: readerEnv,
++    stdio: ["ignore", "pipe", "pipe"],
+     },
+   );
+   let frontendOutput = "";
+@@ -320,6 +317,7 @@
+   frontend.stdout.on("data", (chunk) => (frontendOutput += chunk));
+   frontend.stderr.on("data", (chunk) => (frontendOutput += chunk));
+   const reader = `http://127.0.0.1:${astroPort}`;
++  assert.notEqual(new URL(reader).origin, new URL(base).origin);
+   let served = false;
+   for (let i = 0; i < 200; i++) {
+     try {

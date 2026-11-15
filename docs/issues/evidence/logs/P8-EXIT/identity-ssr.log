@@ -1,0 +1,38 @@
+P7-T006 identity/access joint acceptance: cwd=/Users/xiaogang/github/jacktea/DocFabric; containers=docfabric-identity-access-82158/-storage/-meili; database=identity_access_joint
+PostgreSQL ready (127.0.0.1:33553); 44 ordered migrations applied.
+Meilisearch ready on http://127.0.0.1:52571 (getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c).
+Core http://127.0.0.1:52578 and Worker started; OIDC/session configuration loaded.
+PASS: bootstrap Organization plus 12 admitted identities; Organization roles never become Project roles.
+PASS: Direct Project roles plus two Team grants created; Team membership is Organization-only.
+A1 PASS: same user direct viewer + Team editor stack to effective editor; sources stay separated.
+A2 PASS: Space inherit keeps the Project role; restricted drops it until a direct Space supplement applies.
+A3 PASS: Document custom keeps only member exceptions; Project administrators keep governance; Team grants at Document scope are 422.
+A4 PASS: Organization administrator without a Project source has no Project actions and the Project is masked as 404.
+A5 PASS: removing the Team grant leaves the direct viewer source and its read action untouched.
+A6 PASS: removing the direct Project grant keeps the Team-derived editor source and its actions.
+A7 PASS: a Team-only member has Project access without any direct Project membership row.
+A8 PASS: the last direct Project administrator cannot be removed or demoted (409 LAST_ADMINISTRATOR) and the explanation flags it.
+A9 PASS: a Team-derived last Project administrator is protected against Team-grant and Team-member removal.
+A10 PASS: the last Organization administrator cannot be removed or demoted; a non-administrator removal is allowed.
+A11 PASS: removing an Organization membership cascades Team membership and direct grants; the target and Project are masked as 404.
+Private Site site_r_T4eQv6Ww8Xxnf419apLyY47eTVna_yHk8gLov1hhk and public Site site_phfs-mO20AvnK6B9LykKbI4k7SVIyhy_bancGc6L0EU configured (draft/sources/navigation/theme).
+B0 PASS: conditional IdP configuration is write-only and explicit bindings are member-only.
+B1 PASS: authorize → stub IdP → callback sets an HttpOnly/Lax session; session read and logout revocation succeed.
+B2 PASS: state is single-use and returnTo must equal an allowlisted URL exactly.
+B3 PASS: unbound, removed and invalid-token logins are rejected with distinct, non-leaking codes.
+B4 PASS: expired and revoked sessions fail closed with 401.
+B6 PASS: the real Worker built and activated the restricted Publication; after the draft switches to restricted the Audience report is empty and no public risk confirmation is required.
+B5 PASS: private runtime denies anonymous/expired 401 and non-member/cross-Project 403 with zero content; viewer bearer and session read the frozen head and pinned resource; public invalid credentials still 200.
+B7 PASS: public Site non-Public content needs the exact administrator confirmation (403/422 negatives); confirmation itself never authenticates a reader.
+C1 PASS: restricted search 401/403/200 with zero-leak denials; public search ignores invalid credentials.
+C2 PASS: Team-grant and session revocation take effect on the very next restricted search request.
+C3 PASS: admin draft text is searchable only on the admin projection; the reader family is pinned to the database head across activation.
+C4 PASS: engine outage answers 503 SEARCH_UNAVAILABLE with no stale results and recovers without redeploying.
+D1 PASS: the four default roles match the frozen action matrix; only the Project administrator carries build/activate/rollback/manage_project/manage_permissions.
+D2 PASS: build/activate/rollback are allowed to the Project administrator or explicit Site owner only; editor/reviewer/viewer are 403 and an Organization-only administrator is 404.
+D3 PASS: Audience is a classification only — Internal content is served by Project authorization, never by the label or a restricted group.
+E1 PASS: real Astro private SSR returns 401/403/200 with generic denial pages and no-store/Vary.
+E2 PASS: browser SSO login renders the private publication and restricted search; focus/narrow 401 page is clean; revocation turns the next navigation into the generic 403 page.
+PASS: P7-T006 identity/authorization/access joint acceptance completed with 274 contract-validated HTTP exchanges across real PostgreSQL/RustFS/Meilisearch/Core/Worker/stub-IdP/Astro-private-SSR/Chrome.
+LIMIT: real corporate IdP, production reverse proxies/TLS/CDN cache headers, non-Chromium engines and screen readers remain unverified; fixture-copy states do not prove server permissions.
+Disposable PostgreSQL, RustFS and Meilisearch containers removed; Astro private dist left from the verification run.

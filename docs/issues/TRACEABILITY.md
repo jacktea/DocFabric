@@ -86,7 +86,7 @@ Created: 2026-10-17
 - Collection/Document/Nav 分离：P1-T003/004、P2-T004/005、P3-T003；多 occurrence 不复制 identity 或 WorkingCopy。
 - 基础权限不能推迟到 Phase 7：P1-T010 必须在 Core 实际业务路径生效；Phase 7 只增强 Team/OIDC/私有运行与权限解释。
 - 键盘/焦点/读屏与响应式：P2-T013 及所有模块适用状态；以 [状态验收矩阵](../design/STATE-ACCEPTANCE-MATRIX.md)逐项关联结果，截图不代替功能/权限/可访问性实测。
-- P8-T006 汇总运行证据与缺口。[P8-EXIT](GATES.md#p8-exit) 另行复核发布资格。
+- P8-T006 汇总逐行运行证据。[P8-EXIT](evidence/P8-EXIT.md) 复核全部 52 个模板与 10 条规则，补跑受限站 SSO/撤权、Reader 跨域反馈及统计保留期，并记录适用的历史、fixture 和待验证边界。
 
 ## 回填规则
 

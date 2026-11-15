@@ -1,0 +1,167 @@
+{
+  "gate": "P8-EXIT",
+  "date": "2026-11-15",
+  "timezone": "Asia/Shanghai",
+  "baseline": "codex/phase-7-internal-knowledge-access@2462ffd47ad1224e646a385044b51e1b57018368",
+  "toolchainPathPrefix": "/Users/xiaogang/.go/go1.25.5/bin",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git status --short --branch && git rev-parse HEAD && git diff --cached --name-status && git diff HEAD --name-only -- pnpm-lock.yaml scripts/kdoc-render-consistency.mjs && git log -1 --format=%s",
+      "exitCode": 0,
+      "result": "认领后复核精确分支、HEAD 和空暂存区；根 lint/tsc 两个有关文件与 HEAD 相同。",
+      "log": "logs/P8-EXIT/baseline.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check && pnpm validate-contracts && pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TS 5.9.3；OpenAPI 0.57.0 / 171 操作 / 529 cases / 1210 protocol；生成可复现。",
+      "log": "logs/P8-EXIT/contract.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exitCode": 0,
+      "result": "44 迁移 / 120 表；空库、重放、漂移拒绝与事务回滚通过。",
+      "log": "logs/P8-EXIT/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "真实空库、升级库的约束矩阵通过。",
+      "log": "logs/P8-EXIT/db-constraints.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "真实服务配置诊断、readiness、401 和 SIGTERM 通过。",
+      "log": "logs/P8-EXIT/server-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "真实 Worker 的领取、并发、重试、死信及优雅退出通过。",
+      "log": "logs/P8-EXIT/worker-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_SCREENSHOTS=\"$PWD/logs/P8-EXIT/screenshots\" DOCFABRIC_ANALYTICS_BROWSER=1 pnpm core:integration",
+      "exitCode": 0,
+      "result": "46 套件 / 3056 响应 / 171 操作 / 102 manifest / 1145 事件及配对审计 / 41 来源 / 60 写操作；真实治理与 Analytics 浏览器。",
+      "log": "logs/P8-EXIT/core-integration.log",
+      "archivedLog": "docs/issues/evidence/logs/P8-EXIT/core-integration.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/identity-access-joint-core.mjs",
+      "exitCode": 0,
+      "result": "A1–A11、B0–B7、C1–C4、D1–D3、E1–E2 通过，274 次契约校验交换；官方发布、真实 Astro SSR/Chromium 和 stub IdP。",
+      "log": "logs/P8-EXIT/identity-ssr.log",
+      "archivedLog": "docs/issues/evidence/logs/P8-EXIT/identity-ssr.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node docs/issues/evidence/P8-T004-retention-check.mjs",
+      "exitCode": 0,
+      "result": "真实 dry-run、精确 90 天边界、cutoff 日重跑、长期日聚合和旧命令均通过。",
+      "log": "logs/P8-EXIT/retention.log",
+      "archivedLog": "docs/issues/evidence/logs/P8-EXIT/retention.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P8-EXIT/reader-feedback.mjs",
+      "exitCode": 0,
+      "result": "真实 Core/Worker、Astro private 模式同源代理、浏览器 PV/UV/反馈、改票、键盘和 390px；历史 harness 副本差异见提交证据。",
+      "log": "logs/P8-EXIT/reader-feedback.log",
+      "archivedLog": "docs/issues/evidence/logs/P8-EXIT/reader-feedback.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P8-EXIT/reader-remote.mjs",
+      "exitCode": 0,
+      "result": "正式 serving Publication 的静态导出，真实跨域 PV/UV/反馈、改票、键盘和 390px；历史 harness 副本差异见提交证据。",
+      "log": "logs/P8-EXIT/reader-remote.log",
+      "archivedLog": "docs/issues/evidence/logs/P8-EXIT/reader-remote.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "根 Node 81，管理端 459，读者端 62，其余 workspace 49/17/105，Go 全部通过。",
+      "log": "logs/P8-EXIT/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Go 及全部 workspace 构建通过。",
+      "log": "logs/P8-EXIT/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "既有 pnpm-lock.yaml 的 Prettier 失败，lint 后续步骤未执行。",
+      "log": "logs/P8-EXIT/lint.log",
+      "archivedLog": "docs/issues/evidence/logs/P8-EXIT/lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exitCode": 2,
+      "result": "既有 scripts/kdoc-render-consistency.mjs 的 10 处 TypeScript 错误。",
+      "log": "logs/P8-EXIT/tsc-root.log",
+      "archivedLog": "docs/issues/evidence/logs/P8-EXIT/tsc-root.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web lint",
+      "exitCode": 0,
+      "result": "管理端 Prettier 和 TypeScript 通过。",
+      "log": "logs/P8-EXIT/admin-lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "python3 logs/P8-EXIT/traceability.py",
+      "exitCode": 0,
+      "result": "52 个批准模板及 10 条冻结规则逐项匹配，每行运行证据文件可读；10 个前置记录与授权基线一致。",
+      "log": "logs/P8-EXIT/traceability.log",
+      "archivedLog": "docs/issues/evidence/logs/P8-EXIT/traceability.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec prettier --check docs/issues/registry.json",
+      "exitCode": 0,
+      "result": "Gate 注册表格式通过，终态另行复核。",
+      "log": "logs/P8-EXIT/format-gate.log"
+    }
+  ],
+  "reviewChecks": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "python3 logs/P8-EXIT/review.py Review && pnpm exec prettier --check docs/issues/registry.json docs/issues/evidence/P8-EXIT-commands.json",
+      "exitCode": 1,
+      "result": "初次自审脚本误以英文句号匹配中文 Pass 文案；校正后重跑。",
+      "log": "logs/P8-EXIT/review.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "python3 logs/P8-EXIT/review.py Review && pnpm exec prettier --check docs/issues/registry.json docs/issues/evidence/P8-EXIT-commands.json",
+      "exitCode": 0,
+      "result": "Review 状态自审通过：标准、依赖、证据、实际命令、暂存边界与 JSON 格式。",
+      "log": "logs/P8-EXIT/review-retry.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "python3 logs/P8-EXIT/review.py Done && pnpm exec prettier --check docs/issues/registry.json docs/issues/evidence/P8-EXIT-commands.json",
+      "exitCode": 0,
+      "result": "Done 终态复核通过，确认三项勾选与状态、证据、失败项、依赖和暂存范围一致。",
+      "log": "logs/P8-EXIT/review-done.log"
+    }
+  ],
+  "archivedReviewLog": "docs/issues/evidence/logs/P8-EXIT/review.log"
+}

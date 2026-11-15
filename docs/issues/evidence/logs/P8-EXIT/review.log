@@ -1,0 +1,23 @@
+review (exit 1)
+PASS: Review recorded in registry. Other Issue/Gate/Epic rows match the baseline.
+Traceback (most recent call last):
+  File "/Users/xiaogang/github/jacktea/DocFabric/logs/P8-EXIT/review.py", line 34, in <module>
+    assert re.findall(r'^\*\*Pass\.\*\*', report.read_text(), re.M) == ['**Pass.**'] * 3
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+review-retry (exit 0)
+PASS: Review recorded in registry. Other Issue/Gate/Epic rows match the baseline.
+PASS: the three verdicts, GATES and STATUS agree.
+PASS: command ledger matches captured cwd, commands and exit codes. Both quality failures preserved.
+PASS: current Gate and verdict report evidence links resolve.
+PASS: staged diff includes Gate documentation and evidence only; initial local modifications remain outside the index.
+Checking formatting...
+All matched files use Prettier code style!
+review-done (exit 0)
+PASS: Done recorded in registry. Other Issue/Gate/Epic rows match the baseline.
+PASS: the three verdicts, GATES and STATUS agree.
+PASS: command ledger matches captured cwd, commands and exit codes. Both quality failures preserved.
+PASS: current Gate and verdict report evidence links resolve.
+PASS: staged diff includes Gate documentation and evidence only; initial local modifications remain outside the index.
+Checking formatting...
+All matched files use Prettier code style!

@@ -1,0 +1,7 @@
+PASS: disposable PostgreSQL + RustFS ready.
+PASS: real Core server and Outbox Worker running.
+PASS: official publication pub_Nh4JfJoSP5M3OppJ9bj-3N0ywh-ZF64feKFsCnjEOwM built and activated at /en/p8t004doc.
+PASS: Astro static export built against the actual serving Publication.
+PASS: PV/UV, helpful vote, change and keyboard activation against real Core rows.
+PASS: analytics GET/POST failure is non-blocking and honest.
+PASS: 390px layout, touch target, keyboard and console are clean.

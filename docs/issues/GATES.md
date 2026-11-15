@@ -164,14 +164,14 @@ Phase 8 — Governance & Analytics
 
 ### Exit Criteria
 
-- [ ] P5-EXIT、P6-EXIT、P7-EXIT 及本阶段任务已 Done，治理标记/坏链上下文不改历史与当前 Publication。
-- [ ] 访问/反馈/搜索指标按冻结口径及保留期验证，展示与聚合计数自洽。
-- [ ] 逐项回填 TRACEABILITY 的 52 个原型及 10 项规则的运行证据，汇总功能、权限、并发、发布原子性、回滚、可访问性与响应式；未通过项明确列出，不带缺口声称完整 V1 可发布。
+- [x] P5-EXIT、P6-EXIT、P7-EXIT 及本阶段任务已 Done，治理标记/坏链上下文不改历史与当前 Publication。
+- [x] 访问/反馈/搜索指标按冻结口径及保留期验证，展示与聚合计数自洽。
+- [x] 逐项回填 TRACEABILITY 的 52 个原型及 10 项规则的运行证据，汇总功能、权限、并发、发布原子性、回滚、可访问性与响应式；未通过项明确列出，不带缺口声称完整 V1 可发布。
 
 ### Evidence Record
 
-- Owner / environment / baseline: 未开始
-- Completed dependencies and review: 未验证
-- Actual commands / cwd / exit codes: 未执行
-- Evidence paths / limitations: 未记录
-- Gate review: 未审查；复核通过后更新注册表，不自动部署/发布。
+- Owner / environment / baseline: Codex，2026-11-15（Asia/Shanghai），本地隔离环境；`codex/phase-7-internal-knowledge-access@2462ffd47ad1224e646a385044b51e1b57018368`，认领前暂存区为空。
+- Completed dependencies and review: P4-EXIT 至 P7-EXIT 和 P8-T001～T006 的 Done 记录已核对；单独授权后 Ready → In Progress。
+- Actual commands / cwd / exit codes: [实际命令台账](evidence/P8-EXIT-commands.json)。Core / Chromium、受限 SSR、Reader 跨域及保留期均通过；根 lint 1、根 TypeScript 2。
+- Evidence paths / limitations: [逐项判定和缺口](evidence/P8-EXIT.md)、[52 模板与 10 条规则追溯](TRACEABILITY.md)。
+- Gate review: **Done / self_review_passed（自审）**。先登记 Review，后复核三项标准、报告、证据、失败项和暂存差异。三项均 Pass，本地 Phase 8 退出；完整 V1 发布资格待另行复核。
