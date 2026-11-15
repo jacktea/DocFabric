@@ -255,3 +255,128 @@
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+.editor-actionbar {
+  @apply flex shrink-0 flex-wrap items-center gap-1 border-b px-3 py-1.5;
+  background: var(--console-canvas);
+  border-color: var(--console-line);
+}
+
+.editor-workspace .editor-action,
+.editor-workspace .editor-primary,
+.editor-action-select {
+  @apply inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium;
+  border-color: transparent;
+  color: var(--console-secondary);
+}
+
+.editor-workspace .editor-action:hover:not(:disabled) {
+  background: var(--console-hover);
+  color: var(--console-ink);
+}
+
+.editor-workspace
+  .editor-action:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--console-selected);
+  color: var(--console-accent);
+}
+
+.editor-workspace .editor-primary {
+  background: var(--console-accent);
+  border-color: var(--console-accent);
+  color: white;
+}
+
+.editor-workspace .editor-primary:hover:not(:disabled) {
+  background: var(--console-accent-strong);
+}
+
+.editor-workspace .editor-action:disabled,
+.editor-workspace .editor-primary:disabled {
+  @apply cursor-not-allowed opacity-50;
+}
+
+.editor-action-select {
+  background: white;
+  border-color: var(--console-control-line);
+}
+
+.editor-toolbar-title {
+  @apply max-w-56 truncate px-1 text-[13px] font-semibold;
+  color: var(--console-ink);
+}
+
+.editor-toolbar-status {
+  @apply px-1 text-xs;
+  color: var(--console-muted);
+}
+
+.editor-properties {
+  @apply w-72 max-w-full shrink-0 overflow-y-auto border-l bg-white;
+  border-color: var(--console-line);
+  color: var(--console-ink);
+}
+
+.editor-properties-header {
+  @apply sticky top-0 z-10 flex min-h-12 items-center justify-between gap-3 border-b bg-white px-4 text-sm font-semibold;
+  border-color: var(--console-line);
+}
+
+.editor-properties-body {
+  @apply space-y-4 p-4;
+}
+
+.editor-properties-body > section + section {
+  @apply border-t pt-4;
+  border-color: var(--console-line);
+}
+
+.editor-properties-label {
+  @apply text-xs font-semibold;
+  color: var(--console-secondary);
+}
+
+.editor-properties-body :is(dt, dd) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.editor-properties-backdrop {
+  @apply fixed inset-0 z-40;
+  background: rgb(var(--console-ink-channels) / 0.4);
+}
+
+.editor-properties[data-drawer] {
+  @apply fixed inset-y-0 right-0 z-40 w-[min(340px,100%)] shadow-xl;
+}
+
+.editor-workspace .editor-context {
+  border-color: var(--console-line);
+}
+
+.editor-workspace .editor-canvas .editor-page {
+  padding-inline: 64px 32px;
+}
+
+@media (min-width: 1024px) {
+  .document-editor .editor-workspace .editor-page {
+    padding-inline-end: 40px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .editor-workspace .editor-canvas .editor-page {
+    padding-inline: 52px 16px;
+  }
+
+  .document-editor .editor-columns {
+    flex-direction: column;
+  }
+
+  .editor-workspace .editor-context {
+    width: 100%;
+    max-height: 200px;
+    border-right: 0;
+    border-bottom: 1px solid var(--console-line);
+  }
+}

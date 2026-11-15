@@ -1,3 +1,8 @@
+import {
+  EditorProperties,
+  EditorPropertiesToggle,
+  useEditorProperties,
+} from "./EditorProperties.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
@@ -304,8 +309,8 @@ function EditorWorkspace({
     },
   };
   const [contextOpen, setContextOpen] = useState(false);
-  const [propertiesOpen, setPropertiesOpen] = useState(true);
   const [focus, setFocus] = useState(false);
+  const properties = useEditorProperties(!focus);
   const [modal, setModal] = useState<
     | "submit"
     | "archive"
@@ -751,8 +756,8 @@ function EditorWorkspace({
     );
   }
   return (
-    <>
-      <div className="editor-actionbar border-b flex items-center flex-wrap gap-1 px-3 py-2">
+    <div className="editor-workspace console-palette flex min-h-0 flex-1 flex-col">
+      <div className="editor-actionbar">
         {!previewMode && (
           <>
             <button
@@ -776,10 +781,7 @@ function EditorWorkspace({
         <button
           className={actionClass}
           aria-pressed={focus}
-          onClick={() => {
-            setFocus(!focus);
-            setPropertiesOpen(focus);
-          }}
+          onClick={() => setFocus(!focus)}
         >
           专注
         </button>
@@ -835,13 +837,7 @@ function EditorWorkspace({
             归档
           </button>
         )}
-        <button
-          className={actionClass}
-          aria-expanded={propertiesOpen}
-          onClick={() => setPropertiesOpen(!propertiesOpen)}
-        >
-          属性
-        </button>
+        {!focus && <EditorPropertiesToggle panel={properties} />}
       </div>
       {previewMode && (
         <div
@@ -1139,491 +1135,460 @@ function EditorWorkspace({
             />
           </div>
         </section>
-        {propertiesOpen && !focus && (
-          <aside
-            className="editor-properties border-l p-5 overflow-y-auto"
-            aria-label="文档属性"
-          >
-            <div className="flex justify-between items-center mb-5 pb-3 border-b">
-              <div className="flex items-center space-x-2">
-                <span className="text-slate-500">
-                  <EditorIcon name="settings" size={14} />
-                </span>
-                <h2 className="font-semibold text-sm">文档属性</h2>
-              </div>
-              <button
-                className="text-slate-400 hover:text-slate-700 text-xs px-1.5 py-0.5 rounded"
-                aria-label="收起文档属性"
-                onClick={() => setPropertiesOpen(false)}
+        <EditorProperties panel={properties} title="文档属性">
+          {/* SECTION 1: 基础状态 */}
+          <div className="space-y-4 mb-6">
+            <div className="editor-properties-label">基础状态</div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-600">编校状态</span>
+              <span
+                data-testid="editorial-badge"
+                className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
+                  s.snapshot.frozen ||
+                  s.snapshot.editorial.value.editorialState === "archived"
+                    ? "bg-slate-100 text-slate-700 border-slate-300"
+                    : s.snapshot.editorial.value.editorialState === "in_review"
+                      ? "bg-blue-50 text-blue-800 border-blue-200"
+                      : s.snapshot.editorial.value.editorialState === "approved"
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                        : "bg-amber-50 text-amber-800 border-amber-200"
+                }`}
               >
-                <EditorIcon name="x" size={14} />
-              </button>
-            </div>
-
-            {/* SECTION 1: 基础状态 */}
-            <div className="space-y-4 mb-6">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                基础状态
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-600">编校状态</span>
                 <span
-                  data-testid="editorial-badge"
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
+                  className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
                     s.snapshot.frozen ||
                     s.snapshot.editorial.value.editorialState === "archived"
-                      ? "bg-slate-100 text-slate-700 border-slate-300"
+                      ? "bg-slate-400"
                       : s.snapshot.editorial.value.editorialState ===
                           "in_review"
-                        ? "bg-blue-50 text-blue-800 border-blue-200"
+                        ? "bg-blue-500"
                         : s.snapshot.editorial.value.editorialState ===
                             "approved"
-                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                          : "bg-amber-50 text-amber-800 border-amber-200"
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
                   }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                      s.snapshot.frozen ||
-                      s.snapshot.editorial.value.editorialState === "archived"
-                        ? "bg-slate-400"
-                        : s.snapshot.editorial.value.editorialState ===
-                            "in_review"
-                          ? "bg-blue-500"
-                          : s.snapshot.editorial.value.editorialState ===
-                              "approved"
-                            ? "bg-emerald-500"
-                            : "bg-amber-500"
-                    }`}
-                  />
-                  {stateNames[s.snapshot.editorial.value.editorialState] ??
-                    "草稿"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-600">工作副本基准</span>
-                <span className="font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-xs">
-                  {s.snapshot.draft.value.approvedRevision
-                    ? `修订 #${s.snapshot.draft.value.approvedRevision}`
-                    : "无 (初始草稿)"}
-                </span>
-              </div>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-600">语言变体</span>
-                  <span className="font-semibold text-slate-800">
-                    {d.locale}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {s.snapshot.document.variants.map((v) => (
-                    <button
-                      key={v.locale}
-                      type="button"
-                      disabled={v.locale === d.locale}
-                      className={`px-2 py-0.5 text-xs rounded border transition-colors ${
-                        v.locale === d.locale
-                          ? "bg-indigo-50 border-indigo-300 text-indigo-700 font-medium cursor-default"
-                          : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                      }`}
-                      onClick={() => onSwitchLocale?.(v.locale)}
-                    >
-                      {v.locale}
-                      {v.locale === d.locale && " (当前)"}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="w-full mt-2 py-1 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded border border-dashed border-indigo-200 transition-colors"
-                  onClick={() => setModal("add_locale_gap")}
-                >
-                  + 添加语言变体
-                </button>
-              </div>
+                />
+                {stateNames[s.snapshot.editorial.value.editorialState] ??
+                  "草稿"}
+              </span>
             </div>
-
-            {/* SECTION 2: 空间与集合归属 */}
-            <div className="h-px bg-slate-200 mb-6" />
-            <div className="space-y-3 mb-6">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-600">工作副本基准</span>
+              <span className="font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-xs">
+                {s.snapshot.draft.value.approvedRevision
+                  ? `修订 #${s.snapshot.draft.value.approvedRevision}`
+                  : "无 (初始草稿)"}
+              </span>
+            </div>
+            <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  空间与集合归属
+                <span className="text-slate-600">语言变体</span>
+                <span className="font-semibold text-slate-800">{d.locale}</span>
+              </div>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {s.snapshot.document.variants.map((v) => (
+                  <button
+                    key={v.locale}
+                    type="button"
+                    disabled={v.locale === d.locale}
+                    className={`px-2 py-0.5 text-xs rounded border transition-colors ${
+                      v.locale === d.locale
+                        ? "bg-indigo-50 border-indigo-300 text-indigo-700 font-medium cursor-default"
+                        : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                    }`}
+                    onClick={() => onSwitchLocale?.(v.locale)}
+                  >
+                    {v.locale}
+                    {v.locale === d.locale && " (当前)"}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="w-full mt-2 py-1 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded border border-dashed border-indigo-200 transition-colors"
+                onClick={() => setModal("add_locale_gap")}
+              >
+                + 添加语言变体
+              </button>
+            </div>
+          </div>
+
+          {/* SECTION 2: 空间与集合归属 */}
+          <div className="h-px bg-slate-200 mb-6" />
+          <div className="space-y-3 mb-6">
+            <div className="flex items-center justify-between">
+              <span className="editor-properties-label">空间与集合归属</span>
+              <span
+                data-testid="collection-count-badge"
+                className="text-[11px] text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded font-mono"
+              >
+                {s.snapshot.collections.length} 个归属
+              </span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1 text-xs">
+              <div className="text-[11px] text-slate-400">所属知识空间</div>
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-800">
+                  🏢 {s.snapshot.spaceName}
                 </span>
                 <span
-                  data-testid="collection-count-badge"
-                  className="text-[11px] text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded font-mono"
+                  className="text-[11px] text-slate-400"
+                  title="文档只能属于一个知识空间，禁止跨空间移动"
                 >
-                  {s.snapshot.collections.length} 个归属
+                  空间不可变更
                 </span>
               </div>
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1 text-xs">
-                <div className="text-[11px] text-slate-400">所属知识空间</div>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-800">
-                    🏢 {s.snapshot.spaceName}
-                  </span>
-                  <span
-                    className="text-[11px] text-slate-400"
-                    title="文档只能属于一个知识空间，禁止跨空间移动"
-                  >
-                    空间不可变更
-                  </span>
-                </div>
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="text-[11px] text-slate-400">
+                所在集合 (Collections):
               </div>
-              <div className="space-y-2 text-xs">
-                <div className="text-[11px] text-slate-400">
-                  所在集合 (Collections):
+              {s.snapshot.collections.length === 0 ? (
+                <div className="p-2.5 rounded-lg border border-dashed border-slate-200 text-slate-400 text-center text-xs">
+                  Space 根节点（未加入任何集合）
                 </div>
-                {s.snapshot.collections.length === 0 ? (
-                  <div className="p-2.5 rounded-lg border border-dashed border-slate-200 text-slate-400 text-center text-xs">
-                    Space 根节点（未加入任何集合）
-                  </div>
-                ) : (
-                  s.snapshot.collections.map((c) => {
-                    const isPrimary =
-                      s.snapshot.document.membership.primaryCollectionId ===
-                      c.collectionId;
-                    return (
-                      <div
-                        key={c.collectionId}
-                        className={`p-2.5 rounded-lg border flex items-center justify-between text-xs transition-colors ${
-                          isPrimary
-                            ? "bg-indigo-50/70 border-indigo-200"
-                            : "bg-white border-slate-200"
-                        }`}
-                      >
-                        <div className="truncate mr-2">
-                          <div className="flex items-center space-x-1.5">
-                            {isPrimary ? (
-                              <span className="text-indigo-600 font-bold">
-                                ★
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">📂</span>
-                            )}
-                            <span className="font-semibold text-slate-800 truncate">
-                              {c.name}
+              ) : (
+                s.snapshot.collections.map((c) => {
+                  const isPrimary =
+                    s.snapshot.document.membership.primaryCollectionId ===
+                    c.collectionId;
+                  return (
+                    <div
+                      key={c.collectionId}
+                      className={`p-2.5 rounded-lg border flex items-center justify-between text-xs transition-colors ${
+                        isPrimary
+                          ? "bg-indigo-50/70 border-indigo-200"
+                          : "bg-white border-slate-200"
+                      }`}
+                    >
+                      <div className="truncate mr-2">
+                        <div className="flex items-center space-x-1.5">
+                          {isPrimary ? (
+                            <span className="text-indigo-600 font-bold">★</span>
+                          ) : (
+                            <span
+                              className="text-slate-400 material-symbols-outlined text-[14px]"
+                              aria-hidden="true"
+                            >
+                              folder
                             </span>
-                          </div>
-                          <div
-                            className={`text-[10px] mt-0.5 ${
-                              isPrimary ? "text-indigo-600" : "text-slate-400"
-                            }`}
-                          >
-                            {isPrimary ? "主集合 · 默认面包屑来源" : "次级归属"}
-                          </div>
+                          )}
+                          <span className="font-semibold text-slate-800 truncate">
+                            {c.name}
+                          </span>
                         </div>
-                        <div className="flex items-center space-x-1 shrink-0">
-                          {!isPrimary && s.writable && (
-                            <button
-                              type="button"
-                              disabled={s.busy}
-                              className="text-[11px] text-indigo-700 hover:underline px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
-                              onClick={() =>
-                                void run(() =>
-                                  s.setPrimaryCollection(c.collectionId),
-                                )
-                              }
-                            >
-                              设为主
-                            </button>
-                          )}
-                          {isPrimary && s.writable && (
-                            <button
-                              type="button"
-                              disabled={s.busy}
-                              className="text-[11px] text-slate-500 hover:text-slate-700 px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
-                              onClick={() =>
-                                void run(() => s.setPrimaryCollection(null))
-                              }
-                            >
-                              取消主
-                            </button>
-                          )}
-                          {s.writable && (
-                            <button
-                              type="button"
-                              disabled={s.busy}
-                              className="text-[11px] text-red-600 hover:bg-red-50 px-1.5 py-0.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                              onClick={() =>
-                                void run(() =>
-                                  s.removeCollectionMembership(c.collectionId),
-                                )
-                              }
-                            >
-                              移除
-                            </button>
-                          )}
+                        <div
+                          className={`text-[11px] mt-0.5 ${
+                            isPrimary ? "text-indigo-600" : "text-slate-400"
+                          }`}
+                        >
+                          {isPrimary ? "主集合 · 默认面包屑来源" : "次级归属"}
                         </div>
                       </div>
-                    );
-                  })
-                )}
+                      <div className="flex items-center space-x-1 shrink-0">
+                        {!isPrimary && s.writable && (
+                          <button
+                            type="button"
+                            disabled={s.busy}
+                            className="text-[11px] text-indigo-700 hover:underline px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                            onClick={() =>
+                              void run(() =>
+                                s.setPrimaryCollection(c.collectionId),
+                              )
+                            }
+                          >
+                            设为主
+                          </button>
+                        )}
+                        {isPrimary && s.writable && (
+                          <button
+                            type="button"
+                            disabled={s.busy}
+                            className="text-[11px] text-slate-500 hover:text-slate-700 px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                            onClick={() =>
+                              void run(() => s.setPrimaryCollection(null))
+                            }
+                          >
+                            取消主
+                          </button>
+                        )}
+                        {s.writable && (
+                          <button
+                            type="button"
+                            disabled={s.busy}
+                            className="text-[11px] text-red-600 hover:bg-red-50 px-1.5 py-0.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            onClick={() =>
+                              void run(() =>
+                                s.removeCollectionMembership(c.collectionId),
+                              )
+                            }
+                          >
+                            移除
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+              {s.writable && (
+                <button
+                  type="button"
+                  disabled={s.busy}
+                  className="w-full py-1.5 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded border border-dashed border-indigo-200 transition-colors flex items-center justify-center space-x-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                  onClick={() => setModal("collection_picker")}
+                >
+                  <span>+ 添加到集合 (Collection Picker)</span>
+                </button>
+              )}
+              <p className="text-[11px] text-slate-400 leading-tight">
+                同一文档可归属于多个集合，各位置均引用同一文档实体。
+              </p>
+            </div>
+          </div>
+
+          {/* SECTION 3: 元数据与分类 */}
+          <div className="h-px bg-slate-200 mb-6" />
+          <div className="space-y-4 mb-6 text-xs">
+            <div className="editor-properties-label">元数据与分类</div>
+            <div className="space-y-1">
+              <label className="text-slate-600 block font-medium">
+                目标受众
+              </label>
+              <select
+                aria-label="目标受众"
+                disabled={!s.writable || s.busy}
+                value={s.draft.audience}
+                className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white focus:border-indigo-500 focus:outline-none disabled:opacity-40"
+                onChange={(e) => {
+                  s.setAudience(e.target.value as SaveDraft["audience"]);
+                  refresh();
+                }}
+              >
+                <option value="Customer">Customer (产品客户)</option>
+                <option value="Public">Public (对外公开)</option>
+                <option value="Partner">Partner (合作伙伴)</option>
+                <option value="Internal">Internal (内部全员)</option>
+                <option value="Private">Private (仅限私密)</option>
+              </select>
+              <div className="text-[11px] text-slate-400">
+                受众为内容分类，非 RBAC 访问权限
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-slate-600 block font-medium">
+                  适用产品版本
+                </label>
                 {s.writable && (
                   <button
                     type="button"
                     disabled={s.busy}
-                    className="w-full py-1.5 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded border border-dashed border-indigo-200 transition-colors flex items-center justify-center space-x-1 disabled:opacity-40 disabled:cursor-not-allowed"
-                    onClick={() => setModal("collection_picker")}
+                    className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                    onClick={() => setModal("version_picker")}
                   >
-                    <span>+ 添加到集合 (Collection Picker)</span>
+                    + 添加版本
                   </button>
                 )}
-                <p className="text-[11px] text-slate-400 leading-tight">
-                  同一文档可归属于多个集合，各位置均引用同一文档实体。
-                </p>
               </div>
-            </div>
-
-            {/* SECTION 3: 元数据与分类 */}
-            <div className="h-px bg-slate-200 mb-6" />
-            <div className="space-y-4 mb-6 text-xs">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                元数据与分类
-              </div>
-              <div className="space-y-1">
-                <label className="text-slate-600 block font-medium">
-                  目标受众
-                </label>
-                <select
-                  aria-label="目标受众"
-                  disabled={!s.writable || s.busy}
-                  value={s.draft.audience}
-                  className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white focus:border-indigo-500 focus:outline-none disabled:opacity-40"
-                  onChange={(e) => {
-                    s.setAudience(e.target.value as SaveDraft["audience"]);
-                    refresh();
-                  }}
-                >
-                  <option value="Customer">Customer (产品客户)</option>
-                  <option value="Public">Public (对外公开)</option>
-                  <option value="Partner">Partner (合作伙伴)</option>
-                  <option value="Internal">Internal (内部全员)</option>
-                  <option value="Private">Private (仅限私密)</option>
-                </select>
-                <div className="text-[10px] text-slate-400">
-                  受众为内容分类，非 RBAC 访问权限
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-slate-600 block font-medium">
-                    适用产品版本
-                  </label>
-                  {s.writable && (
-                    <button
-                      type="button"
-                      disabled={s.busy}
-                      className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
-                      onClick={() => setModal("version_picker")}
-                    >
-                      + 添加版本
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {s.draft.applicableProductVersionIds.length === 0 ? (
-                    <span className="text-slate-400 text-xs italic">
-                      未指定适用版本
-                    </span>
-                  ) : (
-                    s.draft.applicableProductVersionIds.map((vid) => {
-                      const ver = (s.snapshot.availableVersions ?? []).find(
-                        (v) => v.versionId === vid,
-                      );
-                      const label = ver ? ver.key : vid;
-                      return (
-                        <span
-                          key={vid}
-                          className="inline-flex items-center bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs border border-slate-200 font-mono"
-                        >
-                          {label}
-                          {s.writable && (
-                            <button
-                              type="button"
-                              disabled={s.busy}
-                              aria-label={`移除版本 ${label}`}
-                              className="ml-1.5 text-slate-400 hover:text-red-600 disabled:opacity-40"
-                              onClick={() => {
-                                s.removeApplicableProductVersion(vid);
-                                refresh();
-                              }}
-                            >
-                              <EditorIcon name="x" size={10} />
-                            </button>
-                          )}
-                        </span>
-                      );
-                    })
-                  )}
-                </div>
-                <div className="text-[10px] text-slate-400">
-                  产品默认版本仅影响新建文档初始值，不更改既有适用版本
-                </div>
-              </div>
-              <div className="space-y-1">
-                <label className="text-slate-600 block font-medium">
-                  文档负责人
-                </label>
-                <div className="flex items-center space-x-2 p-1.5 bg-slate-50 rounded border border-slate-200">
-                  <div className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold">
-                    {(s.snapshot.document.ownerUserId ?? "未")[0].toUpperCase()}
-                  </div>
-                  <span className="text-slate-800 font-medium">
-                    {s.snapshot.document.ownerUserId ?? "未指定"}
+              <div className="flex flex-wrap gap-1.5">
+                {s.draft.applicableProductVersionIds.length === 0 ? (
+                  <span className="text-slate-400 text-xs italic">
+                    未指定适用版本
                   </span>
-                </div>
-                <div className="text-[10px] text-slate-400">
-                  负责人元数据不授予权限
-                </div>
-              </div>
-            </div>
-
-            {/* SECTION 4: 文档内合法引用与发布引用 */}
-            <div className="h-px bg-slate-200 mb-6" />
-            <div className="space-y-3 mb-6 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  文档内合法引用
-                </span>
-                <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                  精确绑定
-                </span>
-              </div>
-              <div className="space-y-2">
-                {documentReferences.length === 0 ? (
-                  <div className="text-slate-400 text-xs italic">
-                    正文中暂无资源引用
-                  </div>
                 ) : (
-                  documentReferences.map((ref, idx) => {
-                    const meta =
-                      referenceTypeMeta[ref.type] ?? externalReferenceMeta;
+                  s.draft.applicableProductVersionIds.map((vid) => {
+                    const ver = (s.snapshot.availableVersions ?? []).find(
+                      (v) => v.versionId === vid,
+                    );
+                    const label = ver ? ver.key : vid;
                     return (
-                      <div
-                        key={ref.id ?? idx}
-                        className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1 text-xs"
+                      <span
+                        key={vid}
+                        className="inline-flex items-center bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs border border-slate-200 font-mono"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                            <EditorIcon
-                              name={meta.icon}
-                              size={13}
-                              className="text-slate-500"
-                            />
-                            {meta.label}
-                          </span>
-                          {s.writable && (
-                            <div className="flex items-center gap-2">
-                              {ref.type === "image" && (
-                                <button
-                                  type="button"
-                                  disabled={s.busy}
-                                  className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
-                                  onClick={() => {
-                                    setSelectedRef(ref);
-                                    setAssetPickerMode("replace");
-                                  }}
-                                >
-                                  更换素材
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                disabled={s.busy}
-                                className="text-[11px] text-slate-600 hover:underline disabled:opacity-40"
-                                onClick={() => {
-                                  setSelectedRef(ref);
-                                  setModal("edit_reference");
-                                }}
-                              >
-                                编辑引用
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        <div className="font-mono text-[11px] text-slate-600 truncate">
-                          {ref.assetId ??
-                            ref.snippetId ??
-                            ref.documentId ??
-                            (ref.apiDefinitionId
-                              ? `${ref.apiDefinitionId}/${ref.operationId}`
-                              : ref.provider
-                                ? `${ref.provider}:${ref.resourceId}`
-                                : ref.id)}
-                        </div>
-                        {ref.type === "image" && (
-                          <div className="text-[10px] text-slate-500">
-                            AltText:{" "}
-                            {ref.altText === undefined
-                              ? "继承素材默认 (未覆写)"
-                              : ref.altText === ""
-                                ? "显式留空 (装饰图片)"
-                                : `覆写: "${ref.altText}"`}
-                          </div>
+                        {label}
+                        {s.writable && (
+                          <button
+                            type="button"
+                            disabled={s.busy}
+                            aria-label={`移除版本 ${label}`}
+                            className="ml-1.5 text-slate-400 hover:text-red-600 disabled:opacity-40"
+                            onClick={() => {
+                              s.removeApplicableProductVersion(vid);
+                              refresh();
+                            }}
+                          >
+                            <EditorIcon name="x" size={10} />
+                          </button>
                         )}
-                        {ref.type === "snippetRef" && (
-                          <div className="text-[10px] text-slate-500 space-y-1">
-                            <div>已批准修订 #{ref.revision ?? 1}</div>
-                            {(() => {
-                              const approved =
-                                ref.snippetId != null
-                                  ? snippetApproved[ref.snippetId]
-                                  : undefined;
-                              if (!approved || approved.length === 0)
-                                return null;
-                              const pinned = ref.revision ?? 1;
-                              const latest = Math.max(...approved);
-                              if (latest <= pinned)
-                                return (
-                                  <div className="text-emerald-700">
-                                    已是最新已批准修订
-                                  </div>
-                                );
-                              return (
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-medium">
-                                    #{pinned} 待升级（可用 #{latest}）
-                                  </span>
-                                  {s.writable && (
-                                    <button
-                                      type="button"
-                                      disabled={s.busy}
-                                      data-testid={`snippet-upgrade-${ref.id ?? ""}`}
-                                      className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
-                                      onClick={() =>
-                                        updateSnippetRefRevision(ref.id, latest)
-                                      }
-                                    >
-                                      显式升级到 #{latest}
-                                    </button>
-                                  )}
-                                </div>
-                              );
-                            })()}
-                          </div>
-                        )}
-                      </div>
+                      </span>
                     );
                   })
                 )}
               </div>
-              <div className="text-[10px] text-slate-400 leading-tight">
-                Snippet 固定精确已批准修订；显式升级只改消费者草稿并重新提审。
-              </div>
-              <div className="pt-2 border-t">
-                <button
-                  type="button"
-                  className="text-xs text-indigo-700 hover:underline"
-                  onClick={() => void historyOpen()}
-                >
-                  查看不可变修订历史 →
-                </button>
+              <div className="text-[11px] text-slate-400">
+                产品默认版本仅影响新建文档初始值，不更改既有适用版本
               </div>
             </div>
-          </aside>
-        )}
+            <div className="space-y-1">
+              <label className="text-slate-600 block font-medium">
+                文档负责人
+              </label>
+              <div className="flex items-center space-x-2 p-1.5 bg-slate-50 rounded border border-slate-200">
+                <div className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-bold">
+                  {(s.snapshot.document.ownerUserId ?? "未")[0].toUpperCase()}
+                </div>
+                <span className="text-slate-800 font-medium">
+                  {s.snapshot.document.ownerUserId ?? "未指定"}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-400">
+                负责人元数据不授予权限
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION 4: 文档内合法引用与发布引用 */}
+          <div className="h-px bg-slate-200 mb-6" />
+          <div className="space-y-3 mb-6 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="editor-properties-label">文档内合法引用</span>
+              <span className="text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                精确绑定
+              </span>
+            </div>
+            <div className="space-y-2">
+              {documentReferences.length === 0 ? (
+                <div className="text-slate-400 text-xs italic">
+                  正文中暂无资源引用
+                </div>
+              ) : (
+                documentReferences.map((ref, idx) => {
+                  const meta =
+                    referenceTypeMeta[ref.type] ?? externalReferenceMeta;
+                  return (
+                    <div
+                      key={ref.id ?? idx}
+                      className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                          <EditorIcon
+                            name={meta.icon}
+                            size={13}
+                            className="text-slate-500"
+                          />
+                          {meta.label}
+                        </span>
+                        {s.writable && (
+                          <div className="flex items-center gap-2">
+                            {ref.type === "image" && (
+                              <button
+                                type="button"
+                                disabled={s.busy}
+                                className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                onClick={() => {
+                                  setSelectedRef(ref);
+                                  setAssetPickerMode("replace");
+                                }}
+                              >
+                                更换素材
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={s.busy}
+                              className="text-[11px] text-slate-600 hover:underline disabled:opacity-40"
+                              onClick={() => {
+                                setSelectedRef(ref);
+                                setModal("edit_reference");
+                              }}
+                            >
+                              编辑引用
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-600 truncate">
+                        {ref.assetId ??
+                          ref.snippetId ??
+                          ref.documentId ??
+                          (ref.apiDefinitionId
+                            ? `${ref.apiDefinitionId}/${ref.operationId}`
+                            : ref.provider
+                              ? `${ref.provider}:${ref.resourceId}`
+                              : ref.id)}
+                      </div>
+                      {ref.type === "image" && (
+                        <div className="text-[11px] text-slate-500">
+                          AltText:{" "}
+                          {ref.altText === undefined
+                            ? "继承素材默认 (未覆写)"
+                            : ref.altText === ""
+                              ? "显式留空 (装饰图片)"
+                              : `覆写: "${ref.altText}"`}
+                        </div>
+                      )}
+                      {ref.type === "snippetRef" && (
+                        <div className="text-[11px] text-slate-500 space-y-1">
+                          <div>已批准修订 #{ref.revision ?? 1}</div>
+                          {(() => {
+                            const approved =
+                              ref.snippetId != null
+                                ? snippetApproved[ref.snippetId]
+                                : undefined;
+                            if (!approved || approved.length === 0) return null;
+                            const pinned = ref.revision ?? 1;
+                            const latest = Math.max(...approved);
+                            if (latest <= pinned)
+                              return (
+                                <div className="text-emerald-700">
+                                  已是最新已批准修订
+                                </div>
+                              );
+                            return (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-medium">
+                                  #{pinned} 待升级（可用 #{latest}）
+                                </span>
+                                {s.writable && (
+                                  <button
+                                    type="button"
+                                    disabled={s.busy}
+                                    data-testid={`snippet-upgrade-${ref.id ?? ""}`}
+                                    className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                    onClick={() =>
+                                      updateSnippetRefRevision(ref.id, latest)
+                                    }
+                                  >
+                                    显式升级到 #{latest}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <div className="text-[11px] text-slate-400 leading-tight">
+              Snippet 固定精确已批准修订；显式升级只改消费者草稿并重新提审。
+            </div>
+            <div className="pt-2 border-t">
+              <button
+                type="button"
+                className="text-xs text-indigo-700 hover:underline"
+                onClick={() => void historyOpen()}
+              >
+                查看不可变修订历史 →
+              </button>
+            </div>
+          </div>
+        </EditorProperties>
       </div>
       {modal === "submit" && (
         <EditorDialog title="提交精确修订审核" onClose={() => setModal(null)}>
@@ -2085,6 +2050,6 @@ function EditorWorkspace({
           onClose={() => setAssetPickerMode(null)}
         />
       )}
-    </>
+    </div>
   );
 }

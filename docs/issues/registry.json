@@ -199,7 +199,7 @@
       "id": "P2-E13",
       "phase": 2,
       "title": "已交付界面视觉收敛",
-      "issue_ids": ["P2-T041", "P2-T042"],
+      "issue_ids": ["P2-T041", "P2-T042", "P2-T043"],
       "path": "phase-2/README.md#p2-e13"
     },
     {
@@ -1291,6 +1291,20 @@
       "review": "self_review_passed",
       "evidence": "evidence/P2-T042.md",
       "path": "phase-2/P2-T042.md"
+    },
+    {
+      "id": "P2-T043",
+      "phase": 2,
+      "epic": "P2-E13",
+      "title": "编辑器工具与属性面板视觉收敛",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P2-EXIT", "P2-T034", "P2-T042", "P5-T003"],
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access @ 5cbbdc12c591af2ca84d390bb1e55d40e75678ce",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T043.md",
+      "path": "phase-2/P2-T043.md"
     },
     {
       "id": "P3-T001",

@@ -148,7 +148,7 @@ export function TablePopToolbar({
   return (
     <div
       ref={containerRef}
-      className="table-pop-toolbar flex items-center space-x-1 py-1 px-2 text-slate-700 bg-white border border-slate-200/90 rounded-xl shadow-xl select-none z-30 whitespace-nowrap"
+      className="table-pop-toolbar editor-floating-toolbar flex items-center space-x-1 py-1 px-2 bg-white border rounded-lg select-none z-30 whitespace-nowrap"
     >
       {/* 单元格合并 / 拆分 (统一图标按钮) */}
       <IconButton

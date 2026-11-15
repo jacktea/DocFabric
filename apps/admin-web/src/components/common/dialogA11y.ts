@@ -98,6 +98,8 @@ export function useDialogAccessibility({
     const onKeyDown = (event: KeyboardEvent) => {
       // 嵌套查看器打开时，下层选择器不响应 Esc/Tab。
       if (overlayStack[overlayStack.length - 1] !== stackId) return;
+      // Native dialogs use the browser top layer and handle their own focus.
+      if (document.activeElement?.closest("dialog[open]")) return;
       if (event.key === "Escape") {
         event.stopPropagation();
         onCloseRef.current();

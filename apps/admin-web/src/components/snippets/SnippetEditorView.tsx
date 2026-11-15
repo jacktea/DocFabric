@@ -1,3 +1,8 @@
+import {
+  EditorProperties,
+  EditorPropertiesToggle,
+  useEditorProperties,
+} from "../editor/EditorProperties.tsx";
 import { hasRetiredAssetIssue } from "../../services/http.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
@@ -96,6 +101,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   );
   const [busy, setBusy] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
+  const properties = useEditorProperties();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -381,25 +387,21 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     dirty && body ? body : (draft?.body ?? null);
 
   return (
-    <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
+    <div className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
       {/* Editor Action Bar */}
-      <div className="h-12 flex items-center gap-3 px-4 border-b border-slate-200 flex-shrink-0 overflow-x-auto">
-        <button
-          type="button"
-          onClick={onBack}
-          className="text-xs text-slate-600 hover:text-indigo-700 hover:underline whitespace-nowrap flex items-center gap-1"
-        >
+      <div className="editor-actionbar">
+        <button type="button" onClick={onBack} className="editor-action">
           <span className="material-symbols-outlined text-[16px]">
             arrow_back
           </span>
           返回复用内容列表
         </button>
-        <span className="text-sm font-semibold text-slate-800 truncate">
+        <span className="editor-toolbar-title">
           《{snippet?.name ?? snippetId}》
         </span>
         <span
           data-testid="snippet-save-status"
-          className="text-[11px] text-slate-500 flex items-center gap-1 whitespace-nowrap"
+          className="editor-toolbar-status"
         >
           {saveState === "saving" ? (
             <>自动保存中…</>
@@ -427,7 +429,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               return;
             setLocale(e.target.value);
           }}
-          className="h-7 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none"
+          className="editor-action-select"
         >
           <option value="zh-CN">简体中文 (zh-CN)</option>
           <option value="en-US">English (en-US)</option>
@@ -437,7 +439,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           type="button"
           aria-pressed={previewMode}
           onClick={() => setPreviewMode(!previewMode)}
-          className="h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center gap-1"
+          className="editor-action"
         >
           <span className="material-symbols-outlined text-[15px]">
             visibility
@@ -448,7 +450,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           type="button"
           disabled={!writable}
           onClick={() => setSubmitOpen(true)}
-          className="h-7 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
+          className="editor-primary"
         >
           <span className="material-symbols-outlined text-[15px]">send</span>
           提交审核
@@ -457,7 +459,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           type="button"
           aria-expanded={historyOpen}
           onClick={() => setHistoryOpen(!historyOpen)}
-          className="h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center gap-1"
+          className="editor-action"
         >
           <span className="material-symbols-outlined text-[15px]">history</span>
           历史修订
@@ -471,11 +473,12 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               ? "已归档：写路径已冻结"
               : "归档后单向冻结全部写路径"
           }
-          className="h-7 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 disabled:opacity-40"
+          className="editor-action"
           aria-label="归档此复用内容"
         >
           <span className="material-symbols-outlined text-[15px]">archive</span>
         </button>
+        <EditorPropertiesToggle panel={properties} />
       </div>
 
       {notice && (
@@ -503,10 +506,10 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         </div>
       )}
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="editor-columns flex min-h-0 flex-1 overflow-hidden">
         {/* Editor canvas */}
-        <div className="flex-1 overflow-y-auto min-w-0">
-          <div className="max-w-3xl mx-auto px-8 py-6">
+        <div className="editor-canvas flex-1 overflow-y-auto min-w-0">
+          <div className="max-w-3xl mx-auto px-4 py-6 md:px-8">
             <div className="flex items-center gap-2 mb-3 text-[11px] text-slate-500 flex-wrap">
               <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-medium">
                 可: {display?.typeLabel ?? "富文本"} 模块
@@ -546,14 +549,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         </div>
 
         {/* Properties Inspector */}
-        <aside
-          className="w-[290px] flex-shrink-0 border-l border-slate-200 bg-slate-50/60 overflow-y-auto p-4 space-y-5"
-          aria-label="属性检查器"
-        >
+        <EditorProperties panel={properties} title="属性检查器">
           <section>
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
-              基础属性
-            </h3>
+            <h3 className="editor-properties-label mb-2">基础属性</h3>
             <dl className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <dt className="text-slate-500">类型</dt>
@@ -587,7 +585,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           {/* Referenced locations with upgrade hints */}
           <section>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              <h3 className="editor-properties-label">
                 被引用情况（{new Set(references.map((r) => r.documentId)).size}{" "}
                 篇文档）
               </h3>
@@ -597,9 +595,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             </div>
             <div className="space-y-1.5">
               {references.length === 0 ? (
-                <div className="text-[11px] text-slate-400 italic">
-                  暂无消费者引用
-                </div>
+                <div className="text-[11px] text-slate-400">暂无消费者引用</div>
               ) : (
                 references.map((ref) => {
                   const upgrade = display
@@ -622,23 +618,23 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                           {title ?? ref.documentId}
                         </span>
                         {upgrade?.state === "frozen" && (
-                          <span className="text-[10px] px-1 py-0.5 rounded bg-slate-200 text-slate-600 flex-shrink-0">
+                          <span className="text-[11px] px-1 py-0.5 rounded bg-slate-200 text-slate-600 flex-shrink-0">
                             #{upgrade.revision} 已固化
                           </span>
                         )}
                         {upgrade?.state === "current" && (
-                          <span className="text-[10px] px-1 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
+                          <span className="text-[11px] px-1 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
                             #{upgrade.revision} 固化
                           </span>
                         )}
                         {upgrade?.state === "upgradable" && (
-                          <span className="text-[10px] px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-medium flex-shrink-0">
+                          <span className="text-[11px] px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-medium flex-shrink-0">
                             #{upgrade.fromRevision} 待升级（可用 #
                             {upgrade.toRevision}）
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[11px] text-slate-400">
                         {ref.source === "working_copy"
                           ? "消费者工作副本"
                           : `消费者不可变修订 #${ref.revision}`}{" "}
@@ -647,7 +643,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                       {upgrade?.state === "upgradable" && (
                         <button
                           type="button"
-                          className="text-[10px] text-indigo-700 hover:underline"
+                          className="text-[11px] text-indigo-700 hover:underline"
                           onClick={() => openDocumentEditor(ref.documentId)}
                         >
                           打开文档草稿更新引用
@@ -658,15 +654,13 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 })
               )}
             </div>
-            <p className="text-[10px] text-slate-400 mt-2 leading-relaxed">
+            <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
               升级只修改消费者文档的工作副本并需重新提审；已批准修订与既有发布制品不被追写。
             </p>
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              操作
-            </h3>
+            <h3 className="editor-properties-label">操作</h3>
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
@@ -689,7 +683,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               归档此复用内容
             </button>
           </section>
-        </aside>
+        </EditorProperties>
       </div>
 
       {/* Revision history panel */}
@@ -917,7 +911,8 @@ const SnippetEditorSurface: React.FC<{
     },
   });
   useEffect(() => {
-    editor?.setEditable(editable);
+    // Changing permissions or mounting the editor is not a body edit.
+    editor?.setEditable(editable, false);
   }, [editor, editable]);
   if (!editor) return null;
   return (

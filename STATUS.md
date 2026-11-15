@@ -1,3 +1,5 @@
+2026-11-15：[P2-T043](docs/issues/phase-2/P2-T043.md) **Done / self_review_passed（自审）**。Document、FAQ、Snippet 编辑动作栏、共享 KDoc 工具与属性面板收敛到深松绿和灰白表面；桌面内联属性与正文独立滚动，窄屏改为焦点受限的右侧抽屉。管理端 443 项、共享包 49 项测试、lint/build、四档 Chromium 20 组、渲染一致性 9 组、契约 0.52.0/162 操作与隔离真实 Core 保存/冲突/权限 4 组通过。旧脚本漂移和覆盖限制详见[验收与截图](docs/issues/evidence/P2-T043.md)。[下一批交接](docs/issues/handoffs/P2-T044-next-session.md)。
+
 2026-11-15：[P2-T042](docs/issues/phase-2/P2-T042.md) **Done / self_review_passed（自审）**。控制台改用深松绿和微绿灰，统一八个管理模块并修复窄屏检查器占宽、键盘焦点和 FAQ 筛选清除。管理端 lint、build、443 项测试、四档 Chromium、162 个真实 Core 操作与素材文件夹 25 组验证通过。编辑器选择器脚本定位超时详见[验收与截图](docs/issues/evidence/P2-T042.md)。[下一批交接](docs/issues/handoffs/P2-T043-next-session.md)。
 
 2026-11-15：[P2-T041](docs/issues/phase-2/P2-T041.md) **Done / self_review_passed（自审）**。首批收敛共享控件、组织与项目框架、总览和文档列表。管理端 lint/build 与 443 项测试通过，1440/1024/768/390px Chromium 布局、焦点与筛选通过；真实搜索回归 14 条 Core、9 条 Chromium 通过。[验收与对照截图](docs/issues/evidence/P2-T041.md) · [下一批交接](docs/issues/handoffs/P2-T042-next-session.md)。

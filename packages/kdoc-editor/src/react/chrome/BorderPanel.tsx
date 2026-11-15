@@ -52,7 +52,9 @@ function Swatch({
       aria-label={label}
       aria-pressed={active}
       className={`h-[26px] w-[26px] rounded-md border transition-transform hover:scale-105 ${
-        active ? "ring-2 ring-blue-500 border-transparent" : "border-slate-200"
+        active
+          ? "ring-2 ring-indigo-500 border-transparent"
+          : "border-slate-200"
       }`}
       style={{ backgroundColor: color }}
       onClick={onSelect}
@@ -111,7 +113,7 @@ export function BorderPanelContent({
             aria-pressed={value.style === option.value}
             className={`h-8 flex-1 rounded-md border text-xs transition-colors ${
               value.style === option.value
-                ? "border-blue-500 bg-blue-50 text-blue-700 font-medium"
+                ? "border-indigo-500 bg-indigo-50 text-indigo-700 font-medium"
                 : "border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
             onClick={() => onChange(withPatch(value, { style: option.value }))}
@@ -131,7 +133,7 @@ export function BorderPanelContent({
             aria-pressed={value.width === width}
             className={`h-8 flex-1 rounded-md border text-xs transition-colors ${
               value.width === width
-                ? "border-blue-500 bg-blue-50 text-blue-700 font-medium"
+                ? "border-indigo-500 bg-indigo-50 text-indigo-700 font-medium"
                 : "border-slate-200 text-slate-600 hover:bg-slate-50"
             } ${enabled ? "" : "opacity-40 cursor-not-allowed"}`}
             onClick={() => onChange(withPatch(value, { width }))}
@@ -168,7 +170,7 @@ export function BorderPanelContent({
           aria-expanded={customOpen}
           className={`flex h-[26px] w-[26px] items-center justify-center rounded-md text-lg leading-none transition-colors ${
             customOpen
-              ? "bg-blue-50 text-blue-600 ring-2 ring-blue-500"
+              ? "bg-indigo-50 text-indigo-600 ring-2 ring-indigo-500"
               : "bg-slate-100 text-slate-500 hover:bg-slate-200"
           }`}
           onClick={() => setCustomOpen((prev) => !prev)}

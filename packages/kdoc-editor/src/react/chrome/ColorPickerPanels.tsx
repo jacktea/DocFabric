@@ -54,7 +54,9 @@ function NoColorSwatch({
       aria-label="无"
       aria-pressed={active}
       className={`flex h-[30px] w-[30px] items-center justify-center rounded-md border bg-white text-slate-400 transition-transform hover:scale-105 ${
-        active ? "ring-2 ring-blue-500 border-transparent" : "border-slate-200"
+        active
+          ? "ring-2 ring-indigo-500 border-transparent"
+          : "border-slate-200"
       }`}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onSelect}
@@ -82,7 +84,9 @@ function FillSwatch({
       aria-label={label}
       aria-pressed={active}
       className={`h-[30px] w-[30px] rounded-md border transition-transform hover:scale-105 ${
-        active ? "ring-2 ring-blue-500 border-transparent" : "border-slate-200"
+        active
+          ? "ring-2 ring-indigo-500 border-transparent"
+          : "border-slate-200"
       }`}
       style={{ backgroundColor: color }}
       onMouseDown={(e) => e.preventDefault()}
@@ -109,7 +113,9 @@ function LetterSwatch({
       aria-label={`文字颜色 ${label}`}
       aria-pressed={active}
       className={`flex h-[30px] w-[30px] items-center justify-center rounded-md border bg-white text-[13px] font-semibold leading-none transition-transform hover:scale-105 ${
-        active ? "ring-2 ring-blue-500 border-transparent" : "border-slate-200"
+        active
+          ? "ring-2 ring-indigo-500 border-transparent"
+          : "border-slate-200"
       }`}
       style={{ color }}
       onMouseDown={(e) => e.preventDefault()}
@@ -137,7 +143,7 @@ function PlusTile({
       aria-expanded={active}
       className={`flex h-[30px] w-[30px] items-center justify-center rounded-md text-lg leading-none transition-colors ${
         active
-          ? "bg-blue-50 text-blue-600 ring-2 ring-blue-500"
+          ? "bg-indigo-50 text-indigo-600 ring-2 ring-indigo-500"
           : "bg-slate-100 text-slate-500 hover:bg-slate-200"
       }`}
       onMouseDown={(e) => e.preventDefault()}

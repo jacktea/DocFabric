@@ -1189,6 +1189,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         setSlash(null);
         return false;
       }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSlash(null);
+        return true;
+      }
       const items = filterSlashItems(slashItems, query);
       if (items.length === 0) return false;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -1207,11 +1212,6 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         event.preventDefault();
         const item = items[Math.min(current.index, items.length - 1)];
         if (item) slashInsertRef.current(item.kind);
-        return true;
-      }
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setSlash(null);
         return true;
       }
       return false;
@@ -2246,7 +2246,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     const attrs = attrsOf();
                     const current = imageAlignOf(attrs.align);
                     return (
-                      <div className="flex items-center space-x-1 py-1 px-2 text-slate-700 bg-white border border-slate-200/90 rounded-xl shadow-xl select-none z-30 whitespace-nowrap">
+                      <div className="editor-floating-toolbar flex items-center space-x-1 py-1 px-2 bg-white border rounded-lg select-none z-30 whitespace-nowrap">
                         {chromeOptions.imageCrop && (
                           <IconButton
                             icon="crop"

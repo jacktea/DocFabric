@@ -486,6 +486,6 @@ test("shared stylesheet tokens, container collapse, cell flow and editor caption
   );
   assert.match(
     editorCss,
-    /\.tiptap:not\(\[contenteditable="false"\]\)[\s\S]*?\.image-block:not\(\.image-block-selected\)[\s\S]*?\.image-figure:hover[\s\S]*?\.image-wrapper\s*\{[^}]*outline:\s*2px solid rgba\(59,\s*130,\s*246,\s*0\.45\);/,
+    /\.tiptap:not\(\[contenteditable="false"\]\)[\s\S]*?\.image-block:not\(\.image-block-selected\)[\s\S]*?\.image-figure:hover[\s\S]*?\.image-wrapper\s*\{[^}]*outline:\s*2px solid rgb\(var\(--console-accent-channels,\s*59 130 246\)\s*\/\s*0\.45\);/,
   );
 });

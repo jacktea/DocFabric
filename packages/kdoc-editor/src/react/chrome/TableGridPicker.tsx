@@ -38,7 +38,7 @@ export function TableGridPicker({
   return (
     <div
       ref={containerRef}
-      className="table-grid-picker bg-white border border-slate-200/90 rounded-xl shadow-2xl p-3.5 w-72 select-none z-50 text-slate-700 animate-in fade-in zoom-in-95 duration-100"
+      className="table-grid-picker editor-floating-toolbar bg-white border rounded-lg p-3.5 w-72 select-none z-50 animate-in fade-in zoom-in-95 duration-100"
       onMouseLeave={() => {
         if (!isDragging) {
           setHovered({ r: 0, c: 0 });
@@ -73,7 +73,7 @@ export function TableGridPicker({
                 key={`${r}-${c}`}
                 className={`w-5 h-5 rounded-[2px] transition-colors duration-75 cursor-pointer ${
                   isSelected
-                    ? "bg-[#8ab4f8] shadow-sm"
+                    ? "bg-indigo-300"
                     : "bg-slate-200/70 hover:bg-slate-300"
                 }`}
                 onMouseEnter={() => setHovered({ r, c })}

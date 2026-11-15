@@ -1,3 +1,8 @@
+import {
+  EditorProperties,
+  EditorPropertiesToggle,
+  useEditorProperties,
+} from "../editor/EditorProperties.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
 import {
   hasRetiredAssetIssue,
@@ -226,6 +231,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   >("saved");
   const [busy, setBusy] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
+  const properties = useEditorProperties();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -742,9 +748,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const parsedAnswer = parseFaqAnswer(draft.answer);
 
   return (
-    <div className="flex flex-col flex-1 h-full overflow-hidden bg-white">
+    <div className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
       {/* Editor Action Bar */}
-      <div className="h-12 flex items-center gap-3 px-4 border-b border-slate-200 flex-shrink-0 overflow-x-auto">
+      <div className="editor-actionbar">
         <button
           type="button"
           onClick={() => {
@@ -755,20 +761,15 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               return;
             onBack();
           }}
-          className="text-xs text-slate-600 hover:text-indigo-700 hover:underline whitespace-nowrap flex items-center gap-1"
+          className="editor-action"
         >
           <span className="material-symbols-outlined text-[16px]">
             arrow_back
           </span>
           返回 FAQ 列表
         </button>
-        <span className="text-sm font-semibold text-slate-800 truncate max-w-[280px]">
-          {draft.question}
-        </span>
-        <span
-          data-testid="faq-save-status"
-          className="text-[11px] text-slate-500 flex items-center gap-1 whitespace-nowrap"
-        >
+        <span className="editor-toolbar-title">{draft.question}</span>
+        <span data-testid="faq-save-status" className="editor-toolbar-status">
           {saveState === "saving" ? (
             <>自动保存中…</>
           ) : saveState === "conflict" ? (
@@ -800,7 +801,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               return;
             setLocale(e.target.value);
           }}
-          className="h-7 px-2 text-xs border border-slate-200 rounded-md bg-white outline-none"
+          className="editor-action-select"
         >
           {(faq?.locales ?? [locale]).map((l) => (
             <option key={l} value={l}>
@@ -813,7 +814,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           type="button"
           aria-pressed={previewMode}
           onClick={() => setPreviewMode(!previewMode)}
-          className="h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center gap-1"
+          className="editor-action"
         >
           <span className="material-symbols-outlined text-[15px]">
             visibility
@@ -825,7 +826,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           disabled={!writable}
           onClick={() => setSubmitOpen(true)}
           title="把已保存草稿冻结为不可变修订并提交审核"
-          className="h-7 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-40"
+          className="editor-primary"
         >
           <span className="material-symbols-outlined text-[15px]">send</span>
           提交审核
@@ -834,7 +835,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           type="button"
           aria-expanded={historyOpen}
           onClick={() => setHistoryOpen(!historyOpen)}
-          className="h-7 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center gap-1"
+          className="editor-action"
         >
           <span className="material-symbols-outlined text-[15px]">history</span>
           修订历史
@@ -848,11 +849,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               ? "已归档：写路径已冻结"
               : "归档此语言变体（终态）"
           }
-          className="h-7 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 disabled:opacity-40"
+          className="editor-action"
           aria-label="归档此 FAQ 语言变体"
         >
           <span className="material-symbols-outlined text-[15px]">archive</span>
         </button>
+        <EditorPropertiesToggle panel={properties} />
       </div>
 
       {notice && (
@@ -880,14 +882,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         </div>
       )}
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="editor-columns flex min-h-0 flex-1 overflow-hidden">
         {/* Editor canvas */}
-        <div className="flex-1 overflow-y-auto min-w-0">
-          {/* editor-page 提供块轨/菜单的定位舞台；左侧 64px 为块手柄槽，须与文档编辑器一致 */}
-          <div
-            className="editor-page max-w-3xl mx-auto py-6"
-            style={{ paddingLeft: 64, paddingRight: 32 }}
-          >
+        <div className="editor-canvas flex-1 overflow-y-auto min-w-0">
+          <div className="editor-page mx-auto max-w-3xl py-6">
             {/* 问题：纯文本轻字段（冻结设计） */}
             <div className="mb-5">
               <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
@@ -993,13 +991,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
         </div>
 
         {/* FAQ Properties Panel */}
-        <aside
-          className="w-[300px] flex-shrink-0 border-l border-slate-200 bg-slate-50/60 overflow-y-auto p-4 space-y-5"
-          aria-label="FAQ 属性"
-        >
+        <EditorProperties panel={properties} title="FAQ 属性">
           {/* 编校 */}
           <section>
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+            <h3 className="editor-properties-label mb-2">
               编校状态（{locale}）
             </h3>
             <dl className="space-y-2 text-xs">
@@ -1059,14 +1054,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 </>
               )}
             </div>
-            <p className="text-[10px] text-slate-400 mt-2">
+            <p className="text-[11px] text-slate-400 mt-2">
               批准不发布、不显示“已发布/已索引”；发布与站点消费由后续阶段显式执行。
             </p>
           </section>
 
           {/* 组织：分类 0..N */}
           <section>
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+            <h3 className="editor-properties-label mb-2">
               FAQ 分类（0..N，普通关联）
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -1090,9 +1085,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 </span>
               ))}
               {(assignments?.value.categories ?? []).length === 0 && (
-                <span className="text-[11px] text-slate-400 italic">
-                  未分类
-                </span>
+                <span className="text-[11px] text-slate-400">未分类</span>
               )}
             </div>
             {writable && categoriesNotAssigned.length > 0 && (
@@ -1113,16 +1106,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 ))}
               </select>
             )}
-            <p className="text-[10px] text-slate-400 mt-1.5">
+            <p className="text-[11px] text-slate-400 mt-1.5">
               分类仅用于组织与筛选；分类归档会解除其全部 FAQ 关联。
             </p>
           </section>
 
           {/* 适用范围 */}
           <section>
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
-              适用范围与受众
-            </h3>
+            <h3 className="editor-properties-label mb-2">适用范围与受众</h3>
             <label className="block text-[11px] text-slate-500 mb-1">
               目标受众（Audience）
             </label>
@@ -1159,7 +1150,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   </label>
                 ))}
                 {versions.length === 0 && (
-                  <span className="text-[11px] text-slate-400 italic">
+                  <span className="text-[11px] text-slate-400">
                     项目尚未定义产品版本
                   </span>
                 )}
@@ -1169,7 +1160,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
 
           {/* 语言与变体 */}
           <section>
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+            <h3 className="editor-properties-label mb-2">
               语言与变体（同一 identity）
             </h3>
             <ul className="space-y-1">
@@ -1185,7 +1176,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   <span className="text-slate-700">
                     {v.locale}
                     {v.locale === locale && (
-                      <span className="ml-1 text-[10px] text-indigo-700 font-medium">
+                      <span className="ml-1 text-[11px] text-indigo-700 font-medium">
                         当前编辑
                       </span>
                     )}
@@ -1218,7 +1209,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 </li>
               ))}
             </ul>
-            <p className="text-[10px] text-slate-400 mt-1.5">
+            <p className="text-[11px] text-slate-400 mt-1.5">
               多语言是同一 FAQ identity 的内容变体；分类是 identity
               级共享，不分语言。
             </p>
@@ -1226,9 +1217,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
 
           {/* 站点使用（P5-T004 前显式未接入） */}
           <section>
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
-              站点使用
-            </h3>
+            <h3 className="editor-properties-label mb-2">站点使用</h3>
             <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-500 flex items-center gap-2">
               <span className="material-symbols-outlined text-[15px] text-slate-400">
                 link_off
@@ -1239,13 +1228,13 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
 
           {/* 关联文档解析状态 */}
           <section>
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+            <h3 className="editor-properties-label mb-2">
               关联文档（{relatedDocs.items.length}）
             </h3>
             {relatedDocs.loading ? (
-              <div className="text-[11px] text-slate-400 italic">解析中…</div>
+              <div className="text-[11px] text-slate-400">解析中…</div>
             ) : relatedDocs.items.length === 0 ? (
-              <div className="text-[11px] text-slate-400 italic">
+              <div className="text-[11px] text-slate-400">
                 答案中没有 documentRef 引用；使用答案上方「+ 相关文档」插入。
               </div>
             ) : (
@@ -1262,7 +1251,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                           : "不可见引用"}
                       </span>
                       <span
-                        className={`text-[10px] px-1 py-0.5 rounded flex-shrink-0 border ${
+                        className={`text-[11px] px-1 py-0.5 rounded flex-shrink-0 border ${
                           item.state === "available"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : item.state === "archived"
@@ -1276,20 +1265,20 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     {(item.state === "available" ||
                       item.state === "archived") &&
                       item.summary && (
-                        <div className="text-[10px] text-slate-400 mt-0.5 line-clamp-2">
+                        <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">
                           {item.summary}
                         </div>
                       )}
                     {(item.state === "unavailable" ||
                       item.state === "missing") && (
-                      <div className="text-[10px] text-slate-400 mt-0.5">
+                      <div className="text-[11px] text-slate-400 mt-0.5">
                         无标题/摘要（同掩码 404 口径，不显示目标信息）
                       </div>
                     )}
                     {item.state === "available" && (
                       <button
                         type="button"
-                        className="text-[10px] text-indigo-700 hover:underline mt-1"
+                        className="text-[11px] text-indigo-700 hover:underline mt-1"
                         onClick={() => onOpenDocument?.(item.documentId)}
                       >
                         打开文档
@@ -1300,7 +1289,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               </ul>
             )}
           </section>
-        </aside>
+        </EditorProperties>
       </div>
 
       {/* 内容对比：当前草稿 vs 最近已批准修订（宿主查询修订，引擎只做内容 diff） */}

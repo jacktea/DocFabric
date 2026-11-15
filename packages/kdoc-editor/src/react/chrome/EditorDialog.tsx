@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { EditorIcon } from "./EditorIcon.tsx";
 
 export function EditorDialog({
@@ -13,10 +13,12 @@ export function EditorDialog({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    ref.current?.showModal();
+    const dialog = ref.current;
+    dialog?.showModal();
     return () => {
+      dialog?.close();
       if (previous && previous.isConnected !== false) {
         previous.focus({ preventScroll: true });
       }
