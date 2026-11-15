@@ -6,6 +6,8 @@ export type WorkingCopy = Schemas["WorkingCopy"];
 export type SaveDraft = Schemas["SaveWorkingCopy"];
 export type Revision = Schemas["Revision"];
 export type Editorial = Schemas["Editorial"];
+export type DocumentGovernance = Schemas["DocumentGovernance"];
+export type ReplaceDocumentGovernance = Schemas["ReplaceDocumentGovernance"];
 export interface Tagged<T> {
   value: T;
   etag: string;
@@ -15,6 +17,7 @@ export interface EditorSnapshot {
   documentEtag: string;
   draft: Tagged<WorkingCopy>;
   editorial: Tagged<Editorial>;
+  governance: Tagged<DocumentGovernance>;
   actions: string[];
   frozen: boolean;
   spaceName: string;
@@ -62,6 +65,12 @@ export interface EditorService {
     etag: string,
   ): Promise<Tagged<Schemas["Document"]>>;
   getDocument(documentId: string): Promise<Tagged<Schemas["Document"]>>;
+  getGovernance(documentId: string): Promise<Tagged<DocumentGovernance>>;
+  updateGovernance(
+    documentId: string,
+    input: ReplaceDocumentGovernance,
+    etag: string,
+  ): Promise<Tagged<DocumentGovernance>>;
 }
 export class EditorError extends Error {
   status: number;
@@ -139,6 +148,7 @@ export class HttpEditorService implements EditorService {
     const [
       draft,
       editorial,
+      governance,
       permissions,
       space,
       project,
@@ -147,6 +157,11 @@ export class HttpEditorService implements EditorService {
     ] = await Promise.all([
       this.request<WorkingCopy>(this.path(id, locale, "draft"), {}, true),
       this.request<Editorial>(this.path(id, locale, "editorial"), {}, true),
+      this.request<DocumentGovernance>(
+        `/documents/${encodeURIComponent(id)}/governance`,
+        {},
+        true,
+      ),
       this.request<Schemas["PermissionView"]>(
         `/projects/${encodeURIComponent(document.projectId)}/permissions?spaceId=${encodeURIComponent(document.spaceId)}&documentId=${encodeURIComponent(id)}`,
       ),
@@ -196,6 +211,7 @@ export class HttpEditorService implements EditorService {
       documentEtag,
       draft,
       editorial,
+      governance,
       actions: permissions.value.actions,
       spaceName: space.value.name,
       collections,
@@ -211,6 +227,24 @@ export class HttpEditorService implements EditorService {
     return this.request<Schemas["Document"]>(
       `/documents/${encodeURIComponent(id)}`,
       {},
+      true,
+    );
+  }
+  getGovernance(id: string) {
+    return this.request<DocumentGovernance>(
+      `/documents/${encodeURIComponent(id)}/governance`,
+      {},
+      true,
+    );
+  }
+  updateGovernance(id: string, input: ReplaceDocumentGovernance, etag: string) {
+    return this.request<DocumentGovernance>(
+      `/documents/${encodeURIComponent(id)}/governance`,
+      {
+        method: "PUT",
+        headers: { "If-Match": etag },
+        body: JSON.stringify(input),
+      },
       true,
     );
   }

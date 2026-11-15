@@ -399,6 +399,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
 	case "document-update":
 		response, err = s.document(id, true)
+	case "document-governance-get", "document-governance-update":
+		response, err = s.documentGovernance(id, operation == "document-governance-update")
 	case "version-list":
 		response, err = s.listVersions(id, query)
 	case "version-create":

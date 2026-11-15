@@ -182,7 +182,8 @@ test("Editor: HTTP adapter uses formal paths, explicit approval basis, separate 
     const path = String(input);
     requests.push({ path, init });
     let value: unknown = snapshot.document;
-    if (path.includes("/draft")) value = snapshot.draft.value;
+    if (path.includes("/governance")) value = snapshot.governance.value;
+    else if (path.includes("/draft")) value = snapshot.draft.value;
     else if (path.includes("/editorial")) value = snapshot.editorial.value;
     else if (path.includes("/permissions"))
       value = { actions: ["edit", "submit_review"] };

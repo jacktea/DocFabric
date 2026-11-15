@@ -1007,6 +1007,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/documents/{documentId}/governance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read Document-level owner, review date, expiration and health markers
+     * @description Governance metadata is shared by all Locale variants. Any principal with Document read access may read it; an invisible Document is the same masked 404. needsReview and expired are evaluated on the server's UTC calendar date and are informational only: they never change editorial state, Revision, Site Draft or the active Publication. The strong ETag covers the stable metadata (owner and the two dates) and excludes the derived annotations, so a normal midnight does not invalidate If-Match.
+     */
+    get: operations["getDocumentGovernance"];
+    /**
+     * Replace Document-level owner, review date and expiration metadata
+     * @description Requires Document edit permission and an unarchived Project/Space. If-Match carries the governance ETag from getDocumentGovernance; a stale value is rejected without writing. The body replaces all three stable fields. The same values are a no-op with no metadata_version rotation and no Core change event. A real change rotates the Document metadata_version, writes the existing transaction audit and emits document kind document-governance-update; it never creates a Revision, changes the Site Draft, builds, activates or unpublishes anything. Owner and dates are Document-level and are not copied into historical Revisions or Publication snapshots.
+     */
+    put: operations["updateDocumentGovernance"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/permissions": {
     parameters: {
       query?: {
@@ -2963,6 +2989,31 @@ export interface components {
       membership: components["schemas"]["Membership"];
       variants: components["schemas"]["VariantSummary"][];
       authorization: components["schemas"]["AuthorizationContext"];
+    };
+    /**
+     * Format: date
+     * @description Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
+     */
+    BusinessDate: string;
+    NullableBusinessDate: components["schemas"]["BusinessDate"] | null;
+    /** @description Document-level governance metadata and health annotations. Shared by all Locale variants; health markers never change editorial state, Revision, Site Draft or the active Publication and never trigger an automatic unpublish. needsReview is true when reviewDate is set and evaluatedOn is on or after it. expired is true when expirationDate is set and evaluatedOn is strictly after it. Derived annotations are evaluated per response and deliberately excluded from the ETag so that crossing midnight never invalidates a client's If-Match. */
+    DocumentGovernance: {
+      documentId: components["schemas"]["Id"];
+      /** @description Optional metadata label only; confers no permissions */
+      ownerUserId: components["schemas"]["NullableId"];
+      reviewDate: components["schemas"]["NullableBusinessDate"];
+      expirationDate: components["schemas"]["NullableBusinessDate"];
+      /** @description reviewDate is due on the evaluated UTC date */
+      needsReview: boolean;
+      /** @description expirationDate has passed; the expiration date itself is still valid */
+      expired: boolean;
+      evaluatedOn: components["schemas"]["BusinessDate"];
+    };
+    /** @description Full replacement of stable governance metadata. Omitted or extra fields are rejected. The same values are a no-op: no metadata_version rotation, no Core change event and the same ETag. ownerUserId must be a member of this Project and its Organization. The two dates are independent; no ordering or automatic cycle is imposed. */
+    ReplaceDocumentGovernance: {
+      ownerUserId: components["schemas"]["NullableId"];
+      reviewDate: components["schemas"]["NullableBusinessDate"];
+      expirationDate: components["schemas"]["NullableBusinessDate"];
     };
     CreateDocument: {
       /** @description Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant. */
@@ -8353,6 +8404,74 @@ export interface operations {
             | components["schemas"]["KeyPendingProblem"];
         };
       };
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getDocumentGovernance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current governance metadata and health annotations */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentGovernance"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateDocumentGovernance: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplaceDocumentGovernance"];
+      };
+    };
+    responses: {
+      /** @description Updated governance metadata and freshly evaluated annotations */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentGovernance"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
       412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];

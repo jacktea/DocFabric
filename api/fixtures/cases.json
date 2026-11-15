@@ -13705,6 +13705,161 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getDocumentGovernance-request",
+      "operationId": "getDocumentGovernance",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentGovernance-response",
+      "operationId": "getDocumentGovernance",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"version-1\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "ownerUserId": "user-1",
+          "reviewDate": "2026-11-15",
+          "expirationDate": null,
+          "needsReview": true,
+          "expired": false,
+          "evaluatedOn": "2026-11-15"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentGovernance-request",
+      "operationId": "updateDocumentGovernance",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": "user-1",
+          "reviewDate": "2026-12-01",
+          "expirationDate": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateDocumentGovernance-response",
+      "operationId": "updateDocumentGovernance",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"version-2\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "ownerUserId": "user-1",
+          "reviewDate": "2026-12-01",
+          "expirationDate": null,
+          "needsReview": false,
+          "expired": false,
+          "evaluatedOn": "2026-11-15"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-missing-field",
+      "operationId": "updateDocumentGovernance",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p8-t001-governance-put-bad-date",
+      "operationId": "updateDocumentGovernance",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": "2026-02-30",
+          "expirationDate": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p8-t001-governance-put-extra-field",
+      "operationId": "updateDocumentGovernance",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null,
+          "health": "green"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p8-t001-governance-response-missing-evaluated",
+      "operationId": "getDocumentGovernance",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"version-1\""
+        },
+        "body": {
+          "documentId": "doc-1",
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null,
+          "needsReview": false,
+          "expired": false
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

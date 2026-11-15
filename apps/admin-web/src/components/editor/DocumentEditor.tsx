@@ -4,7 +4,14 @@ import {
   useEditorProperties,
 } from "./EditorProperties.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { JSONContent } from "@tiptap/core";
 import {
   buildBlockLink,
@@ -53,6 +60,12 @@ import {
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
+import {
+  FixtureTeamService,
+  HttpTeamService,
+  type CoreProjectMember,
+  type TeamService,
+} from "../../services/teamService.ts";
 import {
   DraftRecoveryStore,
   recoveryScope,
@@ -125,6 +138,13 @@ export function DocumentEditor({
       demoMode
         ? new FixtureSnippetService()
         : new HttpSnippetService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode],
+  );
+  const teamService = useMemo<TeamService>(
+    () =>
+      demoMode
+        ? new FixtureTeamService()
+        : new HttpTeamService(DEFAULT_API_BASE_URL),
     [demoMode],
   );
   const [session, setSession] = useState<EditorSession | null>(null);
@@ -240,6 +260,7 @@ export function DocumentEditor({
             session={session}
             snippetService={snippetService}
             assetService={assetService}
+            teamService={teamService}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
           />
@@ -253,17 +274,84 @@ function EditorWorkspace({
   session: s,
   snippetService,
   assetService,
+  teamService,
   onReload,
   onSwitchLocale,
 }: {
   session: EditorSession;
   snippetService: SnippetService;
   assetService: AssetService;
+  teamService: TeamService;
   onReload: () => void;
   onSwitchLocale?: (locale: string) => void;
 }) {
   const [, render] = useState(0);
   const refresh = useCallback(() => render((x) => x + 1), []);
+  // P8-T001: Document-level governance. The roster powers the owner picker;
+  // every control writes only this metadata and never the editorial state,
+  // a Revision or the active Publication.
+  const [members, setMembers] = useState<CoreProjectMember[]>([]);
+  const [membersState, setMembersState] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [membersAttempt, setMembersAttempt] = useState(0);
+  const [govOwner, setGovOwner] = useState<string | null>(null);
+  const [govReviewDate, setGovReviewDate] = useState("");
+  const [govExpirationDate, setGovExpirationDate] = useState("");
+  const [govBusy, setGovBusy] = useState(false);
+  const [govError, setGovError] = useState("");
+  const [govSaved, setGovSaved] = useState("");
+  useEffect(() => {
+    let live = true;
+    setMembersState("loading");
+    teamService
+      .listProjectMembers(s.snapshot.document.projectId, { limit: 100 })
+      .then((result) => {
+        if (!live) return;
+        setMembers(result.items);
+        setMembersState("ready");
+      })
+      .catch(() => {
+        if (live) setMembersState("error");
+      });
+    return () => {
+      live = false;
+    };
+  }, [teamService, s, membersAttempt]);
+  useEffect(() => {
+    const governance = s.governance.value;
+    setGovOwner(governance.ownerUserId);
+    setGovReviewDate(governance.reviewDate ?? "");
+    setGovExpirationDate(governance.expirationDate ?? "");
+    setGovError("");
+    setGovSaved("");
+  }, [s]);
+  const governance = s.governance.value;
+  const governanceFieldsId = useId();
+  const governanceDirty =
+    govOwner !== governance.ownerUserId ||
+    govReviewDate !== (governance.reviewDate ?? "") ||
+    govExpirationDate !== (governance.expirationDate ?? "");
+  const saveGovernance = async () => {
+    setGovBusy(true);
+    setGovError("");
+    setGovSaved("");
+    try {
+      await s.updateGovernance({
+        ownerUserId: govOwner,
+        reviewDate: govReviewDate || null,
+        expirationDate: govExpirationDate || null,
+      });
+      setGovSaved("治理设置已保存");
+      refresh();
+    } catch (error) {
+      setGovError((error as Error).message);
+      refresh();
+    } finally {
+      setGovBusy(false);
+    }
+  };
+
   // P2-T017 显示期解析上下文：record 随本工作区会话存活（EditorWorkspace
   // 按文档/语言重挂即重置，保存→重开回到"最新版本"口径），assetService
   // 槽位随后续连接保持最新；显示口径绝不写入文档 JSON。
@@ -1431,21 +1519,176 @@ function EditorWorkspace({
                 产品默认版本仅影响新建文档初始值，不更改既有适用版本
               </div>
             </div>
+          </div>
+
+          {/* SECTION 4: 治理与复审（P8-T001） */}
+          <div className="h-px bg-slate-200 mb-6" />
+          <div className="space-y-3 mb-6 text-xs" aria-label="治理与复审">
+            <div className="flex items-start justify-between gap-2">
+              <span className="editor-properties-label">治理与复审</span>
+              <div className="flex flex-wrap justify-end gap-1">
+                {governance.needsReview && (
+                  <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                    需复核
+                  </span>
+                )}
+                {governance.expired && (
+                  <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800">
+                    已过期
+                  </span>
+                )}
+                {governance.ownerUserId === null && (
+                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                    未指派负责人
+                  </span>
+                )}
+                {!governance.needsReview &&
+                  !governance.expired &&
+                  governance.ownerUserId !== null && (
+                    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                      无需复审
+                    </span>
+                  )}
+              </div>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              健康标记只描述潜在风险，不改变编校状态、Revision 或当前线上
+              Publication，也不会自动下线。判定使用服务端 UTC 日历日
+              {governance.evaluatedOn}。
+            </p>
             <div className="space-y-1">
-              <label className="text-slate-600 block font-medium">
+              <label
+                className="block font-medium text-slate-600"
+                htmlFor={`${governanceFieldsId}-owner`}
+              >
                 文档负责人
               </label>
-              <div className="flex items-center space-x-2 p-1.5 bg-slate-50 rounded border border-slate-200">
-                <div className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-bold">
-                  {(s.snapshot.document.ownerUserId ?? "未")[0].toUpperCase()}
+              <select
+                id={`${governanceFieldsId}-owner`}
+                aria-label="文档负责人"
+                disabled={!s.writable || govBusy}
+                value={govOwner ?? ""}
+                className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-indigo-500 focus:outline-none disabled:opacity-40"
+                onChange={(event) => {
+                  setGovOwner(event.target.value || null);
+                  setGovSaved("");
+                }}
+              >
+                <option value="">未指派负责人</option>
+                {members.map((member) => (
+                  <option key={member.userId} value={member.userId}>
+                    {member.displayName}（{member.userId}）
+                  </option>
+                ))}
+                {govOwner !== null &&
+                  !members.some((member) => member.userId === govOwner) && (
+                    <option value={govOwner}>
+                      {govOwner}（不在当前成员名册）
+                    </option>
+                  )}
+              </select>
+              {membersState === "loading" && (
+                <div role="status" className="text-[11px] text-slate-400">
+                  正在加载成员名册…
                 </div>
-                <span className="text-slate-800 font-medium">
-                  {s.snapshot.document.ownerUserId ?? "未指定"}
-                </span>
-              </div>
+              )}
+              {membersState === "error" && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 text-[11px] text-rose-700"
+                >
+                  成员名册加载失败，负责人选择不可用。
+                  <button
+                    type="button"
+                    className="text-indigo-700 underline"
+                    onClick={() => setMembersAttempt((value) => value + 1)}
+                  >
+                    重试
+                  </button>
+                </div>
+              )}
+              {membersState === "ready" && members.length === 0 && (
+                <div className="text-[11px] text-slate-400">
+                  当前项目暂无成员名册，仅可设为未指派。
+                </div>
+              )}
               <div className="text-[11px] text-slate-400">
-                负责人元数据不授予权限
+                负责人元数据不授予任何权限
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block space-y-1">
+                <span className="font-medium text-slate-600">复审日期</span>
+                <input
+                  type="date"
+                  aria-label="复审日期"
+                  disabled={!s.writable || govBusy}
+                  value={govReviewDate}
+                  className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-indigo-500 focus:outline-none disabled:opacity-40"
+                  onChange={(event) => {
+                    setGovReviewDate(event.target.value);
+                    setGovSaved("");
+                  }}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-medium text-slate-600">过期日期</span>
+                <input
+                  type="date"
+                  aria-label="过期日期"
+                  disabled={!s.writable || govBusy}
+                  value={govExpirationDate}
+                  className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-indigo-500 focus:outline-none disabled:opacity-40"
+                  onChange={(event) => {
+                    setGovExpirationDate(event.target.value);
+                    setGovSaved("");
+                  }}
+                />
+              </label>
+            </div>
+            <div className="text-[11px] text-slate-400">
+              复审日当天起标记为需复核；过期日当天仍有效，次日起标记为已过期。
+            </div>
+            {govError && (
+              <div role="alert" className="text-[11px] text-rose-700">
+                {govError}
+              </div>
+            )}
+            {govSaved && (
+              <div role="status" className="text-[11px] text-emerald-700">
+                {govSaved}
+              </div>
+            )}
+            {!s.writable && (
+              <div className="text-[11px] text-slate-500">
+                {s.snapshot.frozen
+                  ? "归档上下文下治理设置只读"
+                  : "当前账号没有编辑权限，治理设置只读"}
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="rounded bg-indigo-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={!s.writable || !governanceDirty || govBusy}
+                onClick={() => void saveGovernance()}
+              >
+                {govBusy ? "保存中…" : "保存治理设置"}
+              </button>
+              <button
+                type="button"
+                className="rounded border border-slate-200 px-2.5 py-1 text-[11px] text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={!governanceDirty || govBusy}
+                onClick={() => {
+                  setGovOwner(governance.ownerUserId);
+                  setGovReviewDate(governance.reviewDate ?? "");
+                  setGovExpirationDate(governance.expirationDate ?? "");
+                  setGovError("");
+                  setGovSaved("");
+                }}
+              >
+                撤销更改
+              </button>
             </div>
           </div>
 

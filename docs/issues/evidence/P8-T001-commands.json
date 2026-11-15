@@ -1,0 +1,119 @@
+{
+  "issue": "P8-T001",
+  "date": "2026-11-15",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "environment": {
+    "branch": "codex/phase-7-internal-knowledge-access",
+    "baseline": "92eb8b4acdce0e7fbcbe28709e88eb223a88c2c2 (P2-T045 top); pre-existing .gitignore modification and untracked .agents/ and logs/ preserved",
+    "go": "1.25.5 (pinned toolchain, PATH=$HOME/sdk/go1.25.5/bin:$PATH; shell default 1.26.10 not accepted by toolchain:check)",
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "docker": "available",
+    "note": "Local delivery only; no push/merge/deploy."
+  },
+  "commands": [
+    {
+      "command": "pnpm toolchain:check",
+      "exit": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3",
+      "log": "docs/issues/evidence/logs/P8-T001/toolchain.log"
+    },
+    {
+      "command": "pnpm codegen",
+      "exit": 0,
+      "result": "OpenAPI 0.53.0 / 164 operations; Go interface, TS paths and manifest reproducible",
+      "log": "docs/issues/evidence/logs/P8-T001/codegen.log"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exit": 0,
+      "result": "OpenAPI 0.53.0 / 164 operations reproducible",
+      "log": "docs/issues/evidence/logs/P8-T001/codegen-check.log"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exit": 0,
+      "result": "OpenAPI + KDoc + publication + search projection + Core Events contracts pass; cases 503 / protocol 1165",
+      "log": "docs/issues/evidence/logs/P8-T001/validate-contracts.log"
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 1,
+      "result": "Only pre-existing pnpm-lock.yaml Prettier drift (git diff empty; HEAD bytes unchanged). All changed files pass; apps/admin-web lint and backend go vet exit 0.",
+      "log": "docs/issues/evidence/logs/P8-T001/lint.log"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web lint",
+      "exit": 0,
+      "result": "Prettier + tsc --noEmit clean",
+      "log": "docs/issues/evidence/logs/P8-T001/admin-lint.log"
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0,
+      "result": "Root tests pass, including OpenAPI/API protocol/codegen/migration expectations; admin suite 447 pass",
+      "log": "docs/issues/evidence/logs/P8-T001/test.log"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exit": 0,
+      "result": "447 tests pass, including four P8-T001 governance tests",
+      "log": "docs/issues/evidence/logs/P8-T001/admin-test.log"
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0,
+      "result": "TS packages, admin-web and go build ./... pass",
+      "log": "docs/issues/evidence/logs/P8-T001/build.log"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exit": 0,
+      "result": "42 ordered migrations / 113 tables; empty database, replay and drift rejection pass",
+      "log": "docs/issues/evidence/logs/P8-T001/db-smoke.log"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exit": 0,
+      "result": "Empty and upgrade paths pass existing immutable/state/isolation constraints",
+      "log": "docs/issues/evidence/logs/P8-T001/db-constraints.log"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exit": 0,
+      "result": "health/readiness, unauthenticated rejection, graceful SIGTERM, zero leaked connections",
+      "log": "docs/issues/evidence/logs/P8-T001/server-smoke.log"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exit": 0,
+      "result": "claim/success/failure/retry/dead-letter/concurrent claim and graceful shutdown",
+      "log": "docs/issues/evidence/logs/P8-T001/worker-smoke.log"
+    },
+    {
+      "command": "pnpm core:integration",
+      "exit": 0,
+      "result": "2935 HTTP responses / 164 operations covered; 1109 Core events / 41 kinds / 60 mutation operations; 100 Publication manifests; TestDocumentGovernanceIntegration four subtests PASS including official build + activation and byte-identical public reader before/after governance change",
+      "log": "docs/issues/evidence/logs/P8-T001/core-integration.log"
+    },
+    {
+      "command": "DOCFABRIC_VISUAL_SCREENSHOTS=docs/issues/evidence/screenshots node docs/issues/evidence/P8-T001-ui-check.mjs",
+      "exit": 0,
+      "result": "Desktop/empty/conflict/viewer/archived/390px/loading/error states PASS; 6 screenshots",
+      "log": "docs/issues/evidence/logs/P8-T001/ui-check.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0,
+      "result": "No whitespace errors in the P8-T001 working tree",
+      "log": "inline"
+    }
+  ],
+  "limitations": [
+    "Root pnpm lint remains exit 1 only because pnpm-lock.yaml is flagged by Prettier; git diff for the lockfile is empty and the bytes match HEAD, so this is pre-existing baseline drift, not a P8-T001 change.",
+    "No independent reviewer: final judgment is self-review, not independent review.",
+    "The governance UI was exercised in fixture mode; the API/permission/publication behavior was exercised against isolated real PostgreSQL/RustFS/Worker through core:integration.",
+    "No 180-day automatic review cycle or last-reviewed derivation is implemented; explicit review and expiration dates are the frozen-scope interpretation recorded in ADR-044.",
+    "Browser coverage is Chromium only; non-Chromium and screen-reader behavior remain unverified."
+  ]
+}

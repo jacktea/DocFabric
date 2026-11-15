@@ -232,6 +232,9 @@ export const routes = {
   listRevisions: ["/documents/{documentId}/revisions", "get"],
   getEditorial: ["/documents/{documentId}/editorial", "get"],
   applyEditorialAction: ["/documents/{documentId}/editorial", "post"],
+  // P8-T001 Document-level governance metadata and derived health markers.
+  getDocumentGovernance: ["/documents/{documentId}/governance", "get"],
+  updateDocumentGovernance: ["/documents/{documentId}/governance", "put"],
   getPermissions: ["/projects/{projectId}/permissions", "get"],
   updatePermissions: ["/projects/{projectId}/permissions", "put"],
   searchProject: ["/projects/{projectId}/search", "get"],
@@ -488,6 +491,22 @@ export function compileAPI(api) {
       /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(
         value,
       ) && Number.isFinite(Date.parse(value)),
+  });
+  // P8-T001 governance dates are real UTC calendar days: reject 2026-02-30.
+  ajv.addFormat("date", {
+    type: "string",
+    validate: (value) => {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return false;
+      const [year, month, day] = match.slice(1).map(Number);
+      if (year < 1970 || year > 9999) return false;
+      const date = new Date(Date.UTC(year, month - 1, day));
+      return (
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day
+      );
+    },
   });
   ajv.addFormat("double", { type: "number", validate: Number.isFinite });
   const kdocSchema = JSON.parse(

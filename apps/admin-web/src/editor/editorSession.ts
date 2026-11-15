@@ -5,8 +5,10 @@ import {
   type TiptapDocument,
 } from "@docfabric/kdoc-tiptap";
 import type {
+  DocumentGovernance,
   EditorService,
   EditorSnapshot,
+  ReplaceDocumentGovernance,
   SaveDraft,
   Revision,
 } from "../services/editorService.ts";
@@ -245,6 +247,9 @@ export class EditorSession {
   get decisions() {
     return this.snapshot.editorial.value.decisions;
   }
+  get governance() {
+    return this.snapshot.governance;
+  }
   content(): TiptapDocument {
     const r = kdocToTiptap(this.draft.body);
     if (!r.ok)
@@ -407,6 +412,46 @@ export class EditorSession {
       this.error = "";
     } catch (error) {
       this.fail(error);
+    } finally {
+      this.busy = false;
+    }
+  }
+  async updateGovernance(
+    input: ReplaceDocumentGovernance,
+  ): Promise<DocumentGovernance> {
+    if (!this.writable || this.archiveKey || this.blocked || this.offline) {
+      throw new Error(this.error || "当前为只读状态");
+    }
+    if (this.busy || this.pending) {
+      throw new Error("上一项操作正在处理中，请稍候");
+    }
+    if (this.saving) {
+      await this.saving;
+    }
+    this.busy = true;
+    try {
+      const res = await this.service.updateGovernance(
+        this.snapshot.document.documentId,
+        input,
+        this.snapshot.governance.etag,
+      );
+      this.snapshot.governance = res;
+      this.snapshot.document = {
+        ...this.snapshot.document,
+        ownerUserId: res.value.ownerUserId,
+      };
+      this.error = "";
+      return res.value;
+    } catch (error) {
+      // A rejected governance value (400/422) did not consume the ETag or
+      // change any context: keep the panel editable so the user can correct it.
+      if (
+        !(error instanceof EditorError) ||
+        ![400, 422].includes(error.status)
+      ) {
+        this.fail(error);
+      }
+      throw error;
     } finally {
       this.busy = false;
     }

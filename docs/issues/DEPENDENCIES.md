@@ -164,7 +164,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P7-T007](phase-7/P7-T007.md) | 7 | execution | [P7-T006](phase-7/P7-T006.md) |
 | [P7-T008](phase-7/P7-T008.md) | 7 | execution | [P7-EXIT](GATES.md#p7-exit) |
 | [P7-T009](phase-7/P7-T009.md) | 7 | execution | [P7-T008](phase-7/P7-T008.md) |
-| [P8-T001](phase-8/P8-T001.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit) |
+| [P8-T001](phase-8/P8-T001.md) | 8 | execution（Done / self_review_passed） | [P4-EXIT](GATES.md#p4-exit) |
 | [P8-T002](phase-8/P8-T002.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit), [P8-T001](phase-8/P8-T001.md) |
 | [P8-T003](phase-8/P8-T003.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit), [P8-T002](phase-8/P8-T002.md) |
 | [P8-T004](phase-8/P8-T004.md) | 8 | outline | [P4-EXIT](GATES.md#p4-exit) |

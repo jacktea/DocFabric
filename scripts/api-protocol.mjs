@@ -302,6 +302,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updateSpace",
         "updateCollection",
         "updateDocument",
+        "updateDocumentGovernance",
         "updateFaqCategory",
         "replaceFaqCategoryAssignments",
         "updatePermissions",

@@ -33,12 +33,13 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P7-T008/P7-T009 add nine local-account/session/member/token operations.
   // P2-T039 adds six Asset-folder/move operations, their read, and 23 cases.
   // P2-T040 adds two strict adminMedia request cases and one invalid mode.
-  assert.equal(report.operations, 162);
-  assert.equal(report.cases, 495);
+  // P8-T001 adds Document governance get/replace operations and eight cases.
+  assert.equal(report.operations, 164);
+  assert.equal(report.cases, 503);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    126,
+    130,
   );
 });
 

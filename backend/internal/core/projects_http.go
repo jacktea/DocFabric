@@ -166,6 +166,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		spaceCollections := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "collections" && (r.Method == "GET" || r.Method == "POST")
 		collectionSingle := strings.HasPrefix(path, "/collections/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
+		documentGovernance := len(segment) == 3 && segment[0] == "documents" && segment[2] == "governance" && (r.Method == "GET" || r.Method == "PUT")
 		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
 		spaceDocuments := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "documents" && (r.Method == "GET" || r.Method == "POST")
@@ -196,7 +197,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
 		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
-			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial ||
+			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial || documentGovernance ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
@@ -799,6 +800,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitUpdateDocumentResponse(w)
 			}
+		case documentGovernance && r.Method == "GET":
+			result, e := a.GetDocumentGovernance(ctx, coreapi.GetDocumentGovernanceRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetDocumentGovernanceResponse(w)
+			}
+		case documentGovernance:
+			result, e := a.UpdateDocumentGovernance(ctx, coreapi.UpdateDocumentGovernanceRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateDocumentGovernanceResponse(w)
+			}
 		case projectVersions && r.Method == "GET":
 			result, e := a.ListProjectVersions(ctx, coreapi.ListProjectVersionsRequestObject{ProjectId: segment[1]})
 			err = e
@@ -1036,6 +1049,12 @@ func (p *projectResponse) VisitListSpaceDocumentsResponse(w http.ResponseWriter)
 }
 func (p *projectResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error { return p.write(w) }
 func (p *projectResponse) VisitUpdateDocumentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {

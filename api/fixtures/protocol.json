@@ -42360,6 +42360,485 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-get-200",
+      "operationId": "getDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"version-1\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "ownerUserId": "user-1",
+            "reviewDate": "2026-11-15",
+            "expirationDate": "2026-11-15",
+            "needsReview": true,
+            "expired": false,
+            "evaluatedOn": "2026-11-15"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-get-404",
+      "operationId": "getDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-200",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"version-1\""
+          },
+          "body": {
+            "documentId": "doc-1",
+            "ownerUserId": "user-1",
+            "reviewDate": "2026-11-15",
+            "expirationDate": "2026-11-15",
+            "needsReview": true,
+            "expired": false,
+            "evaluatedOn": "2026-11-15"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-403",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-409",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-412",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-422",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/reviewDate",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-428",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-get-400",
+      "operationId": "getDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-get-401",
+      "operationId": "getDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-get-403",
+      "operationId": "getDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-get-422",
+      "operationId": "getDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/documentId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-400",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-401",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t001-governance-put-404",
+      "operationId": "updateDocumentGovernance",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        },
+        "headers": {
+          "if-match": "\"version-1\""
+        },
+        "body": {
+          "ownerUserId": null,
+          "reviewDate": null,
+          "expirationDate": null
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

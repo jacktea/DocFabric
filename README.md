@@ -98,7 +98,7 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 当前阶段
 
-2026-11-09：Phase 6（Developer Portal / OpenAPI）已完成，P6-T001～P6-T007 与 P6-EXIT 均 Done / self_review_passed（自审，非独立审查），并已进入 `main@5511229`。Phase 7（Internal Knowledge & Access）在本地 `codex/phase-7-internal-knowledge-access` 上进行：P7-T001～P7-T009 已 Done / self_review_passed（自审）；P7-EXIT 经 P7-T007 方案 A（Publication V1 restricted 允许无 policy，policy 仅可选 metadata）关闭两项缺口后 r2 复判 **Done / self_review_passed**（自审，非独立审查）；P7-E03 控制台身份扩展（P7-T008/P7-T009）把管理端从手工“连接 Core API”改为邮箱+密码/组织 SSO 登录 + Organization-scoped session，并补齐成员账号生命周期与组织范围 API 令牌，契约 0.47.0 / 150 操作。Phase 8 未启动。Phase 7 交付未 push/merge/deploy。实时任务状态以 [STATUS](./STATUS.md) 与 [registry.json](./docs/issues/registry.json) 为准。
+2026-11-09：Phase 6（Developer Portal / OpenAPI）已完成，P6-T001～P6-T007 与 P6-EXIT 均 Done / self_review_passed（自审，非独立审查），并已进入 `main@5511229`。Phase 7（Internal Knowledge & Access）在本地 `codex/phase-7-internal-knowledge-access` 上进行：P7-T001～P7-T009 已 Done / self_review_passed（自审）；P7-EXIT 经 P7-T007 方案 A（Publication V1 restricted 允许无 policy，policy 仅可选 metadata）关闭两项缺口后 r2 复判 **Done / self_review_passed**（自审，非独立审查）；P7-E03 控制台身份扩展（P7-T008/P7-T009）把管理端从手工“连接 Core API”改为邮箱+密码/组织 SSO 登录 + Organization-scoped session，并补齐成员账号生命周期与组织范围 API 令牌，契约 0.47.0 / 150 操作。Phase 8 已启动：P8-T001 负责人、复审日期与过期规则 Done / self_review_passed（自审，非独立审查），OpenAPI 0.53.0 / 164 操作 / 42 迁移 / 113 表。Phase 7 与 Phase 8 交付未 push/merge/deploy。实时任务状态以 [STATUS](./STATUS.md) 与 [registry.json](./docs/issues/registry.json) 为准。
 
 以下为历史阶段记录，保留当时的交付描述：
 

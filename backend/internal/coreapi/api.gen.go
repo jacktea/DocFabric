@@ -16,6 +16,7 @@ import (
 
 	"github.com/oapi-codegen/nullable"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Defines values for AccountNotLinkedProblemCode.
@@ -5476,6 +5477,9 @@ type BuildNotReadyProblemTitle string
 // BuildNotReadyProblemType defines model for BuildNotReadyProblem.Type.
 type BuildNotReadyProblemType string
 
+// BusinessDate Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
+type BusinessDate = openapi_types.Date
+
 // ChangePasswordRequest defines model for ChangePasswordRequest.
 type ChangePasswordRequest struct {
 	CurrentPassword string `json:"currentPassword"`
@@ -5823,6 +5827,25 @@ type DocumentConflictTitle string
 
 // DocumentConflictType defines model for DocumentConflict.Type.
 type DocumentConflictType string
+
+// DocumentGovernance Document-level governance metadata and health annotations. Shared by all Locale variants; health markers never change editorial state, Revision, Site Draft or the active Publication and never trigger an automatic unpublish. needsReview is true when reviewDate is set and evaluatedOn is on or after it. expired is true when expirationDate is set and evaluatedOn is strictly after it. Derived annotations are evaluated per response and deliberately excluded from the ETag so that crossing midnight never invalidates a client's If-Match.
+type DocumentGovernance struct {
+	DocumentId Id `json:"documentId"`
+
+	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
+	EvaluatedOn    BusinessDate                            `json:"evaluatedOn"`
+	ExpirationDate nullable.Nullable[NullableBusinessDate] `json:"expirationDate"`
+
+	// Expired expirationDate has passed; the expiration date itself is still valid
+	Expired bool `json:"expired"`
+
+	// NeedsReview reviewDate is due on the evaluated UTC date
+	NeedsReview bool `json:"needsReview"`
+
+	// OwnerUserId Optional metadata label only; confers no permissions
+	OwnerUserId nullable.Nullable[NullableId]           `json:"ownerUserId"`
+	ReviewDate  nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
+}
 
 // DocumentList defines model for DocumentList.
 type DocumentList struct {
@@ -7074,6 +7097,9 @@ type NotFoundProblemTitle string
 // NotFoundProblemType defines model for NotFoundProblem.Type.
 type NotFoundProblemType string
 
+// NullableBusinessDate defines model for NullableBusinessDate.
+type NullableBusinessDate = BusinessDate
+
 // NullableId defines model for NullableId.
 type NullableId = Id
 
@@ -7766,6 +7792,13 @@ type ReplaceAsset struct {
 
 	// Validation Optional strict console-upload mode. `adminMedia` accepts only image/png, image/jpeg, image/webp, image/svg+xml and application/pdf whose decoded bytes match the declared media type and can be decoded or parsed. Core checks this before writing any object and returns 422 VALIDATION_FAILED with an errors[] code at /mediaType or /content: unsupported_media_type, media_type_mismatch or content_corrupt. Omitting the field keeps the legacy generic upload contract, so older clients and existing other media types are unchanged.
 	Validation *AssetUploadValidation `json:"validation,omitempty"`
+}
+
+// ReplaceDocumentGovernance Full replacement of stable governance metadata. Omitted or extra fields are rejected. The same values are a no-op: no metadata_version rotation, no Core change event and the same ETag. ownerUserId must be a member of this Project and its Organization. The two dates are independent; no ordering or automatic cycle is imposed.
+type ReplaceDocumentGovernance struct {
+	ExpirationDate nullable.Nullable[NullableBusinessDate] `json:"expirationDate"`
+	OwnerUserId    nullable.Nullable[NullableId]           `json:"ownerUserId"`
+	ReviewDate     nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
 }
 
 // ReplaceFaqCategoryAssignments defines model for ReplaceFaqCategoryAssignments.
@@ -9044,6 +9077,12 @@ type ApplyEditorialAction409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
 
+// UpdateDocumentGovernanceParams defines parameters for UpdateDocumentGovernance.
+type UpdateDocumentGovernanceParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // ListRevisionsParams defines parameters for ListRevisions.
 type ListRevisionsParams struct {
 	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
@@ -9892,6 +9931,9 @@ type SaveWorkingCopyJSONRequestBody = SaveWorkingCopy
 
 // ApplyEditorialActionJSONRequestBody defines body for ApplyEditorialAction for application/json ContentType.
 type ApplyEditorialActionJSONRequestBody = EditorialAction
+
+// UpdateDocumentGovernanceJSONRequestBody defines body for UpdateDocumentGovernance for application/json ContentType.
+type UpdateDocumentGovernanceJSONRequestBody = ReplaceDocumentGovernance
 
 // CreateRevisionJSONRequestBody defines body for CreateRevision for application/json ContentType.
 type CreateRevisionJSONRequestBody = CreateRevision
@@ -14872,6 +14914,12 @@ type ServerInterface interface {
 	// ApplyEditorialAction Submit, approve, return or archive one exact Locale context
 	// (POST /documents/{documentId}/editorial)
 	ApplyEditorialAction(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ApplyEditorialActionParams)
+	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
+	// (GET /documents/{documentId}/governance)
+	GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// UpdateDocumentGovernance Replace Document-level owner, review date and expiration metadata
+	// (PUT /documents/{documentId}/governance)
+	UpdateDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateDocumentGovernanceParams)
 	// ListRevisions List immutable Revisions for exactly one Document Locale
 	// (GET /documents/{documentId}/revisions)
 	ListRevisions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListRevisionsParams)
@@ -16613,6 +16661,86 @@ func (siw *ServerInterfaceWrapper) ApplyEditorialAction(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ApplyEditorialAction(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentGovernance operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentGovernance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentGovernance(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateDocumentGovernance operation middleware
+func (siw *ServerInterfaceWrapper) UpdateDocumentGovernance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateDocumentGovernanceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateDocumentGovernance(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -23399,6 +23527,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/draft", wrapper.SaveWorkingCopy)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.GetEditorial)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.ApplyEditorialAction)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.UpdateDocumentGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.ListRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.CreateRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faq-categories/{categoryId}", wrapper.GetFaqCategory)
@@ -28130,6 +28260,295 @@ type ApplyEditorialAction428ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ApplyEditorialAction428ApplicationProblemPlusJSONResponse) VisitApplyEditorialActionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentGovernanceRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type GetDocumentGovernanceResponseObject interface {
+	VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentGovernance200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type GetDocumentGovernance200JSONResponse struct {
+	Body    DocumentGovernance
+	Headers GetDocumentGovernance200ResponseHeaders
+}
+
+func (response GetDocumentGovernance200JSONResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentGovernance400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentGovernance400ApplicationProblemPlusJSONResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentGovernance401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentGovernance401ApplicationProblemPlusJSONResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentGovernance403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentGovernance403ApplicationProblemPlusJSONResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentGovernance404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentGovernance404ApplicationProblemPlusJSONResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentGovernance422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentGovernance422ApplicationProblemPlusJSONResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernanceRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Params     UpdateDocumentGovernanceParams
+	Body       *UpdateDocumentGovernanceJSONRequestBody
+}
+
+type UpdateDocumentGovernanceResponseObject interface {
+	VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error
+}
+
+type UpdateDocumentGovernance200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type UpdateDocumentGovernance200JSONResponse struct {
+	Body    DocumentGovernance
+	Headers UpdateDocumentGovernance200ResponseHeaders
+}
+
+func (response UpdateDocumentGovernance200JSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernance400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentGovernance400ApplicationProblemPlusJSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernance401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentGovernance401ApplicationProblemPlusJSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernance403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentGovernance403ApplicationProblemPlusJSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernance404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentGovernance404ApplicationProblemPlusJSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernance409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentGovernance409ApplicationProblemPlusJSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernance412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentGovernance412ApplicationProblemPlusJSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernance422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentGovernance422ApplicationProblemPlusJSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateDocumentGovernance428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateDocumentGovernance428ApplicationProblemPlusJSONResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -45137,6 +45556,12 @@ type StrictServerInterface interface {
 	// ApplyEditorialAction Submit, approve, return or archive one exact Locale context
 	// (POST /documents/{documentId}/editorial)
 	ApplyEditorialAction(ctx context.Context, request ApplyEditorialActionRequestObject) (ApplyEditorialActionResponseObject, error)
+	// GetDocumentGovernance Read Document-level owner, review date, expiration and health markers
+	// (GET /documents/{documentId}/governance)
+	GetDocumentGovernance(ctx context.Context, request GetDocumentGovernanceRequestObject) (GetDocumentGovernanceResponseObject, error)
+	// UpdateDocumentGovernance Replace Document-level owner, review date and expiration metadata
+	// (PUT /documents/{documentId}/governance)
+	UpdateDocumentGovernance(ctx context.Context, request UpdateDocumentGovernanceRequestObject) (UpdateDocumentGovernanceResponseObject, error)
 	// ListRevisions List immutable Revisions for exactly one Document Locale
 	// (GET /documents/{documentId}/revisions)
 	ListRevisions(ctx context.Context, request ListRevisionsRequestObject) (ListRevisionsResponseObject, error)
@@ -46590,6 +47015,66 @@ func (sh *strictHandler) ApplyEditorialAction(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ApplyEditorialActionResponseObject); ok {
 		if err := validResponse.VisitApplyEditorialActionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentGovernance operation middleware
+func (sh *strictHandler) GetDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request GetDocumentGovernanceRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDocumentGovernance(ctx, request.(GetDocumentGovernanceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentGovernance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentGovernanceResponseObject); ok {
+		if err := validResponse.VisitGetDocumentGovernanceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateDocumentGovernance operation middleware
+func (sh *strictHandler) UpdateDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateDocumentGovernanceParams) {
+	var request UpdateDocumentGovernanceRequestObject
+
+	request.DocumentId = documentId
+	request.Params = params
+
+	var body UpdateDocumentGovernanceJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateDocumentGovernance(ctx, request.(UpdateDocumentGovernanceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateDocumentGovernance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateDocumentGovernanceResponseObject); ok {
+		if err := validResponse.VisitUpdateDocumentGovernanceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

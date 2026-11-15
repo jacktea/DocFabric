@@ -50,8 +50,8 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 		if !idPattern.MatchString(owner) {
 			return in, invalid("/ownerUserId"), nil
 		}
-		var exists bool
-		if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM project_memberships m JOIN projects p ON p.id=m.project_id JOIN organization_memberships o ON o.organization_id=p.organization_id AND o.user_id=m.user_id WHERE m.project_id=$1 AND m.user_id=$2)`, project, owner).Scan(&exists); err != nil {
+		exists, err := s.projectMemberExists(project, owner)
+		if err != nil {
 			return in, nil, err
 		}
 		if !exists {

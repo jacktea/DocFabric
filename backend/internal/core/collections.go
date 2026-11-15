@@ -543,6 +543,7 @@ func (s *projectSession) updateCollection(id string) (*projectResponse, error) {
 
 type documentRow struct {
 	owner                                           *string
+	reviewDate, expirationDate                      *time.Time
 	id, project, space, version, docMode, spaceMode string
 	projectArchived, spaceArchived                  bool
 	memberRole, grantRole, docGrant                 string
@@ -567,7 +568,7 @@ func (r documentRow) role() string {
 	return highestRole(applicable, spaceGrant, r.docGrant)
 }
 
-const selectDocument = `SELECT d.owner_user_id,d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
+const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
  s.permission_mode,(s.lifecycle='archived'),(p.lifecycle='archived'),
  COALESCE(m.role::text,''),COALESCE(g.role::text,''),COALESCE(dg.role::text,'')
  FROM documents d
@@ -578,7 +579,7 @@ const selectDocument = `SELECT d.owner_user_id,d.id,d.project_id,d.space_id,d.me
 
 func scanDocument(row pgx.Row) (documentRow, error) {
 	var r documentRow
-	err := row.Scan(&r.owner, &r.id, &r.project, &r.space, &r.version, &r.docMode,
+	err := row.Scan(&r.owner, &r.reviewDate, &r.expirationDate, &r.id, &r.project, &r.space, &r.version, &r.docMode,
 		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant)
 	return r, err
 }

@@ -242,6 +242,14 @@ func (a *API) UpdateDocument(ctx context.Context, r coreapi.UpdateDocumentReques
 	return a.projectOperation(ctx, "document-update", r.DocumentId, r)
 }
 
+func (a *API) GetDocumentGovernance(ctx context.Context, r coreapi.GetDocumentGovernanceRequestObject) (coreapi.GetDocumentGovernanceResponseObject, error) {
+	return a.projectOperation(ctx, "document-governance-get", r.DocumentId, r)
+}
+
+func (a *API) UpdateDocumentGovernance(ctx context.Context, r coreapi.UpdateDocumentGovernanceRequestObject) (coreapi.UpdateDocumentGovernanceResponseObject, error) {
+	return a.projectOperation(ctx, "document-governance-update", r.DocumentId, r)
+}
+
 func (a *API) ListCollections(ctx context.Context, r coreapi.ListCollectionsRequestObject) (coreapi.ListCollectionsResponseObject, error) {
 	return a.projectOperation(ctx, "collection-list", r.SpaceId, r)
 }

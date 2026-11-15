@@ -134,3 +134,4 @@ Follow-ups
 - [ADR-041 — Private Site 的运行时鉴权与 Hybrid SSR](ADR-041-private-site-runtime-access.md) — P7-T004 / OpenAPI 0.43.0 additive / 公开读取可选凭证 / 受限模式实时查 Project 继承角色 / 401/403 零内容泄露 / 公开静态、受限按请求 SSR / no-store。
 - [ADR-042 — 成员管理与有效权限解释](ADR-042-member-administration-and-permission-explanation.md) — P7-T002 / OpenAPI 0.45.0 additive / 无新迁移 / 组织角色仅准入、不产生 Project 角色 / 直接、团队、组织来源分离 / 移除成员级联团队归属与直接授权 / 最后组织管理员保护。
 - [ADR-043 — 本地账号、会话与组织 API 令牌](ADR-043-local-accounts-console-sessions.md) — P7-T008/P7-T009 / OpenAPI 0.47.0 additive / forward 0037 / 全局邮箱+Argon2id 密码账号 / 组织范围 session 与控制台 cookie / 多组织选择令牌 / 单组织账号管理边界 / 组织范围用户 API 令牌 / CSRF 与登录限流。
+- [ADR-044 — Document 治理元数据与派生健康标记](ADR-044-document-governance-metadata.md) — P8-T001 / OpenAPI 0.53.0 additive / forward 0042 / owner+复审日+过期日 / UTC 读时判定 / 不改编校态、Revision 或 Active Publication / 治理 ETag 排除派生标记 / 无 180 天自动周期。

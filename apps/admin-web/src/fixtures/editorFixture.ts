@@ -7,9 +7,49 @@ import {
   type Tagged,
   type WorkingCopy,
   type Editorial,
+  type DocumentGovernance,
+  type ReplaceDocumentGovernance,
   type Revision,
 } from "../services/editorService.ts";
 import type { KDocDocument } from "@docfabric/kdoc-tiptap";
+
+/** Fixture governance dates stay relative so the demo keeps a stable mix of
+ * due, healthy and unassigned Documents regardless of the wall clock. */
+function fixtureDate(offsetDays: number): string {
+  const date = new Date(Date.now() + offsetDays * 86400000);
+  return date.toISOString().slice(0, 10);
+}
+
+function fixtureGovernance(
+  documentId: string,
+  ownerUserId: string | null,
+  reviewDate: string | null,
+  expirationDate: string | null,
+): DocumentGovernance {
+  const evaluatedOn = fixtureDate(0);
+  return {
+    documentId,
+    ownerUserId,
+    reviewDate,
+    expirationDate,
+    needsReview: reviewDate !== null && evaluatedOn >= reviewDate,
+    expired: expirationDate !== null && evaluatedOn > expirationDate,
+    evaluatedOn,
+  };
+}
+
+function isFixtureBusinessDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  if (year < 1970 || year > 9999) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
 
 const body: KDocDocument = {
   schema: "kdoc",
@@ -397,6 +437,15 @@ export class FixtureEditorService implements EditorService {
       documentEtag: '"demo-doc-v1"',
       draft: { value: draft, etag: '"demo-v1"' },
       editorial: { value: editorial, etag: '"demo-e1"' },
+      governance: {
+        value: fixtureGovernance(
+          id,
+          d.ownerUserId,
+          id === "doc-1" ? fixtureDate(-3) : fixtureDate(30),
+          id === "doc-1" ? fixtureDate(30) : null,
+        ),
+        etag: '"demo-gov-v1"',
+      },
       actions:
         this.scenario === "viewer" || this.scenario === "review_viewer"
           ? ["read"]
@@ -511,6 +560,66 @@ export class FixtureEditorService implements EditorService {
       value: structuredClone(this.snapshot.document),
       etag: this.snapshot.documentEtag,
     };
+  }
+  async getGovernance(id: string): Promise<Tagged<DocumentGovernance>> {
+    if (!this.snapshot || this.snapshot.document.documentId !== id)
+      throw new EditorError(404, null);
+    return {
+      value: structuredClone(this.snapshot.governance.value),
+      etag: this.snapshot.governance.etag,
+    };
+  }
+  async updateGovernance(
+    id: string,
+    input: ReplaceDocumentGovernance,
+    etag: string,
+  ): Promise<Tagged<DocumentGovernance>> {
+    if (!this.snapshot || this.snapshot.document.documentId !== id)
+      throw new EditorError(404, null);
+    if (this.snapshot.frozen) throw new EditorError(409, null);
+    if (this.scenario === "conflict" || etag !== this.snapshot.governance.etag)
+      throw new EditorError(412, null);
+    for (const value of [input.reviewDate, input.expirationDate]) {
+      if (value !== null && !isFixtureBusinessDate(value))
+        throw new EditorError(422, null);
+    }
+    const allowedOwners = new Set([
+      "user-admin",
+      "user-editor-1",
+      "user-reviewer",
+      "user-viewer",
+      "user-lf",
+      "user-wm",
+      "user-cc",
+      "user-rd",
+      "user-lw",
+    ]);
+    if (input.ownerUserId !== null && !allowedOwners.has(input.ownerUserId))
+      throw new EditorError(422, null);
+    const current = this.snapshot.governance.value;
+    if (
+      current.ownerUserId === input.ownerUserId &&
+      current.reviewDate === input.reviewDate &&
+      current.expirationDate === input.expirationDate
+    ) {
+      return {
+        value: structuredClone(current),
+        etag: this.snapshot.governance.etag,
+      };
+    }
+    const next = fixtureGovernance(
+      id,
+      input.ownerUserId,
+      input.reviewDate,
+      input.expirationDate,
+    );
+    const nextEtag = `"demo-gov-${crypto.randomUUID()}"`;
+    this.snapshot.governance = { value: next, etag: nextEtag };
+    this.snapshot.document = {
+      ...this.snapshot.document,
+      ownerUserId: input.ownerUserId,
+    };
+    return { value: structuredClone(next), etag: nextEtag };
   }
   async save(
     _id: string,

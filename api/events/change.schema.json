@@ -51,6 +51,7 @@
         "collection-update",
         "document-create",
         "document-update",
+        "document-governance-update",
         "draft-save",
         "revision-create",
         "editorial-action",
