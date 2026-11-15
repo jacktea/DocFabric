@@ -1,0 +1,609 @@
+[db-smoke] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm db:smoke
+exit=0
+
+> @docfabric/workspace@ db:smoke /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/db-smoke.mjs
+
+Database preparation: container=docfabric-p0-t012-12973; database=docfabric_migration_smoke; network=none; no host ports/mounts; cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY
+40|0040_asset_version_previews.sql|aeba6e76405e1aaf29dcd9b6bbeec05dfa4fac88b9064b3bc4e31a0b78da3b70
+41|0041_asset_folders.sql|9aeabcfaec8faa71ad10858c9ef033982807b0b3ed8ff28b291abd1b42d63877
+42|0042_document_governance.sql|ab1e79f8056d0e8e0355e7002a2c4dc4a7e929315db01dcce0df6e10012fef67
+43|0043_project_governance_snapshots.sql|4159d7b26c1483562b444adc8dd9a812e768129caabb5a2b8907b01106e1c53a
+44|0044_analytics_events.sql|d96d230ca028a4fdf4ce0c279f4abf6191c02ea39bbc10ccc5ad749874905626
+PASS: empty database, 44 ordered versions, 120 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.
+LIMIT: effective ACL, archive enforcement, runtime concurrency/idempotency and publication remain unverified; systematic constraint acceptance lives in pnpm db:constraints.
+Disposable PostgreSQL container/anonymous volume removed.
+
+[db-constraints] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm db:constraints
+exit=0
+
+> @docfabric/workspace@ db:constraints /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/db-constraints.mjs
+
+Database preparation: container=docfabric-p0-t013-13820; databases=docfabric_migration_smoke(fresh full set) + docfabric_upgrade_probe(T012 delivered prefix first); network=none; no host ports/mounts; cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY
+PASS: 0038 to 0039 preserves both existing Asset versions and starts with no browse cursors.
+41|0041_asset_folders.sql|9aeabcfaec8faa71ad10858c9ef033982807b0b3ed8ff28b291abd1b42d63877
+42|0042_document_governance.sql|ab1e79f8056d0e8e0355e7002a2c4dc4a7e929315db01dcce0df6e10012fef67
+43|0043_project_governance_snapshots.sql|4159d7b26c1483562b444adc8dd9a812e768129caabb5a2b8907b01106e1c53a
+44|0044_analytics_events.sql|d96d230ca028a4fdf4ce0c279f4abf6191c02ea39bbc10ccc5ad749874905626
+PASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+LIMIT: effective ACL/inheritance, archive write rejection, runtime transaction concurrency, durable idempotency and publication atomicity remain service/Phase 1+ obligations.
+Disposable PostgreSQL container/anonymous volume removed.
+
+[server-smoke] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm server:smoke
+exit=0
+
+> @docfabric/workspace@ server:smoke /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/server-smoke.mjs
+
+Server smoke: container=docfabric-p0-t014-27576; database=docfabric_server_smoke; loopback-only published port; cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY
+Server binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-server-smoke-MBKIJx/docfabric-server
+PASS: unset database variables rejected with exit 1 and a named-variable diagnostic
+PASS: unset object storage variables rejected with exit 1 and a named-variable diagnostic
+PASS: unset identity encryption key rejected with exit 1 and a named-variable diagnostic
+PASS: unreachable database rejected with exit 1 naming the target host:port/database
+PostgreSQL 17.2 ready on 127.0.0.1:33565 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)
+Migrations applied through 44 ordered versions
+PASS: unreachable object storage rejected with exit 1 naming endpoint and bucket
+RustFS (pinned digest) healthy at http://127.0.0.1:33566; bucket docfabric-server-smoke is created on demand by the server
+Server listening on 127.0.0.1:55685
+PASS: /healthz 200 ok; /readyz 200 ready with database and object storage up; secret never logged
+PASS: implemented Project routes require identity (401); Document and Asset boundaries also require identity (401)
+PASS: server holds real PostgreSQL connections (1)
+PASS: SIGTERM drained the HTTP server, closed the pool and exited 0
+PASS: no server connections remain in pg_stat_activity after exit
+PASS: configuration diagnostics (database and object storage), startup ping and bucket readiness, health/readiness, unauthenticated business routes rejected, graceful SIGTERM exit 0 and zero leaked connections.
+LIMIT: startup/identity smoke only — effective permission combinations, Asset byte round trips and transaction behavior are verified separately by core:integration; no publication behavior is claimed.
+Disposable PostgreSQL/RustFS containers and server build directory removed.
+
+[worker-smoke] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm worker:smoke
+exit=0
+
+> @docfabric/workspace@ worker:smoke /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/worker-smoke.mjs
+
+Worker smoke: container=docfabric-p0-t015-28120; database=docfabric_worker_smoke; loopback-only published port; cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY
+Worker binary built: /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-worker-smoke-RQuXX8/docfabric-worker
+PASS: unset database variables rejected with exit 1 and a named-variable diagnostic
+PostgreSQL 17.2 ready on 127.0.0.1:33567 (postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3)
+Migrations applied through 44 ordered versions
+PASS: unreachable database rejected with exit 1 naming the target
+PASS: real-database Go worker tests (claim/success, retry+backoff, dead letter, concurrent exactly-once claim)
+PASS: FOR UPDATE SKIP LOCKED boundary — second session skips the locked row; rollback releases it for redelivery
+PASS: worker started, claimed and recorded both probe successes (attempts 0, no last_error)
+PASS: unknown event type recorded failures with last_error, retried with backoff and stayed dead at the cap
+PASS: two concurrent workers processed 8 events, each exactly once
+PASS: SIGTERM after a claim exited 0, the claimed event completed and no worker connections remain
+PASS: configuration diagnostics, migrated-database startup, claim/success/failure/retry/dead-letter, concurrent claim boundary, graceful shutdown.
+LIMIT: claim-loop smoke only — Core producer/actor/transaction acceptance is in core:integration; no business consumer, search indexer, site builder or exactly-once delivery is claimed; delivery is at-least-once.
+Disposable PostgreSQL container and worker build directory removed.
+
+[retention] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ node docs/issues/evidence/P8-T004-retention-check.mjs
+exit=0
+DRY: analytics-retention: mode=dry-run skipped=false cutoff=2026-08-17T13:15:35Z days=3 page_view_days=0 visitor_days=0 feedback_days=0 search_days=0 page_views_deleted=2 feedback_votes_deleted=1 search_metrics_deleted=1
+RUN: analytics-retention: mode=retention skipped=false cutoff=2026-08-17T13:15:35Z days=3 page_view_days=3 visitor_days=3 feedback_days=2 search_days=2 page_views_deleted=2 feedback_votes_deleted=1 search_metrics_deleted=1
+SECOND: analytics-retention: mode=retention skipped=false cutoff=2026-08-17T13:15:35Z days=2 page_view_days=1 visitor_days=1 feedback_days=1 search_days=1 page_views_deleted=0 feedback_votes_deleted=0 search_metrics_deleted=0
+PASS: analytics-retention dry-run, 90-day boundary, long-term aggregate, cutoff-day safety and idempotent rerun.
+LEGACY DRY: search-metrics-purge: cutoff=2026-08-17T13:15:36Z deleted=1 dry_run=true retention_days=90
+LEGACY RUN: search-metrics-purge: cutoff=2026-08-17T13:15:36Z deleted=1 dry_run=false retention_days=90
+PASS: search-metrics-purge aggregates its day before deletion.
+
+[core] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_ANALYTICS_SCREENSHOTS="$PWD/logs/P8-EXIT-release-readiness/screenshots" DOCFABRIC_ANALYTICS_BROWSER=1 pnpm core:integration
+exit=0
+
+> @docfabric/workspace@ core:integration /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/core-integration.mjs
+
+PASS: P0 prefix 1..4 → all 44 delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.
+PASS: disposable RustFS (pinned digest) healthy at http://127.0.0.1:33575; isolated bucket docfabric-core-integration, prefix core-integration/.
+PASS: disposable Meilisearch (compose-pinned digest) healthy at http://127.0.0.1:33576; admin/reader indexes are created by the real consumers.
+PASS: actual identity-bootstrap CLI commits user, organization, explicit membership and hashed random credential; token omitted from logs.
+--- PASS: TestApiDefinitionImportIntegration (0.14s)
+--- PASS: TestApiDefinitionIntegration (0.25s)
+--- PASS: TestAssetsIntegration (0.79s)
+--- PASS: TestIdentityIntegration (0.17s)
+--- PASS: TestCollectionsIntegration (0.23s)
+--- PASS: TestDocumentsIntegration (0.31s)
+--- PASS: TestEventsIntegration (0.12s)
+--- PASS: TestFaqClassificationIntegration (0.57s)
+--- PASS: TestFaqIntegration (2.10s)
+--- PASS: TestKnowledgeCoreIntegration (0.52s)
+--- PASS: TestOrganizationMembersIntegration (0.09s)
+--- PASS: TestPermissionsIntegration (0.44s)
+--- PASS: TestProjectsIntegration (0.25s)
+--- PASS: TestRevisionsIntegration (0.65s)
+--- PASS: TestSiteNavigationIntegration (0.22s)
+--- PASS: TestSitePublicationsIntegration (0.23s)
+--- PASS: TestSiteSourcesIntegration (0.11s)
+--- PASS: TestSiteThemeIntegration (0.14s)
+--- PASS: TestSitesIntegration (0.27s)
+--- PASS: TestSnippetsIntegration (0.45s)
+--- PASS: TestSpacesIntegration (0.26s)
+--- PASS: TestVersionsIntegration (0.17s)
+--- PASS: TestWorkingCopiesIntegration (0.38s)
+--- PASS: TestLocalAccountsIntegration (1.01s)
+--- PASS: TestPublicationBuildsIntegration (0.52s)
+--- PASS: TestSiteAudienceRiskIntegration (0.19s)
+--- PASS: TestSitePreviewsIntegration (0.60s)
+--- PASS: TestPublicationActivationIntegration (0.74s)
+--- PASS: TestPublicationHistoryIntegration (0.49s)
+--- PASS: TestPublicReaderIntegration (0.28s)
+--- PASS: TestSiteDeactivationIntegration (0.27s)
+--- PASS: TestPublishingJointIntegration (0.57s)
+--- PASS: TestReaderSearchIntegration (0.12s)
+--- PASS: TestSearchMetricsIntegration (0.03s)
+--- PASS: TestSearchJointIntegration (3.07s)
+--- PASS: TestApiPublicationIntegration (0.20s)
+--- PASS: TestFaqPublicationIntegration (1.47s)
+--- PASS: TestAssetAdminMediaIntegration (0.11s)
+--- PASS: TestAssetCleanupIntegration (0.92s)
+--- PASS: TestAssetFoldersIntegration (0.18s)
+--- PASS: TestAssetQueryIntegration (2.14s)
+--- PASS: TestDocumentGovernanceIntegration (0.13s)
+--- PASS: TestDocumentHealthIntegration (0.20s)
+--- PASS: TestProjectGovernanceIntegration (0.13s)
+    zzzzzzzzzzzzzz_analytics_events_integration_test.go:779: PASS: real Core governance Chromium summary, masked viewer scope, loading/empty/retry, keyboard filter and detail, review dialog focus/Escape, anonymous and 390px layout
+        PASS: real Core analytics UI data, loading, date/site filters, chart and keyboard, retry focus, no-data/no-site, 390px layout and authenticated/anonymous boundaries
+--- PASS: TestAnalyticsEventsIntegration (7.34s)
+PASS
+    zzzzzzzzzz_asset_preview_integration_test.go:652: PASS P2-T037: replacement dimensions and PNGs remain exact; protected Publication builds both originals and rollback reuses v1 artifact and digest
+--- PASS: TestAssetPreviewIntegration (32.50s)
+PASS
+ok  	github.com/jacktea/DocFabric/backend/internal/server	32.846s
+
+PASS: 102 live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.
+PASS: 3056 actual HTTP responses (2936 predecessor + 120 joint) validated against formal OpenAPI schemas and headers; all 171 operations covered; 110 from the P3-T014 publishing joint acceptance suite; 66 from the P4-T008 first-document closed-loop search-joint suite.
+PASS: 1145 live Core events and paired audits validate against formal V1 schemas; all 41 source kinds and 60 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.
+
+[identity] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_OIDC_SECRET_KEY="$(openssl rand -hex 32)" node scripts/identity-access-joint-core.mjs
+exit=0
+P7-T006 identity/access joint acceptance: cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY; containers=docfabric-identity-access-36686/-storage/-meili; database=identity_access_joint
+PostgreSQL ready (127.0.0.1:33580); 44 ordered migrations applied.
+Meilisearch ready on http://127.0.0.1:57307 (getmeili/meilisearch@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c).
+Core http://127.0.0.1:57311 and Worker started; OIDC/session configuration loaded.
+PASS: bootstrap Organization plus 12 admitted identities; Organization roles never become Project roles.
+PASS: Direct Project roles plus two Team grants created; Team membership is Organization-only.
+A1 PASS: same user direct viewer + Team editor stack to effective editor; sources stay separated.
+A2 PASS: Space inherit keeps the Project role; restricted drops it until a direct Space supplement applies.
+A3 PASS: Document custom keeps only member exceptions; Project administrators keep governance; Team grants at Document scope are 422.
+A4 PASS: Organization administrator without a Project source has no Project actions and the Project is masked as 404.
+A5 PASS: removing the Team grant leaves the direct viewer source and its read action untouched.
+A6 PASS: removing the direct Project grant keeps the Team-derived editor source and its actions.
+A7 PASS: a Team-only member has Project access without any direct Project membership row.
+A8 PASS: the last direct Project administrator cannot be removed or demoted (409 LAST_ADMINISTRATOR) and the explanation flags it.
+A9 PASS: a Team-derived last Project administrator is protected against Team-grant and Team-member removal.
+A10 PASS: the last Organization administrator cannot be removed or demoted; a non-administrator removal is allowed.
+A11 PASS: removing an Organization membership cascades Team membership and direct grants; the target and Project are masked as 404.
+Private Site site_DCAY6KTUEL1vR0qgyJBNdwL1FSzqfuOw1gTm-2Z5KZ0 and public Site site_uKB7QMcUTszwsx-pN-lni9zLEo2w1y8Sl-KPR_SLgwc configured (draft/sources/navigation/theme).
+B0 PASS: conditional IdP configuration is write-only and explicit bindings are member-only.
+B1 PASS: authorize → stub IdP → callback sets an HttpOnly/Lax session; session read and logout revocation succeed.
+B2 PASS: state is single-use and returnTo must equal an allowlisted URL exactly.
+B3 PASS: unbound, removed and invalid-token logins are rejected with distinct, non-leaking codes.
+B4 PASS: expired and revoked sessions fail closed with 401.
+B6 PASS: the real Worker built and activated the restricted Publication; after the draft switches to restricted the Audience report is empty and no public risk confirmation is required.
+B5 PASS: private runtime denies anonymous/expired 401 and non-member/cross-Project 403 with zero content; viewer bearer and session read the frozen head and pinned resource; public invalid credentials still 200.
+B7 PASS: public Site non-Public content needs the exact administrator confirmation (403/422 negatives); confirmation itself never authenticates a reader.
+C1 PASS: restricted search 401/403/200 with zero-leak denials; public search ignores invalid credentials.
+C2 PASS: Team-grant and session revocation take effect on the very next restricted search request.
+C3 PASS: admin draft text is searchable only on the admin projection; the reader family is pinned to the database head across activation.
+C4 PASS: engine outage answers 503 SEARCH_UNAVAILABLE with no stale results and recovers without redeploying.
+D1 PASS: the four default roles match the frozen action matrix; only the Project administrator carries build/activate/rollback/manage_project/manage_permissions.
+D2 PASS: build/activate/rollback are allowed to the Project administrator or explicit Site owner only; editor/reviewer/viewer are 403 and an Organization-only administrator is 404.
+D3 PASS: Audience is a classification only — Internal content is served by Project authorization, never by the label or a restricted group.
+E1 PASS: real Astro private SSR returns 401/403/200 with generic denial pages and no-store/Vary.
+E2 PASS: browser SSO login renders the private publication and restricted search; focus/narrow 401 page is clean; revocation turns the next navigation into the generic 403 page.
+PASS: P7-T006 identity/authorization/access joint acceptance completed with 273 contract-validated HTTP exchanges across real PostgreSQL/RustFS/Meilisearch/Core/Worker/stub-IdP/Astro-private-SSR/Chrome.
+LIMIT: real corporate IdP, production reverse proxies/TLS/CDN cache headers, non-Chromium engines and screen readers remain unverified; fixture-copy states do not prove server permissions.
+Disposable PostgreSQL, RustFS and Meilisearch containers removed; Astro private dist left from the verification run.
+
+[faq] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ node scripts/faq-publication-core.mjs
+exit=1
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33583, http://127.0.0.1:33584).
+PASS: real editorial rows seeded (approved FAQ A/B/D, draft C, two categories).
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Core not ready: server configuration error: required identity variable unset or empty: DOCFABRIC_OIDC_SECRET_KEY
+
+    at file:///private/tmp/docfabric-v1-candidate.vmhfCklY/scripts/faq-publication-core.mjs:415:3
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
+
+[faq-retry] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_OIDC_SECRET_KEY="$(openssl rand -hex 32)" node scripts/faq-publication-core.mjs
+exit=0
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33599, http://127.0.0.1:33600).
+PASS: real editorial rows seeded (approved FAQ A/B/D, draft C, two categories).
+PASS: real Core server and Outbox Worker running.
+PASS: admin FAQ search finds the unapproved WorkingCopy draft and filters by the real Publication category.
+PASS: independent FAQ category source: 4 deduplicated FAQs, document pool stays 1.
+PASS: public-site Audience gate includes FAQ identity and exact confirmation.
+PASS: immutable snapshot pins 3 FAQ revisions, 1 hidden FAQ, 3 payload rows; drafts excluded.
+PASS: Worker packaged FAQ payload bytes into artifact b9891ae58079…
+PASS: explicit activation switched the exact FAQ snapshot head.
+PASS: anonymous head and digest-verified FAQ payload serve the exact pinned revision.
+PASS: reader FAQ search binds the exact head: WorkingCopy invisible, revision/route from the manifest, category facets equal filtered totals, internal ids rejected.
+PASS: reader FAQ search answers an honest 503 during the engine outage and self-heals after unpause.
+PASS: astro remote export includes FAQ index/detail; zero internal ids, drafts or stale placeholders.
+PASS: FAQ index shows the pinned 3 questions, source categories and a real search entry.
+PASS: category filter counts equal the visible FAQ set (Guides 1 / all 3).
+PASS: FAQ filter and accordion are keyboard reachable; native details toggles.
+PASS: FAQ detail renders the exact payload answer through the shared KDoc renderer without identity leakage.
+PASS: Locale fallback entries are explicitly marked untranslated on the reader page.
+PASS: home FAQ entry resolves and the 768px layout stacks filter above the list.
+PASS: FAQ search results render <mark>, category facets, FAQ badge, hit navigation and keyboard-reachable type filters; 768px stacks.
+PASS: FAQ index search submits to the same Publication-bound /search with a real FAQ result.
+PASS: explicit deactivation pauses anonymous FAQ reads with the shared 404.
+PASS: 27 contract-validated exchanges; FAQ publication + search journey complete (22 PASS lines, 8 screenshots).
+
+[api-portal] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ node scripts/developer-portal-core.mjs
+exit=1
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33586).
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Core not ready: server configuration error: required identity variable unset or empty: DOCFABRIC_OIDC_SECRET_KEY
+
+    at file:///private/tmp/docfabric-v1-candidate.vmhfCklY/scripts/developer-portal-core.mjs:337:3
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
+
+[api-portal-retry] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_OIDC_SECRET_KEY="$(openssl rand -hex 32)" node scripts/developer-portal-core.mjs
+exit=1
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33602).
+PASS: real Core server and Outbox Worker running.
+PASS: API definition r1 imported and validated.
+PASS: Developer Portal draft and API source configured.
+PASS: publication pub_SwPrizla9jf1B0u7ut8YdEWE_S13uRFY16CTOTd-Lcs built and activated (build bld_K8nwmquvPck51ratq34PCbuIMH9qevXSb6D0sy0RVlw).
+PASS: anonymous head pins the exact Revision 1 payload and contract.
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: exported pages leak internal identity site_Y_VtUQ2a0fq0XkNQgs1lFP5NYdxQOelZN3QJ2evdXqs
+    at file:///private/tmp/docfabric-v1-candidate.vmhfCklY/scripts/developer-portal-core.mjs:618:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
+
+[api-portal-diagnostic] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_OIDC_SECRET_KEY="$(openssl rand -hex 32)" node scripts/.p8-exit-developer-portal-diagnostic.mjs
+exit=0
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33605).
+PASS: real Core server and Outbox Worker running.
+PASS: API definition r1 imported and validated.
+PASS: Developer Portal draft and API source configured.
+PASS: publication pub_GyGZ9DSKakTOBmIHJyXuZRJDQsaMr86CliXnjtGRJ5g built and activated (build bld_Zx0JsMfIi7a8JL2N9_v9h0b1y9_iIR4VF8kYHQ3LV8g).
+PASS: anonymous head pins the exact Revision 1 payload and contract.
+DIAGNOSTIC: exact siteId present once in the analytics configuration of each of the six Portal HTML files; testing remaining assertions separately.
+PASS: remote Astro export contains API detail/catalog and no internal ids.
+PASS: desktop API detail, filters, code tabs, copy and catalog.
+PASS: 1024/768/375 responsive API reference without page overflow.
+PASS: r2 import does not rewrite the activated r1 reader.
+PASS: P6-T006 Developer Portal API Reference; 24 contract-validated HTTP exchanges.
+
+[api-search] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ node scripts/api-search-core.mjs
+exit=0
+PASS: disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33589).
+PASS: real Core server and Outbox Worker running.
+PASS: admin search projects definition r1 only.
+PASS: reader search pins definitionRevision 1 and manifest route /v1/en/api/search-users.
+PASS: Site B (pub_2SWn9k59yRrw9M1_cxDzrclwOL_bEKal8zVUBxb5_g4) exposes only its own API; empty query returns 200/total 0 and Site A entries are absent.
+PASS: admin r2 advanced while the active reader remains pinned to r1.
+PASS: blocking import 422 never advanced the admin entry.
+PASS: publication pub_hFIM7DkruxxyOi4AwoZQOxWVJivSL2MWXsCKk1Bhzp8 activated; reader search moved to revision 2.
+PASS: rollback to the first artifact returned the reader to r1 while admin stayed at r2.
+PASS: definition rename reached admin only; the active reader kept its frozen title.
+PASS: archive is visible only on the admin lifecycle; the active reader keeps serving r1.
+PASS: non-member 404 with zero leak, admin 422 invalid combinations, reader 400 malformed, unknown Site 404.
+PASS: physical isolation verified (1 admin / 2 reader documents, no cross fields).
+PASS: an unreachable engine answers an honest 503 SEARCH_UNAVAILABLE.
+PASS: P6-T007 API search and exact-version joint acceptance; 123 contract-validated HTTP exchanges.
+
+[reader-private] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ node docs/issues/evidence/P8-T004-ui-check.mjs
+exit=0
+PASS: disposable PostgreSQL + RustFS ready.
+PASS: real Core server and Outbox Worker running.
+PASS: official publication pub_AB-qFcLhHpVhmrNfAr4PpWGoVZPTdyoZso-hA8DISQ4 built and activated at /en/p8t004doc.
+PASS: PV/UV, helpful vote, change and keyboard activation against real Core rows.
+PASS: analytics GET/POST failure is non-blocking and honest.
+PASS: 390px layout, touch target, keyboard and console are clean.
+
+[reader-remote] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ node logs/P8-EXIT/reader-remote.mjs
+exit=0
+PASS: disposable PostgreSQL + RustFS ready.
+PASS: real Core server and Outbox Worker running.
+PASS: official publication pub_XQgmrIqnCQ8GZrPml_stdV8sM3JsKz-trhaxOaBXd5I built and activated at /en/p8t004doc.
+PASS: Astro static export built against the actual serving Publication.
+PASS: PV/UV, helpful vote, change and keyboard activation against real Core rows.
+PASS: analytics GET/POST failure is non-blocking and honest.
+PASS: 390px layout, touch target, keyboard and console are clean.
+
+[publication-browser] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_OIDC_SECRET_KEY="$(openssl rand -hex 32)" DOCFABRIC_VISUAL_SCREENSHOTS="$PWD/logs/P8-EXIT-release-readiness/publication" node docs/issues/evidence/P2-T044-core.mjs
+exit=0
+PASS exact revision review: viewer denied, return reason enforced, keyboard approval, active pointer unchanged
+PASS snapshot/build/activation/failure/retry/rollback with real Core and Worker
+PASS responsive review/publication, denied non-owner read, and Site-owner build/activation (real Core)
+
+[search-browser] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_OIDC_SECRET_KEY="$(openssl rand -hex 32)" node scripts/admin-search-query-core.mjs --browser
+exit=0
+Admin search query integration: cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY; containers=docfabric-search-query-32153; db=admin_search_query_test
+PostgreSQL ready (127.0.0.1:33571); migrations applied: 44
+Meilisearch ready on http://127.0.0.1:33573
+All 7 documents indexed into Meilisearch docfabric_admin_v1
+
+--- Scenario 1: Admin full search & Chinese highlight ---
+PASS: Chinese full-text query hit with <mark> highlights verified: <mark>单点</mark><mark>登录</mark>安全审计流程规范
+PASS: All four editorial states present in admin query results: [ 'in_review', 'approved', 'draft', 'archived' ]
+
+--- Scenario 2: Filtering and Facets consistency ---
+PASS: Filters and Facets match truth exactly: {
+  editorialStates: { approved: 1, archived: 1, draft: 4, in_review: 1 },
+  kinds: { api_contract: 0, document: 7, faq: 0, snippet: 0 },
+  locales: { en: 1, zh: 6 },
+  spaces: {
+    's_IlZw_X0K6UzfEV5MpplMdZ-oKRHfJ04N55kzVyWyqig': 6,
+    s_Wh35Dnb4_yk9dZYa4WEAQfHZ0l7gWo7IAhwTG3ZIaik: 1
+  }
+}
+
+--- Scenario 3: Pagination ---
+PASS: Pagination offset and limit operate cleanly
+
+--- Scenario 4: Real-time permission trimming & Zero Leakage ---
+PASS: Member search accurately trims forbidden space and forbidden document; total & facets zero-leakage verified
+PASS: Forbidden space query returns 404 denial isomorphism
+
+--- Scenario 5: Dynamic Revocation instant effect without index re-write ---
+PASS: Space permission revocation takes effect instantly on query time with zero index modification
+
+--- Scenario 5b: Permission revocation with a stale, worker-frozen index ---
+PASS: permission revocation with the worker stopped denied instantly with zero index writes, facet leaks and denied-path metric rows
+
+--- Scenario 6: Non-member Project Access Denial ---
+PASS: Project access denial is isomorphic to non-existent project (404)
+
+--- Scenario 7: Meilisearch Fault Isolation & Honest 503 ---
+PASS: Honest 503 SEARCH_UNAVAILABLE returned when search engine is unreachable: {
+  code: 'SEARCH_UNAVAILABLE',
+  status: 503,
+  title: 'Search service unavailable',
+  traceId: 't_sBEMD8Q8ZOojv36pIuCL4FMCTAFIWZYqiH_MW-UjUZA',
+  type: 'urn:docfabric:problem:search-unavailable'
+}
+PASS: Normal server continues serving requests successfully
+PASS: admin search metrics recorded only executed queries with zero-result truth
+PASS: admin search metrics carried the project and requested filters
+PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests
+Browser: Chromium 157.0.8103.52
+PASS: real console login, submit Chinese query from overview, results in place and explicit transfer to full results
+PASS: quick search on the full search page preserves input, results, filters and URL; Escape restores focus
+PASS: keyboard Space activation, real Core empty state and outside dismissal with focus restoration
+PASS: 390px quick search and full search drawer handoff with visible result actions
+PASS: full result title and details, and keyboard activation of quick results, open the exact document and non-default locale
+PASS: document editor stays mounted with edits through quick search loading, results and closing
+PASS: full search FAQ and quick search English FAQ and API hits render exact authorized Core detail
+PASS: interrupted Meilisearch connection returns Core 503 and friendly UI; reconnect and retry recover
+PASS: official grant removal with hit still indexed; 404 deep link, no draft request or body, and zero search items/total/facets
+
+=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===
+Disposable test containers and temp directory removed.
+
+[asset-browser] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_ASSET_EVIDENCE_DIR="$PWD/logs/P8-EXIT-release-readiness/assets" node scripts/asset-viewer-core.mjs
+exit=1
+P2-T040 asset viewer acceptance: cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY; container=docfabric-assets-34237
+Stack ready: db=asset_library_test; migrations=44; core=http://127.0.0.1:56232/api/v1; worker running
+Seeded 2400 images + 24 PDFs in 22094ms
+First page previews ready in 141ms; library states: pending=2271 ready=129 unavailable=24
+Chromium 157.0.8103.52, viewport 1440x1000
+PASS: real password login (docfabric_session) through the console UI
+PASS: first screen — 1 queryAssets page, 9 viewport thumbnails, 0 original reads, 1 selected-detail read, dimensions from inspection
+PASS: list mode renders metadata only — no preview/original reads
+PASS: cursor paging — 1 query per page, 6 new thumbnails, previous cursor reused
+PASS: debounced server search — one query, exact server match
+PASS: out-of-order responses — the delayed asset-2041 result never replaces asset-2042
+PASS: failed query shows an error state and retry recovers
+PASS: empty search result renders the no-results state
+PASS: keyboard focuses/selects cards; 768px inspector is an overlay
+PASS: project switch — queries only the new project, no stale results
+PASS: outsiders cannot discover assets — preview 404, query 404
+PASS: inspector binds one exact-version detail + one large preview; replace creates v2 without leaking v1 dimensions/preview
+PASS: version history lists exact digests; explicit download reads the exact original once
+PASS: upload still creates a new asset from real file bytes
+PASS: cleanup entry still reads the latest job from Core
+PASS: document image picker — no PDF, cross-page pick asset-0275.png, AltText override persisted
+PASS: attachment node persists after autosave
+PASS: document attachment mode — PDF filter and attachment insert
+PASS: corrupt direct upload returns Core 422 without creating an Asset
+PASS: FAQ persists the picked image with AltText and the strict directly uploaded image
+PASS: full-screen viewer fits/zooms/pans/resets with mouse and keyboard; Esc restores focus; preview reads no original
+PASS: explicit original/download read exact bytes; concurrent replacement keeps the open viewer on v1
+PASS: version history selection switches preview/metadata/download to the exact version
+PASS: ambiguous upload retries the same idempotency key and original AltText even after the form changes
+PASS: a same-name PDF can be kept independently and cannot replace the image
+PASS: strict batch reports per-file progress and failure reasons; same-name replace binds the existing ID
+PASS: legacy clients keep the generic upload contract; existing other media types remain readable
+PASS: open pending viewer renders the same v1 derivative as soon as the Worker finishes
+PASS: replacement after a dropped 201 replays the same key and appends exactly one version
+PASS: PDF attachment shows exact-version information, downloads once and inserts; typed body survives the picker
+PASS: nested picker viewer traps keyboard at 390px and restores focus and unsaved AltText without reading originals
+PASS: unsubmitted AltText override survives search/list refresh; editor body remains
+PASS: after failed autosave and reload, local draft recovery retains the edited body and leaves Core WorkingCopy unchanged
+AssertionError [ERR_ASSERTION]: folder page never reads originals: http://127.0.0.1:56231/api/v1/assets/a_ZJTEwU-bapSBC-ut_S5P0MVI26q30zuiuvPbowiVcfI/versions/1/content
+AssertionError [ERR_ASSERTION]: folder page never reads originals: http://127.0.0.1:56231/api/v1/assets/a_ZJTEwU-bapSBC-ut_S5P0MVI26q30zuiuvPbowiVcfI/versions/1/content
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
+
+[asset-browser-retry] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_ASSET_EVIDENCE_DIR="$PWD/logs/P8-EXIT-release-readiness/assets-retry" node scripts/asset-viewer-core.mjs
+exit=1
+P2-T040 asset viewer acceptance: cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY; container=docfabric-assets-40394
+Stack ready: db=asset_library_test; migrations=44; core=http://127.0.0.1:57614/api/v1; worker running
+Seeded 2400 images + 24 PDFs in 26366ms
+First page previews ready in 116ms; library states: pending=2259 ready=141 unavailable=24
+Chromium 157.0.8103.52, viewport 1440x1000
+PASS: real password login (docfabric_session) through the console UI
+PASS: first screen — 1 queryAssets page, 9 viewport thumbnails, 0 original reads, 1 selected-detail read, dimensions from inspection
+PASS: list mode renders metadata only — no preview/original reads
+PASS: cursor paging — 1 query per page, 9 new thumbnails, previous cursor reused
+PASS: debounced server search — one query, exact server match
+PASS: out-of-order responses — the delayed asset-2041 result never replaces asset-2042
+PASS: failed query shows an error state and retry recovers
+PASS: empty search result renders the no-results state
+PASS: keyboard focuses/selects cards; 768px inspector is an overlay
+PASS: project switch — queries only the new project, no stale results
+PASS: outsiders cannot discover assets — preview 404, query 404
+PASS: inspector binds one exact-version detail + one large preview; replace creates v2 without leaking v1 dimensions/preview
+PASS: version history lists exact digests; explicit download reads the exact original once
+PASS: upload still creates a new asset from real file bytes
+PASS: cleanup entry still reads the latest job from Core
+PASS: document image picker — no PDF, cross-page pick asset-0281.png, AltText override persisted
+PASS: attachment node persists after autosave
+PASS: document attachment mode — PDF filter and attachment insert
+PASS: corrupt direct upload returns Core 422 without creating an Asset
+PASS: FAQ persists the picked image with AltText and the strict directly uploaded image
+PASS: full-screen viewer fits/zooms/pans/resets with mouse and keyboard; Esc restores focus; preview reads no original
+PASS: explicit original/download read exact bytes; concurrent replacement keeps the open viewer on v1
+PASS: version history selection switches preview/metadata/download to the exact version
+PASS: ambiguous upload retries the same idempotency key and original AltText even after the form changes
+PASS: a same-name PDF can be kept independently and cannot replace the image
+PASS: strict batch reports per-file progress and failure reasons; same-name replace binds the existing ID
+PASS: legacy clients keep the generic upload contract; existing other media types remain readable
+PASS: open pending viewer renders the same v1 derivative as soon as the Worker finishes
+PASS: replacement after a dropped 201 replays the same key and appends exactly one version
+PASS: PDF attachment shows exact-version information, downloads once and inserts; typed body survives the picker
+PASS: nested picker viewer traps keyboard at 390px and restores focus and unsaved AltText without reading originals
+PASS: unsubmitted AltText override survives search/list refresh; editor body remains
+PASS: after failed autosave and reload, local draft recovery retains the edited body and leaves Core WorkingCopy unchanged
+AssertionError [ERR_ASSERTION]: folder page never reads originals: http://127.0.0.1:57613/api/v1/assets/a_O68DtOMea2MDYwt_6-F5nEx1jc0krzUkhUgKgf2LIhc/versions/1/content
+AssertionError [ERR_ASSERTION]: folder page never reads originals: http://127.0.0.1:57613/api/v1/assets/a_O68DtOMea2MDYwt_6-F5nEx1jc0krzUkhUgKgf2LIhc/versions/1/content
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.12.0
+
+[asset-browser-diagnostic] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ DOCFABRIC_ASSET_EVIDENCE_DIR="$PWD/logs/P8-EXIT-release-readiness/assets-diagnostic" node scripts/.p8-exit-asset-diagnostic.mjs
+exit=0
+P2-T040 asset viewer acceptance: cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY; container=docfabric-assets-46238
+Stack ready: db=asset_library_test; migrations=44; core=http://127.0.0.1:58441/api/v1; worker running
+Seeded 2400 images + 24 PDFs in 18691ms
+First page previews ready in 274ms; library states: pending=2288 ready=112 unavailable=24
+Chromium 157.0.8103.52, viewport 1440x1000
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+auth response: 401 http://127.0.0.1:58440/api/v1/auth/session
+console error: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+auth response: 200 http://127.0.0.1:58440/api/v1/auth/login
+auth response: 200 http://127.0.0.1:58440/api/v1/auth/organizations
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+PASS: real password login (docfabric_session) through the console UI
+PASS: first screen — 1 queryAssets page, 9 viewport thumbnails, 0 original reads, 1 selected-detail read, dimensions from inspection
+PASS: list mode renders metadata only — no preview/original reads
+PASS: cursor paging — 1 query per page, 6 new thumbnails, previous cursor reused
+PASS: debounced server search — one query, exact server match
+PASS: out-of-order responses — the delayed asset-2041 result never replaces asset-2042
+console error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)
+PASS: failed query shows an error state and retry recovers
+PASS: empty search result renders the no-results state
+PASS: keyboard focuses/selects cards; 768px inspector is an overlay
+PASS: project switch — queries only the new project, no stale results
+PASS: outsiders cannot discover assets — preview 404, query 404
+PASS: inspector binds one exact-version detail + one large preview; replace creates v2 without leaking v1 dimensions/preview
+PASS: version history lists exact digests; explicit download reads the exact original once
+PASS: upload still creates a new asset from real file bytes
+PASS: cleanup entry still reads the latest job from Core
+PASS: document image picker — no PDF, cross-page pick asset-0257.png, AltText override persisted
+PASS: attachment node persists after autosave
+PASS: document attachment mode — PDF filter and attachment insert
+console error: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+PASS: corrupt direct upload returns Core 422 without creating an Asset
+PASS: FAQ persists the picked image with AltText and the strict directly uploaded image
+PASS: full-screen viewer fits/zooms/pans/resets with mouse and keyboard; Esc restores focus; preview reads no original
+PASS: explicit original/download read exact bytes; concurrent replacement keeps the open viewer on v1
+auth response: 200 http://127.0.0.1:58440/api/v1/auth/session
+auth response: 200 http://127.0.0.1:58440/api/v1/auth/organizations
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+PASS: version history selection switches preview/metadata/download to the exact version
+console error: Failed to load resource: net::ERR_FAILED
+PASS: ambiguous upload retries the same idempotency key and original AltText even after the form changes
+PASS: a same-name PDF can be kept independently and cannot replace the image
+console error: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+console error: Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+PASS: strict batch reports per-file progress and failure reasons; same-name replace binds the existing ID
+PASS: legacy clients keep the generic upload contract; existing other media types remain readable
+PASS: open pending viewer renders the same v1 derivative as soon as the Worker finishes
+console error: Failed to load resource: net::ERR_FAILED
+PASS: replacement after a dropped 201 replays the same key and appends exactly one version
+PASS: PDF attachment shows exact-version information, downloads once and inserts; typed body survives the picker
+console error: Failed to load resource: net::ERR_FAILED
+PASS: nested picker viewer traps keyboard at 390px and restores focus and unsaved AltText without reading originals
+PASS: unsubmitted AltText override survives search/list refresh; editor body remains
+auth response: 200 http://127.0.0.1:58440/api/v1/auth/session
+auth response: 200 http://127.0.0.1:58440/api/v1/auth/organizations
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+PASS: after failed autosave and reload, local draft recovery retains the edited body and leaves Core WorkingCopy unchanged
+auth response: 200 http://127.0.0.1:58440/api/v1/auth/session
+auth response: 200 http://127.0.0.1:58440/api/v1/auth/organizations
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+PASS: 2,400-Asset library keeps one-page folder paging, server dimensions and visible-only thumbnails
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+console error: Failed to load resource: the server responded with a status of 404 (Not Found)
+PASS: real console cleanup refreshes the library and picker; stale confirmation is rejected and AltText is retained
+PASS: zero uncaught page errors across the journey
+P2-T040: 36 passing groups

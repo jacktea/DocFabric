@@ -1,0 +1,188 @@
+[traceability] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ python3 logs/P8-EXIT/traceability.py
+exit=0
+template site-settings e41b45ff97e440a9b20b53388aa851a3 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T001.md, evidence/P3-T012.md
+template site-management fcd50070ba2c493ea4804779461d702d => evidence/logs/P8-T006/core-integration.log, evidence/P3-T001.md
+template documents 1bfebb39ecba44d7bc775b4dd6c84205 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T041.md
+template space-content 1677ec2b21ab4fd4b0f515b45758fb12 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T004.md
+template site-history 2525022b538e46b8a9df2f23623f71f3 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/publication-chromium.log
+template document-editor 2a1a373c9e1b44b6a5c595b7ebe21bdc => evidence/logs/P8-T006/core-integration.log, evidence/P2-T005.md, evidence/P2-T043.md
+template space-overview 55434780443a4991890f936bc704e50c => evidence/logs/P8-T006/core-integration.log, evidence/P2-T004.md
+template site-theme 10b42562c1a24b8dbde7d8efa92b3d7d => evidence/logs/P8-T006/core-integration.log, evidence/P3-T004.md
+template space-permissions 1f3ef54bcad747e49515014e99126178 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T012.md, evidence/P7-EXIT-r2.md
+template shell 56ee1707da574ef894916e0c41cb9e51 => evidence/logs/P8-T006/search-chromium.log, evidence/P2-T002.md, evidence/P2-T041.md
+template organization-switcher 5dd46fc9aeaf4c1b8296a782163f52b4 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T002.md, evidence/P2-T041.md
+template site-navigation 86c772520df9411da6105aced3355644 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T003.md
+template project-switcher 31cf40a88063478583b8063f78d5694c => evidence/logs/P8-T006/core-integration.log, evidence/P2-T002.md, evidence/P2-T041.md
+template api-operations 6496c78b77f64de781896dbbc65c1672 => evidence/P6-T004.md, evidence/P2-T045.md, evidence/logs/P8-T006/core-integration.log
+template api-security e101194ac1294f9bb7e9a525681c3dcf => evidence/P6-T004.md, evidence/P2-T045.md, evidence/logs/P8-T006/core-integration.log
+template snippet-editor ede9c4384b9646c786fbd4deb1dfd8a9 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T010.md, evidence/P2-T043.md
+template assets f5f6ecadf7ca4b28b1e19c302a8c1a86 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/asset-chromium.log
+template versions f02bdc8ccb33426b8de9c424de5f7339 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T011.md
+template snippets 63686ade1939488ba596880a439ccb65 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T010.md
+template analytics c8dd944262a444de981417010176c182 => evidence/P8-T006.md#治理与分析联调, evidence/P8-T005.md
+template members 0b523ac9fb0c4e389336e37402f5789f => evidence/logs/P8-T006/core-integration.log, evidence/P7-T008.md, evidence/P7-EXIT-r2.md
+template organization e9d2f35c73af40ad81a8810966f4438a => evidence/logs/P8-T006/core-integration.log, evidence/P7-EXIT-r2.md
+template project-settings 8c2535dcecfb4c51a60002373fcbfb38 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T011.md
+template publication 18c7f9d1a4f6471e8536625f93d3e645 => evidence/logs/P8-T006/publication-chromium.log, evidence/logs/P8-T006/core-integration.log
+template rollback 0edd79c1ad1e4d6d9cea13475392bf4c => evidence/logs/P8-T006/publication-chromium.log, evidence/logs/P8-T006/core-integration.log, evidence/P3-T009.md
+template site-overview e13de79e2ab144019f624893444e5325 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T001.md
+template site-access b66cb4a5efe4468491a2f325956e1247 => evidence/logs/P8-T006/core-integration.log, evidence/P7-EXIT-r2.md
+template space-management 5381cb407acd4f02b3c9dacdaa087597 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T004.md
+template project-hub 40d2538ce25d448aa1792a7798d11432 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T041.md
+template faq-management ada5d4798422499096023a1174c57049 => evidence/logs/P8-T006/core-integration.log, evidence/P5-EXIT.md, evidence/logs/P8-T006/search-chromium.log
+template faq-editor 40155919caa34f0285b7c49a3212501d => evidence/P5-EXIT.md, evidence/logs/P8-T006/core-integration.log
+template api-overview 33fdcd0a6b354a5a99cd40169e3b8a08 => evidence/P2-T045.md, evidence/P6-T003.md, evidence/logs/P8-T006/core-integration.log
+template reader-article 556b55bfc8d04c4eb12c7f54b39b5832 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T045.md, evidence/P8-T004.md
+template reader-faq 49c986deee8e4cf38618b3d296a18fe9 => evidence/logs/P8-T006/core-integration.log, evidence/P5-EXIT.md
+template reader-home d43385ccb5774de59345cc64c14655fc => evidence/logs/P8-T006/core-integration.log, evidence/P3-T010.md, evidence/P5-EXIT.md
+template api-schemas 3bb9df5263284834a0210234c0a17e28 => evidence/P6-T004.md, evidence/P2-T045.md
+template api-revisions af237d437d9c4e8eab235e17cafc5371 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T045.md, evidence/P6-EXIT.md
+template api-settings cf08eb88ee664609b5e4f7f599868ea5 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T045.md
+template governance eaa393f4f38e4888bb7c00324eda484a => evidence/P8-T006.md#治理与分析联调, evidence/logs/P8-T006/core-integration.log
+template project-search ce18655b44aa48dd935183fc8eae0953 => evidence/logs/P8-T006/search-chromium.log, evidence/logs/P8-T006/core-integration.log
+template site-sources 6ce728d26c1242fc898d47a1f6b9d9c9 => evidence/logs/P8-T006/core-integration.log, evidence/P5-EXIT.md, evidence/P6-EXIT.md
+template project-overview 48767a8c08654052b7a7f1d3e6bee3e4 => evidence/logs/P8-T006/search-chromium.log, evidence/P2-T014.md, evidence/P2-T041.md, evidence/P8-T003.md
+template preview 1d98e9d9bf7848bab6433741fedcdd0c => evidence/logs/P8-T006/core-integration.log, evidence/P3-T007.md
+template reader-search 814def0976a1498d853548dcf39cbefb => evidence/logs/P8-T006/core-integration.log, evidence/P6-EXIT.md, evidence/P5-EXIT.md, evidence/P2-T045.md
+template developer 8285f62a855f4c1991be8e483614854b => evidence/logs/P8-T006/core-integration.log, evidence/P6-T006.md, evidence/P2-T045.md
+template internal 90647191150d44a895c72d854d15d2e9 => evidence/logs/P8-T006/core-integration.log, evidence/P7-EXIT-r2.md
+template api-management a44b3ca3da2b470d8d19ba12cbac5ab9 => evidence/logs/P8-T006/core-integration.log, evidence/P6-T003.md, evidence/P2-T045.md
+template revision-review 8dc9c4d65ee340aaa13d9ce165f2ce5e => evidence/logs/P8-T006/publication-chromium.log, evidence/logs/P8-T006/core-integration.log
+template editor-conflict b6e1151d2e204b74982b204d931d1f32 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T007.md, evidence/P2-T043.md
+template onboarding 6ad8222f26f5413492df49823e9312d4 => evidence/P3-T013.md, evidence/logs/P8-T006/core-integration.log
+template space-settings fe3eb236c4dc46f6b843ff5a5cc600ff => evidence/logs/P8-T006/core-integration.log, evidence/P2-T004.md
+template responsive 6e31a1ecf5be41b091a4796604065458 => evidence/P8-T006.md#治理与分析联调, evidence/logs/P8-T006/publication-chromium.log, evidence/P2-T013.md
+rule 1 Snippet 精确已批准修订与显式升级 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T010.md
+rule 2 Asset 新版本与 AltText 覆写 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/asset-chromium.log
+rule 3 四类角色与发布授权 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/publication-chromium.log, evidence/P7-EXIT-r2.md
+rule 4 Audience 分类与公开风险确认 => evidence/logs/P8-T006/core-integration.log, evidence/P7-EXIT-r2.md
+rule 5 Locale 告警隐藏或显式回退 => evidence/logs/P8-T006/core-integration.log, evidence/P5-EXIT.md
+rule 6 Build/Activate 分离与可选自动激活 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/publication-chromium.log
+rule 7 Project/Space 归档与显式停站 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T012.md
+rule 8 默认产品版本只影响后续初始值 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T014.md
+rule 9 两类搜索物理隔离 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/search-chromium.log
+rule 10 Analytics 口径与保留期 => evidence/P8-T006.md#治理与分析联调, evidence/P8-T004.md
+dependency P4-EXIT Done self_review_passed
+dependency P5-EXIT Done self_review_passed
+dependency P6-EXIT Done self_review_passed
+dependency P7-EXIT Done self_review_passed
+dependency P8-T001 Done self_review_passed
+dependency P8-T002 Done self_review_passed
+dependency P8-T003 Done self_review_passed
+dependency P8-T004 Done self_review_passed
+dependency P8-T005 Done self_review_passed
+dependency P8-T006 Done self_review_passed
+PASS: 52 approved template IDs, 10 frozen rules, runtime links per row, 10 prerequisite records match the baseline, Phase 9 still Deferred.
+
+[governance-breadcrumb] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ tesseract logs/P8-EXIT-release-readiness/screenshots/P8-T006-governance-390.png stdout 2>/dev/null | rg -n -i governance
+exit=1
+
+
+[governance-image-digest] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ cmp logs/P8-EXIT-release-readiness/screenshots/P8-T006-governance-390.png docs/issues/evidence/screenshots/P8-EXIT-governance-390.png && shasum -a 256 logs/P8-EXIT-release-readiness/screenshots/P8-T006-governance-390.png docs/issues/evidence/screenshots/P8-EXIT-governance-390.png
+exit=0
+d444552306c0853b91509802e705aae72c8d567a229244aa91211603306e1321  logs/P8-EXIT-release-readiness/screenshots/P8-T006-governance-390.png
+d444552306c0853b91509802e705aae72c8d567a229244aa91211603306e1321  docs/issues/evidence/screenshots/P8-EXIT-governance-390.png
+
+[candidate-scope-first] cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git status --short --branch && git rev-parse HEAD && git diff --cached --exit-code && git hash-object .gitignore && git -C "$DOCFABRIC_P8_REVIEW_CANDIDATE" diff --name-status && git -C "$DOCFABRIC_P8_REVIEW_CANDIDATE" diff --exit-code HEAD -- . ":(exclude)docs/issues/evidence/screenshots/**" && git -C "$DOCFABRIC_P8_REVIEW_CLEAN" diff --exit-code HEAD
+exit=1
+## codex/phase-7-internal-knowledge-access
+ M .gitignore
+?? .agents/
+?? logs/
+fdd941bb20530bad8b3d493370bacb89498baaff
+8b55c913860b6ea218b563124d7fc1d349466b5d
+M	docs/issues/evidence/P5-T005-core-report.json
+M	docs/issues/evidence/screenshots/P5-T005-faq-detail.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-fallback.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-filter-guides.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-home.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-index.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-mobile.png
+M	docs/issues/evidence/screenshots/P5-T005-search-faq-mobile.png
+M	docs/issues/evidence/screenshots/P5-T005-search-faq.png
+M	docs/issues/evidence/screenshots/P6-T006-api-catalog-1440.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-1024.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-1440.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-375.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-768.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-pinned-revision.png
+M	docs/issues/evidence/screenshots/P6-T006-api-empty-1440.png
+M	docs/issues/evidence/screenshots/P7-T006-private-401-390.png
+M	docs/issues/evidence/screenshots/P7-T006-private-search.png
+M	docs/issues/evidence/screenshots/P8-T004-reader-feedback-selected.png
+diff --git a/docs/issues/evidence/P5-T005-core-report.json b/docs/issues/evidence/P5-T005-core-report.json
+index 67a9dd5..0be2b30 100644
+--- a/docs/issues/evidence/P5-T005-core-report.json
++++ b/docs/issues/evidence/P5-T005-core-report.json
+@@ -1,10 +1,10 @@
+ {
+-  "generatedAt": "2026-11-07T09:16:45.404Z",
+-  "site": "site_EXn09Swp-DC9ObUHtOvQEh0uNzvOlVH4LyDLdpm6D8o",
+-  "publicationId": "pub_79hSCSqYFbmK3Xch4yMi3vcj_iUU24hHL6f6Ij8LkU4",
+-  "buildId": "bld_NnrLscaBI92LvoU-ny1Yecezn4MR0bZjV9WbsabuBmw",
+-  "artifact": "e23b975b88ea34db257d019b1cf441c7ffab5e5d9ad9f3b7c0882a7bec46aaa9",
+-  "captures": 29,
++  "generatedAt": "2026-11-15T13:18:55.726Z",
++  "site": "site_pvQZu0BxaPrxb0-ZZwGeU7iCaCLk5FFu8Qxae4HiyqI",
++  "publicationId": "pub_FXx2PIDEOfAcEB0iPtLnf4SYUpTgfxTxAYTXE5LRt2E",
++  "buildId": "bld_ws9IxIZQfSp8DMhmI9u9OGWuvXwzU-tOzCj8ywigGYQ",
++  "artifact": "b9891ae580793d0f1b3ad13ca5b505bf9d12c965dcbf2ddba43ff4102629c271",
++  "captures": 27,
+   "screenshots": [
+     "P5-T005-faq-index.png",
+     "P5-T005-faq-filter-guides.png",
+@@ -16,14 +16,14 @@
+     "P5-T005-search-faq-mobile.png"
+   ],
+   "pass": [
+-    "disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33323, http://127.0.0.1:33324).",
++    "disposable PostgreSQL + RustFS + Meilisearch ready (http://127.0.0.1:33599, http://127.0.0.1:33600).",
+     "real editorial rows seeded (approved FAQ A/B/D, draft C, two categories).",
+     "real Core server and Outbox Worker running.",
+     "admin FAQ search finds the unapproved WorkingCopy draft and filters by the real Publication category.",
+     "independent FAQ category source: 4 deduplicated FAQs, document pool stays 1.",
+     "public-site Audience gate includes FAQ identity and exact confirmation.",
+     "immutable snapshot pins 3 FAQ revisions, 1 hidden FAQ, 3 payload rows; drafts excluded.",
+-    "Worker packaged FAQ payload bytes into artifact e23b975b88ea…",
++    "Worker packaged FAQ payload bytes into artifact b9891ae58079…",
+     "explicit activation switched the exact FAQ snapshot head.",
+     "anonymous head and digest-verified FAQ payload serve the exact pinned revision.",
+     "reader FAQ search binds the exact head: WorkingCopy invisible, revision/route from the manifest, category facets equal filtered totals, internal ids rejected.",
+
+[candidate-scope] cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git status --short --branch && git rev-parse HEAD && git diff --cached --exit-code && git hash-object .gitignore && git -C "$DOCFABRIC_P8_REVIEW_CANDIDATE" diff --name-status && git -C "$DOCFABRIC_P8_REVIEW_CANDIDATE" diff --exit-code HEAD -- . ":(exclude)docs/issues/evidence/screenshots/**" ":(exclude)docs/issues/evidence/P5-T005-core-report.json" && git -C "$DOCFABRIC_P8_REVIEW_CLEAN" diff --exit-code HEAD
+exit=0
+## codex/phase-7-internal-knowledge-access
+ M .gitignore
+?? .agents/
+?? logs/
+fdd941bb20530bad8b3d493370bacb89498baaff
+8b55c913860b6ea218b563124d7fc1d349466b5d
+M	docs/issues/evidence/P5-T005-core-report.json
+M	docs/issues/evidence/screenshots/P5-T005-faq-detail.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-fallback.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-filter-guides.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-home.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-index.png
+M	docs/issues/evidence/screenshots/P5-T005-faq-mobile.png
+M	docs/issues/evidence/screenshots/P5-T005-search-faq-mobile.png
+M	docs/issues/evidence/screenshots/P5-T005-search-faq.png
+M	docs/issues/evidence/screenshots/P6-T006-api-catalog-1440.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-1024.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-1440.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-375.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-768.png
+M	docs/issues/evidence/screenshots/P6-T006-api-detail-pinned-revision.png
+M	docs/issues/evidence/screenshots/P6-T006-api-empty-1440.png
+M	docs/issues/evidence/screenshots/P7-T006-private-401-390.png
+M	docs/issues/evidence/screenshots/P7-T006-private-search.png
+M	docs/issues/evidence/screenshots/P8-T004-reader-feedback-selected.png
+
+[cleanup-candidates] cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git worktree remove --force "$DOCFABRIC_P8_REVIEW_CANDIDATE" && git worktree remove --force "$DOCFABRIC_P8_REVIEW_CLEAN" && git worktree list
+exit=0
+/Users/xiaogang/github/jacktea/DocFabric fdd941b [codex/phase-7-internal-knowledge-access]

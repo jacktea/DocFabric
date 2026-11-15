@@ -1,0 +1,13 @@
+--- scripts/developer-portal-core.mjs
++++ scripts/.p8-exit-developer-portal-diagnostic.mjs
+@@ -609,0 +610,10 @@
++  const analyticsTag = /<script[^>]+data-reader-analytics-config[^>]*>[\s\S]*?<\/script>/g;
++  const analyticsTags = [...exported.matchAll(analyticsTag)];
++  assert.equal(analyticsTags.length, 6);
++  for (const [tag] of analyticsTags) {
++    assert.ok(tag.includes(JSON.stringify(site)));
++  }
++  const siteOccurrences = exported.split(site).length - 1;
++  assert.equal(siteOccurrences, 6);
++  exported = exported.replace(analyticsTag, (tag) => tag.replace(site, ""));
++  console.log("DIAGNOSTIC: exact siteId present once in the analytics configuration of each of the six Portal HTML files; testing remaining assertions separately.");

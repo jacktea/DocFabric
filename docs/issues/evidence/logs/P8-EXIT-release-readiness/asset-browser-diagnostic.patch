@@ -1,0 +1,19 @@
+--- scripts/asset-viewer-core.mjs
++++ scripts/.p8-exit-asset-diagnostic.mjs
+@@ -2216,0 +2217,14 @@
++  const assetNetwork = await context.newCDPSession(page);
++  await assetNetwork.send("Network.enable");
++  assetNetwork.on("Network.requestWillBeSent", ({ request, initiator }) => {
++    if (!contentPattern.test(request.url)) return;
++    const [assetId] = assetIdsIn([request.url]);
++    const item = folderPage.items.find((candidate) => candidate.assetId === assetId);
++    console.log("DIAGNOSTIC: folder original request", JSON.stringify({
++      url: request.url,
++      asset: item?.name,
++      mediaType: item?.currentVersion.mediaType,
++      initiator: initiator.type,
++      frames: initiator.stack?.callFrames.slice(0, 6).map(({ functionName, url, lineNumber }) => ({ functionName, url, lineNumber })),
++    }));
++  });
+@@ -2220,0 +2235 @@
++  await assetNetwork.detach();

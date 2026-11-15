@@ -174,4 +174,5 @@ Phase 8 — Governance & Analytics
 - Completed dependencies and review: P4-EXIT 至 P7-EXIT 和 P8-T001～T006 的 Done 记录已核对；单独授权后 Ready → In Progress。
 - Actual commands / cwd / exit codes: [实际命令台账](evidence/P8-EXIT-commands.json)。Core / Chromium、受限 SSR、Reader 跨域及保留期均通过；根 lint 1、根 TypeScript 2。
 - Evidence paths / limitations: [逐项判定和缺口](evidence/P8-EXIT.md)、[52 模板与 10 条规则追溯](TRACEABILITY.md)。
-- Gate review: **Done / self_review_passed（自审）**。先登记 Review，后复核三项标准、报告、证据、失败项和暂存差异。三项均 Pass，本地 Phase 8 退出；完整 V1 发布资格待另行复核。
+- Gate review: **Done / self_review_passed（自审）**。先登记 Review，后复核三项标准、报告、证据、失败项和暂存差异。三项均 Pass，本地 Phase 8 退出。
+- 2026-11-15 V1 发布准备复核：候选 `fdd941bb20530bad8b3d493370bacb89498baaff`，**Done / self_review_passed（自审）**，判定为 **V1 未就绪**。 [复核证据](evidence/P8-EXIT-release-readiness.md) · [命令台账](evidence/P8-EXIT-release-commands.json)

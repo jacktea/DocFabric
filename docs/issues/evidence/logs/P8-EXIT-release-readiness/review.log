@@ -1,0 +1,45 @@
+[review] 2026-11-15T21:25:56+08:00 – 2026-11-15T21:25:57+08:00
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ python3 logs/P8-EXIT-release-readiness/review.py Review && pnpm exec prettier --check docs/issues/registry.json docs/issues/evidence/P8-EXIT-release-commands.json
+exit=1
+docs/issues/evidence/logs/P8-EXIT-release-readiness/integration.log:610: new blank line at EOF.
+docs/issues/evidence/logs/P8-EXIT-release-readiness/quality.log:342: new blank line at EOF.
+docs/issues/evidence/logs/P8-EXIT-release-readiness/traceability.log:189: new blank line at EOF.
+PASS: branch and exact candidate; existing unstaged files; both temporary worktrees removed
+PASS: Review lifecycle and V1 not_ready kept distinct from original Gate; prerequisites and Phase 9 identical
+PASS: 43 commands, raw and archived evidence, phase traceability and candidate failures
+PASS: release verdict, evidence links and residual coverage
+Traceback (most recent call last):
+  File "/Users/xiaogang/github/jacktea/DocFabric/logs/P8-EXIT-release-readiness/review.py", line 92, in <module>
+    subprocess.run(['git', 'diff', '--cached', '--check'], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.2/Frameworks/Python.framework/Versions/3.13/lib/python3.13/subprocess.py", line 579, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', 'diff', '--cached', '--check']' returned non-zero exit status 2.
+
+Normalized the three archived evidence logs to end with one newline and re-staged them. The raw logs retain their original bytes.
+
+[review-retry] 2026-11-15T21:26:26+08:00 – 2026-11-15T21:26:27+08:00
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ python3 logs/P8-EXIT-release-readiness/review.py Review && pnpm exec prettier --check docs/issues/registry.json docs/issues/evidence/P8-EXIT-release-commands.json
+exit=0
+PASS: branch and exact candidate; existing unstaged files; both temporary worktrees removed
+PASS: Review lifecycle and V1 not_ready kept distinct from original Gate; prerequisites and Phase 9 identical
+PASS: 43 commands, raw and archived evidence, phase traceability and candidate failures
+PASS: release verdict, evidence links and residual coverage
+PASS: 12 staged review-only files; staged diff and whitespace checked
+Checking formatting...
+All matched files use Prettier code style!
+
+[review-done] 2026-11-15T21:26:28+08:00 – 2026-11-15T21:26:28+08:00
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ python3 logs/P8-EXIT-release-readiness/review.py Done && pnpm exec prettier --check docs/issues/registry.json docs/issues/evidence/P8-EXIT-release-commands.json
+exit=0
+PASS: branch and exact candidate; existing unstaged files; both temporary worktrees removed
+PASS: Review lifecycle and V1 not_ready kept distinct from original Gate; prerequisites and Phase 9 identical
+PASS: 43 commands, raw and archived evidence, phase traceability and candidate failures
+PASS: release verdict, evidence links and residual coverage
+PASS: 13 staged review-only files; staged diff and whitespace checked
+Checking formatting...
+All matched files use Prettier code style!

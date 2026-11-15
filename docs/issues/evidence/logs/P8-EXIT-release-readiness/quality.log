@@ -1,0 +1,341 @@
+[candidate] cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git status --short --branch && git rev-parse HEAD && git diff --cached --name-status && git worktree add --detach /tmp/docfabric-v1-candidate.vmhfCklY fdd941bb20530bad8b3d493370bacb89498baaff && git -C /tmp/docfabric-v1-candidate.vmhfCklY status --short --branch && git -C /tmp/docfabric-v1-candidate.vmhfCklY rev-parse HEAD
+exit=0
+## codex/phase-7-internal-knowledge-access
+ M .gitignore
+?? .agents/
+?? logs/
+fdd941bb20530bad8b3d493370bacb89498baaff
+Preparing worktree (detached HEAD fdd941b)
+HEAD is now at fdd941b docs: close the local P8-EXIT gate
+## HEAD (no branch)
+fdd941bb20530bad8b3d493370bacb89498baaff
+
+[install] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm install --frozen-lockfile
+exit=0
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +519
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+   ╭──────────────────────────────────────────╮
+   │                                          │
+   │   Update available! 10.27.0 → 12.21.0.   │
+   │   Changelog: https://pnpm.io/v/12.21.0   │
+   │     To update, run: pnpm add -g pnpm     │
+   │                                          │
+   ╰──────────────────────────────────────────╯
+
+Progress: resolved 519, reused 0, downloaded 139, added 138
+Progress: resolved 519, reused 0, downloaded 287, added 286
+Progress: resolved 519, reused 0, downloaded 440, added 440
+Progress: resolved 519, reused 0, downloaded 512, added 512
+Progress: resolved 519, reused 0, downloaded 515, added 515
+Progress: resolved 519, reused 0, downloaded 518, added 518
+Progress: resolved 519, reused 0, downloaded 519, added 519, done
+
+devDependencies:
++ @apidevtools/swagger-parser 13.1.0
++ @types/js-yaml 4.0.9
++ @types/node 24.10.1
++ ajv 8.17.1
++ json-schema-to-ts 3.1.1
++ openapi-typescript 7.13.0
++ playwright 1.64.1
++ prettier 3.6.2
++ typescript 5.9.3
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│   Ignored build scripts: esbuild@0.25.12, sharp@0.33.5.                      │
+│   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+│   to run scripts.                                                            │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Done in 6.2s using pnpm v10.27.0
+
+[toolchain] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm toolchain:check
+exit=0
+
+> @docfabric/workspace@ toolchain:check /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/toolchain.mjs versions
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+
+[lint] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm lint
+exit=1
+
+> @docfabric/workspace@ lint /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/toolchain.mjs lint
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN pnpm exec prettier --check package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json .prettierrc.json .github/workflows/ci.yml docs/development/toolchain.md backend/migrations/manifest.json backend/migrations/README.md api/events/audit.schema
+Checking formatting...
+[warn] pnpm-lock.yaml
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+ ELIFECYCLE  Command failed with exit code 1.
+
+[tsc-root] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm exec tsc --project tsconfig.json
+exit=2
+scripts/kdoc-render-consistency.mjs(521,32): error TS7006: Parameter 'label' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(527,20): error TS7006: Parameter 'sel' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(528,20): error TS7006: Parameter 'a' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(528,23): error TS7006: Parameter 'b' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,21): error TS7006: Parameter 'actual' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,29): error TS7006: Parameter 'expected' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,39): error TS7006: Parameter 'name' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(613,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+scripts/kdoc-render-consistency.mjs(617,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+scripts/kdoc-render-consistency.mjs(622,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+
+[tsc-root-built] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm exec tsc --project tsconfig.json
+exit=2
+scripts/kdoc-render-consistency.mjs(521,32): error TS7006: Parameter 'label' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(527,20): error TS7006: Parameter 'sel' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(528,20): error TS7006: Parameter 'a' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(528,23): error TS7006: Parameter 'b' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,21): error TS7006: Parameter 'actual' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,29): error TS7006: Parameter 'expected' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,39): error TS7006: Parameter 'name' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(613,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+scripts/kdoc-render-consistency.mjs(617,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+scripts/kdoc-render-consistency.mjs(622,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+  Types of property 'differences' are incompatible.
+    Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+      Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+
+[clean-checkout] cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git worktree add --detach "/tmp/docfabric-v1-clean-test.WnnEJsrh" fdd941bb20530bad8b3d493370bacb89498baaff && git -C "/tmp/docfabric-v1-clean-test.WnnEJsrh" status --short --branch && git -C "/tmp/docfabric-v1-clean-test.WnnEJsrh" rev-parse HEAD
+exit=0
+Preparing worktree (detached HEAD fdd941b)
+HEAD is now at fdd941b docs: close the local P8-EXIT gate
+## HEAD (no branch)
+fdd941bb20530bad8b3d493370bacb89498baaff
+
+[clean-install] cwd=/tmp/docfabric-v1-clean-test.WnnEJsrh
+$ pnpm install --frozen-lockfile
+exit=0
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +519
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 519, reused 519, downloaded 0, added 486
+Progress: resolved 519, reused 519, downloaded 0, added 519, done
+
+devDependencies:
++ @apidevtools/swagger-parser 13.1.0
++ @types/js-yaml 4.0.9
++ @types/node 24.10.1
++ ajv 8.17.1
++ json-schema-to-ts 3.1.1
++ openapi-typescript 7.13.0
++ playwright 1.64.1
++ prettier 3.6.2
++ typescript 5.9.3
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│   Ignored build scripts: esbuild@0.25.12, sharp@0.33.5.                      │
+│   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+│   to run scripts.                                                            │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Done in 1.5s using pnpm v10.27.0
+
+[clean-test] cwd=/tmp/docfabric-v1-clean-test.WnnEJsrh
+$ pnpm test
+exit=1
+
+> @docfabric/workspace@ test /private/tmp/docfabric-v1-clean-test.WnnEJsrh
+> node scripts/toolchain.mjs test
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN node --test /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/api-codegen.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/api-protocol.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/contract-compatibility.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/core-events-contract.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/db-migrate.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/faq-payload-contract.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/kdoc-contract.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/kdoc-migration.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/kdoc-validator.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/openapi-contract.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/publication-contract.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/publication-fixture.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/search-projection-contract.test.mjs /private/tmp/docfabric-v1-clean-test.WnnEJsrh/scripts/toolchain.test.mjs (cwd=/private/tmp/docfabric-v1-clean-test.WnnEJsrh)
+Codegen check: 0.57.0, 171 operations, Go interface / TS paths / manifest reproducible
+✔ KDoc relocation retains every definition/assertion; stale generation and missing input fail (2452.640042ms)
+HTTP strict adapter: 1411 complete exchanges, all 171 operations; fixture replay only
+ℹ tests 81
+ℹ pass 81
+ℹ fail 0
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/src/components/assets/assetPreview.ts
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/src/components/assets/assetPreview.ts
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/src/tests/attachment-card.test.ts
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/src/tests/block-insert.test.ts
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/src/tests/table-text-format.test.ts
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/src/tests/task-list.test.ts
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-clean-test.WnnEJsrh/apps/admin-web/src/tests/text-format.test.ts
+ℹ tests 241
+ℹ pass 215
+ℹ fail 26
+✖ src/tests/task-list.test.ts (108.66525ms)
+  'test failed'
+
+test at src/tests/text-format.test.ts:1:1
+✖ src/tests/text-format.test.ts (100.164291ms)
+  'test failed'
+ ELIFECYCLE  Test failed. See above for more details.
+ ELIFECYCLE  Test failed. See above for more details.
+
+[build] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm build
+exit=2
+
+> @docfabric/workspace@ build /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/toolchain.mjs build
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+RUN pnpm --dir /private/tmp/docfabric-v1-candidate.vmhfCklY/apps/admin-web run build (cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY)
+
+> @docfabric/admin-web@0.0.0 build /private/tmp/docfabric-v1-candidate.vmhfCklY/apps/admin-web
+> tsc && vite build
+src/components/assets/assetPreview.ts(14,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/assets/assetPreview.ts(30,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/editor/DocumentEditor.tsx(25,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/components/editor/DocumentEditor.tsx(30,8): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+src/components/editor/DocumentEditor.tsx(35,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+src/components/editor/DraftComparison.tsx(3,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+src/components/editor/DraftComparison.tsx(5,44): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+src/tests/task-list.test.ts(12,40): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/tests/task-list.test.ts(13,45): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/tests/task-list.test.ts(14,32): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/tests/task-list.test.ts(410,34): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/tests/text-format.test.ts(12,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+src/tests/text-format.test.ts(16,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/tests/text-format.test.ts(24,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+src/tests/text-format.test.ts(292,27): error TS7006: Parameter 'issue' implicitly has an 'any' type.
+src/tests/text-format.test.ts(348,27): error TS7006: Parameter 'issue' implicitly has an 'any' type.
+ ELIFECYCLE  Command failed with exit code 2.
+ ELIFECYCLE  Command failed with exit code 2.
+
+[build-packages] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm -r --filter "./packages/*" run build
+exit=0
+Scope: 4 of 7 workspace projects
+packages/core-client build$ tsc
+packages/kdoc-renderer build$ tsc
+packages/kdoc-tiptap build$ tsc
+packages/kdoc-renderer build: Done
+packages/kdoc-tiptap build: Done
+packages/core-client build: Done
+packages/kdoc-editor build$ tsc
+packages/kdoc-editor build: Done
+
+[build-retry] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm build
+exit=0
+
+> @docfabric/workspace@ build /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/toolchain.mjs build
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+> tsc
+
+RUN pnpm --dir /private/tmp/docfabric-v1-candidate.vmhfCklY/packages/kdoc-tiptap run build (cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY)
+
+> @docfabric/kdoc-tiptap@0.0.0 build /private/tmp/docfabric-v1-candidate.vmhfCklY/packages/kdoc-tiptap
+> tsc
+
+RUN go build ./... (cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY/backend)
+
+[test] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm test
+exit=0
+
+> @docfabric/workspace@ test /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/toolchain.mjs test
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+Codegen check: 0.57.0, 171 operations, Go interface / TS paths / manifest reproducible
+ℹ tests 81
+ℹ pass 81
+ℹ fail 0
+ℹ tests 459
+ℹ pass 459
+ℹ fail 0
+ℹ tests 62
+ℹ pass 62
+ℹ fail 0
+ℹ tests 49
+ℹ pass 49
+ℹ fail 0
+ℹ tests 17
+ℹ pass 17
+ℹ fail 0
+ℹ tests 105
+ℹ pass 105
+ℹ fail 0
+?   	github.com/jacktea/DocFabric/backend/internal/coreapi	[no test files]
+ok  	github.com/jacktea/DocFabric/backend/internal/kdoc	0.357s
+ok  	github.com/jacktea/DocFabric/backend/internal/openapiimport	0.296s
+?   	github.com/jacktea/DocFabric/backend/internal/password	[no test files]
+ok  	github.com/jacktea/DocFabric/backend/internal/search	0.314s
+ok  	github.com/jacktea/DocFabric/backend/internal/server	0.412s
+ok  	github.com/jacktea/DocFabric/backend/internal/storage	0.580s
+ok  	github.com/jacktea/DocFabric/backend/internal/worker	0.290s
+
+[admin-lint] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm --dir apps/admin-web lint
+exit=0
+
+> @docfabric/admin-web@0.0.0 lint /private/tmp/docfabric-v1-candidate.vmhfCklY/apps/admin-web
+> prettier --check "package.json" "tsconfig.json" "tsconfig.node.json" "vite.config.ts" "tailwind.config.js" "postcss.config.js" "index.html" "src/**/*.{ts,tsx,css}" && tsc --noEmit
+
+Checking formatting...
+All matched files use Prettier code style!
+
+[go-vet] cwd=/tmp/docfabric-v1-candidate.vmhfCklY/backend
+$ go vet ./...
+exit=0
+
+
+[validate-contracts] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm validate-contracts
+exit=0
+
+> @docfabric/workspace@ validate-contracts /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/toolchain.mjs validate-contracts
+
+Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+PASS: FAQ payload example validates against the closed V1 envelope and KDoc V1.
+PASS: API payload example validates against the closed V1 envelope and keeps its revision bytes verbatim.
+  "cases": 529,
+    "cases": 1210,
+        "id": "deactivateSite-same-key-replay",
+        "verdict": "valid"
+      }
+    ]
+  }
+}
+RUN node /private/tmp/docfabric-v1-candidate.vmhfCklY/scripts/api-codegen.mjs check (cwd=/private/tmp/docfabric-v1-candidate.vmhfCklY)
+Codegen check: 0.57.0, 171 operations, Go interface / TS paths / manifest reproducible
+
+[codegen] cwd=/tmp/docfabric-v1-candidate.vmhfCklY
+$ pnpm codegen:check
+exit=0
+
+> @docfabric/workspace@ codegen:check /private/tmp/docfabric-v1-candidate.vmhfCklY
+> node scripts/api-codegen.mjs check
+
+Codegen check: 0.57.0, 171 operations, Go interface / TS paths / manifest reproducible

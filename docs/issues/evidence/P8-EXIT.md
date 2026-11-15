@@ -1,5 +1,7 @@
 # P8-EXIT — Governance & Analytics 退出判定
 
+候选 `fdd941b` 的后续结论见 [V1 发布准备复核](./P8-EXIT-release-readiness.md)。
+
 2026-11-15（Asia/Shanghai），Codex 在 `/Users/xiaogang/github/jacktea/DocFabric` 执行本地 Gate。授权基线 `codex/phase-7-internal-knowledge-access@2462ffd47ad1224e646a385044b51e1b57018368` 含 P8-T006 的 Done 交付。开工命令 `git status --short --branch && git rev-parse HEAD && git diff --cached --name-status` 退出 0。暂存区为空，既有 `.gitignore` 修改与未跟踪 `.agents/`、`logs/` 保留。
 
 Go 1.25.5、Node 24.12.0、pnpm 10.27.0、Docker 29.4.0、Playwright Chromium。业务复验使用一次性 PostgreSQL、RustFS、Meilisearch 和正式 API；Core 全量测试调用真实 Worker 处理器，独立 Reader 套件启动真实 Core/Worker 进程。契约复验为 OpenAPI 0.57.0 / 171 操作 / 529 cases / 1210 protocol / 44 迁移 / 120 表 / 41 事件来源 / 60 写操作。[实际命令、工作目录及退出码](P8-EXIT-commands.json)
