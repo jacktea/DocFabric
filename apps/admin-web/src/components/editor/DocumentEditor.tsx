@@ -135,6 +135,7 @@ export function DocumentEditor({
   projectId,
   demo = false,
   scenario = "",
+  reviewIntent = false,
   onSelectLocale,
 }: {
   documentId: string;
@@ -143,6 +144,12 @@ export function DocumentEditor({
   projectId: string;
   demo?: boolean;
   scenario?: string;
+  /**
+   * P8-T003: entered from the governance list's 发起复核 action. Opens the
+   * existing exact-Revision submit confirmation; it never submits without the
+   * user's confirmation and never creates a ticket or workflow.
+   */
+  reviewIntent?: boolean;
   onSelectLocale?: (locale: string) => void;
 }) {
   // The URL demo journey only applies until a real Core connection exists;
@@ -292,6 +299,7 @@ export function DocumentEditor({
             snippetService={snippetService}
             assetService={assetService}
             teamService={teamService}
+            reviewIntent={reviewIntent}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
           />
@@ -306,6 +314,7 @@ function EditorWorkspace({
   snippetService,
   assetService,
   teamService,
+  reviewIntent = false,
   onReload,
   onSwitchLocale,
 }: {
@@ -313,6 +322,7 @@ function EditorWorkspace({
   snippetService: SnippetService;
   assetService: AssetService;
   teamService: TeamService;
+  reviewIntent?: boolean;
   onReload: () => void;
   onSwitchLocale?: (locale: string) => void;
 }) {
@@ -470,6 +480,36 @@ function EditorWorkspace({
   const [assetPickerMode, setAssetPickerMode] = useState<
     "insert" | "replace" | "insert-attachment" | "replace-attachment" | null
   >(null);
+  // P8-T003 governance review intent: open the existing submit confirmation
+  // once, or state exactly why this context cannot start a review. No service
+  // call happens before the user confirms in the dialog.
+  const [reviewIntentHandled, setReviewIntentHandled] = useState(false);
+  const [reviewIntentNotice, setReviewIntentNotice] = useState("");
+  useEffect(() => {
+    if (!reviewIntent || reviewIntentHandled) return;
+    setReviewIntentHandled(true);
+    if (s.canSubmit && !s.blocked && !s.offline) {
+      setModal("submit");
+      return;
+    }
+    setReviewIntentNotice(
+      s.snapshot.frozen
+        ? "当前文档、空间或项目已归档，不能发起复核。"
+        : !s.writable
+          ? "当前账号对这篇文档只有只读权限，不能发起复核。"
+          : s.offline
+            ? "当前处于离线状态，联网后才能发起复核。"
+            : "当前编校状态或账号权限不允许提审，不能发起复核。",
+    );
+  }, [
+    reviewIntent,
+    reviewIntentHandled,
+    s.canSubmit,
+    s.blocked,
+    s.offline,
+    s.writable,
+    s.snapshot.frozen,
+  ]);
   const [selectedRef, setSelectedRef] = useState<{
     type: string;
     id?: string;
@@ -902,6 +942,15 @@ function EditorWorkspace({
   }
   return (
     <div className="editor-workspace console-palette flex min-h-0 flex-1 flex-col">
+      {reviewIntentNotice && (
+        <div
+          role="status"
+          data-testid="governance-review-blocked"
+          className="border-b bg-amber-50 px-3 py-2 text-xs text-amber-900"
+        >
+          {reviewIntentNotice}
+        </div>
+      )}
       <div className="editor-actionbar">
         {!previewMode && (
           <>
@@ -2033,6 +2082,15 @@ function EditorWorkspace({
           <p className="text-sm">
             确认后保存当前草稿，创建不可变修订，并以该精确修订作为审核目标。批准后由站点单独发布。
           </p>
+          {reviewIntent && (
+            <p
+              className="text-sm text-amber-800"
+              data-testid="governance-review-intent"
+            >
+              本次复核发起自内容治理清单：确认后会保存当前草稿、冻结精确修订并提交审核；不创建工单，也不会自动下线或改变当前线上
+              Publication。
+            </p>
+          )}
           <p className="font-semibold">
             {s.draft.title} · {d.locale}
           </p>

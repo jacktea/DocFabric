@@ -74,6 +74,11 @@ const FaqEditorView = React.lazy(() =>
     default: module.FaqEditorView,
   })),
 );
+const GovernanceDashboardView = React.lazy(() =>
+  import("../governance/GovernanceDashboardView.tsx").then((module) => ({
+    default: module.GovernanceDashboardView,
+  })),
+);
 
 interface WorkspaceSlotProps {
   currentProject: Project;
@@ -131,6 +136,22 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     );
   }
 
+  // P8-T003 project-level content governance. The entry lives in the Project
+  // Overview summary bar, matching the approved information architecture.
+  if (activeRoute === "governance") {
+    const governanceDemo = editorParams.get("demo") === "fixture";
+    return (
+      <React.Suspense fallback={<ViewSkeleton label="正在加载内容治理…" />}>
+        <GovernanceDashboardView
+          key={`${currentProject.id}/${governanceDemo}/${editorParams.get("scenario") ?? ""}`}
+          currentProject={currentProject}
+          demo={governanceDemo}
+          scenario={editorParams.get("scenario") ?? ""}
+        />
+      </React.Suspense>
+    );
+  }
+
   if (activeRoute === "sites") {
     return (
       <React.Suspense fallback={<ViewSkeleton label="正在加载发布站点…" />}>
@@ -158,13 +179,14 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           fallback={<ViewSkeleton variant="compact" label="正在加载编辑器…" />}
         >
           <DocumentEditor
-            key={`${currentProject.id}/${documentId}/${editorParams.get("locale") ?? "zh-CN"}/${editorParams.get("demo")}/${editorParams.get("scenario")}/${editorParams.get("mode")}`}
+            key={`${currentProject.id}/${documentId}/${editorParams.get("locale") ?? "zh-CN"}/${editorParams.get("demo")}/${editorParams.get("scenario")}/${editorParams.get("mode")}/${editorParams.get("intent")}`}
             projectId={currentProject.id}
             documentId={documentId}
             locale={editorParams.get("locale") ?? "zh-CN"}
             context={editorParams.get("context")}
             demo={documentDemo === "editor" || documentDemo === "fixture"}
             scenario={editorParams.get("scenario") ?? ""}
+            reviewIntent={editorParams.get("intent") === "governance_review"}
           />
         </React.Suspense>
       );

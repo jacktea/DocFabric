@@ -518,6 +518,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/governance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read the project governance dashboard and filtered Document list
+     * @description Read-only derived view over the Documents visible to the caller. The summary always covers every visible Document and is not affected by filters; items contain only Documents with at least one governance marker. needsReview and expired are evaluated on the server's UTC calendar date using the P8-T001 metadata. brokenReferences and unverifiedReferences aggregate the P8-T002 current-content contexts (each Locale WorkingCopy plus the current review/approved Revisions); external links stay unverified and are never counted as broken. Hidden Documents and Spaces never enter items, summary or total; unreadable and cross-Project Spaces are masked. This operation never changes editorial state, a Revision, the Site Draft or a Publication and never writes a Core change event.
+     */
+    get: operations["listProjectGovernance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/spaces/{spaceId}/documents": {
     parameters: {
       query?: never;
@@ -3059,6 +3081,59 @@ export interface components {
       ownerUserId: components["schemas"]["NullableId"];
       reviewDate: components["schemas"]["NullableBusinessDate"];
       expirationDate: components["schemas"]["NullableBusinessDate"];
+    };
+    /**
+     * @description One governance marker. needs_review and expired come from the P8-T001 dates evaluated on the UTC calendar date; broken comes from P8-T002 current-content references; unassigned means ownerUserId is null.
+     * @enum {string}
+     */
+    GovernanceIssueType: "needs_review" | "expired" | "broken" | "unassigned";
+    /**
+     * @description Deterministic list order. urgency ranks expired, broken, needs_review and unassigned in that order, then the relevant date and documentId. review_date and expiration_date sort by that date with unset values last and documentId as the tie-breaker.
+     * @enum {string}
+     */
+    GovernanceSort: "urgency" | "review_date" | "expiration_date";
+    /** @description Complete counts over every Document visible to the caller. Filters and pagination never change this summary. issues is the sum of the four marker counts, so one Document may contribute more than once; affectedDocuments counts each marked Document once. brokenReferences and unverifiedReferences are reference counts, not Document counts. */
+    GovernanceSummary: {
+      /** @description Visible Documents, the complete denominator */
+      documents: number;
+      /** @description Visible Documents with at least one governance marker */
+      affectedDocuments: number;
+      /** @description needsReview + expired + broken + unassignedOwner */
+      issues: number;
+      needsReview: number;
+      expired: number;
+      broken: number;
+      unassignedOwner: number;
+      /** @description Broken references across the current P8-T002 contexts */
+      brokenReferences: number;
+      /** @description External links reported unverified and excluded from broken */
+      unverifiedReferences: number;
+    };
+    /** @description One Document identity in the governance list. Governance metadata and markers are Document-level; variants only describe the visible Locale summaries. Broken and unverified counts use the same current-content contexts as getDocumentHealth. No Publication state is implied: an active Publication keeps serving its frozen snapshot. */
+    GovernanceDocument: {
+      documentId: components["schemas"]["Id"];
+      spaceId: components["schemas"]["Id"];
+      /** @description Optional metadata label only; confers no permissions */
+      ownerUserId: components["schemas"]["NullableId"];
+      reviewDate: components["schemas"]["NullableBusinessDate"];
+      expirationDate: components["schemas"]["NullableBusinessDate"];
+      needsReview: boolean;
+      expired: boolean;
+      /** @description ownerUserId is null */
+      unassigned: boolean;
+      brokenReferences: number;
+      unverifiedReferences: number;
+      variants: components["schemas"]["VariantSummary"][];
+    };
+    /** @description Project-level governance dashboard. summary is the complete visible denominator and is filter-independent; total is the complete number of Documents matching the current filters, while items is the requested page. evaluatedOn is the UTC calendar date used for the two date markers. */
+    ProjectGovernance: {
+      projectId: components["schemas"]["Id"];
+      evaluatedOn: components["schemas"]["BusinessDate"];
+      summary: components["schemas"]["GovernanceSummary"];
+      /** @description Complete filtered Document count, independent of pagination */
+      total: number;
+      items: components["schemas"]["GovernanceDocument"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
     };
     /**
      * @description KDoc V1 reference kind; block_link is an in-document
@@ -7305,6 +7380,47 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DocumentList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listProjectGovernance: {
+    parameters: {
+      query?: {
+        /** @description Optional marker filter. Accept one value or a comma-separated list among needs_review, expired, broken and unassigned; multiple values are a union. */
+        issueType?: string;
+        /** @description Restrict to one visible Space owned by this Project */
+        spaceId?: components["schemas"]["Id"];
+        /** @description Restrict to one owner ID, or the literal unassigned. Unknown but well-formed IDs match nothing; malformed values are invalid. */
+        ownerUserId?: string;
+        /** @description Match Documents with at least one Locale variant in this editorial state */
+        editorialState?: "draft" | "in_review" | "approved" | "archived";
+        sort?: components["schemas"]["GovernanceSort"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Complete visible summary and one filtered page of Documents */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectGovernance"];
         };
       };
       400: components["responses"]["BadRequest"];

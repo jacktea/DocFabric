@@ -241,6 +241,8 @@ export const routes = {
   // P8-T001 Document-level governance metadata and derived health markers.
   getDocumentGovernance: ["/documents/{documentId}/governance", "get"],
   updateDocumentGovernance: ["/documents/{documentId}/governance", "put"],
+  // P8-T003 project-level governance dashboard, filters and summary.
+  listProjectGovernance: ["/projects/{projectId}/governance", "get"],
   getPermissions: ["/projects/{projectId}/permissions", "get"],
   updatePermissions: ["/projects/{projectId}/permissions", "put"],
   searchProject: ["/projects/{projectId}/search", "get"],

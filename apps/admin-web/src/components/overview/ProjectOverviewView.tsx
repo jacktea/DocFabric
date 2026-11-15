@@ -20,6 +20,11 @@ import {
   FixtureOverviewService,
   HttpOverviewService,
 } from "../../services/overviewService.ts";
+import {
+  FixtureGovernanceService,
+  HttpGovernanceService,
+} from "../../services/governanceService.ts";
+import type { GovernanceService } from "../../services/governanceModel.ts";
 import { OnboardingPanel } from "../onboarding/OnboardingPanel.tsx";
 import type { OnboardingStepId } from "../../services/onboardingService.ts";
 import {
@@ -157,6 +162,32 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   const [error, setError] = useState<ViewError | null>(null);
   // 乱序响应守卫：重试或服务切换并发时，迟到的旧响应不得覆盖新状态。
   const loadSeq = React.useRef(0);
+
+  // P8-T003: the Overview entry shows the complete governance marker count.
+  // A failed read omits the count but keeps the navigable entry; it never
+  // fabricates a zero or blocks the rest of the Overview.
+  const governanceService = useMemo<GovernanceService>(
+    () =>
+      demoMode
+        ? new FixtureGovernanceService()
+        : new HttpGovernanceService(DEFAULT_API_BASE_URL),
+    [demoMode],
+  );
+  const [governanceIssues, setGovernanceIssues] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    void governanceService
+      .list(currentProject.id, { limit: 1 })
+      .then((result) => {
+        if (live) setGovernanceIssues(result.summary.issues);
+      })
+      .catch(() => {
+        if (live) setGovernanceIssues(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [governanceService, currentProject.id]);
 
   // P3-T013 首次使用引导：十步状态按真实资源推导；暂停/跳过为浏览器本地
   // UI 偏好（非业务状态），推导失败只影响入口文案，不影响总览本身。
@@ -533,13 +564,34 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
               <span className="text-slate-500">暂无待审修订</span>
             )}
           </span>
-          <span className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Icon name="verified_user" size={15} />
+          <button
+            type="button"
+            onClick={() =>
+              (window.location.hash = `/project/${currentProject.id}/governance${demoMode ? "?demo=fixture" : ""}`)
+            }
+            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+          >
+            <Icon
+              name="verified_user"
+              size={15}
+              className={
+                governanceIssues !== null && governanceIssues > 0
+                  ? "text-amber-600"
+                  : "text-slate-400"
+              }
+            />
+            治理问题
+            {governanceIssues !== null && (
+              <strong
+                className="text-slate-900"
+                data-testid="overview-governance-count"
+              >
+                {governanceIssues}
+              </strong>
+            )}
             内容治理
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
-              未开放
-            </span>
-          </span>
+            <Icon name="arrow_forward" size={13} />
+          </button>
           <button
             type="button"
             onClick={() => navigate("members")}

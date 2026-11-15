@@ -1963,6 +1963,27 @@ func (e ForbiddenProblemStatus) Valid() bool {
 	}
 }
 
+// Defines values for GovernanceSort.
+const (
+	ExpirationDate GovernanceSort = "expiration_date"
+	ReviewDate     GovernanceSort = "review_date"
+	Urgency        GovernanceSort = "urgency"
+)
+
+// Valid indicates whether the value is a known member of the GovernanceSort enum.
+func (e GovernanceSort) Valid() bool {
+	switch e {
+	case ExpirationDate:
+		return true
+	case ReviewDate:
+		return true
+	case Urgency:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthContextKind.
 const (
 	HealthContextKindRevision    HealthContextKind = "revision"
@@ -4654,6 +4675,30 @@ func (e ListFaqsParamsUncategorized) Valid() bool {
 	}
 }
 
+// Defines values for ListProjectGovernanceParamsEditorialState.
+const (
+	ListProjectGovernanceParamsEditorialStateApproved ListProjectGovernanceParamsEditorialState = "approved"
+	ListProjectGovernanceParamsEditorialStateArchived ListProjectGovernanceParamsEditorialState = "archived"
+	ListProjectGovernanceParamsEditorialStateDraft    ListProjectGovernanceParamsEditorialState = "draft"
+	ListProjectGovernanceParamsEditorialStateInReview ListProjectGovernanceParamsEditorialState = "in_review"
+)
+
+// Valid indicates whether the value is a known member of the ListProjectGovernanceParamsEditorialState enum.
+func (e ListProjectGovernanceParamsEditorialState) Valid() bool {
+	switch e {
+	case ListProjectGovernanceParamsEditorialStateApproved:
+		return true
+	case ListProjectGovernanceParamsEditorialStateArchived:
+		return true
+	case ListProjectGovernanceParamsEditorialStateDraft:
+		return true
+	case ListProjectGovernanceParamsEditorialStateInReview:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchProjectParamsKind.
 const (
 	SearchProjectParamsKindApiContract SearchProjectParamsKind = "api_contract"
@@ -6460,6 +6505,50 @@ type ForbiddenProblem struct {
 // ForbiddenProblemStatus defines model for ForbiddenProblem.Status.
 type ForbiddenProblemStatus int
 
+// GovernanceDocument One Document identity in the governance list. Governance metadata and markers are Document-level; variants only describe the visible Locale summaries. Broken and unverified counts use the same current-content contexts as getDocumentHealth. No Publication state is implied: an active Publication keeps serving its frozen snapshot.
+type GovernanceDocument struct {
+	BrokenReferences int                                     `json:"brokenReferences"`
+	DocumentId       Id                                      `json:"documentId"`
+	ExpirationDate   nullable.Nullable[NullableBusinessDate] `json:"expirationDate"`
+	Expired          bool                                    `json:"expired"`
+	NeedsReview      bool                                    `json:"needsReview"`
+
+	// OwnerUserId Optional metadata label only; confers no permissions
+	OwnerUserId nullable.Nullable[NullableId]           `json:"ownerUserId"`
+	ReviewDate  nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
+	SpaceId     Id                                      `json:"spaceId"`
+
+	// Unassigned ownerUserId is null
+	Unassigned           bool             `json:"unassigned"`
+	UnverifiedReferences int              `json:"unverifiedReferences"`
+	Variants             []VariantSummary `json:"variants"`
+}
+
+// GovernanceSort Deterministic list order. urgency ranks expired, broken, needs_review and unassigned in that order, then the relevant date and documentId. review_date and expiration_date sort by that date with unset values last and documentId as the tie-breaker.
+type GovernanceSort string
+
+// GovernanceSummary Complete counts over every Document visible to the caller. Filters and pagination never change this summary. issues is the sum of the four marker counts, so one Document may contribute more than once; affectedDocuments counts each marked Document once. brokenReferences and unverifiedReferences are reference counts, not Document counts.
+type GovernanceSummary struct {
+	// AffectedDocuments Visible Documents with at least one governance marker
+	AffectedDocuments int `json:"affectedDocuments"`
+	Broken            int `json:"broken"`
+
+	// BrokenReferences Broken references across the current P8-T002 contexts
+	BrokenReferences int `json:"brokenReferences"`
+
+	// Documents Visible Documents, the complete denominator
+	Documents int `json:"documents"`
+	Expired   int `json:"expired"`
+
+	// Issues needsReview + expired + broken + unassignedOwner
+	Issues          int `json:"issues"`
+	NeedsReview     int `json:"needsReview"`
+	UnassignedOwner int `json:"unassignedOwner"`
+
+	// UnverifiedReferences External links reported unverified and excluded from broken
+	UnverifiedReferences int `json:"unverifiedReferences"`
+}
+
 // HealthContext One current-content context. working_copy is the mutable WorkingCopy; revision is a current reviewRevision or approvedRevision. A Revision that is both appears once. Historical Revisions that are no longer current are not scanned.
 type HealthContext struct {
 	Issues []HealthIssue `json:"issues"`
@@ -7646,6 +7735,21 @@ type Project struct {
 	Name                    Name                          `json:"name"`
 	OrganizationId          Id                            `json:"organizationId"`
 	ProjectId               Id                            `json:"projectId"`
+}
+
+// ProjectGovernance Project-level governance dashboard. summary is the complete visible denominator and is filter-independent; total is the complete number of Documents matching the current filters, while items is the requested page. evaluatedOn is the UTC calendar date used for the two date markers.
+type ProjectGovernance struct {
+	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
+	EvaluatedOn BusinessDate                   `json:"evaluatedOn"`
+	Items       []GovernanceDocument           `json:"items"`
+	NextCursor  nullable.Nullable[CursorToken] `json:"nextCursor"`
+	ProjectId   Id                             `json:"projectId"`
+
+	// Summary Complete counts over every Document visible to the caller. Filters and pagination never change this summary. issues is the sum of the four marker counts, so one Document may contribute more than once; affectedDocuments counts each marked Document once. brokenReferences and unverifiedReferences are reference counts, not Document counts.
+	Summary GovernanceSummary `json:"summary"`
+
+	// Total Complete filtered Document count, independent of pagination
+	Total int `json:"total"`
 }
 
 // ProjectList defines model for ProjectList.
@@ -9759,6 +9863,29 @@ type CreateFaqParams struct {
 type CreateFaq409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
 }
+
+// ListProjectGovernanceParams defines parameters for ListProjectGovernance.
+type ListProjectGovernanceParams struct {
+	// IssueType Optional marker filter. Accept one value or a comma-separated list among needs_review, expired, broken and unassigned; multiple values are a union.
+	IssueType *string `form:"issueType,omitempty" json:"issueType,omitempty"`
+
+	// SpaceId Restrict to one visible Space owned by this Project
+	SpaceId *Id `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+
+	// OwnerUserId Restrict to one owner ID, or the literal unassigned. Unknown but well-formed IDs match nothing; malformed values are invalid.
+	OwnerUserId *string `form:"ownerUserId,omitempty" json:"ownerUserId,omitempty"`
+
+	// EditorialState Match Documents with at least one Locale variant in this editorial state
+	EditorialState *ListProjectGovernanceParamsEditorialState `form:"editorialState,omitempty" json:"editorialState,omitempty"`
+	Sort           *GovernanceSort                            `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListProjectGovernanceParamsEditorialState defines parameters for ListProjectGovernance.
+type ListProjectGovernanceParamsEditorialState string
 
 // ListProjectMembersParams defines parameters for ListProjectMembers.
 type ListProjectMembersParams struct {
@@ -15372,6 +15499,9 @@ type ServerInterface interface {
 	// CreateFaq createFaq
 	// (POST /projects/{projectId}/faqs)
 	CreateFaq(w http.ResponseWriter, r *http.Request, projectId Id, params CreateFaqParams)
+	// ListProjectGovernance Read the project governance dashboard and filtered Document list
+	// (GET /projects/{projectId}/governance)
+	ListProjectGovernance(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectGovernanceParams)
 	// ListProjectMembers List effective Project members and their role sources
 	// (GET /projects/{projectId}/members)
 	ListProjectMembers(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectMembersParams)
@@ -20000,6 +20130,126 @@ func (siw *ServerInterfaceWrapper) CreateFaq(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// ListProjectGovernance operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectGovernance(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectGovernanceParams
+
+	// ------------- Optional query parameter "issueType" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "issueType", r.URL.Query(), &params.IssueType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "issueType"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "issueType", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "spaceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spaceId", r.URL.Query(), &params.SpaceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "spaceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "ownerUserId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "ownerUserId", r.URL.Query(), &params.OwnerUserId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "ownerUserId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ownerUserId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "editorialState" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "editorialState", r.URL.Query(), &params.EditorialState, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "editorialState"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "editorialState", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectGovernance(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListProjectMembers operation middleware
 func (siw *ServerInterfaceWrapper) ListProjectMembers(w http.ResponseWriter, r *http.Request) {
 
@@ -23938,6 +24188,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.CreateFaqCategory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faqs", wrapper.ListFaqs)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faqs", wrapper.CreateFaq)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/governance", wrapper.ListProjectGovernance)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/members", wrapper.ListProjectMembers)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.GetPermissions)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/projects/{projectId}/permissions", wrapper.UpdatePermissions)
@@ -36150,6 +36401,123 @@ func (response CreateFaq422ApplicationProblemPlusJSONResponse) VisitCreateFaqRes
 	return err
 }
 
+type ListProjectGovernanceRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListProjectGovernanceParams
+}
+
+type ListProjectGovernanceResponseObject interface {
+	VisitListProjectGovernanceResponse(w http.ResponseWriter) error
+}
+
+type ListProjectGovernance200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListProjectGovernance200JSONResponse struct {
+	Body    ProjectGovernance
+	Headers ListProjectGovernance200ResponseHeaders
+}
+
+func (response ListProjectGovernance200JSONResponse) VisitListProjectGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectGovernance400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectGovernance400ApplicationProblemPlusJSONResponse) VisitListProjectGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectGovernance401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectGovernance401ApplicationProblemPlusJSONResponse) VisitListProjectGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectGovernance403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectGovernance403ApplicationProblemPlusJSONResponse) VisitListProjectGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectGovernance404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectGovernance404ApplicationProblemPlusJSONResponse) VisitListProjectGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectGovernance422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectGovernance422ApplicationProblemPlusJSONResponse) VisitListProjectGovernanceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListProjectMembersRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListProjectMembersParams
@@ -46316,6 +46684,9 @@ type StrictServerInterface interface {
 	// CreateFaq createFaq
 	// (POST /projects/{projectId}/faqs)
 	CreateFaq(ctx context.Context, request CreateFaqRequestObject) (CreateFaqResponseObject, error)
+	// ListProjectGovernance Read the project governance dashboard and filtered Document list
+	// (GET /projects/{projectId}/governance)
+	ListProjectGovernance(ctx context.Context, request ListProjectGovernanceRequestObject) (ListProjectGovernanceResponseObject, error)
 	// ListProjectMembers List effective Project members and their role sources
 	// (GET /projects/{projectId}/members)
 	ListProjectMembers(ctx context.Context, request ListProjectMembersRequestObject) (ListProjectMembersResponseObject, error)
@@ -49308,6 +49679,33 @@ func (sh *strictHandler) CreateFaq(w http.ResponseWriter, r *http.Request, proje
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateFaqResponseObject); ok {
 		if err := validResponse.VisitCreateFaqResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectGovernance operation middleware
+func (sh *strictHandler) ListProjectGovernance(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectGovernanceParams) {
+	var request ListProjectGovernanceRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProjectGovernance(ctx, request.(ListProjectGovernanceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectGovernance")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectGovernanceResponseObject); ok {
+		if err := validResponse.VisitListProjectGovernanceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -14035,6 +14035,146 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "listProjectGovernance-request",
+      "operationId": "listProjectGovernance",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-filter-request",
+      "operationId": "listProjectGovernance",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "issueType": "needs_review,expired",
+          "spaceId": "space-1",
+          "ownerUserId": "unassigned",
+          "editorialState": "in_review",
+          "sort": "urgency",
+          "limit": 50
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-bad-issue",
+      "operationId": "listProjectGovernance",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "issueType": "unknown"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listProjectGovernance-response",
+      "operationId": "listProjectGovernance",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "evaluatedOn": "2026-11-15",
+          "summary": {
+            "documents": 3,
+            "affectedDocuments": 2,
+            "issues": 4,
+            "needsReview": 1,
+            "expired": 1,
+            "broken": 1,
+            "unassignedOwner": 1,
+            "brokenReferences": 2,
+            "unverifiedReferences": 1
+          },
+          "total": 2,
+          "items": [
+            {
+              "documentId": "doc-1",
+              "spaceId": "space-1",
+              "ownerUserId": "user-1",
+              "reviewDate": "2026-11-15",
+              "expirationDate": null,
+              "needsReview": true,
+              "expired": false,
+              "unassigned": false,
+              "brokenReferences": 2,
+              "unverifiedReferences": 1,
+              "variants": [
+                {
+                  "locale": "en",
+                  "title": "Guide",
+                  "editorialState": "approved",
+                  "approvedRevision": 2,
+                  "reviewRevision": null,
+                  "audience": "Internal",
+                  "applicableProductVersionIds": []
+                }
+              ]
+            },
+            {
+              "documentId": "doc-2",
+              "spaceId": "space-1",
+              "ownerUserId": null,
+              "reviewDate": null,
+              "expirationDate": "2026-11-14",
+              "needsReview": false,
+              "expired": true,
+              "unassigned": true,
+              "brokenReferences": 0,
+              "unverifiedReferences": 0,
+              "variants": [
+                {
+                  "locale": "en",
+                  "title": "Old Guide",
+                  "editorialState": "in_review",
+                  "approvedRevision": null,
+                  "reviewRevision": 1
+                }
+              ]
+            }
+          ],
+          "nextCursor": "cursor-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-response-missing-summary",
+      "operationId": "listProjectGovernance",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "projectId": "project-1",
+          "evaluatedOn": "2026-11-15",
+          "total": 0,
+          "items": [],
+          "nextCursor": null
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

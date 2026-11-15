@@ -43216,6 +43216,235 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-200",
+      "operationId": "listProjectGovernance",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "issueType": "needs_review,expired",
+          "sort": "urgency"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "projectId": "project-1",
+            "evaluatedOn": "2026-11-15",
+            "summary": {
+              "documents": 3,
+              "affectedDocuments": 2,
+              "issues": 4,
+              "needsReview": 1,
+              "expired": 1,
+              "broken": 1,
+              "unassignedOwner": 1,
+              "brokenReferences": 2,
+              "unverifiedReferences": 1
+            },
+            "total": 2,
+            "items": [
+              {
+                "documentId": "doc-1",
+                "spaceId": "space-1",
+                "ownerUserId": "user-1",
+                "reviewDate": "2026-11-15",
+                "expirationDate": null,
+                "needsReview": true,
+                "expired": false,
+                "unassigned": false,
+                "brokenReferences": 2,
+                "unverifiedReferences": 1,
+                "variants": [
+                  {
+                    "locale": "en",
+                    "title": "Guide",
+                    "editorialState": "approved",
+                    "approvedRevision": 2,
+                    "reviewRevision": null,
+                    "audience": "Internal",
+                    "applicableProductVersionIds": []
+                  }
+                ]
+              },
+              {
+                "documentId": "doc-2",
+                "spaceId": "space-1",
+                "ownerUserId": null,
+                "reviewDate": null,
+                "expirationDate": "2026-11-14",
+                "needsReview": false,
+                "expired": true,
+                "unassigned": true,
+                "brokenReferences": 0,
+                "unverifiedReferences": 0,
+                "variants": [
+                  {
+                    "locale": "en",
+                    "title": "Old Guide",
+                    "editorialState": "in_review",
+                    "approvedRevision": null,
+                    "reviewRevision": 1
+                  }
+                ]
+              }
+            ],
+            "nextCursor": "cursor-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-401",
+      "operationId": "listProjectGovernance",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-403",
+      "operationId": "listProjectGovernance",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-404",
+      "operationId": "listProjectGovernance",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-422",
+      "operationId": "listProjectGovernance",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "sort": "bad-order"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/sort",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t003-project-governance-400",
+      "operationId": "listProjectGovernance",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "cursor": "expired-cursor"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

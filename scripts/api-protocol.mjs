@@ -54,8 +54,10 @@ export function checkResponseSemantics(operation, status, input) {
       );
       const ids = body.items.map(listIdentity);
       fail(new Set(ids).size === ids.length, "duplicate list identity");
-      // Asset query ordering depends on the request's sort and direction.
-      if (operation !== "queryAssets")
+      // Asset query and project governance ordering depend on the request's
+      // explicit sort (recent/name/size; urgency/date), so documentId ascending
+      // is not the contract for these list responses.
+      if (operation !== "queryAssets" && operation !== "listProjectGovernance")
         fail(
           ids.every(
             (/** @type {string|number} */ id, /** @type {number} */ index) =>
@@ -989,7 +991,11 @@ export function validateSequence(api, sequence, validator = compileAPI(api)) {
       for (const item of page.items) {
         const id = listIdentity(item);
         if (seen.has(id)) errors.push("duplicate identity across pages");
-        if (previousId !== undefined && id <= previousId)
+        if (
+          previousId !== undefined &&
+          id <= previousId &&
+          current.operationId !== "listProjectGovernance"
+        )
           errors.push("list order is not strictly ascending");
         previousId = id;
         seen.add(id);

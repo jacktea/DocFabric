@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.54.0
+  version: 0.55.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2038,6 +2038,75 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{projectId}/governance:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Documents]
+      operationId: listProjectGovernance
+      summary: Read the project governance dashboard and filtered Document list
+      description: >-
+        Read-only derived view over the Documents visible to the caller. The
+        summary always covers every visible Document and is not affected by
+        filters; items contain only Documents with at least one governance
+        marker. needsReview and expired are evaluated on the server's UTC
+        calendar date using the P8-T001 metadata. brokenReferences and
+        unverifiedReferences aggregate the P8-T002 current-content contexts
+        (each Locale WorkingCopy plus the current review/approved Revisions);
+        external links stay unverified and are never counted as broken. Hidden
+        Documents and Spaces never enter items, summary or total; unreadable and
+        cross-Project Spaces are masked. This operation never changes editorial
+        state, a Revision, the Site Draft or a Publication and never writes a
+        Core change event.
+      parameters:
+        - name: issueType
+          in: query
+          required: false
+          description: >-
+            Optional marker filter. Accept one value or a comma-separated list
+            among needs_review, expired, broken and unassigned; multiple values
+            are a union.
+          schema:
+            type: string
+            pattern: "^(needs_review|expired|broken|unassigned)(,(needs_review|expired|broken|unassigned))*$"
+        - name: spaceId
+          in: query
+          required: false
+          description: Restrict to one visible Space owned by this Project
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: ownerUserId
+          in: query
+          required: false
+          description: >-
+            Restrict to one owner ID, or the literal unassigned. Unknown but
+            well-formed IDs match nothing; malformed values are invalid.
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: editorialState
+          in: query
+          required: false
+          description: Match Documents with at least one Locale variant in this editorial state
+          schema:
+            type: string
+            enum: [draft, in_review, approved, archived]
+        - name: sort
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/GovernanceSort" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Complete visible summary and one filtered page of Documents
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectGovernance" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /spaces/{spaceId}/documents:
     parameters:
       - { $ref: "#/components/parameters/SpaceId" }
@@ -8866,6 +8935,133 @@ components:
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
         reviewDate: { $ref: "#/components/schemas/NullableBusinessDate" }
         expirationDate: { $ref: "#/components/schemas/NullableBusinessDate" }
+    GovernanceIssueType:
+      type: string
+      enum: [needs_review, expired, broken, unassigned]
+      description: >-
+        One governance marker. needs_review and expired come from the P8-T001
+        dates evaluated on the UTC calendar date; broken comes from P8-T002
+        current-content references; unassigned means ownerUserId is null.
+    GovernanceSort:
+      type: string
+      enum: [urgency, review_date, expiration_date]
+      description: >-
+        Deterministic list order. urgency ranks expired, broken, needs_review
+        and unassigned in that order, then the relevant date and documentId.
+        review_date and expiration_date sort by that date with unset values last
+        and documentId as the tie-breaker.
+    GovernanceSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documents,
+          affectedDocuments,
+          issues,
+          needsReview,
+          expired,
+          broken,
+          unassignedOwner,
+          brokenReferences,
+          unverifiedReferences,
+        ]
+      description: >-
+        Complete counts over every Document visible to the caller. Filters and
+        pagination never change this summary. issues is the sum of the four
+        marker counts, so one Document may contribute more than once;
+        affectedDocuments counts each marked Document once. brokenReferences and
+        unverifiedReferences are reference counts, not Document counts.
+      properties:
+        documents:
+          type: integer
+          minimum: 0
+          description: Visible Documents, the complete denominator
+        affectedDocuments:
+          type: integer
+          minimum: 0
+          description: Visible Documents with at least one governance marker
+        issues:
+          type: integer
+          minimum: 0
+          description: needsReview + expired + broken + unassignedOwner
+        needsReview: { type: integer, minimum: 0 }
+        expired: { type: integer, minimum: 0 }
+        broken: { type: integer, minimum: 0 }
+        unassignedOwner: { type: integer, minimum: 0 }
+        brokenReferences:
+          type: integer
+          minimum: 0
+          description: Broken references across the current P8-T002 contexts
+        unverifiedReferences:
+          type: integer
+          minimum: 0
+          description: External links reported unverified and excluded from broken
+    GovernanceDocument:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          documentId,
+          spaceId,
+          ownerUserId,
+          reviewDate,
+          expirationDate,
+          needsReview,
+          expired,
+          unassigned,
+          brokenReferences,
+          unverifiedReferences,
+          variants,
+        ]
+      description: >-
+        One Document identity in the governance list. Governance metadata and
+        markers are Document-level; variants only describe the visible Locale
+        summaries. Broken and unverified counts use the same current-content
+        contexts as getDocumentHealth. No Publication state is implied: an
+        active Publication keeps serving its frozen snapshot.
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        ownerUserId:
+          $ref: "#/components/schemas/NullableId"
+          description: Optional metadata label only; confers no permissions
+        reviewDate: { $ref: "#/components/schemas/NullableBusinessDate" }
+        expirationDate: { $ref: "#/components/schemas/NullableBusinessDate" }
+        needsReview: { type: boolean }
+        expired: { type: boolean }
+        unassigned:
+          type: boolean
+          description: ownerUserId is null
+        brokenReferences: { type: integer, minimum: 0 }
+        unverifiedReferences: { type: integer, minimum: 0 }
+        variants:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/VariantSummary" }
+    ProjectGovernance:
+      type: object
+      additionalProperties: false
+      required: [projectId, evaluatedOn, summary, total, items, nextCursor]
+      description: >-
+        Project-level governance dashboard. summary is the complete visible
+        denominator and is filter-independent; total is the complete number of
+        Documents matching the current filters, while items is the requested
+        page. evaluatedOn is the UTC calendar date used for the two date markers.
+      properties:
+        projectId: { $ref: "#/components/schemas/Id" }
+        evaluatedOn: { $ref: "#/components/schemas/BusinessDate" }
+        summary: { $ref: "#/components/schemas/GovernanceSummary" }
+        total:
+          type: integer
+          minimum: 0
+          description: Complete filtered Document count, independent of pagination
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/GovernanceDocument" }
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
     HealthReferenceType:
       type: string
       enum:

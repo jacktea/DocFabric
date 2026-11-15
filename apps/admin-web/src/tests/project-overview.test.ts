@@ -365,7 +365,6 @@ test("P2-T014: the overview view reuses shared states and never renders pseudo p
     "Publication #",
     "打开站点",
     "配置管理",
-    "治理问题",
     "最近更新",
   ]) {
     assert(
@@ -376,6 +375,12 @@ test("P2-T014: the overview view reuses shared states and never renders pseudo p
   // 未开放区域必须显式标注阶段
   assert(viewSrc.includes("Phase 3"));
   assert(viewSrc.includes("未开放"));
+  // P8-T003：内容治理入口是真实读取，不是硬编码计数或未开放占位
+  assert(viewSrc.includes("/governance"));
+  assert(viewSrc.includes("demo=fixture"));
+  assert(viewSrc.includes("overview-governance-count"));
+  assert(viewSrc.includes("governanceService"));
+  assert(viewSrc.includes("result.summary.issues"));
   // 工作区插槽不再渲染锁定占位
   const slotSrc = fs.readFileSync(
     path.join(repoRoot, "components/shell/WorkspaceSlot.tsx"),

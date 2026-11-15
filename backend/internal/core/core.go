@@ -246,6 +246,10 @@ func (a *API) GetDocumentGovernance(ctx context.Context, r coreapi.GetDocumentGo
 	return a.projectOperation(ctx, "document-governance-get", r.DocumentId, r)
 }
 
+func (a *API) ListProjectGovernance(ctx context.Context, r coreapi.ListProjectGovernanceRequestObject) (coreapi.ListProjectGovernanceResponseObject, error) {
+	return a.projectOperation(ctx, "project-governance-list", r.ProjectId, r)
+}
+
 func (a *API) UpdateDocumentGovernance(ctx context.Context, r coreapi.UpdateDocumentGovernanceRequestObject) (coreapi.UpdateDocumentGovernanceResponseObject, error) {
 	return a.projectOperation(ctx, "document-governance-update", r.DocumentId, r)
 }

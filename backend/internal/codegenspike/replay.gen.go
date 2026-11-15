@@ -1188,6 +1188,33 @@ func (s *Server) ListProjectDocuments(ctx context.Context, request coreapi.ListP
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) ListProjectGovernance(ctx context.Context, request coreapi.ListProjectGovernanceRequestObject) (coreapi.ListProjectGovernanceResponseObject, error) {
+	e, err := prepare(ctx, "listProjectGovernance", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListProjectGovernance200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListProjectGovernance400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListProjectGovernance401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListProjectGovernance403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListProjectGovernance404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListProjectGovernance422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) ListSpaceDocuments(ctx context.Context, request coreapi.ListSpaceDocumentsRequestObject) (coreapi.ListSpaceDocumentsResponseObject, error) {
 	e, err := prepare(ctx, "listSpaceDocuments", request)
 	if err != nil {

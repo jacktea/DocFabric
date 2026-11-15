@@ -1,0 +1,104 @@
+{
+  "issue": "P8-T003",
+  "date": "2026-11-15",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "codex/phase-7-internal-knowledge-access @ ba1ec11",
+  "toolchain": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TypeScript 5.9.3",
+  "commands": [
+    {
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3"
+    },
+    {
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "OpenAPI 0.55.0 / 167 operations; Go interface, TS paths, replay and manifest generated"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "OpenAPI 0.55.0 / 167 operations reproducible"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "OpenAPI + KDoc + publication + search projection + Core Events contracts pass; cases 514 / protocol 1183"
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "Only the pre-existing pnpm-lock.yaml Prettier drift; git diff pnpm-lock.yaml is empty. OpenAPI, fixtures, admin lint and go vet pass."
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Root tests pass; OpenAPI 514 cases, protocol 1183 cases, HTTP strict adapter 1380 exchanges / 167 operations; Go unit tests include 4 P8-T003 governance logic tests"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exitCode": 0,
+      "result": "459 tests pass, including 8 P8-T003 governance fixture/service/model tests"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web lint",
+      "exitCode": 0,
+      "result": "Prettier check + tsc --noEmit pass"
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "TS packages + admin-web + go build ./... pass"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exitCode": 0,
+      "result": "43 ordered migrations / 114 tables; empty DB, replay, drift rejection, transactional DDL rollback, KDoc round trip and independent draft/revision pass"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh and upgraded databases pass ownership, membership, primary, variant, revision, asset, snippet, FAQ, API and governance migration constraints"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "Config diagnostics, health/readiness, unauthenticated rejection, SIGTERM exit 0 and zero leaked connections"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "Claim/success/failure/retry/dead-letter, concurrent claim boundary and graceful shutdown"
+    },
+    {
+      "command": "pnpm core:integration",
+      "exitCode": 0,
+      "result": "3005 actual HTTP responses / 167 operations covered / 1121 events / 41 source kinds / 60 write operations / 102 manifests; TestProjectGovernanceIntegration PASS"
+    },
+    {
+      "command": "node docs/issues/evidence/P8-T003-ui-check.mjs",
+      "exitCode": 0,
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "env": {
+        "DOCFABRIC_VISUAL_ORIGIN": "http://127.0.0.1:5194",
+        "DOCFABRIC_VISUAL_SCREENSHOTS": "/Users/xiaogang/github/jacktea/DocFabric/docs/issues/evidence/screenshots"
+      },
+      "result": "PASS: summary 2/1/2/3, 8 issues over 5 assets (6 visible), filters, sort, detail, empty/error/health states, review intent, overview entry, keyboard, 390px; 6 screenshots"
+    }
+  ],
+  "screenshots": [
+    "docs/issues/evidence/screenshots/P8-T003-governance-desktop.png",
+    "docs/issues/evidence/screenshots/P8-T003-governance-detail.png",
+    "docs/issues/evidence/screenshots/P8-T003-governance-empty.png",
+    "docs/issues/evidence/screenshots/P8-T003-governance-error.png",
+    "docs/issues/evidence/screenshots/P8-T003-governance-review-intent.png",
+    "docs/issues/evidence/screenshots/P8-T003-governance-390.png"
+  ],
+  "limitations": [
+    "Self-review only; no independent reviewer.",
+    "Real Core browser walkthrough not rerun; UI evidence is fixture-based, server proof is TestProjectGovernanceIntegration.",
+    "Non-Chromium browsers and screen readers not verified.",
+    "No large-data load test for the per-request health aggregation.",
+    "The editorialState filter matches any Locale variant; the row-level review action uses the first non-archived variant."
+  ]
+}

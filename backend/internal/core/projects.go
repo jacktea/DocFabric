@@ -192,6 +192,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 			allowed["spaceId"] = true
 		}
 	}
+	if operation == "project-governance-list" {
+		allowed = map[string]bool{"cursor": true, "limit": true, "spaceId": true, "issueType": true, "ownerUserId": true, "editorialState": true, "sort": true}
+	}
 	if operation == "permissions" || operation == "permissions-update" {
 		allowed = map[string]bool{"spaceId": true, "documentId": true}
 		if operation == "permissions" {
@@ -399,6 +402,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
 	case "document-update":
 		response, err = s.document(id, true)
+	case "project-governance-list":
+		response, err = s.projectGovernance(id, query)
 	case "document-governance-get", "document-governance-update":
 		response, err = s.documentGovernance(id, operation == "document-governance-update")
 	case "document-health-get":
