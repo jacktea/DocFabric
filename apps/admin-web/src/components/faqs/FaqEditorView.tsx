@@ -1039,7 +1039,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     type="button"
                     disabled={busy}
                     onClick={approveReview}
-                    className="flex-1 h-7 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold disabled:opacity-40"
+                    className="flex-1 h-7 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold disabled:opacity-40"
                   >
                     批准 #{reviewRevision}
                   </button>

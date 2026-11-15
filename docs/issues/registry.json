@@ -199,7 +199,7 @@
       "id": "P2-E13",
       "phase": 2,
       "title": "已交付界面视觉收敛",
-      "issue_ids": ["P2-T041", "P2-T042", "P2-T043"],
+      "issue_ids": ["P2-T041", "P2-T042", "P2-T043", "P2-T044"],
       "path": "phase-2/README.md#p2-e13"
     },
     {
@@ -1305,6 +1305,30 @@
       "review": "self_review_passed",
       "evidence": "evidence/P2-T043.md",
       "path": "phase-2/P2-T043.md"
+    },
+    {
+      "id": "P2-T044",
+      "phase": 2,
+      "epic": "P2-E13",
+      "title": "审阅与发布视觉收敛",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-EXIT",
+        "P2-T008",
+        "P2-T043",
+        "P3-EXIT",
+        "P3-T005",
+        "P3-T008",
+        "P3-T009",
+        "P3-T011",
+        "P5-T003"
+      ],
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access @ bb2e3392addb5293fdb2263f8b354a567508a413",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T044.md",
+      "path": "phase-2/P2-T044.md"
     },
     {
       "id": "P3-T001",

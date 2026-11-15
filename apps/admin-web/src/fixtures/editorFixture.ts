@@ -271,10 +271,15 @@ export class FixtureEditorService implements EditorService {
     this.scenario = scenario;
   }
   async load(id: string, locale: string): Promise<EditorSnapshot> {
-    if (this.scenario === "loading")
+    if (this.scenario === "loading" || this.scenario === "review-loading")
       await new Promise((resolve) => setTimeout(resolve, 10000));
-    if (this.scenario === "error") throw new EditorError(503, null);
-    if (this.scenario === "unauthorized") throw new EditorError(401, null);
+    if (this.scenario === "error" || this.scenario === "review-error")
+      throw new EditorError(503, null);
+    if (
+      this.scenario === "unauthorized" ||
+      this.scenario === "review-unauthorized"
+    )
+      throw new EditorError(401, null);
     if (
       this.snapshot &&
       this.snapshot.document.documentId === id &&
@@ -657,6 +662,15 @@ export class FixtureEditorService implements EditorService {
     return structuredClone(this.snapshot.editorial);
   }
   async history(_id?: string, _locale?: string) {
+    // P2-T044 review-state fixture: the editor gate loads first, so the
+    // review workspace's own loading/error/401 states are driven from the
+    // revision-history read instead of the initial document load.
+    if (this.scenario === "review-history-loading")
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    if (this.scenario === "review-history-error")
+      throw new EditorError(503, null);
+    if (this.scenario === "review-history-unauthorized")
+      throw new EditorError(401, null);
     return structuredClone(this.revisions);
   }
   async getRevision(

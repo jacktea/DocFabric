@@ -763,7 +763,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                             type="button"
                             disabled={approving !== null}
                             onClick={() => void approveRevision(rev.revision)}
-                            className="h-7 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold disabled:opacity-40"
+                            className="h-7 px-3 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold disabled:opacity-40"
                           >
                             {approving === rev.revision
                               ? "批准中…"

@@ -376,11 +376,13 @@ export const Icon: React.FC<IconProps> = ({
   const iconContent = ICONS[name];
 
   if (!iconContent) {
-    // Fallback: render Material Symbols span if unknown
+    // Fallback: render Material Symbols span if unknown. Decorative only:
+    // never let the ligature name leak into an accessible name.
     return (
       <span
         className={`material-symbols-outlined ${className}`}
         style={{ fontSize: `${size}px` }}
+        aria-hidden="true"
       >
         {name}
       </span>

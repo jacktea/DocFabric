@@ -394,7 +394,7 @@ try {
   await page.getByText("还没有发布站点", { exact: true }).waitFor();
   await screenshot("empty");
   await page.unroute("**/api/v1/projects/project-airplm/sites?*");
-  await page.getByRole("button", { name: "＋ 新建站点", exact: true }).click();
+  await page.getByRole("button", { name: "新建站点", exact: true }).click();
   await page.getByRole("dialog", { name: "新建站点" }).waitFor();
   assert.equal(
     await page.evaluate(() => document.activeElement?.getAttribute("name")),
@@ -403,11 +403,11 @@ try {
   await page.keyboard.press("Escape");
   assert.equal(
     await page
-      .getByRole("button", { name: "＋ 新建站点", exact: true })
+      .getByRole("button", { name: "新建站点", exact: true })
       .evaluate((el) => el === document.activeElement),
     true,
   );
-  await page.getByRole("button", { name: "＋ 新建站点", exact: true }).click();
+  await page.getByRole("button", { name: "新建站点", exact: true }).click();
   await page
     .getByRole("dialog")
     .getByLabel("站点名称", { exact: true })
@@ -566,7 +566,7 @@ try {
     .getByText("已保存到站点草稿；当前 Publication 保持不变。", { exact: true })
     .waitFor();
   await page
-    .getByRole("button", { name: "← 返回发布站点列表", exact: true })
+    .getByRole("button", { name: "返回发布站点列表", exact: true })
     .click();
   await page
     .getByRole("button", { name: "固定到总览 P3 真实帮助中心", exact: true })
@@ -3185,7 +3185,7 @@ try {
     .waitFor();
   assert(
     await page
-      .getByRole("button", { name: "＋ 新建站点", exact: true })
+      .getByRole("button", { name: "新建站点", exact: true })
       .isDisabled(),
   );
   await screenshot("archived");
