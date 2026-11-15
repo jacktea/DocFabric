@@ -82,7 +82,12 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if !ok {
 		return nil, errors.New("project transport context missing")
 	}
-	tx, err := a.db.Begin(ctx)
+	options := pgx.TxOptions{}
+	if operation == projectAnalyticsOperation {
+		// Keep authorization, serving manifest, counters and details on one snapshot.
+		options.IsoLevel = pgx.RepeatableRead
+	}
+	tx, err := a.db.BeginTx(ctx, options)
 	if err != nil {
 		return nil, err
 	}
@@ -191,6 +196,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		if operation == "project-document-list" {
 			allowed["spaceId"] = true
 		}
+	}
+	if operation == projectAnalyticsOperation {
+		allowed = map[string]bool{"siteId": true, "startDate": true, "endDate": true}
 	}
 	if operation == "project-governance-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "spaceId": true, "issueType": true, "ownerUserId": true, "editorialState": true, "sort": true}
@@ -402,6 +410,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
 	case "document-update":
 		response, err = s.document(id, true)
+	case projectAnalyticsOperation:
+		response, err = s.projectAnalytics(id, query)
 	case "project-governance-list":
 		response, err = s.projectGovernance(id, query)
 	case "document-governance-get", "document-governance-update":

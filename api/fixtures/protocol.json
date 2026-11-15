@@ -44007,6 +44007,271 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "p8-t005-analytics-summary",
+      "operationId": "getProjectAnalytics",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "siteId": "site-1",
+          "startDate": "2026-11-15",
+          "endDate": "2026-11-15"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "sites": [
+              {
+                "siteId": "site-1",
+                "name": "Help Center"
+              }
+            ],
+            "report": {
+              "siteId": "site-1",
+              "startDate": "2026-11-15",
+              "endDate": "2026-11-15",
+              "timeZone": "UTC",
+              "totals": {
+                "pageViews": 3,
+                "visitorDays": 2,
+                "searches": 2,
+                "zeroResults": 1,
+                "zeroResultRate": 0.5,
+                "helpfulVotes": 0,
+                "totalVotes": 0,
+                "helpfulRate": null
+              },
+              "daily": [
+                {
+                  "date": "2026-11-15",
+                  "pageViews": 3,
+                  "uniqueVisitors": 2,
+                  "searches": 2,
+                  "zeroResults": 1,
+                  "helpfulVotes": 0,
+                  "totalVotes": 0
+                }
+              ],
+              "topContent": [
+                {
+                  "route": "/en/v1/guide",
+                  "title": "Guide",
+                  "kind": "document",
+                  "pageViews": 3,
+                  "helpfulVotes": 0,
+                  "totalVotes": 0,
+                  "helpfulRate": null
+                }
+              ],
+              "failedQueries": [
+                {
+                  "query": "missing setting",
+                  "searches": 1,
+                  "zeroResults": 1,
+                  "zeroResultRate": 1
+                }
+              ],
+              "queryDetailsSince": "2026-08-17T00:00:00Z"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t005-analytics-no-sites",
+      "operationId": "getProjectAnalytics",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "sites": [],
+            "report": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t005-analytics-400",
+      "operationId": "getProjectAnalytics",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t005-analytics-401",
+      "operationId": "getProjectAnalytics",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t005-analytics-403",
+      "operationId": "getProjectAnalytics",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t005-analytics-404",
+      "operationId": "getProjectAnalytics",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t005-analytics-422",
+      "operationId": "getProjectAnalytics",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/sort",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t005-analytics-503",
+      "operationId": "getProjectAnalytics",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        }
+      },
+      "response": {
+        "status": 503,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:analytics-unavailable",
+            "title": "Analytics service unavailable",
+            "status": 503,
+            "code": "ANALYTICS_UNAVAILABLE",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

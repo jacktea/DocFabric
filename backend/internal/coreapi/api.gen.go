@@ -172,6 +172,42 @@ func (e ActivationConflictProblemType) Valid() bool {
 	}
 }
 
+// Defines values for AnalyticsSiteReportTimeZone.
+const (
+	UTC AnalyticsSiteReportTimeZone = "UTC"
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsSiteReportTimeZone enum.
+func (e AnalyticsSiteReportTimeZone) Valid() bool {
+	switch e {
+	case UTC:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnalyticsTopContentKind.
+const (
+	AnalyticsTopContentKindApi      AnalyticsTopContentKind = "api"
+	AnalyticsTopContentKindDocument AnalyticsTopContentKind = "document"
+	AnalyticsTopContentKindFaq      AnalyticsTopContentKind = "faq"
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsTopContentKind enum.
+func (e AnalyticsTopContentKind) Valid() bool {
+	switch e {
+	case AnalyticsTopContentKindApi:
+		return true
+	case AnalyticsTopContentKindDocument:
+		return true
+	case AnalyticsTopContentKindFaq:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AnalyticsUnavailableProblemCode.
 const (
 	ANALYTICSUNAVAILABLE AnalyticsUnavailableProblemCode = "ANALYTICS_UNAVAILABLE"
@@ -4910,6 +4946,91 @@ type ActivationConflictProblemType string
 // AltText Library default AltText; empty means no default. A Document image node may override it per reference.
 type AltText = string
 
+// AnalyticsCount defines model for AnalyticsCount.
+type AnalyticsCount = int64
+
+// AnalyticsDay defines model for AnalyticsDay.
+type AnalyticsDay struct {
+	Date           openapi_types.Date `json:"date"`
+	HelpfulVotes   AnalyticsCount     `json:"helpfulVotes"`
+	PageViews      AnalyticsCount     `json:"pageViews"`
+	Searches       AnalyticsCount     `json:"searches"`
+	TotalVotes     AnalyticsCount     `json:"totalVotes"`
+	UniqueVisitors AnalyticsCount     `json:"uniqueVisitors"`
+	ZeroResults    AnalyticsCount     `json:"zeroResults"`
+}
+
+// AnalyticsFailedQuery defines model for AnalyticsFailedQuery.
+type AnalyticsFailedQuery struct {
+	Query    string         `json:"query"`
+	Searches AnalyticsCount `json:"searches"`
+
+	// ZeroResultRate Fraction between zero and one. Null when its denominator is zero.
+	ZeroResultRate nullable.Nullable[AnalyticsRate] `json:"zeroResultRate"`
+	ZeroResults    AnalyticsCount                   `json:"zeroResults"`
+}
+
+// AnalyticsRate Fraction between zero and one. Null when its denominator is zero.
+type AnalyticsRate = float64
+
+// AnalyticsSiteOption defines model for AnalyticsSiteOption.
+type AnalyticsSiteOption struct {
+	Name   string `json:"name"`
+	SiteId Id     `json:"siteId"`
+}
+
+// AnalyticsSiteReport defines model for AnalyticsSiteReport.
+type AnalyticsSiteReport struct {
+	Daily         []AnalyticsDay         `json:"daily"`
+	EndDate       openapi_types.Date     `json:"endDate"`
+	FailedQueries []AnalyticsFailedQuery `json:"failedQueries"`
+
+	// QueryDetailsSince Exact rolling 90-day cutoff for query text. The list is also bounded by the selected date range.
+	QueryDetailsSince time.Time                   `json:"queryDetailsSince"`
+	SiteId            Id                          `json:"siteId"`
+	StartDate         openapi_types.Date          `json:"startDate"`
+	TimeZone          AnalyticsSiteReportTimeZone `json:"timeZone"`
+	TopContent        []AnalyticsTopContent       `json:"topContent"`
+	Totals            AnalyticsTotals             `json:"totals"`
+}
+
+// AnalyticsSiteReportTimeZone defines model for AnalyticsSiteReport.TimeZone.
+type AnalyticsSiteReportTimeZone string
+
+// AnalyticsTopContent defines model for AnalyticsTopContent.
+type AnalyticsTopContent struct {
+	// HelpfulRate Fraction between zero and one. Null when its denominator is zero.
+	HelpfulRate  nullable.Nullable[AnalyticsRate] `json:"helpfulRate"`
+	HelpfulVotes AnalyticsCount                   `json:"helpfulVotes"`
+	Kind         AnalyticsTopContentKind          `json:"kind"`
+	PageViews    AnalyticsCount                   `json:"pageViews"`
+
+	// Route Publication V1 reader route shape (location.pathname).
+	Route      ReaderAnalyticsRoute `json:"route"`
+	Title      string               `json:"title"`
+	TotalVotes AnalyticsCount       `json:"totalVotes"`
+}
+
+// AnalyticsTopContentKind defines model for AnalyticsTopContent.Kind.
+type AnalyticsTopContentKind string
+
+// AnalyticsTotals defines model for AnalyticsTotals.
+type AnalyticsTotals struct {
+	// HelpfulRate Fraction between zero and one. Null when its denominator is zero.
+	HelpfulRate  nullable.Nullable[AnalyticsRate] `json:"helpfulRate"`
+	HelpfulVotes AnalyticsCount                   `json:"helpfulVotes"`
+	PageViews    AnalyticsCount                   `json:"pageViews"`
+	Searches     AnalyticsCount                   `json:"searches"`
+	TotalVotes   AnalyticsCount                   `json:"totalVotes"`
+
+	// VisitorDays Sum of daily UV. The same session on different UTC days contributes once per day.
+	VisitorDays AnalyticsCount `json:"visitorDays"`
+
+	// ZeroResultRate Fraction between zero and one. Null when its denominator is zero.
+	ZeroResultRate nullable.Nullable[AnalyticsRate] `json:"zeroResultRate"`
+	ZeroResults    AnalyticsCount                   `json:"zeroResults"`
+}
+
 // AnalyticsUnavailableProblem defines model for AnalyticsUnavailableProblem.
 type AnalyticsUnavailableProblem struct {
 	Code    AnalyticsUnavailableProblemCode   `json:"code"`
@@ -7836,6 +7957,12 @@ type Project struct {
 	ProjectId               Id                            `json:"projectId"`
 }
 
+// ProjectAnalytics defines model for ProjectAnalytics.
+type ProjectAnalytics struct {
+	Report nullable.Nullable[AnalyticsSiteReport] `json:"report"`
+	Sites  []AnalyticsSiteOption                  `json:"sites"`
+}
+
 // ProjectGovernance Project-level governance dashboard. summary is the complete visible denominator and is filter-independent; total is the complete number of Documents matching the current filters, while items is the requested page. evaluatedOn is the UTC calendar date used for the two date markers.
 type ProjectGovernance struct {
 	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
@@ -9851,6 +9978,18 @@ type CreateProjectParams struct {
 type UpdateProjectParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
 	IfMatch IfMatch `json:"If-Match"`
+}
+
+// GetProjectAnalyticsParams defines parameters for GetProjectAnalytics.
+type GetProjectAnalyticsParams struct {
+	// SiteId Select a Site in this Project. Defaults to the first Site ordered by name then ID.
+	SiteId *Id `form:"siteId,omitempty" json:"siteId,omitempty"`
+
+	// StartDate Inclusive UTC start date. Specify both dates or omit both for the latest 30 UTC days.
+	StartDate *openapi_types.Date `form:"startDate,omitempty" json:"startDate,omitempty"`
+
+	// EndDate Inclusive UTC end date. No future dates. The inclusive range is at most 366 days.
+	EndDate *openapi_types.Date `form:"endDate,omitempty" json:"endDate,omitempty"`
 }
 
 // ListApiDefinitionsParams defines parameters for ListApiDefinitions.
@@ -15598,6 +15737,9 @@ type ServerInterface interface {
 	// UpdateProject Update Project settings
 	// (PATCH /projects/{projectId})
 	UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdateProjectParams)
+	// GetProjectAnalytics Read site access, reader search and feedback metrics
+	// (GET /projects/{projectId}/analytics)
+	GetProjectAnalytics(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetProjectAnalyticsParams)
 	// ListApiDefinitions listApiDefinitions
 	// (GET /projects/{projectId}/api-definitions)
 	ListApiDefinitions(w http.ResponseWriter, r *http.Request, projectId Id, params ListApiDefinitionsParams)
@@ -19214,6 +19356,74 @@ func (siw *ServerInterfaceWrapper) UpdateProject(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProject(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProjectAnalytics operation middleware
+func (siw *ServerInterfaceWrapper) GetProjectAnalytics(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectAnalyticsParams
+
+	// ------------- Optional query parameter "siteId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "siteId", r.URL.Query(), &params.SiteId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "siteId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "startDate" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "startDate", r.URL.Query(), &params.StartDate, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "startDate"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "startDate", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "endDate" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "endDate", r.URL.Query(), &params.EndDate, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "endDate"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "endDate", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProjectAnalytics(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -24426,6 +24636,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects", wrapper.CreateProject)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}", wrapper.GetProject)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{projectId}", wrapper.UpdateProject)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/analytics", wrapper.GetProjectAnalytics)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/api-definitions", wrapper.ListApiDefinitions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/api-definitions", wrapper.CreateApiDefinition)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/archive", wrapper.ArchiveProject)
@@ -34386,6 +34597,140 @@ func (response UpdateProject428ApplicationProblemPlusJSONResponse) VisitUpdatePr
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectAnalyticsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    GetProjectAnalyticsParams
+}
+
+type GetProjectAnalyticsResponseObject interface {
+	VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error
+}
+
+type GetProjectAnalytics200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetProjectAnalytics200JSONResponse struct {
+	Body    ProjectAnalytics
+	Headers GetProjectAnalytics200ResponseHeaders
+}
+
+func (response GetProjectAnalytics200JSONResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectAnalytics400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectAnalytics400ApplicationProblemPlusJSONResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectAnalytics401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectAnalytics401ApplicationProblemPlusJSONResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectAnalytics403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectAnalytics403ApplicationProblemPlusJSONResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectAnalytics404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectAnalytics404ApplicationProblemPlusJSONResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectAnalytics422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectAnalytics422ApplicationProblemPlusJSONResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectAnalytics503ApplicationProblemPlusJSONResponse struct {
+	AnalyticsUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetProjectAnalytics503ApplicationProblemPlusJSONResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47241,6 +47586,9 @@ type StrictServerInterface interface {
 	// UpdateProject Update Project settings
 	// (PATCH /projects/{projectId})
 	UpdateProject(ctx context.Context, request UpdateProjectRequestObject) (UpdateProjectResponseObject, error)
+	// GetProjectAnalytics Read site access, reader search and feedback metrics
+	// (GET /projects/{projectId}/analytics)
+	GetProjectAnalytics(ctx context.Context, request GetProjectAnalyticsRequestObject) (GetProjectAnalyticsResponseObject, error)
 	// ListApiDefinitions listApiDefinitions
 	// (GET /projects/{projectId}/api-definitions)
 	ListApiDefinitions(ctx context.Context, request ListApiDefinitionsRequestObject) (ListApiDefinitionsResponseObject, error)
@@ -49765,6 +50113,33 @@ func (sh *strictHandler) UpdateProject(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateProjectResponseObject); ok {
 		if err := validResponse.VisitUpdateProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProjectAnalytics operation middleware
+func (sh *strictHandler) GetProjectAnalytics(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetProjectAnalyticsParams) {
+	var request GetProjectAnalyticsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProjectAnalytics(ctx, request.(GetProjectAnalyticsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProjectAnalytics")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProjectAnalyticsResponseObject); ok {
+		if err := validResponse.VisitGetProjectAnalyticsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

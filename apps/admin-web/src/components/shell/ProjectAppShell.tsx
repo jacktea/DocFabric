@@ -191,9 +191,11 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
                               ? "成员与权限"
                               : activeRoute === "search"
                                 ? "搜索"
-                                : activeRoute === "settings"
-                                  ? "项目设置"
-                                  : activeRoute
+                                : activeRoute === "analytics"
+                                  ? "访问分析"
+                                  : activeRoute === "settings"
+                                    ? "项目设置"
+                                    : activeRoute
         }
         onNavigateToHub={onNavigateToHub}
       />
@@ -241,6 +243,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
 
         <WorkspaceSlot
           currentProject={currentProject}
+          demo={demo}
           activeRoute={activeRoute}
           searchFocusRequest={searchFocusRequest}
           initialCreateOpen={initialCreateOpen}

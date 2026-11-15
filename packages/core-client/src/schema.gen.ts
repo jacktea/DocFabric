@@ -518,6 +518,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/analytics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read site access, reader search and feedback metrics
+     * @description Requires a direct Project administrator grant. Returns the Project's site options and one selected site's report. Out-of-scope projects and site IDs are masked. Aggregates use completed UTC days and live detail for the current UTC day. Reader searches never include the admin search surface. Failed query text is private to this authorized operation.
+     */
+    get: operations["getProjectAnalytics"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/governance": {
     parameters: {
       query?: never;
@@ -5414,6 +5436,76 @@ export interface components {
       vote: "helpful" | "not_helpful";
       anonymousSessionId: components["schemas"]["ReaderAnalyticsSession"];
     };
+    ProjectAnalytics: {
+      sites: components["schemas"]["AnalyticsSiteOption"][];
+      report: components["schemas"]["AnalyticsSiteReport"] | null;
+    };
+    AnalyticsSiteOption: {
+      siteId: components["schemas"]["Id"];
+      name: string;
+    };
+    AnalyticsSiteReport: {
+      siteId: components["schemas"]["Id"];
+      /** Format: date */
+      startDate: string;
+      /** Format: date */
+      endDate: string;
+      /** @enum {string} */
+      timeZone: "UTC";
+      totals: components["schemas"]["AnalyticsTotals"];
+      daily: components["schemas"]["AnalyticsDay"][];
+      topContent: components["schemas"]["AnalyticsTopContent"][];
+      failedQueries: components["schemas"]["AnalyticsFailedQuery"][];
+      /**
+       * Format: date-time
+       * @description Exact rolling 90-day cutoff for query text. The list is also bounded by the selected date range.
+       */
+      queryDetailsSince: string;
+    };
+    AnalyticsTotals: {
+      pageViews: components["schemas"]["AnalyticsCount"];
+      /** @description Sum of daily UV. The same session on different UTC days contributes once per day. */
+      visitorDays: components["schemas"]["AnalyticsCount"];
+      searches: components["schemas"]["AnalyticsCount"];
+      zeroResults: components["schemas"]["AnalyticsCount"];
+      zeroResultRate: components["schemas"]["AnalyticsRate"];
+      helpfulVotes: components["schemas"]["AnalyticsCount"];
+      totalVotes: components["schemas"]["AnalyticsCount"];
+      helpfulRate: components["schemas"]["AnalyticsRate"];
+    };
+    AnalyticsDay: {
+      /** Format: date */
+      date: string;
+      pageViews: components["schemas"]["AnalyticsCount"];
+      uniqueVisitors: components["schemas"]["AnalyticsCount"];
+      searches: components["schemas"]["AnalyticsCount"];
+      zeroResults: components["schemas"]["AnalyticsCount"];
+      helpfulVotes: components["schemas"]["AnalyticsCount"];
+      totalVotes: components["schemas"]["AnalyticsCount"];
+    };
+    AnalyticsTopContent: {
+      route: components["schemas"]["ReaderAnalyticsRoute"];
+      title: string;
+      /** @enum {string} */
+      kind: "document" | "faq" | "api";
+      pageViews: components["schemas"]["AnalyticsCount"];
+      helpfulVotes: components["schemas"]["AnalyticsCount"];
+      totalVotes: components["schemas"]["AnalyticsCount"];
+      helpfulRate: components["schemas"]["AnalyticsRate"];
+    };
+    AnalyticsFailedQuery: {
+      query: string;
+      searches: components["schemas"]["AnalyticsCount"];
+      zeroResults: components["schemas"]["AnalyticsCount"];
+      zeroResultRate: components["schemas"]["AnalyticsRate"];
+    };
+    /** Format: int64 */
+    AnalyticsCount: number;
+    /**
+     * Format: double
+     * @description Fraction between zero and one. Null when its denominator is zero.
+     */
+    AnalyticsRate: number | null;
     /** @description Deduplicated reader feedback for one route. helpfulRate is null when totalVotes is zero; it must never be rendered as 0%. */
     ReaderFeedbackTally: {
       route: components["schemas"]["ReaderAnalyticsRoute"];
@@ -5999,7 +6091,7 @@ export interface components {
         "application/problem+json": components["schemas"]["ResourcePreconditionProblem"];
       };
     };
-    /** @description Analytics event storage is unavailable; no fabricated success */
+    /** @description Analytics data is unavailable */
     AnalyticsUnavailable: {
       headers: {
         "Cache-Control": components["headers"]["CacheControl"];
@@ -7478,6 +7570,42 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  getProjectAnalytics: {
+    parameters: {
+      query?: {
+        /** @description Select a Site in this Project. Defaults to the first Site ordered by name then ID. */
+        siteId?: components["schemas"]["Id"];
+        /** @description Inclusive UTC start date. Specify both dates or omit both for the latest 30 UTC days. */
+        startDate?: string;
+        /** @description Inclusive UTC end date. No future dates. The inclusive range is at most 366 days. */
+        endDate?: string;
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Site options and selected report, or a null report if the Project has no Sites */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectAnalytics"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+      503: components["responses"]["AnalyticsUnavailable"];
     };
   };
   listProjectGovernance: {

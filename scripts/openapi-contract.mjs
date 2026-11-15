@@ -243,6 +243,7 @@ export const routes = {
   updateDocumentGovernance: ["/documents/{documentId}/governance", "put"],
   // P8-T003 project-level governance dashboard, filters and summary.
   listProjectGovernance: ["/projects/{projectId}/governance", "get"],
+  getProjectAnalytics: ["/projects/{projectId}/analytics", "get"],
   getPermissions: ["/projects/{projectId}/permissions", "get"],
   updatePermissions: ["/projects/{projectId}/permissions", "put"],
   searchProject: ["/projects/{projectId}/search", "get"],
@@ -531,6 +532,7 @@ export function compileAPI(api) {
       );
     },
   });
+  ajv.addFormat("int64", { type: "number", validate: Number.isInteger });
   ajv.addFormat("double", { type: "number", validate: Number.isFinite });
   const kdocSchema = JSON.parse(
     readFileSync(resolve(repoRoot, "packages/kdoc-schema/schema.json"), "utf8"),

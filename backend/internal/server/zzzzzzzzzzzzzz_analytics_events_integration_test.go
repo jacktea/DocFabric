@@ -15,7 +15,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	osExec "os/exec"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +27,7 @@ import (
 
 	"github.com/jacktea/DocFabric/backend/internal/analytics"
 	"github.com/jacktea/DocFabric/backend/internal/core"
+	"github.com/jacktea/DocFabric/backend/internal/search"
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 	"github.com/jacktea/DocFabric/backend/internal/worker"
 )
@@ -98,7 +102,11 @@ func TestAnalyticsEventsIntegration(t *testing.T) {
 		hash := sha256.Sum256([]byte(token))
 		exec(`INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')`, hex.EncodeToString(hash[:]), user)
 	}
-	server := httptest.NewServer(NewRouter(pool, core.NewWithStorage(pool, store)))
+	engine, err := search.NewMeili(search.MeiliConfig{Endpoint: os.Getenv("DOCFABRIC_MEILISEARCH_URL"), APIKey: os.Getenv("DOCFABRIC_MEILISEARCH_API_KEY")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(NewRouter(pool, core.NewWithStorageAndSearch(pool, store, engine)))
 	defer server.Close()
 	request := func(method, path, user string, body any, headers map[string]string) analyticsAnswer {
 		t.Helper()
@@ -132,6 +140,8 @@ func TestAnalyticsEventsIntegration(t *testing.T) {
 		route := strings.Split(path, "?")[0]
 		operation := ""
 		switch {
+		case strings.HasPrefix(route, "/projects/") && strings.HasSuffix(route, "/analytics") && method == "GET":
+			operation = "getProjectAnalytics"
 		case strings.HasSuffix(route, "/analytics/page-views") && method == "POST":
 			operation = "recordSitePageView"
 		case strings.HasSuffix(route, "/analytics/feedback") && method == "GET":
@@ -489,4 +499,254 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 			t.Fatal("analytics changed the public reader manifest")
 		}
 	})
+	t.Run("project_analytics_read_contract", func(t *testing.T) {
+		const root = "/projects/aep/analytics"
+		exec(`INSERT INTO organizations(id,name) VALUES ('aa-other-org','Foreign Analytics');
+ INSERT INTO organization_memberships VALUES ('aa-other-org','aecross','administrator');
+ INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+ VALUES ('aa-empty','aeo','Empty Analytics','en','aa-version'),
+        ('aa-foreign','aa-other-org','Foreign','en','aa-version');
+ INSERT INTO project_memberships VALUES ('aa-empty','aeadmin','administrator'),('aa-foreign','aecross','administrator');
+ INSERT INTO teams (id,organization_id,name,metadata_version) VALUES ('aa-admin-team','aeo','Analytics permission check','aa-team-version');
+ INSERT INTO team_memberships (team_id,organization_id,user_id) VALUES ('aa-admin-team','aeo','aeeditor');
+ INSERT INTO project_team_role_grants (project_id,organization_id,team_id,role) VALUES ('aep','aeo','aa-admin-team','administrator');
+ UPDATE documents SET permission_mode='custom' WHERE id='aedoc'`)
+		newSite := func(project, user, name, key string) string {
+			created := request("POST", "/projects/"+project+"/sites", user, map[string]any{
+				"name": name, "template": "help-center", "ownerUserId": user,
+			}, map[string]string{"Idempotency-Key": "analytics-create-" + key})
+			want(created, 201, "")
+			return created.body["siteId"].(string)
+		}
+		foreign := newSite("aa-foreign", "aecross", "Other organization", "t005-foreign-site")
+		id := newSite("aep", "aeadmin", "A Report Site", "t005-report-site")
+		blank := newSite("aep", "aeadmin", "B Empty Site", "t005-empty-site")
+		pub, _ := publish(id, "analytics-report")
+		if err := engine.EnsureReaderIndex(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := engine.EnsureAdminIndex(ctx); err != nil {
+			t.Fatal(err)
+		}
+		head, err := search.LoadServingPublication(ctx, pool, id)
+		if err != nil || head == nil {
+			t.Fatalf("serving publication: %v %v", head, err)
+		}
+		var activeManifest search.PublicationManifest
+		if err := json.Unmarshal(head.Manifest, &activeManifest); err != nil || len(activeManifest.Documents) != 1 {
+			t.Fatalf("expected a single manifest document: %v", err)
+		}
+		route := activeManifest.Documents[0].Route
+		if _, err := search.ApplyServingPublication(ctx, pool, engine, id, head); err != nil {
+			t.Fatal(err)
+		}
+		for _, viewRoute := range []string{route, route, route, "/unknown-previous-route"} {
+			session := sessionA
+			if viewRoute != route {
+				session = sessionB
+			}
+			want(request("POST", "/public/sites/"+id+"/analytics/page-views", "", map[string]any{
+				"route": viewRoute, "anonymousSessionId": session,
+			}, nil), 204, "")
+		}
+		for _, vote := range []struct{ value, session string }{{"helpful", sessionA}, {"not_helpful", sessionB}} {
+			want(request("POST", "/public/sites/"+id+"/analytics/feedback", "", map[string]any{
+				"route": route, "vote": vote.value, "anonymousSessionId": vote.session,
+			}, nil), 200, "")
+		}
+		searchPath := "/public/sites/" + id + "/search?q="
+		hit := request("GET", searchPath+"analytics", "", nil, nil)
+		miss := request("GET", searchPath+"zzqvxrplmnt005", "", nil, nil)
+		want(hit, 200, "")
+		want(miss, 200, "")
+		if hit.body["total"].(float64) < 1 || miss.body["total"] != float64(0) {
+			t.Fatalf("real Meili hit/miss mismatch: %s %s", hit.raw, miss.raw)
+		}
+		want(request("GET", "/projects/aep/search?q=admin-only-private-term", "aeadmin", nil, nil), 200, "")
+
+		now := time.Now().UTC()
+		today := now.Truncate(24 * time.Hour)
+		yesterday := today.AddDate(0, 0, -1)
+		old := today.AddDate(0, 0, -95)
+		viewAt := func(at time.Time) {
+			exec(`INSERT INTO analytics_page_views (site_id,publication_id,route,visitor_day_key,occurred_at)
+ VALUES ($1,$2,$3,$4,$5)`, id, pub, route, analytics.VisitorDayKey(id, at, sessionA), at)
+		}
+		queryAt := func(term string, result int, at time.Time) {
+			exec(`INSERT INTO search_query_metrics(surface,site_id,publication_id,query_text,result_total,occurred_at)
+ VALUES ('reader',$1,$2,$3,$4,$5)`, id, pub, term, result, at)
+		}
+		viewAt(yesterday)
+		viewAt(today.Add(-time.Microsecond))
+		viewAt(old)
+		exec(`INSERT INTO analytics_feedback_votes(site_id,publication_id,route,visitor_day_key,helpful,created_at,updated_at)
+ VALUES ($1,$2,$3,$4,true,$5,$5)`, id, pub, route, analytics.VisitorDayKey(id, yesterday, sessionA), yesterday)
+		queryAt("zzqvxrplmnt005", 1, today.Add(-time.Microsecond))
+		queryAt("old-private-term", 0, old)
+		if _, err := analytics.Retention(ctx, pool, now); err != nil {
+			t.Fatal(err)
+		}
+		// Perturb raw history and today's materialized buckets independently.
+		// The completed-day totals must ignore the added raw rows, and the live
+		// day must ignore today's aggregate values.
+		viewAt(today.Add(-time.Microsecond))
+		queryAt("too-old-private-detail", 0, now.AddDate(0, 0, -90).Add(-time.Minute))
+		exec(`UPDATE analytics_daily_page_views SET page_views=999 WHERE site_id=$1 AND day=$2::date`, id, today.Format(time.DateOnly))
+		exec(`UPDATE analytics_daily_visitors SET unique_visitors=999 WHERE site_id=$1 AND day=$2::date`, id, today.Format(time.DateOnly))
+		exec(`UPDATE analytics_daily_feedback SET helpful_votes=777, total_votes=999 WHERE site_id=$1 AND day=$2::date`, id, today.Format(time.DateOnly))
+		exec(`UPDATE analytics_daily_searches SET searches=999, zero_results=777 WHERE site_id=$1 AND day=$2::date`, id, today.Format(time.DateOnly))
+
+		filter := func(siteID string, start, end time.Time) string {
+			q := url.Values{"siteId": {siteID}, "startDate": {start.Format(time.DateOnly)}, "endDate": {end.Format(time.DateOnly)}}
+			return root + "?" + q.Encode()
+		}
+		reportAt := func(path string) map[string]any {
+			t.Helper()
+			answer := request("GET", path, "aeadmin", nil, nil)
+			want(answer, 200, "")
+			if answer.header.Get("Cache-Control") != "no-store" {
+				t.Fatal("analytics response was cacheable")
+			}
+			return answer.body["report"].(map[string]any)
+		}
+		expectedCounts := func(value map[string]any, expected map[string]any) {
+			t.Helper()
+			for key, want := range expected {
+				if got := value[key]; got != want {
+					t.Errorf("%s = %v, want %v (%v)", key, got, want, value)
+				}
+			}
+		}
+		// Snapshot real records before the report reads. No telemetry or Core
+		// business object should change when reading reports.
+		state := func() string {
+			return scalar(`SELECT md5(concat(
+ (SELECT to_jsonb(s)::text FROM sites s WHERE id=$1),
+ (SELECT to_jsonb(p)::text FROM publications p WHERE id=$2),
+ (SELECT to_jsonb(h)::text FROM site_activation_heads h WHERE site_id=$1),
+ (SELECT to_jsonb(d)::text FROM documents d WHERE id='aedoc'),
+ (SELECT to_jsonb(v)::text FROM document_variants v WHERE document_id='aedoc'),
+ (SELECT to_jsonb(r)::text FROM document_revisions r WHERE document_id='aedoc'),
+ (SELECT count(*) FROM outbox_events), (SELECT count(*) FROM core_change_audit),
+ (SELECT count(*) FROM analytics_page_views), (SELECT count(*) FROM analytics_feedback_votes),
+ (SELECT count(*) FROM search_query_metrics)))`, id, pub)
+		}
+		before := state()
+		report := reportAt(filter(id, yesterday, today))
+		expectedCounts(report, map[string]any{"siteId": id, "startDate": yesterday.Format(time.DateOnly), "endDate": today.Format(time.DateOnly), "timeZone": "UTC"})
+		expectedCounts(report["totals"].(map[string]any), map[string]any{
+			"pageViews": float64(6), "visitorDays": float64(3), "searches": float64(3),
+			"zeroResults": float64(1), "zeroResultRate": float64(1.0 / 3),
+			"helpfulVotes": float64(2), "totalVotes": float64(3), "helpfulRate": float64(2.0 / 3),
+		})
+		days := report["daily"].([]any)
+		if len(days) != 2 {
+			t.Fatalf("expected two UTC dates: %v", days)
+		}
+		expectedCounts(days[0].(map[string]any), map[string]any{"date": yesterday.Format(time.DateOnly), "pageViews": float64(2), "uniqueVisitors": float64(1), "searches": float64(1), "helpfulVotes": float64(1), "totalVotes": float64(1)})
+		expectedCounts(days[1].(map[string]any), map[string]any{"date": today.Format(time.DateOnly), "pageViews": float64(4), "uniqueVisitors": float64(2), "searches": float64(2), "zeroResults": float64(1), "totalVotes": float64(2)})
+		top := report["topContent"].([]any)
+		if len(top) != 1 {
+			t.Fatalf("unknown route contributed rank: %v", top)
+		}
+		expectedCounts(top[0].(map[string]any), map[string]any{"route": route, "title": "Analytics guide", "kind": "document", "pageViews": float64(5), "helpfulRate": float64(2.0 / 3)})
+		terms := report["failedQueries"].([]any)
+		if len(terms) != 1 {
+			t.Fatalf("cross-surface or unexpected term: %v", terms)
+		}
+		expectedCounts(terms[0].(map[string]any), map[string]any{"query": "zzqvxrplmnt005", "searches": float64(2), "zeroResults": float64(1), "zeroResultRate": float64(0.5)})
+
+		longRange := reportAt(filter(id, old, today))
+		expectedCounts(longRange["totals"].(map[string]any), map[string]any{"pageViews": float64(7), "searches": float64(4), "zeroResults": float64(2)})
+		if len(longRange["failedQueries"].([]any)) != 1 || len(longRange["daily"].([]any)) != 96 {
+			t.Fatalf("historical totals or retention drilldown is inconsistent")
+		}
+		defaultReport := reportAt(root)
+		if defaultReport["siteId"] != id || len(defaultReport["daily"].([]any)) != 30 {
+			t.Fatal("default site / UTC window differs from the contract")
+		}
+		empty := reportAt(filter(blank, today, today))
+		expectedCounts(empty["totals"].(map[string]any), map[string]any{
+			"pageViews": float64(0), "searches": float64(0), "zeroResultRate": nil, "totalVotes": float64(0), "helpfulRate": nil,
+		})
+		noSites := request("GET", "/projects/aa-empty/analytics", "aeadmin", nil, nil)
+		want(noSites, 200, "")
+		if len(noSites.body["sites"].([]any)) != 0 || noSites.body["report"] != nil {
+			t.Fatal("project without sites did not return a null report")
+		}
+		for _, r := range []string{
+			root + "?startDate=2026-02-30&endDate=2026-03-02",
+			root + "?startDate=" + yesterday.Format(time.DateOnly),
+			filter(id, today.AddDate(0, 0, -366), today),
+			filter(id, today, today.AddDate(0, 0, 1)),
+			root + "?surface=admin", root + "?siteId=" + id + "&siteId=" + blank,
+		} {
+			want(request("GET", r, "aeadmin", nil, nil), 400, "MALFORMED_REQUEST")
+		}
+		reportAt(filter(id, today.AddDate(0, 0, -365), today))
+		want(request("GET", root, "", nil, nil), 401, "UNAUTHENTICATED")
+		teamAdmin := request("GET", "/projects/aep", "aeeditor", nil, nil)
+		want(teamAdmin, 200, "")
+		if teamAdmin.body["authorization"].(map[string]any)["role"] != "administrator" {
+			t.Fatal("team administrator control did not establish the effective role")
+		}
+		want(request("GET", "/documents/aedoc", "aeeditor", nil, nil), 404, "NOT_FOUND")
+		masked := request("GET", root+"?siteId=missing", "aeadmin", nil, nil)
+		want(masked, 404, "NOT_FOUND")
+		delete(masked.body, "traceId")
+		for _, refused := range []analyticsAnswer{
+			request("GET", root, "aeviewer", nil, nil),
+			request("GET", root, "aeeditor", nil, nil),
+			request("GET", root, "aeoutsider", nil, nil),
+			request("GET", root, "aecross", nil, nil),
+			request("GET", root+"?siteId="+foreign, "aeadmin", nil, nil),
+		} {
+			want(refused, 404, "NOT_FOUND")
+			delete(refused.body, "traceId")
+			if !reflect.DeepEqual(masked.body, refused.body) || len(refused.body) != 4 {
+				t.Fatalf("mask differs for inaccessible data: %s", refused.raw)
+			}
+		}
+		t.Run("storage_failure", func(t *testing.T) {
+			exec("ALTER TABLE analytics_daily_visitors RENAME TO t005_hidden_visitors")
+			defer exec("ALTER TABLE t005_hidden_visitors RENAME TO analytics_daily_visitors")
+			failed := request("GET", root, "aeadmin", nil, nil)
+			want(failed, 503, "ANALYTICS_UNAVAILABLE")
+			if len(failed.body) != 5 {
+				t.Fatalf("analytics problem exposed data: %s", failed.raw)
+			}
+		})
+		if after := state(); before != after {
+			t.Fatal("read changed editorial, publication, governance or event records")
+		}
+		t.Log("PASS: official UTC sources, site scope, search/vote denominators, private terms, active manifest ranking, masks and read-only invariants")
+
+		if os.Getenv("DOCFABRIC_ANALYTICS_BROWSER") == "1" {
+			for _, user := range []string{"aeadmin", "aeviewer"} {
+				hash := sha256.Sum256([]byte(tokens[user]))
+				exec(`INSERT INTO auth_sessions(id, organization_id, user_id, auth_method, token_hash, expires_at)
+ VALUES ($1,'aeo',$2,'password',$3,clock_timestamp()+interval '1 hour')`,
+					"analytics-"+user, user, hex.EncodeToString(hash[:]))
+			}
+			browserCtx, cancel := context.WithTimeout(ctx, time.Minute)
+			defer cancel()
+			cmd := osExec.CommandContext(browserCtx, "node", "docs/issues/evidence/P8-T005-ui-check.mjs")
+			cmd.Dir = "../../.."
+			cmd.Env = append(os.Environ(),
+				"DOCFABRIC_ANALYTICS_CORE="+server.URL,
+				"DOCFABRIC_ANALYTICS_ADMIN_SESSION="+tokens["aeadmin"],
+				"DOCFABRIC_ANALYTICS_VIEWER_SESSION="+tokens["aeviewer"],
+				"DOCFABRIC_ANALYTICS_SITE="+id,
+				"DOCFABRIC_ANALYTICS_EMPTY_SITE="+blank,
+				"DOCFABRIC_ANALYTICS_START="+yesterday.Format(time.DateOnly),
+				"DOCFABRIC_ANALYTICS_END="+today.Format(time.DateOnly),
+			)
+			output, err := cmd.CombinedOutput()
+			t.Log(string(output))
+			if err != nil {
+				t.Fatalf("real Core browser check: %v", err)
+			}
+		}
+	})
+
 }

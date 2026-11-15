@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.56.0
+  version: 0.57.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -86,6 +86,7 @@ tags:
   - name: API Definitions
   - name: Teams
   - name: Identity
+  - name: Analytics
 paths:
   /sites/{siteId}/history:
     {
@@ -2038,6 +2039,46 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{projectId}/analytics:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Analytics]
+      operationId: getProjectAnalytics
+      summary: Read site access, reader search and feedback metrics
+      description: >-
+        Requires a direct Project administrator grant. Returns the Project's
+        site options and one selected site's report. Out-of-scope projects and
+        site IDs are masked. Aggregates use completed UTC days and live detail
+        for the current UTC day. Reader searches never include the admin search
+        surface. Failed query text is private to this authorized operation.
+      parameters:
+        - name: siteId
+          in: query
+          description: Select a Site in this Project. Defaults to the first Site ordered by name then ID.
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: startDate
+          in: query
+          description: Inclusive UTC start date. Specify both dates or omit both for the latest 30 UTC days.
+          schema: { type: string, format: date }
+        - name: endDate
+          in: query
+          description: Inclusive UTC end date. No future dates. The inclusive range is at most 366 days.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Site options and selected report, or a null report if the Project has no Sites
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectAnalytics" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "503": { $ref: "#/components/responses/AnalyticsUnavailable" }
   /projects/{projectId}/governance:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -7706,7 +7747,7 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/ResourcePreconditionProblem" }
     AnalyticsUnavailable:
-      description: Analytics event storage is unavailable; no fabricated success
+      description: Analytics data is unavailable
       headers:
         Cache-Control: { $ref: "#/components/headers/CacheControl" }
       content:
@@ -14848,6 +14889,142 @@ components:
           description: The reader's current helpful choice for this route and UTC day.
         anonymousSessionId:
           { $ref: "#/components/schemas/ReaderAnalyticsSession" }
+    ProjectAnalytics:
+      type: object
+      additionalProperties: false
+      required: [sites, report]
+      properties:
+        sites:
+          type: array
+          items: { $ref: "#/components/schemas/AnalyticsSiteOption" }
+        report:
+          oneOf:
+            - { $ref: "#/components/schemas/AnalyticsSiteReport" }
+            - { type: "null" }
+    AnalyticsSiteOption:
+      type: object
+      additionalProperties: false
+      required: [siteId, name]
+      properties:
+        siteId: { $ref: "#/components/schemas/Id" }
+        name: { type: string, minLength: 1, maxLength: 200 }
+    AnalyticsSiteReport:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          siteId,
+          startDate,
+          endDate,
+          timeZone,
+          totals,
+          daily,
+          topContent,
+          failedQueries,
+          queryDetailsSince,
+        ]
+      properties:
+        siteId: { $ref: "#/components/schemas/Id" }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        timeZone: { type: string, enum: [UTC] }
+        totals:
+          $ref: "#/components/schemas/AnalyticsTotals"
+        daily:
+          type: array
+          minItems: 1
+          maxItems: 366
+          items: { $ref: "#/components/schemas/AnalyticsDay" }
+        topContent:
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/AnalyticsTopContent" }
+        failedQueries:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/AnalyticsFailedQuery" }
+        queryDetailsSince:
+          type: string
+          format: date-time
+          description: Exact rolling 90-day cutoff for query text. The list is also bounded by the selected date range.
+    AnalyticsTotals:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          pageViews,
+          visitorDays,
+          searches,
+          zeroResults,
+          zeroResultRate,
+          helpfulVotes,
+          totalVotes,
+          helpfulRate,
+        ]
+      properties:
+        pageViews: { $ref: "#/components/schemas/AnalyticsCount" }
+        visitorDays:
+          description: Sum of daily UV. The same session on different UTC days contributes once per day.
+          $ref: "#/components/schemas/AnalyticsCount"
+        searches: { $ref: "#/components/schemas/AnalyticsCount" }
+        zeroResults: { $ref: "#/components/schemas/AnalyticsCount" }
+        zeroResultRate: { $ref: "#/components/schemas/AnalyticsRate" }
+        helpfulVotes: { $ref: "#/components/schemas/AnalyticsCount" }
+        totalVotes: { $ref: "#/components/schemas/AnalyticsCount" }
+        helpfulRate: { $ref: "#/components/schemas/AnalyticsRate" }
+    AnalyticsDay:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          date,
+          pageViews,
+          uniqueVisitors,
+          searches,
+          zeroResults,
+          helpfulVotes,
+          totalVotes,
+        ]
+      properties:
+        date: { type: string, format: date }
+        pageViews: { $ref: "#/components/schemas/AnalyticsCount" }
+        uniqueVisitors: { $ref: "#/components/schemas/AnalyticsCount" }
+        searches: { $ref: "#/components/schemas/AnalyticsCount" }
+        zeroResults: { $ref: "#/components/schemas/AnalyticsCount" }
+        helpfulVotes: { $ref: "#/components/schemas/AnalyticsCount" }
+        totalVotes: { $ref: "#/components/schemas/AnalyticsCount" }
+    AnalyticsTopContent:
+      type: object
+      additionalProperties: false
+      required:
+        [route, title, kind, pageViews, helpfulVotes, totalVotes, helpfulRate]
+      properties:
+        route: { $ref: "#/components/schemas/ReaderAnalyticsRoute" }
+        title: { type: string, minLength: 1 }
+        kind: { type: string, enum: [document, faq, api] }
+        pageViews: { $ref: "#/components/schemas/AnalyticsCount" }
+        helpfulVotes: { $ref: "#/components/schemas/AnalyticsCount" }
+        totalVotes: { $ref: "#/components/schemas/AnalyticsCount" }
+        helpfulRate: { $ref: "#/components/schemas/AnalyticsRate" }
+    AnalyticsFailedQuery:
+      type: object
+      additionalProperties: false
+      required: [query, searches, zeroResults, zeroResultRate]
+      properties:
+        query: { type: string, minLength: 1, maxLength: 200 }
+        searches: { $ref: "#/components/schemas/AnalyticsCount" }
+        zeroResults: { $ref: "#/components/schemas/AnalyticsCount" }
+        zeroResultRate: { $ref: "#/components/schemas/AnalyticsRate" }
+    AnalyticsCount:
+      type: integer
+      format: int64
+      minimum: 0
+    AnalyticsRate:
+      description: Fraction between zero and one. Null when its denominator is zero.
+      type: [number, "null"]
+      format: double
+      minimum: 0
+      maximum: 1
     ReaderFeedbackTally:
       type: object
       additionalProperties: false

@@ -71,3 +71,13 @@ The reader tally and the future Analytics page must use the same sources: **comp
 - Two additive migrations worth of new storage (six tables, 114→120) and three additive operations (167→170); no Core event, search projection, editorial, Revision, Site Draft or Active Publication change.
 - The Analytics dashboard remains P8-T005; it must consume these aggregates and the completed-day/current-day rule rather than inventing a parallel count.
 - The 90-day raw window means per-route voter identity and page-view detail disappear after retention; only the day/site/route aggregates remain. No anti-abuse, rate limiting or bot filtering exists in V1 and must not be claimed.
+
+## P8-T005 — 管理端读取补充（2026-11-15）
+
+OpenAPI 0.57.0 新增只读 `getProjectAnalytics`。认证沿用 console session 和 Bearer。直接授予的 Project 管理员拥有全部项目 Space 和 Document 的读取权，是此报告的分析权限。当前 Document 读取按直接 Project 成员角色解析。仅凭 Team 获得的有效管理员角色可能仍无法读取自定义权限 Document；站点负责人和公开读者身份同样不会授予分析权限。长期站点日 UV 以及站点检索总数没有内容权限维度，因此授权在任何站点枚举和计数前完成。请求只能选当前项目的一个 Site。项目或站点越界与未知资源共用 404，匿名返回 401。响应 `no-store`。
+
+- **时间范围。** 日期选择与趋势统一使用 UTC 日历日，替代原型的 Asia/Shanghai 标签。首尾均包含，默认最近 30 个 UTC 日期（含当天），单次最长 366 天。当前日上界为请求读时间；已完结日从四张长期日表读取，依赖既有 Worker 刷新，UTC 换日后可能暂未落入该日最近的增量。读事务使用一致快照，不回扫已完结日原始事件补齐，也不重分桶。
+- **计数与单位。** 趋势逐日返回 PV、当日去重 UV、读者检索次数和两个比率的分子/分母。跨日 UV 合计明确称为访客日，同一会话跨日可贡献多个访客日。两个期间比率各用期间分子之和除以相应分母之和；零分母为 `null`。站点检索汇总覆盖该站点在窗口内的 reader Publication，排除 admin 检索。
+- **热门访问内容。** 先从当前 serving Publication V1 manifest 映射 document、FAQ 和 API 的 route 与标题，再对可映射的 route 按窗口 PV 降序取前 5 项。站点汇总仍计入其余站点页面访问，未知 route 不作为榜单项目返回。旧 Publication 访问沿用相同 route 归属，因此排名使用当前发布标题。无当前 serving Publication 时榜单为空，历史站点汇总仍可读取。
+- **未命中检索。** 认证管理端在所选日期和精确滚动 90 天保留窗口的交集内，按 `search_query_metrics.query_text` 已保存的原始副本精确分组。只列出现过零结果的前 10 个词，每词分母为同一明细窗口的全部同词 reader 检索。响应返回明细保留下界 `queryDetailsSince`。长期总数仍依赖日聚合，明细可用范围及前 10 项会影响词条列表覆盖。文本不写日志，不发布匿名热门词或搜索别名。
+- **控制台。** 保留原型筛选、五张指标卡、趋势与双榜单布局。去掉样例数字、未定义的上期对比以及变更内容的操作，详情表可键盘展开。无需更新迁移、事件、Retention 或 Reader 行为。

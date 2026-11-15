@@ -1188,6 +1188,36 @@ func (s *Server) ListProjectDocuments(ctx context.Context, request coreapi.ListP
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetProjectAnalytics(ctx context.Context, request coreapi.GetProjectAnalyticsRequestObject) (coreapi.GetProjectAnalyticsResponseObject, error) {
+	e, err := prepare(ctx, "getProjectAnalytics", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetProjectAnalytics200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetProjectAnalytics400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetProjectAnalytics401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetProjectAnalytics403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetProjectAnalytics404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetProjectAnalytics422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 503:
+		var response coreapi.GetProjectAnalytics503ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) ListProjectGovernance(ctx context.Context, request coreapi.ListProjectGovernanceRequestObject) (coreapi.ListProjectGovernanceResponseObject, error) {
 	e, err := prepare(ctx, "listProjectGovernance", request)
 	if err != nil {

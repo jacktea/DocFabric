@@ -74,6 +74,11 @@ const FaqEditorView = React.lazy(() =>
     default: module.FaqEditorView,
   })),
 );
+const AnalyticsDashboardView = React.lazy(() =>
+  import("../analytics/AnalyticsDashboardView.tsx").then((module) => ({
+    default: module.AnalyticsDashboardView,
+  })),
+);
 const GovernanceDashboardView = React.lazy(() =>
   import("../governance/GovernanceDashboardView.tsx").then((module) => ({
     default: module.GovernanceDashboardView,
@@ -82,6 +87,7 @@ const GovernanceDashboardView = React.lazy(() =>
 
 interface WorkspaceSlotProps {
   currentProject: Project;
+  demo: boolean;
   activeRoute: string;
   searchFocusRequest: number;
   initialCreateOpen?: boolean;
@@ -91,6 +97,7 @@ interface WorkspaceSlotProps {
 
 export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   currentProject,
+  demo,
   activeRoute,
   searchFocusRequest,
   initialCreateOpen = false,
@@ -132,6 +139,18 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         fallback={<ViewSkeleton variant="compact" label="正在加载项目总览…" />}
       >
         <ProjectOverviewView currentProject={currentProject} demo={demo} />
+      </React.Suspense>
+    );
+  }
+
+  if (activeRoute === "analytics") {
+    return (
+      <React.Suspense fallback={<ViewSkeleton label="正在加载访问分析" />}>
+        <AnalyticsDashboardView
+          key={`${currentProject.id}/${demo}`}
+          projectId={currentProject.id}
+          demo={demo}
+        />
       </React.Suspense>
     );
   }

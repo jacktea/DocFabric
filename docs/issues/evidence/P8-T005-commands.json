@@ -1,0 +1,217 @@
+{
+  "baseline": "1818d61bb9dc1fc8b875be6481692a643713fd99",
+  "date": "2026-11-15",
+  "timezone": "Asia/Shanghai",
+  "toolchainPathPrefix": "/Users/xiaogang/sdk/go1.25.5/bin",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git rev-parse HEAD; git status --short --branch",
+      "exitCode": 0,
+      "result": "基线 1818d61，保留已有工作树。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TS 5.9.3。",
+      "log": "logs/P8-T005/toolchain-check-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen",
+      "exitCode": 0,
+      "result": "最终契约 0.57.0 / 171 操作，Go、TS、重放及 manifest 已生成。",
+      "log": "logs/P8-T005/codegen-acl.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "生成物可复现。",
+      "log": "logs/P8-T005/codegen-check-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "529 cases、1210 protocol cases、171 operations。",
+      "log": "logs/P8-T005/contract-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "Node 根 81，admin-web 459，site-renderer 62，其他共享包与 Go 测试通过。",
+      "log": "logs/P8-T005/test-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Admin Web、Site Renderer、共享 TS 包与 Go 构建通过。",
+      "log": "logs/P8-T005/build-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "仅既有 pnpm-lock.yaml Prettier 格式漂移。",
+      "log": "logs/P8-T005/lint-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec prettier --check api/openapi.yaml api/fixtures/cases.json api/fixtures/protocol.json scripts/openapi-contract.mjs scripts/openapi-contract.test.mjs scripts/api-protocol.test.mjs docs/issues/evidence/P8-T005-ui-check.mjs",
+      "exitCode": 0,
+      "result": "本项契约、夹具、脚本格式通过。",
+      "log": "logs/P8-T005/lint-targeted-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web lint",
+      "exitCode": 0,
+      "result": "Admin Web Prettier 与 TypeScript 通过。",
+      "log": "logs/P8-T005/admin-lint-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "command": "go vet ./...",
+      "exitCode": 0,
+      "result": "Go vet 通过。",
+      "log": "logs/P8-T005/lint-go.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exitCode": 0,
+      "result": "44 份迁移 / 120 表；fresh、replay、drift rejection。",
+      "log": "logs/P8-T005/db-smoke-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "Fresh/upgrade 路径约束实测通过。",
+      "log": "logs/P8-T005/db-constraints-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "真实库及对象存储、鉴权、优雅退出。",
+      "log": "logs/P8-T005/server-smoke-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "独立复跑，claim、retry/backoff、dead letter、并发与退出通过。",
+      "log": "logs/P8-T005/worker-smoke-serial.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_BROWSER=1 DOCFABRIC_ANALYTICS_SCREENSHOTS=logs/P8-T005 pnpm core:integration",
+      "exitCode": 0,
+      "result": "隔离真实 Core/Worker/PostgreSQL/RustFS/Meili 与 Chromium；3056 HTTP / 171 操作 / 102 manifest / 1142 事件及审计。",
+      "log": "logs/P8-T005/core-integration-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --check",
+      "exitCode": 0,
+      "result": "范围自审及空白检查通过。"
+    }
+  ],
+  "earlierAttempts": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm validate-contracts",
+      "exitCode": 1,
+      "result": "Node 验证流程仍解析到系统 Go 1.26.10；改用 PATH 显式指定仓库版本。",
+      "log": "logs/P8-T005/validate-contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exitCode": 1,
+      "result": "OpenAPI int64 缺少严格 Ajv 格式注册。",
+      "log": "logs/P8-T005/validate-contracts-retry.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exitCode": 1,
+      "result": "替代方案 x-go-type 被严格 Ajv 拒绝；使用标准 int64 并注册格式。",
+      "log": "logs/P8-T005/validate-contracts-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exitCode": 1,
+      "result": "400 夹具初次复用了不适用的 INVALID_CURSOR；替换为 MALFORMED_REQUEST。",
+      "log": "logs/P8-T005/validate-contracts-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exitCode": 1,
+      "result": "同一 400 protocol 夹具错误；修正后根测试通过。",
+      "log": "logs/P8-T005/test-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web lint",
+      "exitCode": 2,
+      "result": "core-client dist 还未从新生成的源重新构建；重建后 TypeScript 通过。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm worker:smoke",
+      "exitCode": 1,
+      "result": "与多项检查并发时，已有测试的短 backoff 时序断言失败；串行复跑通过。",
+      "log": "logs/P8-T005/worker-smoke-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exitCode": 1,
+      "result": "验收调用漏传 ApplyServingPublication 的 siteId；修正编译。",
+      "log": "logs/P8-T005/core-integration-first.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_BROWSER=1 DOCFABRIC_ANALYTICS_SCREENSHOTS=logs/P8-T005 pnpm core:integration",
+      "exitCode": 1,
+      "result": "空站点测试的幂等键太短。",
+      "log": "logs/P8-T005/core-integration-run.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_BROWSER=1 DOCFABRIC_ANALYTICS_SCREENSHOTS=logs/P8-T005 pnpm core:integration",
+      "exitCode": 1,
+      "result": "Meili last 策略命中了原多词 miss；改用单一无命中词，并使用 manifest 的真实 route。",
+      "log": "logs/P8-T005/core-integration-retry.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_BROWSER=1 DOCFABRIC_ANALYTICS_SCREENSHOTS=logs/P8-T005 pnpm core:integration",
+      "exitCode": 1,
+      "result": "Core 对账通过，浏览器启动 cwd 误指向 backend；修正脚本启动位置。",
+      "log": "logs/P8-T005/core-integration-v3.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_BROWSER=1 DOCFABRIC_ANALYTICS_SCREENSHOTS=logs/P8-T005 pnpm core:integration",
+      "exitCode": 1,
+      "result": "Chromium 精确文字选择受图标 ligature 干扰，Tailwind 扫描目录也偏离 admin-web；修正后验收通过。",
+      "log": "logs/P8-T005/core-integration-v4.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_BROWSER=1 DOCFABRIC_ANALYTICS_SCREENSHOTS=logs/P8-T005 pnpm core:integration",
+      "exitCode": 0,
+      "result": "Review 前真实栈与浏览器通过；自审视觉调整后再次运行。",
+      "log": "logs/P8-T005/core-integration-v5.log"
+    }
+  ]
+}
