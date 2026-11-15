@@ -1,0 +1,3 @@
+PASS exact revision review: viewer denied, return reason enforced, keyboard approval, active pointer unchanged
+PASS snapshot/build/activation/failure/retry/rollback with real Core and Worker
+PASS responsive review/publication, denied non-owner read, and Site-owner build/activation (real Core)

@@ -1,0 +1,61 @@
+Admin search query integration: cwd=/Users/xiaogang/github/jacktea/DocFabric; containers=docfabric-search-query-52974; db=admin_search_query_test
+PostgreSQL ready (127.0.0.1:33533); migrations applied: 44
+Meilisearch ready on http://127.0.0.1:33536
+All 7 documents indexed into Meilisearch docfabric_admin_v1
+
+--- Scenario 1: Admin full search & Chinese highlight ---
+PASS: Chinese full-text query hit with <mark> highlights verified: <mark>单点</mark><mark>登录</mark>特权例外安全文档
+PASS: All four editorial states present in admin query results: [ 'draft', 'in_review', 'approved', 'archived' ]
+
+--- Scenario 2: Filtering and Facets consistency ---
+PASS: Filters and Facets match truth exactly: {
+  editorialStates: { approved: 1, archived: 1, draft: 4, in_review: 1 },
+  kinds: { api_contract: 0, document: 7, faq: 0, snippet: 0 },
+  locales: { en: 1, zh: 6 },
+  spaces: {
+    's_HdmwVK9OzpR7Z6I8IXTDJNZTbnC6ww7c_5-9xsJj66E': 6,
+    's_Lv9tXZeQtuoGX8efep45fq2x5YhyQK0_R-xy5VPlYkk': 1
+  }
+}
+
+--- Scenario 3: Pagination ---
+PASS: Pagination offset and limit operate cleanly
+
+--- Scenario 4: Real-time permission trimming & Zero Leakage ---
+PASS: Member search accurately trims forbidden space and forbidden document; total & facets zero-leakage verified
+PASS: Forbidden space query returns 404 denial isomorphism
+
+--- Scenario 5: Dynamic Revocation instant effect without index re-write ---
+PASS: Space permission revocation takes effect instantly on query time with zero index modification
+
+--- Scenario 5b: Permission revocation with a stale, worker-frozen index ---
+PASS: permission revocation with the worker stopped denied instantly with zero index writes, facet leaks and denied-path metric rows
+
+--- Scenario 6: Non-member Project Access Denial ---
+PASS: Project access denial is isomorphic to non-existent project (404)
+
+--- Scenario 7: Meilisearch Fault Isolation & Honest 503 ---
+PASS: Honest 503 SEARCH_UNAVAILABLE returned when search engine is unreachable: {
+  code: 'SEARCH_UNAVAILABLE',
+  status: 503,
+  title: 'Search service unavailable',
+  traceId: 't_8tJ2F8kuliISYkOF6rZSuvlTZxfb3031qvFXHYiDpL0',
+  type: 'urn:docfabric:problem:search-unavailable'
+}
+PASS: Normal server continues serving requests successfully
+PASS: admin search metrics recorded only executed queries with zero-result truth
+PASS: admin search metrics carried the project and requested filters
+PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests
+Browser: Chromium 157.0.8103.52
+PASS: real console login, submit Chinese query from overview, results in place and explicit transfer to full results
+PASS: quick search on the full search page preserves input, results, filters and URL; Escape restores focus
+PASS: keyboard Space activation, real Core empty state and outside dismissal with focus restoration
+PASS: 390px quick search and full search drawer handoff with visible result actions
+PASS: full result title and details, and keyboard activation of quick results, open the exact document and non-default locale
+PASS: document editor stays mounted with edits through quick search loading, results and closing
+PASS: full search FAQ and quick search English FAQ and API hits render exact authorized Core detail
+PASS: interrupted Meilisearch connection returns Core 503 and friendly UI; reconnect and retry recover
+PASS: official grant removal with hit still indexed; 404 deep link, no draft request or body, and zero search items/total/facets
+
+=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===
+Disposable test containers and temp directory removed.

@@ -1,0 +1,196 @@
+{
+  "issue": "P8-T006",
+  "date": "2026-11-15",
+  "timezone": "Asia/Shanghai",
+  "baseline": "codex/phase-7-internal-knowledge-access @ 2722f165bfe3e8fecf19007471f6e30c883b0218",
+  "toolchainPathPrefix": "/Users/xiaogang/.go/go1.25.5/bin",
+  "browser": "Chrome/Chromium 157.0.8103.52",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git status --short --branch && git rev-parse HEAD && git diff --cached --stat",
+      "exitCode": 0,
+      "result": "确认授权基线、既有 .gitignore 修改与未跟踪目录；暂存区为空。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check",
+      "exitCode": 0,
+      "result": "Go 1.25.5 / Node 24.12.0 / pnpm 10.27.0 / TS 5.9.3。",
+      "log": "logs/P8-T006/toolchain-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exitCode": 0,
+      "result": "0.57.0、171 操作、529 cases、1210 protocol、44 迁移；领域契约和投影校验。",
+      "log": "logs/P8-T006/validate-contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exitCode": 0,
+      "result": "Go、TS、重放和 manifest 可复现。",
+      "log": "logs/P8-T006/codegen-check.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:smoke",
+      "exitCode": 0,
+      "result": "44 迁移 / 120 表；升级、重放、漂移拒绝及事务回滚。",
+      "log": "logs/P8-T006/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exitCode": 0,
+      "result": "真实空库/升级库约束通过。",
+      "log": "logs/P8-T006/db-constraints.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm server:smoke",
+      "exitCode": 0,
+      "result": "真实 server 进程启动、readiness、401 与优雅退出。",
+      "log": "logs/P8-T006/server-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm worker:smoke",
+      "exitCode": 0,
+      "result": "真实 worker 进程、领取/并发/重试/死信与优雅退出。",
+      "log": "logs/P8-T006/worker-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "根 scripts、各 workspace 和 Go 单测。",
+      "log": "logs/P8-T006/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exitCode": 0,
+      "result": "Go 与 workspace 全部构建通过。",
+      "log": "logs/P8-T006/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_SCREENSHOTS=\"$PWD/logs/P8-T006/screenshots\" DOCFABRIC_ANALYTICS_BROWSER=1 pnpm core:integration",
+      "exitCode": 0,
+      "result": "首轮治理/Analytics 浏览器联合通过，全量 Core 通过。",
+      "log": "logs/P8-T006/core-integration-01.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ANALYTICS_SCREENSHOTS=\"$PWD/logs/P8-T006/screenshots\" DOCFABRIC_ANALYTICS_BROWSER=1 pnpm core:integration",
+      "exitCode": 0,
+      "result": "复跑 46 套件、3056 正式响应 / 171 操作 / 102 manifest / 1145 事件与审计配对，41 事件来源 / 60 写操作。",
+      "log": "docs/issues/evidence/logs/P8-T006/core-integration.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" DOCFABRIC_VISUAL_SCREENSHOTS=\"$PWD/logs/P8-T006/publication\" node docs/issues/evidence/P2-T044-core.mjs",
+      "exitCode": 0,
+      "result": "真实 Core/Worker 审阅、失败重试、激活回滚、权限和 3 档窄屏。",
+      "log": "docs/issues/evidence/logs/P8-T006/publication-chromium.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/admin-search-query-core.mjs --browser",
+      "exitCode": 0,
+      "result": "真实认证、Meili、撤权、窄屏、503 等按脚本记录；见逐项输出。",
+      "log": "docs/issues/evidence/logs/P8-T006/search-chromium.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web lint",
+      "exitCode": 0,
+      "result": "Prettier 与 TypeScript 通过。",
+      "log": "logs/P8-T006/admin-lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir backend exec go vet ./...",
+      "exitCode": 1,
+      "result": "backend 无 pnpm package，随即用 Go module cwd 直接运行。",
+      "log": "logs/P8-T006/go-vet.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "command": "go vet ./...",
+      "exitCode": 0,
+      "result": "Go 模块 vet 通过。",
+      "log": "logs/P8-T006/go-vet-backend.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "已存在的 pnpm-lock.yaml Prettier 漂移，首轮开始即退出。",
+      "log": "logs/P8-T006/lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exitCode": 2,
+      "result": "基线脚本 scripts/kdoc-render-consistency.mjs 的 10 处 TypeScript 错误。本 Issue 未改该文件。",
+      "log": "logs/P8-T006/tsc-root.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exitCode": 0,
+      "result": "最终测试含 459 条管理端、62 条读者端、其余 workspace、根 scripts 与 Go。",
+      "log": "logs/P8-T006/test-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=\"$PWD/logs/P8-T006/assets\" node scripts/asset-viewer-core.mjs",
+      "exitCode": 1,
+      "result": "真实管理页回归通过至进入编辑器，旧选择器仅查找空段落的「插入内容块」，等待超时。",
+      "log": "logs/P8-T006/asset-chromium.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=\"$PWD/logs/P8-T006/assets-retry\" node logs/P8-T006/asset-viewer-retry.mjs",
+      "exitCode": 0,
+      "result": "用测试副本适配非空块入口，完整 36 组通过。",
+      "log": "logs/P8-T006/asset-chromium-retry.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=\"$PWD/logs/P8-T006/assets-final\" node scripts/asset-viewer-core.mjs",
+      "exitCode": 1,
+      "result": "插入菜单恢复；后段同页面从恢复后的编辑器跳转素材目录时记录到一次原件请求。",
+      "log": "logs/P8-T006/asset-chromium-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=\"$PWD/logs/P8-T006/assets-final-02\" node scripts/asset-viewer-core.mjs",
+      "exitCode": 0,
+      "result": "用全页导航隔离上一工作区的请求。在真实栈中通过 36 组，包括目录加载、原件读取边界、文档和 FAQ 素材、AltText、焦点与草稿恢复。",
+      "log": "docs/issues/evidence/logs/P8-T006/asset-chromium.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exitCode": 1,
+      "result": "最终 lint 仍在未修改的 pnpm-lock.yaml Prettier 漂移处退出。",
+      "log": "logs/P8-T006/lint-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec prettier --check scripts/asset-viewer-core.mjs docs/issues/evidence/P8-T005-ui-check.mjs docs/issues/evidence/P8-T006-governance-browser.mjs docs/issues/registry.json",
+      "exitCode": 0,
+      "result": "本项测试脚本及 registry 格式通过。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node --check docs/issues/evidence/P8-T006-governance-browser.mjs && node --check docs/issues/evidence/P8-T005-ui-check.mjs && git diff --check",
+      "exitCode": 0,
+      "result": "浏览器脚本语法与 Git 差异检查通过。"
+    }
+  ]
+}

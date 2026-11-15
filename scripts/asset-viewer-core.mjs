@@ -26,6 +26,18 @@ import { chromium } from "playwright";
 import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
 import { startObjectStorage } from "./object-storage.mjs";
 
+async function openInsertMenu(page) {
+  const handle = page.getByRole("button", { name: /^(插入内容块|块菜单)$/ });
+  await handle.waitFor();
+  const isEmpty = (await handle.getAttribute("data-handle-mode")) === "empty";
+  await handle.click();
+  if (!isEmpty) {
+    await page
+      .getByRole("menuitem", { name: "在下方添加", exact: true })
+      .hover();
+  }
+}
+
 const root = process.cwd(),
   container = `docfabric-assets-${process.pid}`,
   storageContainer = `${container}-storage`,
@@ -1154,7 +1166,7 @@ try {
   );
   await page.locator(".tiptap").first().waitFor();
   await page.locator(".tiptap p").first().hover();
-  await page.getByRole("button", { name: "插入内容块" }).click();
+  await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
   const imagePicker = page.getByRole("dialog", { name: "选择图片素材" });
   await imagePicker.waitFor();
@@ -1245,7 +1257,7 @@ try {
 
   // Attachment mode in the document editor.
   await page.locator(".tiptap p").first().hover();
-  await page.getByRole("button", { name: "插入内容块" }).click();
+  await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "附件 (Asset)" }).click();
   const attachmentPicker = page.getByRole("dialog", { name: "选择附件素材" });
   await attachmentPicker.waitFor();
@@ -1343,7 +1355,7 @@ try {
   await page.goto(`${consoleOrigin}/#/project/airplm/faq?faqId=${faq.faqId}`);
   await page.locator(".tiptap").first().waitFor();
   await page.locator(".tiptap p").first().hover();
-  await page.getByRole("button", { name: "插入内容块" }).click();
+  await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
   const faqPicker = page.getByRole("dialog", { name: "选择图片素材" });
   await faqPicker.waitFor();
@@ -2037,7 +2049,7 @@ try {
     "typed body is present before any library refresh",
   );
   await page.locator(".tiptap p").first().hover();
-  await page.getByRole("button", { name: "插入内容块" }).click();
+  await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "附件 (Asset)" }).click();
   const pdfPicker = page.getByRole("dialog", { name: "选择附件素材" });
   await pdfPicker.waitFor();
@@ -2079,7 +2091,7 @@ try {
 
   // AltText override in the picker survives a list refresh and search change.
   await page.locator(".tiptap p").first().hover();
-  await page.getByRole("button", { name: "插入内容块" }).click();
+  await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
   const altPicker = page.getByRole("dialog", { name: "选择图片素材" });
   await altPicker.waitFor();
@@ -2197,6 +2209,9 @@ try {
     knownDimensions.length >= 20,
     `source dimensions come from server inspection for a folder page (${knownDimensions.length}/24; pending replacements may not be inspected yet)`,
   );
+  // Start a new document so requests from the recovered editor cannot be
+  // counted in the folder view's network assertions.
+  await page.goto("about:blank");
   await page.goto(`${consoleOrigin}/#/project/airplm/assets`);
   await page.locator("[data-asset-folder]").first().waitFor();
   const folderViewStart = requests.length;
@@ -2206,7 +2221,7 @@ try {
   assert.equal(
     since(folderViewStart, contentPattern).length,
     0,
-    "folder page never reads originals",
+    `folder page never reads originals: ${since(folderViewStart, contentPattern).join(", ")}`,
   );
   assert(
     since(folderViewStart, thumbnailPattern).length <= 24,
@@ -2240,7 +2255,7 @@ try {
       `${consoleOrigin}/#/project/airplm/faq?faqId=${faq.faqId}`,
     );
     await pickerPage.locator(".tiptap p").first().hover();
-    await pickerPage.getByRole("button", { name: "插入内容块" }).click();
+    await openInsertMenu(pickerPage);
     await pickerPage
       .getByRole("menuitem", { name: "图片引用 (Asset)" })
       .click();

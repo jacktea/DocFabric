@@ -1996,8 +1996,8 @@
       "phase": 8,
       "epic": "P8-E02",
       "title": "治理/分析联调与完整 V1 证据汇总",
-      "status": "Planned",
-      "specification": "outline",
+      "status": "Done",
+      "specification": "execution",
       "depends_on": [
         "P4-EXIT",
         "P8-T003",
@@ -2006,8 +2006,10 @@
         "P6-EXIT",
         "P7-EXIT"
       ],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access @ 2722f165bfe3e8fecf19007471f6e30c883b0218",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T006.md",
       "path": "phase-8/P8-T006.md"
     }
   ],

@@ -207,6 +207,12 @@ try {
   await anonymous.goto(deepLink());
   await anonymous.getByRole("button", { name: "登录", exact: true }).waitFor();
   assert.equal(await anonymous.locator("canvas").count(), 0);
+  if (process.env.DOCFABRIC_GOVERNANCE_BROWSER === "1") {
+    const { checkGovernance } = await import(
+      "./P8-T006-governance-browser.mjs"
+    );
+    await checkGovernance({ origin, pageFor, capture, admin, viewer });
+  }
   assert.deepEqual(errors, []);
   console.log(
     "PASS: real Core analytics UI data, loading, date/site filters, chart and keyboard, retry focus, no-data/no-site, 390px layout and authenticated/anonymous boundaries",

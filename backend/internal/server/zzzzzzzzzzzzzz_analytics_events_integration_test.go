@@ -626,6 +626,7 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
  (SELECT to_jsonb(h)::text FROM site_activation_heads h WHERE site_id=$1),
  (SELECT to_jsonb(d)::text FROM documents d WHERE id='aedoc'),
  (SELECT to_jsonb(v)::text FROM document_variants v WHERE document_id='aedoc'),
+ (SELECT to_jsonb(w)::text FROM document_working_copies w WHERE document_id='aedoc'),
  (SELECT to_jsonb(r)::text FROM document_revisions r WHERE document_id='aedoc'),
  (SELECT count(*) FROM outbox_events), (SELECT count(*) FROM core_change_audit),
  (SELECT count(*) FROM analytics_page_views), (SELECT count(*) FROM analytics_feedback_votes),
@@ -722,6 +723,38 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 		t.Log("PASS: official UTC sources, site scope, search/vote denominators, private terms, active manifest ranking, masks and read-only invariants")
 
 		if os.Getenv("DOCFABRIC_ANALYTICS_BROWSER") == "1" {
+			// Introduce current-content drift after the real Worker has built and
+			// activated the guide. Both consoles now read the same project's data.
+			healthPath := "/sites/" + id + "/publications/" + pub + "/health"
+			frozenHealth := request("GET", healthPath, "aeadmin", nil, nil)
+			want(frozenHealth, 200, "")
+			if frozenHealth.body["status"] != "healthy" {
+				t.Fatalf("expected healthy active artifact: %s", frozenHealth.raw)
+			}
+			publicPath := "/public/sites/" + id + "/publication"
+			frozenManifest := request("GET", publicPath, "", nil, nil)
+			want(frozenManifest, 200, "")
+			governancePath := "/documents/aedoc/governance"
+			governance := request("GET", governancePath, "aeadmin", nil, nil)
+			want(governance, 200, "")
+			want(request("PUT", governancePath, "aeadmin", map[string]any{
+				"ownerUserId": nil, "reviewDate": yesterday.Format(time.DateOnly),
+				"expirationDate": yesterday.Format(time.DateOnly),
+			}, map[string]string{"If-Match": governance.header.Get("ETag")}), 200, "")
+			draftPath := "/documents/aedoc/draft?locale=en"
+			draft := request("GET", draftPath, "aeadmin", nil, nil)
+			want(draft, 200, "")
+			body := draft.body["body"].(map[string]any)
+			body["content"] = append(body["content"].([]any), map[string]any{
+				"type": "documentRef", "id": "p8t006-reference",
+				"attrs": map[string]any{"documentId": "p8t006-missing"},
+			})
+			want(request("PUT", draftPath, "aeadmin", map[string]any{
+				"title": "Current draft guide", "audience": draft.body["audience"],
+				"applicableProductVersionIds": draft.body["applicableProductVersionIds"],
+				"body":                        body, "expectedApprovedRevision": draft.body["approvedRevision"],
+			}, map[string]string{"If-Match": draft.header.Get("ETag")}), 200, "")
+			browserBaseline := state()
 			for _, user := range []string{"aeadmin", "aeviewer"} {
 				hash := sha256.Sum256([]byte(tokens[user]))
 				exec(`INSERT INTO auth_sessions(id, organization_id, user_id, auth_method, token_hash, expires_at)
@@ -733,6 +766,7 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 			cmd := osExec.CommandContext(browserCtx, "node", "docs/issues/evidence/P8-T005-ui-check.mjs")
 			cmd.Dir = "../../.."
 			cmd.Env = append(os.Environ(),
+				"DOCFABRIC_GOVERNANCE_BROWSER=1",
 				"DOCFABRIC_ANALYTICS_CORE="+server.URL,
 				"DOCFABRIC_ANALYTICS_ADMIN_SESSION="+tokens["aeadmin"],
 				"DOCFABRIC_ANALYTICS_VIEWER_SESSION="+tokens["aeviewer"],
@@ -746,6 +780,14 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 			if err != nil {
 				t.Fatalf("real Core browser check: %v", err)
 			}
+			gotHealth := request("GET", healthPath, "aeadmin", nil, nil)
+			want(gotHealth, 200, "")
+			gotManifest := request("GET", publicPath, "", nil, nil)
+			want(gotManifest, 200, "")
+			if !bytes.Equal(gotHealth.raw, frozenHealth.raw) || !bytes.Equal(gotManifest.raw, frozenManifest.raw) || browserBaseline != state() {
+				t.Fatal("governance or analytics changed the frozen artifact, editorial or event state")
+			}
+			t.Log("PASS: current draft drift and governance markers leave the active artifact health, manifest bytes and published Analytics attribution intact; browser reads and canceled review made no business writes")
 		}
 	})
 
