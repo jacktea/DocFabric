@@ -220,7 +220,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|DocumentGovernance|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|LocalAccounts)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|DocumentGovernance|DocumentHealth|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|LocalAccounts)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),

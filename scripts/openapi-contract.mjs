@@ -164,6 +164,12 @@ export const routes = {
   listSitePublications: ["/sites/{siteId}/publications", "get"],
   createSitePublication: ["/sites/{siteId}/publications", "post"],
   getSitePublication: ["/sites/{siteId}/publications/{publicationId}", "get"],
+  // P8-T002 current-content and frozen-Publication dependency health.
+  getDocumentHealth: ["/documents/{documentId}/health", "get"],
+  getPublicationHealth: [
+    "/sites/{siteId}/publications/{publicationId}/health",
+    "get",
+  ],
   listSnippets: ["/projects/{projectId}/snippets", "get"],
   createSnippet: ["/projects/{projectId}/snippets", "post"],
   getSnippet: ["/snippets/{snippetId}", "get"],

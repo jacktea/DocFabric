@@ -13860,6 +13860,181 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getDocumentHealth-request",
+      "operationId": "getDocumentHealth",
+      "direction": "request",
+      "input": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getDocumentHealth-response",
+      "operationId": "getDocumentHealth",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "documentId": "doc-1",
+          "evaluatedOn": "2026-11-15",
+          "contexts": [
+            {
+              "kind": "working_copy",
+              "locale": "en",
+              "revision": null,
+              "issues": [],
+              "issuesTruncated": false,
+              "summary": {
+                "references": 2,
+                "broken": 0,
+                "unverified": 1
+              }
+            },
+            {
+              "kind": "revision",
+              "locale": "en",
+              "revision": 2,
+              "issues": [
+                {
+                  "pointer": "/content/0",
+                  "blockId": "b-1",
+                  "referenceType": "document_reference",
+                  "targetId": "doc-2",
+                  "anchor": "b-anchor",
+                  "operationId": null,
+                  "status": "broken",
+                  "reason": "anchor_missing"
+                },
+                {
+                  "pointer": "/content/1/content/0/marks/0",
+                  "blockId": "b-2",
+                  "referenceType": "external_link",
+                  "targetId": "https://example.com/docs",
+                  "anchor": null,
+                  "operationId": null,
+                  "status": "unverified",
+                  "reason": "external_not_checked"
+                }
+              ],
+              "issuesTruncated": false,
+              "summary": {
+                "references": 3,
+                "broken": 1,
+                "unverified": 1
+              }
+            }
+          ],
+          "summary": {
+            "references": 5,
+            "broken": 1,
+            "unverified": 2
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPublicationHealth-request",
+      "operationId": "getPublicationHealth",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getPublicationHealth-response",
+      "operationId": "getPublicationHealth",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "publicationId": "pub-1",
+          "siteId": "site-1",
+          "evaluatedOn": "2026-11-15",
+          "status": "healthy",
+          "issues": [],
+          "issuesTruncated": false,
+          "summary": {
+            "references": 3,
+            "broken": 0,
+            "unverified": 0
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-health-context-missing-summary",
+      "operationId": "getDocumentHealth",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "documentId": "doc-1",
+          "evaluatedOn": "2026-11-15",
+          "contexts": [
+            {
+              "kind": "working_copy",
+              "locale": "en",
+              "revision": null,
+              "issues": [],
+              "issuesTruncated": false
+            }
+          ],
+          "summary": {
+            "references": 0,
+            "broken": 0,
+            "unverified": 0
+          }
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p8-t002-publication-health-bad-status",
+      "operationId": "getPublicationHealth",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "publicationId": "pub-1",
+          "siteId": "site-1",
+          "evaluatedOn": "2026-11-15",
+          "status": "green",
+          "issues": [],
+          "issuesTruncated": false,
+          "summary": {
+            "references": 0,
+            "broken": 0,
+            "unverified": 0
+          }
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

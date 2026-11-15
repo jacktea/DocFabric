@@ -357,6 +357,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/publications/{publicationId}/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Evaluate dependency closure inside one frozen Publication snapshot
+     * @description Read-only audit of the stored immutable manifest and its immutable FAQ payloads. Authorization matches getSitePublication (Project administrator or Site owner); a cross-Site identity is the same 404. The check never reads current Document, Snippet, Asset or API Definition content, so a later archive, replacement or permission change cannot turn a frozen snapshot into a broken link and cannot rewrite it. It reports missing manifest entries, anchors, exact snippet revisions, pinned asset versions, pinned API revisions or FAQ payloads; it never repairs, rebuilds or activates anything.
+     */
+    get: operations["getPublicationHealth"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/site-pins": {
     parameters: {
       query?: never;
@@ -1026,6 +1049,28 @@ export interface paths {
      * @description Requires Document edit permission and an unarchived Project/Space. If-Match carries the governance ETag from getDocumentGovernance; a stale value is rejected without writing. The body replaces all three stable fields. The same values are a no-op with no metadata_version rotation and no Core change event. A real change rotates the Document metadata_version, writes the existing transaction audit and emits document kind document-governance-update; it never creates a Revision, changes the Site Draft, builds, activates or unpublishes anything. Owner and dates are Document-level and are not copied into historical Revisions or Publication snapshots.
      */
     put: operations["updateDocumentGovernance"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{documentId}/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Evaluate current broken links and dependency health
+     * @description Read-only derived report for the current WorkingCopy plus the current review and approved Revisions of this Document. Any principal with Document read access may read it; an invisible Document is the same masked 404. Targets that are absent, cross-Project or unreadable by the caller share one target_unavailable reason and never expose a hidden title or existence. documentRef anchors resolve against the target Locale approved Revision; archive and permission changes are recomputed on every call. External http(s) and mailto links are never fetched and stay unverified. The report never changes editorial state, a Revision, the Site Draft or a Publication and never writes a Core event.
+     */
+    get: operations["getDocumentHealth"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -3014,6 +3059,109 @@ export interface components {
       ownerUserId: components["schemas"]["NullableId"];
       reviewDate: components["schemas"]["NullableBusinessDate"];
       expirationDate: components["schemas"]["NullableBusinessDate"];
+    };
+    /**
+     * @description KDoc V1 reference kind; block_link is an in-document
+     * @enum {string}
+     */
+    HealthReferenceType:
+      | "document_reference"
+      | "snippet_reference"
+      | "asset_reference"
+      | "api_reference"
+      | "block_link"
+      | "external_link";
+    /**
+     * @description unverified is used only for external links that were not fetched
+     * @enum {string}
+     */
+    HealthIssueStatus: "broken" | "unverified";
+    /**
+     * @description Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+     * @enum {string}
+     */
+    HealthIssueReason:
+      | "target_unavailable"
+      | "target_archived"
+      | "target_locale_missing"
+      | "target_unapproved"
+      | "anchor_missing"
+      | "revision_missing"
+      | "revision_unapproved"
+      | "revision_invalid"
+      | "asset_missing"
+      | "operation_missing"
+      | "external_not_checked";
+    /** @description Complete counts for the scope; issues may be truncated but these counts are not. unverified external links are not counted as broken. */
+    HealthIssueSummary: {
+      references: number;
+      broken: number;
+      unverified: number;
+    };
+    /** @description One locatable problem in a KDoc body. pointer is an RFC 6901 pointer to the reference node or link mark; blockId is the nearest ancestor block. targetId echoes only the ID or href already present in the body and never a hidden title or existence proof. */
+    HealthIssue: {
+      pointer: string;
+      blockId: string;
+      referenceType: components["schemas"]["HealthReferenceType"];
+      targetId: string;
+      /** @description documentRef blockId anchor, or null */
+      anchor: string | null;
+      /** @description apiRef operationId, or null */
+      operationId: string | null;
+      status: components["schemas"]["HealthIssueStatus"];
+      reason: components["schemas"]["HealthIssueReason"];
+    };
+    /** @description One current-content context. working_copy is the mutable WorkingCopy; revision is a current reviewRevision or approvedRevision. A Revision that is both appears once. Historical Revisions that are no longer current are not scanned. */
+    HealthContext: {
+      /** @enum {string} */
+      kind: "working_copy" | "revision";
+      locale: components["schemas"]["Locale"];
+      /** @description Exact current Revision number; null for working_copy */
+      revision: number | null;
+      issues: components["schemas"]["HealthIssue"][];
+      /** @description More than 200 issues existed; summary still carries full counts */
+      issuesTruncated: boolean;
+      summary: components["schemas"]["HealthIssueSummary"];
+    };
+    /** @description Read-time derived health for current content only. It never changes editorial state, a Revision, the Site Draft or a Publication and never writes a Core event or search projection. Contexts and issues are sorted deterministically; repeated same-day calls are byte-identical. */
+    DocumentHealth: {
+      documentId: components["schemas"]["Id"];
+      evaluatedOn: components["schemas"]["BusinessDate"];
+      contexts: components["schemas"]["HealthContext"][];
+      summary: components["schemas"]["HealthIssueSummary"];
+    };
+    /** @enum {string} */
+    PublicationHealthReferenceType:
+      | "document_reference"
+      | "snippet_reference"
+      | "asset_reference"
+      | "api_reference"
+      | "faq_payload";
+    /** @enum {string} */
+    PublicationHealthReason:
+      | "missing_manifest_document"
+      | "missing_anchor"
+      | "missing_snippet_revision"
+      | "missing_asset_version"
+      | "missing_api_revision"
+      | "missing_faq_payload";
+    /** @description Snapshot-internal closure problem. pointer locates the frozen manifest or payload entry; targetId is the pinned ID already stored in the snapshot. */
+    PublicationHealthIssue: {
+      pointer: string;
+      referenceType: components["schemas"]["PublicationHealthReferenceType"];
+      targetId: string;
+      reason: components["schemas"]["PublicationHealthReason"];
+    };
+    /** @description Audit of one immutable Publication artifact. The validator reads only the stored manifest and immutable FAQ payloads; it never resolves against current content, never repairs the snapshot and never builds or activates. status is healthy when no closure issue exists. */
+    PublicationHealth: {
+      publicationId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      evaluatedOn: components["schemas"]["BusinessDate"];
+      /** @enum {string} */
+      status: "healthy" | "broken";
+      issues: components["schemas"]["PublicationHealthIssue"][];
+      issuesTruncated: boolean;
+      summary: components["schemas"]["HealthIssueSummary"];
     };
     CreateDocument: {
       /** @description Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant. */
@@ -6761,6 +6909,35 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
+  getPublicationHealth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        publicationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Frozen snapshot closure health */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PublicationHealth"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
   getSitePins: {
     parameters: {
       query?: never;
@@ -8475,6 +8652,34 @@ export interface operations {
       412: components["responses"]["MetadataPreconditionFailed"];
       422: components["responses"]["Invalid"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  getDocumentHealth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        documentId: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current-context health; issues are sorted and capped, summary is complete */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentHealth"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
   getPermissions: {

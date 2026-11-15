@@ -62,7 +62,7 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P2-T039 adds 34 folder/move protocol exchanges.
   // P2-T040 adds four strict adminMedia upload exchanges.
   // P8-T001 adds fifteen Document governance protocol exchanges.
-  assert.equal(report.cases, 1165);
+  assert.equal(report.cases, 1177);
   assert.equal(report.sequences, 43);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

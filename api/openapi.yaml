@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.53.0
+  version: 0.54.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -68,7 +68,7 @@ info:
     folder only organizes library metadata, so moving an Asset keeps its
     identity, immutable versions, references, object keys and pinned
     Publication versions unchanged. See
-    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043
+    api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043/045
     for implemented scope and credential semantics.
 servers:
   - url: /api/v1
@@ -1644,6 +1644,43 @@ paths:
             },
         },
     }
+  /sites/{siteId}/publications/{publicationId}/health:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - name: publicationId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [Sites]
+      operationId: getPublicationHealth
+      summary: Evaluate dependency closure inside one frozen Publication snapshot
+      description: >-
+        Read-only audit of the stored immutable manifest and its immutable FAQ
+        payloads. Authorization matches getSitePublication (Project administrator
+        or Site owner); a cross-Site identity is the same 404. The check never
+        reads current Document, Snippet, Asset or API Definition content, so a
+        later archive, replacement or permission change cannot turn a frozen
+        snapshot into a broken link and cannot rewrite it. It reports missing
+        manifest entries, anchors, exact snippet revisions, pinned asset
+        versions, pinned API revisions or FAQ payloads; it never repairs,
+        rebuilds or activates anything.
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Frozen snapshot closure health
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicationHealth" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/site-pins:
     {
       "parameters":
@@ -3242,6 +3279,37 @@ paths:
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /documents/{documentId}/health:
+    parameters:
+      - { $ref: "#/components/parameters/DocumentId" }
+    get:
+      tags: [Documents]
+      operationId: getDocumentHealth
+      summary: Evaluate current broken links and dependency health
+      description: >-
+        Read-only derived report for the current WorkingCopy plus the current
+        review and approved Revisions of this Document. Any principal with
+        Document read access may read it; an invisible Document is the same
+        masked 404. Targets that are absent, cross-Project or unreadable by the
+        caller share one target_unavailable reason and never expose a hidden
+        title or existence. documentRef anchors resolve against the target
+        Locale approved Revision; archive and permission changes are recomputed
+        on every call. External http(s) and mailto links are never fetched and
+        stay unverified. The report never changes editorial state, a Revision,
+        the Site Draft or a Publication and never writes a Core event.
+      responses:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "200":
+          description: Current-context health; issues are sorted and capped, summary is complete
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentHealth" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/permissions:
     parameters:
       - { $ref: "#/components/parameters/ProjectId" }
@@ -8798,6 +8866,189 @@ components:
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
         reviewDate: { $ref: "#/components/schemas/NullableBusinessDate" }
         expirationDate: { $ref: "#/components/schemas/NullableBusinessDate" }
+    HealthReferenceType:
+      type: string
+      enum:
+        [
+          document_reference,
+          snippet_reference,
+          asset_reference,
+          api_reference,
+          block_link,
+          external_link,
+        ]
+      description: KDoc V1 reference kind; block_link is an in-document #blockId anchor
+    HealthIssueStatus:
+      type: string
+      enum: [broken, unverified]
+      description: unverified is used only for external links that were not fetched
+    HealthIssueReason:
+      type: string
+      enum:
+        [
+          target_unavailable,
+          target_archived,
+          target_locale_missing,
+          target_unapproved,
+          anchor_missing,
+          revision_missing,
+          revision_unapproved,
+          revision_invalid,
+          asset_missing,
+          operation_missing,
+          external_not_checked,
+        ]
+      description: >-
+        Fixed diagnostic vocabulary. target_unavailable masks absent, cross-
+        Project and caller-unreadable Document/Snippet/Asset/API targets so a
+        hidden identity is never distinguished from a missing one.
+    HealthIssueSummary:
+      type: object
+      additionalProperties: false
+      required: [references, broken, unverified]
+      description: >-
+        Complete counts for the scope; issues may be truncated but these counts
+        are not. unverified external links are not counted as broken.
+      properties:
+        references: { type: integer, minimum: 0 }
+        broken: { type: integer, minimum: 0 }
+        unverified: { type: integer, minimum: 0 }
+    HealthIssue:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          pointer,
+          blockId,
+          referenceType,
+          targetId,
+          anchor,
+          operationId,
+          status,
+          reason,
+        ]
+      description: >-
+        One locatable problem in a KDoc body. pointer is an RFC 6901 pointer to
+        the reference node or link mark; blockId is the nearest ancestor block.
+        targetId echoes only the ID or href already present in the body and never
+        a hidden title or existence proof.
+      properties:
+        pointer: { type: string, minLength: 1 }
+        blockId: { type: string }
+        referenceType: { $ref: "#/components/schemas/HealthReferenceType" }
+        targetId: { type: string, minLength: 1 }
+        anchor:
+          type: [string, "null"]
+          description: documentRef blockId anchor, or null
+        operationId:
+          type: [string, "null"]
+          description: apiRef operationId, or null
+        status: { $ref: "#/components/schemas/HealthIssueStatus" }
+        reason: { $ref: "#/components/schemas/HealthIssueReason" }
+    HealthContext:
+      type: object
+      additionalProperties: false
+      required: [kind, locale, revision, issues, issuesTruncated, summary]
+      description: >-
+        One current-content context. working_copy is the mutable WorkingCopy;
+        revision is a current reviewRevision or approvedRevision. A Revision that
+        is both appears once. Historical Revisions that are no longer current are
+        not scanned.
+      properties:
+        kind: { type: string, enum: [working_copy, revision] }
+        locale: { $ref: "#/components/schemas/Locale" }
+        revision:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 9007199254740991
+          description: Exact current Revision number; null for working_copy
+        issues:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/HealthIssue" }
+        issuesTruncated:
+          type: boolean
+          description: More than 200 issues existed; summary still carries full counts
+        summary: { $ref: "#/components/schemas/HealthIssueSummary" }
+    DocumentHealth:
+      type: object
+      additionalProperties: false
+      required: [documentId, evaluatedOn, contexts, summary]
+      description: >-
+        Read-time derived health for current content only. It never changes
+        editorial state, a Revision, the Site Draft or a Publication and never
+        writes a Core event or search projection. Contexts and issues are sorted
+        deterministically; repeated same-day calls are byte-identical.
+      properties:
+        documentId: { $ref: "#/components/schemas/Id" }
+        evaluatedOn: { $ref: "#/components/schemas/BusinessDate" }
+        contexts:
+          type: array
+          items: { $ref: "#/components/schemas/HealthContext" }
+        summary: { $ref: "#/components/schemas/HealthIssueSummary" }
+    PublicationHealthReferenceType:
+      type: string
+      enum:
+        [
+          document_reference,
+          snippet_reference,
+          asset_reference,
+          api_reference,
+          faq_payload,
+        ]
+    PublicationHealthReason:
+      type: string
+      enum:
+        [
+          missing_manifest_document,
+          missing_anchor,
+          missing_snippet_revision,
+          missing_asset_version,
+          missing_api_revision,
+          missing_faq_payload,
+        ]
+    PublicationHealthIssue:
+      type: object
+      additionalProperties: false
+      required: [pointer, referenceType, targetId, reason]
+      description: >-
+        Snapshot-internal closure problem. pointer locates the frozen manifest or
+        payload entry; targetId is the pinned ID already stored in the snapshot.
+      properties:
+        pointer: { type: string, minLength: 1 }
+        referenceType:
+          { $ref: "#/components/schemas/PublicationHealthReferenceType" }
+        targetId: { type: string, minLength: 1 }
+        reason: { $ref: "#/components/schemas/PublicationHealthReason" }
+    PublicationHealth:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          publicationId,
+          siteId,
+          evaluatedOn,
+          status,
+          issues,
+          issuesTruncated,
+          summary,
+        ]
+      description: >-
+        Audit of one immutable Publication artifact. The validator reads only the
+        stored manifest and immutable FAQ payloads; it never resolves against
+        current content, never repairs the snapshot and never builds or
+        activates. status is healthy when no closure issue exists.
+      properties:
+        publicationId: { $ref: "#/components/schemas/Id" }
+        siteId: { $ref: "#/components/schemas/Id" }
+        evaluatedOn: { $ref: "#/components/schemas/BusinessDate" }
+        status: { type: string, enum: [healthy, broken] }
+        issues:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/PublicationHealthIssue" }
+        issuesTruncated: { type: boolean }
+        summary: { $ref: "#/components/schemas/HealthIssueSummary" }
     CreateDocument:
       type: object
       additionalProperties: false

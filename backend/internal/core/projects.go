@@ -401,6 +401,17 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.document(id, true)
 	case "document-governance-get", "document-governance-update":
 		response, err = s.documentGovernance(id, operation == "document-governance-update")
+	case "document-health-get":
+		response, err = s.documentHealth(id)
+	case "publication-health-get":
+		switch target := request.(type) {
+		case coreapi.GetPublicationHealthRequestObject:
+			response, err = s.publicationHealth(id, target.PublicationId)
+		case string:
+			response, err = s.publicationHealth(id, target)
+		default:
+			err = errors.New("publication health requires a publication identity")
+		}
 	case "version-list":
 		response, err = s.listVersions(id, query)
 	case "version-create":

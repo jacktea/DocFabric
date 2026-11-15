@@ -837,6 +837,33 @@ func (s *Server) GetSitePublication(ctx context.Context, request coreapi.GetSite
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetPublicationHealth(ctx context.Context, request coreapi.GetPublicationHealthRequestObject) (coreapi.GetPublicationHealthResponseObject, error) {
+	e, err := prepare(ctx, "getPublicationHealth", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetPublicationHealth200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetPublicationHealth400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetPublicationHealth401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetPublicationHealth403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetPublicationHealth404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetPublicationHealth422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) GetSitePins(ctx context.Context, request coreapi.GetSitePinsRequestObject) (coreapi.GetSitePinsResponseObject, error) {
 	e, err := prepare(ctx, "getSitePins", request)
 	if err != nil {
@@ -2297,6 +2324,33 @@ func (s *Server) UpdateDocumentGovernance(ctx context.Context, request coreapi.U
 		return response, populate(&response, e)
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
+func (s *Server) GetDocumentHealth(ctx context.Context, request coreapi.GetDocumentHealthRequestObject) (coreapi.GetDocumentHealthResponseObject, error) {
+	e, err := prepare(ctx, "getDocumentHealth", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetDocumentHealth200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetDocumentHealth400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetDocumentHealth401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetDocumentHealth403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetDocumentHealth404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetDocumentHealth422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
 func (s *Server) GetPermissions(ctx context.Context, request coreapi.GetPermissionsRequestObject) (coreapi.GetPermissionsResponseObject, error) {
 	e, err := prepare(ctx, "getPermissions", request)

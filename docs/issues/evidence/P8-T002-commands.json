@@ -1,0 +1,106 @@
+{
+  "issue": "P8-T002",
+  "date": "2026-11-15",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "environment": {
+    "branch": "codex/phase-7-internal-knowledge-access",
+    "baseline": "f663a26a (P8-T001 top); pre-existing .gitignore modification and untracked .agents/ and logs/ preserved",
+    "go": "1.25.5 (pinned toolchain, PATH=$HOME/sdk/go1.25.5/bin:$PATH; shell default 1.26.10 not accepted by toolchain:check)",
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "docker": "available",
+    "note": "Local delivery only; no push/merge/deploy."
+  },
+  "commands": [
+    {
+      "command": "pnpm toolchain:check",
+      "exit": 0,
+      "result": "Go 1.25.5; Node 24.12.0; pnpm 10.27.0; TypeScript 5.9.3",
+      "log": "docs/issues/evidence/logs/P8-T002/toolchain.log"
+    },
+    {
+      "command": "pnpm codegen",
+      "exit": 0,
+      "result": "OpenAPI 0.54.0 / 166 operations; Go interface, TS paths and manifest reproducible",
+      "log": "docs/issues/evidence/logs/P8-T002/codegen.log"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exit": 0,
+      "result": "OpenAPI 0.54.0 / 166 operations reproducible",
+      "log": "docs/issues/evidence/logs/P8-T002/codegen-check.log"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exit": 0,
+      "result": "OpenAPI + KDoc + publication + search projection + Core Events contracts pass; cases 509 / protocol 1177",
+      "log": "docs/issues/evidence/logs/P8-T002/validate-contracts.log"
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 1,
+      "result": "Only pre-existing pnpm-lock.yaml Prettier drift (git diff empty; HEAD bytes unchanged). All changed files pass; apps/admin-web lint and go vet exit 0.",
+      "log": "docs/issues/evidence/logs/P8-T002/lint.log"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web lint",
+      "exit": 0,
+      "result": "Prettier + tsc --noEmit clean",
+      "log": "docs/issues/evidence/logs/P8-T002/admin-lint.log"
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0,
+      "result": "Root tests pass, including OpenAPI 166 operations / 509 cases and protocol 1177 cases; Go unit tests include two P8-T002 health tests",
+      "log": "docs/issues/evidence/logs/P8-T002/test.log"
+    },
+    {
+      "command": "pnpm --dir apps/admin-web test",
+      "exit": 0,
+      "result": "451 tests pass, including four P8-T002 health fixture/service tests",
+      "log": "docs/issues/evidence/logs/P8-T002/admin-test.log"
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0,
+      "result": "TS packages, admin-web and go build ./... pass",
+      "log": "docs/issues/evidence/logs/P8-T002/build.log"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exit": 0,
+      "result": "42 ordered migrations / 113 tables; empty database, replay and drift rejection pass; no P8-T002 migration",
+      "log": "docs/issues/evidence/logs/P8-T002/db-smoke.log"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exit": 0,
+      "result": "Empty and upgrade paths pass existing immutable/state/isolation constraints",
+      "log": "docs/issues/evidence/logs/P8-T002/db-constraints.log"
+    },
+    {
+      "command": "pnpm server:smoke",
+      "exit": 0,
+      "result": "health/readiness, unauthenticated rejection, SIGTERM exit 0 and zero leaked connections",
+      "log": "docs/issues/evidence/logs/P8-T002/server-smoke.log"
+    },
+    {
+      "command": "pnpm worker:smoke",
+      "exit": 0,
+      "result": "claim/success/failure/retry/dead-letter, concurrency boundary and graceful shutdown",
+      "log": "docs/issues/evidence/logs/P8-T002/worker-smoke.log"
+    },
+    {
+      "command": "pnpm core:integration",
+      "exit": 0,
+      "result": "2971 actual HTTP responses / 166 operations covered / 1121 events / 41 source kinds / 60 write operations / 102 manifests; TestDocumentHealthIntegration four subtests PASS",
+      "log": "docs/issues/evidence/logs/P8-T002/core-integration.log"
+    },
+    {
+      "command": "node docs/issues/evidence/P8-T002-ui-check.mjs",
+      "exit": 0,
+      "result": "Chromium fixture console: healthy, broken, error+retry, health-loading, viewer, archived, 390px PASS; 4 health-section screenshots",
+      "log": "docs/issues/evidence/logs/P8-T002/ui-check.log"
+    }
+  ]
+}

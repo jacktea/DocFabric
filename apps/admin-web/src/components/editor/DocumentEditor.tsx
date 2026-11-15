@@ -38,6 +38,7 @@ import { createPreviewHost } from "../../editor/previewHost.ts";
 
 import {
   HttpEditorService,
+  type DocumentHealth,
   type EditorService,
   type Revision,
   type SaveDraft,
@@ -96,6 +97,36 @@ const externalReferenceMeta = {
   icon: "external-link" as const,
   label: "外部引用",
 };
+
+// P8-T002 fixed diagnostic labels. The server returns the closed reason
+// vocabulary; the console never invents a stronger claim than the server.
+const healthReasonLabel: Record<string, string> = {
+  target_unavailable: "目标不可用或不可见",
+  target_archived: "目标已归档",
+  target_locale_missing: "目标缺少该语言版本",
+  target_unapproved: "目标尚未批准",
+  anchor_missing: "锚点不存在",
+  revision_missing: "修订不存在",
+  revision_unapproved: "修订未批准",
+  revision_invalid: "修订无效",
+  asset_missing: "素材不存在",
+  operation_missing: "接口操作不存在",
+  external_not_checked: "外链未校验",
+};
+const healthReferenceLabel: Record<string, string> = {
+  document_reference: "文档引用",
+  snippet_reference: "片段引用",
+  asset_reference: "素材引用",
+  api_reference: "接口引用",
+  block_link: "文档锚点",
+  external_link: "外链",
+};
+const healthContextLabel = (
+  context: DocumentHealth["contexts"][number],
+): string =>
+  context.kind === "working_copy"
+    ? `当前草稿 · ${context.locale}`
+    : `Revision #${context.revision ?? "?"} · ${context.locale}`;
 
 export function DocumentEditor({
   documentId,
@@ -301,6 +332,32 @@ function EditorWorkspace({
   const [govBusy, setGovBusy] = useState(false);
   const [govError, setGovError] = useState("");
   const [govSaved, setGovSaved] = useState("");
+  // P8-T002: dependency health is a separate read. Its failure must not block
+  // editing or saving, so it has an independent loading/error/retry state.
+  const [health, setHealth] = useState<DocumentHealth | null>(null);
+  const [healthState, setHealthState] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+  const [healthAttempt, setHealthAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setHealthState("loading");
+    s.service
+      .getHealth(s.snapshot.document.documentId)
+      .then((result) => {
+        if (!live) return;
+        setHealth(result);
+        setHealthState("ready");
+      })
+      .catch(() => {
+        if (!live) return;
+        setHealth(null);
+        setHealthState("error");
+      });
+    return () => {
+      live = false;
+    };
+  }, [s, healthAttempt]);
   useEffect(() => {
     let live = true;
     setMembersState("loading");
@@ -1689,6 +1746,144 @@ function EditorWorkspace({
               >
                 撤销更改
               </button>
+            </div>
+          </div>
+
+          {/* SECTION 5: 依赖健康（P8-T002） */}
+          <div className="h-px bg-slate-200 mb-6" />
+          <div className="space-y-3 mb-6 text-xs" aria-label="依赖健康">
+            <div className="flex items-start justify-between gap-2">
+              <span className="editor-properties-label">依赖健康</span>
+              <div className="flex flex-wrap justify-end gap-1">
+                {healthState === "ready" && health && (
+                  <>
+                    {health.summary.broken > 0 ? (
+                      <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800">
+                        {health.summary.broken} 处坏链
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                        引用健康
+                      </span>
+                    )}
+                    {health.summary.unverified > 0 && (
+                      <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                        {health.summary.unverified} 条外链未校验
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              仅检测当前草稿与当前 Revision；线上 Publication
+              使用固定快照，当前引用漂移不会判坏或追写旧快照。外链不做联网探测。
+            </p>
+            {healthState === "loading" && (
+              <div role="status" className="text-[11px] text-slate-400">
+                正在检测正文引用…
+              </div>
+            )}
+            {healthState === "error" && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 text-[11px] text-rose-700"
+              >
+                依赖健康检测暂不可用。
+                <button
+                  type="button"
+                  className="text-indigo-700 underline"
+                  onClick={() => setHealthAttempt((value) => value + 1)}
+                >
+                  重试检测
+                </button>
+              </div>
+            )}
+            {healthState === "ready" && health && (
+              <div className="space-y-2">
+                <div className="text-[11px] text-slate-500">
+                  共检测 {health.summary.references} 处引用 · 坏链{" "}
+                  {health.summary.broken} · 外链未校验{" "}
+                  {health.summary.unverified}
+                </div>
+                <div className="flex flex-wrap gap-1 text-[11px] text-slate-400">
+                  {health.contexts.map((context) => (
+                    <span
+                      key={`${context.kind}-${context.locale}-${context.revision ?? ""}`}
+                      className="rounded bg-slate-100 px-1.5 py-0.5"
+                    >
+                      {healthContextLabel(context)}
+                    </span>
+                  ))}
+                </div>
+                {health.contexts.every(
+                  (context) => context.issues.length === 0,
+                ) ? (
+                  <div className="text-slate-400 text-xs italic">
+                    当前草稿与当前 Revision 的引用均可解析
+                  </div>
+                ) : (
+                  health.contexts
+                    .filter((context) => context.issues.length > 0)
+                    .map((context) => (
+                      <div
+                        key={`${context.kind}-${context.locale}-${context.revision ?? ""}`}
+                        className="space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between text-[11px] font-medium text-slate-600">
+                          <span>{healthContextLabel(context)}</span>
+                          <span className="text-slate-400">
+                            {context.summary.broken} 坏链
+                            {context.summary.unverified > 0
+                              ? ` · ${context.summary.unverified} 未校验`
+                              : ""}
+                          </span>
+                        </div>
+                        <ul className="space-y-1.5">
+                          {context.issues.map((issue) => (
+                            <li
+                              key={issue.pointer}
+                              className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-[11px]"
+                              data-block-id={issue.blockId}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={
+                                    issue.status === "broken"
+                                      ? "font-medium text-rose-700"
+                                      : "font-medium text-slate-600"
+                                  }
+                                >
+                                  {healthReasonLabel[issue.reason] ??
+                                    issue.reason}
+                                </span>
+                                <span className="text-slate-400">
+                                  {healthReferenceLabel[issue.referenceType] ??
+                                    issue.referenceType}
+                                </span>
+                              </div>
+                              <div className="mt-1 truncate font-mono text-slate-600">
+                                {issue.targetId}
+                              </div>
+                              <div className="mt-0.5 truncate font-mono text-[10px] text-slate-400">
+                                {issue.blockId || issue.pointer}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                        {context.issuesTruncated && (
+                          <div className="text-[11px] text-amber-700">
+                            仅显示前 200 条，计数仍为完整结果。
+                          </div>
+                        )}
+                      </div>
+                    ))
+                )}
+              </div>
+            )}
+            <div className="text-[11px] text-slate-400">
+              检测只读：不改变编校状态、Revision、审核判定或当前线上
+              Publication，也不会自动修复引用。
             </div>
           </div>
 

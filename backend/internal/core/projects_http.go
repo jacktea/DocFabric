@@ -115,6 +115,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		buildContent := len(segment) == 5 && segment[0] == "sites" && segment[2] == "builds" && segment[4] == "content" && r.Method == "GET"
 		sitePublications := len(segment) == 3 && segment[0] == "sites" && segment[2] == "publications" && (r.Method == "GET" || r.Method == "POST")
 		sitePublicationSingle := len(segment) == 4 && segment[0] == "sites" && segment[2] == "publications" && r.Method == "GET"
+		sitePublicationHealth := len(segment) == 5 && segment[0] == "sites" && segment[2] == "publications" && segment[4] == "health" && r.Method == "GET"
 		single := strings.HasPrefix(path, "/projects/") && len(segment) == 2
 		collection := path == "/projects"
 		permission := len(segment) == 3 && segment[0] == "projects" && segment[2] == "permissions" && (r.Method == "GET" || r.Method == "PUT")
@@ -167,6 +168,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		collectionSingle := strings.HasPrefix(path, "/collections/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		documentGovernance := len(segment) == 3 && segment[0] == "documents" && segment[2] == "governance" && (r.Method == "GET" || r.Method == "PUT")
+		documentHealth := len(segment) == 3 && segment[0] == "documents" && segment[2] == "health" && r.Method == "GET"
 		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
 		spaceDocuments := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "documents" && (r.Method == "GET" || r.Method == "POST")
@@ -196,8 +198,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetPreview := len(segment) == 6 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "previews" && r.Method == "GET"
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
-		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
-			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial || documentGovernance ||
+		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
+			collectionSingle || documentSingle || versionSingle || projectDocuments || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
@@ -246,7 +248,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		switch {
 		case history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate ||
 			siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution ||
-			sitePublications || sitePublicationSingle:
+			sitePublications || sitePublicationSingle || sitePublicationHealth:
 			op := "site-get"
 			var extra any
 			switch {
@@ -317,6 +319,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				op = "site-theme-resolve"
 			case sitePublicationSingle:
 				op = "publication-get"
+				extra = segment[3]
+			case sitePublicationHealth:
+				op = "publication-health-get"
 				extra = segment[3]
 			case sitePublications:
 				op = "publication-list"
@@ -812,6 +817,12 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitUpdateDocumentGovernanceResponse(w)
 			}
+		case documentHealth:
+			result, e := a.GetDocumentHealth(ctx, coreapi.GetDocumentHealthRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetDocumentHealthResponse(w)
+			}
 		case projectVersions && r.Method == "GET":
 			result, e := a.ListProjectVersions(ctx, coreapi.ListProjectVersionsRequestObject{ProjectId: segment[1]})
 			err = e
@@ -1055,6 +1066,12 @@ func (p *projectResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWrit
 	return p.write(w)
 }
 func (p *projectResponse) VisitUpdateDocumentGovernanceResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetDocumentHealthResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitListProjectVersionsResponse(w http.ResponseWriter) error {

@@ -42391,6 +42391,383 @@
       "expect": "valid"
     },
     {
+      "id": "p8-t002-document-health-200",
+      "operationId": "getDocumentHealth",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "documentId": "doc-1",
+            "evaluatedOn": "2026-11-15",
+            "contexts": [
+              {
+                "kind": "working_copy",
+                "locale": "en",
+                "revision": null,
+                "issues": [],
+                "issuesTruncated": false,
+                "summary": {
+                  "references": 2,
+                  "broken": 0,
+                  "unverified": 1
+                }
+              },
+              {
+                "kind": "revision",
+                "locale": "en",
+                "revision": 2,
+                "issues": [
+                  {
+                    "pointer": "/content/0",
+                    "blockId": "b-1",
+                    "referenceType": "document_reference",
+                    "targetId": "doc-2",
+                    "anchor": "b-anchor",
+                    "operationId": null,
+                    "status": "broken",
+                    "reason": "anchor_missing"
+                  }
+                ],
+                "issuesTruncated": false,
+                "summary": {
+                  "references": 3,
+                  "broken": 1,
+                  "unverified": 1
+                }
+              }
+            ],
+            "summary": {
+              "references": 5,
+              "broken": 1,
+              "unverified": 2
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-document-health-400",
+      "operationId": "getDocumentHealth",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-document-health-401",
+      "operationId": "getDocumentHealth",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-document-health-403",
+      "operationId": "getDocumentHealth",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-document-health-404",
+      "operationId": "getDocumentHealth",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-document-health-422",
+      "operationId": "getDocumentHealth",
+      "request": {
+        "path": {
+          "documentId": "doc-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/documentId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-publication-health-200",
+      "operationId": "getPublicationHealth",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "publicationId": "pub-1",
+            "siteId": "site-1",
+            "evaluatedOn": "2026-11-15",
+            "status": "healthy",
+            "issues": [],
+            "issuesTruncated": false,
+            "summary": {
+              "references": 3,
+              "broken": 0,
+              "unverified": 0
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-publication-health-400",
+      "operationId": "getPublicationHealth",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-publication-health-401",
+      "operationId": "getPublicationHealth",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-publication-health-403",
+      "operationId": "getPublicationHealth",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-publication-health-404",
+      "operationId": "getPublicationHealth",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p8-t002-publication-health-422",
+      "operationId": "getPublicationHealth",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "publicationId": "pub-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/documentId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "p8-t001-governance-get-404",
       "operationId": "getDocumentGovernance",
       "request": {

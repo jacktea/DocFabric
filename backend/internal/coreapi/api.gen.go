@@ -1963,6 +1963,117 @@ func (e ForbiddenProblemStatus) Valid() bool {
 	}
 }
 
+// Defines values for HealthContextKind.
+const (
+	HealthContextKindRevision    HealthContextKind = "revision"
+	HealthContextKindWorkingCopy HealthContextKind = "working_copy"
+)
+
+// Valid indicates whether the value is a known member of the HealthContextKind enum.
+func (e HealthContextKind) Valid() bool {
+	switch e {
+	case HealthContextKindRevision:
+		return true
+	case HealthContextKindWorkingCopy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HealthIssueReason.
+const (
+	AnchorMissing       HealthIssueReason = "anchor_missing"
+	AssetMissing        HealthIssueReason = "asset_missing"
+	ExternalNotChecked  HealthIssueReason = "external_not_checked"
+	OperationMissing    HealthIssueReason = "operation_missing"
+	RevisionInvalid     HealthIssueReason = "revision_invalid"
+	RevisionMissing     HealthIssueReason = "revision_missing"
+	RevisionUnapproved  HealthIssueReason = "revision_unapproved"
+	TargetArchived      HealthIssueReason = "target_archived"
+	TargetLocaleMissing HealthIssueReason = "target_locale_missing"
+	TargetUnapproved    HealthIssueReason = "target_unapproved"
+	TargetUnavailable   HealthIssueReason = "target_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the HealthIssueReason enum.
+func (e HealthIssueReason) Valid() bool {
+	switch e {
+	case AnchorMissing:
+		return true
+	case AssetMissing:
+		return true
+	case ExternalNotChecked:
+		return true
+	case OperationMissing:
+		return true
+	case RevisionInvalid:
+		return true
+	case RevisionMissing:
+		return true
+	case RevisionUnapproved:
+		return true
+	case TargetArchived:
+		return true
+	case TargetLocaleMissing:
+		return true
+	case TargetUnapproved:
+		return true
+	case TargetUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HealthIssueStatus.
+const (
+	HealthIssueStatusBroken     HealthIssueStatus = "broken"
+	HealthIssueStatusUnverified HealthIssueStatus = "unverified"
+)
+
+// Valid indicates whether the value is a known member of the HealthIssueStatus enum.
+func (e HealthIssueStatus) Valid() bool {
+	switch e {
+	case HealthIssueStatusBroken:
+		return true
+	case HealthIssueStatusUnverified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HealthReferenceType.
+const (
+	HealthReferenceTypeApiReference      HealthReferenceType = "api_reference"
+	HealthReferenceTypeAssetReference    HealthReferenceType = "asset_reference"
+	HealthReferenceTypeBlockLink         HealthReferenceType = "block_link"
+	HealthReferenceTypeDocumentReference HealthReferenceType = "document_reference"
+	HealthReferenceTypeExternalLink      HealthReferenceType = "external_link"
+	HealthReferenceTypeSnippetReference  HealthReferenceType = "snippet_reference"
+)
+
+// Valid indicates whether the value is a known member of the HealthReferenceType enum.
+func (e HealthReferenceType) Valid() bool {
+	switch e {
+	case HealthReferenceTypeApiReference:
+		return true
+	case HealthReferenceTypeAssetReference:
+		return true
+	case HealthReferenceTypeBlockLink:
+		return true
+	case HealthReferenceTypeDocumentReference:
+		return true
+	case HealthReferenceTypeExternalLink:
+		return true
+	case HealthReferenceTypeSnippetReference:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IdentityProviderDisabledProblemCode.
 const (
 	IDENTITYPROVIDERDISABLED IdentityProviderDisabledProblemCode = "IDENTITY_PROVIDER_DISABLED"
@@ -3316,6 +3427,81 @@ const (
 func (e PublicationBuildContentMediaType) Valid() bool {
 	switch e {
 	case PublicationBuildContentMediaTypeApplicationzip:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationHealthStatus.
+const (
+	PublicationHealthStatusBroken  PublicationHealthStatus = "broken"
+	PublicationHealthStatusHealthy PublicationHealthStatus = "healthy"
+)
+
+// Valid indicates whether the value is a known member of the PublicationHealthStatus enum.
+func (e PublicationHealthStatus) Valid() bool {
+	switch e {
+	case PublicationHealthStatusBroken:
+		return true
+	case PublicationHealthStatusHealthy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationHealthReason.
+const (
+	MissingAnchor           PublicationHealthReason = "missing_anchor"
+	MissingApiRevision      PublicationHealthReason = "missing_api_revision"
+	MissingAssetVersion     PublicationHealthReason = "missing_asset_version"
+	MissingFaqPayload       PublicationHealthReason = "missing_faq_payload"
+	MissingManifestDocument PublicationHealthReason = "missing_manifest_document"
+	MissingSnippetRevision  PublicationHealthReason = "missing_snippet_revision"
+)
+
+// Valid indicates whether the value is a known member of the PublicationHealthReason enum.
+func (e PublicationHealthReason) Valid() bool {
+	switch e {
+	case MissingAnchor:
+		return true
+	case MissingApiRevision:
+		return true
+	case MissingAssetVersion:
+		return true
+	case MissingFaqPayload:
+		return true
+	case MissingManifestDocument:
+		return true
+	case MissingSnippetRevision:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationHealthReferenceType.
+const (
+	PublicationHealthReferenceTypeApiReference      PublicationHealthReferenceType = "api_reference"
+	PublicationHealthReferenceTypeAssetReference    PublicationHealthReferenceType = "asset_reference"
+	PublicationHealthReferenceTypeDocumentReference PublicationHealthReferenceType = "document_reference"
+	PublicationHealthReferenceTypeFaqPayload        PublicationHealthReferenceType = "faq_payload"
+	PublicationHealthReferenceTypeSnippetReference  PublicationHealthReferenceType = "snippet_reference"
+)
+
+// Valid indicates whether the value is a known member of the PublicationHealthReferenceType enum.
+func (e PublicationHealthReferenceType) Valid() bool {
+	switch e {
+	case PublicationHealthReferenceTypeApiReference:
+		return true
+	case PublicationHealthReferenceTypeAssetReference:
+		return true
+	case PublicationHealthReferenceTypeDocumentReference:
+		return true
+	case PublicationHealthReferenceTypeFaqPayload:
+		return true
+	case PublicationHealthReferenceTypeSnippetReference:
 		return true
 	default:
 		return false
@@ -5847,6 +6033,18 @@ type DocumentGovernance struct {
 	ReviewDate  nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
 }
 
+// DocumentHealth Read-time derived health for current content only. It never changes editorial state, a Revision, the Site Draft or a Publication and never writes a Core event or search projection. Contexts and issues are sorted deterministically; repeated same-day calls are byte-identical.
+type DocumentHealth struct {
+	Contexts   []HealthContext `json:"contexts"`
+	DocumentId Id              `json:"documentId"`
+
+	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
+	EvaluatedOn BusinessDate `json:"evaluatedOn"`
+
+	// Summary Complete counts for the scope; issues may be truncated but these counts are not. unverified external links are not counted as broken.
+	Summary HealthIssueSummary `json:"summary"`
+}
+
 // DocumentList defines model for DocumentList.
 type DocumentList struct {
 	Items      []Document                     `json:"items"`
@@ -6261,6 +6459,64 @@ type ForbiddenProblem struct {
 
 // ForbiddenProblemStatus defines model for ForbiddenProblem.Status.
 type ForbiddenProblemStatus int
+
+// HealthContext One current-content context. working_copy is the mutable WorkingCopy; revision is a current reviewRevision or approvedRevision. A Revision that is both appears once. Historical Revisions that are no longer current are not scanned.
+type HealthContext struct {
+	Issues []HealthIssue `json:"issues"`
+
+	// IssuesTruncated More than 200 issues existed; summary still carries full counts
+	IssuesTruncated bool              `json:"issuesTruncated"`
+	Kind            HealthContextKind `json:"kind"`
+
+	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	Locale Locale `json:"locale"`
+
+	// Revision Exact current Revision number; null for working_copy
+	Revision nullable.Nullable[int] `json:"revision"`
+
+	// Summary Complete counts for the scope; issues may be truncated but these counts are not. unverified external links are not counted as broken.
+	Summary HealthIssueSummary `json:"summary"`
+}
+
+// HealthContextKind defines model for HealthContext.Kind.
+type HealthContextKind string
+
+// HealthIssue One locatable problem in a KDoc body. pointer is an RFC 6901 pointer to the reference node or link mark; blockId is the nearest ancestor block. targetId echoes only the ID or href already present in the body and never a hidden title or existence proof.
+type HealthIssue struct {
+	// Anchor documentRef blockId anchor, or null
+	Anchor  nullable.Nullable[string] `json:"anchor"`
+	BlockId string                    `json:"blockId"`
+
+	// OperationId apiRef operationId, or null
+	OperationId nullable.Nullable[string] `json:"operationId"`
+	Pointer     string                    `json:"pointer"`
+
+	// Reason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+	Reason HealthIssueReason `json:"reason"`
+
+	// ReferenceType KDoc V1 reference kind; block_link is an in-document
+	ReferenceType HealthReferenceType `json:"referenceType"`
+
+	// Status unverified is used only for external links that were not fetched
+	Status   HealthIssueStatus `json:"status"`
+	TargetId string            `json:"targetId"`
+}
+
+// HealthIssueReason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+type HealthIssueReason string
+
+// HealthIssueStatus unverified is used only for external links that were not fetched
+type HealthIssueStatus string
+
+// HealthIssueSummary Complete counts for the scope; issues may be truncated but these counts are not. unverified external links are not counted as broken.
+type HealthIssueSummary struct {
+	Broken     int `json:"broken"`
+	References int `json:"references"`
+	Unverified int `json:"unverified"`
+}
+
+// HealthReferenceType KDoc V1 reference kind; block_link is an in-document
+type HealthReferenceType string
 
 // Id defines model for Id.
 type Id = string
@@ -7616,6 +7872,37 @@ type PublicationBuildList struct {
 	Items      []PublicationBuild        `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
 }
+
+// PublicationHealth Audit of one immutable Publication artifact. The validator reads only the stored manifest and immutable FAQ payloads; it never resolves against current content, never repairs the snapshot and never builds or activates. status is healthy when no closure issue exists.
+type PublicationHealth struct {
+	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
+	EvaluatedOn     BusinessDate             `json:"evaluatedOn"`
+	Issues          []PublicationHealthIssue `json:"issues"`
+	IssuesTruncated bool                     `json:"issuesTruncated"`
+	PublicationId   Id                       `json:"publicationId"`
+	SiteId          Id                       `json:"siteId"`
+	Status          PublicationHealthStatus  `json:"status"`
+
+	// Summary Complete counts for the scope; issues may be truncated but these counts are not. unverified external links are not counted as broken.
+	Summary HealthIssueSummary `json:"summary"`
+}
+
+// PublicationHealthStatus defines model for PublicationHealth.Status.
+type PublicationHealthStatus string
+
+// PublicationHealthIssue Snapshot-internal closure problem. pointer locates the frozen manifest or payload entry; targetId is the pinned ID already stored in the snapshot.
+type PublicationHealthIssue struct {
+	Pointer       string                         `json:"pointer"`
+	Reason        PublicationHealthReason        `json:"reason"`
+	ReferenceType PublicationHealthReferenceType `json:"referenceType"`
+	TargetId      string                         `json:"targetId"`
+}
+
+// PublicationHealthReason defines model for PublicationHealthReason.
+type PublicationHealthReason string
+
+// PublicationHealthReferenceType defines model for PublicationHealthReferenceType.
+type PublicationHealthReferenceType string
 
 // PublicationHistory defines model for PublicationHistory.
 type PublicationHistory struct {
@@ -14920,6 +15207,9 @@ type ServerInterface interface {
 	// UpdateDocumentGovernance Replace Document-level owner, review date and expiration metadata
 	// (PUT /documents/{documentId}/governance)
 	UpdateDocumentGovernance(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateDocumentGovernanceParams)
+	// GetDocumentHealth Evaluate current broken links and dependency health
+	// (GET /documents/{documentId}/health)
+	GetDocumentHealth(w http.ResponseWriter, r *http.Request, documentId DocumentId)
 	// ListRevisions List immutable Revisions for exactly one Document Locale
 	// (GET /documents/{documentId}/revisions)
 	ListRevisions(w http.ResponseWriter, r *http.Request, documentId DocumentId, params ListRevisionsParams)
@@ -15217,6 +15507,9 @@ type ServerInterface interface {
 	// CreateSiteActivationBuild createSiteActivationBuild (P3-T008)
 	// (POST /sites/{siteId}/publications/{publicationId}/builds-with-activation)
 	CreateSiteActivationBuild(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id, params CreateSiteActivationBuildParams)
+	// GetPublicationHealth Evaluate dependency closure inside one frozen Publication snapshot
+	// (GET /sites/{siteId}/publications/{publicationId}/health)
+	GetPublicationHealth(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(w http.ResponseWriter, r *http.Request, siteId Id)
@@ -16741,6 +17034,32 @@ func (siw *ServerInterfaceWrapper) UpdateDocumentGovernance(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateDocumentGovernance(w, r, documentId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDocumentHealth operation middleware
+func (siw *ServerInterfaceWrapper) GetDocumentHealth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", r.PathValue("documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocumentHealth(w, r, documentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -22040,6 +22359,41 @@ func (siw *ServerInterfaceWrapper) CreateSiteActivationBuild(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// GetPublicationHealth operation middleware
+func (siw *ServerInterfaceWrapper) GetPublicationHealth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "publicationId" -------------
+	var publicationId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "publicationId", r.PathValue("publicationId"), &publicationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "publicationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPublicationHealth(w, r, siteId, publicationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSiteSources operation middleware
 func (siw *ServerInterfaceWrapper) GetSiteSources(w http.ResponseWriter, r *http.Request) {
 
@@ -23529,6 +23883,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/editorial", wrapper.ApplyEditorialAction)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.GetDocumentGovernance)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/documents/{documentId}/governance", wrapper.UpdateDocumentGovernance)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/health", wrapper.GetDocumentHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.ListRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/documents/{documentId}/revisions", wrapper.CreateRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faq-categories/{categoryId}", wrapper.GetFaqCategory)
@@ -23628,6 +23983,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.ListPublicationBuilds)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds", wrapper.CreatePublicationBuild)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/builds-with-activation", wrapper.CreateSiteActivationBuild)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/publications/{publicationId}/health", wrapper.GetPublicationHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.GetSiteSources)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/sources", wrapper.ReplaceSiteSources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/sources/resolution", wrapper.ResolveSiteSources)
@@ -28557,6 +28913,122 @@ func (response UpdateDocumentGovernance428ApplicationProblemPlusJSONResponse) Vi
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentHealthRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type GetDocumentHealthResponseObject interface {
+	VisitGetDocumentHealthResponse(w http.ResponseWriter) error
+}
+
+type GetDocumentHealth200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetDocumentHealth200JSONResponse struct {
+	Body    DocumentHealth
+	Headers GetDocumentHealth200ResponseHeaders
+}
+
+func (response GetDocumentHealth200JSONResponse) VisitGetDocumentHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentHealth400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentHealth400ApplicationProblemPlusJSONResponse) VisitGetDocumentHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentHealth401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentHealth401ApplicationProblemPlusJSONResponse) VisitGetDocumentHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentHealth403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentHealth403ApplicationProblemPlusJSONResponse) VisitGetDocumentHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentHealth404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentHealth404ApplicationProblemPlusJSONResponse) VisitGetDocumentHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocumentHealth422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetDocumentHealth422ApplicationProblemPlusJSONResponse) VisitGetDocumentHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41723,6 +42195,123 @@ func (response CreateSiteActivationBuild503ApplicationProblemPlusJSONResponse) V
 	return err
 }
 
+type GetPublicationHealthRequestObject struct {
+	SiteId        Id `json:"siteId"`
+	PublicationId Id `json:"publicationId"`
+}
+
+type GetPublicationHealthResponseObject interface {
+	VisitGetPublicationHealthResponse(w http.ResponseWriter) error
+}
+
+type GetPublicationHealth200ResponseHeaders struct {
+	CacheControl string
+}
+
+type GetPublicationHealth200JSONResponse struct {
+	Body    PublicationHealth
+	Headers GetPublicationHealth200ResponseHeaders
+}
+
+func (response GetPublicationHealth200JSONResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationHealth400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationHealth400ApplicationProblemPlusJSONResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationHealth401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationHealth401ApplicationProblemPlusJSONResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationHealth403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationHealth403ApplicationProblemPlusJSONResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationHealth404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationHealth404ApplicationProblemPlusJSONResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPublicationHealth422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetPublicationHealth422ApplicationProblemPlusJSONResponse) VisitGetPublicationHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSiteSourcesRequestObject struct {
 	SiteId Id `json:"siteId"`
 }
@@ -45562,6 +46151,9 @@ type StrictServerInterface interface {
 	// UpdateDocumentGovernance Replace Document-level owner, review date and expiration metadata
 	// (PUT /documents/{documentId}/governance)
 	UpdateDocumentGovernance(ctx context.Context, request UpdateDocumentGovernanceRequestObject) (UpdateDocumentGovernanceResponseObject, error)
+	// GetDocumentHealth Evaluate current broken links and dependency health
+	// (GET /documents/{documentId}/health)
+	GetDocumentHealth(ctx context.Context, request GetDocumentHealthRequestObject) (GetDocumentHealthResponseObject, error)
 	// ListRevisions List immutable Revisions for exactly one Document Locale
 	// (GET /documents/{documentId}/revisions)
 	ListRevisions(ctx context.Context, request ListRevisionsRequestObject) (ListRevisionsResponseObject, error)
@@ -45859,6 +46451,9 @@ type StrictServerInterface interface {
 	// CreateSiteActivationBuild createSiteActivationBuild (P3-T008)
 	// (POST /sites/{siteId}/publications/{publicationId}/builds-with-activation)
 	CreateSiteActivationBuild(ctx context.Context, request CreateSiteActivationBuildRequestObject) (CreateSiteActivationBuildResponseObject, error)
+	// GetPublicationHealth Evaluate dependency closure inside one frozen Publication snapshot
+	// (GET /sites/{siteId}/publications/{publicationId}/health)
+	GetPublicationHealth(ctx context.Context, request GetPublicationHealthRequestObject) (GetPublicationHealthResponseObject, error)
 	// GetSiteSources getSiteSources (P3-T002)
 	// (GET /sites/{siteId}/sources)
 	GetSiteSources(ctx context.Context, request GetSiteSourcesRequestObject) (GetSiteSourcesResponseObject, error)
@@ -47075,6 +47670,32 @@ func (sh *strictHandler) UpdateDocumentGovernance(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateDocumentGovernanceResponseObject); ok {
 		if err := validResponse.VisitUpdateDocumentGovernanceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDocumentHealth operation middleware
+func (sh *strictHandler) GetDocumentHealth(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request GetDocumentHealthRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetDocumentHealth(ctx, request.(GetDocumentHealthRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocumentHealth")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentHealthResponseObject); ok {
+		if err := validResponse.VisitGetDocumentHealthResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -50028,6 +50649,33 @@ func (sh *strictHandler) CreateSiteActivationBuild(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateSiteActivationBuildResponseObject); ok {
 		if err := validResponse.VisitCreateSiteActivationBuildResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPublicationHealth operation middleware
+func (sh *strictHandler) GetPublicationHealth(w http.ResponseWriter, r *http.Request, siteId Id, publicationId Id) {
+	var request GetPublicationHealthRequestObject
+
+	request.SiteId = siteId
+	request.PublicationId = publicationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPublicationHealth(ctx, request.(GetPublicationHealthRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPublicationHealth")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPublicationHealthResponseObject); ok {
+		if err := validResponse.VisitGetPublicationHealthResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

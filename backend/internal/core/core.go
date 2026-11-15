@@ -250,6 +250,14 @@ func (a *API) UpdateDocumentGovernance(ctx context.Context, r coreapi.UpdateDocu
 	return a.projectOperation(ctx, "document-governance-update", r.DocumentId, r)
 }
 
+func (a *API) GetDocumentHealth(ctx context.Context, r coreapi.GetDocumentHealthRequestObject) (coreapi.GetDocumentHealthResponseObject, error) {
+	return a.projectOperation(ctx, "document-health-get", r.DocumentId, r)
+}
+
+func (a *API) GetPublicationHealth(ctx context.Context, r coreapi.GetPublicationHealthRequestObject) (coreapi.GetPublicationHealthResponseObject, error) {
+	return a.projectOperation(ctx, "publication-health-get", r.SiteId, r)
+}
+
 func (a *API) ListCollections(ctx context.Context, r coreapi.ListCollectionsRequestObject) (coreapi.ListCollectionsResponseObject, error) {
 	return a.projectOperation(ctx, "collection-list", r.SpaceId, r)
 }

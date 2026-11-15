@@ -8,6 +8,8 @@ import {
   type WorkingCopy,
   type Editorial,
   type DocumentGovernance,
+  type DocumentHealth,
+  type HealthIssue,
   type ReplaceDocumentGovernance,
   type Revision,
 } from "../services/editorService.ts";
@@ -35,6 +37,96 @@ function fixtureGovernance(
     needsReview: reviewDate !== null && evaluatedOn >= reviewDate,
     expired: expirationDate !== null && evaluatedOn > expirationDate,
     evaluatedOn,
+  };
+}
+
+function fixtureHealthSummary(issues: HealthIssue[], references: number) {
+  return {
+    references,
+    broken: issues.filter((issue) => issue.status === "broken").length,
+    unverified: issues.filter((issue) => issue.status === "unverified").length,
+  };
+}
+
+/** Fixture health mirrors the HTTP shape. Default content is healthy; the
+ * health-broken scenario adds one locatable issue per problem class so the
+ * editor panel can be exercised without a real Core. */
+function fixtureHealth(
+  documentId: string,
+  locale: string,
+  approvedRevision: number | null,
+  scenario: string,
+): DocumentHealth {
+  const issues: HealthIssue[] =
+    scenario === "health-broken"
+      ? [
+          {
+            pointer: "/content/0",
+            blockId: "editor-description",
+            referenceType: "document_reference",
+            targetId: "doc-missing",
+            anchor: null,
+            operationId: null,
+            status: "broken",
+            reason: "target_unavailable",
+          },
+          {
+            pointer: "/content/1",
+            blockId: "editor-asset-img",
+            referenceType: "asset_reference",
+            targetId: "ast-missing",
+            anchor: null,
+            operationId: null,
+            status: "broken",
+            reason: "asset_missing",
+          },
+          {
+            pointer: "/content/2/content/0/marks/0",
+            blockId: "editor-snippet-disclaimer",
+            referenceType: "external_link",
+            targetId: "https://example.com/guide",
+            anchor: null,
+            operationId: null,
+            status: "unverified",
+            reason: "external_not_checked",
+          },
+        ]
+      : [];
+  const workingCopy = {
+    kind: "working_copy" as const,
+    locale,
+    revision: null,
+    issues,
+    issuesTruncated: false,
+    summary: fixtureHealthSummary(issues, scenario === "health-broken" ? 3 : 2),
+  };
+  const contexts: DocumentHealth["contexts"] = [workingCopy];
+  let total = workingCopy.summary.references;
+  if (approvedRevision !== null) {
+    const revisionIssues =
+      scenario === "health-broken" ? issues.slice(0, 1) : [];
+    const revision = {
+      kind: "revision" as const,
+      locale,
+      revision: approvedRevision,
+      issues: revisionIssues,
+      issuesTruncated: false,
+      summary: fixtureHealthSummary(
+        revisionIssues,
+        scenario === "health-broken" ? 1 : 2,
+      ),
+    };
+    contexts.push(revision);
+    total += revision.summary.references;
+  }
+  return {
+    documentId,
+    evaluatedOn: fixtureDate(0),
+    contexts,
+    summary: fixtureHealthSummary(
+      contexts.flatMap((context) => context.issues),
+      total,
+    ),
   };
 }
 
@@ -568,6 +660,19 @@ export class FixtureEditorService implements EditorService {
       value: structuredClone(this.snapshot.governance.value),
       etag: this.snapshot.governance.etag,
     };
+  }
+  async getHealth(id: string): Promise<DocumentHealth> {
+    if (!this.snapshot || this.snapshot.document.documentId !== id)
+      throw new EditorError(404, null);
+    if (this.scenario === "health-loading")
+      return new Promise<DocumentHealth>(() => {});
+    if (this.scenario === "health-error") throw new EditorError(503, null);
+    return fixtureHealth(
+      id,
+      this.snapshot.draft.value.locale,
+      this.snapshot.draft.value.approvedRevision,
+      this.scenario,
+    );
   }
   async updateGovernance(
     id: string,

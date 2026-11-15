@@ -8,6 +8,8 @@ export type Revision = Schemas["Revision"];
 export type Editorial = Schemas["Editorial"];
 export type DocumentGovernance = Schemas["DocumentGovernance"];
 export type ReplaceDocumentGovernance = Schemas["ReplaceDocumentGovernance"];
+export type DocumentHealth = Schemas["DocumentHealth"];
+export type HealthIssue = Schemas["HealthIssue"];
 export interface Tagged<T> {
   value: T;
   etag: string;
@@ -71,6 +73,7 @@ export interface EditorService {
     input: ReplaceDocumentGovernance,
     etag: string,
   ): Promise<Tagged<DocumentGovernance>>;
+  getHealth(documentId: string): Promise<DocumentHealth>;
 }
 export class EditorError extends Error {
   status: number;
@@ -236,6 +239,11 @@ export class HttpEditorService implements EditorService {
       {},
       true,
     );
+  }
+  getHealth(id: string) {
+    return this.request<DocumentHealth>(
+      `/documents/${encodeURIComponent(id)}/health`,
+    ).then((tagged) => tagged.value);
   }
   updateGovernance(id: string, input: ReplaceDocumentGovernance, etag: string) {
     return this.request<DocumentGovernance>(
