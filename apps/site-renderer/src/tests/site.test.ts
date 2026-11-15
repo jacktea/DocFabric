@@ -214,6 +214,6 @@ test("theme mapping prefers the full token set and never fabricates", () => {
   assert.match(full["--reader-font"] ?? "", /monospace/i);
   // Fixture mode (null theme) falls back to the frozen baseline palette.
   const baseline = themeVars(null);
-  assert.equal(baseline["--reader-brand"], "#4338CA");
-  assert.equal(themeStyle(null).includes("--reader-brand:#4338CA"), true);
+  assert.equal(baseline["--reader-brand"], "#1A5E48");
+  assert.equal(themeStyle(null).includes("--reader-brand:#1A5E48"), true);
 });

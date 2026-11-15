@@ -130,8 +130,9 @@ P2-T036～P2-T040 已 Done / self_review_passed（自审）。P2-E12 五项完�
 - [P2-T042 — 控制台配色重整与内容管理页面视觉收敛](P2-T042.md)
 - [P2-T043 — 编辑器工具与属性面板视觉收敛](P2-T043.md)
 - [P2-T044 — 审阅与发布视觉收敛](P2-T044.md)
+- [P2-T045 — 读者端与 API 定义详情视觉收敛](P2-T045.md)
 
-P2-T041～P2-T044 已 Done / self_review_passed（自审）。读者端与 API 定义详情的逐页打磨作为后续候选登记。
+P2-T041～P2-T045 已 Done / self_review_passed（自审）。
 
 ## Exit
 

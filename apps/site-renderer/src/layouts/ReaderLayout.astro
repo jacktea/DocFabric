@@ -1,7 +1,7 @@
 ---
 import type { PublicationManifest, PublicationDocument } from "../types";
 import type { ReaderHeading } from "../lib/site";
-import { themeStyle } from "../lib/site";
+import { navSections, themeStyle } from "../lib/site";
 import Header from "../components/Header.astro";
 import NavTree from "../components/NavTree.astro";
 import TOC from "../components/TOC.astro";
@@ -52,6 +52,10 @@ const siteName = manifest.site.name;
 const pageTitle = currentRoute
   ? `${title} - ${siteName}`
   : `${siteName} 帮助中心`;
+// A FAQ-only or empty Publication has no document tree; an empty column with
+// just its title is worse than no column, and the mobile drawer has nothing to
+// open either.
+const showNav = !hideNav && navSections(manifest, currentLocale).length > 0;
 ---
 
 <!doctype html>
@@ -75,11 +79,11 @@ const pageTitle = currentRoute
       currentLocale={currentLocale}
       currentRoute={currentRoute}
       currentDocument={currentDocument}
-      hideNav={hideNav}
+      hideNav={!showNav}
     />
 
     <div class="layout-container">
-      {!hideNav && (
+      {showNav && (
         <NavTree
           manifest={manifest}
           currentLocale={currentLocale}
@@ -88,10 +92,10 @@ const pageTitle = currentRoute
         />
       )}
 
-      {!hideNav && (
+      {showNav && (
         <div class="nav-drawer-backdrop" data-drawer-backdrop hidden></div>
       )}
-      {!hideNav && (
+      {showNav && (
         <div
           class="nav-drawer"
           id="nav-drawer"
@@ -103,7 +107,20 @@ const pageTitle = currentRoute
           <div class="nav-drawer-bar">
             <span>文档目录</span>
             <button type="button" data-drawer-close aria-label="关闭文档目录">
-              ✕
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+                width="14"
+                height="14"
+              >
+                <path
+                  d="m5 5 10 10M15 5 5 15"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                ></path>
+              </svg>
             </button>
           </div>
           <NavTree
@@ -195,7 +212,20 @@ const pageTitle = currentRoute
         <div class="nav-drawer-bar">
           <span>本页内容</span>
           <button type="button" data-toc-close aria-label="关闭本页目录">
-            ✕
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+              width="14"
+              height="14"
+            >
+              <path
+                d="m5 5 10 10M15 5 5 15"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              ></path>
+            </svg>
           </button>
         </div>
         <TOC headings={headings} variant="drawer" />

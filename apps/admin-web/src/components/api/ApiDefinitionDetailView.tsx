@@ -90,7 +90,7 @@ interface ApiDefinitionDetailViewProps {
  * P6-T003 API 定义概览 / 修订 / 设置（原型 33fdcd0a6b354a5a99cd40169e3b8a08、
  * af237d437d9c4e8eab235e17cafc5371、cf08eb88ee664609b5e4f7f599868ea5）
  * 与 P6-T004 只读契约阅读（接口 / 数据模型 / 安全方案）。
- * 不读取 Publication 或运行指标；这些属于 P6-T005。
+ * 不读取运行指标；站点来源固定与 Publication 快照在发布站点页完成。
  */
 export function ApiDefinitionDetailView({
   currentProject,
@@ -296,11 +296,11 @@ export function ApiDefinitionDetailView({
   };
 
   return (
-    <main className="flex-1 bg-slate-50/50 flex flex-col overflow-auto">
-      <div className="px-6 py-4 border-b border-slate-200 bg-white">
+    <main className="console-management flex-1 flex flex-col overflow-auto">
+      <div className="px-6 py-4 border-b border-[var(--console-line)] bg-white">
         <button
           type="button"
-          className="text-[11px] text-slate-500 hover:text-slate-800 inline-flex items-center gap-1"
+          className="text-[11px] text-[var(--console-muted)] hover:text-[var(--console-ink)] inline-flex items-center gap-1"
           onClick={onBack}
         >
           <Icon name="arrow_forward" size={12} className="rotate-180" />
@@ -309,16 +309,16 @@ export function ApiDefinitionDetailView({
         <div className="max-w-[1280px] mx-auto mt-2 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-semibold text-slate-900 tracking-tight">
+              <h1 className="text-[22px] leading-8 font-semibold text-[var(--console-ink)] tracking-tight">
                 {definitionValue.name}
               </h1>
               {latestSummary && (
-                <span className="font-mono text-[10px] text-slate-500 border border-slate-200 bg-slate-50 rounded px-1.5 py-0.5">
+                <span className="font-mono text-[10px] text-[var(--console-muted)] border border-[var(--console-line)] bg-[var(--console-canvas)] rounded px-1.5 py-0.5">
                   v{latestSummary.apiVersion}
                 </span>
               )}
               {latestSummary && (
-                <span className="text-[10px] text-slate-500 border border-slate-200 rounded px-1.5 py-0.5">
+                <span className="text-[10px] text-[var(--console-muted)] border border-[var(--console-line)] rounded px-1.5 py-0.5">
                   OpenAPI {latestSummary.openapiVersion} ·{" "}
                   {latestSummary.sourceFormat.toUpperCase()}
                 </span>
@@ -331,13 +331,13 @@ export function ApiDefinitionDetailView({
               )}
               <LifecycleChip lifecycle={definitionValue.lifecycle} />
             </div>
-            <p className="text-xs text-slate-500 mt-1 max-w-3xl">
+            <p className="text-xs text-[var(--console-muted)] mt-1 max-w-3xl">
               {definitionValue.description || "暂无描述。"}
             </p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-slate-500 mt-2">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-[var(--console-muted)] mt-2">
               <span>
                 当前选定修订{" "}
-                <span className="font-mono text-slate-700">
+                <span className="font-mono text-[var(--console-secondary)]">
                   {latestSummary ? `#${latestSummary.revision}` : "尚无"}
                 </span>
               </span>
@@ -353,7 +353,7 @@ export function ApiDefinitionDetailView({
                   : "未指定"}
               </span>
               <span>最近更新 {formatDateTime(definitionValue.updatedAt)}</span>
-              <span className="text-slate-400">
+              <span className="text-[var(--console-muted)]">
                 负责人：{ownerLabel(definitionValue, directory)}
               </span>
             </div>
@@ -361,7 +361,7 @@ export function ApiDefinitionDetailView({
           {writable && (
             <button
               type="button"
-              className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm"
+              className="console-button console-button-primary text-xs"
               onClick={() => setImportOpen(true)}
             >
               导入新修订
@@ -376,12 +376,12 @@ export function ApiDefinitionDetailView({
         {feedback && (
           <div
             role="status"
-            className="max-w-[1280px] mx-auto mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800 flex items-center justify-between gap-2"
+            className="max-w-[1280px] mx-auto mt-3 rounded-lg border border-[var(--console-selection-line)] bg-[var(--console-selected)] px-3 py-2 text-[11px] text-[var(--console-accent-strong)] flex items-center justify-between gap-2"
           >
             <span>{feedback}</span>
             <button
               type="button"
-              className="text-emerald-700 underline"
+              className="text-[var(--console-accent)] underline"
               onClick={() => setFeedback(null)}
             >
               关闭
@@ -390,7 +390,7 @@ export function ApiDefinitionDetailView({
         )}
       </div>
 
-      <div className="border-b border-slate-200 bg-white">
+      <div className="border-b border-[var(--console-line)] bg-white">
         <div className="max-w-[1280px] mx-auto px-6 flex items-center gap-1 overflow-x-auto">
           {(
             [
@@ -417,8 +417,8 @@ export function ApiDefinitionDetailView({
                   active
                     ? "border-brand-600 text-brand-700"
                     : pending
-                      ? "border-transparent text-slate-300 cursor-not-allowed"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
+                      ? "border-transparent text-[var(--console-control-line)] cursor-not-allowed"
+                      : "border-transparent text-[var(--console-muted)] hover:text-[var(--console-ink)]"
                 }`}
                 onClick={() => setTab(key as DetailTab)}
               >
@@ -446,6 +446,7 @@ export function ApiDefinitionDetailView({
               writable={writable}
               onImport={() => setImportOpen(true)}
               onOpenRevisions={() => setTab("revisions")}
+              onOpenContract={(target) => setTab(target)}
             />
           )}
           {tab === "revisions" && (
@@ -515,6 +516,7 @@ function OverviewTab({
   writable,
   onImport,
   onOpenRevisions,
+  onOpenContract,
 }: {
   definition: CoreApiDefinition;
   project: CoreProject;
@@ -529,6 +531,7 @@ function OverviewTab({
   writable: boolean;
   onImport: () => void;
   onOpenRevisions: () => void;
+  onOpenContract: (target: "interfaces" | "models" | "security") => void;
 }) {
   const versionNames = definition.applicableProductVersionIds.map((id) => {
     const version = versions.find((item) => item.versionId === id);
@@ -537,21 +540,23 @@ function OverviewTab({
   const validation = latestDetail?.validation;
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] text-sky-900">
+      <div className="rounded-lg border border-[var(--console-selection-line)] bg-[var(--console-selected)] px-3 py-2 text-[11px] text-[var(--console-accent-strong)]">
         当前选定修订是不可变契约快照。导入新文件会生成新的定义修订，绝不覆盖既有修订；
         导入不等于发布，也不会改变当前激活 Publication。
       </div>
 
       {!latestSummary ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-          <p className="text-sm font-medium text-slate-700">尚无修订</p>
-          <p className="text-[11px] text-slate-500 mt-1">
+        <div className="console-panel p-8 text-center">
+          <p className="text-sm font-medium text-[var(--console-secondary)]">
+            尚无修订
+          </p>
+          <p className="text-[11px] text-[var(--console-muted)] mt-1">
             该定义已创建，但还没有导入任何 OpenAPI 文档。
           </p>
           {writable && (
             <button
               type="button"
-              className="mt-3 px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold"
+              className="mt-3 console-button console-button-primary text-xs"
               onClick={onImport}
             >
               导入首个修订
@@ -561,12 +566,12 @@ function OverviewTab({
       ) : (
         <div className="grid gap-4 xl:grid-cols-[1fr_minmax(280px,360px)]">
           <div className="space-y-3">
-            <section className="rounded-xl border border-slate-200 bg-white">
-              <div className="px-4 py-3 border-b border-slate-100">
-                <h2 className="text-xs font-semibold text-slate-800">
+            <section className="console-panel">
+              <div className="px-4 py-3 border-b border-[var(--console-line)]">
+                <h2 className="text-xs font-semibold text-[var(--console-ink)]">
                   契约与业务定义
                 </h2>
-                <p className="text-[10px] text-slate-400 mt-0.5">
+                <p className="text-[10px] text-[var(--console-muted)] mt-0.5">
                   API Contract Specification
                 </p>
               </div>
@@ -595,7 +600,7 @@ function OverviewTab({
                 </div>
               </div>
               <div className="px-4 pb-3">
-                <div className="text-[10px] uppercase tracking-wide text-slate-400">
+                <div className="text-[10px] uppercase tracking-wide text-[var(--console-muted)]">
                   本修订验证结果
                 </div>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -604,13 +609,13 @@ function OverviewTab({
                     validation={validation}
                   />
                   {validation ? (
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-[var(--console-muted)]">
                       {validation.errorCount} 错误 · {validation.warningCount}{" "}
                       告警 · {validation.suggestionCount} 建议 · 共{" "}
                       {totalDiagnostics(validation)} 条诊断
                     </span>
                   ) : (
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-[var(--console-muted)]">
                       正在加载精确修订的诊断计数…
                     </span>
                   )}
@@ -630,9 +635,9 @@ function OverviewTab({
               </div>
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white">
-              <div className="px-4 py-3 border-b border-slate-100">
-                <h2 className="text-xs font-semibold text-slate-800">
+            <section className="console-panel">
+              <div className="px-4 py-3 border-b border-[var(--console-line)]">
+                <h2 className="text-xs font-semibold text-[var(--console-ink)]">
                   修订上下文与变更差异
                 </h2>
               </div>
@@ -642,7 +647,7 @@ function OverviewTab({
                     当前修订{" "}
                     <span className="font-mono">#{latestSummary.revision}</span>
                   </span>
-                  <span className="text-slate-400">·</span>
+                  <span className="text-[var(--console-muted)]">·</span>
                   <span>
                     前序基线{" "}
                     {previousSummary ? (
@@ -653,35 +658,35 @@ function OverviewTab({
                       "无"
                     )}
                   </span>
-                  <span className="text-slate-400">·</span>
+                  <span className="text-[var(--console-muted)]">·</span>
                   <span>{formatDateTime(latestSummary.createdAt)}</span>
                 </div>
                 {latestDiff ? (
                   <>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
-                      <div className="text-[10px] uppercase tracking-wide text-slate-400">
+                    <div className="rounded-lg border border-[var(--console-line)] bg-[var(--console-canvas)] px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-wide text-[var(--console-muted)]">
                         存储摘要差异
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-3">
                         <StatsDeltaLine stats={latestDiff.stats} />
-                        <span className="text-slate-500">
+                        <span className="text-[var(--console-muted)]">
                           验证{" "}
                           {validationLabel(latestDiff.validationState.from)} →{" "}
                           {validationLabel(latestDiff.validationState.to)}
                         </span>
-                        <span className="text-slate-500">
+                        <span className="text-[var(--console-muted)]">
                           大小 {formatDelta(latestDiff.byteSizeDelta)} B
                         </span>
                       </div>
                     </div>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[10px] text-[var(--console-muted)]">
                       差异来自存储的
                       RevisionSummary，不重新解析文档；端点级差异与
                       破坏性判定不在本页计算，请到「接口」页查看只读规范化快照。
                     </p>
                   </>
                 ) : (
-                  <p className="text-slate-500">
+                  <p className="text-[var(--console-muted)]">
                     {summaryMatchesLatest === false
                       ? "修订摘要与精确详情不一致，已停止差异计算。"
                       : "这是首个修订，暂无可比较的前序基线。"}
@@ -690,42 +695,76 @@ function OverviewTab({
               </div>
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-xs font-semibold text-slate-800">
-                接口分组与代表性端点
-              </h2>
-              <p className="text-[11px] text-slate-500 mt-1">
-                接口、数据模型与安全方案的只读规范化阅读见「接口」「数据模型」「安全方案」页；
-                本页不重新解析原始文档，避免与冻结的存储统计产生第二套计数。
+            <section className="console-panel">
+              <div className="px-4 py-3 border-b border-[var(--console-line)] flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold text-[var(--console-ink)]">
+                  接口分组与代表性端点
+                </h2>
+                <span className="text-[10px] text-[var(--console-muted)]">
+                  只读规范化快照 · 不重新解析原始文档
+                </span>
+              </div>
+              <div className="grid gap-2 p-3 sm:grid-cols-3">
+                <ContractShortcut
+                  label="接口"
+                  count={latestSummary.stats.operations}
+                  hint="按 Tag 分组阅读"
+                  onClick={() => onOpenContract("interfaces")}
+                />
+                <ContractShortcut
+                  label="数据模型"
+                  count={latestSummary.stats.schemas}
+                  hint="Schema 属性与约束"
+                  onClick={() => onOpenContract("models")}
+                />
+                <ContractShortcut
+                  label="安全方案"
+                  count={null}
+                  hint="Security Scheme 与作用域"
+                  onClick={() => onOpenContract("security")}
+                />
+              </div>
+              <p className="px-4 pb-3 text-[10px] text-[var(--console-muted)]">
+                本页沿用冻结的存储统计，接口、模型与安全方案的实际阅读在对应页签完成，避免产生第二套计数。
               </p>
             </section>
           </div>
 
           <div className="space-y-3">
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-xs font-semibold text-slate-800">
+            <section className="console-panel p-4">
+              <h2 className="text-xs font-semibold text-[var(--console-ink)]">
                 站点发布与版本锁定
               </h2>
-              <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                未接入。站点来源与 Publication 固定修订由 P6-T005
-                交付；本页不显示
-                运行监控、调用量或发布状态，也不会把导入当作发布。
+              <p className="text-[11px] text-[var(--console-muted)] mt-1 leading-relaxed">
+                该定义的最新修订不会自动进入任何站点。站点在内容来源中选择 API
+                定义后， Publication 构建会固定精确的 Definition
+                Revision；已激活的线上 Publication
+                保持旧修订，导入新修订不会回溯改写。
               </p>
+              <p className="text-[11px] text-[var(--console-muted)] mt-2 leading-relaxed">
+                发布与激活由站点负责人在「发布站点」中显式完成；本页不展示运行监控、调用量或发布状态。
+              </p>
+              <div className="mt-3 rounded-lg border border-[var(--console-selection-line)] bg-[var(--console-selected)] px-3 py-2 text-[10px] leading-relaxed text-[var(--console-accent-strong)]">
+                定义修订不可变；无效修订保留为历史且不可用于发布。本页不提供 Try
+                It、密钥输入或运行时调用。
+              </div>
             </section>
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-xs font-semibold text-slate-800">定义设置</h2>
-              <p className="text-[11px] text-slate-500 mt-1">
+            <section className="console-panel p-4">
+              <h2 className="text-xs font-semibold text-[var(--console-ink)]">
+                定义设置
+              </h2>
+              <p className="text-[11px] text-[var(--console-muted)] mt-1">
                 标识：<span className="font-mono">{definition.slug}</span>
               </p>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-[var(--console-muted)] mt-1">
                 生命周期：
                 {definition.lifecycle === "archived" ? "已归档" : "使用中"}
                 ；归属项目：{project.name}
               </p>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-[var(--console-muted)] mt-1">
                 负责人：{ownerLabel(definition, directory)}
               </p>
-              <p className="text-[11px] text-slate-400 mt-2">
+              <p className="text-[11px] text-[var(--console-muted)] mt-2">
                 负责人/团队只是责任元数据，不授予项目、空间或文档权限。
               </p>
             </section>
@@ -739,11 +778,49 @@ function OverviewTab({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wide text-slate-400">
+      <div className="text-[10px] uppercase tracking-wide text-[var(--console-muted)]">
         {label}
       </div>
-      <div className="text-slate-700 mt-0.5">{children}</div>
+      <div className="text-[var(--console-secondary)] mt-0.5">{children}</div>
     </div>
+  );
+}
+
+function ContractShortcut({
+  label,
+  count,
+  hint,
+  onClick,
+}: {
+  label: string;
+  count: number | null;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="group flex min-h-[92px] flex-col items-start justify-between rounded-lg border border-[var(--console-line)] bg-white px-3 py-2.5 text-left transition-colors duration-150 hover:border-[var(--console-selection-line)] hover:bg-[var(--console-selected)]"
+      onClick={onClick}
+    >
+      <span className="w-full">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="text-[11px] font-semibold text-[var(--console-ink)]">
+            {label}
+          </span>
+          <span className="font-mono text-lg font-semibold tabular-nums text-[var(--console-accent)]">
+            {count === null ? "—" : count}
+          </span>
+        </span>
+        <span className="mt-0.5 block text-[10px] text-[var(--console-muted)]">
+          {hint}
+        </span>
+      </span>
+      <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-[var(--console-accent)]">
+        打开只读阅读
+        <Icon name="arrow_forward" size={11} />
+      </span>
+    </button>
   );
 }
 
@@ -871,10 +948,12 @@ function SettingsTab({
 
   return (
     <div className="space-y-3 max-w-3xl">
-      <section className="rounded-xl border border-slate-200 bg-white">
-        <div className="px-4 py-3 border-b border-slate-100">
-          <h2 className="text-xs font-semibold text-slate-800">基本设置</h2>
-          <p className="text-[10px] text-slate-400 mt-0.5">
+      <section className="console-panel">
+        <div className="px-4 py-3 border-b border-[var(--console-line)]">
+          <h2 className="text-xs font-semibold text-[var(--console-ink)]">
+            基本设置
+          </h2>
+          <p className="text-[10px] text-[var(--console-muted)] mt-0.5">
             仅修改名称、描述与适用版本；保存使用 ETag 乐观锁。
           </p>
         </div>
@@ -886,21 +965,25 @@ function SettingsTab({
           }}
         >
           <label className="block">
-            <span className="text-[11px] text-slate-500">名称</span>
+            <span className="text-[11px] text-[var(--console-muted)]">
+              名称
+            </span>
             <input
               value={form.name}
               disabled={!writable}
               onChange={(event) =>
                 setForm({ ...form, name: event.target.value })
               }
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs disabled:bg-slate-50"
+              className="console-input mt-1 w-full text-xs disabled:bg-[var(--console-canvas)]"
             />
             {formError && (
               <span className="text-[10px] text-rose-700">{formError}</span>
             )}
           </label>
           <label className="block">
-            <span className="text-[11px] text-slate-500">描述</span>
+            <span className="text-[11px] text-[var(--console-muted)]">
+              描述
+            </span>
             <textarea
               value={form.description}
               disabled={!writable}
@@ -908,11 +991,13 @@ function SettingsTab({
               onChange={(event) =>
                 setForm({ ...form, description: event.target.value })
               }
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs disabled:bg-slate-50"
+              className="console-input mt-1 w-full text-xs disabled:bg-[var(--console-canvas)]"
             />
           </label>
           <div>
-            <span className="text-[11px] text-slate-500">负责人 / 团队</span>
+            <span className="text-[11px] text-[var(--console-muted)]">
+              负责人 / 团队
+            </span>
             <select
               value={
                 form.ownerTeamId
@@ -938,7 +1023,7 @@ function SettingsTab({
                   });
                 else setForm({ ...form, ownerUserId: null, ownerTeamId: null });
               }}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs disabled:bg-slate-50"
+              className="console-input mt-1 w-full text-xs disabled:bg-[var(--console-canvas)]"
             >
               <option value="">未指定（仅责任元数据）</option>
               {directory?.members.length ? (
@@ -960,21 +1045,23 @@ function SettingsTab({
                 </optgroup>
               ) : null}
             </select>
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[10px] text-[var(--console-muted)]">
               {directoryError
                 ? `负责人目录不可用：${directoryError}`
                 : "负责人不授予权限；团队必须属于当前组织，用户需具备项目访问。"}
             </span>
           </div>
           <div>
-            <span className="text-[11px] text-slate-500">适用产品版本</span>
+            <span className="text-[11px] text-[var(--console-muted)]">
+              适用产品版本
+            </span>
             {versions.length === 0 ? (
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-[11px] text-[var(--console-muted)] mt-1">
                 版本列表不可用；当前已选{" "}
                 {form.applicableProductVersionIds.length} 个。
               </p>
             ) : (
-              <div className="mt-1 max-h-40 overflow-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
+              <div className="mt-1 max-h-40 overflow-auto rounded-lg border border-[var(--console-line)] divide-y divide-[var(--console-line)]">
                 {versions.map((version) => {
                   const checked = form.applicableProductVersionIds.includes(
                     version.versionId,
@@ -982,7 +1069,7 @@ function SettingsTab({
                   return (
                     <label
                       key={version.versionId}
-                      className="flex items-start gap-2 px-3 py-1.5 text-[11px] hover:bg-slate-50"
+                      className="flex items-start gap-2 px-3 py-1.5 text-[11px] hover:bg-[var(--console-hover)]"
                     >
                       <input
                         type="checkbox"
@@ -1003,10 +1090,10 @@ function SettingsTab({
                         }
                       />
                       <span>
-                        <span className="font-mono text-slate-700">
+                        <span className="font-mono text-[var(--console-secondary)]">
                           {version.key}
                         </span>{" "}
-                        <span className="text-slate-500">
+                        <span className="text-[var(--console-muted)]">
                           {version.name} · {versionStatusLabel(version.status)}
                         </span>
                       </span>
@@ -1016,7 +1103,7 @@ function SettingsTab({
               </div>
             )}
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+          <div className="rounded-lg border border-[var(--console-line)] bg-[var(--console-canvas)] px-3 py-2 text-[11px] text-[var(--console-muted)]">
             <div>
               标识：<span className="font-mono">{definition.value.slug}</span>
               （不可变）
@@ -1049,7 +1136,7 @@ function SettingsTab({
             <button
               type="button"
               disabled={!dirty || saving}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-500 disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg border border-[var(--console-line)] text-xs text-[var(--console-muted)] disabled:opacity-50"
               onClick={() => setForm(apiDefinitionForm(definition.value))}
             >
               撤销修改
@@ -1057,7 +1144,7 @@ function SettingsTab({
             <button
               type="submit"
               disabled={!canSave}
-              className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold disabled:opacity-50"
+              className="console-button console-button-primary text-xs disabled:opacity-50"
             >
               {saving ? "正在保存…" : "保存设置"}
             </button>
@@ -1068,12 +1155,12 @@ function SettingsTab({
       <section className="rounded-xl border border-rose-200 bg-white">
         <div className="px-4 py-3 border-b border-rose-100">
           <h2 className="text-xs font-semibold text-rose-800">归档定义</h2>
-          <p className="text-[10px] text-slate-500 mt-0.5">
-            归档后冻结编辑与导入；定义不可恢复。既有修订保留，Publication 由
-            P6-T005。
+          <p className="text-[10px] text-[var(--console-muted)] mt-0.5">
+            归档后冻结编辑与导入；定义不可恢复。既有修订保留，且不改变任何站点
+            Publication。
           </p>
         </div>
-        <div className="px-4 py-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-3 text-[11px] text-[var(--console-muted)] flex flex-wrap items-center justify-between gap-2">
           <span>
             当前状态：
             {definition.value.lifecycle === "archived"
@@ -1102,12 +1189,12 @@ function SettingsTab({
       <section className="rounded-xl border border-rose-200 bg-white">
         <div className="px-4 py-3 border-b border-rose-100">
           <h2 className="text-xs font-semibold text-rose-800">删除定义</h2>
-          <p className="text-[10px] text-slate-500 mt-0.5">
+          <p className="text-[10px] text-[var(--console-muted)] mt-0.5">
             仅在没有任何修订时可物理删除；删除不可恢复，slug
             会被释放。已有修订或已被站点 Publication 固定的定义只能归档。
           </p>
         </div>
-        <div className="px-4 py-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-3 text-[11px] text-[var(--console-muted)] flex flex-wrap items-center justify-between gap-2">
           <span>
             当前修订数：{definition.value.revisionCount}
             {deleteBlockedReason ? ` · ${deleteBlockedReason}` : ""}
@@ -1133,10 +1220,10 @@ function SettingsTab({
           onClose={() => setDeleteOpen(false)}
         >
           <div className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-[var(--console-ink)]">
               删除 {definition.value.name}？
             </h2>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-[11px] text-[var(--console-muted)] leading-relaxed">
               {API_DEFINITION_DELETE_CONFIRMATION}
             </p>
             {deleteError && (
@@ -1147,7 +1234,7 @@ function SettingsTab({
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600"
+                className="px-3 py-1.5 rounded-lg border border-[var(--console-line)] text-xs text-[var(--console-muted)]"
                 onClick={() => setDeleteOpen(false)}
               >
                 取消
@@ -1171,17 +1258,17 @@ function SettingsTab({
           onClose={() => setArchiveOpen(false)}
         >
           <div className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-[var(--console-ink)]">
               归档 {definition.value.name}？
             </h2>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-[11px] text-[var(--console-muted)] leading-relaxed">
               归档后不可编辑、不可导入新修订，且无法撤销。既有修订会保留；本操作不改变
               任何站点 Publication。
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600"
+                className="px-3 py-1.5 rounded-lg border border-[var(--console-line)] text-xs text-[var(--console-muted)]"
                 onClick={() => setArchiveOpen(false)}
               >
                 取消

@@ -122,8 +122,10 @@ export function ApiContractReader({
   if (revisions === null || revisions.length === 0) {
     return (
       <div className="p-10 text-center" role="status">
-        <p className="text-sm font-medium text-slate-600">尚无可用修订</p>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-sm font-medium text-[var(--console-muted)]">
+          尚无可用修订
+        </p>
+        <p className="text-xs text-[var(--console-muted)] mt-1">
           导入 OpenAPI 文档后即可查看接口、数据模型与安全方案。
         </p>
       </div>
@@ -139,10 +141,10 @@ export function ApiContractReader({
 
   return (
     <section aria-label="只读契约阅读" className="flex-1 min-w-0 flex flex-col">
-      <div className="px-6 py-4 border-b border-slate-200 bg-white flex flex-wrap items-center gap-3">
+      <div className="console-panel mb-3 flex flex-wrap items-center gap-3 px-4 py-3">
         <label
           htmlFor="contract-revision"
-          className="text-xs font-medium text-slate-500"
+          className="text-[11px] font-medium text-[var(--console-muted)]"
         >
           当前选定修订
         </label>
@@ -150,7 +152,7 @@ export function ApiContractReader({
           id="contract-revision"
           value={selected ?? ""}
           onChange={(event) => setSelected(Number(event.target.value))}
-          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+          className="h-8 rounded-lg border border-[var(--console-control-line)] bg-white px-2 text-xs text-[var(--console-secondary)] focus:border-[var(--console-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--console-accent)]/20"
         >
           {revisionOptions.map((entry) => (
             <option key={entry.revision} value={entry.revision}>
@@ -163,17 +165,17 @@ export function ApiContractReader({
             该修订验证状态：{selectedRevision.validationState}
           </span>
         )}
-        <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--console-selected)] text-[var(--console-accent)] border border-[var(--console-selection-line)]">
           只读契约快照 · OpenAPI {contract.openapiVersion}
         </span>
-        <span className="text-[11px] text-slate-400">
+        <span className="text-[11px] text-[var(--console-muted)]">
           不提供 Try It、密钥输入或运行时调用保证。
         </span>
       </div>
       {contract.unresolvedReferences.length > 0 && (
         <div
           role="status"
-          className="mx-6 mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"
+          className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"
         >
           <p className="text-xs font-semibold text-amber-800">
             {contract.unresolvedReferences.length}{" "}

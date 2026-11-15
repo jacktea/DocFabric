@@ -1,0 +1,140 @@
+{
+  "baseline": "c5252dc1e6de00145b85301dcbf11f37a1737ad8",
+  "date": "2026-11-15",
+  "environment": "macOS arm64; Node 24.12.0, pnpm 10.27.0, Go 1.25.5 (pinned toolchain), Google Chrome 157.0.8103.52; disposable PostgreSQL, RustFS, Meilisearch containers and repository Core/Worker binaries for the real-stack runs.",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/site-renderer lint",
+      "exit_code": 0,
+      "result": "Prettier (Astro plugin) and tsc --noEmit pass.",
+      "evidence": "logs/P2-T045/reader-lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/site-renderer test",
+      "exit_code": 0,
+      "result": "54/54 tests pass; the unthemed baseline brand assertion is now #1A5E48.",
+      "evidence": "logs/P2-T045/reader-test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/site-renderer build",
+      "exit_code": 0,
+      "result": "Static fixture export builds 10 pages.",
+      "evidence": "logs/P2-T045/reader-build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web lint",
+      "exit_code": 0,
+      "result": "Prettier and TypeScript pass.",
+      "evidence": "logs/P2-T045/admin-lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web test",
+      "exit_code": 0,
+      "result": "443/443 tests pass.",
+      "evidence": "logs/P2-T045/admin-test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web build",
+      "exit_code": 0,
+      "result": "Production build passes; Vite still reports a large-chunk warning.",
+      "evidence": "logs/P2-T045/admin-build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P2-T045/reader-check.mjs",
+      "exit_code": 0,
+      "result": "Fixture home, document, API reference, search and 404 at 1440/1024/768/390: 20 screenshots, no page-level horizontal overflow.",
+      "evidence": "logs/P2-T045/fixture, docs/issues/evidence/screenshots/P2-T045-reader-responsive.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P2-T045/reader-interactions.mjs",
+      "exit_code": 0,
+      "result": "768px nav drawer takes focus, returns it after Escape; search entry and home search focus rings work. The fixture document has no h2-h4 headings, so the TOC drawer is not rendered there.",
+      "evidence": "logs/P2-T045/fixture"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P2-T045/denial-check.mjs",
+      "exit_code": 0,
+      "result": "401/403/404/503 denial pages at four widths: 16 screenshots; no site/document/route/Publication text leaked.",
+      "evidence": "docs/issues/evidence/screenshots/P2-T045-internal-auth-states.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P2-T045/admin-check.mjs",
+      "exit_code": 0,
+      "result": "API overview/revisions/operations/models/security/settings/import at 1440/1024/768/390; dialog focus, no page overflow, list page captured.",
+      "evidence": "docs/issues/evidence/screenshots/P2-T045-api-responsive.png, logs/P2-T045/fixture"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P2-T045/admin-states.mjs",
+      "exit_code": 0,
+      "result": "Detail 401/403/404/empty, viewer without import, import preflight valid and blocked.",
+      "evidence": "docs/issues/evidence/screenshots/P2-T045-api-states.png, P2-T045-api-import-valid-1440.png, P2-T045-api-import-blocked-1440.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P2-T045/admin-overflow.mjs",
+      "exit_code": 0,
+      "result": "Six API tabs at four widths: no page-level horizontal overflow.",
+      "evidence": "logs/P2-T045"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P2-T045/admin-revision-states.mjs",
+      "exit_code": 0,
+      "result": "Invalid revision #1 diagnostics table and only-valid filter at 1440/390.",
+      "evidence": "docs/issues/evidence/screenshots/P2-T045-api-revision-invalid-1440.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node logs/P2-T045/admin-conflict.mjs",
+      "exit_code": 0,
+      "result": "Settings ETag 412 conflict message and reload action.",
+      "evidence": "docs/issues/evidence/screenshots/P2-T045-api-conflict-1440.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=<random> PATH=\"$HOME/sdk/go1.25.5/bin:$PATH\" node scripts/faq-publication-core.mjs",
+      "exit_code": 0,
+      "result": "Disposable PostgreSQL + RustFS + Meilisearch + Core + Worker + remote Astro export + Chrome: 29 contract-validated exchanges, 22 PASS lines, 8 screenshots; FAQ pinned revisions, categories, fallback, 768 stacking, search 503/recovery and deactivation 404.",
+      "evidence": "logs/P2-T045/faq-core.log, docs/issues/evidence/screenshots/P2-T045-reader-faq-*.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=<random> PATH=\"$HOME/sdk/go1.25.5/bin:$PATH\" node scripts/developer-portal-core.mjs",
+      "exit_code": 0,
+      "result": "24 contract-validated exchanges, 10 PASS lines; r1 is pinned, r2 import does not rewrite the activated r1 reader, remote export has no internal IDs, 1440/1024/768/375 responsive.",
+      "evidence": "logs/P2-T045/developer-portal-core.log, docs/issues/evidence/screenshots/P2-T045-reader-api-*.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=<random> PATH=\"$HOME/sdk/go1.25.5/bin:$PATH\" node scripts/identity-access-joint-core.mjs",
+      "exit_code": 0,
+      "result": "274 contract-validated exchanges; E1 real private SSR 401/403/200 with generic denial pages and no-store/Vary; E2 SSO login, restricted search, revocation to generic 403.",
+      "evidence": "logs/P2-T045/identity-access-core.log, docs/issues/evidence/screenshots/P2-T045-reader-private-*.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/sdk/go1.25.5/bin:$PATH\" pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "Migrations, schemas, OpenAPI, fixtures, payloads and codegen pass; 0.52.0 and 162 operations reproduce.",
+      "evidence": "logs/P2-T045/contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --check",
+      "exit_code": 0,
+      "result": "No whitespace errors.",
+      "evidence": "logs/P2-T045/diff-check.log"
+    }
+  ]
+}

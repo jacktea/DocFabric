@@ -94,18 +94,12 @@ const apiLocaleAlternative = (
     </a>
     <nav class="header-nav" aria-label="站点导航">
       <a
-        href={currentRoute === homeHref ? "#" : "/"}
+        href={homeHref ?? "/"}
         class="nav-link"
-        aria-current={currentRoute === homeHref ? "page" : undefined}
-      >
-        帮助中心
-      </a>
-      <span
-        class="nav-link nav-disabled"
-        title="文档可通过首页分类与左侧目录浏览，站内搜索已开放"
+        aria-current={currentDocument ? "page" : undefined}
       >
         产品文档
-      </span>
+      </a>
       {apiHref ? (
         <a
           href={apiHref}
@@ -135,7 +129,21 @@ const apiLocaleAlternative = (
     </nav>
     <div class="header-actions">
       <a class="search-box" href="/search" data-test="search-entry">
-        <span aria-hidden="true">🔍</span>
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle
+            cx="8.5"
+            cy="8.5"
+            r="5.5"
+            stroke="currentColor"
+            stroke-width="1.6"
+          ></circle>
+          <path
+            d="m13 13 3.5 3.5"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          ></path>
+        </svg>
         <span class="search-label">搜索文档…</span>
       </a>
       {versionLabel && (
@@ -187,7 +195,14 @@ const apiLocaleAlternative = (
           aria-controls="nav-drawer"
           aria-label="打开文档目录"
         >
-          ☰
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M3.5 6h13M3.5 10h13M3.5 14h13"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            ></path>
+          </svg>
         </button>
       )}
     </div>

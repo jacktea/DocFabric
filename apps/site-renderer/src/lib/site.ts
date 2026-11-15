@@ -246,14 +246,14 @@ const FONT_STACKS: Record<string, string> = {
 };
 
 const BASELINE: ThemeTokens = {
-  brandPrimary: "#4338CA",
+  brandPrimary: "#1A5E48",
   pageBackground: "#FFFFFF",
-  bodyText: "#1E293B",
-  bodyLink: "#4338CA",
-  sidebarBackground: "#F8FAFC",
-  mutedText: "#64748B",
-  borderDivider: "#E2E8F0",
-  containerBackground: "#F1F5F9",
+  bodyText: "#1A2821",
+  bodyLink: "#1A5E48",
+  sidebarBackground: "#EAEFEC",
+  mutedText: "#516459",
+  borderDivider: "#DBE2DD",
+  containerBackground: "#F4F6F4",
 };
 
 export interface ReaderThemeVars {

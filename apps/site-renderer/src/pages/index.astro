@@ -33,14 +33,46 @@ const faqCategories = faqCategoryCounts(faqPayloads);
   source={source}
   currentLocale={targetLocale}
   currentRoute={null}
+  wide
 >
   <section class="reader-hero">
     <h1 class="hero-title">需要了解什么内容？</h1>
-    <p class="hero-sub">浏览 {siteName} 的产品文档与使用指南。</p>
-    <a class="hero-search" href="/search" data-test="search-entry">
-      <span aria-hidden="true">🔍</span>
-      <span>搜索文档…</span>
-    </a>
+    <p class="hero-sub">浏览 {siteName} 的产品文档、常见问题与 API 参考。</p>
+    <form
+      class="hero-search"
+      action="/search"
+      method="get"
+      role="search"
+      data-test="search-entry"
+    >
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle
+          cx="8.5"
+          cy="8.5"
+          r="5.5"
+          stroke="currentColor"
+          stroke-width="1.6"
+        ></circle>
+        <path
+          d="m13 13 3.5 3.5"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        ></path>
+      </svg>
+      <label class="sr-only" for="home-search">
+        在 {siteName} 当前发布内容中搜索
+      </label>
+      <input
+        id="home-search"
+        type="search"
+        name="q"
+        placeholder="搜索文档、FAQ 与 API 参考…"
+        autocomplete="off"
+        maxlength="200"
+      />
+      <button type="submit">搜索</button>
+    </form>
     {versionLabel && (
       <p class="hero-version">
         当前发布适用版本：<strong>{versionLabel}</strong>

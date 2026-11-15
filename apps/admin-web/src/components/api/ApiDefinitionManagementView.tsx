@@ -232,7 +232,7 @@ export const ApiDefinitionManagementView: React.FC<
 
   return (
     <main className="console-management flex-1 flex flex-col overflow-auto">
-      <div className="px-4 py-4 sm:px-6 sm:py-6 border-b border-slate-200 bg-white">
+      <div className="px-4 py-4 sm:px-6 sm:py-6 border-b border-[var(--console-line)] bg-white">
         <div className="max-w-[1280px] mx-auto flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="console-page-title break-words">API 定义</h1>
@@ -266,7 +266,9 @@ export const ApiDefinitionManagementView: React.FC<
       <div className="flex-1 px-4 py-4 sm:px-6 overflow-auto">
         <div className="max-w-[1280px] mx-auto space-y-3">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-slate-500 mr-1">已载入范围：</span>
+            <span className="text-[var(--console-muted)] mr-1">
+              已载入范围：
+            </span>
             {(
               [
                 ["all", "全部", counts.total],
@@ -293,7 +295,7 @@ export const ApiDefinitionManagementView: React.FC<
                   className={`rounded-md border px-2 py-1 font-medium transition-colors ${
                     selected
                       ? "border-brand-200 bg-brand-50 text-brand-700"
-                      : "border-slate-200 bg-white text-slate-500 hover:border-brand-200"
+                      : "border-[var(--console-line)] bg-white text-[var(--console-muted)] hover:border-brand-200"
                   }`}
                   onClick={() =>
                     setFilters({
@@ -313,7 +315,7 @@ export const ApiDefinitionManagementView: React.FC<
                 </button>
               );
             })}
-            <span className="text-slate-400 ml-1">
+            <span className="text-[var(--console-muted)] ml-1">
               契约未提供集合总数，计数仅覆盖已载入结果
             </span>
           </div>
@@ -328,7 +330,7 @@ export const ApiDefinitionManagementView: React.FC<
                 placeholder="在已载入结果中搜索名称、slug 或描述"
                 className="console-input w-full pl-8"
               />
-              <span className="absolute left-2.5 top-2.5 text-slate-400">
+              <span className="absolute left-2.5 top-2.5 text-[var(--console-muted)]">
                 <Icon name="search" size={15} />
               </span>
             </label>
@@ -368,7 +370,7 @@ export const ApiDefinitionManagementView: React.FC<
             {hasFilter && (
               <button
                 type="button"
-                className="px-2.5 py-2 text-xs rounded-lg border border-slate-200 text-slate-600 hover:bg-white"
+                className="px-2.5 py-2 text-xs rounded-lg border border-[var(--console-line)] text-[var(--console-muted)] hover:bg-white"
                 onClick={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
               >
                 清除筛选
@@ -377,7 +379,7 @@ export const ApiDefinitionManagementView: React.FC<
           </div>
 
           {items.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white">
+            <div className="console-panel">
               <ViewEmptyState
                 icon="api"
                 title="还没有 API 定义"
@@ -397,7 +399,7 @@ export const ApiDefinitionManagementView: React.FC<
               />
             </div>
           ) : visible.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white">
+            <div className="console-panel">
               <ViewNoResults
                 onReset={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
               />
@@ -410,7 +412,7 @@ export const ApiDefinitionManagementView: React.FC<
               tabIndex={0}
             >
               <table className="w-full min-w-[980px] text-xs">
-                <thead className="bg-slate-50 text-slate-500">
+                <thead className="bg-[var(--console-sidebar)] text-[var(--console-muted)]">
                   <tr>
                     <th className="text-left font-medium px-4 py-2.5">
                       名称与摘要
@@ -432,7 +434,7 @@ export const ApiDefinitionManagementView: React.FC<
                     <th className="text-left font-medium px-4 py-2.5">操作</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[var(--console-line)]">
                   {visible.map((item) => {
                     const latest = item.latestRevision;
                     const deleteBlocked = apiDefinitionDeleteBlockedReason(
@@ -443,43 +445,45 @@ export const ApiDefinitionManagementView: React.FC<
                     return (
                       <tr
                         key={item.apiDefinitionId}
-                        className="hover:bg-slate-50/70"
+                        className="hover:bg-[var(--console-hover)]"
                       >
                         <td className="px-4 py-3 align-top">
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-800 truncate max-w-[220px]">
+                            <span className="font-semibold text-[var(--console-ink)] truncate max-w-[220px]">
                               {item.name}
                             </span>
                             <LifecycleChip lifecycle={item.lifecycle} />
                           </div>
-                          <div className="font-mono text-[10px] text-slate-400 mt-0.5">
+                          <div className="font-mono text-[10px] text-[var(--console-muted)] mt-0.5">
                             {item.slug}
                           </div>
-                          <div className="text-slate-500 mt-1 max-w-[280px] line-clamp-2">
+                          <div className="text-[var(--console-muted)] mt-1 max-w-[280px] line-clamp-2">
                             {item.description || "暂无描述"}
                           </div>
                         </td>
                         <td className="px-3 py-3 align-top">
                           {latest ? (
                             <div className="space-y-0.5">
-                              <div className="font-mono text-slate-700">
+                              <div className="font-mono text-[var(--console-secondary)]">
                                 v{latest.apiVersion}
                               </div>
-                              <div className="text-slate-500">
+                              <div className="text-[var(--console-muted)]">
                                 #{latest.revision} · OpenAPI{" "}
                                 {latest.openapiVersion}
                               </div>
-                              <div className="text-[10px] uppercase text-slate-400">
+                              <div className="text-[10px] uppercase text-[var(--console-muted)]">
                                 {latest.sourceFormat}
                               </div>
                             </div>
                           ) : (
-                            <span className="text-slate-400">尚无修订</span>
+                            <span className="text-[var(--console-muted)]">
+                              尚无修订
+                            </span>
                           )}
                         </td>
-                        <td className="px-3 py-3 align-top text-slate-600">
+                        <td className="px-3 py-3 align-top text-[var(--console-muted)]">
                           {latest ? `${latest.revision} 个修订` : "0 个修订"}
-                          <div className="text-[10px] text-slate-400 mt-0.5">
+                          <div className="text-[10px] text-[var(--console-muted)] mt-0.5">
                             接口/标签/模型见详情
                           </div>
                         </td>
@@ -487,24 +491,26 @@ export const ApiDefinitionManagementView: React.FC<
                           {latest ? (
                             <ValidationChip state={latest.validationState} />
                           ) : (
-                            <span className="text-slate-400">未解析</span>
+                            <span className="text-[var(--console-muted)]">
+                              未解析
+                            </span>
                           )}
-                          <div className="text-[10px] text-slate-400 mt-1">
+                          <div className="text-[10px] text-[var(--console-muted)] mt-1">
                             摘要不含诊断计数
                           </div>
                         </td>
-                        <td className="px-3 py-3 align-top text-slate-600">
+                        <td className="px-3 py-3 align-top text-[var(--console-muted)]">
                           {item.applicableProductVersionIds.length
                             ? `${item.applicableProductVersionIds.length} 个版本`
                             : "未指定"}
-                          <div className="text-[10px] text-slate-400 mt-0.5">
+                          <div className="text-[10px] text-[var(--console-muted)] mt-0.5">
                             不套用项目默认版本
                           </div>
                         </td>
-                        <td className="px-3 py-3 align-top text-slate-400">
-                          未接入（P6-T005/T006）
+                        <td className="px-3 py-3 align-top text-[var(--console-muted)]">
+                          按站点快照固定
                         </td>
-                        <td className="px-3 py-3 align-top text-slate-500 whitespace-nowrap">
+                        <td className="px-3 py-3 align-top text-[var(--console-muted)] whitespace-nowrap">
                           {formatDateTime(item.updatedAt)}
                         </td>
                         <td className="px-4 py-3 align-top">
@@ -527,7 +533,7 @@ export const ApiDefinitionManagementView: React.FC<
                                 aria-label={`更多操作：${item.name}`}
                                 aria-haspopup="menu"
                                 aria-expanded={menuId === item.apiDefinitionId}
-                                className="h-6 w-6 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-100"
+                                className="h-6 w-6 rounded-md border border-[var(--console-line)] text-[var(--console-muted)] hover:bg-[var(--console-sidebar)]"
                                 onClick={() =>
                                   setMenuId(
                                     menuId === item.apiDefinitionId
@@ -542,12 +548,12 @@ export const ApiDefinitionManagementView: React.FC<
                                 <div
                                   role="menu"
                                   aria-label={`${item.name} 的操作`}
-                                  className="absolute right-0 z-10 mt-1 w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+                                  className="absolute right-0 z-10 mt-1 w-44 rounded-lg border border-[var(--console-line)] bg-white py-1 shadow-lg"
                                 >
                                   <button
                                     type="button"
                                     role="menuitem"
-                                    className="block w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50"
+                                    className="block w-full px-3 py-1.5 text-left text-xs text-[var(--console-secondary)] hover:bg-[var(--console-hover)]"
                                     onClick={() => {
                                       setMenuId(null);
                                       onOpenDefinition(item.apiDefinitionId);
@@ -572,7 +578,7 @@ export const ApiDefinitionManagementView: React.FC<
                                     删除空定义
                                   </button>
                                   {deleteBlocked && (
-                                    <p className="px-3 pb-1 text-[10px] text-slate-500">
+                                    <p className="px-3 pb-1 text-[10px] text-[var(--console-muted)]">
                                       {deleteBlocked}
                                     </p>
                                   )}
@@ -602,7 +608,7 @@ export const ApiDefinitionManagementView: React.FC<
               <button
                 type="button"
                 disabled={loadingMore}
-                className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-600 hover:border-brand-200 disabled:opacity-60"
+                className="px-3 py-2 rounded-lg border border-[var(--console-line)] bg-white text-xs font-medium text-[var(--console-muted)] hover:border-brand-200 disabled:opacity-60"
                 onClick={() => void loadMore()}
               >
                 {loadingMore ? "正在加载…" : "加载更多"}
@@ -610,7 +616,7 @@ export const ApiDefinitionManagementView: React.FC<
             </div>
           )}
 
-          <p className="text-[11px] text-slate-400 leading-relaxed">
+          <p className="text-[11px] text-[var(--console-muted)] leading-relaxed">
             提示：契约只提供游标分页，不提供集合总数；以上计数仅覆盖已载入结果。
             验证状态与修订计数来自冻结的 Definition
             Revision；本页不展示运行监控、 发布状态或站点使用次数。
@@ -639,10 +645,10 @@ export const ApiDefinitionManagementView: React.FC<
           }}
         >
           <div className="w-[420px] p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-[var(--console-ink)]">
               删除 {deleteTarget.name}？
             </h2>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-[11px] text-[var(--console-muted)] leading-relaxed">
               {API_DEFINITION_DELETE_CONFIRMATION}
             </p>
             {deleteError && (
@@ -653,7 +659,7 @@ export const ApiDefinitionManagementView: React.FC<
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600"
+                className="px-3 py-1.5 rounded-lg border border-[var(--console-line)] text-xs text-[var(--console-muted)]"
                 disabled={deleting}
                 onClick={() => setDeleteTarget(null)}
               >
@@ -721,7 +727,7 @@ function CreateApiDefinitionDialog({
     <OverlayDialog
       label="新建 API 定义"
       onClose={onClose}
-      panelClassName="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
+      panelClassName="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-[var(--console-line)] overflow-hidden"
     >
       <form
         className="p-5 space-y-4"
@@ -746,10 +752,10 @@ function CreateApiDefinitionDialog({
         }}
       >
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-sm font-semibold text-[var(--console-ink)]">
             新建 API 定义
           </h2>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-[var(--console-muted)] mt-1">
             Definition 是项目级身份，不归 Space；创建后可导入不可变修订。
           </p>
         </div>
@@ -764,18 +770,20 @@ function CreateApiDefinitionDialog({
         )}
 
         <label className="block">
-          <span className="text-xs font-medium text-slate-700">名称</span>
+          <span className="text-xs font-medium text-[var(--console-secondary)]">
+            名称
+          </span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
             required
-            className="mt-1 w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="mt-1 w-full px-3 py-2 text-xs rounded-lg border border-[var(--console-line)] focus:outline-none focus:ring-2 focus:ring-brand-500"
             placeholder="例如 AirPLM 平台 API"
           />
         </label>
 
         <label className="block">
-          <span className="text-xs font-medium text-slate-700">
+          <span className="text-xs font-medium text-[var(--console-secondary)]">
             内部标识（slug，创建后不可改）
           </span>
           <input
@@ -784,7 +792,7 @@ function CreateApiDefinitionDialog({
               setSlugTouched(true);
               setSlug(event.target.value);
             }}
-            className="mt-1 w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="mt-1 w-full px-3 py-2 text-xs font-mono rounded-lg border border-[var(--console-line)] focus:outline-none focus:ring-2 focus:ring-brand-500"
             placeholder="airplm-platform"
           />
           {!slugValid && (
@@ -795,31 +803,35 @@ function CreateApiDefinitionDialog({
         </label>
 
         <label className="block">
-          <span className="text-xs font-medium text-slate-700">描述</span>
+          <span className="text-xs font-medium text-[var(--console-secondary)]">
+            描述
+          </span>
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             rows={3}
-            className="mt-1 w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="mt-1 w-full px-3 py-2 text-xs rounded-lg border border-[var(--console-line)] focus:outline-none focus:ring-2 focus:ring-brand-500"
             placeholder="说明该 API 的业务范围"
           />
         </label>
 
         <fieldset>
-          <legend className="text-xs font-medium text-slate-700">
+          <legend className="text-xs font-medium text-[var(--console-secondary)]">
             适用产品版本（可选）
           </legend>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-[var(--console-muted)] mt-0.5">
             省略即为空；不会套用项目默认产品版本。
           </p>
-          <div className="mt-1.5 max-h-28 overflow-auto border border-slate-200 rounded-lg p-2 space-y-1">
+          <div className="mt-1.5 max-h-28 overflow-auto border border-[var(--console-line)] rounded-lg p-2 space-y-1">
             {versions.length === 0 ? (
-              <p className="text-[11px] text-slate-400">暂无可选版本。</p>
+              <p className="text-[11px] text-[var(--console-muted)]">
+                暂无可选版本。
+              </p>
             ) : (
               versions.map((version) => (
                 <label
                   key={version.versionId}
-                  className="flex items-center gap-2 text-[11px] text-slate-600"
+                  className="flex items-center gap-2 text-[11px] text-[var(--console-muted)]"
                 >
                   <input
                     type="checkbox"
@@ -833,7 +845,9 @@ function CreateApiDefinitionDialog({
                     }
                   />
                   <span className="font-mono">{version.key}</span>
-                  <span className="text-slate-400">{version.name}</span>
+                  <span className="text-[var(--console-muted)]">
+                    {version.name}
+                  </span>
                 </label>
               ))
             )}
@@ -843,7 +857,7 @@ function CreateApiDefinitionDialog({
         <div className="flex justify-end gap-2 pt-1">
           <button
             type="button"
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 text-slate-600"
+            className="px-3 py-2 text-xs rounded-lg border border-[var(--console-line)] text-[var(--console-muted)]"
             onClick={onClose}
           >
             取消
@@ -851,7 +865,7 @@ function CreateApiDefinitionDialog({
           <button
             type="submit"
             disabled={!canSubmit}
-            className="px-3 py-2 text-xs rounded-lg bg-brand-600 text-white font-semibold disabled:opacity-40"
+            className="console-button console-button-primary text-xs disabled:opacity-40"
           >
             {submitting ? "正在创建…" : "创建"}
           </button>

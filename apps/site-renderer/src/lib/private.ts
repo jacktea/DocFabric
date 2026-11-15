@@ -217,52 +217,73 @@ export function denialHtml(
   config: PrivateReaderConfig | null,
   requestUrl: string,
 ): string {
-  const copy: Record<number, { title: string; message: string }> = {
-    401: {
-      title: "需要登录",
-      message: "此站点仅对组织成员开放。请使用组织账号登录后访问。",
-    },
-    403: {
-      title: "无法访问此站点",
-      message: "你的账号没有访问此站点的权限。如需访问，请联系组织管理员。",
-    },
-    404: {
-      title: "页面不存在",
-      message: "请求的页面不存在或已被移除。",
-    },
-    503: {
-      title: "站点暂时不可用",
-      message: "站点内容暂时无法加载，请稍后重试或联系组织管理员。",
-    },
-  };
+  const copy: Record<number, { title: string; message: string; hint: string }> =
+    {
+      401: {
+        title: "需要登录",
+        message: "此站点仅对组织成员开放。请使用组织账号登录后访问。",
+        hint: "登录状态会在组织身份提供方完成验证后返回此页。",
+      },
+      403: {
+        title: "无法访问此站点",
+        message: "你的账号没有访问此站点的权限。如需访问，请联系组织管理员。",
+        hint: "站点访问由组织身份与站点授权共同决定。",
+      },
+      404: {
+        title: "页面不存在",
+        message: "请求的页面不存在或已被移除。",
+        hint: "请从已知的站点入口重新进入。",
+      },
+      503: {
+        title: "站点暂时不可用",
+        message: "站点内容暂时无法加载，请稍后重试或联系组织管理员。",
+        hint: "我们不会为此状态返回缓存内容或替代页面。",
+      },
+    };
   const item = copy[status] ?? copy[503];
   const login = status === 401 && config ? loginUrl(config, requestUrl) : null;
   const action = login
     ? `<p class="private-action"><a href="${escapeHtml(login)}">使用组织账号登录</a></p>`
     : "";
+  const hint =
+    status === 401 && !login
+      ? "组织尚未配置单点登录入口，请联系组织管理员获取访问方式。"
+      : item.hint;
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
 <title>${item.title}</title>
 <style>
-:root{color-scheme:light dark}
-body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f7f9;color:#1f2937}
-main{max-width:32rem;padding:2.5rem 2rem;text-align:center}
-h1{font-size:1.5rem;margin:0 0 .75rem}
-p{line-height:1.7;margin:.5rem 0}
-a{color:#2563eb;text-decoration:none}
-a:hover{text-decoration:underline}
-@media (prefers-color-scheme:dark){body{background:#111827;color:#e5e7eb}a{color:#93c5fd}}
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font-family:Inter,system-ui,-apple-system,"Segoe UI","Noto Sans SC","PingFang SC",sans-serif;background:#f4f6f4;color:#1a2821;line-height:1.65;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:26rem;padding:2.25rem 2rem 2rem;text-align:center;background:#fff;border:1px solid #dbe2dd;border-radius:16px;box-shadow:0 1px 2px rgb(26 40 33/.05),0 18px 40px -32px rgb(26 40 33/.35)}
+.private-mark{width:44px;height:44px;margin:0 auto 1rem;border-radius:12px;background:#e1efe7;color:#1a5e48;display:grid;place-items:center}
+.private-mark svg{width:22px;height:22px}
+.private-eyebrow{font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#516459;margin:0 0 .35rem}
+h1{font-size:1.375rem;line-height:1.3;letter-spacing:-.01em;margin:0 0 .6rem;color:#1a2821}
+p{line-height:1.65;margin:.4rem 0;color:#394b41;font-size:.875rem}
+.private-hint{font-size:.75rem;color:#516459;margin-top:.85rem}
+.private-action{margin-top:1.25rem}
+.private-action a{display:inline-flex;align-items:center;justify-content:center;min-height:2.4rem;padding:0 1.1rem;border-radius:9px;background:#1a5e48;border:1px solid #1a5e48;color:#fff;font-size:.8125rem;font-weight:600;text-decoration:none}
+.private-action a:hover{background:#124836}
+.private-action a:focus-visible{outline:2px solid #1a5e48;outline-offset:2px}
+.private-footer{margin-top:1.4rem;padding-top:.9rem;border-top:1px solid #dbe2dd;font-size:.6875rem;color:#516459}
 </style>
 </head>
 <body>
 <main>
+<div class="private-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="5" y="10" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="14.6" r="1.1" fill="currentColor"/></svg></div>
+<p class="private-eyebrow">内部知识站</p>
 <h1>${item.title}</h1>
 <p>${item.message}</p>
 ${action}
+<p class="private-hint">${hint}</p>
+<p class="private-footer">访问受组织身份与站点授权约束；本页不展示站点内容。</p>
 </main>
 </body>
 </html>`;

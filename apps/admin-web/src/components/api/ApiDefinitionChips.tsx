@@ -18,7 +18,8 @@ export function ValidationChip({
   validation?: CoreApiDefinitionValidation | null;
 }) {
   const styles: Record<ApiDefinitionValidationState, string> = {
-    valid: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    valid:
+      "bg-[var(--console-selected)] text-[var(--console-accent)] border-[var(--console-selection-line)]",
     warning: "bg-amber-50 text-amber-700 border-amber-200",
     invalid: "bg-rose-50 text-rose-700 border-rose-200",
   };
@@ -46,8 +47,8 @@ export function LifecycleChip({
     <span
       className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${
         lifecycle === "active"
-          ? "bg-sky-50 text-sky-700 border-sky-200"
-          : "bg-slate-100 text-slate-600 border-slate-200"
+          ? "bg-[var(--console-selected)] text-[var(--console-accent)] border-[var(--console-selection-line)]"
+          : "bg-[var(--console-sidebar)] text-[var(--console-muted)] border-[var(--console-line)]"
       }`}
     >
       {lifecycleLabel(lifecycle)}
@@ -57,7 +58,7 @@ export function LifecycleChip({
 
 export function StatsLine({ stats }: { stats: CoreApiDefinitionStats }) {
   return (
-    <span className="text-slate-600">
+    <span className="text-[var(--console-muted)]">
       {stats.operations} 接口 · {stats.tags} 标签 · {stats.schemas} 模型
     </span>
   );
@@ -65,7 +66,7 @@ export function StatsLine({ stats }: { stats: CoreApiDefinitionStats }) {
 
 export function StatsDeltaLine({ stats }: { stats: CoreApiDefinitionStats }) {
   return (
-    <span className="font-mono text-slate-600">
+    <span className="font-mono text-[var(--console-muted)]">
       {formatDelta(stats.operations)} 接口 · {formatDelta(stats.tags)} 标签 ·{" "}
       {formatDelta(stats.schemas)} 模型
     </span>

@@ -162,34 +162,34 @@ export function ApiDefinitionRevisionsTab({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(280px,360px)_1fr]">
-      <section className="rounded-xl border border-slate-200 bg-white">
-        <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+      <section className="console-panel">
+        <div className="px-4 py-3 border-b border-[var(--console-line)] flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-xs font-semibold text-slate-800">
+            <h2 className="text-xs font-semibold text-[var(--console-ink)]">
               契约修订历史
             </h2>
-            <p className="text-[10px] text-slate-400 mt-0.5">
+            <p className="text-[10px] text-[var(--console-muted)] mt-0.5">
               共 {definition.revisionCount} 次导入
             </p>
           </div>
           {writable && (
             <button
               type="button"
-              className="px-2.5 py-1.5 rounded-lg bg-brand-600 text-white text-[11px] font-semibold"
+              className="console-button console-button-primary text-[11px]"
               onClick={onImportRequested}
             >
               + 导入新修订
             </button>
           )}
         </div>
-        <div className="px-4 py-2 border-b border-slate-100 flex items-center gap-2 text-[11px]">
+        <div className="px-4 py-2 border-b border-[var(--console-line)] flex items-center gap-2 text-[11px]">
           <button
             type="button"
             aria-pressed={!onlyValid}
             className={`rounded-full border px-2 py-0.5 ${
               !onlyValid
                 ? "border-brand-200 bg-brand-50 text-brand-700"
-                : "border-slate-200 text-slate-500"
+                : "border-[var(--console-line)] text-[var(--console-muted)]"
             }`}
             onClick={() => setOnlyValid(false)}
           >
@@ -201,7 +201,7 @@ export function ApiDefinitionRevisionsTab({
             className={`rounded-full border px-2 py-0.5 ${
               onlyValid
                 ? "border-brand-200 bg-brand-50 text-brand-700"
-                : "border-slate-200 text-slate-500"
+                : "border-[var(--console-line)] text-[var(--console-muted)]"
             }`}
             onClick={() => setOnlyValid(true)}
           >
@@ -227,7 +227,7 @@ export function ApiDefinitionRevisionsTab({
           </div>
         ) : visibleRevisions.length === 0 ? (
           <div className="p-6 text-center">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--console-muted)]">
               {onlyValid ? "没有有效修订。" : "尚无修订。"}
             </p>
             {writable && !onlyValid && (
@@ -241,7 +241,7 @@ export function ApiDefinitionRevisionsTab({
             )}
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100 max-h-[520px] overflow-auto">
+          <ul className="divide-y divide-[var(--console-line)] max-h-[520px] overflow-auto">
             {visibleRevisions.map((item) => {
               const selected = item.revision === selectedRevision;
               return (
@@ -249,24 +249,26 @@ export function ApiDefinitionRevisionsTab({
                   <button
                     type="button"
                     aria-current={selected ? "true" : undefined}
-                    className={`w-full text-left px-4 py-2.5 hover:bg-slate-50 ${
-                      selected ? "bg-brand-50/60" : ""
+                    className={`w-full text-left px-4 py-2.5 transition-colors hover:bg-[var(--console-hover)] ${
+                      selected
+                        ? "bg-[var(--console-selected)] shadow-[inset_2px_0_var(--console-accent)]"
+                        : ""
                     }`}
                     onClick={() => setSelectedRevision(item.revision)}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-slate-800">
+                      <span className="font-mono text-xs font-semibold text-[var(--console-ink)]">
                         #{item.revision}
                       </span>
                       <ValidationChip state={item.validationState} />
                     </div>
-                    <div className="text-[11px] text-slate-600 mt-0.5 font-mono">
+                    <div className="text-[11px] text-[var(--console-muted)] mt-0.5 font-mono">
                       API {item.apiVersion} · OpenAPI {item.openapiVersion}
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">
+                    <div className="text-[10px] text-[var(--console-muted)] mt-0.5">
                       <StatsLine stats={item.stats} />
                     </div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">
+                    <div className="text-[10px] text-[var(--console-muted)] mt-0.5">
                       {formatDateTime(item.createdAt)} · {item.importedBy}
                     </div>
                     {item.validationState === "invalid" && (
@@ -282,11 +284,11 @@ export function ApiDefinitionRevisionsTab({
         )}
 
         {nextCursor && (
-          <div className="px-4 py-2 border-t border-slate-100 text-center">
+          <div className="px-4 py-2 border-t border-[var(--console-line)] text-center">
             <button
               type="button"
               disabled={loadingMore}
-              className="text-[11px] text-slate-600 underline disabled:opacity-50"
+              className="text-[11px] text-[var(--console-muted)] underline disabled:opacity-50"
               onClick={() => void load(nextCursor, true)}
             >
               {loadingMore ? "正在加载…" : "加载更多修订"}
@@ -302,7 +304,7 @@ export function ApiDefinitionRevisionsTab({
             onImportRequested={onImportRequested}
           />
         ) : detailLoading ? (
-          <div className="rounded-xl border border-slate-200 bg-white">
+          <div className="console-panel">
             <ViewSkeleton label="正在加载修订详情…" variant="compact" />
           </div>
         ) : detailError ? (
@@ -326,18 +328,18 @@ export function ApiDefinitionRevisionsTab({
               onBaseRevisionChange={setBaseRevision}
               diff={diff}
             />
-            <details className="rounded-xl border border-slate-200 bg-white">
-              <summary className="px-4 py-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+            <details className="console-panel">
+              <summary className="px-4 py-2.5 text-xs font-medium text-[var(--console-secondary)] cursor-pointer">
                 查看原始文档（{formatBytes(detail.byteSize)}）
               </summary>
-              <pre className="max-h-[420px] overflow-auto border-t border-slate-100 bg-slate-50 p-4 text-[11px] leading-relaxed text-slate-700">
+              <pre className="max-h-[420px] overflow-auto border-t border-[var(--console-line)] bg-[var(--console-canvas)] p-4 text-[11px] leading-relaxed text-[var(--console-secondary)]">
                 {detail.document}
               </pre>
             </details>
           </>
         ) : null}
         {writable && (
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-[var(--console-muted)]">
             提示：修订是不可变快照；导入不会改变既有修订或当前激活 Publication。
           </p>
         )}
@@ -354,15 +356,17 @@ function EmptyRevisionDetail({
   onImportRequested: () => void;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-      <p className="text-sm font-medium text-slate-700">尚无修订</p>
-      <p className="text-[11px] text-slate-500 mt-1">
+    <div className="console-panel p-8 text-center">
+      <p className="text-sm font-medium text-[var(--console-secondary)]">
+        尚无修订
+      </p>
+      <p className="text-[11px] text-[var(--console-muted)] mt-1">
         导入 OpenAPI 文档后，这里会显示不可变修订、验证结果与差异。
       </p>
       {writable && (
         <button
           type="button"
-          className="mt-3 px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold"
+          className="mt-3 console-button console-button-primary text-xs"
           onClick={onImportRequested}
         >
           导入首个修订
@@ -380,13 +384,13 @@ function RevisionDetailCard({
   summaryMatches: boolean | null;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
-      <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+    <div className="console-panel">
+      <div className="px-4 py-3 border-b border-[var(--console-line)] flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xs font-semibold text-slate-800">
+          <h2 className="text-xs font-semibold text-[var(--console-ink)]">
             修订 #{detail.revision} 详情
           </h2>
-          <p className="text-[10px] text-slate-400 mt-0.5">
+          <p className="text-[10px] text-[var(--console-muted)] mt-0.5">
             API {detail.apiVersion} · OpenAPI {detail.openapiVersion} ·{" "}
             {detail.sourceFormat.toUpperCase()}
           </p>
@@ -398,17 +402,17 @@ function RevisionDetailCard({
       </div>
       <div className="px-4 py-3 grid gap-2 sm:grid-cols-3 text-[11px]">
         <div>
-          <div className="text-slate-400">接口规模</div>
+          <div className="text-[var(--console-muted)]">接口规模</div>
           <div className="mt-0.5">
             <StatsLine stats={detail.stats} />
           </div>
         </div>
         <div>
-          <div className="text-slate-400">文档大小</div>
+          <div className="text-[var(--console-muted)]">文档大小</div>
           <div className="mt-0.5">{formatBytes(detail.byteSize)}</div>
         </div>
         <div>
-          <div className="text-slate-400">导入</div>
+          <div className="text-[var(--console-muted)]">导入</div>
           <div className="mt-0.5">
             {formatDateTime(detail.createdAt)} · {detail.importedBy}
           </div>
@@ -423,15 +427,17 @@ function RevisionDetailCard({
         </div>
       )}
       <div className="px-4 pb-3">
-        <div className="text-[10px] uppercase tracking-wide text-slate-400 mb-1">
+        <div className="text-[10px] uppercase tracking-wide text-[var(--console-muted)] mb-1">
           本修订验证结果
         </div>
         {detail.validation.diagnostics.length === 0 ? (
-          <p className="text-[11px] text-slate-500">无诊断信息。</p>
+          <p className="text-[11px] text-[var(--console-muted)]">
+            无诊断信息。
+          </p>
         ) : (
-          <div className="rounded-lg border border-slate-200 overflow-hidden max-h-[260px] overflow-y-auto">
+          <div className="rounded-lg border border-[var(--console-line)] overflow-hidden max-h-[260px] overflow-y-auto">
             <table className="w-full text-[11px]">
-              <thead className="bg-slate-50 text-slate-500">
+              <thead className="bg-[var(--console-sidebar)] text-[var(--console-muted)]">
                 <tr>
                   <th className="text-left font-medium px-2 py-1.5">级别</th>
                   <th className="text-left font-medium px-2 py-1.5">位置</th>
@@ -439,22 +445,22 @@ function RevisionDetailCard({
                   <th className="text-left font-medium px-2 py-1.5">阻塞</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--console-line)]">
                 {detail.validation.diagnostics.map((diagnostic, index) => (
                   <tr key={`${diagnostic.path}-${index}`}>
                     <td className="px-2 py-1.5">
                       <DiagnosticChip severity={diagnostic.severity} />
                     </td>
-                    <td className="px-2 py-1.5 font-mono text-slate-500">
+                    <td className="px-2 py-1.5 font-mono text-[var(--console-muted)]">
                       {diagnostic.path}
                       {diagnostic.line
                         ? ` · ${diagnostic.line}:${diagnostic.column ?? 1}`
                         : ""}
                     </td>
-                    <td className="px-2 py-1.5 text-slate-700">
+                    <td className="px-2 py-1.5 text-[var(--console-secondary)]">
                       {diagnostic.message}
                     </td>
-                    <td className="px-2 py-1.5 text-slate-500">
+                    <td className="px-2 py-1.5 text-[var(--console-muted)]">
                       {diagnostic.blocking ? "是" : "否"}
                     </td>
                   </tr>
@@ -463,7 +469,7 @@ function RevisionDetailCard({
             </table>
           </div>
         )}
-        <p className="text-[10px] text-slate-400 mt-1">
+        <p className="text-[10px] text-[var(--console-muted)] mt-1">
           共 {totalDiagnostics(detail.validation)} 条诊断；状态为 “
           {validationLabel(detail.validation.state)}”。
         </p>
@@ -488,11 +494,13 @@ function RevisionCompareCard({
   diff: ReturnType<typeof revisionDiff>;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
-      <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+    <div className="console-panel">
+      <div className="px-4 py-3 border-b border-[var(--console-line)] flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xs font-semibold text-slate-800">契约差异比对</h2>
-          <p className="text-[10px] text-slate-400 mt-0.5">
+          <h2 className="text-xs font-semibold text-[var(--console-ink)]">
+            契约差异比对
+          </h2>
+          <p className="text-[10px] text-[var(--console-muted)] mt-0.5">
             {selectedSummary
               ? `修订 #${selectedSummary.revision}（API ${selectedSummary.apiVersion}）`
               : "修订详情"}
@@ -502,10 +510,10 @@ function RevisionCompareCard({
           </p>
         </div>
         {olderRevisions.length > 0 && (
-          <label className="text-[11px] text-slate-500 flex items-center gap-1">
+          <label className="text-[11px] text-[var(--console-muted)] flex items-center gap-1">
             比较基线
             <select
-              className="rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-700"
+              className="rounded border border-[var(--console-line)] bg-white px-1.5 py-1 text-[11px] text-[var(--console-secondary)]"
               value={baseRevision ?? ""}
               onChange={(event) =>
                 onBaseRevisionChange(Number(event.target.value))
@@ -522,43 +530,45 @@ function RevisionCompareCard({
       </div>
       <div className="px-4 py-3 space-y-2 text-[11px]">
         {!selectedSummary ? (
-          <p className="text-slate-500">修订摘要尚未加载。</p>
+          <p className="text-[var(--console-muted)]">修订摘要尚未加载。</p>
         ) : !baseSummary ? (
-          <p className="text-slate-500">这是最早的修订，没有前序基线可比较。</p>
+          <p className="text-[var(--console-muted)]">
+            这是最早的修订，没有前序基线可比较。
+          </p>
         ) : !diff ? (
           <p className="text-rose-700">摘要与详情不一致，差异已停止计算。</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded border border-slate-200 bg-slate-50 px-2 py-1">
+              <span className="rounded border border-[var(--console-line)] bg-[var(--console-canvas)] px-2 py-1">
                 API 版本{" "}
                 <span className="font-mono">
                   {diff.apiVersion.from} → {diff.apiVersion.to}
                 </span>
               </span>
-              <span className="rounded border border-slate-200 bg-slate-50 px-2 py-1">
+              <span className="rounded border border-[var(--console-line)] bg-[var(--console-canvas)] px-2 py-1">
                 OpenAPI{" "}
                 <span className="font-mono">
                   {diff.openapiVersion.from} → {diff.openapiVersion.to}
                 </span>
               </span>
-              <span className="rounded border border-slate-200 bg-slate-50 px-2 py-1">
+              <span className="rounded border border-[var(--console-line)] bg-[var(--console-canvas)] px-2 py-1">
                 验证 {validationLabel(diff.validationState.from)} →{" "}
                 {validationLabel(diff.validationState.to)}
               </span>
-              <span className="rounded border border-slate-200 bg-slate-50 px-2 py-1">
+              <span className="rounded border border-[var(--console-line)] bg-[var(--console-canvas)] px-2 py-1">
                 大小 {formatDelta(diff.byteSizeDelta)} B
               </span>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-slate-400">
+            <div className="rounded-lg border border-[var(--console-line)] bg-[var(--console-canvas)] px-3 py-2">
+              <div className="text-[10px] uppercase tracking-wide text-[var(--console-muted)]">
                 规模差异（基于存储摘要）
               </div>
               <div className="mt-1">
                 <StatsDeltaLine stats={diff.stats} />
               </div>
             </div>
-            <p className="text-[10px] text-slate-400 leading-relaxed">
+            <p className="text-[10px] text-[var(--console-muted)] leading-relaxed">
               差异只使用 RevisionSummary
               的存储统计与验证状态，不重新解析原始文档；
               因此与修订列表、概览计数一致。端点级/破坏性变更差异需要 P6-T004 的
@@ -580,7 +590,8 @@ function DiagnosticChip({
   const styles = {
     error: "bg-rose-50 text-rose-700 border-rose-200",
     warning: "bg-amber-50 text-amber-700 border-amber-200",
-    suggestion: "bg-sky-50 text-sky-700 border-sky-200",
+    suggestion:
+      "bg-[var(--console-selected)] text-[var(--console-accent)] border-[var(--console-selection-line)]",
   };
   return (
     <span

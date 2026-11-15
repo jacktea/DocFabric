@@ -103,7 +103,21 @@ const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
       </span>
       <div class="search-input-wrap">
         <span class="search-input-icon" aria-hidden="true">
-          🔍
+          <svg viewBox="0 0 20 20" fill="none">
+            <circle
+              cx="8.5"
+              cy="8.5"
+              r="5.5"
+              stroke="currentColor"
+              stroke-width="1.6"
+            ></circle>
+            <path
+              d="m13 13 3.5 3.5"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            ></path>
+          </svg>
         </span>
         <input
           type="search"
@@ -220,7 +234,21 @@ const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
 
         <div class="search-state" data-state="empty" data-search-empty hidden>
           <p class="search-state-icon" aria-hidden="true">
-            🔍
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle
+                cx="10.5"
+                cy="10.5"
+                r="6.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+              ></circle>
+              <path
+                d="m15.5 15.5 4 4"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              ></path>
+            </svg>
           </p>
           <p class="search-state-title">未找到相关内容</p>
           <p class="search-state-desc">请尝试更换关键词或清除筛选。</p>
@@ -231,7 +259,21 @@ const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
 
         <div class="search-state" data-state="error" data-search-error hidden>
           <p class="search-state-icon" aria-hidden="true">
-            ⚠️
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 8v5"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+              ></path>
+              <circle cx="12" cy="16.2" r="0.9" fill="currentColor"></circle>
+              <path
+                d="M10.5 4.5 3.8 17a1.8 1.8 0 0 0 1.6 2.7h13.2a1.8 1.8 0 0 0 1.6-2.7L13.5 4.5a1.7 1.7 0 0 0-3 0Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              ></path>
+            </svg>
           </p>
           <p class="search-state-title" data-search-error-title>
             未能加载搜索结果，请重试
@@ -248,7 +290,21 @@ const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
           hidden
         >
           <p class="search-state-icon" aria-hidden="true">
-            🔎
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle
+                cx="10.5"
+                cy="10.5"
+                r="6.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+              ></circle>
+              <path
+                d="m15.5 15.5 4 4"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              ></path>
+            </svg>
           </p>
           <p class="search-state-title">此演示发布未接入搜索服务</p>
           <p class="search-state-desc">浏览左侧目录或首页分类查看发布内容。</p>
