@@ -2578,6 +2578,63 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @description 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials. */
+    CrossSiteOpaqueToken: string;
+    CrossSiteDocumentTargetChoice: {
+      siteId: components["schemas"]["Id"];
+      siteName: components["schemas"]["Name"];
+      documentId: components["schemas"]["Id"];
+      documentTitle: components["schemas"]["Name"];
+      spaceId: components["schemas"]["Id"];
+      spaceName: components["schemas"]["Name"];
+      /** @description Availability hint for the requested locale. It grants no read or publication permission. */
+      published: boolean;
+    };
+    CrossSiteDocumentTargetPage: {
+      items: components["schemas"]["CrossSiteDocumentTargetChoice"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    CrossSiteDiagnosticSource: {
+      /** @enum {string} */
+      kind: "document" | "faq" | "snippet";
+      id: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      requestLocale: components["schemas"]["Locale"];
+      sourceBlockId: components["schemas"]["Id"];
+      occurrenceId?: components["schemas"]["Id"];
+      pointer: string;
+    };
+    /** @description Return the masked variant for missing, hidden and out-of-project targets. Detailed reasons require effective read access to both the target Site and Document, in addition to authorized source diagnostic access. */
+    CrossSiteDiagnostic:
+      | components["schemas"]["CrossSiteMaskedDiagnostic"]
+      | components["schemas"]["CrossSiteVisibleDiagnostic"];
+    CrossSiteMaskedDiagnostic: {
+      source: components["schemas"]["CrossSiteDiagnosticSource"];
+      /** @enum {string} */
+      code: "unavailable";
+    };
+    CrossSiteVisibleDiagnostic: {
+      source: components["schemas"]["CrossSiteDiagnosticSource"];
+      /** @enum {string} */
+      code:
+        | "same_site"
+        | "incompatible_access"
+        | "locale_unavailable"
+        | "anchor_unavailable"
+        | "entry_unavailable"
+        | "target_unpublished"
+        | "target_stopped"
+        | "entrypoint_unavailable";
+    };
+    CrossSiteNavigationProblem: {
+      /** @enum {string} */
+      code:
+        | "UNAUTHENTICATED"
+        | "FORBIDDEN"
+        | "NOT_FOUND"
+        | "SERVICE_UNAVAILABLE";
+      traceId: string;
+    };
     PublicationRollback: {
       rollbackId: components["schemas"]["Id"];
       siteId: components["schemas"]["Id"];
@@ -5968,6 +6025,17 @@ export interface components {
     };
   };
   responses: {
+    /** @description Generic failure carrying source-side trace correlation only */
+    CrossSiteNavigationFailure: {
+      headers: {
+        "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
+        "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["CrossSiteNavigationProblem"];
+      };
+    };
     /** @description Cleanup status and candidate page. During scanning the candidate page is empty. */
     AssetCleanupStatus: {
       headers: {
@@ -6212,6 +6280,8 @@ export interface components {
   };
   requestBodies: never;
   headers: {
+    CrossSiteNavigationCache: "no-store";
+    CrossSiteNavigationReferrer: "no-referrer";
     /** @description Never cache authorized content, errors or replay results */
     CacheControl: "no-store";
     /** @description Required on tagged success responses. Strong, opaque, representation-specific; draft ETag quotes workingCopyVersion exactly. */
@@ -6225,7 +6295,68 @@ export interface components {
     /** @description Seconds the client should wait before retrying a throttled login */
     RetryAfter: string;
   };
-  pathItems: never;
+  pathItems: {
+    CrossSiteDocumentTargets: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      /**
+       * Select jointly readable Site and Document targets
+       * @description Planned for P3-T019. Filter by Project, effective Site and Document read access, and the optional consuming Site exclusion before counting or paginating. Cursor is bound to the caller, Project, query, locale, exclusion and current permission generation. Hidden, foreign and missing targets are indistinguishable.
+       */
+      get: operations["listCrossSiteDocumentTargets"];
+      put?: never;
+      post?: never;
+      delete?: never;
+      options?: never;
+      head?: never;
+      patch?: never;
+      trace?: never;
+    };
+    CrossSiteNavigation: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      /**
+       * Follow a handle at a verified source entrypoint
+       * @description Planned for P3-T018. Host and managed prefix establish the source Site. Authorize the current serving source Active before handle lookup, then check the current target Active and its access mode. Location is the verified target entrypoint plus a single opaque handoff. The redirect contains no source credentials, preview tokens, target title, content route, arbitrary return URL or client-supplied target.
+       */
+      get: operations["followCrossSiteDocumentLink"];
+      put?: never;
+      post?: never;
+      delete?: never;
+      options?: never;
+      head?: never;
+      patch?: never;
+      trace?: never;
+    };
+    CrossSiteNavigationArrival: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      /**
+       * Recheck and serve the exact target at a verified entrypoint
+       * @description Planned for P3-T018. The target Host and managed prefix are server-bound. Recheck the current source binding, source authorization and current target Active. Restricted targets independently require their own Reader session. A login continuation is local and server-bound. After checks, consume the handoff atomically and serve the verified target artifact, never a mutable slug alone.
+       */
+      get: operations["redeemCrossSiteDocumentHandoff"];
+      put?: never;
+      post?: never;
+      delete?: never;
+      options?: never;
+      head?: never;
+      patch?: never;
+      trace?: never;
+    };
+  };
 }
 export type $defs = Record<string, never>;
 export interface operations {
@@ -12481,6 +12612,105 @@ export interface operations {
         };
       };
       422: components["responses"]["Invalid"];
+    };
+  };
+  listCrossSiteDocumentTargets: {
+    parameters: {
+      query: {
+        locale: components["schemas"]["Locale"];
+        query?: string;
+        consumingSiteId?: components["schemas"]["Id"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Visible choices only */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CrossSiteDocumentTargetPage"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  followCrossSiteDocumentLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handle: components["schemas"]["CrossSiteOpaqueToken"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Continue at the verified target entrypoint */
+      303: {
+        headers: {
+          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
+          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
+          Location: string;
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["CrossSiteNavigationFailure"];
+      403: components["responses"]["CrossSiteNavigationFailure"];
+      404: components["responses"]["CrossSiteNavigationFailure"];
+      503: components["responses"]["CrossSiteNavigationFailure"];
+    };
+  };
+  redeemCrossSiteDocumentHandoff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ticket: components["schemas"]["CrossSiteOpaqueToken"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authorized exact target content */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
+          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description Optional same-entrypoint login, with a server-bound continuation */
+      303: {
+        headers: {
+          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
+          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
+          Location: string;
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["CrossSiteNavigationFailure"];
+      403: components["responses"]["CrossSiteNavigationFailure"];
+      404: components["responses"]["CrossSiteNavigationFailure"];
+      503: components["responses"]["CrossSiteNavigationFailure"];
     };
   };
 }

@@ -12,6 +12,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { inspectDocumentLinks } from "../packages/kdoc-tiptap/src/document-links.mjs";
+import { inspectCrossSiteDocumentLinks } from "./cross-site-kdoc.mjs";
 import { compileKDoc, schemaPath } from "./kdoc-contract.mjs";
 
 export const VERDICT_VALID = "valid";
@@ -493,6 +494,9 @@ export function createKDocValidator(
     const semantic = [
       ...duplicateIssues(document),
       ...inspectDocumentLinks(document).issues,
+      ...(schema.properties.version.const === 2
+        ? inspectCrossSiteDocumentLinks(document).issues
+        : []),
     ];
     if (semantic.length)
       return { verdict: VERDICT_INVALID, issues: sortIssues(semantic) };

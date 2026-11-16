@@ -1,6 +1,10 @@
+## 2026-11-16 P3-T017 跨站点文档引用正式合同
+
+[P3-T017](docs/issues/phase-3/P3-T017.md) **Done / self_review_passed（自审，非独立审查）**。已交付 KDoc V2、Publication／FAQ Reader V2、服务端 candidate V2 与 handoff V1、OpenAPI 0.62.0 计划形状（操作数仍 171）及 TS／Go 共享正反校验与只读文字投影。25 条 candidate、5 条 editorial、9 条 handoff 共享矩阵两端一致；旧读端拒绝 V2、写入口保持关闭，未注册运行路由、未接 Worker／Reader／浏览器。`pnpm validate-contracts`、`codegen:check`、`test`、`build`、gofmt 与 `go vet` 通过；既有 `pnpm-lock.yaml` Prettier 漂移和 `kdoc-render-consistency.mjs` checkJs 错误为未触碰文件的基线问题。仅本地提交。[合同说明](docs/design/cross-site-document-links-contract-v2.md) · [证据](docs/issues/evidence/P3-T017.md) · [P3-T018 交接](docs/issues/handoffs/P3-T018-next-session.md)。
+
 ## 2026-11-16 P3-T016 跨站点文档引用设计
 
-[P3-T016](docs/issues/phase-3/P3-T016.md) **Done / self_review_passed（自审）**。已交付 [ADR-049](docs/adr/ADR-049-cross-site-document-links.md)、[X01–X14 验收矩阵](docs/design/cross-site-document-links-acceptance.md) 和 P3-T017～T019（execution／Planned）。D1–D6 已按推荐方案人工确认，ADR-049 为 Accepted。P3-T017 等待单独授权。[设计证据](docs/issues/evidence/P3-T016.md) · [P3-T017 交接](docs/issues/handoffs/P3-T017-next-session.md)。
+[P3-T016](docs/issues/phase-3/P3-T016.md) **Done / self_review_passed（自审）**。已交付 [ADR-049](docs/adr/ADR-049-cross-site-document-links.md)、[X01–X14 验收矩阵](docs/design/cross-site-document-links-acceptance.md) 和 P3-T017～T019（execution／Planned）。D1–D6 已按推荐方案人工确认，ADR-049 为 Accepted。[设计证据](docs/issues/evidence/P3-T016.md) · [P3-T017 交接](docs/issues/handoffs/P3-T017-next-session.md)。
 
 ## 2026-11-16 P2-T049 行内文档引用
 

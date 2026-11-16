@@ -17,6 +17,22 @@ import {
 } from "./api-codegen.mjs";
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// P3-T017 cross-site contracts are versioned separately from the V1 inputs.
+// Ownership is explicit: every file must exist and the strict validator runs.
+export const crossSiteContractFiles = [
+  "packages/kdoc-schema/schema-v2.json",
+  "packages/publication-schema/candidate-v2.schema.json",
+  "packages/publication-schema/reader-v2.schema.json",
+  "packages/publication-schema/faq-payload-v2.schema.json",
+  "packages/publication-schema/handoff-v1.schema.json",
+  "packages/publication-schema/fixtures/cross-site-v2/candidate.json",
+  "packages/publication-schema/fixtures/cross-site-v2/reader.json",
+  "packages/publication-schema/fixtures/cross-site-v2/faq.json",
+  "packages/publication-schema/fixtures/cross-site-v2/resource-text.json",
+  "scripts/cross-site-kdoc.mjs",
+  "scripts/cross-site-publication.mjs",
+  "scripts/cross-site-publication.test.mjs",
+];
 const ignored = new Set([
   "node_modules",
   ".git",
@@ -131,6 +147,7 @@ export function plan(root, action) {
         ![
           ...kdocFiles,
           ...publicationFiles,
+          ...crossSiteContractFiles,
           ...searchProjectionFiles,
           ...searchProjectionFixtureFiles,
           ...openapiFiles,
@@ -169,6 +186,15 @@ export function plan(root, action) {
         add("node", [join(root, "scripts/faq-payload-contract.mjs")]);
         add("node", [join(root, "scripts/api-payload-contract.mjs")]);
         add("node", [join(root, "scripts/publication-fixture.mjs")]);
+      }
+      const hasCrossSite = crossSiteContractFiles.some((path) =>
+        existsSync(join(root, path)),
+      );
+      if (hasCrossSite) {
+        for (const path of crossSiteContractFiles)
+          if (!existsSync(join(root, path)))
+            throw new Error(`Missing cross-site validation input: ${path}`);
+        add("node", [join(root, "scripts/cross-site-publication.test.mjs")]);
       }
       if (hasSearchProjection) {
         for (const path of [

@@ -32,7 +32,13 @@ func (s *projectSession) validKDocForWrite(body any) bool {
 // The picker is a convenience, not a trust boundary. All body ingress and
 // editorial transitions enforce the same masked target lookup under the actor.
 func (s *projectSession) validateInlineDocumentTargets(project string, body any, pointer string) (*projectResponse, error) {
-	links, _ := kdoc.InspectDocumentLinks(normalizeKDoc(body))
+	body = normalizeKDoc(body)
+	// This check also covers revisions and editorial transitions that copy
+	// already stored content. The legacy inline-link flag cannot open V2.
+	if body, ok := body.(map[string]any); ok && body["version"] == float64(2) {
+		return invalid(pointer), nil
+	}
+	links, _ := kdoc.InspectDocumentLinks(body)
 	seen := map[string]bool{}
 	for _, link := range links {
 		if seen[link.DocumentID] {

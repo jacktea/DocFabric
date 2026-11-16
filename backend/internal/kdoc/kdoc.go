@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Verdict values used by the shared fixture matrix.
@@ -37,11 +38,22 @@ type Issue struct {
 
 // Validator validates KDoc documents against one compiled schema tree.
 type Validator struct {
-	schema any
+	schema     any
+	references map[string]any
 }
 
 // New binds a validator to a parsed schema.json document.
 func New(schema any) *Validator { return &Validator{schema: schema} }
+
+// NewWithReferences binds known JSON Schema resources without network resolution.
+func NewWithReferences(schema any, references map[string]any) *Validator {
+	return &Validator{schema: schema, references: references}
+}
+
+// ValidateStructure validates a closed envelope without KDoc-specific checks.
+func (v *Validator) ValidateStructure(value any) []Issue {
+	return sortIssues(v.validate(value, v.schema, ""))
+}
 
 // Validate runs the structural layer and, only when it passes, the
 // document-local semantic layer. Structure issues are reported alone; semantic
@@ -53,6 +65,10 @@ func (v *Validator) Validate(document any) (verdict string, issues []Issue) {
 	}
 	_, linkIssues := InspectDocumentLinks(document)
 	semantic := append(duplicateBlockIssues(document), linkIssues...)
+	if root, ok := document.(map[string]any); ok && root["version"] == float64(2) {
+		_, crossSiteIssues := InspectCrossSiteDocumentLinks(document)
+		semantic = append(semantic, crossSiteIssues...)
+	}
 	if len(semantic) > 0 {
 		return VerdictInvalid, sortIssues(semantic)
 	}
@@ -81,7 +97,7 @@ var supportedKeywords = map[string]bool{
 	"$schema": true, "$id": true, "$defs": true, "$ref": true, "title": true,
 	"description": true, "oneOf": true, "type": true, "const": true,
 	"enum": true, "pattern": true, "minimum": true, "maximum": true,
-	"minLength": true, "minItems": true, "required": true, "properties": true,
+	"minLength": true, "maxLength": true, "minItems": true, "uniqueItems": true, "required": true, "properties": true,
 	"items": true, "additionalProperties": true,
 }
 
@@ -95,7 +111,8 @@ func (v *Validator) validateObject(value any, schema map[string]any, path string
 		}
 	}
 	if ref, ok := schema["$ref"].(string); ok {
-		return v.validate(value, v.resolve(ref), path)
+		owner, schema := v.resolve(ref)
+		return owner.validate(value, schema, path)
 	}
 	if branches, ok := schema["oneOf"].([]any); ok {
 		return v.validateOneOf(value, branches, path)
@@ -114,6 +131,10 @@ func (v *Validator) validateObject(value any, schema map[string]any, path string
 		if minLength, ok := schema["minLength"].(float64); ok && utf16Length(text) < int(minLength) {
 			issues = append(issues, Issue{Path: path, Code: "schema",
 				Message: fmt.Sprintf("must have at least %s characters", formatLimit(minLength))})
+		}
+		if maxLength, ok := schema["maxLength"].(float64); ok && utf8.RuneCountInString(text) > int(maxLength) {
+			issues = append(issues, Issue{Path: path, Code: "schema",
+				Message: fmt.Sprintf("must have at most %s characters", formatLimit(maxLength))})
 		}
 		if pattern, ok := schema["pattern"].(string); ok {
 			re, err := regexp.Compile(pattern)
@@ -176,6 +197,17 @@ func (v *Validator) validateObject(value any, schema map[string]any, path string
 			issues = append(issues, Issue{Path: path, Code: "schema",
 				Message: fmt.Sprintf("must have at least %s items", formatLimit(minItems))})
 		}
+		if schema["uniqueItems"] == true {
+			seen := make(map[string]bool, len(array))
+			for _, item := range array {
+				key, _ := json.Marshal(item)
+				if seen[string(key)] {
+					issues = append(issues, Issue{Path: path, Code: "schema", Message: "must have unique items"})
+					break
+				}
+				seen[string(key)] = true
+			}
+		}
 		if schema["items"] != nil {
 			for index, element := range array {
 				issues = append(issues, v.validate(element, schema["items"], path+"/"+strconv.Itoa(index))...)
@@ -186,7 +218,7 @@ func (v *Validator) validateObject(value any, schema map[string]any, path string
 }
 
 func (v *Validator) validateOneOf(value any, branches []any, path string) []Issue {
-	key := discriminatorKey(v.schema, branches)
+	key := v.discriminatorKey(branches)
 	if key != "" {
 		// Every branch discriminates on a unique const and objects are
 		// closed, so at most one branch can ever match or pass; evaluating
@@ -245,18 +277,31 @@ func (v *Validator) validateOneOf(value any, branches []any, path string) []Issu
 func (v *Validator) resolveBranch(branch any) any {
 	if object, ok := branch.(map[string]any); ok {
 		if ref, ok := object["$ref"].(string); ok {
-			return v.resolve(ref)
+			_, schema := v.resolve(ref)
+			return schema
 		}
 	}
 	return branch
 }
 
-func (v *Validator) resolve(ref string) any {
-	if !strings.HasPrefix(ref, "#/") {
+func (v *Validator) resolve(ref string) (*Validator, any) {
+	resource, fragment, _ := strings.Cut(ref, "#")
+	owner := v
+	if resource != "" {
+		root := v.references[resource]
+		if root == nil {
+			panic(fmt.Sprintf("kdoc: unsupported $ref %q", ref))
+		}
+		owner = NewWithReferences(root, v.references)
+	}
+	current := owner.schema
+	if fragment == "" {
+		return owner, current
+	}
+	if !strings.HasPrefix(fragment, "/") {
 		panic(fmt.Sprintf("kdoc: unsupported $ref %q", ref))
 	}
-	current := v.schema
-	for _, token := range strings.Split(strings.TrimPrefix(ref, "#/"), "/") {
+	for _, token := range strings.Split(strings.TrimPrefix(fragment, "/"), "/") {
 		object, ok := current.(map[string]any)
 		if !ok {
 			panic(fmt.Sprintf("kdoc: unresolvable $ref %q", ref))
@@ -266,16 +311,16 @@ func (v *Validator) resolve(ref string) any {
 	if current == nil {
 		panic(fmt.Sprintf("kdoc: unresolvable $ref %q", ref))
 	}
-	return current
+	return owner, current
 }
 
 // discriminatorKey mirrors scripts/kdoc-validator.mjs: every branch must
 // discriminate on the same const property ("type" or "provider").
-func discriminatorKey(root any, branches []any) string {
-	probe := New(root)
+func (v *Validator) discriminatorKey(branches []any) string {
 	key := ""
+	constants := map[any]bool{}
 	for _, branch := range branches {
-		resolved := probe.resolveBranch(branch)
+		resolved := v.resolveBranch(branch)
 		object, ok := resolved.(map[string]any)
 		if !ok {
 			return ""
@@ -300,6 +345,11 @@ func discriminatorKey(root any, branches []any) string {
 		if branchKey == "" || (key != "" && key != branchKey) {
 			return ""
 		}
+		constant, _ := schemaPropertyConst(resolved, branchKey)
+		if constants[constant] {
+			return ""
+		}
+		constants[constant] = true
 		key = branchKey
 	}
 	return key

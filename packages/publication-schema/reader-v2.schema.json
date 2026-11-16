@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/publication/v2/schema.json",
+  "title": "DocFabric Publication Reader V2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "manifest", "links"],
+  "properties": {
+    "schema": {
+      "const": "publication"
+    },
+    "version": {
+      "const": 2
+    },
+    "manifest": {
+      "$ref": "https://docfabric.dev/schemas/publication/v1/schema.json"
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    }
+  },
+  "$defs": {
+    "handle": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pointer", "handle"],
+      "properties": {
+        "pointer": {
+          "type": "string",
+          "pattern": "^/(documents|snippets)/(0|[1-9][0-9]*)/body(/content/(0|[1-9][0-9]*))+$"
+        },
+        "runCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "handle": {
+          "$ref": "https://docfabric.dev/schemas/publication/v2/schema.json#/$defs/handle"
+        }
+      }
+    }
+  }
+}

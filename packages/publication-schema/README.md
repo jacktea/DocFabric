@@ -108,3 +108,17 @@ V1 关闭未知字段，改变必需字段、引用含义或接受集合须显�
 同步消费者及用例，不默默放宽验证。当前无 Publication 历史迁移。
 构建候选、激活指针、历史制品的生命周期见
 [ADR-003](../../docs/adr/ADR-003-publication-manifest.md)；Manifest 不含可变状态。
+
+## 跨站引用 V2（P3-T017）
+
+跨站点文档引用的正式合同为：读者侧 [reader-v2.schema.json](reader-v2.schema.json)
+（`schema: "publication", version: 2`）与 [faq-payload-v2.schema.json](faq-payload-v2.schema.json)
+（`schema: "faq-payload", version: 2`）；服务端内部另有
+[candidate-v2.schema.json](candidate-v2.schema.json) 与
+[handoff-v1.schema.json](handoff-v1.schema.json)。Reader V2 复用完整 V1 Manifest，
+只外加不透明 64 位十六进制入口；FAQ 入口在 FAQ payload V2 中。投影正文由
+[scripts/cross-site-publication.mjs](../../scripts/cross-site-publication.mjs)
+从候选精确派生并校验来源闭包、位置、摘要和 Reader 字节，目标身份、标题、路由、
+诊断与访问模式不得进入可下载制品。V1 严格读端必须拒绝 V2，写入默认关闭；对应
+[ADR-049](../../docs/adr/ADR-049-cross-site-document-links.md) 的版本策略、部署顺序和
+投影规则见[跨站合同 V2](../../docs/design/cross-site-document-links-contract-v2.md)。

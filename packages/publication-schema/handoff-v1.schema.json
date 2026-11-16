@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/cross-site-handoff/v1/schema.json",
+  "title": "Server-only cross-site navigation handoff record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "ticketDigest",
+    "issuedAt",
+    "expiresAt",
+    "projectId",
+    "source",
+    "target"
+  ],
+  "properties": {
+    "schema": { "const": "cross-site-handoff" },
+    "version": { "const": 1 },
+    "ticketDigest": {
+      "$ref": "https://docfabric.dev/schemas/publication/v2/schema.json#/$defs/handle"
+    },
+    "issuedAt": { "$ref": "#/$defs/unixSeconds" },
+    "expiresAt": { "$ref": "#/$defs/unixSeconds" },
+    "projectId": { "$ref": "#/$defs/id" },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "siteId", "handle"],
+          "properties": {
+            "mode": { "const": "public" },
+            "siteId": { "$ref": "#/$defs/id" },
+            "handle": {
+              "$ref": "https://docfabric.dev/schemas/publication/v2/schema.json#/$defs/handle"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "siteId", "handle", "authorizationRef"],
+          "properties": {
+            "mode": { "const": "restricted" },
+            "siteId": { "$ref": "#/$defs/id" },
+            "handle": {
+              "$ref": "https://docfabric.dev/schemas/publication/v2/schema.json#/$defs/handle"
+            },
+            "authorizationRef": {
+              "$ref": "#/$defs/id",
+              "description": "Server-side source authorization context lookup key. It is never serialized to the browser and carries no credential."
+            }
+          }
+        }
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["siteId", "entrypointId"],
+      "properties": {
+        "siteId": { "$ref": "#/$defs/id" },
+        "entrypointId": { "$ref": "#/$defs/id" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" },
+    "unixSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  }
+}

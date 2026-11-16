@@ -467,6 +467,9 @@ function renderBlock(
       )}</div></div>`;
     }
 
+    case "crossSiteDocumentRef":
+      return `<p${idAttr(node, options)}>${escapeHtml(String(attrs.label ?? ""))}</p>`;
+
     case "documentRef": {
       const blockId = node.id ?? "";
       const resolved = blockId

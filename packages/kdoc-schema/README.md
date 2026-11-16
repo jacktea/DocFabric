@@ -140,6 +140,10 @@ pnpm validate-contracts
 
 P0-T006 已增加 [迁移边界约定](MIGRATION.md)：两端显式 current version=1，`migrate(vN → current)` 对合法 V1 无损复制、对不支持版本明确失败；当前非法结构沿用 validator 的精确诊断。成功输出不与输入共享可变容器，失败正文为 null。23 条共享迁移 fixture 与 102 条 validator fixture 共同覆盖版本边界、输入保护及诊断兼容；两端报告由根 test / validate-contracts 真实比较。
 
+## KDoc V2（P3-T017）
+
+[schema-v2.json](schema-v2.json)（`version: 2`）是 [ADR-049](../../docs/adr/ADR-049-cross-site-document-links.md) 的正式只读扩展：保留全部 V1 节点，新增块 `crossSiteDocumentRef` 与行内 mark `crossSiteDocumentLink`，只记录同 Project 的 `siteId`、`documentId`、可选 `blockId` 和作者文字／`occurrenceId`。它不接受标题、路由、URL、Publication／Revision、访问模式或 Project 覆盖字段。V2 的语义层校验（连续 runs、同目标、禁止与普通链接重叠、复制后 occurrence 冲突）由 `scripts/kdoc-validator.mjs` 与 Go `kdoc` 包共享；根 `validate-contracts` 与 `pnpm test` 比较两端结论。写入仍只接受 V1，V1 严格读端必须拒绝 V2；版本策略和投影见[跨站合同 V2](../../docs/design/cross-site-document-links-contract-v2.md)。
+
 本目录仍是纯 JSON/说明，无 JS/TS 源码、子包或构建制品；validator 和 migration 在根 `scripts/`（TypeScript checkJs 检查的 MJS）与 `backend/`（Go），由根工具发现和调度。UI/Adapter、实际历史版本转换、业务授权/审批、Publication、OpenAPI、数据库 Migration、运行骨架与 CI 不属于已交付范围。
 
 依据：[P0-T004](../../docs/issues/phase-0/P0-T004.md)、[P0-T005](../../docs/issues/phase-0/P0-T005.md)、[父计划](../../docs/plans/PHASE-0.md#p0-t004-定义-kdoc-v1-json-schema)、[ADR-001](../../docs/adr/ADR-001-kdoc-stable-contract.md)、[ADR-003](../../docs/adr/ADR-003-publication-manifest.md)、[ADR-004](../../docs/adr/ADR-004-working-copy-revision.md)、[ADR-008](../../docs/adr/ADR-008-openapi-first.md)。

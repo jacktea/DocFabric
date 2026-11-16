@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.61.0
+  version: 0.62.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -7475,6 +7475,146 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/Invalid" }
 components:
+  pathItems:
+    CrossSiteDocumentTargets:
+      x-docfabric-planned-path: /projects/{projectId}/cross-site-document-targets
+      get:
+        operationId: listCrossSiteDocumentTargets
+        summary: Select jointly readable Site and Document targets
+        description: >-
+          Planned for P3-T019. Filter by Project, effective Site and Document
+          read access, and the optional consuming Site exclusion before
+          counting or paginating. Cursor is bound to the caller, Project,
+          query, locale, exclusion and current permission generation.
+          Hidden, foreign and missing targets are indistinguishable.
+        security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+        parameters:
+          - {
+              name: projectId,
+              in: path,
+              required: true,
+              schema: { $ref: "#/components/schemas/Id" },
+            }
+          - {
+              name: locale,
+              in: query,
+              required: true,
+              schema: { $ref: "#/components/schemas/Locale" },
+            }
+          - { name: query, in: query, schema: { type: string, maxLength: 200 } }
+          - {
+              name: consumingSiteId,
+              in: query,
+              schema: { $ref: "#/components/schemas/Id" },
+            }
+          - { $ref: "#/components/parameters/Cursor" }
+          - { $ref: "#/components/parameters/Limit" }
+        responses:
+          "200":
+            description: Visible choices only
+            headers:
+              Cache-Control:
+                { $ref: "#/components/headers/CrossSiteNavigationCache" }
+            content:
+              application/json:
+                schema:
+                  { $ref: "#/components/schemas/CrossSiteDocumentTargetPage" }
+          "400": { $ref: "#/components/responses/BadRequest" }
+          "401": { $ref: "#/components/responses/Unauthenticated" }
+          "403": { $ref: "#/components/responses/Forbidden" }
+          "404": { $ref: "#/components/responses/NotFound" }
+    CrossSiteNavigation:
+      x-docfabric-planned-path: /_docfabric/follow/{handle}
+      get:
+        operationId: followCrossSiteDocumentLink
+        summary: Follow a handle at a verified source entrypoint
+        description: >-
+          Planned for P3-T018. Host and managed prefix establish the source Site.
+          Authorize the current serving source Active before handle lookup, then
+          check the current target Active and its access mode. Location is the
+          verified target entrypoint plus a single opaque handoff. The redirect
+          contains no source credentials, preview tokens, target title, content
+          route, arbitrary return URL or client-supplied target.
+        security: [{}, { cookieAuth: [] }, { bearerAuth: [] }]
+        parameters:
+          - {
+              name: handle,
+              in: path,
+              required: true,
+              schema: { $ref: "#/components/schemas/CrossSiteOpaqueToken" },
+            }
+        responses:
+          "303":
+            description: Continue at the verified target entrypoint
+            headers:
+              Cache-Control:
+                { $ref: "#/components/headers/CrossSiteNavigationCache" }
+              Referrer-Policy:
+                { $ref: "#/components/headers/CrossSiteNavigationReferrer" }
+              Location:
+                {
+                  required: true,
+                  schema:
+                    {
+                      type: string,
+                      pattern: "^https://[^/?#]+/[^?#]*_docfabric/arrive/[a-f0-9]{64}$",
+                    },
+                }
+          "401": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
+          "403": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
+          "404": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
+          "503": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
+    CrossSiteNavigationArrival:
+      x-docfabric-planned-path: /_docfabric/arrive/{ticket}
+      get:
+        operationId: redeemCrossSiteDocumentHandoff
+        summary: Recheck and serve the exact target at a verified entrypoint
+        description: >-
+          Planned for P3-T018. The target Host and managed prefix are server-bound.
+          Recheck the current source binding, source authorization and current
+          target Active. Restricted targets independently require their own
+          Reader session. A login continuation is local and server-bound.
+          After checks, consume the handoff atomically and serve the verified
+          target artifact, never a mutable slug alone.
+        security: [{}, { cookieAuth: [] }, { bearerAuth: [] }]
+        parameters:
+          - {
+              name: ticket,
+              in: path,
+              required: true,
+              schema: { $ref: "#/components/schemas/CrossSiteOpaqueToken" },
+            }
+        responses:
+          "200":
+            description: Authorized exact target content
+            headers:
+              Cache-Control:
+                { $ref: "#/components/headers/CrossSiteNavigationCache" }
+              Referrer-Policy:
+                { $ref: "#/components/headers/CrossSiteNavigationReferrer" }
+            content:
+              text/html:
+                schema: { type: string }
+          "303":
+            description: Optional same-entrypoint login, with a server-bound continuation
+            headers:
+              Cache-Control:
+                { $ref: "#/components/headers/CrossSiteNavigationCache" }
+              Referrer-Policy:
+                { $ref: "#/components/headers/CrossSiteNavigationReferrer" }
+              Location:
+                {
+                  required: true,
+                  schema:
+                    {
+                      type: string,
+                      pattern: "^/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$",
+                    },
+                }
+          "401": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
+          "403": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
+          "404": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
+          "503": { $ref: "#/components/responses/CrossSiteNavigationFailure" }
   securitySchemes:
     bearerAuth:
       type: http
@@ -7613,6 +7753,12 @@ components:
       description: Exact Locale variant; never silently fall back to a different variant
       schema: { $ref: "#/components/schemas/Locale" }
   headers:
+    CrossSiteNavigationCache:
+      required: true
+      schema: { type: string, enum: [no-store] }
+    CrossSiteNavigationReferrer:
+      required: true
+      schema: { type: string, enum: [no-referrer] }
     CacheControl:
       description: Never cache authorized content, errors or replay results
       required: true
@@ -7638,6 +7784,15 @@ components:
       required: true
       schema: { type: string, pattern: "^[1-9][0-9]*$" }
   responses:
+    CrossSiteNavigationFailure:
+      description: Generic failure carrying source-side trace correlation only
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CrossSiteNavigationCache" }
+        Referrer-Policy:
+          { $ref: "#/components/headers/CrossSiteNavigationReferrer" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/CrossSiteNavigationProblem" }
     AssetCleanupStatus:
       description: Cleanup status and candidate page. During scanning the candidate page is empty.
       headers:
@@ -7788,6 +7943,107 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/StorageUnavailableProblem" }
   schemas:
+    CrossSiteOpaqueToken:
+      type: string
+      pattern: "^[a-f0-9]{64}$"
+      description: 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials.
+    CrossSiteDocumentTargetChoice:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          siteId,
+          siteName,
+          documentId,
+          documentTitle,
+          spaceId,
+          spaceName,
+          published,
+        ]
+      properties:
+        siteId: { $ref: "#/components/schemas/Id" }
+        siteName: { $ref: "#/components/schemas/Name" }
+        documentId: { $ref: "#/components/schemas/Id" }
+        documentTitle: { $ref: "#/components/schemas/Name" }
+        spaceId: { $ref: "#/components/schemas/Id" }
+        spaceName: { $ref: "#/components/schemas/Name" }
+        published:
+          {
+            type: boolean,
+            description: Availability hint for the requested locale. It grants no read or publication permission.,
+          }
+    CrossSiteDocumentTargetPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CrossSiteDocumentTargetChoice" }
+        nextCursor:
+          oneOf:
+            [{ $ref: "#/components/schemas/CursorToken" }, { type: "null" }]
+    CrossSiteDiagnosticSource:
+      type: object
+      additionalProperties: false
+      required: [kind, id, revision, requestLocale, sourceBlockId, pointer]
+      properties:
+        kind: { type: string, enum: [document, faq, snippet] }
+        id: { $ref: "#/components/schemas/Id" }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        requestLocale: { $ref: "#/components/schemas/Locale" }
+        sourceBlockId: { $ref: "#/components/schemas/Id" }
+        occurrenceId: { $ref: "#/components/schemas/Id" }
+        pointer:
+          {
+            type: string,
+            pattern: "^(/content/(0|[1-9][0-9]*))+(/marks/(0|[1-9][0-9]*))?$",
+          }
+    CrossSiteDiagnostic:
+      description: >-
+        Return the masked variant for missing, hidden and out-of-project targets.
+        Detailed reasons require effective read access to both the target Site
+        and Document, in addition to authorized source diagnostic access.
+      oneOf:
+        - $ref: "#/components/schemas/CrossSiteMaskedDiagnostic"
+        - $ref: "#/components/schemas/CrossSiteVisibleDiagnostic"
+    CrossSiteMaskedDiagnostic:
+      type: object
+      additionalProperties: false
+      required: [source, code]
+      properties:
+        source: { $ref: "#/components/schemas/CrossSiteDiagnosticSource" }
+        code: { type: string, enum: [unavailable] }
+    CrossSiteVisibleDiagnostic:
+      type: object
+      additionalProperties: false
+      required: [source, code]
+      properties:
+        source: { $ref: "#/components/schemas/CrossSiteDiagnosticSource" }
+        code:
+          type: string
+          enum:
+            [
+              same_site,
+              incompatible_access,
+              locale_unavailable,
+              anchor_unavailable,
+              entry_unavailable,
+              target_unpublished,
+              target_stopped,
+              entrypoint_unavailable,
+            ]
+    CrossSiteNavigationProblem:
+      type: object
+      additionalProperties: false
+      required: [code, traceId]
+      properties:
+        code:
+          {
+            type: string,
+            enum: [UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, SERVICE_UNAVAILABLE],
+          }
+        traceId: { type: string, pattern: "^[a-f0-9]{32}$" }
     PublicationRollback:
       {
         "type": "object",
@@ -9433,7 +9689,9 @@ components:
       description: >-
         Formal KDoc V1. Validators enforce unique block IDs and contiguous,
         non-overlapping documentLink occurrences. Document, FAQ and Snippet
-        write operations reject documentLink during the read-first rollout.
+        write operations reject documentLink when its existing rollout switch is off.
+        Cross-site KDoc V2 is a separately versioned read contract. These running
+        operations accept only V1 and reject all cross-site writes.
     WorkingCopy:
       type: object
       additionalProperties: false

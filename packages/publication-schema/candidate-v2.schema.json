@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.dev/schemas/publication-candidate/v2/schema.json",
+  "title": "DocFabric internal Publication Candidate V2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "projectId",
+    "siteId",
+    "publicationId",
+    "readerSha256",
+    "sources"
+  ],
+  "properties": {
+    "schema": {
+      "const": "publication-candidate"
+    },
+    "version": {
+      "const": 2
+    },
+    "projectId": {
+      "$ref": "#/$defs/id"
+    },
+    "siteId": {
+      "$ref": "#/$defs/id"
+    },
+    "publicationId": {
+      "$ref": "#/$defs/id"
+    },
+    "readerSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["siteId", "documentId"],
+      "properties": {
+        "siteId": {
+          "$ref": "#/$defs/id"
+        },
+        "documentId": {
+          "$ref": "#/$defs/id"
+        },
+        "blockId": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "freeze": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/textOnly"
+        },
+        {
+          "$ref": "#/$defs/navigate"
+        }
+      ]
+    },
+    "textOnly": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceBlockId",
+        "pointer",
+        "target",
+        "outcome",
+        "diagnostic"
+      ],
+      "properties": {
+        "sourceBlockId": {
+          "$ref": "#/$defs/id"
+        },
+        "occurrenceId": {
+          "$ref": "#/$defs/id"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^(/content/(0|[1-9][0-9]*))+(/marks/(0|[1-9][0-9]*))?$"
+        },
+        "target": {
+          "$ref": "#/$defs/target"
+        },
+        "outcome": {
+          "const": "text"
+        },
+        "diagnostic": {
+          "enum": [
+            "unavailable",
+            "same_site",
+            "incompatible_access",
+            "locale_unavailable",
+            "anchor_unavailable",
+            "entry_unavailable",
+            "target_unpublished",
+            "target_stopped",
+            "entrypoint_unavailable"
+          ]
+        }
+      }
+    },
+    "navigate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceBlockId",
+        "pointer",
+        "target",
+        "outcome",
+        "handle",
+        "targetAccess"
+      ],
+      "properties": {
+        "sourceBlockId": {
+          "$ref": "#/$defs/id"
+        },
+        "occurrenceId": {
+          "$ref": "#/$defs/id"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^(/content/(0|[1-9][0-9]*))+(/marks/(0|[1-9][0-9]*))?$"
+        },
+        "target": {
+          "$ref": "#/$defs/target"
+        },
+        "outcome": {
+          "const": "navigate"
+        },
+        "handle": {
+          "$ref": "https://docfabric.dev/schemas/publication/v2/schema.json#/$defs/handle"
+        },
+        "targetAccess": {
+          "enum": ["public", "restricted"]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "revision", "requestLocale", "body", "links"],
+      "properties": {
+        "kind": {
+          "enum": ["document", "faq", "snippet"]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "requestLocale": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"
+        },
+        "body": {
+          "oneOf": [
+            {
+              "$ref": "https://github.com/jacktea/DocFabric/kdoc/v1/schema.json"
+            },
+            {
+              "$ref": "https://github.com/jacktea/DocFabric/kdoc/v2/schema.json"
+            }
+          ]
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/freeze"
+          }
+        }
+      }
+    }
+  }
+}
