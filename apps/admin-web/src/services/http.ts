@@ -31,7 +31,12 @@ export async function apiFetch(
   });
   const url = typeof input === "string" ? input : input.toString();
   const authEndpoint = url.includes("/auth/");
-  if (typeof window === "undefined") return response;
+  if (
+    typeof window === "undefined" ||
+    init.signal?.aborted ||
+    (input instanceof Request && input.signal.aborted)
+  )
+    return response;
   if (!authEndpoint && response.status === 401) {
     window.dispatchEvent(unauthorizedEvent());
   }

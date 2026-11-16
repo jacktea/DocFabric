@@ -26,12 +26,16 @@ const verifyBrowser = process.argv.includes("--browser");
 const verifyReferences = process.argv.includes("--document-references");
 const verifyPublicationLinks = process.argv.includes("--publication-links");
 const verifySpaceSettings = process.argv.includes("--space-settings");
+const verifyOrganizationSettings = process.argv.includes(
+  "--organization-settings",
+);
 const adminBrowserEmail = "settings-admin@example.test";
 const needsSession =
   verifyBrowser ||
   verifyReferences ||
   verifyPublicationLinks ||
-  verifySpaceSettings;
+  verifySpaceSettings ||
+  verifyOrganizationSettings;
 const browserEmail = "search-member@example.test";
 const browserPassword = crypto.randomBytes(18).toString("hex");
 const root = process.cwd();
@@ -322,7 +326,8 @@ try {
           ...(needsSession && userId === "member-user"
             ? ["--email", browserEmail, "--password", browserPassword]
             : []),
-          ...(verifySpaceSettings && userId === "admin-user"
+          ...((verifySpaceSettings || verifyOrganizationSettings) &&
+          userId === "admin-user"
             ? ["--email", adminBrowserEmail, "--password", browserPassword]
             : []),
         ],
@@ -337,7 +342,7 @@ try {
     sql("UPDATE users SET must_change_password=false WHERE id='member-user';");
   }
 
-  if (verifySpaceSettings)
+  if (verifySpaceSettings || verifyOrganizationSettings)
     sql("UPDATE users SET must_change_password=false WHERE id='admin-user';");
 
   // Project setup: admin is administrator; member is editor; external is not a member of this project
@@ -1377,6 +1382,23 @@ try {
     "PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests",
   );
 
+  if (verifyOrganizationSettings) {
+    const { verifyOrganizationSettingsBrowser } = await import(
+      "./organization-settings-browser.mjs"
+    );
+    await verifyOrganizationSettingsBrowser({
+      base,
+      projectId,
+      spaceId: spacePublic,
+      documentId: doc1,
+      adminEmail: adminBrowserEmail,
+      memberEmail: browserEmail,
+      password: browserPassword,
+      sql,
+      admin: (method, route, body, headers) =>
+        op(method, route, admin.bearerToken, body, headers),
+    });
+  }
   if (verifySpaceSettings) {
     const { verifySpaceSettingsBrowser } = await import(
       "./space-settings-browser.mjs"

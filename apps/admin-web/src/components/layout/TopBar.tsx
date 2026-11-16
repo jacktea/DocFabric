@@ -14,6 +14,7 @@ interface TopBarProps {
   search?: ReactNode;
   /** <1024 时打开项目导航抽屉（P2-T013 响应式，≤768 单栏/导航抽屉）。 */
   onOpenNavDrawer?: () => void;
+  onBeforeLogout?: () => boolean;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -25,6 +26,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNavigateToHub,
   search,
   onOpenNavDrawer,
+  onBeforeLogout,
 }) => {
   return (
     <header className="console-palette h-14 w-full bg-[var(--console-surface)] border-b border-[var(--console-line)] flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0 z-40">
@@ -96,7 +98,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-current="page"
               className="text-[var(--console-ink)] truncate"
             >
-              项目中心
+              {pageTitle}
             </span>
           )}
         </nav>
@@ -126,7 +128,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <div className="hidden sm:block h-4 w-px bg-[var(--console-line)] mx-1"></div>
 
-        <UserMenu user={user} />
+        <UserMenu user={user} onBeforeLogout={onBeforeLogout} />
       </div>
     </header>
   );

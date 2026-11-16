@@ -12,7 +12,8 @@ import { ThemeOptionList } from "./ThemeSwitcher.tsx";
 export const UserMenu: React.FC<{
   user: OperatorUser;
   variant?: "compact" | "block";
-}> = ({ user, variant = "compact" }) => {
+  onBeforeLogout?: () => boolean;
+}> = ({ user, variant = "compact", onBeforeLogout }) => {
   const auth = useAuth();
   const [open, setOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -121,6 +122,7 @@ export const UserMenu: React.FC<{
             type="button"
             className="w-full text-left px-3 py-2 text-xs text-rose-700 hover:bg-rose-50"
             onClick={() => {
+              if (onBeforeLogout?.() === false) return;
               setOpen(false);
               void auth.logout();
             }}

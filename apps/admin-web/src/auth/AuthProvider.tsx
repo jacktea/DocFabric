@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { FIXTURE_ORGS, FIXTURE_USER } from "../fixtures/mockData.ts";
@@ -124,6 +125,7 @@ interface AuthContextValue {
   ) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  refreshOrganizationNames: () => Promise<void>;
 }
 
 const demoUser: OperatorUser = {
@@ -146,6 +148,7 @@ const AuthContext = createContext<AuthContextValue>({
   changePassword: async () => {},
   logout: async () => {},
   refresh: async () => {},
+  refreshOrganizationNames: async () => {},
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -160,8 +163,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     demo ? demoOrganizations() : [],
   );
   const [error, setError] = useState<string | null>(null);
+  const currentSession = useRef(session);
 
   const applySession = useCallback((next: AuthSession) => {
+    currentSession.current = next;
     setSession(next);
     setStatus(
       next.mustChangePassword && next.authMethod === "password"
@@ -169,6 +174,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         : "authenticated",
     );
     setError(null);
+  }, []);
+
+  const clearSession = useCallback(() => {
+    currentSession.current = null;
+    setSession(null);
+    setOrganizations([]);
+    setStatus("anonymous");
   }, []);
 
   const loadOrganizations = useCallback(async () => {
@@ -186,9 +198,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const next = await authService.getSession();
       if (!next) {
-        setSession(null);
-        setStatus("anonymous");
-        setOrganizations([]);
+        clearSession();
         return;
       }
       applySession(next);
@@ -197,7 +207,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setError((err as Error).message);
       setStatus("error");
     }
-  }, [applySession, demo, loadOrganizations]);
+  }, [applySession, clearSession, demo, loadOrganizations]);
+
+  const refreshOrganizationNames = useCallback(async () => {
+    const expected = currentSession.current;
+    if (demo || !expected) return;
+    const [sessionResult, listResult] = await Promise.allSettled([
+      authService.getSession(),
+      authService.listOrganizations(),
+    ]);
+    if (currentSession.current !== expected) return;
+    if (sessionResult.status === "rejected") throw sessionResult.reason;
+    const next = sessionResult.value;
+    if (!next) {
+      clearSession();
+      return;
+    }
+    if (
+      next.organizationId !== expected.organizationId ||
+      next.principalId !== expected.principalId
+    ) {
+      setOrganizations([]);
+    }
+    applySession(next);
+    if (listResult.status === "rejected") throw listResult.reason;
+    if (
+      !listResult.value.some(
+        (item) => item.current && item.organizationId === next.organizationId,
+      )
+    ) {
+      throw new Error("Organization session changed during refresh");
+    }
+    setOrganizations(listResult.value);
+  }, [applySession, clearSession, demo]);
 
   useEffect(() => {
     void refresh();
@@ -206,9 +248,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const onUnauthorized = () => {
       if (demo) return;
-      setSession(null);
-      setOrganizations([]);
-      setStatus("anonymous");
+      clearSession();
     };
     const onPasswordChange = () => {
       if (demo) return;
@@ -220,7 +260,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
       window.removeEventListener(PASSWORD_CHANGE_EVENT, onPasswordChange);
     };
-  }, [demo]);
+  }, [clearSession, demo]);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -280,12 +320,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       if (!demo) await authService.logout();
     } finally {
-      setSession(null);
-      setOrganizations([]);
-      setStatus("anonymous");
+      clearSession();
       window.location.hash = "#/login";
     }
-  }, [demo]);
+  }, [clearSession, demo]);
 
   const value = useMemo<AuthContextValue>(() => {
     const user = session ? operatorUser(session) : demoUser;
@@ -303,6 +341,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       changePassword,
       logout,
       refresh,
+      refreshOrganizationNames,
     };
   }, [
     status,
@@ -316,6 +355,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     changePassword,
     logout,
     refresh,
+    refreshOrganizationNames,
   ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

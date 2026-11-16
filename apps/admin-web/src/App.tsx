@@ -6,7 +6,11 @@ import React, {
   useRef,
 } from "react";
 import type { Organization, Project } from "./types.ts";
-import { FIXTURE_ORGS, FIXTURE_PROJECTS } from "./fixtures/mockData.ts";
+import {
+  FIXTURE_ORGS,
+  FIXTURE_PROJECTS,
+  ORG_NAV_ITEMS,
+} from "./fixtures/mockData.ts";
 import {
   defaultProjectService,
   HttpProjectService,
@@ -21,6 +25,7 @@ import {
 import { ProjectHub } from "./components/hub/ProjectHub.tsx";
 import { TeamsHub } from "./components/teams/TeamsHub.tsx";
 import { OrganizationMembersView } from "./components/organizations/OrganizationMembersView.tsx";
+import { OrganizationSettings } from "./components/organizations/OrganizationSettings.tsx";
 import { IdentityIntegration } from "./components/identity/IdentityIntegration.tsx";
 import { ApiTokensView } from "./components/identity/ApiTokensView.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
@@ -71,6 +76,13 @@ const EMPTY_PROJECT: Project = {
   status: "active",
   metricsAvailable: false,
 };
+
+function organizationNav(path: string, legacyNav: string | null) {
+  const [scope, section] = path.split("/");
+  if (scope && scope !== "org") return "projects";
+  const segment = section ?? legacyNav;
+  return ORG_NAV_ITEMS.find((item) => item.path === segment)?.id ?? "projects";
+}
 
 /**
  * Count every item of a cursor-paginated collection. The sidebar badge is a
@@ -137,7 +149,14 @@ const AuthGate: React.FC = () => {
       </div>
     );
   }
-  return <AppRoot />;
+  return (
+    <AppRoot
+      key={JSON.stringify([
+        auth.session?.principalId,
+        auth.session?.organizationId,
+      ])}
+    />
+  );
 };
 
 const AppRoot: React.FC = () => {
@@ -188,7 +207,10 @@ const AppRoot: React.FC = () => {
   }, [activeScope]);
   const [activeProjectRoute, setActiveProjectRoute] =
     useState<string>("overview");
-  const [activeOrgNav, setActiveOrgNav] = useState<string>("projects");
+  const [activeOrgNav, setActiveOrgNav] = useState(() => {
+    const [path, query] = window.location.hash.replace(/^#\/?/, "").split("?");
+    return organizationNav(path, new URLSearchParams(query).get("orgNav"));
+  });
   const [initialSwitcherOpen, setInitialSwitcherOpen] = useState(false);
   const [initialSearchTerm, setInitialSearchTerm] = useState("");
   const [initialCreateModalOpen, setInitialCreateModalOpen] = useState(false);
@@ -215,11 +237,14 @@ const AppRoot: React.FC = () => {
     projects.length,
   ]);
 
+  const currentOrganizationName =
+    auth.session?.organizationName ??
+    organizations.find((org) => org.id === auth.session?.organizationId)?.name;
   const sessionOrg = auth.session
     ? {
         id: auth.session.organizationId,
-        name: auth.session.organizationName ?? auth.session.organizationId,
-        fullName: auth.session.organizationName ?? auth.session.organizationId,
+        name: currentOrganizationName ?? auth.session.organizationId,
+        fullName: currentOrganizationName ?? auth.session.organizationId,
         plan: "已登录",
         projectsCount: projects.length,
         membersCount: 0,
@@ -229,10 +254,7 @@ const AppRoot: React.FC = () => {
 
   const shellOrg = demo
     ? demoCurrentOrg
-    : (organizations.find((org) => org.id === auth.session?.organizationId) ??
-      sessionOrg ??
-      organizations[0] ??
-      FIXTURE_ORGS[0]);
+    : (sessionOrg ?? organizations[0] ?? FIXTURE_ORGS[0]);
 
   const loadProjectsForOrg = useCallback(
     async (orgId: string) => {
@@ -272,6 +294,15 @@ const AppRoot: React.FC = () => {
   }, [auth.status]);
 
   const spaceSettingsLeave = useRef<(() => boolean) | null>(null);
+  const organizationSettingsLeave = useRef<(() => boolean) | null>(null);
+  const allowedOrganizationHref = useRef("");
+  const organizationHistoryEntry = useRef(0);
+  const registerOrganizationSettingsLeave = useCallback(
+    (check: (() => boolean) | null) => {
+      organizationSettingsLeave.current = check;
+    },
+    [],
+  );
   const registerSpaceSettingsLeave = useCallback(
     (check: (() => boolean) | null) => {
       spaceSettingsLeave.current = check;
@@ -281,6 +312,27 @@ const AppRoot: React.FC = () => {
   // Synchronize with URL hash for reproducible testing & navigation.
   useEffect(() => {
     const parseHash = (event?: HashChangeEvent) => {
+      const entry = window.history.state?.docfabricHashEntry as
+        | number
+        | undefined;
+      const approved = allowedOrganizationHref.current === window.location.hash;
+      if (event) allowedOrganizationHref.current = "";
+      if (
+        event &&
+        !approved &&
+        !window.location.hash.startsWith("#/login") &&
+        organizationSettingsLeave.current?.() === false
+      ) {
+        // A rejected back/forward returns to the original history entry.
+        allowedOrganizationHref.current = new URL(event.oldURL).hash;
+        const delta =
+          organizationHistoryEntry.current -
+          (entry ?? organizationHistoryEntry.current + 1);
+        if (delta) window.history.go(delta);
+        else
+          window.history.replaceState(window.history.state, "", event.oldURL);
+        return;
+      }
       if (
         event &&
         !window.location.hash.startsWith("#/login") &&
@@ -288,6 +340,17 @@ const AppRoot: React.FC = () => {
       ) {
         window.history.replaceState(window.history.state, "", event.oldURL);
         return;
+      }
+      organizationHistoryEntry.current =
+        entry ?? organizationHistoryEntry.current + 1;
+      if (entry === undefined) {
+        window.history.replaceState(
+          {
+            ...window.history.state,
+            docfabricHashEntry: organizationHistoryEntry.current,
+          },
+          "",
+        );
       }
       const rawHash = window.location.hash.replace(/^#\/?/, "");
       const [path, queryString] = rawHash.split("?");
@@ -308,11 +371,10 @@ const AppRoot: React.FC = () => {
       } else {
         setInitialSpaceTab("overview");
       }
-      const orgNavParam = searchParams.get("orgNav");
-      if (orgNavParam) setActiveOrgNav(orgNavParam);
-
       if (!path || path.startsWith("org") || path === "login") {
         setActiveScope("org");
+        setActiveOrgNav(organizationNav(path, searchParams.get("orgNav")));
+        if (event) setOrgDrawerOpen(false);
       } else if (path.startsWith("project")) {
         setActiveScope("project");
         const parts = path.split("/");
@@ -402,9 +464,22 @@ const AppRoot: React.FC = () => {
     }
   };
 
-  const handleNavigateToHub = () => {
-    window.location.hash = "/org";
+  const organizationHref = (nav: string) =>
+    `#/org${nav === "projects" ? "" : `/${nav}`}${demo ? "?demo=fixture" : ""}`;
+
+  const navigateOrganization = (nav: string) => {
+    const href = organizationHref(nav);
+    if (href === window.location.hash) {
+      setOrgDrawerOpen(false);
+      return;
+    }
+    if (organizationSettingsLeave.current?.() === false) return;
+    // The settings guard already accepted this in-app transition.
+    allowedOrganizationHref.current = href;
+    window.location.hash = href;
   };
+
+  const handleNavigateToHub = () => navigateOrganization("projects");
 
   const handleSelectProject = (project: Project) => {
     window.location.hash = `/project/${project.name.toLowerCase()}/${activeProjectRoute}`;
@@ -419,6 +494,7 @@ const AppRoot: React.FC = () => {
   };
 
   const handleSelectOrg = async (org: Organization) => {
+    if (activeOrgNav !== "projects" || org.id === shellOrg.id) return;
     if (demo) {
       setDemoCurrentOrg(org);
       await loadProjectsForOrg(org.id);
@@ -426,8 +502,6 @@ const AppRoot: React.FC = () => {
     }
     try {
       await auth.switchOrganization(org.id);
-      await loadProjectsForOrg(org.id);
-      window.location.hash = "/org";
     } catch (err) {
       setHubError(viewErrorFrom(err));
     }
@@ -452,6 +526,7 @@ const AppRoot: React.FC = () => {
       organizations: organizations.length ? organizations : [shellOrg],
       user: auth.user,
       activeNav: activeOrgNav,
+      canSwitchOrganization: activeOrgNav === "projects",
       counts: {
         // An in-flight or failed project read must not render as "0".
         projects: loading || hubError ? undefined : orgFilteredHub.length,
@@ -460,10 +535,7 @@ const AppRoot: React.FC = () => {
         oidc: orgCounts.oidc,
       },
       initialOrgSwitcherOpen: initialSwitcherOpen,
-      onSelectNav: (nav: string) => {
-        setActiveOrgNav(nav);
-        setOrgDrawerOpen(false);
-      },
+      onSelectNav: navigateOrganization,
       onSelectOrg: (org: Organization) => void handleSelectOrg(org),
     };
     return (
@@ -473,9 +545,14 @@ const AppRoot: React.FC = () => {
           currentOrg={shellOrg}
           currentProject={null}
           activeScope="org"
-          pageTitle="项目中心"
+          pageTitle={
+            activeOrgNav === "projects"
+              ? "项目中心"
+              : ORG_NAV_ITEMS.find(({ id }) => id === activeOrgNav)?.label
+          }
           onNavigateToHub={handleNavigateToHub}
           onOpenNavDrawer={() => setOrgDrawerOpen(true)}
+          onBeforeLogout={() => organizationSettingsLeave.current?.() !== false}
         />
         <div className="flex-1 flex overflow-hidden">
           <OrgSidebar {...sidebarProps} className="hidden lg:flex" />
@@ -487,7 +564,14 @@ const AppRoot: React.FC = () => {
               <OrgSidebar {...sidebarProps} className="flex" />
             </NavigationDrawer>
           )}
-          {activeOrgNav === "integrations" ? (
+          {activeOrgNav === "settings" ? (
+            <OrganizationSettings
+              scope={demo ? null : auth.session}
+              href={organizationHref}
+              navigate={navigateOrganization}
+              registerLeave={registerOrganizationSettingsLeave}
+            />
+          ) : activeOrgNav === "integrations" ? (
             <IdentityIntegration currentOrg={shellOrg} demo={demo} />
           ) : activeOrgNav === "tokens" ? (
             <ApiTokensView currentOrg={shellOrg} demo={demo} />

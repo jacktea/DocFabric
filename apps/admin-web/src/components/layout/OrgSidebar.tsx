@@ -23,6 +23,7 @@ interface OrgSidebarProps {
   user: OperatorUser;
   activeNav: string;
   counts?: OrgNavCounts;
+  canSwitchOrganization: boolean;
   initialOrgSwitcherOpen?: boolean;
   className?: string;
   onSelectNav: (id: string) => void;
@@ -52,6 +53,7 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
   user,
   activeNav,
   counts,
+  canSwitchOrganization,
   initialOrgSwitcherOpen = false,
   className = "",
   onSelectNav,
@@ -63,8 +65,8 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
   const triggerRef = useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    setOrgSwitcherOpen(initialOrgSwitcherOpen);
-  }, [initialOrgSwitcherOpen]);
+    setOrgSwitcherOpen(canSwitchOrganization && initialOrgSwitcherOpen);
+  }, [canSwitchOrganization, initialOrgSwitcherOpen]);
 
   return (
     <aside
@@ -76,23 +78,30 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
         <div className="relative">
           <div
             ref={triggerRef}
-            tabIndex={0}
-            onClick={() => setOrgSwitcherOpen(!orgSwitcherOpen)}
+            tabIndex={canSwitchOrganization ? 0 : undefined}
+            onClick={
+              canSwitchOrganization
+                ? () => setOrgSwitcherOpen(!orgSwitcherOpen)
+                : undefined
+            }
             onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
+              if (
+                canSwitchOrganization &&
+                (e.key === "Enter" || e.key === " ")
+              ) {
                 e.preventDefault();
                 setOrgSwitcherOpen(!orgSwitcherOpen);
               }
             }}
-            className={`p-2 rounded-lg border flex items-center justify-between cursor-pointer transition-colors ${
+            className={`p-2 rounded-lg border flex items-center justify-between transition-colors ${canSwitchOrganization ? "cursor-pointer hover:bg-[var(--console-hover)]" : ""} ${
               orgSwitcherOpen
                 ? "border-[var(--console-line)] bg-[var(--console-selected)]"
-                : "bg-[var(--console-surface)] border-[var(--console-line)] hover:bg-[var(--console-hover)]"
+                : "bg-[var(--console-surface)] border-[var(--console-line)]"
             }`}
-            title="切换企业与组织"
-            role="button"
-            aria-expanded={orgSwitcherOpen}
-            aria-haspopup="dialog"
+            title={canSwitchOrganization ? "切换企业与组织" : undefined}
+            role={canSwitchOrganization ? "button" : undefined}
+            aria-expanded={canSwitchOrganization ? orgSwitcherOpen : undefined}
+            aria-haspopup={canSwitchOrganization ? "dialog" : undefined}
           >
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-[var(--console-hover)] text-[var(--console-ink)] flex items-center justify-center font-semibold text-xs shrink-0">
@@ -109,15 +118,17 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
                 </div>
               </div>
             </div>
-            <Icon
-              name={orgSwitcherOpen ? "expand_less" : "unfold_more"}
-              size={16}
-              className="text-slate-400 shrink-0 ml-1"
-            />
+            {canSwitchOrganization && (
+              <Icon
+                name={orgSwitcherOpen ? "expand_less" : "unfold_more"}
+                size={16}
+                className="text-slate-400 shrink-0 ml-1"
+              />
+            )}
           </div>
 
           {/* Org Switcher Popover */}
-          {orgSwitcherOpen && (
+          {canSwitchOrganization && orgSwitcherOpen && (
             <OrgSwitcherPopover
               currentOrg={currentOrg}
               organizations={organizations}

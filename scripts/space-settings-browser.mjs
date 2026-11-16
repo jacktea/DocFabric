@@ -18,7 +18,12 @@ function check(response, status) {
 }
 
 /** @param {CoreRequest} admin @param {string} project @param {string} spaceId @param {string} documentId */
-async function setupActivePublication(admin, project, spaceId, documentId) {
+export async function setupActivePublication(
+  admin,
+  project,
+  spaceId,
+  documentId,
+) {
   const { siteId } = check(
     await admin(
       "POST",

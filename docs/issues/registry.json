@@ -2280,12 +2280,13 @@
       "phase": 7,
       "epic": "P7-E04",
       "title": "组织设置页面与导航闭环",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P7-T010"
       ],
-      "owner": null,
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access@82e9fbad37cab1b8d5d4f14191c9cc58cda1611b",
       "path": "phase-7/P7-T011.md"
     },
     {
