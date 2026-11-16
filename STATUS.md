@@ -1,3 +1,7 @@
+## 2026-11-16 P3-T016 跨站点文档引用设计
+
+[P3-T016](docs/issues/phase-3/P3-T016.md) **Done / self_review_passed（自审）**。已交付 [ADR-049 提案](docs/adr/ADR-049-cross-site-document-links.md)、[X01–X14 验收矩阵](docs/design/cross-site-document-links-acceptance.md) 和 P3-T017～T019（execution／Planned）。D1–D6 待人工确认。[设计证据](docs/issues/evidence/P3-T016.md) · [P3-T017 交接](docs/issues/handoffs/P3-T017-next-session.md)。
+
 ## 2026-11-16 P2-T049 行内文档引用
 
 [P2-T049](docs/issues/phase-2/P2-T049.md) **Done / self_review_passed（自审）**。Document、FAQ、Snippet 行内链接及冻结发布链路已通过真实 Core 与 Chromium 联合验收。OpenAPI 0.61.0，171 个操作。新写入默认关闭。根 lint 和根 TypeScript 的既有失败见[验收与命令](docs/issues/evidence/P2-T049.md)。[P3-T016 设计交接](docs/issues/handoffs/P3-T016-next-session.md)。

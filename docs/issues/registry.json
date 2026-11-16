@@ -332,7 +332,11 @@
       "phase": 3,
       "title": "文档链接发布与跨站设计",
       "issue_ids": [
-        "P3-T015"
+        "P3-T015",
+        "P3-T016",
+        "P3-T017",
+        "P3-T018",
+        "P3-T019"
       ],
       "path": "phase-3/README.md#p3-e04"
     }
@@ -2130,6 +2134,66 @@
       "review": "self_review_passed",
       "evidence": "evidence/P2-T049.md",
       "path": "phase-2/P2-T049.md"
+    },
+    {
+      "id": "P3-T016",
+      "phase": 3,
+      "epic": "P3-E04",
+      "title": "跨站点文档引用规则与契约设计",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T015"
+      ],
+      "owner": "Codex",
+      "review": "self_review_passed",
+      "path": "phase-3/P3-T016.md",
+      "baseline": "codex/phase-7-internal-knowledge-access@636fb39bb6f507a77465c39113ae4382f0253ba9",
+      "evidence": "evidence/P3-T016.md"
+    },
+    {
+      "id": "P3-T017",
+      "phase": 3,
+      "epic": "P3-E04",
+      "title": "跨站点文档引用正式合同与消费兼容",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T016",
+        "P2-T049"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T017.md"
+    },
+    {
+      "id": "P3-T018",
+      "phase": 3,
+      "epic": "P3-E04",
+      "title": "跨站点发布解析与受控读者导航",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T017",
+        "P7-EXIT"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T018.md"
+    },
+    {
+      "id": "P3-T019",
+      "phase": 3,
+      "epic": "P3-E04",
+      "title": "跨站点作者入口与端到端联合验收",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T018"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-3/P3-T019.md"
     }
   ],
   "gates": [

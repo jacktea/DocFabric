@@ -140,3 +140,4 @@ Follow-ups
 - [ADR-047 — 读者访问/反馈事件、日聚合与 90 天保留期](ADR-047-analytics-events-retention.md) — P8-T004 / OpenAPI 0.56.0 additive / forward 0044 / PV 按页面加载、UV 按站点+UTC 日+匿名会话哈希去重 / 有帮助投票按站点+route+日+会话唯一 / 日聚合长期保留、原始明细 90 天 / Worker 调度与 advisory lock / 无 Core 事件、无身份/IP/UA。
 
 - [ADR-048 — 行内文档引用与冻结绑定](ADR-048-inline-document-links.md) — P2-T048，KDoc / Publication V1 可选扩展，OpenAPI 0.60.0，消费端先行。
+- [ADR-049 — 同 Project 跨站点文档引用](ADR-049-cross-site-document-links.md) — P3-T016，Proposed，D1–D6 待人工确认。
