@@ -29,7 +29,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header className="console-palette h-14 w-full bg-[var(--console-surface)] border-b border-[var(--console-line)] flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0 z-40">
       {/* Left: Brand + Breadcrumbs */}
-      <div className="flex flex-1 sm:flex-initial items-center gap-2 sm:gap-3 min-w-0">
+      <div className="flex flex-1 sm:flex-initial sm:min-w-0 items-center gap-2 sm:gap-3 min-w-0">
         {onOpenNavDrawer && (
           <button
             type="button"
@@ -61,26 +61,26 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <button
             onClick={onNavigateToHub}
-            className="hidden sm:block min-w-0 max-w-40 hover:text-slate-900 transition-colors truncate"
+            className="hidden sm:block min-w-0 max-w-36 hover:text-[var(--console-ink)] transition-colors truncate"
           >
             {currentOrg.name}
           </button>
 
           <span
             aria-hidden="true"
-            className="hidden sm:inline shrink-0 text-slate-400"
+            className="hidden sm:inline shrink-0 text-[var(--console-muted)]"
           >
             /
           </span>
 
           {activeScope === "project" && currentProject ? (
             <>
-              <span className="hidden sm:block text-[var(--console-secondary)] truncate">
+              <span className="hidden sm:block max-w-36 text-[var(--console-secondary)] truncate">
                 {currentProject.name}
               </span>
               <span
                 aria-hidden="true"
-                className="hidden sm:inline shrink-0 text-slate-400"
+                className="hidden sm:inline shrink-0 text-[var(--console-muted)]"
               >
                 /
               </span>

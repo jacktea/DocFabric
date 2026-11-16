@@ -23,6 +23,7 @@ import {
   type ProjectSearchHit,
 } from "../../services/searchService.ts";
 import { projectSearchHitHref, searchKindCopy } from "./searchNavigation.ts";
+import { HighlightText } from "./HighlightText.tsx";
 
 interface ProjectSearchViewProps {
   currentProject: Project;
@@ -503,11 +504,9 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
     ? validationCopy[hit.validationState]
     : undefined;
 
-  const title = hit.highlights.title ? (
-    <span dangerouslySetInnerHTML={{ __html: hit.highlights.title }} />
-  ) : (
-    hit.title
-  );
+  const title = <HighlightText text={hit.highlights.title || hit.title} />;
+  const bodySnippetText =
+    hit.highlights.bodyText?.trim() || hit.bodySnippet?.trim() || "";
 
   return (
     <div
@@ -665,11 +664,10 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
           </div>
         )}
 
-      {hit.bodySnippet && (
-        <div
-          className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed font-mono"
-          dangerouslySetInnerHTML={{ __html: hit.bodySnippet }}
-        />
+      {bodySnippetText && (
+        <div className="text-xs text-[var(--console-secondary)] bg-[var(--console-sidebar)]/60 p-2.5 rounded-lg border border-[var(--console-line)] leading-relaxed">
+          <HighlightText text={bodySnippetText} />
+        </div>
       )}
     </div>
   );

@@ -8,6 +8,7 @@ import {
   FixtureSearchService,
   type ProjectSearchResult,
 } from "../services/searchService.ts";
+import { parseHighlightTokens } from "../components/search/highlightTokens.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -221,4 +222,61 @@ test("UI Invariants: ProjectSearchView source code enforces prototype correction
   );
   assert.ok(content.includes("ViewNoResults"), "Includes no results state");
   assert.ok(content.includes("HitCard"), "Includes hit card renderer");
+  assert.equal(
+    content.includes("dangerouslySetInnerHTML"),
+    false,
+    "Full search must use safe <mark> token rendering instead of raw HTML injection",
+  );
+});
+
+test("parseHighlightTokens: splits literal <mark> spans safely without HTML injection", () => {
+  assert.deepEqual(parseHighlightTokens(""), []);
+  assert.deepEqual(parseHighlightTokens("plain text"), [
+    { text: "plain text", highlighted: false },
+  ]);
+  assert.deepEqual(
+    parseHighlightTokens("...在步骤二配置 <mark>DQA</mark> 校验规则..."),
+    [
+      { text: "...在步骤二配置 ", highlighted: false },
+      { text: "DQA", highlighted: true },
+      { text: " 校验规则...", highlighted: false },
+    ],
+  );
+  assert.deepEqual(
+    parseHighlightTokens(
+      "<script>alert(1)</script><mark>SSO</mark><img src=x>",
+    ),
+    [
+      { text: "<script>alert(1)</script>", highlighted: false },
+      { text: "SSO", highlighted: true },
+      { text: "<img src=x>", highlighted: false },
+    ],
+  );
+  assert.deepEqual(parseHighlightTokens("unclosed <mark>tag"), [
+    { text: "unclosed <mark>tag", highlighted: false },
+  ]);
+});
+
+test("UI Invariants: ProjectQuickSearch uses desktop inline input, anchored popover, and snippet highlights", () => {
+  const quickPath = path.resolve(
+    __dirname,
+    "../components/search/ProjectQuickSearch.tsx",
+  );
+  const source = fs.readFileSync(quickPath, "utf8");
+
+  assert.ok(
+    source.includes('role="search"') && source.includes('role="region"'),
+    "Desktop quick search renders an inline search form and anchored results region",
+  );
+  assert.ok(
+    source.includes("HighlightText") &&
+      source.includes("hit.highlights.bodyText") &&
+      source.includes("hit.bodySnippet"),
+    "Quick search renders highlighted titles and body context snippets",
+  );
+  assert.equal(
+    source.includes("dangerouslySetInnerHTML"),
+    false,
+    "Quick search must not inject raw HTML",
+  );
 });

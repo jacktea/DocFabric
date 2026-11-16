@@ -121,14 +121,23 @@ export async function verifyAdminSearchNavigation(options) {
     const app = `${origin}/#/project/${projectId}`;
     const searchPath = `/api/v1/projects/${projectId}/search`;
     const input = page.getByRole("textbox", { name: "搜索关键词" });
-    const launcher = page.getByRole("button", { name: "搜索知识、FAQ、API…" });
-    const quick = page.getByRole("dialog", { name: /^搜索 / });
-    const quickInput = quick.getByRole("textbox", {
+    const desktopInput = page
+      .locator("header")
+      .getByRole("textbox", { name: "项目快速搜索关键词" });
+    const desktopSearchForm = page
+      .locator("header")
+      .getByRole("search", { name: /^在 .* 中快速搜索$/ });
+    const desktopQuick = page.getByRole("region", { name: /^搜索 / });
+    const mobileLauncher = page
+      .locator("header")
+      .getByRole("button", { name: "搜索知识、FAQ、API…" });
+    const mobileQuick = page.getByRole("dialog", { name: /^搜索 / });
+    const mobileInput = mobileQuick.getByRole("textbox", {
       name: "项目快速搜索关键词",
     });
     const submitButton = page
       .getByRole("button", { name: "搜索", exact: true })
-      .and(page.locator("form button"));
+      .and(page.locator("main form button"));
     const hits = page.getByTestId("search-hit-card");
     /** @param {string} term */
     const searchResponse = (term) =>
@@ -158,11 +167,24 @@ export async function verifyAdminSearchNavigation(options) {
 
     /** @param {string} term @param {"enter" | "button"} [via] */
     async function submitQuick(term, via = "enter") {
-      await quickInput.fill(term);
+      if (await mobileInput.isVisible().catch(() => false)) {
+        await mobileInput.fill(term);
+        const pending = searchResponse(term);
+        if (via === "enter") await mobileInput.press("Enter");
+        else
+          await mobileQuick
+            .getByRole("button", { name: "搜索", exact: true })
+            .click();
+        return await pending;
+      }
+      await desktopInput.click();
+      await desktopInput.fill(term);
       const pending = searchResponse(term);
-      if (via === "enter") await quickInput.press("Enter");
+      if (via === "enter") await desktopInput.press("Enter");
       else
-        await quick.getByRole("button", { name: "搜索", exact: true }).click();
+        await desktopSearchForm
+          .getByRole("button", { name: "搜索", exact: true })
+          .click();
       return await pending;
     }
 
@@ -170,7 +192,7 @@ export async function verifyAdminSearchNavigation(options) {
     await page.getByLabel("邮箱").fill(email);
     await page.getByLabel("密码").fill(password);
     await page.getByRole("button", { name: "登录", exact: true }).click();
-    await launcher.waitFor();
+    await desktopInput.waitFor();
     assert(
       (await context.cookies()).some(
         (cookie) => cookie.name === "docfabric_session" && cookie.httpOnly,
@@ -179,8 +201,9 @@ export async function verifyAdminSearchNavigation(options) {
     assert(!(await page.getByText("⌘K", { exact: true }).isVisible()));
     const overviewUrl = page.url();
     const requestCount = searchRequests.length;
-    await launcher.click();
-    await quickInput.and(page.locator(":focus")).waitFor();
+    await desktopInput.click();
+    await desktopInput.and(page.locator(":focus")).waitFor();
+    assert.equal(await mobileQuick.count(), 0);
     await page.keyboard.insertText("单点登录");
     assert.equal(searchRequests.length, requestCount);
     const chinese = searchResponse("单点登录");
@@ -188,19 +211,22 @@ export async function verifyAdminSearchNavigation(options) {
     const chineseResult = await chinese;
     assert.equal(chineseResult.status(), 200);
     assert.equal(new URL(chineseResult.url()).searchParams.get("limit"), "6");
-    await quick
+    await desktopQuick
       .getByRole("link", { name: /单点登录常见故障排查手册/ })
       .waitFor();
+    assert((await desktopQuick.locator("mark").count()) > 0);
     assert.equal(page.url(), overviewUrl);
     assert.equal(await page.getByTestId("project-search-view").count(), 0);
     await screenshot("quick-desktop");
-    await quick.getByRole("link", { name: /查看全部 .* 条结果/ }).click();
-    await quick.waitFor({ state: "hidden" });
+    await desktopQuick
+      .getByRole("link", { name: /查看全部 .* 条结果/ })
+      .click();
+    await desktopQuick.waitFor({ state: "hidden" });
     assert.equal(await input.inputValue(), "单点登录");
     await hits.filter({ hasText: "单点登录常见故障排查手册" }).waitFor();
     assert((await hits.locator("mark").count()) > 0);
     console.log(
-      "PASS: real console login, submit Chinese query from overview, results in place and explicit transfer to full results",
+      "PASS: real console login, inline desktop query from overview, highlighted snippet popover and explicit transfer to full results",
     );
 
     const filter = page.getByTestId("kind-chip-document");
@@ -216,58 +242,55 @@ export async function verifyAdminSearchNavigation(options) {
     const hitText = await hits.allInnerTexts();
     const filterStyle = await filter.getAttribute("class");
     const filteredUrl = page.url();
-    await page.keyboard.press("Tab");
-    await launcher.click();
-    await quickInput.and(page.locator(":focus")).waitFor();
+    await desktopInput.click();
+    await desktopInput.and(page.locator(":focus")).waitFor();
+    await submitQuick("单点登录");
+    await desktopQuick.waitFor();
     await page.keyboard.press("Escape");
-    await quick.waitFor({ state: "hidden" });
-    await launcher.and(page.locator(":focus")).waitFor();
+    await desktopQuick.waitFor({ state: "hidden" });
+    await desktopInput.and(page.locator(":focus")).waitFor();
     assert.equal(await input.inputValue(), "单点登录");
     assert.equal(await filter.getAttribute("class"), filterStyle);
     assert.deepEqual(await hits.allInnerTexts(), hitText);
     assert.equal(page.url(), filteredUrl);
     console.log(
-      "PASS: quick search on the full search page preserves input, results, filters and URL; Escape restores focus",
+      "PASS: quick search on the full search page preserves input, results, filters and URL; Escape closes popover while keeping focus",
     );
 
     await page.goto(`${app}/overview`);
-    await launcher.focus();
-    await page.keyboard.press("Space");
-    await quickInput.and(page.locator(":focus")).waitFor();
     const unmatched = "p4t009zzunmatched";
     const empty = await submitQuick(unmatched, "button");
     assert.equal(empty.status(), 200);
     assert.equal((await empty.json()).total, 0);
-    await quick.getByText("未找到匹配的内容。").waitFor();
+    await desktopQuick.getByText("未找到匹配的内容。").waitFor();
     await page.mouse.click(15, 500);
-    await quick.waitFor({ state: "hidden" });
-    await launcher.and(page.locator(":focus")).waitFor();
+    await desktopQuick.waitFor({ state: "hidden" });
     console.log(
-      "PASS: keyboard Space activation, real Core empty state and outside dismissal with focus restoration",
+      "PASS: inline button submit, real Core empty state and outside dismissal",
     );
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${app}/overview`);
-    await launcher.click();
-    await quickInput.and(page.locator(":focus")).waitFor();
+    await mobileLauncher.click();
+    await mobileInput.and(page.locator(":focus")).waitFor();
     assert.equal((await submitQuick("单点登录")).status(), 200);
-    await quick
+    await mobileQuick
       .getByRole("link", { name: /单点登录常见故障排查手册/ })
       .waitFor();
-    const panelBounds = await quick.boundingBox();
+    const panelBounds = await mobileQuick.boundingBox();
     assert(
       panelBounds &&
         panelBounds.x >= 0 &&
         panelBounds.x + panelBounds.width <= 390,
     );
     await screenshot("quick-390");
-    await quick.getByRole("button", { name: "关闭项目搜索" }).click();
+    await mobileQuick.getByRole("button", { name: "关闭项目搜索" }).click();
     await page.getByRole("button", { name: "打开项目导航" }).click();
     const drawer = page.getByRole("dialog", { name: "项目导航" });
     await drawer.getByRole("button", { name: "搜索", exact: true }).click();
     await drawer.waitFor({ state: "hidden" });
     await input.and(page.locator(":focus")).waitFor();
-    assert.equal(await launcher.isVisible(), true);
+    assert.equal(await mobileLauncher.isVisible(), true);
     await page.keyboard.insertText("单点登录");
     assert.equal((await submit("单点登录")).status(), 200);
     await hits.first().waitFor();
@@ -294,9 +317,8 @@ export async function verifyAdminSearchNavigation(options) {
     for (const via of ["title", "detail", "quick"]) {
       if (via === "quick") {
         await page.goto(`${app}/overview`);
-        await launcher.click();
         assert.equal((await submitQuick("Enterprise")).status(), 200);
-        const quickHit = quick.getByRole("link", {
+        const quickHit = desktopQuick.getByRole("link", {
           name: new RegExp(englishTitle),
         });
         assert.equal(await quickHit.getAttribute("href"), documentHash);
@@ -306,7 +328,7 @@ export async function verifyAdminSearchNavigation(options) {
         await quickHit.press("Enter");
         await page.waitForURL(`**${documentHash}`);
         assert.equal((await draft).status(), 200);
-        await quick.waitFor({ state: "hidden" });
+        await desktopQuick.waitFor({ state: "hidden" });
         await page
           .locator(".document-editor")
           .getByText(englishBody, { exact: true })
@@ -349,8 +371,8 @@ export async function verifyAdminSearchNavigation(options) {
     const edit = " In-progress editing text.";
     await editorBody.press("End");
     await page.keyboard.insertText(edit);
-    await launcher.click();
-    await quickInput.and(page.locator(":focus")).waitFor();
+    await desktopInput.click();
+    await desktopInput.and(page.locator(":focus")).waitFor();
     let release = () => {};
     const holdRequest = new Promise((resolve) => {
       release = () => resolve(undefined);
@@ -365,14 +387,16 @@ export async function verifyAdminSearchNavigation(options) {
     );
     const fromEditor = submitQuick("Navigation");
     try {
-      await quick.getByRole("status").getByText("正在搜索…").waitFor();
+      await desktopQuick.getByRole("status").getByText("正在搜索…").waitFor();
     } finally {
       release();
     }
     assert.equal((await fromEditor).status(), 200);
-    await quick.getByRole("link", { name: /Navigation Users API/ }).waitFor();
+    await desktopQuick
+      .getByRole("link", { name: /Navigation Users API/ })
+      .waitFor();
     await page.keyboard.press("Escape");
-    await quick.waitFor({ state: "hidden" });
+    await desktopQuick.waitFor({ state: "hidden" });
     assert.equal(page.url(), editorUrl);
     assert((await editorBody.innerText()).includes(edit.trim()));
     console.log(
@@ -399,7 +423,6 @@ export async function verifyAdminSearchNavigation(options) {
     assert.equal((await faqDraft.json()).question, "单点登录常见问题");
     await page.getByTestId("faq-save-status").waitFor();
 
-    await launcher.click();
     assert.equal(
       (await submitQuick("Federated login questions")).status(),
       200,
@@ -407,7 +430,7 @@ export async function verifyAdminSearchNavigation(options) {
     const englishFaqDraft = page.waitForResponse((response) =>
       response.url().endsWith(`/faqs/${faqId}/draft?locale=en`),
     );
-    await quick
+    await desktopQuick
       .getByRole("link", { name: /Federated login questions/ })
       .click();
     await page.waitForURL(`**/faq?faqId=${faqId}&locale=en`);
@@ -419,13 +442,12 @@ export async function verifyAdminSearchNavigation(options) {
     );
     await page.getByTestId("faq-save-status").waitFor();
 
-    await launcher.click();
     assert.equal((await submitQuick("Navigation")).status(), 200);
     const [apiRead] = await Promise.all([
       page.waitForResponse((response) =>
         new URL(response.url()).pathname.endsWith(`/api-definitions/${apiId}`),
       ),
-      quick.getByRole("link", { name: /Navigation Users API/ }).click(),
+      desktopQuick.getByRole("link", { name: /Navigation Users API/ }).click(),
     ]);
     await page.waitForURL(`**/api?apiDefinitionId=${apiId}`);
     assert.equal(apiRead.status(), 200);
@@ -434,22 +456,23 @@ export async function verifyAdminSearchNavigation(options) {
       "PASS: full search FAQ and quick search English FAQ and API hits render exact authorized Core detail",
     );
 
-    await launcher.click();
     setSearchEngineReachable(false);
     const unavailable = await submitQuick("Enterprise");
     assert.equal(unavailable.status(), 503);
     assert.equal((await unavailable.json()).code, "SEARCH_UNAVAILABLE");
-    await quick
+    await desktopQuick
       .getByRole("alert")
       .getByText("检索服务不可用，请稍后重试。")
       .waitFor();
-    const errorText = await quick.innerText();
+    const errorText = await desktopQuick.innerText();
     assert.doesNotMatch(errorText, /Meilisearch|docfabric_admin_v1/i);
     setSearchEngineReachable(true);
     const retry = searchResponse("Enterprise");
-    await quick.getByRole("button", { name: "重试检索" }).click();
+    await desktopQuick.getByRole("button", { name: "重试检索" }).click();
     assert.equal((await retry).status(), 200);
-    await quick.getByRole("link", { name: new RegExp(englishTitle) }).waitFor();
+    await desktopQuick
+      .getByRole("link", { name: new RegExp(englishTitle) })
+      .waitFor();
     console.log(
       "PASS: interrupted Meilisearch connection returns Core 503 and friendly UI; reconnect and retry recover",
     );
@@ -472,7 +495,6 @@ export async function verifyAdminSearchNavigation(options) {
     await page.getByText("文档不存在或不可见").waitFor();
     assert(!requested.some((url) => url.includes(`/documents/${docId}/draft`)));
     assert(!(await page.locator("body").innerText()).includes(englishBody));
-    await launcher.click();
     const result = await submitQuick("Enterprise");
     assert.equal(result.status(), 200);
     const data = await result.json();
@@ -481,8 +503,8 @@ export async function verifyAdminSearchNavigation(options) {
     for (const counts of Object.values(data.facets)) {
       assert(Object.values(counts).every((count) => count === 0));
     }
-    await quick.getByText("未找到匹配的内容。").waitFor();
-    assert.equal(await quick.getByRole("link").count(), 0);
+    await desktopQuick.getByText("未找到匹配的内容。").waitFor();
+    assert.equal(await desktopQuick.getByRole("link").count(), 0);
     console.log(
       "PASS: official grant removal with hit still indexed; 404 deep link, no draft request or body, and zero search items/total/facets",
     );
