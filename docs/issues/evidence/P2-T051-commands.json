@@ -53,7 +53,7 @@
     },
     {
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
-      "command": "pnpm exec prettier --check $(git diff --name-only -- apps/admin-web scripts) apps/admin-web/src/components/spaces/SpaceMetadataFields.tsx scripts/space-settings-browser.mjs",
+      "command": "pnpm exec prettier --check $(git diff --name-only 526a9fc595a653fd029ec63f2afbd8e0cae33fbb -- apps/admin-web scripts)",
       "exit": 0,
       "result": "本任务所有修改和新增 TS/TSX/MJS 路径格式通过。",
       "log": "/tmp/docfabric-p2t051/prettier-targeted.log"
@@ -63,7 +63,7 @@
       "command": "PATH=/tmp/docfabric-goshim:$PATH pnpm test",
       "exit": 0,
       "result": "根 Node、工作区和 Go 测试通过。",
-      "log": "/tmp/docfabric-p2t051/root-test-candidate.log"
+      "log": "/tmp/docfabric-p2t051/root-test-complete.log"
     },
     {
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
@@ -111,14 +111,20 @@
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "command": "PATH=/tmp/docfabric-goshim:$PATH DOCFABRIC_SPACE_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2t051/screenshots node scripts/admin-search-query-core.mjs --space-settings",
       "exit": 0,
-      "result": "隔离 Core/PostgreSQL/Worker 与 Chromium 的最终 S01–S05/U01–U02 通过。",
-      "log": "/tmp/docfabric-p2t051/browser-candidate.log"
+      "result": "完整隔离 Core/PostgreSQL/Worker 与 Chromium 的 S01–S05/U01–U02 通过，含文档空态管理员 201 与查看者无入口。",
+      "log": "/tmp/docfabric-p2t051/browser-complete.log"
     },
     {
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "command": "git diff --check",
       "exit": 0,
       "result": "预存修改与本任务实施差异无空白错误。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --check 526a9fc595a653fd029ec63f2afbd8e0cae33fbb 0779c6da66eaf38d34463871df798d39d0a3e79e",
+      "exit": 0,
+      "result": "Review 后自审最终候选差异，并复核前置依赖和预存修改的内容。"
     }
   ],
   "developmentRuns": {
@@ -126,5 +132,7 @@
     "browser": "早期复跑修正导航角色、带 datalist 的输入定位、首次引导异步接管、动态提交按钮与候选选择器定位。",
     "build": "阶段性构建发现生成的 Space 类型需区分完整正式 DTO 和仅旧身份字段的内部适配视图。",
     "formFaultInjection": "请求时序和网络故障由 Playwright 控制，真实 HTTP 状态、业务响应及持久化来自 Core。"
-  }
+  },
+  "initialReviewCandidate": "e8ed4c8b3183a61543f6362924f8746c3202f81a",
+  "candidate": "0779c6da66eaf38d34463871df798d39d0a3e79e"
 }

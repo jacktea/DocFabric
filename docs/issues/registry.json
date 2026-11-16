@@ -2246,13 +2246,14 @@
       "phase": 2,
       "epic": "P2-E15",
       "title": "空间表单与新建文档默认值接入",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T050"
       ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@526a9fc595a653fd029ec63f2afbd8e0cae33fbb",
+      "review": "self_review_passed",
       "evidence": "evidence/P2-T051.md",
       "path": "phase-2/P2-T051.md"
     },

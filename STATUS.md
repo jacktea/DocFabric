@@ -1,6 +1,6 @@
 ## 2026-11-16 P2-T051 空间表单与新建文档默认值接入
 
-[P2-T051](docs/issues/phase-2/P2-T051.md) **Review**。已接通空间元数据创建、设置和合法维护候选，四个 Document 新建入口按 Space 和 Project 的实时设置初始化。真实 Core/PostgreSQL 与 Chromium 的 S01–S05、U01–U02 已执行，等待对候选差异、依赖和证据的单独自审。[验收证据](docs/issues/evidence/P2-T051.md) · [实际命令](docs/issues/evidence/P2-T051-commands.json)。
+[P2-T051](docs/issues/phase-2/P2-T051.md) **Done / self_review_passed（自审）**，本地实施候选 `0779c6d`。空间表单已接通元数据和合法维护候选，文档列表顶部及空态、空间概览及内容结构、首次引导均采用真实默认值。S01–S05、U01–U02 在实际 Core/PostgreSQL 和 Chromium 通过，支持的 HTTP 条件写、归档及 Active Publication 前后对照有运行证据。根 lint 和额外根 TypeScript 的基线失败见[验收证据](docs/issues/evidence/P2-T051.md) · [实际命令](docs/issues/evidence/P2-T051-commands.json)。[P7-T010 下一会话提示词](docs/issues/handoffs/P7-T010-next-session.md)。
 
 ## 2026-11-16 P2-T050 空间元数据正式契约与持久化
 
