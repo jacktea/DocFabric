@@ -14,14 +14,14 @@ export function buildBlockLink(input: {
   projectId: string;
   documentId: string;
   locale: string;
-  blockId: string;
+  blockId?: string;
   demo?: boolean;
 }): string {
   const query = new URLSearchParams({
     documentId: input.documentId,
     locale: input.locale,
-    blockId: input.blockId,
   });
+  if (input.blockId) query.set("blockId", input.blockId);
   if (input.demo) query.set("demo", "editor");
   return `#/project/${encodeURIComponent(input.projectId)}/documents?${query.toString()}`;
 }

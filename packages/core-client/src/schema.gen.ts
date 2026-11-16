@@ -3121,6 +3121,8 @@ export interface components {
       documentId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
       spaceId: components["schemas"]["Id"];
+      /** @description Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space. */
+      spaceLifecycle?: components["schemas"]["Lifecycle"];
       membership: components["schemas"]["Membership"];
       variants: components["schemas"]["VariantSummary"][];
       authorization: components["schemas"]["AuthorizationContext"];
@@ -7539,6 +7541,8 @@ export interface operations {
   listProjectDocuments: {
     parameters: {
       query?: {
+        /** @description Case-insensitive literal substring of a Document ID or any of its Locale titles. Trimmed whitespace is ignored. Bound to the cursor along with the other filters and current permissions. */
+        q?: string;
         /** @description Optional owner Space in this Project; required when filtering by Collection */
         spaceId?: components["schemas"]["Id"];
         /** @description Same-Space membership filter; requires spaceId */
@@ -8618,7 +8622,10 @@ export interface operations {
   };
   getDocument: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Optional expected owning Project. If specified, a Document outside that Project is indistinguishable from a missing or unreadable target. */
+        projectId?: components["schemas"]["Id"];
+      };
       header?: never;
       path: {
         documentId: components["parameters"]["DocumentId"];

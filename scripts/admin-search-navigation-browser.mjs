@@ -17,7 +17,7 @@ const mimeTypes = {
 };
 
 /** @param {string} base */
-async function serveConsole(base) {
+export async function serveConsole(base) {
   const dist = path.resolve("apps/admin-web/dist");
   assert(fs.existsSync(path.join(dist, "index.html")), "Build admin-web first");
   const server = http.createServer((req, res) => {

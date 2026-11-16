@@ -138,3 +138,11 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 ## Exit
 
 [P2-EXIT](../GATES.md#p2-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。
+
+## P2-E14
+
+### 文档引用编辑与行内契约（2026-11-16 退出后增补）
+
+[统一 Spec](../../design/document-links-spec.md)。本 Epic 属退出后增补，状态、依赖与 Owner 以注册表为准。
+
+- [P2-T047](P2-T047.md)：文档引用选择、章节定位与编辑闭环，Done / self_review_passed（自审）。

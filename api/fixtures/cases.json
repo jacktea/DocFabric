@@ -612,7 +612,8 @@
       "input": {
         "path": {
           "projectId": "project-1"
-        }
+        },
+        "query": { "q": "设置", "spaceId": "space-1", "limit": 2 }
       },
       "expect": "valid"
     },
@@ -800,7 +801,8 @@
       "input": {
         "path": {
           "documentId": "doc-1"
-        }
+        },
+        "query": { "projectId": "project-1" }
       },
       "expect": "valid"
     },
@@ -819,6 +821,7 @@
           "documentId": "doc-1",
           "projectId": "project-1",
           "spaceId": "space-1",
+          "spaceLifecycle": "active",
           "membership": {
             "collectionIds": ["collection-1", "collection-2"],
             "primaryCollectionId": null

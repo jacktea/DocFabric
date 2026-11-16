@@ -1175,3 +1175,40 @@
     4px -4px,
     -4px 0;
 }
+
+.kdoc-body div.kdoc-ref-card {
+  flex-wrap: wrap;
+}
+
+.kdoc-body div.kdoc-ref-card .kdoc-ref-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kdoc-ref-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-inline-start: auto;
+}
+
+.kdoc-ref-actions button {
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.375rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.kdoc-ref-actions button:not(:disabled):hover {
+  text-decoration: underline;
+}
+
+.kdoc-ref-actions button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.ProseMirror[contenteditable="false"] .kdoc-ref-edit-action {
+  display: none;
+}

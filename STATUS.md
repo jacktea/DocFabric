@@ -1,3 +1,7 @@
+## 2026-11-16 P2-T047 文档引用编辑闭环
+
+[P2-T047](docs/issues/phase-2/P2-T047.md) **Done / self_review_passed（自审，非独立审查）**。同 Project 按权检索并选择整篇或当前 Locale 精确已批准章节，支持打开、更换、移除和撤销重做，离线、保存失败和冲突时保留源草稿。OpenAPI 0.58.0 / 171 操作。合同、生成物、根测试和构建、真实 Core 与 Chromium 矩阵通过。根 lint 和根 TypeScript 的基线问题详见[证据](docs/issues/evidence/P2-T047.md)。仅本地交付。[P3-T015 交接](docs/issues/handoffs/P3-T015-next-session.md)。
+
 2026-11-15：[P2-T046](docs/issues/phase-2/P2-T046.md) **Done / self_review_passed（自审）**。提取控制台 14 项 RGB 主题令牌（默认深松绿 `pine`、青黛石板 `slate`、暖纸墨韵 `warm`、深邃松夜 `midnight` 暗色及 `system` 跟随系统）至 `ThemeProvider` 并通过 `TopBar`/`UserMenu` 支持系统级即时切换与 `localStorage` 持久化；统一项目下文档、FAQ、API 文档、复用内容、知识空间（含二级详情页与四标签页）、发布站点（与空间统一二级页头/面包屑/返回交互及标签栏）、版本管理、成员与权限、项目设置（全宽对齐与双栏基线卡片）、搜索为「画布卡片流」结构（`max-w-[1440px]`、28px 页头、`.console-panel`、`<UiSelect>`、`--console-sidebar` 表头），并将素材库/空间/复用内容/站点右侧面板统一为 `288px`（`.console-inspector` / `w-72`），清理组件残留的 177 处 `indigo-*` 类，并移除常规视图常驻「重新登录」按钮。`admin-web` lint/build、466 项单测、Playwright 10 菜单与空间/站点二级页对齐/主题持久化（1440px 全部 `x=272`、`28px`、零溢出）及 `P2-T042-browser.mjs` 回归全部通过。仅本地交付，详见[验收证据](docs/issues/evidence/P2-T046.md)。
 
 2026-11-15：[P8-EXIT V1 发布准备复核](docs/issues/evidence/P8-EXIT-release-readiness.md) **Done / self_review_passed（自审）**。候选 `fdd941b` 判定 **V1 未就绪**。根 lint、根 TypeScript、干净安装后的根测试/构建及 Developer Portal 静态页检查未通过。三项本地退出标准维持此前通过判定。

@@ -131,18 +131,20 @@ export class SnippetRefNodeView {
 
 /** KDoc documentRef: canonical card with the target document's title. */
 export class DocumentRefNodeView {
-  dom: HTMLAnchorElement;
+  dom: HTMLElement;
   private node: ProseMirrorNode;
   private hostRef: KdocPreviewHostRef;
   private title: HTMLElement;
-  private generation = 0;
+  private openButton?: HTMLButtonElement;
+  private request?: AbortController;
+  private interval?: number;
 
   constructor(props: { node: ProseMirrorNode }, hostRef: KdocPreviewHostRef) {
     this.node = props.node;
     this.hostRef = hostRef;
-    this.dom = document.createElement("a");
+    const managed = hostRef.current?.documentReferences;
+    this.dom = document.createElement(managed ? "div" : "a");
     this.dom.className = "kdoc-ref-card";
-    this.dom.href = "#";
     this.dom.setAttribute("contenteditable", "false");
     this.applyBlockId();
     const badge = document.createElement("span");
@@ -150,46 +152,136 @@ export class DocumentRefNodeView {
     badge.textContent = "相关文档";
     this.title = document.createElement("span");
     this.title.className = "kdoc-ref-title";
-    const arrow = document.createElement("span");
-    arrow.className = "kdoc-ref-arrow";
-    arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = "→";
-    this.dom.append(badge, this.title, arrow);
-    this.dom.addEventListener("click", (event) => event.preventDefault());
-    void this.resolve();
+    this.dom.append(badge, this.title);
+
+    if (managed) {
+      const actions = document.createElement("div");
+      actions.className = "kdoc-ref-actions";
+      this.openButton = this.button("打开目标", () => {
+        const documentId = attrString(this.node.attrs, "documentId");
+        const blockId = attrString(this.node.attrs, "blockId") || undefined;
+        if (documentId) {
+          void this.hostRef.current?.documentReferences
+            ?.open(documentId, blockId)
+            .finally(() => {
+              if (this.dom.isConnected) void this.resolve(false);
+            });
+        }
+      });
+      actions.append(
+        this.openButton,
+        this.button("更换目标", () => this.edit("replace"), true),
+        this.button("移除引用", () => this.edit("remove"), true),
+      );
+      this.dom.append(actions);
+      this.interval = window.setInterval(() => {
+        if (!document.hidden) void this.resolve(false);
+      }, managed.refreshMs);
+      window.addEventListener("focus", this.revalidate);
+      window.addEventListener("offline", this.revalidate);
+      window.addEventListener("online", this.revalidate);
+      document.addEventListener("visibilitychange", this.revalidate);
+    } else {
+      this.dom.setAttribute("href", "#");
+      const arrow = document.createElement("span");
+      arrow.className = "kdoc-ref-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      this.dom.append(arrow);
+      this.dom.addEventListener("click", (event) => event.preventDefault());
+    }
+    void this.resolve(true);
+  }
+
+  private button(label: string, action: () => void, edit = false) {
+    const button = document.createElement("button");
+    button.type = "button";
+    if (edit) button.className = "kdoc-ref-edit-action";
+    button.textContent = label;
+    button.addEventListener("click", action);
+    return button;
+  }
+
+  private edit(action: "replace" | "remove") {
+    const id = attrString(this.node.attrs, "id");
+    if (id) this.hostRef.current?.documentReferences?.[action](id);
   }
 
   private applyBlockId() {
-    const id = this.node.attrs.id;
-    if (typeof id === "string") this.dom.setAttribute("data-block-id", id);
+    const id = attrString(this.node.attrs, "id");
+    if (id) this.dom.setAttribute("data-block-id", id);
     else this.dom.removeAttribute("data-block-id");
   }
 
-  private async resolve() {
-    const generation = ++this.generation;
+  private revalidate = () => {
+    void this.resolve(true);
+  };
+
+  private async resolve(clear: boolean) {
+    this.request?.abort();
+    const { signal } = (this.request = new AbortController());
     const documentId = attrString(this.node.attrs, "documentId");
     const host = this.hostRef.current;
-    this.title.textContent = documentId || "相关文档";
+    const unavailable = "目标不可用或不可见";
     if (!host || !documentId) return;
+    if (host.documentReferences && (clear || document.hidden)) {
+      this.title.textContent = document.hidden ? "" : "正在读取目标…";
+      if (this.openButton) this.openButton.disabled = true;
+      if (document.hidden) return;
+    } else if (!host.documentReferences) {
+      this.title.textContent = documentId;
+    }
     try {
-      const resolved = await host.documentTitles.getDocumentTitle(
-        documentId,
-        host.locale,
-      );
-      if (generation !== this.generation) return;
-      if (resolved) this.title.textContent = resolved.title;
+      if (host.documentReferences) {
+        const result = await host.documentReferences.resolve(
+          documentId,
+          attrString(this.node.attrs, "blockId") || undefined,
+          signal,
+        );
+        if (signal.aborted) return;
+        this.title.textContent = result.issue
+          ? `${result.title} · ${result.issue}`
+          : result.title;
+        if (this.openButton) this.openButton.disabled = Boolean(result.issue);
+      } else {
+        const result = await host.documentTitles.getDocumentTitle(
+          documentId,
+          host.locale,
+        );
+        if (!signal.aborted && result) this.title.textContent = result.title;
+      }
     } catch {
-      // Keep the documentId fallback; the card frame stays canonical.
+      if (signal.aborted || !host.documentReferences) return;
+      this.title.textContent = unavailable;
+      if (this.openButton) this.openButton.disabled = true;
     }
   }
 
   update(node: ProseMirrorNode): boolean {
     if (node.type.name !== "documentRef") return false;
-    const changed = node.attrs.documentId !== this.node.attrs.documentId;
+    const changed =
+      node.attrs.documentId !== this.node.attrs.documentId ||
+      node.attrs.blockId !== this.node.attrs.blockId;
     this.node = node;
     this.applyBlockId();
-    if (changed) void this.resolve();
+    if (changed) void this.resolve(true);
     return true;
+  }
+
+  destroy() {
+    this.request?.abort();
+    window.clearInterval(this.interval);
+    window.removeEventListener("focus", this.revalidate);
+    window.removeEventListener("offline", this.revalidate);
+    window.removeEventListener("online", this.revalidate);
+    document.removeEventListener("visibilitychange", this.revalidate);
+  }
+
+  stopEvent(event: Event): boolean {
+    return (
+      event.target instanceof HTMLElement &&
+      Boolean(event.target.closest("button"))
+    );
   }
 
   ignoreMutation(): boolean {

@@ -38,3 +38,7 @@ KDoc V1 already defines the reference surface: `documentRef` (optional block anc
 - A target's WorkingCopy may contain an anchor that its approved Revision lacks; current health reports the anchor as missing because the Publication funnel pins approved content.
 - P8-T003 can reuse `kdocHealthRefs`/the resolver internally or add a project-level aggregate, but must preserve the same masking and frozen-snapshot semantics.
 - Callers must display `unverified` separately from `broken`; the summary and UI both exclude external links from the broken count.
+
+## P2-T047 authoring integration
+
+The [document reference picker](../design/document-links-spec.md#3-编辑器交互与权限) uses the Project Document list with a literal keyword filter bound to its permission-generation cursor. A scoped Document detail read masks wrong-Project, missing and unreadable targets. Its optional parent Space lifecycle lets the management editor freeze archived content for a Document-only grant without exposing the Space name or granting Space access. Chapter selection uses the current Locale's approved revision pointer and the existing exact Revision read. Selecting or opening a reference has no effect on dependency-health reports or Publication state.

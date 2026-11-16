@@ -13,7 +13,7 @@ import { EditorContent } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { undo, redo } from "@tiptap/pm/history";
+import { closeHistory, undo, redo } from "@tiptap/pm/history";
 import {
   blockAlignOf,
   blockContent,
@@ -183,6 +183,10 @@ export interface KdocEditorHandle {
   ): void;
   insertSnippetRef(snippetId: string, revision: number): void;
   insertDocumentRef(documentId: string, blockId?: string): void;
+  changeDocumentRef(
+    referenceId: string,
+    target?: { documentId: string; blockId?: string },
+  ): void;
   updateSnippetRevision(blockId: unknown, revision: number): void;
   focus(): void;
   undo(): void;
@@ -1141,6 +1145,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         uploadInputRef.current?.click();
         return;
       }
+      if (kind === "documentRef") {
+        closeMenu();
+        pendingInsertAnchor.current = anchor ?? null;
+        pendingInsertForceAfter.current = forceAfter;
+        callbacksRef.current.onRequestDocumentRef?.(
+          blockIdAt(insertAnchorPos(anchor)) ?? "",
+        );
+        return;
+      }
       if (kind === "snippetRef") {
         closeMenu();
         pendingInsertAnchor.current = anchor ?? null;
@@ -1517,11 +1530,12 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           );
         },
         insertDocumentRef(documentId, blockId) {
-          if (!editor) return;
+          if (!editor?.isEditable) return;
           const anchor = pendingInsertAnchor.current;
           const forceAfter = pendingInsertForceAfter.current;
           pendingInsertAnchor.current = null;
           pendingInsertForceAfter.current = false;
+          editor.view.dispatch(closeHistory(editor.state.tr));
           insertBlockAt(
             insertAnchorPos(anchor),
             {
@@ -1534,6 +1548,35 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             },
             forceAfter,
           );
+        },
+        changeDocumentRef(referenceId, target) {
+          if (!editor?.isEditable) return;
+          let position: number | undefined;
+          editor.state.doc.descendants((node, pos) => {
+            if (
+              node.type.name === "documentRef" &&
+              node.attrs.id === referenceId
+            ) {
+              position = pos;
+              return false;
+            }
+            return position === undefined;
+          });
+          if (position === undefined) return;
+          const node = editor.state.doc.nodeAt(position);
+          if (!node) return;
+          const transaction = closeHistory(editor.state.tr);
+          if (target) {
+            transaction.setNodeMarkup(position, undefined, {
+              ...node.attrs,
+              documentId: target.documentId,
+              blockId: target.blockId,
+            });
+          } else {
+            transaction.delete(position, position + node.nodeSize);
+          }
+          editor.view.focus();
+          editor.view.dispatch(transaction);
         },
         updateSnippetRevision(blockId, revision) {
           if (!editor) return;

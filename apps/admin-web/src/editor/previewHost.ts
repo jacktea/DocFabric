@@ -7,6 +7,7 @@ import type { SnippetService } from "../services/snippetService.ts";
 
 export function createPreviewHost(input: {
   locale: string;
+  projectId?: string;
   assetService: AssetService;
   editorService: EditorService;
   snippetService: SnippetService;
@@ -18,7 +19,11 @@ export function createPreviewHost(input: {
     documentTitles: {
       async getDocumentTitle(documentId, targetLocale) {
         try {
-          const { value } = await editorService.getDocument(documentId);
+          const { value } = await editorService.getDocument(documentId, {
+            projectId: input.projectId,
+          });
+          if (input.projectId && value.projectId !== input.projectId)
+            return null;
           const variant =
             value.variants.find((entry) => entry.locale === targetLocale) ??
             value.variants[0];

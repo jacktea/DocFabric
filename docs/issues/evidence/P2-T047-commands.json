@@ -1,0 +1,228 @@
+{
+  "issue": "P2-T047",
+  "date": "2026-11-16",
+  "timezone": "Asia/Shanghai",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "baseline": "828418c5d42a426817f045479a7292ea1537e470",
+  "candidate_git_tree": "a4d9cf0d5348fa6c11ec5014296d5b0605c88486",
+  "candidate_paths": [
+    "api/fixtures/cases.json",
+    "api/openapi.yaml",
+    "apps/admin-web/src/components/editor/DocumentEditor.tsx",
+    "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
+    "apps/admin-web/src/components/editor/RevisionReview.tsx",
+    "apps/admin-web/src/editor/documentReference.ts",
+    "apps/admin-web/src/editor/previewHost.ts",
+    "apps/admin-web/src/services/editorService.ts",
+    "backend/internal/core/collections.go",
+    "backend/internal/core/documents.go",
+    "backend/internal/core/projects.go",
+    "backend/internal/coreapi/api.gen.go",
+    "backend/internal/server/documents_integration_test.go",
+    "docs/adr/ADR-045-dependency-health.md",
+    "packages/core-client/src/schema.gen.ts",
+    "packages/kdoc-editor/src/core/blockLink.ts",
+    "packages/kdoc-editor/src/core/blockMenu.ts",
+    "packages/kdoc-editor/src/core/kdocRefNodeViews.ts",
+    "packages/kdoc-editor/src/core/services.ts",
+    "packages/kdoc-editor/src/core/styles.css",
+    "packages/kdoc-editor/src/react/KdocEditor.tsx",
+    "scripts/admin-document-references-browser.mjs",
+    "scripts/admin-search-navigation-browser.mjs",
+    "scripts/admin-search-query-core.mjs",
+    "tools/codegen/manifest.json"
+  ],
+  "environment": {
+    "go": "1.25.5（通过 GOTOOLCHAIN=go1.25.5 go env GOROOT 定位并前置该 bin 到 PATH）",
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "chromium": "157.0.8103.52"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "OpenAPI 0.58.0 · 171 操作 · 529 cases · 1210 protocol cases；KDoc、Publication、Core Events、Migration 与检索合同通过",
+      "log": "logs/P2-T047/contracts-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm codegen",
+      "exit_code": 0,
+      "result": "生成 Go、TypeScript 与 manifest",
+      "log": "logs/P2-T047/codegen.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "正式生成物可复现",
+      "log": "logs/P2-T047/codegen-check-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "根 Prettier 仅报告基线 pnpm-lock.yaml；后续根步骤未到达",
+      "log": "logs/P2-T047/lint-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exit_code": 2,
+      "result": "只报告基线 scripts/kdoc-render-consistency.mjs 的已有诊断",
+      "log": "logs/P2-T047/root-types-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web lint",
+      "exit_code": 0,
+      "result": "Prettier 和 TypeScript 通过",
+      "log": "logs/P2-T047/admin-lint-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir packages/kdoc-editor lint",
+      "exit_code": 0,
+      "result": "Prettier 和 TypeScript 通过",
+      "log": "logs/P2-T047/editor-lint-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "go -C backend vet ./...",
+      "exit_code": 0,
+      "result": "Go vet 通过",
+      "log": "logs/P2-T047/backend-vet-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "完成前端与 Go 构建，Vite 保留大分包提示",
+      "log": "logs/P2-T047/build-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "根测试、全部 workspace 测试与 Go 测试通过，管理端 468 项",
+      "log": "logs/P2-T047/test-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "3069 HTTP 响应、171 操作、1142 事件及配对审计、102 份真实 Publication manifest",
+      "log": "logs/P2-T047/core-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 0,
+      "result": "真实 Core/Worker 与 Chromium 157；L01/L02/L03/L11/L12 通过；390px/1440px，零 pageerror",
+      "log": "logs/P2-T047/browser-r10.log"
+    }
+  ],
+  "earlier_runs": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm build",
+      "exit_code": 1,
+      "result": "工具链检查读取 Go 1.26.10 二进制",
+      "log": "logs/P2-T047/build-first.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 2,
+      "result": "首次根构建读取已有旧 workspace 类型，随后按依赖顺序重建；首轮日志被重跑复用，未留原件",
+      "log": null
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm -r --filter '@docfabric/admin-web...' build",
+      "exit_code": 0,
+      "result": "按依赖图重建产物",
+      "log": "logs/P2-T047/build-dependencies.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 1,
+      "result": "早期断言漏计 ID 中的下划线，修正后通过",
+      "log": "logs/P2-T047/core-first.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test（与 pnpm build 并行）",
+      "exit_code": 1,
+      "result": "Astro 并发替换 dist，随后串行重跑通过",
+      "log": "logs/P2-T047/test-parallel.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "创建测试文档时缺必填 membership",
+      "log": "logs/P2-T047/browser-first.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "斜杠驱动未发送实际按键",
+      "log": "logs/P2-T047/browser-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "测试光标落在非空段落",
+      "log": "logs/P2-T047/browser-r3.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "光标在非空段落，补专用空段落",
+      "log": "logs/P2-T047/browser-r4.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "补了光标定位，实际段落仍无法稳定进入斜杠态",
+      "log": "logs/P2-T047/browser-r5.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "拆分斜杠和文本输入，并补块菜单入口验证",
+      "log": "logs/P2-T047/browser-r6.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "发现搜索框第一次 Escape 只清空查询",
+      "log": "logs/P2-T047/browser-r7.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "发现更换为整篇时序列化了不合法的 null blockId",
+      "log": "logs/P2-T047/browser-r8.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references",
+      "exit_code": 1,
+      "result": "隔离离线恢复和真实 412 测试，后续复跑通过",
+      "log": "logs/P2-T047/browser-r9.log"
+    }
+  ]
+}

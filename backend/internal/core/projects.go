@@ -195,7 +195,11 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"cursor": true, "limit": true, "collectionId": true}
 		if operation == "project-document-list" {
 			allowed["spaceId"] = true
+			allowed["q"] = true
 		}
+	}
+	if operation == "document-get" {
+		allowed["projectId"] = true
 	}
 	if operation == projectAnalyticsOperation {
 		allowed = map[string]bool{"siteId": true, "startDate": true, "endDate": true}
@@ -403,13 +407,16 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	case "collection-update":
 		response, err = s.updateCollection(id)
 	case "document-get":
-		response, err = s.document(id, false)
+		if _, scoped := query["projectId"]; scoped && !idPattern.MatchString(query.Get("projectId")) {
+			return invalid("/projectId"), nil
+		}
+		response, err = s.document(id, false, query.Get("projectId"))
 	case "document-create":
 		response, err = s.createDocument(id)
 	case "project-document-list", "space-document-list":
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
 	case "document-update":
-		response, err = s.document(id, true)
+		response, err = s.document(id, true, "")
 	case projectAnalyticsOperation:
 		response, err = s.projectAnalytics(id, query)
 	case "project-governance-list":

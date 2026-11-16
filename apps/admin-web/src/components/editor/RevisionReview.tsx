@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import type {
   EditorService,
   EditorSnapshot,
@@ -47,6 +53,7 @@ export interface RevisionReviewProps {
   demo?: boolean;
   scenario?: string;
   initialView?: ReviewViewMode;
+  highlightBlockId?: string | null;
   onBack?: () => void;
 }
 
@@ -84,6 +91,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   demo = false,
   scenario = "",
   initialView,
+  highlightBlockId,
   onBack,
 }) => {
   const service = useMemo(() => {
@@ -257,6 +265,26 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     release: () => void;
   } | null>(null);
   const [fullPreviewError, setFullPreviewError] = useState("");
+  const fullBody = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!highlightBlockId || !fullPreview || viewMode !== "full") return;
+    const target = fullBody.current?.querySelector<HTMLElement>(
+      `[data-block-id="${CSS.escape(highlightBlockId)}"]`,
+    );
+    if (!target) return;
+    for (
+      let node = target.parentElement;
+      node && node !== fullBody.current;
+      node = node.parentElement
+    ) {
+      if (node instanceof HTMLDetailsElement) node.open = true;
+    }
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+    target.classList.add("block-highlight");
+    return () => target.classList.remove("block-highlight");
+  }, [fullPreview, highlightBlockId, viewMode]);
   useEffect(() => {
     if (!targetRev) {
       setFullPreview(null);
@@ -272,6 +300,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       targetRev.body.content as KDocNode[],
       createPreviewHost({
         locale,
+        projectId,
         assetService,
         editorService: service,
         snippetService,
@@ -295,7 +324,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       canceled = true;
       release?.();
     };
-  }, [targetRev, locale, assetService, service, snippetService]);
+  }, [targetRev, locale, projectId, assetService, service, snippetService]);
 
   const contextCollectionName = useMemo(() => {
     if (!snapshot) return null;
@@ -864,6 +893,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                         </p>
                       ) : fullPreview ? (
                         <div
+                          ref={fullBody}
                           className="kdoc-body select-text"
                           dangerouslySetInnerHTML={{ __html: fullPreview.html }}
                         />

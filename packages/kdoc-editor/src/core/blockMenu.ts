@@ -31,6 +31,7 @@ export type BlockMenuIconName =
   | "image"
   | "paperclip"
   | "snippet"
+  | "file-text"
   | "plus";
 
 export type InsertItemTone = "emerald" | "amber" | "sky" | "indigo" | "slate";
@@ -107,6 +108,8 @@ export function blockTypeIcon(
       return "paperclip";
     case "snippetRef":
       return "snippet";
+    case "documentRef":
+      return "file-text";
     default:
       return "text-type";
   }
@@ -151,6 +154,7 @@ const INSERT_META: Record<
   "image-upload": { icon: "image", tone: "amber" },
   attachment: { icon: "paperclip", tone: "sky" },
   snippetRef: { icon: "snippet", tone: "indigo" },
+  documentRef: { icon: "file-text", tone: "sky" },
 };
 
 const COMMON_ORDER: readonly string[] = [
@@ -159,6 +163,7 @@ const COMMON_ORDER: readonly string[] = [
   "attachment",
   "table",
   "snippetRef",
+  "documentRef",
 ];
 
 /** 将宿主传入或核心 insertKinds 分组为“基础（图标网格）”和“常用（列表）”。 */

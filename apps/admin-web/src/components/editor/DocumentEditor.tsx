@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
+import type { KDocNode } from "@docfabric/kdoc-renderer";
 import {
   buildBlockLink,
   createAttachmentDisplayRef,
@@ -35,9 +36,18 @@ import {
 } from "@docfabric/kdoc-editor/react";
 import { EditorSession } from "../../editor/editorSession.ts";
 import { createPreviewHost } from "../../editor/previewHost.ts";
+import {
+  readApprovedReference,
+  readReferenceTarget,
+  referenceBlocks,
+  referenceRefreshMs,
+  referenceUnavailable,
+  referenceVariant,
+} from "../../editor/documentReference.ts";
 
 import {
   HttpEditorService,
+  EditorError,
   type DocumentHealth,
   type EditorService,
   type Revision,
@@ -45,6 +55,7 @@ import {
 } from "../../services/editorService.ts";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { DraftComparison } from "./DraftComparison.tsx";
+import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
 import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
 import {
@@ -82,6 +93,10 @@ const stateNames = {
   archived: "已归档",
 };
 const actionClass = "editor-action";
+const documentInsertKinds = [
+  ...insertKinds,
+  ["documentRef", "文档引用"],
+] as const;
 
 /** 文档引用面板的类型标识（图标与文字来自同一套编辑器图标）。 */
 const referenceTypeMeta: Record<
@@ -423,12 +438,6 @@ function EditorWorkspace({
     () => ({ current: null }),
     [],
   );
-  previewHost.current = createPreviewHost({
-    locale: s.snapshot.draft.value.locale,
-    assetService,
-    editorService: s.service,
-    snippetService,
-  });
   const downloadAttachment = useCallback(
     async (assetId: string) => {
       try {
@@ -554,6 +563,15 @@ function EditorWorkspace({
   const [historyError, setHistoryError] = useState("");
   const [comparison, setComparison] = useState("");
   const [notice, setNotice] = useState("");
+  const [referencePicker, setReferencePicker] = useState<{
+    referenceId?: string;
+  } | null>(null);
+  const [referenceLocales, setReferenceLocales] = useState<{
+    documentId: string;
+    locales: string[];
+  } | null>(null);
+  const openingReference = useRef<AbortController | null>(null);
+  useEffect(() => () => openingReference.current?.abort(), []);
   const titleRef = useRef<HTMLInputElement>(null);
   const kdocRef = useRef<KdocEditorHandle>(null);
   const latestValueRef = useRef<JSONContent>(s.content());
@@ -751,6 +769,129 @@ function EditorWorkspace({
     s.pendingOperation ||
     s.recoveryPending;
   const d = s.snapshot.draft.value;
+  const projectId = s.snapshot.document.projectId;
+  const resolveReference = async (
+    documentId: string,
+    blockId: string | undefined,
+    locale: string,
+    signal: AbortSignal,
+  ) => {
+    const document = await readReferenceTarget(
+      s.service,
+      projectId,
+      documentId,
+      signal,
+    );
+    const variant = referenceVariant(document, locale);
+    const translatedTitle = document.variants[0];
+    const title =
+      variant?.title ??
+      (translatedTitle
+        ? `${translatedTitle.title} (${translatedTitle.locale})`
+        : documentId);
+    const revision = blockId
+      ? await readApprovedReference(s.service, document, locale, signal)
+      : null;
+    const issue = !blockId
+      ? undefined
+      : !revision
+        ? `${locale} 没有可用的已批准修订`
+        : ![...referenceBlocks(revision.body.content as KDocNode[])].some(
+              (node) => node.id === blockId,
+            )
+          ? "已批准修订中找不到目标块"
+          : undefined;
+    return { title, issue, revision, document, variant };
+  };
+  const openReference = async (
+    documentId: string,
+    blockId?: string,
+    locale = d.locale,
+  ) => {
+    openingReference.current?.abort();
+    const { signal } = (openingReference.current = new AbortController());
+    setNotice("");
+    try {
+      if (s.offline || !navigator.onLine)
+        throw new Error("网络离线，当前草稿已保留。");
+      if (s.dirty && s.blocked)
+        throw new Error(s.error || "请先处理当前草稿的保存问题。");
+      if (s.busy || s.pendingOperation || s.recoveryPending)
+        throw new Error("请先完成当前草稿的操作。");
+      let target = await resolveReference(documentId, blockId, locale, signal);
+      if (signal.aborted) return;
+      if (target.issue) throw new Error(target.issue);
+      if (!target.variant) {
+        setReferenceLocales({
+          documentId,
+          locales: target.document.variants.map((variant) => variant.locale),
+        });
+        return;
+      }
+      if (s.dirty) {
+        await s.save();
+        if (signal.aborted) return;
+        if (s.dirty)
+          throw new Error("草稿仍有未保存的修改，请保存后再打开目标。");
+        target = await resolveReference(documentId, blockId, locale, signal);
+      }
+      if (signal.aborted) return;
+      if (target.issue || !target.variant)
+        throw new Error(target.issue ?? referenceUnavailable);
+      if (
+        s.dirty ||
+        s.busy ||
+        s.pendingOperation ||
+        s.recoveryPending ||
+        s.offline
+      )
+        throw new Error("当前草稿尚未同步，请保存后再打开目标。");
+      const route = buildBlockLink({
+        projectId,
+        documentId,
+        locale,
+        blockId,
+        demo: s.service.demo,
+      });
+      window.location.hash = target.revision
+        ? `${route}&mode=review&revision=${target.revision.revision}&view=full`
+        : route;
+    } catch (error) {
+      if (signal.aborted) return;
+      setNotice(
+        error instanceof EditorError &&
+          [401, 403, 404].includes(error.status) &&
+          !s.blocked
+          ? referenceUnavailable
+          : error instanceof Error
+            ? error.message
+            : "无法打开目标。",
+      );
+    } finally {
+      if (!signal.aborted) refresh();
+    }
+  };
+  previewHost.current = {
+    ...createPreviewHost({
+      locale: d.locale,
+      projectId,
+      assetService,
+      editorService: s.service,
+      snippetService,
+    }),
+    documentReferences: {
+      refreshMs: referenceRefreshMs,
+      resolve: (documentId, blockId, signal) =>
+        resolveReference(documentId, blockId, d.locale, signal),
+      open: openReference,
+      replace(referenceId) {
+        if (!disabled) setReferencePicker({ referenceId });
+      },
+      remove(referenceId) {
+        if (!disabled) kdocRef.current?.changeDocumentRef(referenceId);
+      },
+    },
+  };
   const copyBlockLink = (blockId: string) => {
     const link = new URL(
       buildBlockLink({
@@ -910,6 +1051,7 @@ function EditorWorkspace({
         assetService={assetService}
         demo={s.service.demo}
         initialView={selectedReviewView}
+        highlightBlockId={highlightBlockId}
         onBack={() => {
           setViewMode("editor");
           setSelectedReviewRev(undefined);
@@ -1295,7 +1437,7 @@ function EditorWorkspace({
               attachmentDisplay={attachmentDisplay}
               attachmentActions={attachmentActionsRef}
               previewHost={previewHost}
-              insertKinds={insertKinds}
+              insertKinds={documentInsertKinds}
               snippetApproved={snippetApproved}
               ariaLabel="文档正文"
               locale={s.snapshot.draft.value.locale}
@@ -1307,6 +1449,7 @@ function EditorWorkspace({
                 )
               }
               onRequestAsset={requestAsset}
+              onRequestDocumentRef={() => setReferencePicker({})}
               onRequestSnippetRef={() => pickSnippetRef()}
               onCopyBlockLink={copyBlockLink}
               onDownloadAttachment={downloadAttachment}
@@ -1954,7 +2097,7 @@ function EditorWorkspace({
                           />
                           {meta.label}
                         </span>
-                        {s.writable && (
+                        {s.writable && ref.type !== "documentRef" && (
                           <div className="flex items-center gap-2">
                             {ref.type === "image" && (
                               <button
@@ -2512,6 +2655,55 @@ function EditorWorkspace({
               </button>
             </div>
           </form>
+        </EditorDialog>
+      )}
+      {referencePicker && !disabled && (
+        <DocumentReferencePicker
+          service={s.service}
+          projectId={projectId}
+          locale={d.locale}
+          source={s.snapshot.document}
+          sourceSpaceName={s.snapshot.spaceName}
+          replacing={Boolean(referencePicker.referenceId)}
+          onClose={() => setReferencePicker(null)}
+          onPick={(documentId, blockId) => {
+            if (referencePicker.referenceId)
+              kdocRef.current?.changeDocumentRef(referencePicker.referenceId, {
+                documentId,
+                blockId,
+              });
+            else kdocRef.current?.insertDocumentRef(documentId, blockId);
+            setReferencePicker(null);
+          }}
+        />
+      )}
+      {referenceLocales && (
+        <EditorDialog
+          title="选择目标文档语言"
+          onClose={() => setReferenceLocales(null)}
+        >
+          <p className="text-sm">
+            目标缺少当前语言 {d.locale}。请选择要打开的版本。
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {referenceLocales.locales.map((locale) => (
+              <button
+                key={locale}
+                type="button"
+                className="console-button"
+                onClick={() => {
+                  setReferenceLocales(null);
+                  void openReference(
+                    referenceLocales.documentId,
+                    undefined,
+                    locale,
+                  );
+                }}
+              >
+                {locale}
+              </button>
+            ))}
+          </div>
         </EditorDialog>
       )}
       {assetPickerMode && (

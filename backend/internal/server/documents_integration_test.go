@@ -296,6 +296,24 @@ func TestDocumentsIntegration(t *testing.T) {
 		secret := create("dsr", "document-secret-key", "da", b)
 		want(secret, 201, "")
 		secretID := secret.body["documentId"].(string)
+		hidden := request("GET", "/documents/"+secretID+"?projectId=dp", "dv", "", nil)
+		want(hidden, 404, "NOT_FOUND")
+		missing := request("GET", "/documents/missing?projectId=dp", "dv", "", nil)
+		crossProject := request("GET", "/documents/"+secretID+"?projectId=dp2", "da", "", nil)
+		want(missing, 404, "NOT_FOUND")
+		want(crossProject, 404, "NOT_FOUND")
+		if hidden.body["code"] != missing.body["code"] || hidden.body["code"] != crossProject.body["code"] ||
+			bytes.Contains(hidden.raw, []byte("Restricted secret")) || bytes.Contains(crossProject.raw, []byte("Restricted secret")) {
+			t.Fatal("scope or title disclosure")
+		}
+		for _, keyword := range []string{"Restricted+SECRET", "%25"} {
+			empty := request("GET", "/projects/dp/documents?q="+keyword, "dv", "", nil)
+			want(empty, 200, "")
+			if len(empty.body["items"].([]any)) != 0 || empty.body["nextCursor"] != nil || empty.body["total"] != nil {
+				t.Fatal("hidden rows, count or wildcard match", empty.body)
+			}
+		}
+		want(request("GET", "/projects/dp/documents?q="+strings.Repeat("a", 161), "dv", "", nil), 422, "VALIDATION_FAILED")
 		b["title"] = "Visible other"
 		other := create("ds2", "document-other-key", "da", b)
 		want(other, 201, "")
@@ -338,6 +356,22 @@ func TestDocumentsIntegration(t *testing.T) {
 		if found != 2 {
 			t.Fatal("Document exception lost")
 		}
+		direct := request("GET", "/documents/"+secretID+"?projectId=dp", "dv", "", nil)
+		want(direct, 200, "")
+		if direct.body["spaceLifecycle"] != "active" {
+			t.Fatal("parent lifecycle missing from authorized Document", direct.body)
+		}
+		keyword := request("GET", "/projects/dp/documents?q=+gUiDe+fR+", "dv", "", nil)
+		want(keyword, 200, "")
+		matches := keyword.body["items"].([]any)
+		if len(matches) != 1 || matches[0].(map[string]any)["documentId"] != firstID {
+			t.Fatal("case-insensitive Locale title match", keyword.body)
+		}
+		keywordPage := request("GET", "/projects/dp/documents?q=guide&limit=1", "dv", "", nil)
+		want(keywordPage, 200, "")
+		keywordCursor := keywordPage.body["nextCursor"].(string)
+		want(request("GET", "/projects/dp/documents?q=guide&limit=1&cursor="+keywordCursor, "dv", "", nil), 200, "")
+		want(request("GET", "/projects/dp/documents?q=other&limit=1&cursor="+keywordCursor, "dv", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/spaces/dsr/documents", "dv", "", nil), 404, "NOT_FOUND")
 		want(request("GET", "/projects/dp/documents?spaceId=dsr", "dv", "", nil), 404, "NOT_FOUND")
 		for _, path := range []string{"/projects/dp/documents?collectionId=dc1", "/projects/dp/documents?spaceId=ds&collectionId=dcx", "/spaces/ds/documents?collectionId=dcf", "/spaces/ds/documents?collectionId=absent", "/spaces/ds/documents?limit=0"} {
@@ -393,6 +427,8 @@ func TestDocumentsIntegration(t *testing.T) {
 		want(page, 200, "")
 		cursor = page.body["nextCursor"].(string)
 		exec("DELETE FROM document_role_grants WHERE document_id=$1 AND user_id='dv'", firstID)
+		want(request("GET", "/projects/dp/documents?q=guide&limit=1&cursor="+keywordCursor, "dv", "", nil), 400, "INVALID_CURSOR")
+		want(request("GET", "/documents/"+firstID+"?projectId=dp", "dv", "", nil), 404, "NOT_FOUND")
 		exec("INSERT INTO document_role_grants VALUES($1,'dv','editor')", firstID)
 		want(request("GET", "/spaces/ds/documents?limit=1&cursor="+cursor, "dv", "", nil), 400, "INVALID_CURSOR")
 		exec("UPDATE spaces SET permission_mode='restricted' WHERE id='ds'")

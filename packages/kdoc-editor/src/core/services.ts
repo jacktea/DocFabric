@@ -53,6 +53,17 @@ export interface KdocPreviewHost {
   assetService: KdocAssetService;
   documentTitles: KdocDocumentTitleResolver;
   snippets: KdocSnippetResolver;
+  documentReferences?: {
+    refreshMs: number;
+    resolve(
+      documentId: string,
+      blockId: string | undefined,
+      signal: AbortSignal,
+    ): Promise<{ title: string; issue?: string }>;
+    open(documentId: string, blockId?: string): Promise<void>;
+    replace(referenceId: string): void;
+    remove(referenceId: string): void;
+  };
 }
 
 /** 稳定引用：扩展闭包只建一次，但始终读到最新连接。 */

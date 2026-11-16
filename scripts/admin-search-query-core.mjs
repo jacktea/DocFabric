@@ -23,6 +23,8 @@ import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
 import { startObjectStorage } from "./object-storage.mjs";
 
 const verifyBrowser = process.argv.includes("--browser");
+const verifyReferences = process.argv.includes("--document-references");
+const needsSession = verifyBrowser || verifyReferences;
 const browserEmail = "search-member@example.test";
 const browserPassword = crypto.randomBytes(18).toString("hex");
 const root = process.cwd();
@@ -309,7 +311,7 @@ try {
           displayName,
           "--organization-name",
           "Query Org",
-          ...(verifyBrowser && userId === "member-user"
+          ...(needsSession && userId === "member-user"
             ? ["--email", browserEmail, "--password", browserPassword]
             : []),
         ],
@@ -320,7 +322,7 @@ try {
   const admin = bootstrap("admin-user", "Search Admin");
   const member = bootstrap("member-user", "Search Member");
   const external = bootstrap("external-user", "External User");
-  if (verifyBrowser) {
+  if (needsSession) {
     sql("UPDATE users SET must_change_password=false WHERE id='member-user';");
   }
 
@@ -345,7 +347,7 @@ try {
       DOCFABRIC_SERVER_ADDR: `127.0.0.1:${port}`,
       DOCFABRIC_MEILISEARCH_URL: coreMeiliBase,
       DOCFABRIC_MEILISEARCH_API_KEY: meiliKey,
-      ...(verifyBrowser ? { DOCFABRIC_SESSION_COOKIE_SECURE: "false" } : {}),
+      ...(needsSession ? { DOCFABRIC_SESSION_COOKIE_SECURE: "false" } : {}),
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -1361,6 +1363,24 @@ try {
     "PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests",
   );
 
+  if (verifyReferences) {
+    const { verifyDocumentReferences } = await import(
+      "./admin-document-references-browser.mjs"
+    );
+    await verifyDocumentReferences({
+      base,
+      projectId,
+      spacePublic,
+      spacePrivate,
+      email: browserEmail,
+      password: browserPassword,
+      admin: (method, route, body, headers) =>
+        op(method, route, admin.bearerToken, body, headers),
+      member: (method, route, body, headers) =>
+        op(method, route, member.bearerToken, body, headers),
+      approveDoc,
+    });
+  }
   if (verifyBrowser) {
     const { verifyAdminSearchNavigation } = await import(
       "./admin-search-navigation-browser.mjs"

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.57.0
+  version: 0.58.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -2016,6 +2016,13 @@ paths:
         reader search. Filter effective Space/Document permissions before titles
         and counts. Collection membership grants no access. No Site Active data.
       parameters:
+        - name: q
+          in: query
+          description: >-
+            Case-insensitive literal substring of a Document ID or any of its
+            Locale titles. Trimmed whitespace is ignored. Bound to the cursor
+            along with the other filters and current permissions.
+          schema: { type: string, maxLength: 160 }
         - name: spaceId
           in: query
           schema: { $ref: "#/components/schemas/Id" }
@@ -3080,6 +3087,13 @@ paths:
       tags: [Documents]
       operationId: getDocument
       summary: Read Document identity, membership and Locale summaries
+      parameters:
+        - name: projectId
+          in: query
+          description: >-
+            Optional expected owning Project. If specified, a Document outside
+            that Project is indistinguishable from a missing or unreadable target.
+          schema: { $ref: "#/components/schemas/Id" }
       responses:
         "422": { $ref: "#/components/responses/Invalid" }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -8995,6 +9009,10 @@ components:
         documentId: { $ref: "#/components/schemas/Id" }
         projectId: { $ref: "#/components/schemas/Id" }
         spaceId: { $ref: "#/components/schemas/Id" }
+        spaceLifecycle:
+          description: Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
+          allOf:
+            - { $ref: "#/components/schemas/Lifecycle" }
         membership: { $ref: "#/components/schemas/Membership" }
         variants:
           type: array

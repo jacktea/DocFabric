@@ -2,6 +2,9 @@ import type { components } from "@docfabric/core-client";
 import { apiFetch, hasRetiredAssetIssue, retiredAssetMessage } from "./http.ts";
 
 type Schemas = components["schemas"];
+export type ReferenceDocument = Schemas["Document"];
+export type ReferenceDocumentPage = Schemas["DocumentList"];
+export type ReferenceSpace = Pick<Schemas["Space"], "spaceId" | "name">;
 export type WorkingCopy = Schemas["WorkingCopy"];
 export type SaveDraft = Schemas["SaveWorkingCopy"];
 export type Revision = Schemas["Revision"];
@@ -10,6 +13,10 @@ export type DocumentGovernance = Schemas["DocumentGovernance"];
 export type ReplaceDocumentGovernance = Schemas["ReplaceDocumentGovernance"];
 export type DocumentHealth = Schemas["DocumentHealth"];
 export type HealthIssue = Schemas["HealthIssue"];
+
+function referenceRequestSignal(signal: AbortSignal) {
+  return AbortSignal.any([signal, AbortSignal.timeout(8_000)]);
+}
 export interface Tagged<T> {
   value: T;
   etag: string;
@@ -59,6 +66,7 @@ export interface EditorService {
     documentId: string,
     locale: string,
     revision: number,
+    signal?: AbortSignal,
   ): Promise<Revision | null>;
   getEditorial(documentId: string, locale: string): Promise<Tagged<Editorial>>;
   updateMembership(
@@ -66,7 +74,10 @@ export interface EditorService {
     membership: Schemas["Membership"],
     etag: string,
   ): Promise<Tagged<Schemas["Document"]>>;
-  getDocument(documentId: string): Promise<Tagged<Schemas["Document"]>>;
+  getDocument(
+    documentId: string,
+    options?: { projectId?: string; signal?: AbortSignal },
+  ): Promise<Tagged<Schemas["Document"]>>;
   getGovernance(documentId: string): Promise<Tagged<DocumentGovernance>>;
   updateGovernance(
     documentId: string,
@@ -170,7 +181,10 @@ export class HttpEditorService implements EditorService {
       ),
       this.request<Schemas["Space"]>(
         `/spaces/${encodeURIComponent(document.spaceId)}`,
-      ),
+      ).catch((error: unknown) => {
+        if (error instanceof EditorError && error.status === 404) return null;
+        throw error;
+      }),
       this.request<Schemas["Project"]>(
         `/projects/${encodeURIComponent(document.projectId)}`,
       ),
@@ -203,6 +217,7 @@ export class HttpEditorService implements EditorService {
         if (availableMap.has(collectionId)) {
           return { collectionId, name: availableMap.get(collectionId)! };
         }
+        if (!space) return { collectionId, name: collectionId };
         const { value } = await this.request<Schemas["Collection"]>(
           `/collections/${encodeURIComponent(collectionId)}`,
         );
@@ -216,22 +231,63 @@ export class HttpEditorService implements EditorService {
       editorial,
       governance,
       actions: permissions.value.actions,
-      spaceName: space.value.name,
+      spaceName: space?.value.name ?? document.spaceId,
       collections,
       availableCollections,
       availableVersions,
       frozen:
-        space.value.lifecycle === "archived" ||
+        (space?.value.lifecycle ?? document.spaceLifecycle ?? "archived") ===
+          "archived" ||
         project.value.lifecycle === "archived" ||
         editorial.value.editorialState === "archived",
     };
   }
-  getDocument(id: string) {
+  getDocument(
+    id: string,
+    options?: { projectId?: string; signal?: AbortSignal },
+  ) {
+    const scope = options?.projectId
+      ? `?projectId=${encodeURIComponent(options.projectId)}`
+      : "";
     return this.request<Schemas["Document"]>(
-      `/documents/${encodeURIComponent(id)}`,
-      {},
+      `/documents/${encodeURIComponent(id)}${scope}`,
+      {
+        signal: options?.signal && referenceRequestSignal(options.signal),
+        cache: "no-store",
+      },
       true,
     );
+  }
+  async listReferenceDocuments(
+    projectId: string,
+    filter: { q: string; spaceId: string; cursor: string | null },
+    signal: AbortSignal,
+  ): Promise<ReferenceDocumentPage> {
+    const query = new URLSearchParams({ limit: "10" });
+    if (filter.q) query.set("q", filter.q);
+    if (filter.spaceId) query.set("spaceId", filter.spaceId);
+    if (filter.cursor) query.set("cursor", filter.cursor);
+    return (
+      await this.request<ReferenceDocumentPage>(
+        `/projects/${encodeURIComponent(projectId)}/documents?${query}`,
+        { signal: referenceRequestSignal(signal), cache: "no-store" },
+      )
+    ).value;
+  }
+  async listReferenceSpaces(projectId: string, signal: AbortSignal) {
+    const spaces: ReferenceSpace[] = [];
+    let cursor: string | null = null;
+    do {
+      const query = new URLSearchParams({ limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const page: Tagged<Schemas["SpaceList"]> = await this.request(
+        `/projects/${encodeURIComponent(projectId)}/spaces?${query}`,
+        { signal: referenceRequestSignal(signal), cache: "no-store" },
+      );
+      spaces.push(...page.value.items);
+      cursor = page.value.nextCursor;
+    } while (cursor);
+    return spaces;
   }
   getGovernance(id: string) {
     return this.request<DocumentGovernance>(
@@ -324,10 +380,12 @@ export class HttpEditorService implements EditorService {
     id: string,
     locale: string,
     revision: number,
+    signal?: AbortSignal,
   ): Promise<Revision | null> {
     const list = await this.request<Schemas["RevisionList"]>(
       this.path(id, locale, "revisions") +
         `&revision=${encodeURIComponent(revision)}`,
+      { signal: signal && referenceRequestSignal(signal), cache: "no-store" },
     );
     return list.value.items?.[0] ?? null;
   }

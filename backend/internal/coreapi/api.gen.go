@@ -6254,7 +6254,10 @@ type Document struct {
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 	ProjectId   Id                            `json:"projectId"`
 	SpaceId     Id                            `json:"spaceId"`
-	Variants    []VariantSummary              `json:"variants"`
+
+	// SpaceLifecycle Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
+	SpaceLifecycle *Lifecycle       `json:"spaceLifecycle,omitempty"`
+	Variants       []VariantSummary `json:"variants"`
 }
 
 // DocumentConflict defines model for DocumentConflict.
@@ -9693,6 +9696,12 @@ type UpdateCollectionParams struct {
 	IfMatch IfMatch `json:"If-Match"`
 }
 
+// GetDocumentParams defines parameters for GetDocument.
+type GetDocumentParams struct {
+	// ProjectId Optional expected owning Project. If specified, a Document outside that Project is indistinguishable from a missing or unreadable target.
+	ProjectId *Id `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
 // UpdateDocumentParams defines parameters for UpdateDocument.
 type UpdateDocumentParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -10090,6 +10099,9 @@ type QueryAssetsParamsScope string
 
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParams struct {
+	// Q Case-insensitive literal substring of a Document ID or any of its Locale titles. Trimmed whitespace is ignored. Bound to the cursor along with the other filters and current permissions.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
 	// SpaceId Optional owner Space in this Project; required when filtering by Collection
 	SpaceId *Id `form:"spaceId,omitempty" json:"spaceId,omitempty"`
 
@@ -15604,7 +15616,7 @@ type ServerInterface interface {
 	UpdateCollection(w http.ResponseWriter, r *http.Request, collectionId CollectionId, params UpdateCollectionParams)
 	// GetDocument Read Document identity, membership and Locale summaries
 	// (GET /documents/{documentId})
-	GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentParams)
 	// UpdateDocument Update Collection membership for this identity
 	// (PATCH /documents/{documentId})
 	UpdateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params UpdateDocumentParams)
@@ -17091,8 +17103,24 @@ func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDocumentParams
+
+	// ------------- Optional query parameter "projectId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "projectId", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "projectId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetDocument(w, r, documentId)
+		siw.Handler.GetDocument(w, r, documentId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -20181,6 +20209,19 @@ func (siw *ServerInterfaceWrapper) ListProjectDocuments(w http.ResponseWriter, r
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListProjectDocumentsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "spaceId" -------------
 
@@ -28486,6 +28527,7 @@ func (response UpdateCollection428ApplicationProblemPlusJSONResponse) VisitUpdat
 
 type GetDocumentRequestObject struct {
 	DocumentId DocumentId `json:"documentId"`
+	Params     GetDocumentParams
 }
 
 type GetDocumentResponseObject interface {
@@ -48775,10 +48817,11 @@ func (sh *strictHandler) UpdateCollection(w http.ResponseWriter, r *http.Request
 }
 
 // GetDocument operation middleware
-func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId, params GetDocumentParams) {
 	var request GetDocumentRequestObject
 
 	request.DocumentId = documentId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.GetDocument(ctx, request.(GetDocumentRequestObject))

@@ -589,10 +589,15 @@ func documentOf(r documentRow, organization, principal string, membership coreap
 	if r.owner != nil {
 		owner = nullable.NewNullableWithValue(coreapi.NullableId(*r.owner))
 	}
+	spaceLifecycle := coreapi.Lifecycle("active")
+	if r.spaceArchived {
+		spaceLifecycle = coreapi.Lifecycle("archived")
+	}
 	return coreapi.Document{
 		OwnerUserId: owner,
 		DocumentId:  r.id, ProjectId: r.project, SpaceId: r.space,
-		Membership: membership, Variants: variants,
+		SpaceLifecycle: &spaceLifecycle,
+		Membership:     membership, Variants: variants,
 		Authorization: coreapi.AuthorizationContext{
 			PrincipalId: principal, OrganizationId: organization, ProjectId: r.project,
 			SpaceId: nullable.NewNullableWithValue(r.space),
@@ -702,7 +707,7 @@ func (s *projectSession) documentRepresentation(r documentRow, organization stri
 // document serves getDocument (read) and updateDocument (membership
 // replacement, edit action). Owner Project/Space are resolved server-side;
 // the identity itself never moves and no content is copied.
-func (s *projectSession) document(id string, write bool) (*projectResponse, error) {
+func (s *projectSession) document(id string, write bool, expectedProject string) (*projectResponse, error) {
 	if !idPattern.MatchString(id) {
 		return invalid("/documentId"), nil
 	}
@@ -712,6 +717,9 @@ func (s *projectSession) document(id string, write bool) (*projectResponse, erro
 			return problem("NOT_FOUND"), nil
 		}
 		return nil, err
+	}
+	if expectedProject != "" && project != expectedProject {
+		return problem("NOT_FOUND"), nil
 	}
 	p, _, reject, err := s.loadProject(project, false)
 	if reject != nil || err != nil {

@@ -7,7 +7,9 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -240,6 +242,11 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 		}
 	}
 	collection := q.Get("collectionId")
+	rawKeyword := q.Get("q")
+	if !utf8.ValidString(rawKeyword) || utf8.RuneCountInString(rawKeyword) > 160 || strings.ContainsRune(rawKeyword, 0) {
+		return invalid("/q"), nil
+	}
+	keyword := strings.TrimSpace(rawKeyword)
 	_, hasCursor := q["cursor"]
 	// On a continuation, the saved scope decides validity. A changed filter
 	// must give the same INVALID_CURSOR even if its Collection does not exist.
@@ -274,6 +281,9 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 			filters[key] = values
 		}
 	}
+	if keyword != "" {
+		filters.Set("q", keyword)
+	}
 	scope := strconv.FormatBool(spaceRoute) + "|" + space + "|" + filters.Encode()
 	items := []coreapi.Document{}
 	offset := 0
@@ -297,7 +307,13 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 			return nil, err
 		}
 	} else {
-		rows, e := s.tx.Query(s.ctx, selectDocument+` WHERE d.project_id=$1 AND ($3='' OR d.space_id=$3) AND ($4='' OR EXISTS(SELECT 1 FROM collection_documents cd WHERE cd.document_id=d.id AND cd.collection_id=$4)) ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, space, collection)
+		rows, e := s.tx.Query(s.ctx, selectDocument+` WHERE d.project_id=$1
+		  AND ($3='' OR d.space_id=$3)
+		  AND ($4='' OR EXISTS(SELECT 1 FROM collection_documents cd WHERE cd.document_id=d.id AND cd.collection_id=$4))
+		  AND ($5='' OR strpos(lower(d.id),lower($5))>0 OR EXISTS(
+		    SELECT 1 FROM document_working_copies w WHERE w.document_id=d.id
+		    AND strpos(lower(w.title),lower($5))>0))
+		  ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, space, collection, keyword)
 		if e != nil {
 			return nil, e
 		}
