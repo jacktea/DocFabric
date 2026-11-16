@@ -1,0 +1,247 @@
+{
+  "issue": "P7-T010",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "baseline": "bf827cb48e1de41b85b342b2a160b45611715356",
+  "candidate": "5439b740de2b6a9190554113633bc9700c6af53c",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "go": "1.25.5",
+    "docker": "29.4.0",
+    "postgres": "17.2（仓库 manifest 固定镜像）"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git status --short --branch && git log -7 --oneline && git rev-parse HEAD && git diff --stat && git diff --cached --stat",
+      "exit": 0,
+      "result": "核实工作区、分支、P2-T051 本地交付和完整基线，登记预存修改。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git merge-base --is-ancestor 1a9ec5b HEAD && git merge-base --is-ancestor e49bfb2 HEAD && git merge-base --is-ancestor 585fc48 HEAD && git merge-base --is-ancestor e8ed4c8 HEAD && git merge-base --is-ancestor 0779c6d HEAD",
+      "exit": 0,
+      "result": "核实前置正式证据和 P2-T050/T051 交付已进入基线。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "sha256sum backend/migrations/0047_space_metadata.sql",
+      "exit": 0,
+      "result": "0047 SHA-256 与历史证据和此次 PostgreSQL 迁移登记一致。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm codegen",
+      "exit": 1,
+      "result": "首轮 OrganizationProfileResult 写入 YAML 组件错误层级。更正位置和 412 引用后重跑。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm codegen",
+      "exit": 0,
+      "result": "重生成 Go Core、Go 回放、TypeScript 路由与生成清单。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm validate-contracts",
+      "exit": 1,
+      "result": "根工具链检查设置 GOTOOLCHAIN=local，命中默认 Go 1.26.10。后续固定 Go 1.25.5 到 PATH。",
+      "log": "/tmp/docfabric-p7-t010/contracts-first.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm validate-contracts",
+      "exit": 1,
+      "result": "首轮固定工具链执行发现旧验证器强制 PATCH 409。组织资料没有归档分支，按现有 Team 例外增加组织资料分支并登记路由。",
+      "log": "/tmp/docfabric-p7-t010/validate-contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm validate-contracts",
+      "exit": 1,
+      "result": "修正 422 fixture 的错误词汇为实际 invalid。",
+      "log": "/tmp/docfabric-p7-t010/validate-contracts-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm validate-contracts",
+      "exit": 1,
+      "result": "将新增组织资料写操作登记进 RESOURCE_CONFLICT 的语义清单。",
+      "log": "/tmp/docfabric-p7-t010/validate-contracts-r3.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm validate-contracts",
+      "exit": 0,
+      "result": "正式合同与生成物验证通过，之后进一步校正生成绑定回放的 400/422 fixture 输入。",
+      "log": "/tmp/docfabric-p7-t010/validate-contracts-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm validate-contracts",
+      "exit": 0,
+      "result": "最终候选内容，175 操作、559 schema 用例、1,238 协议用例、44 序列和组织范围事件 Schemas 通过。",
+      "log": "/tmp/docfabric-p7-t010/contracts-candidate.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm codegen:check",
+      "exit": 0,
+      "result": "OpenAPI 0.66.0 的 Go、TS、回放适配和生成清单可复现。",
+      "log": "/tmp/docfabric-p7-t010/codegen-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm db:smoke",
+      "exit": 1,
+      "result": "数据库实际迁移成功，测试的预期表名清单遗漏两张组织事件表。",
+      "log": "/tmp/docfabric-p7-t010/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm db:smoke",
+      "exit": 0,
+      "result": "空库 48 条迁移/127 张表，迁移重放、漂移拒绝和事务回滚验证。",
+      "log": "/tmp/docfabric-p7-t010/db-smoke-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm db:constraints",
+      "exit": 0,
+      "result": "空库及 P0 前缀升级库通过真实约束测试。",
+      "log": "/tmp/docfabric-p7-t010/db-constraints.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm core:integration",
+      "exit": 1,
+      "result": "组织资料测试种子把有绑定参数的两条 SQL 作为单条准备语句提交。已拆分。",
+      "log": "/tmp/docfabric-p7-t010/core-first.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm core:integration",
+      "exit": 1,
+      "result": "测试种子的 scoped token 缺少 0037 要求的名称、前缀、签发人。已补齐。",
+      "log": "/tmp/docfabric-p7-t010/core-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm core:integration",
+      "exit": 1,
+      "result": "O03 长度边界测试种子计算得到负数。已修正为精确 2,000 Unicode 码点。",
+      "log": "/tmp/docfabric-p7-t010/core-r3.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm core:integration",
+      "exit": 1,
+      "result": "Go 场景完成后，旧协议语义清单拒绝新增 PATCH 的 412；重跑已带入更新后的清单。",
+      "log": "/tmp/docfabric-p7-t010/core-r4.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm core:integration",
+      "exit": 0,
+      "result": "真实 Core/PostgreSQL/RustFS/Meilisearch 及相关 Worker。O02/O03、0047→0048、3,354 HTTP 响应/175 操作、105 manifest、5 对组织事件/审计及 1,395 对 Project 事件/审计通过。",
+      "log": "/tmp/docfabric-p7-t010/core-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm test",
+      "exit": 1,
+      "result": "第一轮受组织资料 422 fixture 的错误词汇影响。",
+      "log": "/tmp/docfabric-p7-t010/test-first.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm test",
+      "exit": 1,
+      "result": "下一轮受组织资料 412 语义清单影响。",
+      "log": "/tmp/docfabric-p7-t010/test-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm test",
+      "exit": 1,
+      "result": "生成绑定回放不接收未声明 query 参数。GET 400 fixture 按仓库现有回放约定调整，真实 Core 继续覆盖未知参数 400。",
+      "log": "/tmp/docfabric-p7-t010/test-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH node --test scripts/api-codegen.test.mjs",
+      "exit": 1,
+      "result": "GET 422 fixture 的感叹号在客户端/Go fixture 路由转义不一致；改为仍违反 ID schema 且 URI 安全的前导下划线。",
+      "log": "/tmp/docfabric-p7-t010/codegen-replay.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH node --test scripts/api-codegen.test.mjs",
+      "exit": 0,
+      "result": "1,445 次生成客户端与 Go 严格绑定 fixture 回放，175 操作。",
+      "log": "/tmp/docfabric-p7-t010/codegen-replay-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm test",
+      "exit": 0,
+      "result": "最终候选内容，根脚本 86 项、Admin Web 470 项、各 workspace 与 Go 测试通过。",
+      "log": "/tmp/docfabric-p7-t010/test-candidate.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm build",
+      "exit": 0,
+      "result": "workspace 和 Go 构建通过。",
+      "log": "/tmp/docfabric-p7-t010/build-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm lint",
+      "exit": 1,
+      "result": "基线 pnpm-lock.yaml Prettier 漂移，未编辑该文件。",
+      "log": "/tmp/docfabric-p7-t010/lint-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm exec tsc --noEmit",
+      "exit": 2,
+      "result": "只报告基线 scripts/kdoc-render-consistency.mjs 的 checkJs 错误。",
+      "log": "/tmp/docfabric-p7-t010/root-tsc.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH node --input-type=module -e 'import {execute, plan} from \"./scripts/toolchain.mjs\"; const {steps} = plan(process.cwd(), \"lint\"); steps[0].args = steps[0].args.filter((arg) => arg !== \"pnpm-lock.yaml\"); process.exitCode = execute(steps.filter(({args}) => args[1] !== \"tsc\"));'",
+      "exit": 1,
+      "result": "排除两个已知根检查作诊断，根受管文件格式通过；Admin Web 子包停在两个既有脚本文件的 Prettier 警告。",
+      "log": "/tmp/docfabric-p7-t010/lint-other-steps.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH go vet ./...",
+      "exit": 0,
+      "result": "Go 模块静态检查通过。",
+      "log": "/tmp/docfabric-p7-t010/go-vet.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "bash /tmp/docfabric-p7-t010/compat.sh",
+      "exit": 1,
+      "result": "第一轮读取大型历史 fixture 超过 Node execFileSync 默认输出限制，脚本已调高 maxBuffer。",
+      "log": "/tmp/docfabric-p7-t010/compat.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "bash /tmp/docfabric-p7-t010/compat.sh",
+      "exit": 0,
+      "result": "Review 候选与 0.65.0 逐项比较。旧 HTTP 路径与组件、fixture、Project 事件 schema、0001–0047 SQL 和锁文件保持向后兼容。",
+      "log": "/tmp/docfabric-p7-t010/compat-review.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff bf827cb48e1de41b85b342b2a160b45611715356 HEAD --check",
+      "exit": 0,
+      "result": "Review 候选差异检查。另逐项核对权限/Scope、证据、Gates 和预存工作区 diff 与哈希。"
+    }
+  ]
+}

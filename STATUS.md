@@ -1,6 +1,6 @@
 ## 2026-11-17 P7-T010 组织基本资料正式契约与持久化
 
-[P7-T010](docs/issues/phase-7/P7-T010.md) **Review**。基线 `bf827cb48e1de41b85b342b2a160b45611715356`，OpenAPI 0.66.0 与迁移 0048 已实现，真实 Core/PostgreSQL 已验证 O02/O03 服务端。候选等待自审。
+[P7-T010](docs/issues/phase-7/P7-T010.md) **Done / self_review_passed（自审）**，本地候选 `5439b74`。OpenAPI 0.66.0 和迁移 0048 交付组织基本资料读写、组织管理员授权、条件写及同事务组织审计/事件。真实 Core/PostgreSQL 通过 O02/O03 服务端验收，含旧会话即时重读名称、跨组织及撤权、事务回滚、存量升级和活动 Publication 对照。根 lint 仍受既有锁文件格式问题影响。[证据](docs/issues/evidence/P7-T010.md) · [命令台账](docs/issues/evidence/P7-T010-commands.json) · [P7-T011 下一会话提示词](docs/issues/handoffs/P7-T011-next-session.md)。
 
 ## 2026-11-16 P2-T051 空间表单与新建文档默认值接入
 
