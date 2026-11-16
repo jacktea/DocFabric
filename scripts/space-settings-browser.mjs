@@ -723,7 +723,10 @@ export async function verifySpaceSettingsBrowser(options) {
     await page.reload();
     await page.getByTestId("onboarding-step-space").click();
     await page.getByTestId("onboarding-cta").click();
-    await openSpace.click();
+    await page
+      .getByRole("button", { name: "新建知识空间", exact: true })
+      .last()
+      .click();
     await name.fill("First Space");
     await description.waitFor();
     pending = response(page, `/projects/${emptyProject}/spaces`, "POST");
@@ -746,14 +749,59 @@ export async function verifySpaceSettingsBrowser(options) {
     result = await pending;
     assert.equal(result.status(), 201);
     await getDialog().waitFor({ state: "hidden" });
+    const emptyListProject = check(
+      await admin(
+        "POST",
+        "/projects",
+        {
+          organizationId: "query-org",
+          name: "Space Settings Empty Documents",
+          defaultLocale: "nl-NL",
+        },
+        key(),
+      ),
+      201,
+    ).body.projectId;
+    const emptyListSpace = check(
+      await admin(
+        "POST",
+        `/projects/${emptyListProject}/spaces`,
+        {
+          name: "Empty Docs Space",
+          defaultAudience: "Partner",
+        },
+        key(),
+      ),
+      201,
+    ).body.spaceId;
+    sql(
+      `INSERT INTO project_memberships VALUES('${emptyListProject}', 'member-user', 'viewer');`,
+    );
+    const emptyDocuments = `${origin}/#/project/${emptyListProject}/documents`;
+    const member = await login(memberEmail, emptyDocuments);
+    await member.getByText("暂无知识文档", { exact: true }).waitFor();
+    assert.equal(
+      await member.getByRole("button", { name: /新建.*文档/ }).count(),
+      0,
+    );
+    await page.goto(emptyDocuments);
+    await page.reload();
+    await page
+      .getByRole("button", { name: "新建第一篇文档", exact: true })
+      .click();
+    await waitValue(docLocale, "nl-NL");
+    await docAudience.getByText(/Partner/).waitFor();
+    await docTitle.fill("Doc via empty state");
+    pending = response(page, `/spaces/${emptyListSpace}/documents`, "POST");
+    await docCreate.click();
+    result = await pending;
+    assert.equal(result.status(), 201);
+    await getDialog().waitFor({ state: "hidden" });
     console.log(
-      "PASS S04 browser document list, Space overview, structure, onboarding, project defaults, edited fields, delayed old Space and Collection scope",
+      "PASS S04 browser document list header and empty state, Space overview, structure, onboarding, project defaults, edited fields, delayed old Space and Collection scope",
     );
 
-    const member = await login(
-      memberEmail,
-      primary + `/spaces?spaceId=${spacePublic}&tab=settings`,
-    );
+    await member.goto(primary + `/spaces?spaceId=${spacePublic}&tab=settings`);
     await member
       .getByRole("status")
       .filter({ hasText: "当前账号仅可查看空间设置" })

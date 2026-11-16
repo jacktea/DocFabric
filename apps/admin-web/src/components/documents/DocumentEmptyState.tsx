@@ -58,7 +58,7 @@ export const DocumentEmptyState: React.FC<DocumentEmptyStateProps> = ({
     <ViewEmptyState
       icon="article"
       title="暂无知识文档"
-      hint="在知识空间中创建第一篇文档"
+      hint={onCreateDocument ? "在知识空间中创建第一篇文档" : undefined}
       primary={
         onCreateDocument
           ? { label: "新建第一篇文档", onClick: onCreateDocument }

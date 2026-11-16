@@ -370,7 +370,9 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
           ) : summary.total === 0 ? (
             <DocumentEmptyState
               type="initial_empty"
-              onCreateDocument={() => setCreateModalOpen(true)}
+              onCreateDocument={
+                canCreate ? () => setCreateModalOpen(true) : undefined
+              }
             />
           ) : documents.length === 0 ? (
             <DocumentEmptyState
