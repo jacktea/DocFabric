@@ -162,470 +162,481 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   };
 
   return (
-    <div className="console-management flex-1 flex flex-col h-full overflow-hidden">
-      {/* 顶部面包屑与页头 */}
-      <header className="px-4 pt-4 pb-4 sm:px-6 sm:pt-6 xl:px-8 bg-white border-b border-slate-200/80 shrink-0">
-        <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-          <span className="text-slate-700 font-medium">
-            {currentProject.name}
-          </span>
-          <span>/</span>
-          <span className="text-brand-600 font-medium">知识空间</span>
-        </div>
-
-        <div className="console-management-header">
-          <div>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <h1 className="console-page-title break-words">知识空间</h1>
-            </div>
-            <p className="console-management-copy">
-              组织 {currentProject.name}{" "}
-              项目内不同领域的文档结构、集合体系与默认分类。多端发布站点按需从各空间引用已批准的文档实体。
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setCreateModalOpen(true)}
-            className="console-button console-button-primary"
-          >
-            <Icon name="add" size={16} />
-            新建知识空间
-          </button>
-        </div>
-
-        {/* 统计指标与产品不变量提示条 */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600">
-            <div className="flex items-center gap-1.5">
-              <Icon name="hub" size={16} className="text-brand-600" />
-              <span className="font-semibold text-slate-800">
-                {summary.totalSpaces}
-              </span>{" "}
-              个知识空间
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Icon name="collections" size={16} className="text-slate-400" />
-              <span className="font-semibold text-slate-800">
-                {summary.collectionsAvailable === false
-                  ? "未提供"
-                  : summary.totalCollections}
-              </span>{" "}
-              个集合
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Icon name="description" size={16} className="text-slate-400" />
-              <span className="font-semibold text-slate-800">
-                {summary.docsAvailable === false ? "未提供" : summary.totalDocs}
-              </span>{" "}
-              篇文档
-            </div>
-            <div className="flex items-center gap-1.5 text-slate-500 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
-              <Icon
-                name="domain_verification"
-                size={14}
-                className="text-emerald-600"
-              />
-              <span>严格归属：1篇文档仅属1个空间</span>
-            </div>
-            {contractMode && (
-              <div className="text-[11px] text-slate-400">
-                统计来自既有契约读取（listSpaces/listCollections/listProjectDocuments）；
-                契约未提供的描述、默认值、负责人等字段显示为未提供。
+    <div className="console-page console-management flex-1 flex h-full overflow-hidden">
+      {/* 主体工作区：画布卡片流列表 + 右侧 Inspector */}
+      <div className="flex-1 flex min-w-0 overflow-hidden">
+        {/* 左侧表格列表区域 */}
+        <main className="flex-1 min-w-0 overflow-y-auto">
+          <div className="console-container">
+            <div className="console-management-header">
+              <div>
+                <h1 className="console-page-title break-words">知识空间</h1>
+                <p className="console-management-copy">
+                  组织 {currentProject.name}{" "}
+                  项目内不同领域的文档结构、集合体系与默认分类。多端发布站点按需从各空间引用已批准的文档实体。
+                </p>
               </div>
-            )}
-          </div>
 
-          <div className="text-[11px] text-slate-400 flex items-center gap-1">
-            <Icon name="info" size={14} />
-            <span>知识空间仅容纳文档。FAQ 与 API 契约由项目独立维护。</span>
-          </div>
-        </div>
-      </header>
-
-      {/* 工具栏：搜索、过滤与排序 */}
-      <div className="px-4 py-3 sm:px-6 xl:px-8 bg-white border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[min(100%,320px)]">
-          {/* 搜索框 */}
-          <div className="relative w-64 max-w-full">
-            <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
-              <Icon name="search" size={16} />
-            </span>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="搜索知识空间"
-              placeholder="搜索空间名称、标识或描述"
-              className="console-input w-full pl-8 pr-8"
-            />
-            {search && (
               <button
                 type="button"
-                onClick={() => setSearch("")}
-                className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600"
+                onClick={() => setCreateModalOpen(true)}
+                className="console-button console-button-primary"
               >
-                <Icon name="close" size={14} />
+                <Icon name="add" size={16} />
+                新建知识空间
               </button>
-            )}
-          </div>
+            </div>
 
-          {/* 受众过滤 */}
-          <div className="w-40">
-            <UiSelect
-              value={audienceFilter}
-              disabled={contractMode}
-              onChange={(val) => setAudienceFilter(val)}
-              options={[
-                {
-                  value: "all",
-                  label: contractMode
-                    ? "受众: 未提供（契约无受众字段）"
-                    : "默认受众: 全部",
-                },
-                { value: "public", label: "Public" },
-                { value: "customer", label: "Customer" },
-                { value: "internal", label: "Internal" },
-                { value: "partner", label: "Partner" },
-                { value: "private", label: "Private" },
-              ]}
-            />
-          </div>
+            {/* 统计与筛选工具栏卡片 */}
+            <section className="console-panel p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-[var(--console-line)]">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--console-secondary)] tabular-nums">
+                  <div className="flex items-center gap-1.5">
+                    <Icon
+                      name="hub"
+                      size={16}
+                      className="text-[var(--console-accent)]"
+                    />
+                    <span className="font-semibold text-[var(--console-ink)]">
+                      {summary.totalSpaces}
+                    </span>{" "}
+                    个知识空间
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Icon
+                      name="collections"
+                      size={16}
+                      className="console-muted"
+                    />
+                    <span className="font-semibold text-[var(--console-ink)]">
+                      {summary.collectionsAvailable === false
+                        ? "未提供"
+                        : summary.totalCollections}
+                    </span>{" "}
+                    个集合
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Icon
+                      name="description"
+                      size={16}
+                      className="console-muted"
+                    />
+                    <span className="font-semibold text-[var(--console-ink)]">
+                      {summary.docsAvailable === false
+                        ? "未提供"
+                        : summary.totalDocs}
+                    </span>{" "}
+                    篇文档
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[var(--console-secondary)] bg-[var(--console-hover)] px-2 py-0.5 rounded-md text-[11px]">
+                    <Icon
+                      name="domain_verification"
+                      size={14}
+                      className="text-[var(--console-accent)]"
+                    />
+                    <span>严格归属：1篇文档仅属1个空间</span>
+                  </div>
+                  {contractMode && (
+                    <div className="text-[11px] text-[var(--console-muted)]">
+                      统计来自既有契约读取（listSpaces/listCollections/listProjectDocuments）；
+                      契约未提供的描述、默认值、负责人等字段显示为未提供。
+                    </div>
+                  )}
+                </div>
 
-          {/* 负责人过滤 */}
-          <div className="w-40">
-            <UiSelect
-              value={ownerFilter}
-              disabled={contractMode}
-              onChange={(val) => setOwnerFilter(val)}
-              options={[
-                {
-                  value: "all",
-                  label: contractMode
-                    ? "负责人: 未提供（契约无负责人）"
-                    : "负责人: 全部",
-                },
-                { value: "产品知识团队", label: "产品知识团队" },
-                { value: "API 团队", label: "API 团队" },
-                { value: "研发效能团队", label: "研发效能团队" },
-                { value: "运维团队", label: "运维团队" },
-              ]}
-            />
-          </div>
-
-          {/* 状态过滤 */}
-          <div className="w-32">
-            <UiSelect
-              value={statusFilter}
-              onChange={(val) =>
-                setStatusFilter(val as "active" | "archived" | "all")
-              }
-              options={[
-                { value: "all", label: "状态: 全部" },
-                { value: "active", label: "正常" },
-                { value: "archived", label: "已归档" },
-              ]}
-            />
-          </div>
-        </div>
-
-        {/* 排序 */}
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-400">排序:</span>
-          <div className="w-40">
-            <UiSelect
-              value={sortBy}
-              onChange={(val) =>
-                setSortBy(val as "updated" | "name" | "docs" | "created")
-              }
-              options={[
-                {
-                  value: "updated",
-                  label: `最近更新${contractMode ? "（未提供）" : ""}`,
-                  disabled: contractMode,
-                },
-                { value: "name", label: "名称 (A-Z)" },
-                {
-                  value: "docs",
-                  label: `文档规模 (多到少)${contractMode ? "（未提供）" : ""}`,
-                  disabled: contractMode,
-                },
-                {
-                  value: "created",
-                  label: `创建时间${contractMode ? "（未提供）" : ""}`,
-                  disabled: contractMode,
-                },
-              ]}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 主体工作区：列表表格 + 右侧 Inspector */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* 左侧表格列表区域 */}
-        <div className="flex-1 min-w-0 overflow-auto p-4 sm:p-6 xl:p-8">
-          {loading ? (
-            <ViewSkeleton variant="compact" label="正在载入知识空间列表..." />
-          ) : error ? (
-            <ViewErrorState
-              error={error}
-              title="载入知识空间遇到错误"
-              onRetry={loadData}
-              secondary={{
-                label: "重新登录",
-                onClick: () => (window.location.hash = "#/login"),
-              }}
-            />
-          ) : spaces.length === 0 ? (
-            // 空状态机覆盖：筛选无结果与首次空数据互斥
-            search ||
-            audienceFilter !== "all" ||
-            ownerFilter !== "all" ||
-            statusFilter !== "all" ? (
-              <div className="w-full bg-white rounded-xl border border-dashed border-slate-300">
-                <ViewNoResults
-                  title="未找到匹配的知识空间"
-                  hint="没有空间符合当前筛选与搜索条件"
-                  onReset={handleResetFilters}
-                  resetLabel="重置筛选条件"
-                />
-              </div>
-            ) : (
-              <div className="w-full bg-white rounded-xl border border-dashed border-slate-300">
-                <ViewEmptyState
-                  icon="folder_open"
-                  title="暂无知识空间"
-                  hint="创建首个知识空间，开启项目内容结构化管理"
-                  primary={{
-                    label: "新建知识空间",
-                    onClick: () => setCreateModalOpen(true),
-                  }}
-                />
-              </div>
-            )
-          ) : (
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-              <div
-                className="console-management-table"
-                role="region"
-                aria-label="知识空间表格"
-                tabIndex={0}
-              >
-                <table className="w-full min-w-[960px] text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                      <th className="py-3 px-4">空间名称</th>
-                      <th className="py-3 px-4">文档规模</th>
-                      <th className="py-3 px-4">集合数</th>
-                      <th className="py-3 px-4">默认语言</th>
-                      <th className="py-3 px-4">默认受众</th>
-                      <th className="py-3 px-4">负责人</th>
-                      <th className="py-3 px-4">状态</th>
-                      <th className="py-3 px-4 text-right">操作</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {spaces.map((s) => {
-                      const isSelected = s.id === selectedSpaceId;
-                      const isArchived = s.lifecycle === "archived";
-                      const openInspector = () => {
-                        setSelectedSpaceId(s.id);
-                        setInspectorDrawerOpen(
-                          !window.matchMedia("(min-width: 1280px)").matches,
-                        );
-                      };
-
-                      return (
-                        <tr
-                          key={s.id}
-                          onClick={openInspector}
-                          className={`cursor-pointer transition-colors ${
-                            isSelected
-                              ? "bg-brand-50/50 hover:bg-brand-50/70"
-                              : "hover:bg-slate-50/70"
-                          }`}
-                        >
-                          {/* 空间名称与描述 */}
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-start gap-3">
-                              <div
-                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-                                  isArchived
-                                    ? "bg-slate-100 text-slate-400 border-slate-200"
-                                    : isSelected
-                                      ? "bg-brand-600 text-white border-brand-600"
-                                      : "bg-slate-100 text-slate-600 border-slate-200"
-                                }`}
-                              >
-                                <Icon
-                                  name={
-                                    s.id === "space-user-guide"
-                                      ? "menu_book"
-                                      : s.id === "space-dev-knowledge"
-                                        ? "terminal"
-                                        : s.id === "space-internal-rd"
-                                          ? "account_tree"
-                                          : "settings_suggest"
-                                  }
-                                  size={18}
-                                />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    aria-pressed={isSelected}
-                                    className="text-left font-semibold text-slate-900 truncate hover:text-brand-700"
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      openInspector();
-                                    }}
-                                  >
-                                    {s.name}
-                                  </button>
-                                </div>
-                                <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
-                                  {s.description ??
-                                    (contractMode
-                                      ? "契约未提供空间描述"
-                                      : "暂无描述")}
-                                </p>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* 文档规模 */}
-                          <td className="py-3.5 px-4 font-medium text-slate-700">
-                            {s.docCount === undefined
-                              ? "未提供"
-                              : `${s.docCount} 篇`}
-                          </td>
-
-                          {/* 集合数 */}
-                          <td className="py-3.5 px-4 text-slate-600">
-                            {s.collectionCount === undefined
-                              ? "未提供"
-                              : `${s.collectionCount} 个集合`}
-                          </td>
-
-                          {/* 默认语言 */}
-                          <td className="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
-                            {s.defaultLocale === undefined
-                              ? "未提供"
-                              : s.defaultLocale === "en-US"
-                                ? "English (en-US)"
-                                : "简体中文 (zh-CN)"}
-                          </td>
-
-                          {/* 默认受众 */}
-                          <td className="py-3.5 px-4">
-                            <span className="console-muted">
-                              {s.defaultAudience === undefined
-                                ? "未提供"
-                                : s.defaultAudience.charAt(0).toUpperCase() +
-                                  s.defaultAudience.slice(1)}
-                            </span>
-                          </td>
-
-                          {/* 负责人 */}
-                          <td className="py-3.5 px-4">
-                            {s.ownerTeam === undefined &&
-                            s.ownerName === undefined ? (
-                              <span className="text-slate-400">未提供</span>
-                            ) : (
-                              <div className="flex items-center gap-1.5">
-                                <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-semibold">
-                                  {s.ownerName ? s.ownerName.charAt(0) : "负"}
-                                </div>
-                                <span className="text-slate-700">
-                                  {s.ownerTeam}{" "}
-                                  {s.ownerName ? `(${s.ownerName})` : ""}
-                                </span>
-                              </div>
-                            )}
-                          </td>
-
-                          {/* 状态 */}
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            {isArchived ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                                已归档
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                正常
-                              </span>
-                            )}
-                          </td>
-
-                          {/* 操作 */}
-                          <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onSelectSpace(s.id, "overview");
-                                }}
-                                className="px-2.5 py-1 bg-white hover:bg-brand-50 text-brand-600 hover:text-brand-700 border border-slate-200 hover:border-brand-200 rounded text-xs font-medium transition-colors inline-flex items-center gap-1"
-                              >
-                                打开空间
-                                <Icon name="arrow_forward" size={12} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onSelectSpace(s.id, "settings");
-                                }}
-                                className="p-1 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-100 transition-colors"
-                                title="空间设置"
-                              >
-                                <Icon name="settings" size={16} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* 表格底部状态栏 */}
-              <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex items-center justify-between">
-                <span>
-                  显示 1–{spaces.length} / 共 {summary.totalSpaces} 个空间 ·
-                  每页 10 项
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    disabled
-                    className="px-2 py-1 rounded border border-slate-200 bg-white text-slate-400 cursor-not-allowed"
-                  >
-                    上一页
-                  </button>
-                  <span className="px-2 py-1 rounded bg-brand-50 text-brand-700 font-semibold border border-brand-200">
-                    1
+                <div className="text-xs text-[var(--console-muted)] flex items-center gap-1">
+                  <Icon name="info" size={14} />
+                  <span>
+                    知识空间仅容纳文档。FAQ 与 API 契约由项目独立维护。
                   </span>
-                  <button
-                    disabled
-                    className="px-2 py-1 rounded border border-slate-200 bg-white text-slate-400 cursor-not-allowed"
-                  >
-                    下一页
-                  </button>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
 
-        {/* 右侧选定空间详情检查器 (Inspector)：≥1280 常驻；<1280 为抽屉（状态矩阵"1024检查器抽屉"） */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[min(100%,320px)]">
+                  {/* 搜索框 */}
+                  <div className="relative w-64 max-w-full">
+                    <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none console-muted">
+                      <Icon name="search" size={16} />
+                    </span>
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      aria-label="搜索知识空间"
+                      placeholder="搜索空间名称、标识或描述"
+                      className="console-input w-full pl-8 pr-8"
+                    />
+                    {search && (
+                      <button
+                        type="button"
+                        onClick={() => setSearch("")}
+                        className="absolute inset-y-0 right-0 pr-2 flex items-center console-muted hover:text-[var(--console-ink)]"
+                      >
+                        <Icon name="close" size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 受众过滤 */}
+                  <div className="w-40">
+                    <UiSelect
+                      value={audienceFilter}
+                      disabled={contractMode}
+                      onChange={(val) => setAudienceFilter(val)}
+                      options={[
+                        {
+                          value: "all",
+                          label: contractMode
+                            ? "受众: 未提供（契约无受众字段）"
+                            : "默认受众: 全部",
+                        },
+                        { value: "public", label: "Public" },
+                        { value: "customer", label: "Customer" },
+                        { value: "internal", label: "Internal" },
+                        { value: "partner", label: "Partner" },
+                        { value: "private", label: "Private" },
+                      ]}
+                    />
+                  </div>
+
+                  {/* 负责人过滤 */}
+                  <div className="w-40">
+                    <UiSelect
+                      value={ownerFilter}
+                      disabled={contractMode}
+                      onChange={(val) => setOwnerFilter(val)}
+                      options={[
+                        {
+                          value: "all",
+                          label: contractMode
+                            ? "负责人: 未提供（契约无负责人）"
+                            : "负责人: 全部",
+                        },
+                        { value: "产品知识团队", label: "产品知识团队" },
+                        { value: "API 团队", label: "API 团队" },
+                        { value: "研发效能团队", label: "研发效能团队" },
+                        { value: "运维团队", label: "运维团队" },
+                      ]}
+                    />
+                  </div>
+
+                  {/* 状态过滤 */}
+                  <div className="w-32">
+                    <UiSelect
+                      value={statusFilter}
+                      onChange={(val) =>
+                        setStatusFilter(val as "active" | "archived" | "all")
+                      }
+                      options={[
+                        { value: "all", label: "状态: 全部" },
+                        { value: "active", label: "正常" },
+                        { value: "archived", label: "已归档" },
+                      ]}
+                    />
+                  </div>
+                </div>
+
+                {/* 排序 */}
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="console-muted">排序:</span>
+                  <div className="w-40">
+                    <UiSelect
+                      value={sortBy}
+                      onChange={(val) =>
+                        setSortBy(
+                          val as "updated" | "name" | "docs" | "created",
+                        )
+                      }
+                      options={[
+                        {
+                          value: "updated",
+                          label: `最近更新${contractMode ? "（未提供）" : ""}`,
+                          disabled: contractMode,
+                        },
+                        { value: "name", label: "名称 (A-Z)" },
+                        {
+                          value: "docs",
+                          label: `文档规模 (多到少)${contractMode ? "（未提供）" : ""}`,
+                          disabled: contractMode,
+                        },
+                        {
+                          value: "created",
+                          label: `创建时间${contractMode ? "（未提供）" : ""}`,
+                          disabled: contractMode,
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {loading ? (
+              <ViewSkeleton variant="compact" label="正在载入知识空间列表..." />
+            ) : error ? (
+              <ViewErrorState
+                error={error}
+                title="载入知识空间遇到错误"
+                onRetry={loadData}
+                secondary={{
+                  label: "重新登录",
+                  onClick: () => (window.location.hash = "#/login"),
+                }}
+              />
+            ) : spaces.length === 0 ? (
+              // 空状态机覆盖：筛选无结果与首次空数据互斥
+              search ||
+              audienceFilter !== "all" ||
+              ownerFilter !== "all" ||
+              statusFilter !== "all" ? (
+                <div className="console-panel">
+                  <ViewNoResults
+                    title="未找到匹配的知识空间"
+                    hint="没有空间符合当前筛选与搜索条件"
+                    onReset={handleResetFilters}
+                    resetLabel="重置筛选条件"
+                  />
+                </div>
+              ) : (
+                <div className="console-panel">
+                  <ViewEmptyState
+                    icon="folder_open"
+                    title="暂无知识空间"
+                    hint="创建首个知识空间，开启项目内容结构化管理"
+                    primary={{
+                      label: "新建知识空间",
+                      onClick: () => setCreateModalOpen(true),
+                    }}
+                  />
+                </div>
+              )
+            ) : (
+              <div className="console-panel overflow-hidden">
+                <div
+                  className="console-management-table"
+                  role="region"
+                  aria-label="知识空间表格"
+                  tabIndex={0}
+                >
+                  <table className="w-full min-w-[960px] text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[var(--console-line)] text-xs font-medium">
+                        <th className="py-2.5 px-4">空间名称</th>
+                        <th className="py-2.5 px-4">文档规模</th>
+                        <th className="py-2.5 px-4">集合数</th>
+                        <th className="py-2.5 px-4">默认语言</th>
+                        <th className="py-2.5 px-4">默认受众</th>
+                        <th className="py-2.5 px-4">负责人</th>
+                        <th className="py-2.5 px-4">状态</th>
+                        <th className="py-2.5 px-4 text-right">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--console-line)] text-xs">
+                      {spaces.map((s) => {
+                        const isSelected = s.id === selectedSpaceId;
+                        const isArchived = s.lifecycle === "archived";
+                        const openInspector = () => {
+                          setSelectedSpaceId(s.id);
+                          setInspectorDrawerOpen(
+                            !window.matchMedia("(min-width: 1280px)").matches,
+                          );
+                        };
+
+                        return (
+                          <tr
+                            key={s.id}
+                            onClick={openInspector}
+                            className={`cursor-pointer transition-colors ${
+                              isSelected
+                                ? "bg-brand-50/50 hover:bg-brand-50/70"
+                                : "hover:bg-slate-50/70"
+                            }`}
+                          >
+                            {/* 空间名称与描述 */}
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-start gap-3">
+                                <div
+                                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                                    isArchived
+                                      ? "bg-slate-100 text-slate-400 border-slate-200"
+                                      : isSelected
+                                        ? "bg-brand-600 text-white border-brand-600"
+                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                  }`}
+                                >
+                                  <Icon
+                                    name={
+                                      s.id === "space-user-guide"
+                                        ? "menu_book"
+                                        : s.id === "space-dev-knowledge"
+                                          ? "terminal"
+                                          : s.id === "space-internal-rd"
+                                            ? "account_tree"
+                                            : "settings_suggest"
+                                    }
+                                    size={18}
+                                  />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      aria-pressed={isSelected}
+                                      className="text-left font-semibold text-slate-900 truncate hover:text-brand-700"
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        openInspector();
+                                      }}
+                                    >
+                                      {s.name}
+                                    </button>
+                                  </div>
+                                  <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                                    {s.description ??
+                                      (contractMode
+                                        ? "契约未提供空间描述"
+                                        : "暂无描述")}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* 文档规模 */}
+                            <td className="py-3.5 px-4 font-medium text-slate-700">
+                              {s.docCount === undefined
+                                ? "未提供"
+                                : `${s.docCount} 篇`}
+                            </td>
+
+                            {/* 集合数 */}
+                            <td className="py-3.5 px-4 text-slate-600">
+                              {s.collectionCount === undefined
+                                ? "未提供"
+                                : `${s.collectionCount} 个集合`}
+                            </td>
+
+                            {/* 默认语言 */}
+                            <td className="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
+                              {s.defaultLocale === undefined
+                                ? "未提供"
+                                : s.defaultLocale === "en-US"
+                                  ? "English (en-US)"
+                                  : "简体中文 (zh-CN)"}
+                            </td>
+
+                            {/* 默认受众 */}
+                            <td className="py-3.5 px-4">
+                              <span className="console-muted">
+                                {s.defaultAudience === undefined
+                                  ? "未提供"
+                                  : s.defaultAudience.charAt(0).toUpperCase() +
+                                    s.defaultAudience.slice(1)}
+                              </span>
+                            </td>
+
+                            {/* 负责人 */}
+                            <td className="py-3.5 px-4">
+                              {s.ownerTeam === undefined &&
+                              s.ownerName === undefined ? (
+                                <span className="text-slate-400">未提供</span>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-semibold">
+                                    {s.ownerName ? s.ownerName.charAt(0) : "负"}
+                                  </div>
+                                  <span className="text-slate-700">
+                                    {s.ownerTeam}{" "}
+                                    {s.ownerName ? `(${s.ownerName})` : ""}
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+
+                            {/* 状态 */}
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              {isArchived ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                                  已归档
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                  正常
+                                </span>
+                              )}
+                            </td>
+
+                            {/* 操作 */}
+                            <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onSelectSpace(s.id, "overview");
+                                  }}
+                                  className="console-button min-h-8 px-2.5 text-xs"
+                                >
+                                  打开空间
+                                  <Icon name="arrow_forward" size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onSelectSpace(s.id, "settings");
+                                  }}
+                                  className="console-button min-h-8 w-8 p-0 text-[var(--console-muted)]"
+                                  title="空间设置"
+                                  aria-label="空间设置"
+                                >
+                                  <Icon name="settings" size={15} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 表格底部状态栏 */}
+                <div className="px-4 py-3 border-t border-[var(--console-line)] text-xs text-[var(--console-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+                  <span>
+                    显示 1–{spaces.length} / 共 {summary.totalSpaces} 个空间 ·
+                    每页 10 项
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled
+                      className="console-button min-h-7 px-2.5 text-xs"
+                    >
+                      上一页
+                    </button>
+                    <span className="min-w-7 h-7 px-2 rounded-lg bg-[var(--console-accent)] text-[var(--console-on-accent)] font-medium flex items-center justify-center text-xs">
+                      1
+                    </span>
+                    <button
+                      type="button"
+                      disabled
+                      className="console-button min-h-7 px-2.5 text-xs"
+                    >
+                      下一页
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </main>
+
+        {/* 右侧选定空间详情检查器 (Inspector，统一 288px / w-72)：≥1280 常驻；<1280 为抽屉（状态矩阵"1024检查器抽屉"） */}
         {selectedSpace && (
-          <aside className="hidden xl:flex w-80 border-l border-slate-200 bg-white p-6 overflow-y-auto shrink-0 flex-col justify-between">
+          <aside className="console-inspector hidden xl:flex p-5 flex-col justify-between">
             <SpaceInspectorContent
               space={selectedSpace}
               onSelectSpace={onSelectSpace}
@@ -796,11 +807,11 @@ function SpaceInspectorContent({
       </div>
 
       {/* 检查器底部快速入口 */}
-      <div className="pt-4 border-t border-slate-100 space-y-2">
+      <div className="pt-4 border-t border-[var(--console-line)] space-y-2">
         <button
           type="button"
           onClick={() => onSelectSpace(space.id, "structure")}
-          className="w-full py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center justify-center gap-1.5"
+          className="console-button console-button-primary w-full text-xs"
         >
           <Icon name="folder_open" size={14} />
           进入空间目录
@@ -808,7 +819,7 @@ function SpaceInspectorContent({
         <button
           type="button"
           onClick={() => onSelectSpace(space.id, "settings")}
-          className="w-full py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+          className="console-button w-full text-xs"
         >
           <Icon name="settings" size={14} />
           空间配置
@@ -846,7 +857,7 @@ function SpaceInspectorDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="空间详情检查器"
-        className="absolute inset-y-0 right-0 w-80 max-w-[85vw] border-l border-slate-200 bg-white p-6 overflow-y-auto flex flex-col justify-between shadow-2xl"
+        className="console-inspector absolute inset-y-0 right-0 max-w-[85vw] p-5 flex flex-col justify-between shadow-2xl"
       >
         <div className="flex items-center justify-end pb-2">
           <button

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { SpaceItem } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import type { UpdateSpaceInput } from "../../services/spaceService.ts";
 import { ArchiveSpaceModal } from "./ArchiveSpaceModal.tsx";
 
@@ -108,10 +109,10 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
   };
 
   return (
-    <div className="p-8 space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-5">
       {/* 归档状态只读横幅 */}
       {isArchived && (
-        <div className="p-4 bg-slate-100 border border-slate-300 rounded-xl flex items-start gap-3 text-slate-700">
+        <div className="console-panel p-4 bg-[var(--console-hover)] flex items-start gap-3 text-slate-700">
           <Icon
             name="archive"
             size={20}
@@ -130,10 +131,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
       )}
 
       {/* 主表单区域 */}
-      <form
-        onSubmit={handleSave}
-        className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-6"
-      >
+      <form onSubmit={handleSave} className="console-panel p-6 space-y-6">
         <div className="border-b border-slate-100 pb-4">
           <h2 className="text-sm font-bold text-slate-800">空间基础设置</h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -166,7 +164,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
               disabled={isArchived}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
+              className="console-input w-full text-xs disabled:opacity-60"
             />
           </div>
 
@@ -182,26 +180,29 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                 contractMode ? "正式契约 UpdateSpace 仅支持名称" : undefined
               }
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500 resize-none"
+              className="console-input w-full py-2 text-xs resize-none disabled:opacity-60"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 负责团队{contractMode ? "（契约未提供）" : ""}
               </label>
-              <select
+              <UiSelect
+                aria-label="负责团队"
+                sizeVariant="md"
                 disabled={isArchived || contractMode}
                 value={ownerTeam}
-                onChange={(e) => setOwnerTeam(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
-              >
-                <option value="产品知识团队">产品知识团队</option>
-                <option value="API 团队">API 团队</option>
-                <option value="研发效能团队">研发效能团队</option>
-                <option value="运维团队">运维团队</option>
-              </select>
+                onChange={setOwnerTeam}
+                className="w-full"
+                options={[
+                  { value: "产品知识团队", label: "产品知识团队" },
+                  { value: "API 团队", label: "API 团队" },
+                  { value: "研发效能团队", label: "研发效能团队" },
+                  { value: "运维团队", label: "运维团队" },
+                ]}
+              />
             </div>
 
             <div>
@@ -214,7 +215,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                 value={contractMode ? "" : ownerName}
                 placeholder={contractMode ? "未提供" : undefined}
                 onChange={(e) => setOwnerName(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
+                className="console-input w-full text-xs disabled:opacity-60"
               />
             </div>
           </div>
@@ -243,42 +244,50 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 默认主语言
               </label>
-              <select
+              <UiSelect
+                aria-label="默认主语言"
+                sizeVariant="md"
                 disabled={isArchived || contractMode}
                 value={defaultLocale}
-                onChange={(e) => setDefaultLocale(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
-              >
-                <option value="zh-CN">简体中文 (zh-CN)</option>
-                <option value="en-US">English (en-US)</option>
-              </select>
+                onChange={setDefaultLocale}
+                className="w-full"
+                options={[
+                  { value: "zh-CN", label: "简体中文 (zh-CN)" },
+                  { value: "en-US", label: "English (en-US)" },
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 默认适用产品版本
               </label>
-              <select
+              <UiSelect
+                aria-label="默认适用产品版本"
+                sizeVariant="md"
                 disabled={isArchived || contractMode}
                 value={defaultVersion}
-                onChange={(e) => setDefaultVersion(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
-              >
-                <option value="v3.0">v3.0 (当前默认产品版本)</option>
-                <option value="v2.1">v2.1</option>
-              </select>
+                onChange={setDefaultVersion}
+                className="w-full"
+                options={[
+                  { value: "v3.0", label: "v3.0 (当前默认产品版本)" },
+                  { value: "v2.1", label: "v2.1" },
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 默认受众分类
               </label>
-              <select
+              <UiSelect
+                aria-label="默认受众分类"
+                sizeVariant="md"
                 disabled={isArchived || contractMode}
                 value={defaultAudience}
-                onChange={(e) =>
+                onChange={(next) =>
                   setDefaultAudience(
-                    e.target.value as
+                    next as
                       | "public"
                       | "customer"
                       | "partner"
@@ -286,14 +295,15 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                       | "private",
                   )
                 }
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
-              >
-                <option value="customer">Customer（客户分类）</option>
-                <option value="public">Public（公开分类）</option>
-                <option value="partner">Partner（合作伙伴分类）</option>
-                <option value="internal">Internal（内部分类）</option>
-                <option value="private">Private（私有分类）</option>
-              </select>
+                className="w-full"
+                options={[
+                  { value: "customer", label: "Customer（客户分类）" },
+                  { value: "public", label: "Public（公开分类）" },
+                  { value: "partner", label: "Partner（合作伙伴分类）" },
+                  { value: "internal", label: "Internal（内部分类）" },
+                  { value: "private", label: "Private（私有分类）" },
+                ]}
+              />
             </div>
           </div>
 
@@ -328,7 +338,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                   type="text"
                   disabled
                   value={space.slug ?? "未提供（契约无 slug 字段）"}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-500"
+                  className="console-input w-full text-xs font-mono opacity-75"
                 />
                 <span className="text-[11px] text-slate-400 mt-1 block">
                   空间所有权属于当前项目，标识符用于后台链接与 API
@@ -350,14 +360,14 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
                 type="button"
                 onClick={handleReset}
                 disabled={!isDirty || saving}
-                className="px-4 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="console-button disabled:opacity-40"
               >
                 取消
               </button>
               <button
                 type="submit"
                 disabled={!isDirty || saving}
-                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-40"
+                className="console-button console-button-primary disabled:opacity-40"
               >
                 {saving ? (
                   <>
@@ -377,7 +387,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
       </form>
 
       {/* 站点引用卡片 (只读) */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3">
+      <div className="console-panel p-6 space-y-3">
         <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
           <Icon name="public" size={16} className="text-brand-600" />
           站点引用（只读）
@@ -418,7 +428,7 @@ export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
       </div>
 
       {/* 危险操作区域：归档空间 */}
-      <div className="bg-white rounded-xl border border-rose-200 p-6 shadow-sm space-y-4">
+      <div className="console-panel border-rose-200 p-6 space-y-4">
         <div>
           <h3 className="text-sm font-bold text-rose-700 flex items-center gap-1.5">
             <Icon name="warning" size={16} />

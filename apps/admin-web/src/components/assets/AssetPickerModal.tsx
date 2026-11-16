@@ -388,7 +388,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="material-symbols-outlined text-[18px] text-indigo-600">
+            <span className="material-symbols-outlined text-[18px] text-brand-600">
               {mode === "image" ? "photo_library" : "attach_file"}
             </span>
             <h3 className="font-semibold text-slate-800 text-sm truncate">
@@ -401,7 +401,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
             </span>
             <input
               type="text"
-              className="w-full h-7 pl-6 pr-2 text-xs bg-slate-50 border border-slate-200 rounded-md outline-none focus:border-indigo-600 focus:bg-white"
+              className="w-full h-7 pl-6 pr-2 text-xs bg-slate-50 border border-slate-200 rounded-md outline-none focus:border-brand-600 focus:bg-white"
               placeholder="筛选可用素材（服务端）..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -479,7 +479,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setReloadToken((token) => token + 1)}
-                  className="mt-1 text-indigo-600 hover:underline text-[11px]"
+                  className="mt-1 text-brand-600 hover:underline text-[11px]"
                 >
                   重试
                 </button>
@@ -487,7 +487,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => (window.location.hash = "#/login")}
-                    className="mt-1 text-indigo-600 hover:underline text-[11px]"
+                    className="mt-1 text-brand-600 hover:underline text-[11px]"
                   >
                     重新登录
                   </button>
@@ -513,7 +513,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                     setSearchInput("");
                     setSearch("");
                   }}
-                  className="mt-1 text-indigo-600 hover:underline text-[11px]"
+                  className="mt-1 text-brand-600 hover:underline text-[11px]"
                 >
                   清空搜索
                 </button>
@@ -537,7 +537,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                     onClick={() => handleSelectAsset(asset)}
                     className={`relative p-1.5 rounded-lg border text-left transition-all cursor-pointer group flex flex-col justify-between ${
                       isSelected
-                        ? "border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-500/20"
+                        ? "border-brand-600 bg-brand-50/50 ring-2 ring-brand-500/20"
                         : "border-slate-200 hover:border-slate-300 bg-white"
                     }`}
                   >
@@ -587,7 +587,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                     </div>
 
                     {isSelected && (
-                      <span className="absolute top-2 right-2 w-4 h-4 bg-indigo-600 rounded-full text-white flex items-center justify-center shadow-xs">
+                      <span className="absolute top-2 right-2 w-4 h-4 bg-brand-600 rounded-full text-white flex items-center justify-center shadow-xs">
                         <span className="material-symbols-outlined text-[12px]">
                           check
                         </span>
@@ -643,7 +643,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
             <input
               type="text"
               aria-label="已配 Alt"
-              className="flex-1 h-7 px-2.5 text-xs bg-white border border-slate-200 rounded-md outline-none focus:border-indigo-600"
+              className="flex-1 h-7 px-2.5 text-xs bg-white border border-slate-200 rounded-md outline-none focus:border-brand-600"
               placeholder={
                 selected
                   ? `默认: “${selected.defaultAltText || "无"}”`
@@ -656,7 +656,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
             {altText !== undefined && (
               <button
                 type="button"
-                className="text-indigo-600 hover:underline text-[11px] shrink-0 cursor-pointer"
+                className="text-brand-600 hover:underline text-[11px] shrink-0 cursor-pointer"
                 disabled={confirming}
                 onClick={() => setAltText(undefined)}
               >
@@ -750,7 +750,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
               <button
                 type="button"
                 disabled={!selected || selectionGone || confirming}
-                className="h-7 px-3.5 rounded bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-xs font-medium flex items-center gap-1 shadow-xs cursor-pointer"
+                className="h-7 px-3.5 rounded bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-xs font-medium flex items-center gap-1 shadow-xs cursor-pointer"
                 onClick={() => void handleConfirm()}
               >
                 <span className="material-symbols-outlined text-[14px]">

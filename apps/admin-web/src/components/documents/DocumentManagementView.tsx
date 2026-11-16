@@ -281,8 +281,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   }
 
   return (
-    <main className="console-page flex-1 flex flex-col min-w-0 overflow-y-auto">
-      <div className="p-4 sm:p-6 xl:px-8 max-w-[1500px] w-full mx-auto space-y-4">
+    <main className="console-page console-management flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <div className="console-container space-y-4">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -294,16 +294,6 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
           {/* Header Actions */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {!docService.demo && (
-              <button
-                type="button"
-                onClick={() => (window.location.hash = "#/login")}
-                className="console-button"
-              >
-                <Icon name="link" size={16} className="text-slate-500" />
-                <span>重新登录</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => alert("导入文档功能待后续接入")}
@@ -426,25 +416,25 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               </div>
 
               {/* 页码按钮 */}
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={currentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="border border-slate-200 bg-white hover:bg-slate-50 px-2 py-1 rounded text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="console-button min-h-7 px-2.5 text-xs"
                 >
                   上一页
                 </button>
                 <button
                   type="button"
-                  className="w-6 h-6 rounded bg-slate-900 text-white font-medium flex items-center justify-center text-xs shadow-2xs"
+                  className="min-w-7 h-7 px-2 rounded-lg bg-[var(--console-accent)] text-[var(--console-on-accent)] font-medium flex items-center justify-center text-xs tabular-nums"
                 >
                   1
                 </button>
                 <button
                   type="button"
                   disabled
-                  className="border border-slate-200 bg-white hover:bg-slate-50 px-2 py-1 rounded text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="console-button min-h-7 px-2.5 text-xs"
                 >
                   下一页
                 </button>

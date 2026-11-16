@@ -28,7 +28,7 @@ const candidateLabels: Record<
 
 const button =
   "min-h-8 rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
-const primary = `${button} border-indigo-600 text-indigo-700`;
+const primary = `${button} border-brand-600 text-brand-700`;
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "清理请求失败，请重试。";

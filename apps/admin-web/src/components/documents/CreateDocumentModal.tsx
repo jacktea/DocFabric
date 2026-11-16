@@ -164,7 +164,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+            <div className="w-8 h-8 rounded-lg bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600">
               <Icon name="post_add" size={18} />
             </div>
             <div>
@@ -248,7 +248,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => handleToggleCol(col.id)}
-                          className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5 cursor-pointer"
+                          className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 h-3.5 w-3.5 cursor-pointer"
                         />
                         <span className="text-slate-700">{col.name}</span>
                       </label>
@@ -290,7 +290,7 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="例如：系统接入与鉴权协议说明"
-              className="w-full bg-slate-50 hover:bg-white focus:bg-white text-xs px-3 py-2 rounded-lg border border-slate-200 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-colors"
+              className="console-input w-full text-xs px-3 py-2 focus:outline-none focus:border-[var(--console-accent)] focus:ring-1 focus:ring-[var(--console-accent)] transition-colors"
             />
           </div>
 
@@ -338,17 +338,13 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
 
           {/* 底部操作 */}
           <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-1.5 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 font-medium transition-colors"
-            >
+            <button type="button" onClick={onClose} className="console-button">
               取消
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="bg-indigo-600 text-white px-4 py-1.5 rounded-lg font-medium hover:bg-indigo-700 disabled:opacity-50 transition-all shadow-xs"
+              className="console-button console-button-primary"
             >
               {loading ? "创建中..." : "创建文档"}
             </button>

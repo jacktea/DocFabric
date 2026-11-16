@@ -39,12 +39,10 @@ import {
   updateNode,
 } from "./siteNavigation.ts";
 
-const buttonClass =
-  "rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap";
+const buttonClass = "console-button text-xs whitespace-nowrap";
 const primaryClass =
-  "rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap";
-const fieldClass =
-  "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
+  "console-button console-button-primary text-sm whitespace-nowrap disabled:cursor-not-allowed";
+const fieldClass = "console-input mt-1 w-full";
 
 const badge =
   "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] leading-4 border whitespace-nowrap";

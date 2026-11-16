@@ -21,10 +21,9 @@ import {
   riskState,
 } from "./siteAccess.ts";
 
-const buttonClass =
-  "rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed";
+const buttonClass = "console-button text-xs";
 const primaryClass =
-  "rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed";
+  "console-button console-button-primary text-sm disabled:cursor-not-allowed";
 
 function ExposureTable({
   risk,

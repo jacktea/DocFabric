@@ -190,7 +190,7 @@ async function mobileInteraction() {
     assert(
       await structure
         .locator("aside")
-        .evaluate((node) => node.getBoundingClientRect().width >= 385),
+        .evaluate((node) => node.getBoundingClientRect().width >= node.parentElement.clientWidth - 2),
     );
     console.log("PASS space structure panel uses one column on mobile");
 

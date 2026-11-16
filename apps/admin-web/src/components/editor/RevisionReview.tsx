@@ -788,7 +788,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                                     [blockKey]: !prev[blockKey],
                                   }))
                                 }
-                                className="text-[11px] text-slate-500 hover:text-indigo-600 underline flex items-center gap-1"
+                                className="text-[11px] text-slate-500 hover:text-brand-600 underline flex items-center gap-1"
                               >
                                 <Icon
                                   name={

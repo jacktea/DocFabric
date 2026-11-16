@@ -484,7 +484,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       {notice && (
         <div
           role="status"
-          className="mx-4 mt-2 text-xs text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-md px-3 py-2 flex items-start justify-between gap-3"
+          className="mx-4 mt-2 text-xs text-brand-900 bg-brand-50 border border-brand-200 rounded-md px-3 py-2 flex items-start justify-between gap-3"
         >
           <span>{notice}</span>
           <button
@@ -643,7 +643,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                       {upgrade?.state === "upgradable" && (
                         <button
                           type="button"
-                          className="text-[11px] text-indigo-700 hover:underline"
+                          className="text-[11px] text-brand-700 hover:underline"
                           onClick={() => openDocumentEditor(ref.documentId)}
                         >
                           打开文档草稿更新引用
@@ -814,7 +814,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 type="button"
                 onClick={() => void submitForReview()}
                 disabled={busy}
-                className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-40"
+                className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-40"
               >
                 冻结为新修订
               </button>

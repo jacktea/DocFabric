@@ -23,8 +23,12 @@ export const DocumentBulkActionBar: React.FC<DocumentBulkActionBarProps> = ({
       id="bulk-action-bar"
       className="bg-[var(--console-selected)] border-b border-[var(--console-line)] px-4 py-2 flex flex-wrap items-center justify-between gap-2"
     >
-      <div className="flex flex-wrap items-center gap-2 text-xs text-indigo-900 font-medium">
-        <Icon name="check_circle" size={16} className="text-indigo-600" />
+      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--console-accent)] font-medium">
+        <Icon
+          name="check_circle"
+          size={16}
+          className="text-[var(--console-accent)]"
+        />
         <span>
           已选定{" "}
           <strong className="font-semibold tabular-nums">

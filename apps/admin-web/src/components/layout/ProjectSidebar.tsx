@@ -103,7 +103,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
             className={`group flex items-center justify-between p-2 rounded-lg border transition-colors cursor-pointer ${
               switcherOpen
                 ? "bg-[var(--console-selected)] border-[var(--console-line)]"
-                : "bg-white border-[var(--console-line)] hover:bg-[var(--console-hover)]"
+                : "bg-[var(--console-surface)] border-[var(--console-line)] hover:bg-[var(--console-hover)]"
             }`}
             title="切换项目 (组织内)"
             role="button"

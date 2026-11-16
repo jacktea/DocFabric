@@ -3,6 +3,11 @@ import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { UiSelect } from "../common/Select.tsx";
 import {
+  ConsolePageHeader,
+  ConsolePaginationBar,
+  ConsoleStatusBadge,
+} from "../common/ConsoleLayout.tsx";
+import {
   ViewSkeleton,
   ViewErrorState,
   ViewNoResults,
@@ -158,344 +163,280 @@ export const ProjectSearchView: React.FC<ProjectSearchViewProps> = ({
 
   return (
     <main
-      className="flex-1 flex flex-col bg-slate-50 overflow-hidden"
+      className="console-page console-management flex-1 flex flex-col overflow-hidden"
       data-testid="project-search-view"
     >
-      <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col space-y-5 max-w-6xl w-full mx-auto">
-        {/* 1. Header & Project Scope Info */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-                项目全局搜索
-              </h1>
-              <span className="px-2 py-0.5 bg-brand-50 text-brand-700 font-mono text-xs rounded border border-brand-200">
-                {currentProject.name} Scope
+      <div className="flex-1 overflow-y-auto">
+        <div className="console-container">
+          {/* 1. Header & Project Scope Info */}
+          <ConsolePageHeader
+            title="项目全局搜索"
+            description={`${currentProject.name} 项目作用域 · 仅检索当前用户有权访问的已授权内容`}
+            meta={
+              <ConsoleStatusBadge tone="accent">
+                <Icon name="verified_user" size={13} />
+                <span>已授权内容范围</span>
+              </ConsoleStatusBadge>
+            }
+          />
+
+          {/* 2. Prominent Search Bar & Scope Chips */}
+          <div className="console-panel p-4 space-y-3">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="relative flex items-center"
+            >
+              <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none console-muted">
+                <Icon name="search" size={18} />
               </span>
+              <input
+                ref={searchInputRef}
+                type="text"
+                data-testid="project-search-input"
+                className="console-input w-full h-10 pl-10 pr-24 text-sm text-[var(--console-ink)] focus:outline-none focus:border-[var(--console-accent)] focus:ring-1 focus:ring-[var(--console-accent)] transition-colors placeholder:text-[var(--console-muted)]"
+                placeholder="输入关键词在项目中检索内容（支持中文分词与高亮）..."
+                value={inputQ}
+                onChange={(e) => setInputQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+                    handleClearInput();
+                  }
+                }}
+                aria-label="搜索关键词"
+              />
+              <div className="absolute inset-y-0 right-1.5 flex items-center gap-1.5">
+                {inputQ && (
+                  <button
+                    type="button"
+                    onClick={handleClearInput}
+                    className="w-7 h-7 rounded-md flex items-center justify-center console-muted hover:text-[var(--console-ink)] hover:bg-[var(--console-hover)] transition-colors"
+                    title="清空输入"
+                    aria-label="清空输入"
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="console-button console-button-primary min-h-7 h-7 px-3 text-xs"
+                >
+                  <span>搜索</span>
+                </button>
+              </div>
+            </form>
+
+            {/* Quick Scope Type Tags */}
+            <div className="flex items-center gap-2 pt-1 overflow-x-auto whitespace-nowrap text-xs">
+              <span className="console-muted text-xs font-medium mr-1 shrink-0">
+                类型范围:
+              </span>
+              {[
+                {
+                  kind: undefined,
+                  testId: "kind-chip-all",
+                  label: "全部类型",
+                  count: result?.total ?? 0,
+                  icon: null as string | null,
+                },
+                {
+                  kind: "document" as const,
+                  testId: "kind-chip-document",
+                  label: "文档",
+                  count: result?.facets.kinds.document ?? 0,
+                  icon: "description",
+                },
+                {
+                  kind: "faq" as const,
+                  testId: "kind-chip-faq",
+                  label: "FAQ",
+                  count: result?.facets.kinds.faq ?? 0,
+                  icon: "quiz",
+                },
+                {
+                  kind: "api_contract" as const,
+                  testId: "kind-chip-api_contract",
+                  label: "API 契约",
+                  count: result?.facets.kinds.api_contract ?? 0,
+                  icon: "api",
+                },
+                {
+                  kind: "snippet" as const,
+                  testId: "kind-chip-snippet",
+                  label: "复用内容",
+                  count: result?.facets.kinds.snippet ?? 0,
+                  icon: "token",
+                },
+              ].map((chip) => {
+                const active = activeKind === chip.kind;
+                return (
+                  <button
+                    key={chip.testId}
+                    type="button"
+                    data-testid={chip.testId}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setActiveKind(chip.kind);
+                      setOffset(0);
+                    }}
+                    className={`min-h-8 px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-colors ${
+                      active
+                        ? "bg-[var(--console-selected)] text-[var(--console-accent)] border-[var(--console-selection-line)]"
+                        : "bg-[var(--console-surface)] hover:bg-[var(--console-hover)] text-[var(--console-secondary)] border-[var(--console-line)]"
+                    }`}
+                  >
+                    {chip.icon && <Icon name={chip.icon} size={14} />}
+                    <span>{chip.label}</span>
+                    <span className="font-mono text-[11px] tabular-nums opacity-80">
+                      ({chip.count})
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-          <div className="flex items-center space-x-2 text-xs text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200 shadow-xs">
-            <Icon
-              name="verified_user"
-              size={16}
-              className="text-brand-600 shrink-0"
-            />
-            <span>
-              {currentProject.name} 项目作用域 ·
-              仅检索当前用户有权访问的已授权内容
-            </span>
-          </div>
-        </div>
 
-        {/* 2. Prominent Search Bar & Scope Chips */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <form
-            onSubmit={handleSearchSubmit}
-            className="relative flex items-center"
-          >
-            <span className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-slate-400">
-              <Icon name="search" size={20} />
-            </span>
-            <input
-              ref={searchInputRef}
-              type="text"
-              data-testid="project-search-input"
-              className="w-full h-10 pl-10 pr-24 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-slate-400"
-              placeholder="输入关键词在项目中检索内容（支持中文分词与高亮）..."
-              value={inputQ}
-              onChange={(e) => setInputQ(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && !e.nativeEvent.isComposing) {
-                  handleClearInput();
-                }
-              }}
-              aria-label="搜索关键词"
-            />
-            <div className="absolute inset-y-0 right-2 flex items-center space-x-1.5">
-              {inputQ && (
+          {/* 3. Attribute Filters Bar */}
+          <div className="console-panel flex flex-wrap items-center justify-between gap-3 p-3 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Locale Filter */}
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor="filter-locale"
+                  className="console-muted text-xs shrink-0"
+                >
+                  语言:
+                </label>
+                <div className="w-36">
+                  <UiSelect
+                    id="filter-locale"
+                    value={activeLocale ?? ""}
+                    onChange={(val) => {
+                      setActiveLocale(val ? val : undefined);
+                      setOffset(0);
+                    }}
+                    options={[
+                      { value: "", label: "全部语言" },
+                      { value: "zh-CN", label: "zh-CN (简体中文)" },
+                      { value: "en-US", label: "en-US (英语)" },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              {/* Editorial State Filter */}
+              <div className="flex items-center gap-1.5">
+                <label
+                  htmlFor="filter-state"
+                  className="console-muted text-xs shrink-0"
+                >
+                  编校状态:
+                </label>
+                <div className="w-36">
+                  <UiSelect
+                    id="filter-state"
+                    value={activeState ?? ""}
+                    onChange={(val) => {
+                      setActiveState(val ? (val as any) : undefined);
+                      setOffset(0);
+                    }}
+                    options={[
+                      { value: "", label: "全部状态" },
+                      { value: "draft", label: "草稿 (工作副本)" },
+                      { value: "in_review", label: "审核中" },
+                      { value: "approved", label: "已批准" },
+                      { value: "archived", label: "已归档" },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              {/* Reset Filters */}
+              {hasFilters && (
                 <button
                   type="button"
-                  onClick={handleClearInput}
-                  className="w-6 h-6 rounded flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
-                  title="清空输入"
-                  aria-label="清空输入"
+                  onClick={handleResetFilters}
+                  className="console-button min-h-8 px-2.5 text-xs"
                 >
-                  <Icon name="close" size={14} />
+                  重置筛选
                 </button>
               )}
-              <button
-                type="submit"
-                className="h-8 px-3 bg-brand-600 text-white rounded text-xs font-semibold hover:bg-brand-700 transition-colors flex items-center space-x-1 shadow-xs active:scale-[0.98]"
-              >
-                <span>搜索</span>
-              </button>
             </div>
-          </form>
 
-          {/* Quick Scope Type Tags */}
-          <div className="flex items-center space-x-2 pt-1 overflow-x-auto whitespace-nowrap text-xs">
-            <span className="text-slate-500 text-[11px] font-medium mr-1 shrink-0">
-              类型范围:
-            </span>
-            <button
-              type="button"
-              data-testid="kind-chip-all"
-              onClick={() => {
-                setActiveKind(undefined);
-                setOffset(0);
-              }}
-              className={`px-2.5 py-1 rounded-lg font-medium flex items-center space-x-1 transition-colors ${
-                activeKind === undefined
-                  ? "bg-brand-600 text-white shadow-xs"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
-              }`}
-            >
-              <span>全部类型</span>
-              <span className="font-mono text-[11px] opacity-80">
-                ({result?.total ?? 0})
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="kind-chip-document"
-              onClick={() => {
-                setActiveKind("document");
-                setOffset(0);
-              }}
-              className={`px-2.5 py-1 rounded-lg font-medium flex items-center space-x-1 transition-colors ${
-                activeKind === "document"
-                  ? "bg-brand-600 text-white shadow-xs"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
-              }`}
-            >
-              <Icon name="description" size={14} />
-              <span>文档</span>
-              <span className="font-mono text-[11px] opacity-80">
-                ({result?.facets.kinds.document ?? 0})
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="kind-chip-faq"
-              onClick={() => {
-                setActiveKind("faq");
-                setOffset(0);
-              }}
-              className={`px-2.5 py-1 rounded-lg font-medium flex items-center space-x-1 transition-colors ${
-                activeKind === "faq"
-                  ? "bg-brand-600 text-white shadow-xs"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
-              }`}
-            >
-              <Icon name="quiz" size={14} />
-              <span>FAQ</span>
-              <span className="font-mono text-[11px] opacity-80">
-                ({result?.facets.kinds.faq ?? 0})
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="kind-chip-api_contract"
-              onClick={() => {
-                setActiveKind("api_contract");
-                setOffset(0);
-              }}
-              className={`px-2.5 py-1 rounded-lg font-medium flex items-center space-x-1 transition-colors ${
-                activeKind === "api_contract"
-                  ? "bg-brand-600 text-white shadow-xs"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
-              }`}
-            >
-              <Icon name="api" size={14} />
-              <span>API 契约</span>
-              <span className="font-mono text-[11px] opacity-80">
-                ({result?.facets.kinds.api_contract ?? 0})
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="kind-chip-snippet"
-              onClick={() => {
-                setActiveKind("snippet");
-                setOffset(0);
-              }}
-              className={`px-2.5 py-1 rounded-lg font-medium flex items-center space-x-1 transition-colors ${
-                activeKind === "snippet"
-                  ? "bg-brand-600 text-white shadow-xs"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
-              }`}
-            >
-              <Icon name="token" size={14} />
-              <span>复用内容</span>
-              <span className="font-mono text-[11px] opacity-80">
-                ({result?.facets.kinds.snippet ?? 0})
-              </span>
-            </button>
+            <div className="text-[11px] console-muted">按相关度优先排序</div>
           </div>
+
+          {/* 4. Results Area with 4 States */}
+          {loading ? (
+            <ViewSkeleton variant="compact" label="正在检索已授权知识资产..." />
+          ) : error ? (
+            <ViewErrorState
+              error={error}
+              title={
+                errorStatus(error.err) === 503 ? "检索服务不可用" : "检索失败"
+              }
+              retryLabel="重试检索"
+              onRetry={() =>
+                doSearch(
+                  activeQ,
+                  activeKind,
+                  activeSpaceId,
+                  activeLocale,
+                  activeState,
+                  activeVersion,
+                  offset,
+                )
+              }
+            />
+          ) : result && result.items.length === 0 ? (
+            <ViewNoResults
+              title={
+                activeQ
+                  ? `未找到与“${activeQ}”匹配的已授权内容`
+                  : "未找到匹配的内容"
+              }
+              hint="请调整搜索关键词或清除部分筛选条件后重试。"
+              onReset={hasConditions ? handleResetAll : undefined}
+              resetLabel="清空搜索与筛选条件"
+            />
+          ) : result ? (
+            <div className="space-y-4">
+              {/* Hit Cards */}
+              <div className="space-y-3">
+                {result.items.map((hit) => (
+                  <HitCard
+                    key={hit.documentKey}
+                    hit={hit}
+                    href={projectSearchHitHref(currentProject.id, hit, demo)}
+                  />
+                ))}
+              </div>
+
+              {/* Pagination Footer */}
+              <div className="console-panel overflow-hidden">
+                <ConsolePaginationBar
+                  summary={
+                    <>
+                      显示{" "}
+                      <span className="font-medium text-[var(--console-ink)]">
+                        {startItem}–{endItem}
+                      </span>{" "}
+                      / 共{" "}
+                      <span className="font-mono font-medium text-[var(--console-ink)]">
+                        {totalHits}
+                      </span>{" "}
+                      条已授权内容 · 每页 {limit} 条（第{" "}
+                      {Math.floor(offset / limit) + 1} 页）
+                    </>
+                  }
+                  onPrev={() => setOffset(Math.max(0, offset - limit))}
+                  onNext={() => setOffset(offset + limit)}
+                  prevDisabled={offset === 0}
+                  nextDisabled={offset + limit >= totalHits}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
-
-        {/* 3. Attribute Filters Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-lg border border-slate-200 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Locale Filter */}
-            <div className="flex items-center space-x-1.5">
-              <label
-                htmlFor="filter-locale"
-                className="text-slate-500 text-[11px] shrink-0"
-              >
-                语言:
-              </label>
-              <div className="w-36">
-                <UiSelect
-                  id="filter-locale"
-                  value={activeLocale ?? ""}
-                  onChange={(val) => {
-                    setActiveLocale(val ? val : undefined);
-                    setOffset(0);
-                  }}
-                  options={[
-                    { value: "", label: "全部语言" },
-                    { value: "zh-CN", label: "zh-CN (简体中文)" },
-                    { value: "en-US", label: "en-US (英语)" },
-                  ]}
-                />
-              </div>
-            </div>
-
-            {/* Editorial State Filter */}
-            <div className="flex items-center space-x-1.5">
-              <label
-                htmlFor="filter-state"
-                className="text-slate-500 text-[11px] shrink-0"
-              >
-                编校状态:
-              </label>
-              <div className="w-36">
-                <UiSelect
-                  id="filter-state"
-                  value={activeState ?? ""}
-                  onChange={(val) => {
-                    setActiveState(val ? (val as any) : undefined);
-                    setOffset(0);
-                  }}
-                  options={[
-                    { value: "", label: "全部状态" },
-                    { value: "draft", label: "草稿 (工作副本)" },
-                    { value: "in_review", label: "审核中" },
-                    { value: "approved", label: "已批准" },
-                    { value: "archived", label: "已归档" },
-                  ]}
-                />
-              </div>
-            </div>
-
-            {/* Reset Filters */}
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="text-xs text-brand-600 hover:text-brand-800 font-medium ml-2 transition-colors"
-              >
-                重置筛选
-              </button>
-            )}
-          </div>
-
-          <div className="text-[11px] text-slate-400">按相关度优先排序</div>
-        </div>
-
-        {/* 4. Results Area with 4 States */}
-        {loading ? (
-          <ViewSkeleton variant="compact" label="正在检索已授权知识资产..." />
-        ) : error ? (
-          <ViewErrorState
-            error={error}
-            title={
-              errorStatus(error.err) === 503 ? "检索服务不可用" : "检索失败"
-            }
-            retryLabel="重试检索"
-            onRetry={() =>
-              doSearch(
-                activeQ,
-                activeKind,
-                activeSpaceId,
-                activeLocale,
-                activeState,
-                activeVersion,
-                offset,
-              )
-            }
-          />
-        ) : result && result.items.length === 0 ? (
-          <ViewNoResults
-            title={
-              activeQ
-                ? `未找到与“${activeQ}”匹配的已授权内容`
-                : "未找到匹配的内容"
-            }
-            hint="请调整搜索关键词或清除部分筛选条件后重试。"
-            onReset={hasConditions ? handleResetAll : undefined}
-            resetLabel="清空搜索与筛选条件"
-          />
-        ) : result ? (
-          <div className="space-y-4">
-            {/* Hit Cards */}
-            <div className="space-y-3">
-              {result.items.map((hit) => (
-                <HitCard
-                  key={hit.documentKey}
-                  hit={hit}
-                  href={projectSearchHitHref(currentProject.id, hit, demo)}
-                />
-              ))}
-            </div>
-
-            {/* Pagination Footer */}
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-3">
-              <div>
-                显示{" "}
-                <span className="font-medium text-slate-800">
-                  {startItem}–{endItem}
-                </span>{" "}
-                / 共{" "}
-                <span className="font-mono font-medium text-slate-800">
-                  {totalHits}
-                </span>{" "}
-                条已授权内容 · 每页 {limit} 条
-              </div>
-
-              <div className="flex items-center space-x-1">
-                <button
-                  type="button"
-                  disabled={offset === 0}
-                  onClick={() => setOffset(Math.max(0, offset - limit))}
-                  className="h-8 px-2.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:pointer-events-none flex items-center space-x-1 shadow-2xs"
-                  aria-label="上一页"
-                >
-                  <Icon name="chevron_left" size={16} />
-                  <span>上一页</span>
-                </button>
-                <span className="px-2 font-mono text-xs text-slate-600">
-                  第 {Math.floor(offset / limit) + 1} 页
-                </span>
-                <button
-                  type="button"
-                  disabled={offset + limit >= totalHits}
-                  onClick={() => setOffset(offset + limit)}
-                  className="h-8 px-2.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:pointer-events-none flex items-center space-x-1 shadow-2xs"
-                  aria-label="下一页"
-                >
-                  <span>下一页</span>
-                  <Icon name="chevron_right" size={16} />
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : null}
       </div>
     </main>
   );
@@ -571,7 +512,7 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
   return (
     <div
       data-testid="search-hit-card"
-      className="bg-white border border-slate-200 hover:border-brand-300 rounded-xl p-4 transition-all duration-150 space-y-2 shadow-xs group"
+      className="console-panel hover:border-[var(--console-selection-line)] p-4 transition-colors space-y-2 group"
     >
       <div className="flex items-start justify-between">
         <div className="flex items-center space-x-2 flex-wrap gap-y-1">

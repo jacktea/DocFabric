@@ -30,6 +30,7 @@ import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { SnippetBodyPreview } from "./SnippetBodyPreview.tsx";
 import { CreateSnippetModal } from "./CreateSnippetModal.tsx";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 
 const DISPLAY_LOCALE = "zh-CN";
@@ -350,13 +351,13 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
   };
 
   return (
-    <div className="console-management flex flex-1 h-full overflow-hidden">
+    <div className="console-page console-management flex flex-1 h-full overflow-hidden">
       {/* Center Main Canvas */}
-      <main className="flex-1 flex flex-col bg-white overflow-hidden min-w-0 border-r border-slate-200">
-        <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6 border-b border-slate-200 flex-shrink-0 bg-white">
-          <div className="console-management-header mb-4">
+      <main className="flex-1 overflow-y-auto min-w-0">
+        <div className="console-container">
+          <div className="console-management-header">
             <div>
-              <div className="flex flex-wrap items-baseline gap-2">
+              <div className="flex flex-wrap items-baseline gap-2.5">
                 <h1 className="console-page-title break-words">复用内容</h1>
                 <span className="console-count">
                   {service.capabilities.totalCount
@@ -369,16 +370,14 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                 项目内跨文档共享的结构化内容片段与合规条款；不可变已批准修订供站点稳定解析。
               </p>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 disabled
                 title="片段导入为后续开放能力，当前仅保留入口"
                 className="console-button"
               >
-                <span className="material-symbols-outlined text-[16px]">
-                  download
-                </span>
+                <Icon name="download" size={16} />
                 <span>导入片段</span>
               </button>
               <button
@@ -386,344 +385,363 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                 onClick={() => setCreateOpen(true)}
                 className="console-button console-button-primary"
               >
-                <span
-                  aria-hidden="true"
-                  className="material-symbols-outlined text-[16px]"
-                >
-                  add
-                </span>
+                <Icon name="add" size={16} />
                 <span>新建复用内容</span>
               </button>
             </div>
           </div>
 
-          {/* Stats bar */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-y border-slate-200 py-2">
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="font-semibold text-slate-700">
-                全部片段: {stats.total}
-              </span>
-              <span className="text-emerald-700">
-                ● 已批准: {stats.approved}
-              </span>
-              <span className="text-amber-800">● 草稿: {stats.draft}</span>
-              <span className="text-slate-500">● 已归档: {stats.archived}</span>
-            </div>
-            <div className="text-xs text-slate-500 flex items-center gap-2">
-              <span className="material-symbols-outlined text-[14px] text-slate-400">
-                info
-              </span>
-              草稿改动仅保存在工作副本；消费者按精确已批准修订解析，绝不静默升级。
-            </div>
-          </div>
-
-          {/* Filter & Search Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
-            <div className="relative flex-1 min-w-40 max-w-md">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
-                search
-              </span>
-              <input
-                type="text"
-                aria-label="搜索复用内容"
-                className="console-input w-full pl-8"
-                placeholder="搜索片段名称或内容关键字..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <select
-                aria-label="编校状态过滤"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value as typeof statusFilter);
-                  setPage(1);
-                }}
-                className="console-input"
-              >
-                <option value="all">编校状态 (全部)</option>
-                <option value="approved">已批准</option>
-                <option value="draft">草稿</option>
-                <option value="archived">已归档</option>
-              </select>
-              <select
-                aria-label="引用情况过滤"
-                value={usageFilter}
-                onChange={(e) => {
-                  setUsageFilter(e.target.value as typeof usageFilter);
-                  setPage(1);
-                }}
-                className="console-input"
-              >
-                <option value="all">引用情况 (全部)</option>
-                <option value="referenced">被引用</option>
-                <option value="unreferenced">未被引用</option>
-              </select>
-              <div className="flex items-center border border-slate-200 rounded-md p-0.5 bg-slate-100 ml-1">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  className={`h-6 px-2 rounded text-xs flex items-center gap-1 ${
-                    viewMode === "list"
-                      ? "bg-white text-indigo-700 font-semibold shadow-xs"
-                      : "text-slate-500 hover:text-slate-900"
-                  }`}
-                  aria-label="列表视图"
-                >
-                  <span className="material-symbols-outlined text-[15px]">
-                    format_list_bulleted
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  className={`h-6 px-2 rounded text-xs flex items-center gap-1 ${
-                    viewMode === "grid"
-                      ? "bg-white text-indigo-700 font-semibold shadow-xs"
-                      : "text-slate-500 hover:text-slate-900"
-                  }`}
-                  aria-label="网格视图"
-                >
-                  <span className="material-symbols-outlined text-[15px]">
-                    grid_view
-                  </span>
-                </button>
+          {/* Stats + Filter Card */}
+          <section className="console-panel p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pb-3 border-b border-[var(--console-line)]">
+              <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+                <span className="font-semibold text-[var(--console-ink)]">
+                  全部片段: {stats.total}
+                </span>
+                <span className="text-emerald-700">
+                  ● 已批准: {stats.approved}
+                </span>
+                <span className="text-amber-700">● 草稿: {stats.draft}</span>
+                <span className="text-[var(--console-muted)]">
+                  ● 已归档: {stats.archived}
+                </span>
+              </div>
+              <div className="text-xs text-[var(--console-muted)] flex items-center gap-1.5">
+                <Icon
+                  name="info"
+                  size={15}
+                  className="console-muted shrink-0"
+                />
+                <span>
+                  草稿改动仅保存在工作副本；消费者按精确已批准修订解析，绝不静默升级。
+                </span>
               </div>
             </div>
-          </div>
-          <div className="text-right text-[10px] text-slate-400 pt-1.5">
-            显示 {snippets.length === 0 ? 0 : (page - 1) * pageSize + 1}-
-            {Math.min(page * pageSize, snippets.length)} / 共 {totalCount} 条
-          </div>
-        </div>
 
-        {/* Feedback / error banners */}
-        {feedbackMsg && (
-          <div className="mx-6 mt-3 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2">
-            {feedbackMsg}
-          </div>
-        )}
-        {error && snippets.length > 0 && (
-          <div
-            role="alert"
-            className="mx-6 mt-3 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-md px-3 py-2 flex items-center justify-between"
-          >
-            <span>{error.message}</span>
-            <div className="flex items-center gap-3">
-              {(errorStatus(error.err) === 401 ||
-                errorStatus(error.err) === 403) && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="relative flex-1 min-w-44 max-w-md">
+                <Icon
+                  name="search"
+                  size={16}
+                  className="console-muted pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2"
+                />
+                <input
+                  type="text"
+                  aria-label="搜索复用内容"
+                  className="console-input w-full pl-8"
+                  placeholder="搜索片段名称或内容关键字..."
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="w-36">
+                  <UiSelect
+                    aria-label="编校状态过滤"
+                    value={statusFilter}
+                    onChange={(val) => {
+                      setStatusFilter(val as typeof statusFilter);
+                      setPage(1);
+                    }}
+                    options={[
+                      { value: "all", label: "编校状态 (全部)" },
+                      { value: "approved", label: "已批准" },
+                      { value: "draft", label: "草稿" },
+                      { value: "archived", label: "已归档" },
+                    ]}
+                  />
+                </div>
+                <div className="w-36">
+                  <UiSelect
+                    aria-label="引用情况过滤"
+                    value={usageFilter}
+                    onChange={(val) => {
+                      setUsageFilter(val as typeof usageFilter);
+                      setPage(1);
+                    }}
+                    options={[
+                      { value: "all", label: "引用情况 (全部)" },
+                      { value: "referenced", label: "被引用" },
+                      { value: "unreferenced", label: "未被引用" },
+                    ]}
+                  />
+                </div>
+                <div className="flex items-center border border-[var(--console-line)] rounded-lg p-0.5 bg-[var(--console-canvas)]">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className={`h-7 px-2 rounded-md text-xs flex items-center gap-1 transition-colors ${
+                      viewMode === "list"
+                        ? "bg-[var(--console-selected)] text-[var(--console-accent)] font-semibold"
+                        : "text-[var(--console-muted)] hover:text-[var(--console-ink)]"
+                    }`}
+                    aria-label="列表视图"
+                  >
+                    <Icon name="format_list_bulleted" size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className={`h-7 px-2 rounded-md text-xs flex items-center gap-1 transition-colors ${
+                      viewMode === "grid"
+                        ? "bg-[var(--console-selected)] text-[var(--console-accent)] font-semibold"
+                        : "text-[var(--console-muted)] hover:text-[var(--console-ink)]"
+                    }`}
+                    aria-label="网格视图"
+                  >
+                    <Icon name="grid_view" size={15} />
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="text-right text-xs text-[var(--console-muted)] tabular-nums">
+              显示 {snippets.length === 0 ? 0 : (page - 1) * pageSize + 1}-
+              {Math.min(page * pageSize, snippets.length)} / 共 {totalCount} 条
+            </div>
+          </section>
+
+          {/* Feedback / error banners */}
+          {feedbackMsg && (
+            <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5">
+              {feedbackMsg}
+            </div>
+          )}
+          {error && snippets.length > 0 && (
+            <div
+              role="alert"
+              className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-2.5 flex items-center justify-between"
+            >
+              <span>{error.message}</span>
+              <div className="flex items-center gap-3">
+                {(errorStatus(error.err) === 401 ||
+                  errorStatus(error.err) === 403) && (
+                  <button
+                    type="button"
+                    className="underline hover:no-underline"
+                    onClick={() => (window.location.hash = "#/login")}
+                  >
+                    重新登录
+                  </button>
+                )}
                 <button
                   type="button"
                   className="underline hover:no-underline"
-                  onClick={() => (window.location.hash = "#/login")}
+                  onClick={() => void loadSnippets()}
                 >
-                  重新登录
+                  重试
                 </button>
-              )}
-              <button
-                type="button"
-                className="underline hover:no-underline"
-                onClick={() => void loadSnippets()}
-              >
-                重试
-              </button>
+              </div>
             </div>
-          </div>
-        )}
-        {loading ? (
-          <ViewSkeleton variant="compact" label="正在加载复用内容…" />
-        ) : error && snippets.length === 0 ? (
-          <ViewErrorState
-            error={error}
-            title="无法加载复用内容库"
-            onRetry={() => void loadSnippets()}
-            secondary={{
-              label: "重新登录",
-              onClick: () => (window.location.hash = "#/login"),
-            }}
-          />
-        ) : snippets.length === 0 ? (
-          search || statusFilter !== "all" || usageFilter !== "all" ? (
-            <ViewNoResults
-              title="没有匹配的复用内容"
-              hint="请调整搜索关键字或过滤器"
-              onReset={() => {
-                setSearch("");
-                setStatusFilter("all");
-                setUsageFilter("all");
+          )}
+
+          {loading ? (
+            <ViewSkeleton variant="compact" label="正在加载复用内容…" />
+          ) : error && snippets.length === 0 ? (
+            <ViewErrorState
+              error={error}
+              title="无法加载复用内容库"
+              onRetry={() => void loadSnippets()}
+              secondary={{
+                label: "重新登录",
+                onClick: () => (window.location.hash = "#/login"),
               }}
             />
+          ) : snippets.length === 0 ? (
+            <div className="console-panel">
+              {search || statusFilter !== "all" || usageFilter !== "all" ? (
+                <ViewNoResults
+                  title="没有匹配的复用内容"
+                  hint="请调整搜索关键字或过滤器"
+                  onReset={() => {
+                    setSearch("");
+                    setStatusFilter("all");
+                    setUsageFilter("all");
+                  }}
+                />
+              ) : (
+                <ViewEmptyState
+                  icon="token"
+                  title="尚无复用内容"
+                  hint="新建第一个跨文档共享的内容片段"
+                />
+              )}
+            </div>
           ) : (
-            <ViewEmptyState
-              icon="token"
-              title="尚无复用内容"
-              hint="新建第一个跨文档共享的内容片段"
-            />
-          )
-        ) : viewMode === "list" ? (
-          <div
-            className="console-management-table flex-1 overflow-auto"
-            role="region"
-            aria-label="复用内容表格"
-            tabIndex={0}
-          >
-            <table className="w-full min-w-[640px] text-xs">
-              <thead className="text-slate-400 bg-slate-50/80 sticky top-0">
-                <tr className="text-left">
-                  <th className="px-6 py-2.5 font-medium">复用内容名称</th>
-                  <th className="px-3 py-2.5 font-medium">类型</th>
-                  <th className="px-3 py-2.5 font-medium">编校状态</th>
-                  <th className="px-3 py-2.5 font-medium">被引用处</th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentSnippets.map((snippet) => {
-                  const state = states[snippet.snippetId];
-                  const active = snippet.snippetId === selectedSnippetId;
-                  return (
-                    <tr
-                      key={snippet.snippetId}
-                      tabIndex={0}
-                      aria-selected={active}
-                      className={`border-t border-slate-100 cursor-pointer transition-colors hover:bg-slate-50 ${
-                        active
-                          ? "bg-indigo-50/40 border-l-2 border-l-indigo-600"
-                          : ""
-                      }`}
-                      onClick={() => selectSnippet(snippet.snippetId)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          selectSnippet(snippet.snippetId);
-                        }
-                      }}
-                    >
-                      <td className="px-6 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="material-symbols-outlined text-[16px] text-slate-400">
-                            token
-                          </span>
-                          <div>
-                            <div className="font-semibold text-slate-800">
-                              {snippet.name}
-                            </div>
-                            <div className="font-mono text-[10px] text-slate-400">
-                              {snippet.snippetId}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 text-slate-600">
-                        {state?.typeLabel ?? "—"}
-                      </td>
-                      <td className="px-3 py-3">
-                        {state ? <StatusChip state={state} /> : "—"}
-                      </td>
-                      <td className="px-3 py-3 text-slate-600">
-                        {(refCounts[snippet.snippetId] ?? 0) < 0 ? (
-                          <span className="text-slate-400 italic">
-                            引用未提供
-                          </span>
-                        ) : (refCounts[snippet.snippetId] ?? 0) > 0 ? (
-                          <span className="inline-flex items-center gap-1">
-                            <span className="material-symbols-outlined text-[14px] text-indigo-500">
-                              link
-                            </span>
-                            {refCounts[snippet.snippetId]} 篇文档
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 italic">
-                            未被引用
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="flex-1 overflow-auto p-4 grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3 content-start">
-            {currentSnippets.map((snippet) => {
-              const state = states[snippet.snippetId];
-              const active = snippet.snippetId === selectedSnippetId;
-              return (
-                <button
-                  type="button"
-                  key={snippet.snippetId}
-                  aria-pressed={active}
-                  onClick={() => selectSnippet(snippet.snippetId)}
-                  className={`text-left p-3 rounded-lg border bg-white transition-colors ${
-                    active
-                      ? "border-indigo-500 ring-1 ring-indigo-300"
-                      : "border-slate-200 hover:border-indigo-300"
-                  }`}
+            <div className="console-panel overflow-hidden max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
+              {viewMode === "list" ? (
+                <div
+                  className="console-management-table"
+                  role="region"
+                  aria-label="复用内容表格"
+                  tabIndex={0}
                 >
-                  <div className="font-semibold text-slate-800 text-xs truncate">
-                    {snippet.name}
-                  </div>
-                  <div className="font-mono text-[10px] text-slate-400 truncate">
-                    {snippet.snippetId}
-                  </div>
-                  <div className="mt-2 flex items-center justify-between">
-                    {state ? <StatusChip state={state} /> : null}
-                    <span className="text-[10px] text-slate-500">
-                      {(refCounts[snippet.snippetId] ?? 0) < 0
-                        ? "引用未提供"
-                        : `${refCounts[snippet.snippetId] ?? 0} 篇文档引用`}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
+                  <table className="w-full min-w-[640px] text-xs">
+                    <thead>
+                      <tr className="text-left border-b border-[var(--console-line)]">
+                        <th className="px-4 py-2.5 font-medium">
+                          复用内容名称
+                        </th>
+                        <th className="px-3 py-2.5 font-medium">类型</th>
+                        <th className="px-3 py-2.5 font-medium">编校状态</th>
+                        <th className="px-3 py-2.5 font-medium">被引用处</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--console-line)]">
+                      {currentSnippets.map((snippet) => {
+                        const state = states[snippet.snippetId];
+                        const active = snippet.snippetId === selectedSnippetId;
+                        return (
+                          <tr
+                            key={snippet.snippetId}
+                            tabIndex={0}
+                            aria-selected={active}
+                            className={`cursor-pointer transition-colors hover:bg-[var(--console-hover)] ${
+                              active
+                                ? "bg-[var(--console-selected)] shadow-[inset_2px_0_var(--console-accent)]"
+                                : ""
+                            }`}
+                            onClick={() => selectSnippet(snippet.snippetId)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                selectSnippet(snippet.snippetId);
+                              }
+                            }}
+                          >
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <Icon
+                                  name="token"
+                                  size={16}
+                                  className="console-muted shrink-0"
+                                />
+                                <div>
+                                  <div className="font-semibold text-[var(--console-ink)]">
+                                    {snippet.name}
+                                  </div>
+                                  <div className="font-mono text-[10px] text-[var(--console-muted)]">
+                                    {snippet.snippetId}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-3 py-3 text-[var(--console-secondary)]">
+                              {state?.typeLabel ?? "—"}
+                            </td>
+                            <td className="px-3 py-3">
+                              {state ? <StatusChip state={state} /> : "—"}
+                            </td>
+                            <td className="px-3 py-3 text-[var(--console-secondary)]">
+                              {(refCounts[snippet.snippetId] ?? 0) < 0 ? (
+                                <span className="console-muted italic">
+                                  引用未提供
+                                </span>
+                              ) : (refCounts[snippet.snippetId] ?? 0) > 0 ? (
+                                <span className="inline-flex items-center gap-1 tabular-nums">
+                                  <Icon
+                                    name="link"
+                                    size={14}
+                                    className="text-[var(--console-accent)]"
+                                  />
+                                  {refCounts[snippet.snippetId]} 篇文档
+                                </span>
+                              ) : (
+                                <span className="console-muted italic">
+                                  未被引用
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3 content-start">
+                  {currentSnippets.map((snippet) => {
+                    const state = states[snippet.snippetId];
+                    const active = snippet.snippetId === selectedSnippetId;
+                    return (
+                      <button
+                        type="button"
+                        key={snippet.snippetId}
+                        aria-pressed={active}
+                        onClick={() => selectSnippet(snippet.snippetId)}
+                        className={`text-left p-3.5 rounded-xl border transition-colors ${
+                          active
+                            ? "border-[var(--console-accent)] bg-[var(--console-selected)]"
+                            : "border-[var(--console-line)] bg-[var(--console-surface)] hover:border-[var(--console-selection-line)]"
+                        }`}
+                      >
+                        <div className="font-semibold text-[var(--console-ink)] text-xs truncate">
+                          {snippet.name}
+                        </div>
+                        <div className="font-mono text-[10px] text-[var(--console-muted)] truncate mt-0.5">
+                          {snippet.snippetId}
+                        </div>
+                        <div className="mt-2.5 flex items-center justify-between gap-2">
+                          {state ? <StatusChip state={state} /> : null}
+                          <span className="text-[11px] text-[var(--console-muted)] tabular-nums">
+                            {(refCounts[snippet.snippetId] ?? 0) < 0
+                              ? "引用未提供"
+                              : `${refCounts[snippet.snippetId] ?? 0} 篇文档引用`}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-        {/* Pagination */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 border-t border-slate-200 text-xs text-slate-500 flex-shrink-0">
-          <span>
-            显示 {snippets.length === 0 ? 0 : (page - 1) * pageSize + 1}-
-            {Math.min(page * pageSize, snippets.length)} 条 · 每页 {pageSize} 条
-            · 共 {totalPages} 页
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-              className="px-2 h-7 rounded border border-slate-200 bg-white disabled:opacity-40 hover:bg-slate-50"
-            >
-              上一页
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-              <button
-                type="button"
-                key={n}
-                aria-current={n === page ? "page" : undefined}
-                onClick={() => setPage(n)}
-                className={`w-7 h-7 rounded border ${
-                  n === page
-                    ? "bg-indigo-600 text-white border-indigo-600"
-                    : "bg-white border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                {n}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-              className="px-2 h-7 rounded border border-slate-200 bg-white disabled:opacity-40 hover:bg-slate-50"
-            >
-              下一页
-            </button>
-          </div>
+              {/* Pagination */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-[var(--console-line)] text-xs text-[var(--console-muted)] tabular-nums">
+                <span>
+                  显示 {snippets.length === 0 ? 0 : (page - 1) * pageSize + 1}-
+                  {Math.min(page * pageSize, snippets.length)} 条 · 每页{" "}
+                  {pageSize} 条 · 共 {totalPages} 页
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage(page - 1)}
+                    className="console-button min-h-7 px-2.5 text-xs"
+                  >
+                    上一页
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                    (n) => (
+                      <button
+                        type="button"
+                        key={n}
+                        aria-current={n === page ? "page" : undefined}
+                        onClick={() => setPage(n)}
+                        className={`min-w-7 h-7 px-2 rounded-lg border text-xs font-medium tabular-nums ${
+                          n === page
+                            ? "bg-[var(--console-accent)] text-[var(--console-on-accent)] border-[var(--console-accent)]"
+                            : "bg-[var(--console-surface)] text-[var(--console-secondary)] border-[var(--console-line)] hover:bg-[var(--console-hover)]"
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ),
+                  )}
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(page + 1)}
+                    className="console-button min-h-7 px-2.5 text-xs"
+                  >
+                    下一页
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </main>
 
@@ -739,7 +757,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         ref={inspectorRef}
         role={drawerOpen ? "dialog" : "complementary"}
         aria-modal={drawerOpen || undefined}
-        className={`w-[330px] max-w-full shrink-0 bg-white overflow-y-auto ${
+        className={`console-inspector ${
           drawerOpen
             ? "fixed inset-y-0 right-0 z-40 shadow-xl"
             : showInlineInspector
@@ -749,7 +767,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
         aria-label="片段详情与内容预览"
       >
         {drawerOpen && (
-          <div className="sticky top-0 z-10 flex justify-end border-b border-slate-200 bg-white px-4 py-2">
+          <div className="sticky top-0 z-10 flex justify-end border-b border-[var(--console-line)] bg-[var(--console-surface)] px-4 py-2">
             <button
               type="button"
               aria-label="关闭片段详情"
@@ -761,25 +779,27 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
           </div>
         )}
         {!selectedSnippet || !selectedState ? (
-          <div className="p-8 text-center text-xs text-slate-400">
+          <div className="p-8 text-center text-xs text-[var(--console-muted)]">
             在左侧选择一个片段以查看详情与被引用位置
           </div>
         ) : (
           <div className="p-4 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="console-section-title flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px] text-indigo-600">
-                  token
-                </span>
+                <Icon
+                  name="token"
+                  size={18}
+                  className="text-[var(--console-accent)]"
+                />
                 片段详情与内容预览
               </h2>
               <StatusChip state={selectedState} />
             </div>
 
             {/* Content preview from exact body */}
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <div className="px-3 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-600">
+            <div className="border border-[var(--console-line)] rounded-lg overflow-hidden">
+              <div className="px-3 py-2 bg-[var(--console-canvas)] border-b border-[var(--console-line)] flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[var(--console-secondary)]">
                   {selectedState.approvedRevision !== null &&
                   !selectedState.draftDirty
                     ? `实时内容渲染 (不可变修订 #${selectedState.approvedRevision})`
@@ -787,7 +807,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                       ? `工作副本预览 (基于修订 #${selectedState.approvedRevision} 编辑中)`
                       : "工作副本预览 (尚无已批准修订)"}
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-[var(--console-muted)]">
                   {DISPLAY_LOCALE}
                 </span>
               </div>
@@ -795,30 +815,32 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                 {selectedDraft ? (
                   <SnippetBodyPreview body={selectedDraft.body} />
                 ) : (
-                  <div className="text-xs text-slate-400 italic">
+                  <div className="text-xs text-[var(--console-muted)] italic">
                     该语言尚无工作副本
                   </div>
                 )}
               </div>
             </div>
 
-            <p className="text-[10px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-md px-3 py-2">
-              <span className="material-symbols-outlined text-[13px] align-[-2px] text-indigo-500">
-                lock
-              </span>{" "}
+            <p className="text-[11px] text-[var(--console-secondary)] leading-relaxed bg-[var(--console-canvas)] border border-[var(--console-line)] rounded-lg px-3 py-2">
+              <Icon
+                name="lock"
+                size={13}
+                className="inline align-[-2px] text-[var(--console-accent)] mr-1"
+              />
               版本固化机制：消费者引用固定精确已批准修订；线上已发布内容严格保持不变，升级仅在消费者草稿显式进行并重新提审。
             </p>
 
             {/* Referenced locations (reverse lookup) */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-[var(--console-muted)]">
                   被引用位置（
                   {new Set(references.map((r) => r.documentId)).size} 篇文档）
                 </span>
                 <button
                   type="button"
-                  className="text-[10px] text-indigo-600 hover:underline"
+                  className="text-[11px] text-[var(--console-accent)] hover:underline"
                   onClick={() => setReferencesExpanded(!referencesExpanded)}
                 >
                   {referencesExpanded ? "全部收起" : "全部展开"}
@@ -826,7 +848,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
               </div>
               <div className="space-y-1.5">
                 {references.length === 0 ? (
-                  <div className="text-xs text-slate-400 italic border border-dashed border-slate-200 rounded-md p-3 text-center">
+                  <div className="text-xs text-[var(--console-muted)] italic border border-dashed border-[var(--console-line)] rounded-lg p-3 text-center">
                     暂无被引用位置
                   </div>
                 ) : (
@@ -841,18 +863,18 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                     return (
                       <div
                         key={`${ref.documentId}-${ref.locale}-${ref.source}-${ref.revision ?? "draft"}-${ref.blockId}`}
-                        className={`p-2.5 rounded-md border text-xs ${
+                        className={`p-2.5 rounded-lg border text-xs ${
                           upgrade.state === "upgradable"
                             ? "border-amber-300 bg-amber-50/60"
-                            : "border-slate-200 bg-slate-50"
+                            : "border-[var(--console-line)] bg-[var(--console-canvas)]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-slate-700 truncate">
+                          <span className="font-medium text-[var(--console-ink)] truncate">
                             {title ?? ref.documentId}
                           </span>
                           {upgrade.state === "frozen" && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 flex-shrink-0">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--console-hover)] text-[var(--console-secondary)] border border-[var(--console-line)] flex-shrink-0">
                               #{upgrade.revision} 已固化
                             </span>
                           )}
@@ -867,12 +889,12 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                             </span>
                           )}
                           {upgrade.state === "unpublished" && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 flex-shrink-0">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--console-hover)] text-[var(--console-muted)] border border-[var(--console-line)] flex-shrink-0">
                               无已批准修订
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+                        <div className="text-[10px] text-[var(--console-muted)] mt-0.5 flex items-center gap-1.5">
                           <span>{ref.locale}</span>·
                           <span>
                             {ref.source === "working_copy"
@@ -884,12 +906,10 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                         {upgrade.state === "upgradable" && (
                           <button
                             type="button"
-                            className="mt-1.5 text-[11px] text-indigo-700 hover:underline flex items-center gap-1"
+                            className="mt-1.5 text-[11px] text-[var(--console-accent)] hover:underline flex items-center gap-1"
                             onClick={() => openDocumentEditor(ref.documentId)}
                           >
-                            <span className="material-symbols-outlined text-[13px]">
-                              open_in_new
-                            </span>
+                            <Icon name="open_in_new" size={13} />
                             打开文档草稿更新引用（可用 #{upgrade.toRevision}）
                           </button>
                         )}
@@ -904,21 +924,17 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenEditor?.(selectedSnippet.snippetId)}
-                className="w-full h-9 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm"
+                className="console-button console-button-primary w-full"
               >
-                <span className="material-symbols-outlined text-[16px]">
-                  edit
-                </span>
+                <Icon name="edit" size={16} />
                 在编辑器中打开
               </button>
               <button
                 type="button"
                 onClick={() => onOpenEditor?.(selectedSnippet.snippetId)}
-                className="w-full h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center justify-center gap-1.5"
+                className="console-button w-full"
               >
-                <span className="material-symbols-outlined text-[16px]">
-                  history
-                </span>
+                <Icon name="history" size={16} />
                 查看修订历史
               </button>
             </div>

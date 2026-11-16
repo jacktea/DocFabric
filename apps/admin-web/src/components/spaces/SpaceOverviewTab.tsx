@@ -41,11 +41,11 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
       .length;
 
   return (
-    <div className="p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-5">
       {/* 顶部三栏指标看板 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* 指标卡片 1：文档总数与编校态势 */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div className="console-panel p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
               <span className="font-medium">文档总数</span>
@@ -108,7 +108,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
               <button
                 type="button"
                 onClick={onCreateDocument}
-                className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors inline-flex items-center gap-1"
+                className="console-button console-button-primary text-xs"
               >
                 <Icon name="add" size={14} />
                 新建文档
@@ -118,7 +118,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
         </div>
 
         {/* 指标卡片 2：内容概况与结构健康度 */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div className="console-panel p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
               <span className="font-medium flex items-center gap-1.5">
@@ -166,7 +166,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
         </div>
 
         {/* 指标卡片 3：生命周期发布态势分布 */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div className="console-panel p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
               <span className="font-medium">生命周期发布态势分布</span>
@@ -240,9 +240,9 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
       </div>
 
       {/* 结构骨架预览与最近文档分栏 */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* 左侧两栏：主要结构骨架预览 */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <div className="lg:col-span-2 console-panel p-6">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
             <div className="flex items-center gap-2">
               <Icon
@@ -283,7 +283,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                 );
                 return (
                   <div key={col.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between p-2 rounded bg-white hover:bg-slate-50 border border-slate-100 transition-colors">
+                    <div className="flex items-center justify-between p-2 rounded bg-[var(--console-surface)] hover:bg-[var(--console-hover)] border border-[var(--console-line)] transition-colors">
                       <div className="flex items-center gap-2">
                         <Icon
                           name="folder"
@@ -346,9 +346,9 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
         </div>
 
         {/* 右侧一栏：引用站点与快捷信息 */}
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* 引用本空间的发布站点 */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div className="console-panel p-5">
             <h3 className="text-xs font-semibold text-slate-800 mb-3 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <Icon name="public" size={16} className="text-brand-600" />
@@ -409,7 +409,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
           </div>
 
           {/* 空间基本属性快速摘要 */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm text-xs space-y-3">
+          <div className="console-panel p-5 text-xs space-y-3">
             <h3 className="font-semibold text-slate-800 flex items-center gap-1.5">
               <Icon name="tune" size={16} className="text-slate-500" />
               空间属性摘要
@@ -453,7 +453,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
       </div>
 
       {/* 最近更新文档卡片列表 */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <div className="console-panel p-6">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
           <div className="flex items-center gap-2">
             <Icon name="history" size={18} className="text-slate-600" />
@@ -507,7 +507,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                         </span>
                       )}
                       {isMultiCol && (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-0.5">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-brand-50 text-brand-700 border border-brand-200 flex items-center gap-0.5">
                           <Icon name="link" size={10} />
                           多集合引用
                         </span>
@@ -526,7 +526,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateTab("structure")}
-                    className="px-2.5 py-1 text-slate-600 hover:text-brand-600 hover:bg-white rounded border border-slate-200 text-xs font-medium transition-colors"
+                    className="console-button text-xs"
                   >
                     在结构中定位
                   </button>

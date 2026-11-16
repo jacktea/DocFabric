@@ -191,99 +191,105 @@ export const SpaceContentStructureTab: React.FC<
   };
 
   return (
-    <div className="flex flex-col bg-slate-50/50 lg:h-full lg:overflow-hidden">
-      {/* 顶部工具栏 */}
-      <div className="px-4 py-3 sm:px-6 xl:px-8 bg-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {/* 搜索过滤 */}
-          <div className="relative w-60 max-w-full">
-            <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
-              <Icon name="search" size={14} />
-            </span>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="在结构树中搜索..."
-              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
-            />
+    <div className="space-y-5">
+      {/* 顶部工具栏与结构语义提示卡片 */}
+      <div className="console-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {/* 搜索过滤 */}
+            <div className="relative w-60 max-w-full">
+              <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                <Icon name="search" size={14} />
+              </span>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="在结构树中搜索..."
+                className="console-input w-full pl-8 text-xs"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleExpandAll}
+              className="console-button text-xs"
+            >
+              <Icon
+                name={expandedColIds.size > 0 ? "unfold_less" : "unfold_more"}
+                size={14}
+              />
+              {expandedColIds.size > 0 ? "收起全部" : "展开全部"}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleExpandAll}
-            className="px-2.5 py-1.5 text-xs text-slate-600 hover:text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-md transition-colors flex items-center gap-1"
-          >
+          {/* 右侧动作条 */}
+          <div className="flex flex-wrap items-center gap-2">
+            {!isArchived && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTargetCollectionForAdd(collections[0] ?? null);
+                    setAddMembershipModalOpen(true);
+                  }}
+                  disabled={collections.length === 0}
+                  className="console-button text-xs disabled:opacity-50"
+                >
+                  <Icon name="add_link" size={14} />
+                  添加已有文档
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewColParentId(null);
+                    setNewColModalOpen(true);
+                  }}
+                  className="console-button text-xs"
+                >
+                  <Icon name="create_new_folder" size={14} />
+                  新建集合
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onCreateDocument}
+                  className="console-button console-button-primary text-xs"
+                >
+                  <Icon name="add" size={14} />
+                  新建文档
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* 语义提示条 */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--console-line)] pt-2.5 text-xs text-slate-600">
+          <div className="flex items-center gap-2 min-w-0">
             <Icon
-              name={expandedColIds.size > 0 ? "unfold_less" : "unfold_more"}
+              name="info"
               size={14}
+              className="text-[var(--console-accent)] shrink-0"
             />
-            {expandedColIds.size > 0 ? "收起全部" : "展开全部"}
-          </button>
-        </div>
-
-        {/* 右侧动作条 */}
-        <div className="flex flex-wrap items-center gap-2">
-          {!isArchived && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setTargetCollectionForAdd(collections[0] ?? null);
-                  setAddMembershipModalOpen(true);
-                }}
-                disabled={collections.length === 0}
-                className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-md text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
-              >
-                <Icon name="add_link" size={14} />
-                添加已有文档
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setNewColParentId(null);
-                  setNewColModalOpen(true);
-                }}
-                className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-md text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5"
-              >
-                <Icon name="create_new_folder" size={14} />
-                新建集合
-              </button>
-
-              <button
-                type="button"
-                onClick={onCreateDocument}
-                className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-md text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5"
-              >
-                <Icon name="add" size={14} />
-                新建文档
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* 提示条（根据 1677ec2b21ab4fd4b0f515b45758fb12 原型） */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-600 sm:px-6 xl:px-8">
-        <div className="flex items-center gap-2">
-          <Icon name="info" size={14} className="text-brand-600" />
-          <span>
-            <strong>提示：</strong>内容结构用于组织项目知识，
-            <strong>不决定发布站点的导航结构</strong>
-            。多端发布站点可按需引录各集合并构建自定义导航。
+            <span>
+              <strong>提示：</strong>内容结构用于组织项目知识，
+              <strong>不决定发布站点的导航结构</strong>
+              。多端发布站点可按需引录各集合并构建自定义导航。
+            </span>
+          </div>
+          <span className="text-[var(--console-accent)] font-mono text-[10px] shrink-0">
+            建议深度：≤3层
           </span>
         </div>
-        <span className="text-brand-700 font-mono text-[10px]">
-          建议深度：≤3层
-        </span>
       </div>
 
-      {/* 主体双栏：左侧树形导航 + 右侧属性检查器 (Inspector) */}
-      <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
+      {/* 主体双栏：左侧树形导航卡片 + 右侧属性检查器 (Inspector) 卡片 */}
+      <div className="flex flex-col lg:flex-row gap-5 items-stretch">
         {/* 左侧树形结构区域 */}
-        <div className="min-w-0 flex-1 overflow-auto p-4 sm:p-6">
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm min-h-full">
+        <div className="min-w-0 flex-1 console-panel p-4">
+          <div className="min-h-full">
             {/* 空间根节点 */}
             <div
               onClick={() => setSelectedNode({ type: "space", id: space.id })}
@@ -638,8 +644,8 @@ export const SpaceContentStructureTab: React.FC<
           </div>
         </div>
 
-        {/* 右侧节点属性与集合归属检查器 (Inspector) */}
-        <aside className="flex shrink-0 flex-col justify-between border-t border-slate-200 bg-white p-4 sm:p-6 lg:w-80 lg:overflow-y-auto lg:border-l lg:border-t-0">
+        {/* 右侧节点属性与集合归属检查器 (Inspector，统一 288px / w-72) */}
+        <aside className="console-panel flex shrink-0 flex-col justify-between p-4 lg:w-72 min-w-0">
           {selectedDoc ? (
             /* 选中文档时的属性与集合归属面板 */
             <div className="space-y-5">
@@ -702,7 +708,7 @@ export const SpaceContentStructureTab: React.FC<
                       : undefined
                   }
                   onClick={() => navigateToEditor(selectedDoc)}
-                  className="py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center justify-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="console-button console-button-primary justify-center text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Icon name="edit_document" size={14} />
                   进入编辑器
@@ -710,7 +716,7 @@ export const SpaceContentStructureTab: React.FC<
                 <button
                   type="button"
                   onClick={() => navigateToEditor(selectedDoc, true)}
-                  className="py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1"
+                  className="console-button justify-center text-xs"
                 >
                   <Icon name="visibility" size={14} />
                   只读预览
@@ -934,7 +940,7 @@ export const SpaceContentStructureTab: React.FC<
                       setTargetCollectionForAdd(selectedCol);
                       setAddMembershipModalOpen(true);
                     }}
-                    className="w-full py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center justify-center gap-1.5"
+                    className="w-full console-button console-button-primary justify-center text-xs"
                   >
                     <Icon name="add_link" size={14} />
                     添加已有文档到此集合
@@ -945,7 +951,7 @@ export const SpaceContentStructureTab: React.FC<
                       setNewColParentId(selectedCol.id);
                       setNewColModalOpen(true);
                     }}
-                    className="w-full py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+                    className="w-full console-button justify-center text-xs"
                   >
                     <Icon name="create_new_folder" size={14} />
                     新建子集合
@@ -1055,11 +1061,11 @@ export const SpaceContentStructureTab: React.FC<
                 value={newColName}
                 onChange={(e) => setNewColName(e.target.value)}
                 placeholder="例如：快速入门、管理员手册、API 规范"
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                className="console-input w-full text-xs"
               />
             </div>
 
-            <div className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded border border-slate-200/60">
+            <div className="text-[11px] text-slate-500 leading-relaxed bg-[var(--console-hover)] p-2.5 rounded border border-[var(--console-line)]">
               集合仅用于组织同空间内的文档引用，不形成权限边界，也不直接等于发布站点导航。
             </div>
 
@@ -1067,14 +1073,14 @@ export const SpaceContentStructureTab: React.FC<
               <button
                 type="button"
                 onClick={() => setNewColModalOpen(false)}
-                className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50"
+                className="console-button text-xs"
               >
                 取消
               </button>
               <button
                 type="submit"
                 disabled={submittingCol || !newColName.trim()}
-                className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
+                className="console-button console-button-primary text-xs disabled:opacity-50"
               >
                 {submittingCol ? "创建中..." : "确认创建"}
               </button>

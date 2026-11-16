@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Organization, Project, OperatorUser } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { ThemeSwitcherButton } from "./ThemeSwitcher.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 
 interface TopBarProps {
@@ -26,7 +27,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenNavDrawer,
 }) => {
   return (
-    <header className="console-palette h-14 w-full bg-white border-b border-[var(--console-line)] flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0 z-40">
+    <header className="console-palette h-14 w-full bg-[var(--console-surface)] border-b border-[var(--console-line)] flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0 z-40">
       {/* Left: Brand + Breadcrumbs */}
       <div className="flex flex-1 sm:flex-initial items-center gap-2 sm:gap-3 min-w-0">
         {onOpenNavDrawer && (
@@ -47,7 +48,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           className="shrink-0 rounded-lg"
           title="返回项目中心"
         >
-          <div className="w-8 h-8 rounded-lg bg-brand-700 flex items-center justify-center text-white font-semibold text-xs select-none">
+          <div className="w-8 h-8 rounded-lg bg-[var(--console-accent)] flex items-center justify-center text-[var(--console-on-accent)] font-semibold text-xs select-none">
             DF
           </div>
         </button>
@@ -105,13 +106,14 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* Right: Actions & User Avatar */}
       <div className="flex items-center gap-1 shrink-0">
+        <ThemeSwitcherButton />
         <button
           className="w-8 h-8 rounded-lg hover:bg-[var(--console-hover)] text-[var(--console-muted)] hover:text-[var(--console-ink)] flex items-center justify-center relative transition-colors"
           title="通知"
           aria-label="通知中心"
         >
           <Icon name="notifications" size={16} />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-brand-600 rounded-full ring-2 ring-white"></span>
+          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-brand-600 rounded-full ring-2 ring-[var(--console-surface)]"></span>
         </button>
 
         <button

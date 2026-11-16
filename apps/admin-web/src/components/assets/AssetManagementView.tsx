@@ -1320,7 +1320,7 @@ const ProjectAssetLibrary: React.FC<
   const replaceAllowedMediaTypes = replaceMediaTypes(currentVersion);
 
   return (
-    <div className="console-management flex flex-1 h-full overflow-hidden">
+    <div className="console-page console-management flex flex-1 h-full overflow-hidden">
       {/* 一级文件夹导航（P2-T039）：系统视图 + 项目内平级文件夹。 */}
       {foldersOpen && (
         <div
@@ -1377,7 +1377,7 @@ const ProjectAssetLibrary: React.FC<
                 }}
                 className={`w-full h-8 px-2 rounded-md flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
                   active
-                    ? "bg-indigo-50 text-indigo-700 font-semibold"
+                    ? "bg-brand-50 text-brand-700 font-semibold"
                     : "text-slate-600 hover:bg-slate-50"
                 }`}
               >
@@ -1408,7 +1408,7 @@ const ProjectAssetLibrary: React.FC<
               <button
                 type="button"
                 onClick={openFolderCreate}
-                className="text-slate-400 hover:text-indigo-600 p-0.5 rounded cursor-pointer"
+                className="text-slate-400 hover:text-brand-600 p-0.5 rounded cursor-pointer"
                 aria-label="新建文件夹"
                 title="新建文件夹"
               >
@@ -1436,7 +1436,7 @@ const ProjectAssetLibrary: React.FC<
                 <div
                   key={folder.assetFolderId}
                   className={`group rounded-md flex items-center ${
-                    active ? "bg-indigo-50" : "hover:bg-slate-50"
+                    active ? "bg-brand-50" : "hover:bg-slate-50"
                   }`}
                 >
                   <button
@@ -1451,9 +1451,7 @@ const ProjectAssetLibrary: React.FC<
                       });
                     }}
                     className={`flex-1 min-w-0 h-8 pl-2 rounded-md flex items-center justify-between gap-1 text-left cursor-pointer ${
-                      active
-                        ? "text-indigo-700 font-semibold"
-                        : "text-slate-600"
+                      active ? "text-brand-700 font-semibold" : "text-slate-600"
                     }`}
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
@@ -1473,7 +1471,7 @@ const ProjectAssetLibrary: React.FC<
                         aria-label={`重命名文件夹 ${folder.name}`}
                         title="重命名"
                         onClick={() => void openFolderRename(folder)}
-                        className="p-1 text-slate-300 hover:text-indigo-600 focus:text-indigo-600 cursor-pointer"
+                        className="p-1 text-slate-300 hover:text-brand-600 focus:text-brand-600 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-[14px]">
                           edit
@@ -1502,7 +1500,7 @@ const ProjectAssetLibrary: React.FC<
       {/* Center Main Canvas */}
       <main className="flex-1 flex flex-col bg-[var(--console-canvas)] overflow-hidden min-w-0 border-r border-slate-200">
         {/* Sub-header & Action Controls */}
-        <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6 border-b border-slate-200 flex-shrink-0 bg-white">
+        <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6 border-b border-[var(--console-line)] flex-shrink-0 bg-[var(--console-surface)]">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-2 flex-wrap">
@@ -1649,7 +1647,7 @@ const ProjectAssetLibrary: React.FC<
                   onClick={() => setViewMode("grid")}
                   className={`h-6 px-2 rounded text-xs flex items-center gap-1 ${
                     viewMode === "grid"
-                      ? "bg-white text-indigo-700 font-semibold shadow-xs"
+                      ? "bg-white text-brand-700 font-semibold shadow-xs"
                       : "text-slate-500 hover:text-slate-900"
                   }`}
                   aria-label="网格视图"
@@ -1664,7 +1662,7 @@ const ProjectAssetLibrary: React.FC<
                   onClick={() => setViewMode("list")}
                   className={`h-6 px-2 rounded text-xs flex items-center gap-1 ${
                     viewMode === "list"
-                      ? "bg-white text-indigo-700 font-semibold shadow-xs"
+                      ? "bg-white text-brand-700 font-semibold shadow-xs"
                       : "text-slate-500 hover:text-slate-900"
                   }`}
                   aria-label="列表视图"
@@ -1681,11 +1679,11 @@ const ProjectAssetLibrary: React.FC<
           {canOrganize && selectedIds.size > 0 && (
             <div
               data-asset-selection-bar
-              className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs"
+              className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs"
             >
-              <span className="text-indigo-900">
+              <span className="text-brand-900">
                 已选 <strong>{selectedIds.size}</strong> 项
-                <span className="text-indigo-500/80 ml-1">
+                <span className="text-brand-500/80 ml-1">
                   （首版仅限当前页；换页或改条件会清除勾选）
                 </span>
               </span>
@@ -1694,7 +1692,7 @@ const ProjectAssetLibrary: React.FC<
                   type="button"
                   onClick={openMoveDialog}
                   disabled={loading || !!error || moveSelectionChanged}
-                  className="h-7 px-3 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-medium flex items-center gap-1 cursor-pointer"
+                  className="h-7 px-3 rounded bg-brand-600 hover:bg-brand-700 text-white font-medium flex items-center gap-1 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[15px]">
                     drive_file_move
@@ -1704,7 +1702,7 @@ const ProjectAssetLibrary: React.FC<
                 <button
                   type="button"
                   onClick={() => setSelectedIds(new Set())}
-                  className="h-7 px-2 rounded border border-indigo-200 text-indigo-700 hover:bg-white cursor-pointer"
+                  className="h-7 px-2 rounded border border-brand-200 text-brand-700 hover:bg-white cursor-pointer"
                 >
                   清除选择
                 </button>
@@ -1941,7 +1939,7 @@ const ProjectAssetLibrary: React.FC<
                                   folderId: item.folderId!,
                                 });
                               }}
-                              className="text-[10px] text-indigo-600 hover:underline cursor-pointer shrink-0"
+                              className="text-[10px] text-brand-600 hover:underline cursor-pointer shrink-0"
                             >
                               打开所在位置
                             </button>
@@ -2043,7 +2041,7 @@ const ProjectAssetLibrary: React.FC<
                             setInspectorOpen(true);
                           }}
                           className={`hover:bg-slate-50 cursor-pointer ${
-                            isSelected ? "bg-indigo-50/60" : ""
+                            isSelected ? "bg-brand-50/60" : ""
                           }`}
                         >
                           {canOrganize && (
@@ -2055,7 +2053,7 @@ const ProjectAssetLibrary: React.FC<
                                 onClick={(event) => event.stopPropagation()}
                                 aria-label={`选择素材 ${item.name}`}
                                 data-asset-select={item.assetId}
-                                className="h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer"
+                                className="h-4 w-4 rounded border-slate-300 text-brand-600 cursor-pointer"
                               />
                             </td>
                           )}
@@ -2123,7 +2121,7 @@ const ProjectAssetLibrary: React.FC<
                             <span
                               className={`font-medium ${
                                 (citationCounts[item.assetId] ?? 0) > 0
-                                  ? "text-indigo-600"
+                                  ? "text-brand-600"
                                   : "text-slate-400"
                               }`}
                             >
@@ -2184,7 +2182,7 @@ const ProjectAssetLibrary: React.FC<
         </div>
       </main>
 
-      {/* RIGHT INSPECTOR PANEL (~340px) */}
+      {/* RIGHT INSPECTOR PANEL (288px / w-72, aligned with other inspector views) */}
       {drawerOpen && (
         <div
           aria-hidden="true"
@@ -2197,13 +2195,13 @@ const ProjectAssetLibrary: React.FC<
           ref={inspectorRef}
           role={drawerOpen ? "dialog" : "complementary"}
           aria-modal={drawerOpen || undefined}
-          className="max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:shadow-xl w-[340px] max-w-full h-full bg-white border-l border-slate-200 flex flex-col flex-shrink-0 z-20"
+          className="console-inspector max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:shadow-xl h-full flex flex-col z-20"
           aria-label="素材详情面板"
         >
           {/* Inspector Header */}
-          <div className="h-11 px-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+          <div className="h-11 px-4 border-b border-[var(--console-line)] flex items-center justify-between bg-[var(--console-canvas)] shrink-0">
             <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px] text-indigo-600">
+              <span className="material-symbols-outlined text-[16px] text-brand-600">
                 info
               </span>
               素材详情与引用快照
@@ -2257,7 +2255,7 @@ const ProjectAssetLibrary: React.FC<
               <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-slate-900/60 backdrop-blur-xs text-white rounded text-[10px] font-mono shadow-xs">
                 {describeSourceDimensions(imageInfo)}
               </span>
-              <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-semibold shadow-xs">
+              <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-brand-600 text-white rounded text-[10px] font-semibold shadow-xs">
                 {viewingHistorical
                   ? `查看: v${selectedVersion} · 历史版本`
                   : `当前: v${selectedVersion}`}
@@ -2302,39 +2300,39 @@ const ProjectAssetLibrary: React.FC<
                 <button
                   type="button"
                   onClick={() => setModal("versions")}
-                  className="text-indigo-600 hover:underline text-[11px] font-medium"
+                  className="text-brand-600 hover:underline text-[11px] font-medium"
                 >
                   版本历史 (v{selectedVersion})
                 </button>
               </div>
 
               <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200 space-y-2 text-xs">
-                <div className="flex justify-between items-baseline">
-                  <span className="text-slate-500">文件名:</span>
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="text-slate-500 shrink-0">文件名:</span>
                   <span
-                    className="font-mono font-medium text-slate-800 truncate max-w-[190px]"
+                    className="font-mono font-medium text-slate-800 truncate max-w-[156px]"
                     title={selectedAsset.name}
                   >
                     {selectedAsset.name}
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline">
-                  <span className="text-slate-500">尺寸与比例:</span>
-                  <span className="text-slate-800 font-mono">
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="text-slate-500 shrink-0">尺寸与比例:</span>
+                  <span className="text-slate-800 font-mono truncate">
                     {describeDimensionsDetailed(imageInfo)}
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline">
-                  <span className="text-slate-500">格式与大小:</span>
-                  <span className="text-slate-800 font-mono">
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="text-slate-500 shrink-0">格式与大小:</span>
+                  <span className="text-slate-800 font-mono truncate">
                     {displayedVersion?.mediaType ?? "未提供"} ·{" "}
                     {formatByteSize(displayedVersion?.byteSize)}
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline">
-                  <span className="text-slate-500">SHA-256:</span>
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="text-slate-500 shrink-0">SHA-256:</span>
                   <span
-                    className="text-slate-600 font-mono text-[10px] truncate max-w-[190px]"
+                    className="text-slate-600 font-mono text-[10px] truncate max-w-[156px]"
                     title={displayedSha ?? ""}
                   >
                     {displayedSha ?? "读取中…"}
@@ -2348,7 +2346,7 @@ const ProjectAssetLibrary: React.FC<
                     <button
                       type="button"
                       onClick={() => setModal("edit_alt")}
-                      className="text-indigo-600 hover:underline text-[11px] font-medium cursor-pointer"
+                      className="text-brand-600 hover:underline text-[11px] font-medium cursor-pointer"
                     >
                       [编辑]
                     </button>
@@ -2397,7 +2395,7 @@ const ProjectAssetLibrary: React.FC<
                     <button
                       type="button"
                       onClick={() => setCitationsExpanded(!citationsExpanded)}
-                      className="text-indigo-600 hover:underline text-[11px] font-medium cursor-pointer"
+                      className="text-brand-600 hover:underline text-[11px] font-medium cursor-pointer"
                     >
                       {citationsExpanded
                         ? "收起"
@@ -2421,7 +2419,7 @@ const ProjectAssetLibrary: React.FC<
                     (cit) => (
                       <div
                         key={cit.id}
-                        className="p-2 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 transition-colors flex items-center justify-between text-xs"
+                        className="p-2 rounded-lg border border-slate-200 bg-white hover:border-brand-300 transition-colors flex items-center justify-between text-xs"
                       >
                         <div className="flex items-center gap-1.5 truncate min-w-0">
                           <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">
@@ -2457,7 +2455,7 @@ const ProjectAssetLibrary: React.FC<
               <button
                 type="button"
                 onClick={() => setViewedVersion(null)}
-                className="w-full h-8 px-3 rounded-md border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full h-8 px-3 rounded-md border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">
                   history_toggle_off
@@ -2487,7 +2485,7 @@ const ProjectAssetLibrary: React.FC<
                   ? "正在查看历史版本；请先回到当前版本再替换"
                   : undefined
               }
-              className="w-full h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+              className="w-full h-8 px-3 rounded-md bg-brand-600 hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">
                 published_with_changes
@@ -2548,7 +2546,7 @@ const ProjectAssetLibrary: React.FC<
         <OverlayDialog label="上传新素材" onClose={() => setModal(null)}>
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-indigo-600">
+              <span className="material-symbols-outlined text-brand-600">
                 upload_file
               </span>
               上传新素材
@@ -2616,7 +2614,7 @@ const ProjectAssetLibrary: React.FC<
                               ? "text-red-600"
                               : task.status === "completed"
                                 ? "text-emerald-600"
-                                : "text-indigo-600"
+                                : "text-brand-600"
                           }`}
                         >
                           {task.status === "failed"
@@ -2658,7 +2656,7 @@ const ProjectAssetLibrary: React.FC<
                             ? "bg-red-500"
                             : task.status === "completed"
                               ? "bg-emerald-500"
-                              : "bg-indigo-600"
+                              : "bg-brand-600"
                         }`}
                         style={{ width: `${Math.round(task.progress * 100)}%` }}
                       />
@@ -2683,7 +2681,7 @@ const ProjectAssetLibrary: React.FC<
                               type="button"
                               onClick={() => keepUploadIndependent(task.id)}
                               disabled={uploadBusy || !!task.submission}
-                              className="text-indigo-700 underline"
+                              className="text-brand-700 underline"
                             >
                               改为独立新建
                             </button>
@@ -2693,7 +2691,7 @@ const ProjectAssetLibrary: React.FC<
                             type="button"
                             onClick={() => bindUploadReplacement(task.id)}
                             disabled={uploadBusy}
-                            className="text-indigo-700 underline font-medium"
+                            className="text-brand-700 underline font-medium"
                           >
                             替换已有素材（绑定 ID）
                           </button>
@@ -2711,7 +2709,7 @@ const ProjectAssetLibrary: React.FC<
                             task.fileSize <= 0 ||
                             task.fileSize > MAX_UPLOAD_BYTES
                           }
-                          className="text-indigo-600 hover:underline font-semibold disabled:opacity-40"
+                          className="text-brand-600 hover:underline font-semibold disabled:opacity-40"
                         >
                           只重试此项
                         </button>
@@ -2763,7 +2761,7 @@ const ProjectAssetLibrary: React.FC<
                 value={createAltText}
                 disabled={uploadBusy}
                 onChange={(e) => setCreateAltText(e.target.value)}
-                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600 text-xs"
               />
               <span className="text-[11px] text-slate-400 block mt-1">
                 多文件上传时逐文件使用文件名作为默认值；文档引用仍可独立覆写。
@@ -2792,7 +2790,7 @@ const ProjectAssetLibrary: React.FC<
                         item.status === "pending" || item.status === "failed",
                     )
                   }
-                  className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="h-8 px-4 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {uploadBusy
                     ? "上传中…"
@@ -2816,7 +2814,7 @@ const ProjectAssetLibrary: React.FC<
         >
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-indigo-600">
+              <span className="material-symbols-outlined text-brand-600">
                 published_with_changes
               </span>
               替换素材 · 生成 v{currentVersionNumber + 1} 版本
@@ -2913,7 +2911,7 @@ const ProjectAssetLibrary: React.FC<
               <div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div
-                    className="bg-indigo-600 h-full rounded-full transition-all"
+                    className="bg-brand-600 h-full rounded-full transition-all"
                     style={{
                       width: `${Math.round(replaceProgress * 100)}%`,
                     }}
@@ -2945,7 +2943,7 @@ const ProjectAssetLibrary: React.FC<
               <button
                 type="submit"
                 disabled={replaceProgress !== null}
-                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-40"
+                className="h-8 px-4 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700 disabled:opacity-40"
               >
                 {replaceProgress !== null
                   ? "上传中…"
@@ -2961,7 +2959,7 @@ const ProjectAssetLibrary: React.FC<
         <OverlayDialog label="编辑默认替代文本" onClose={() => setModal(null)}>
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-indigo-600">
+              <span className="material-symbols-outlined text-brand-600">
                 edit_note
               </span>
               编辑素材默认元数据
@@ -2989,7 +2987,7 @@ const ProjectAssetLibrary: React.FC<
                 type="text"
                 required
                 defaultValue={selectedAsset.name}
-                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 font-mono text-xs"
+                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600 font-mono text-xs"
               />
             </div>
 
@@ -3001,7 +2999,7 @@ const ProjectAssetLibrary: React.FC<
                 name="defaultAltText"
                 rows={3}
                 defaultValue={selectedAsset.defaultAltText}
-                className="w-full p-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs leading-relaxed"
+                className="w-full p-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600 text-xs leading-relaxed"
               />
               <span className="text-[11px] text-slate-400 block mt-1">
                 注意：修改素材库默认 AltText 不会重写已在文档节点中自定义覆写的
@@ -3019,7 +3017,7 @@ const ProjectAssetLibrary: React.FC<
               </button>
               <button
                 type="submit"
-                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+                className="h-8 px-4 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700"
               >
                 保存更新
               </button>
@@ -3037,7 +3035,7 @@ const ProjectAssetLibrary: React.FC<
         >
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-indigo-600">
+              <span className="material-symbols-outlined text-brand-600">
                 history
               </span>
               不可变版本历史 · {selectedAsset.name}
@@ -3067,7 +3065,7 @@ const ProjectAssetLibrary: React.FC<
                     data-asset-version-row={ver.version}
                     className={`p-3 rounded-lg border space-y-1 ${
                       ver.version === selectedVersion
-                        ? "border-indigo-300 bg-indigo-50/60"
+                        ? "border-brand-300 bg-brand-50/60"
                         : "border-slate-200 bg-slate-50"
                     }`}
                   >
@@ -3075,7 +3073,7 @@ const ProjectAssetLibrary: React.FC<
                       <span className="font-bold text-slate-800 text-xs">
                         版本 #{ver.version}{" "}
                         {ver.version === currentVersionNumber && (
-                          <span className="text-[10px] bg-indigo-100 text-indigo-700 font-semibold px-1.5 py-0.5 rounded ml-1">
+                          <span className="text-[10px] bg-brand-100 text-brand-700 font-semibold px-1.5 py-0.5 rounded ml-1">
                             当前最新
                           </span>
                         )}
@@ -3092,7 +3090,7 @@ const ProjectAssetLibrary: React.FC<
                           setViewedVersion(ver);
                           setModal(null);
                         }}
-                        className="text-indigo-600 hover:underline text-[11px] font-medium"
+                        className="text-brand-600 hover:underline text-[11px] font-medium"
                         aria-label={`查看版本 ${ver.version}`}
                       >
                         {ver.version === selectedVersion
@@ -3130,7 +3128,7 @@ const ProjectAssetLibrary: React.FC<
         <OverlayDialog label="移动素材到文件夹" onClose={closeMoveDialog}>
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-indigo-600">
+              <span className="material-symbols-outlined text-brand-600">
                 drive_file_move
               </span>
               移动已选 {selectedIds.size} 项素材
@@ -3190,7 +3188,7 @@ const ProjectAssetLibrary: React.FC<
                 type="button"
                 onClick={() => void handleMoveSubmit()}
                 disabled={!canSubmitMove}
-                className="h-8 px-4 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="h-8 px-4 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {moveBusy ? "移动中…" : moveError ? "重试移动" : "确认移动"}
               </button>
@@ -3213,7 +3211,7 @@ const ProjectAssetLibrary: React.FC<
         >
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-indigo-600">
+              <span className="material-symbols-outlined text-brand-600">
                 {folderDialog.kind === "delete" ? "delete" : "folder"}
               </span>
               {folderDialog.kind === "create"
@@ -3252,7 +3250,7 @@ const ProjectAssetLibrary: React.FC<
                   onChange={(event) => setFolderNameInput(event.target.value)}
                   aria-label="文件夹名称"
                   maxLength={120}
-                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600 text-xs"
+                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600 text-xs"
                 />
                 <span className="text-[11px] text-slate-400 block mt-1">
                   项目内名称唯一（忽略大小写与首尾空白）；一级平铺，不创建子目录。
@@ -3282,7 +3280,7 @@ const ProjectAssetLibrary: React.FC<
                 className={`h-8 px-4 rounded-md text-white font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
                   folderDialog.kind === "delete"
                     ? "bg-rose-600 hover:bg-rose-700"
-                    : "bg-indigo-600 hover:bg-indigo-700"
+                    : "bg-brand-600 hover:bg-brand-700"
                 }`}
               >
                 {folderBusy

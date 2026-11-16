@@ -23,8 +23,14 @@ import {
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
 import { Icon } from "../common/Icon.tsx";
+import {
+  ConsoleDetailHeader,
+  ConsoleDetailTabs,
+  ConsoleStatusBadge,
+} from "../common/ConsoleLayout.tsx";
 
 const fieldClass =
   "console-input mt-1 w-full disabled:bg-[var(--console-hover)] disabled:text-slate-500";
@@ -108,7 +114,7 @@ export function SiteManagementView({
       seq.current++;
     };
   }, [load]);
-  const openSite = async (id: string) => {
+  const openSite = async (id: string, requestedTab?: string) => {
     const n = ++seq.current;
     setBusy(true);
     setError(null);
@@ -122,7 +128,7 @@ export function SiteManagementView({
       setDeactivation(null);
       const deepTab = initialSiteTabRef.current;
       initialSiteTabRef.current = null;
-      setTab(deepTab ?? "overview");
+      setTab(requestedTab ?? deepTab ?? "overview");
       requestAnimationFrame(() => heading.current?.focus());
     } catch (e) {
       if (n === seq.current)
@@ -168,9 +174,6 @@ export function SiteManagementView({
   };
   const patch = <K extends keyof SiteDraft>(key: K, value: SiteDraft[K]) =>
     setDraft((d) => (d ? { ...d, [key]: value } : d));
-  const navigate = (route: string) => {
-    window.location.hash = `/project/${currentProject.id}/${route}`;
-  };
   const administrator = context?.project.authorization.role === "administrator";
   const frozen = context?.project.lifecycle === "archived";
   const canEdit = Boolean(
@@ -190,16 +193,18 @@ export function SiteManagementView({
   if (loading) return <ViewSkeleton label="正在加载发布站点…" />;
   if (!context)
     return (
-      <div className="flex-1">
-        <ViewErrorState
-          title="无法打开发布站点"
-          error={viewErrorFrom(error ?? new Error("加载失败"))}
-          onRetry={() => void load()}
-          secondary={{
-            label: "重新登录",
-            onClick: () => (window.location.hash = "#/login"),
-          }}
-        />
+      <div className="console-page console-management flex-1 overflow-y-auto">
+        <div className="console-container">
+          <ViewErrorState
+            title="无法打开发布站点"
+            error={viewErrorFrom(error ?? new Error("加载失败"))}
+            onRetry={() => void load()}
+            secondary={{
+              label: "重新登录",
+              onClick: () => (window.location.hash = "#/login"),
+            }}
+          />
+        </div>
       </div>
     );
   const pins = context.pins.value.siteIds;
@@ -211,36 +216,36 @@ export function SiteManagementView({
           .includes(search.toLowerCase())) &&
       (access === "all" || s.draft.accessMode === access),
   );
+  const handleBackToList = () => {
+    if (dirty && !window.confirm("放弃未保存的站点草稿输入？")) return;
+    setSelected(null);
+    setDraft(null);
+    setError(null);
+    setMessage("");
+    requestAnimationFrame(() => newButton.current?.focus());
+  };
+
   return (
     <main
-      className="console-management flex-1 overflow-y-auto bg-[var(--console-canvas)] px-4 py-4 sm:px-6 sm:py-6 xl:px-8"
+      className="console-page console-management flex-1 overflow-y-auto"
       aria-label="发布站点管理"
     >
-      <div className="mx-auto max-w-7xl space-y-5">
-        <header className="console-management-header">
-          <div>
-            <h1
-              ref={heading}
-              tabIndex={-1}
-              className="console-page-title break-words outline-none"
-            >
-              {selected ? selected.value.draft.name : "发布站点"}
-            </h1>
-            <p className="console-management-copy">
-              {selected
-                ? "独立发布渠道 · 草稿配置与当前 Publication 分离"
-                : "管理项目的知识发布渠道、负责人及总览展示。"}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              className="console-button text-xs"
-              disabled={busy}
-              onClick={() => (window.location.hash = "#/login")}
-            >
-              重新登录
-            </button>
-            {!selected && (
+      <div className="console-container">
+        {!selected || !draft ? (
+          <header className="console-management-header">
+            <div>
+              <h1
+                ref={heading}
+                tabIndex={-1}
+                className="console-page-title break-words outline-none"
+              >
+                发布站点
+              </h1>
+              <p className="console-management-copy">
+                管理项目的知识发布渠道、负责人及总览展示。
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 ref={newButton}
                 className="console-button console-button-primary text-sm"
@@ -254,9 +259,105 @@ export function SiteManagementView({
                 <Icon name="add" size={15} />
                 新建站点
               </button>
-            )}
+            </div>
+          </header>
+        ) : (
+          <div className="space-y-4">
+            <ConsoleDetailHeader
+              projectName={currentProject.name}
+              parentLabel="发布站点"
+              currentLabel={selected.value.draft.name}
+              onBack={handleBackToList}
+              backLabel="返回发布站点列表"
+              backDisabled={busy}
+              icon="public"
+              archived={selected.value.lifecycle === "archived"}
+              title={selected.value.draft.name}
+              headingRef={heading}
+              badges={
+                <>
+                  <ConsoleStatusBadge
+                    tone={
+                      selected.value.lifecycle === "archived"
+                        ? "neutral"
+                        : "success"
+                    }
+                  >
+                    {selected.value.lifecycle === "archived"
+                      ? "已归档"
+                      : "活跃"}
+                  </ConsoleStatusBadge>
+                  <ConsoleStatusBadge
+                    tone={
+                      servingBadge(selected.value).tone === "serving"
+                        ? "accent"
+                        : "danger"
+                    }
+                  >
+                    {servingBadge(selected.value).label}
+                  </ConsoleStatusBadge>
+                  <ConsoleStatusBadge
+                    tone={
+                      selected.value.draft.accessMode === "public"
+                        ? "info"
+                        : "warning"
+                    }
+                  >
+                    {selected.value.draft.accessMode === "public"
+                      ? "公开草稿"
+                      : "受限草稿"}
+                  </ConsoleStatusBadge>
+                </>
+              }
+              description={
+                selected.value.draft.description ||
+                "独立发布渠道 · 草稿配置与当前 Publication 分离"
+              }
+              meta={
+                <>
+                  <span>
+                    基础路径：
+                    <span className="font-mono text-[var(--console-secondary)]">
+                      {selected.value.draft.basePath}
+                    </span>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>默认语言：{selected.value.draft.defaultLocale}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    负责人：
+                    <span className="font-mono text-[var(--console-secondary)]">
+                      {selected.value.ownerUserId}
+                    </span>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    当前 Publication：
+                    <span className="font-mono text-[var(--console-secondary)]">
+                      {selected.value.currentPublicationId ?? "尚无"}
+                    </span>
+                  </span>
+                </>
+              }
+            />
+
+            <ConsoleDetailTabs
+              ariaLabel="站点页面"
+              activeTab={tab}
+              onChange={setTab}
+              tabs={[
+                { id: "overview", label: "概览", icon: "space_dashboard" },
+                { id: "sources", label: "内容来源", icon: "layers" },
+                { id: "navigation", label: "导航", icon: "hub" },
+                { id: "theme", label: "主题", icon: "tune" },
+                { id: "preview", label: "预览与解析", icon: "menu_book" },
+                { id: "publications", label: "发布", icon: "public" },
+                { id: "access", label: "访问与鉴权", icon: "shield" },
+                { id: "settings", label: "设置", icon: "settings" },
+              ]}
+            />
           </div>
-        </header>
+        )}
         {frozen && (
           <p
             role="status"
@@ -328,20 +429,23 @@ export function SiteManagementView({
                 <input
                   aria-label="搜索站点"
                   placeholder="搜索站点名称、地址或负责人…"
-                  className="console-input min-w-0 flex-1"
+                  className="console-input w-full sm:w-auto sm:flex-1 sm:min-w-[220px]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
-                <select
-                  aria-label="访问草稿模式过滤"
-                  className="console-input"
-                  value={access}
-                  onChange={(e) => setAccess(e.target.value)}
-                >
-                  <option value="all">全部访问模式</option>
-                  <option value="public">公开草稿</option>
-                  <option value="restricted">受限草稿</option>
-                </select>
+                <div className="w-40">
+                  <UiSelect
+                    aria-label="访问草稿模式过滤"
+                    sizeVariant="md"
+                    value={access}
+                    onChange={(val) => setAccess(val)}
+                    options={[
+                      { value: "all", label: "全部访问模式" },
+                      { value: "public", label: "公开草稿" },
+                      { value: "restricted", label: "受限草稿" },
+                    ]}
+                  />
+                </div>
                 <button
                   className={buttonClass}
                   disabled={busy}
@@ -411,47 +515,81 @@ export function SiteManagementView({
                       {filtered.map((s) => (
                         <tr
                           key={s.siteId}
-                          className="border-t border-[var(--console-line)]"
+                          className="border-t border-[var(--console-line)] hover:bg-[var(--console-hover)] transition-colors"
                           data-testid="site-row"
                         >
-                          <td className="px-4 py-4 min-w-48">
-                            <button
-                              className="font-semibold text-slate-900 hover:text-brand-700"
-                              disabled={busy}
-                              onClick={() => void openSite(s.siteId)}
+                          <td className="px-4 py-3.5 min-w-48">
+                            <div className="flex items-start gap-3">
+                              <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border bg-[var(--console-selected)] text-[var(--console-accent)] border-[var(--console-selection-line)]">
+                                <Icon name="public" size={18} />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    className="font-semibold text-[var(--console-ink)] hover:text-[var(--console-accent)] text-left"
+                                    disabled={busy}
+                                    onClick={() => void openSite(s.siteId)}
+                                  >
+                                    {s.draft.name}
+                                  </button>
+                                  {pins.includes(s.siteId) && (
+                                    <ConsoleStatusBadge tone="accent">
+                                      已固定
+                                    </ConsoleStatusBadge>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 break-all text-xs text-[var(--console-muted)]">
+                                  {s.draft.canonicalUrl || "未配置规范 URL"}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <ConsoleStatusBadge
+                              tone={
+                                s.draft.accessMode === "public"
+                                  ? "info"
+                                  : "warning"
+                              }
                             >
-                              {s.draft.name}
-                            </button>
-                            {pins.includes(s.siteId) && (
-                              <span className="ml-2 rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700">
-                                已固定
-                              </span>
-                            )}
-                            <p className="mt-1 break-all text-xs text-slate-500">
-                              {s.draft.canonicalUrl || "未配置规范 URL"}
-                            </p>
+                              {s.draft.accessMode === "public"
+                                ? "公开 · 草稿"
+                                : "受限 · 草稿"}
+                            </ConsoleStatusBadge>
                           </td>
-                          <td className="px-4 py-4 whitespace-nowrap">
-                            {s.draft.accessMode === "public" ? "公开" : "受限"}{" "}
-                            · 草稿
-                          </td>
-                          <td className="px-4 py-4 font-mono text-xs text-slate-600">
+                          <td className="px-4 py-3.5 font-mono text-xs text-[var(--console-secondary)]">
                             {s.currentPublicationId ?? "尚无当前 Publication"}
                           </td>
-                          <td className="px-4 py-4 font-mono text-xs">
+                          <td className="px-4 py-3.5 font-mono text-xs text-[var(--console-secondary)]">
                             {s.ownerUserId}
                           </td>
-                          <td className="px-4 py-4">
-                            <div className="flex flex-wrap gap-2">
+                          <td className="px-4 py-3.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <button
-                                className={buttonClass}
+                                type="button"
+                                className="console-button min-h-8 px-2.5 text-xs"
                                 disabled={busy}
                                 onClick={() => void openSite(s.siteId)}
                               >
-                                配置
+                                打开站点
+                                <Icon name="arrow_forward" size={12} />
                               </button>
                               <button
-                                className={buttonClass}
+                                type="button"
+                                className="console-button min-h-8 w-8 p-0 text-[var(--console-muted)]"
+                                disabled={busy}
+                                title="站点设置"
+                                aria-label={`设置站点 ${s.draft.name}`}
+                                onClick={() =>
+                                  void openSite(s.siteId, "settings")
+                                }
+                              >
+                                <Icon name="settings" size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                className="console-button min-h-8 px-2.5 text-xs"
                                 aria-label={`${pins.includes(s.siteId) ? "取消固定" : "固定到总览"} ${s.draft.name}`}
                                 disabled={
                                   !administrator ||
@@ -495,50 +633,6 @@ export function SiteManagementView({
         ) : (
           draft && (
             <>
-              <button
-                className="console-button w-fit text-xs"
-                disabled={busy}
-                onClick={() => {
-                  if (dirty && !window.confirm("放弃未保存的站点草稿输入？"))
-                    return;
-                  setSelected(null);
-                  setDraft(null);
-                  setError(null);
-                  setMessage("");
-                  requestAnimationFrame(() => newButton.current?.focus());
-                }}
-              >
-                <Icon name="arrow_back" size={14} />
-                返回发布站点列表
-              </button>
-              <nav
-                className="flex flex-wrap gap-1 border-b border-[var(--console-line)]"
-                aria-label="站点页面"
-              >
-                {[
-                  ["overview", "概览"],
-                  ["sources", "内容来源"],
-                  ["navigation", "导航"],
-                  ["theme", "主题"],
-                  ["preview", "预览与解析"],
-                  ["publications", "发布"],
-                  ["access", "访问与鉴权"],
-                  ["settings", "设置"],
-                ].map(([id, label]) => (
-                  <button
-                    key={id}
-                    className={`-mb-px border-b-2 px-3.5 py-2.5 text-sm transition-colors sm:px-4 ${
-                      tab === id
-                        ? "border-brand-600 font-semibold text-brand-700"
-                        : "border-transparent text-slate-600 hover:text-slate-900"
-                    }`}
-                    aria-current={tab === id ? "page" : undefined}
-                    onClick={() => setTab(id)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </nav>
               {tab === "sources" ? (
                 <SiteSourcesTab projectId={currentProject.id} site={selected} />
               ) : tab === "access" ? (
@@ -555,7 +649,7 @@ export function SiteManagementView({
               ) : tab === "publications" ? (
                 <SitePublicationTab site={selected} />
               ) : tab === "overview" ? (
-                <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
+                <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
                   <section className="console-panel space-y-5 p-6">
                     <div className="rounded-lg border border-brand-200 bg-brand-50 p-4">
                       <h2 className="flex items-center gap-1.5 font-semibold text-slate-800">
@@ -607,29 +701,23 @@ export function SiteManagementView({
                   </section>
                   <aside className="space-y-4">
                     <div className="console-panel p-5">
-                      <h2 className="text-sm font-semibold text-slate-800">
+                      <h2 className="text-sm font-semibold text-[var(--console-ink)]">
                         站点负责人
                       </h2>
-                      <p className="mt-3 break-all font-mono text-sm text-slate-700">
+                      <p className="mt-3 break-all font-mono text-sm text-[var(--console-secondary)]">
                         {selected.value.ownerUserId}
                       </p>
-                      <p className="mt-3 text-xs text-slate-500">
+                      <p className="mt-3 text-xs text-[var(--console-muted)]">
                         负责人为同项目成员，可编辑站点草稿并执行构建、激活与回滚。
                       </p>
                     </div>
-                    <div className="console-panel p-5 text-xs text-slate-600">
+                    <div className="console-panel p-5 text-xs text-[var(--console-secondary)] leading-relaxed">
                       快照、候选构建、显式激活与发布历史集中在「发布」页签；停用线上服务在「设置」中显式执行。
                     </div>
-                    <button
-                      className={buttonClass}
-                      onClick={() => navigate("overview")}
-                    >
-                      返回项目总览
-                    </button>
                   </aside>
                 </div>
               ) : (
-                <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
+                <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
                   <section className="console-panel p-5 sm:p-6">
                     <div className="mb-5 rounded-lg border border-brand-200 bg-brand-50 p-3 text-xs leading-relaxed text-brand-800">
                       保存仅写入站点草稿配置，生效需要后续构建并显式激活新的
@@ -730,27 +818,29 @@ export function SiteManagementView({
                           </label>
                         </div>
                         <div className="grid sm:grid-cols-2 gap-4">
-                          <label className="text-sm text-slate-700">
+                          <label className="block text-sm text-[var(--console-secondary)]">
                             缺失语言策略
-                            <select
-                              aria-label="缺失语言策略"
-                              className={fieldClass}
-                              value={draft.missingLocalePolicy}
-                              onChange={(e) => {
-                                patch(
-                                  "missingLocalePolicy",
-                                  e.target
-                                    .value as SiteDraft["missingLocalePolicy"],
-                                );
-                                if (e.target.value === "hide")
-                                  patch("fallbackLocale", null);
-                              }}
-                            >
-                              <option value="hide">告警并隐藏</option>
-                              <option value="fallback">显式回退</option>
-                            </select>
+                            <div className="mt-1">
+                              <UiSelect
+                                aria-label="缺失语言策略"
+                                sizeVariant="md"
+                                value={draft.missingLocalePolicy}
+                                onChange={(val) => {
+                                  patch(
+                                    "missingLocalePolicy",
+                                    val as SiteDraft["missingLocalePolicy"],
+                                  );
+                                  if (val === "hide")
+                                    patch("fallbackLocale", null);
+                                }}
+                                options={[
+                                  { value: "hide", label: "告警并隐藏" },
+                                  { value: "fallback", label: "显式回退" },
+                                ]}
+                              />
+                            </div>
                           </label>
-                          <label className="text-sm text-slate-700">
+                          <label className="text-sm text-[var(--console-secondary)]">
                             回退语言
                             <input
                               disabled={draft.missingLocalePolicy === "hide"}
@@ -762,46 +852,49 @@ export function SiteManagementView({
                             />
                           </label>
                         </div>
-                        <label className="block text-sm text-slate-700">
+                        <label className="block text-sm text-[var(--console-secondary)]">
                           产品版本上下文
-                          <select
-                            aria-label="产品版本上下文"
-                            className={fieldClass}
-                            value={draft.productVersionId ?? ""}
-                            onChange={(e) =>
-                              patch("productVersionId", e.target.value || null)
-                            }
-                          >
-                            <option value="">未设置</option>
-                            {context.versions.map((v) => (
-                              <option
-                                key={v.versionId}
-                                value={v.versionId}
-                                disabled={v.status === "archived"}
-                              >
-                                {v.key} · {v.name}
-                                {v.status === "archived" ? "（已归档）" : ""}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="mt-1">
+                            <UiSelect
+                              aria-label="产品版本上下文"
+                              sizeVariant="md"
+                              value={draft.productVersionId ?? ""}
+                              onChange={(val) =>
+                                patch("productVersionId", val || null)
+                              }
+                              options={[
+                                { value: "", label: "未设置" },
+                                ...context.versions.map((v) => ({
+                                  value: v.versionId,
+                                  label: `${v.key} · ${v.name}${
+                                    v.status === "archived" ? "（已归档）" : ""
+                                  }`,
+                                  disabled: v.status === "archived",
+                                })),
+                              ]}
+                            />
+                          </div>
                         </label>
                         <div className="grid sm:grid-cols-2 gap-4">
-                          <label className="text-sm text-slate-700">
+                          <label className="block text-sm text-[var(--console-secondary)]">
                             访问草稿模式
-                            <select
-                              aria-label="访问草稿模式"
-                              className={fieldClass}
-                              value={draft.accessMode}
-                              onChange={(e) =>
-                                patch(
-                                  "accessMode",
-                                  e.target.value as SiteDraft["accessMode"],
-                                )
-                              }
-                            >
-                              <option value="public">公开</option>
-                              <option value="restricted">受限</option>
-                            </select>
+                            <div className="mt-1">
+                              <UiSelect
+                                aria-label="访问草稿模式"
+                                sizeVariant="md"
+                                value={draft.accessMode}
+                                onChange={(val) =>
+                                  patch(
+                                    "accessMode",
+                                    val as SiteDraft["accessMode"],
+                                  )
+                                }
+                                options={[
+                                  { value: "public", label: "公开" },
+                                  { value: "restricted", label: "受限" },
+                                ]}
+                              />
+                            </div>
                           </label>
                           <label className="text-sm text-slate-700">
                             主题初始预设
@@ -844,10 +937,10 @@ export function SiteManagementView({
                   </section>
                   <aside className="space-y-5">
                     <section
-                      className="rounded-xl border border-slate-200 bg-white p-5"
+                      className="console-panel p-5"
                       aria-label="站点生命周期与在线状态"
                     >
-                      <h2 className="font-semibold text-slate-800">
+                      <h2 className="font-semibold text-[var(--console-ink)]">
                         站点生命周期与在线状态
                       </h2>
                       <dl className="mt-4 space-y-3 text-sm">
@@ -916,8 +1009,8 @@ export function SiteManagementView({
                         停用线上服务…
                       </button>
                     </section>
-                    <section className="rounded-xl border border-slate-200 bg-white p-5">
-                      <h2 className="font-semibold text-slate-800">
+                    <section className="console-panel p-5">
+                      <h2 className="font-semibold text-[var(--console-ink)]">
                         负责人设置
                       </h2>
                       <form
@@ -1136,16 +1229,23 @@ export function SiteManagementView({
                 className={fieldClass}
               />
             </label>
-            <label className="block text-sm">
-              创建模板
-              <select name="template" className={fieldClass} disabled={busy}>
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="block text-sm">
+              <label htmlFor="create-site-template" className="block">
+                创建模板
+              </label>
+              <UiSelect
+                id="create-site-template"
+                name="template"
+                defaultValue={templates[0]?.id}
+                disabled={busy}
+                sizeVariant="md"
+                className="mt-1"
+                options={templates.map((t) => ({
+                  value: t.id,
+                  label: t.name,
+                }))}
+              />
+            </div>
             <label className="block text-sm">
               负责人 User ID
               <input

@@ -38,6 +38,7 @@ import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { LifecycleChip, ValidationChip } from "./ApiDefinitionChips.tsx";
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -231,41 +232,43 @@ export const ApiDefinitionManagementView: React.FC<
   }
 
   return (
-    <main className="console-management flex-1 flex flex-col overflow-auto">
-      <div className="px-4 py-4 sm:px-6 sm:py-6 border-b border-[var(--console-line)] bg-white">
-        <div className="max-w-[1280px] mx-auto flex flex-wrap items-start justify-between gap-3">
+    <main className="console-page console-management flex-1 flex flex-col overflow-auto">
+      <div className="console-container">
+        <div className="console-management-header">
           <div>
-            <h1 className="console-page-title break-words">API 定义</h1>
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h1 className="console-page-title break-words">API 定义</h1>
+              <span className="console-count">
+                已载入 {items.length} 条{nextCursor ? " · 还有更多" : ""}
+              </span>
+            </div>
             <p className="console-management-copy">
               在项目内管理 OpenAPI
               定义与不可变修订。导入只追加历史，不发布、不构建，也不改变当前激活站点。
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="console-count">
-              已载入 {items.length} 条{nextCursor ? " · 还有更多" : ""}
-            </span>
+          <div className="flex items-center gap-2 shrink-0">
             {canWrite && (
               <button
                 type="button"
                 className="console-button console-button-primary"
                 onClick={() => setCreateOpen(true)}
               >
+                <Icon name="add" size={16} />
                 新建 API 定义
               </button>
             )}
           </div>
         </div>
+
         {readOnlyReason && (
-          <div className="max-w-[1280px] mx-auto mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
             {readOnlyReason}
           </div>
         )}
-      </div>
 
-      <div className="flex-1 px-4 py-4 sm:px-6 overflow-auto">
-        <div className="max-w-[1280px] mx-auto space-y-3">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <section className="console-panel p-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
             <span className="text-[var(--console-muted)] mr-1">
               已载入范围：
             </span>
@@ -292,10 +295,10 @@ export const ApiDefinitionManagementView: React.FC<
                   key={key}
                   type="button"
                   aria-pressed={selected}
-                  className={`rounded-md border px-2 py-1 font-medium transition-colors ${
+                  className={`rounded-lg border px-2.5 py-1 font-medium transition-colors ${
                     selected
-                      ? "border-brand-200 bg-brand-50 text-brand-700"
-                      : "border-[var(--console-line)] bg-white text-[var(--console-muted)] hover:border-brand-200"
+                      ? "border-[var(--console-selection-line)] bg-[var(--console-selected)] text-[var(--console-accent)]"
+                      : "border-[var(--console-line)] bg-[var(--console-surface)] text-[var(--console-secondary)] hover:bg-[var(--console-hover)]"
                   }`}
                   onClick={() =>
                     setFilters({
@@ -320,7 +323,7 @@ export const ApiDefinitionManagementView: React.FC<
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative flex-1 min-w-[min(100%,240px)]">
+            <label className="relative flex-1 min-w-[min(100%,240px)] max-w-md">
               <span className="sr-only">搜索 API 定义</span>
               <input
                 value={filters.query}
@@ -330,298 +333,298 @@ export const ApiDefinitionManagementView: React.FC<
                 placeholder="在已载入结果中搜索名称、slug 或描述"
                 className="console-input w-full pl-8"
               />
-              <span className="absolute left-2.5 top-2.5 text-[var(--console-muted)]">
-                <Icon name="search" size={15} />
+              <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--console-muted)]">
+                <Icon name="search" size={16} />
               </span>
             </label>
-            <select
-              aria-label="生命周期筛选"
-              value={filters.lifecycle}
-              onChange={(event) =>
-                setFilters({
-                  ...filters,
-                  lifecycle: event.target
-                    .value as ApiDefinitionFilters["lifecycle"],
-                })
-              }
-              className="console-input"
-            >
-              <option value="all">全部生命周期</option>
-              <option value="active">使用中</option>
-              <option value="archived">已归档</option>
-            </select>
-            <select
-              aria-label="验证状态筛选"
-              value={filters.validation}
-              onChange={(event) =>
-                setFilters({
-                  ...filters,
-                  validation: event.target
-                    .value as ApiDefinitionFilters["validation"],
-                })
-              }
-              className="console-input"
-            >
-              <option value="all">全部验证状态</option>
-              <option value="valid">有效</option>
-              <option value="warning">告警</option>
-              <option value="invalid">无效</option>
-            </select>
+            <div className="w-36">
+              <UiSelect
+                aria-label="生命周期筛选"
+                value={filters.lifecycle}
+                onChange={(val) =>
+                  setFilters({
+                    ...filters,
+                    lifecycle: val as ApiDefinitionFilters["lifecycle"],
+                  })
+                }
+                options={[
+                  { value: "all", label: "全部生命周期" },
+                  { value: "active", label: "使用中" },
+                  { value: "archived", label: "已归档" },
+                ]}
+              />
+            </div>
+            <div className="w-36">
+              <UiSelect
+                aria-label="验证状态筛选"
+                value={filters.validation}
+                onChange={(val) =>
+                  setFilters({
+                    ...filters,
+                    validation: val as ApiDefinitionFilters["validation"],
+                  })
+                }
+                options={[
+                  { value: "all", label: "全部验证状态" },
+                  { value: "valid", label: "有效" },
+                  { value: "warning", label: "告警" },
+                  { value: "invalid", label: "无效" },
+                ]}
+              />
+            </div>
             {hasFilter && (
               <button
                 type="button"
-                className="px-2.5 py-2 text-xs rounded-lg border border-[var(--console-line)] text-[var(--console-muted)] hover:bg-white"
+                className="console-button min-h-8 px-2.5 text-xs"
                 onClick={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
               >
                 清除筛选
               </button>
             )}
           </div>
+        </section>
 
-          {items.length === 0 ? (
-            <div className="console-panel">
-              <ViewEmptyState
-                icon="api"
-                title="还没有 API 定义"
-                hint={
-                  canWrite
-                    ? "创建第一个定义后，可粘贴或选择 OpenAPI 3.0/3.1 文档进行预解析与导入。"
-                    : "当前为只读访问；有编辑权限的项目成员创建定义后可在此查看。"
-                }
-                primary={
-                  canWrite
-                    ? {
-                        label: "新建 API 定义",
-                        onClick: () => setCreateOpen(true),
-                      }
-                    : undefined
-                }
-              />
-            </div>
-          ) : visible.length === 0 ? (
-            <div className="console-panel">
-              <ViewNoResults
-                onReset={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
-              />
-            </div>
-          ) : (
-            <div
-              className="console-panel console-management-table"
-              role="region"
-              aria-label="API 定义表格"
-              tabIndex={0}
-            >
-              <table className="w-full min-w-[980px] text-xs">
-                <thead className="bg-[var(--console-sidebar)] text-[var(--console-muted)]">
-                  <tr>
-                    <th className="text-left font-medium px-4 py-2.5">
-                      名称与摘要
-                    </th>
-                    <th className="text-left font-medium px-3 py-2.5">
-                      契约与修订
-                    </th>
-                    <th className="text-left font-medium px-3 py-2.5">规模</th>
-                    <th className="text-left font-medium px-3 py-2.5">验证</th>
-                    <th className="text-left font-medium px-3 py-2.5">
-                      适用版本
-                    </th>
-                    <th className="text-left font-medium px-3 py-2.5">
-                      站点引用
-                    </th>
-                    <th className="text-left font-medium px-3 py-2.5">
-                      最近更新
-                    </th>
-                    <th className="text-left font-medium px-4 py-2.5">操作</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--console-line)]">
-                  {visible.map((item) => {
-                    const latest = item.latestRevision;
-                    const deleteBlocked = apiDefinitionDeleteBlockedReason(
-                      role,
-                      projectLifecycle,
-                      item,
-                    );
-                    return (
-                      <tr
-                        key={item.apiDefinitionId}
-                        className="hover:bg-[var(--console-hover)]"
-                      >
-                        <td className="px-4 py-3 align-top">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-[var(--console-ink)] truncate max-w-[220px]">
-                              {item.name}
-                            </span>
-                            <LifecycleChip lifecycle={item.lifecycle} />
-                          </div>
-                          <div className="font-mono text-[10px] text-[var(--console-muted)] mt-0.5">
-                            {item.slug}
-                          </div>
-                          <div className="text-[var(--console-muted)] mt-1 max-w-[280px] line-clamp-2">
-                            {item.description || "暂无描述"}
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 align-top">
-                          {latest ? (
-                            <div className="space-y-0.5">
-                              <div className="font-mono text-[var(--console-secondary)]">
-                                v{latest.apiVersion}
-                              </div>
-                              <div className="text-[var(--console-muted)]">
-                                #{latest.revision} · OpenAPI{" "}
-                                {latest.openapiVersion}
-                              </div>
-                              <div className="text-[10px] uppercase text-[var(--console-muted)]">
-                                {latest.sourceFormat}
-                              </div>
+        {items.length === 0 ? (
+          <div className="console-panel">
+            <ViewEmptyState
+              icon="api"
+              title="还没有 API 定义"
+              hint={
+                canWrite
+                  ? "创建第一个定义后，可粘贴或选择 OpenAPI 3.0/3.1 文档进行预解析与导入。"
+                  : "当前为只读访问；有编辑权限的项目成员创建定义后可在此查看。"
+              }
+              primary={
+                canWrite
+                  ? {
+                      label: "新建 API 定义",
+                      onClick: () => setCreateOpen(true),
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="console-panel">
+            <ViewNoResults
+              onReset={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
+            />
+          </div>
+        ) : (
+          <div
+            className="console-panel console-management-table"
+            role="region"
+            aria-label="API 定义表格"
+            tabIndex={0}
+          >
+            <table className="w-full min-w-[980px] text-xs">
+              <thead className="bg-[var(--console-sidebar)] text-[var(--console-muted)]">
+                <tr>
+                  <th className="text-left font-medium px-4 py-2.5">
+                    名称与摘要
+                  </th>
+                  <th className="text-left font-medium px-3 py-2.5">
+                    契约与修订
+                  </th>
+                  <th className="text-left font-medium px-3 py-2.5">规模</th>
+                  <th className="text-left font-medium px-3 py-2.5">验证</th>
+                  <th className="text-left font-medium px-3 py-2.5">
+                    适用版本
+                  </th>
+                  <th className="text-left font-medium px-3 py-2.5">
+                    站点引用
+                  </th>
+                  <th className="text-left font-medium px-3 py-2.5">
+                    最近更新
+                  </th>
+                  <th className="text-left font-medium px-4 py-2.5">操作</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--console-line)]">
+                {visible.map((item) => {
+                  const latest = item.latestRevision;
+                  const deleteBlocked = apiDefinitionDeleteBlockedReason(
+                    role,
+                    projectLifecycle,
+                    item,
+                  );
+                  return (
+                    <tr
+                      key={item.apiDefinitionId}
+                      className="hover:bg-[var(--console-hover)]"
+                    >
+                      <td className="px-4 py-3 align-top">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[var(--console-ink)] truncate max-w-[220px]">
+                            {item.name}
+                          </span>
+                          <LifecycleChip lifecycle={item.lifecycle} />
+                        </div>
+                        <div className="font-mono text-[10px] text-[var(--console-muted)] mt-0.5">
+                          {item.slug}
+                        </div>
+                        <div className="text-[var(--console-muted)] mt-1 max-w-[280px] line-clamp-2">
+                          {item.description || "暂无描述"}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 align-top">
+                        {latest ? (
+                          <div className="space-y-0.5">
+                            <div className="font-mono text-[var(--console-secondary)]">
+                              v{latest.apiVersion}
                             </div>
-                          ) : (
-                            <span className="text-[var(--console-muted)]">
-                              尚无修订
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 align-top text-[var(--console-muted)]">
-                          {latest ? `${latest.revision} 个修订` : "0 个修订"}
-                          <div className="text-[10px] text-[var(--console-muted)] mt-0.5">
-                            接口/标签/模型见详情
+                            <div className="text-[var(--console-muted)]">
+                              #{latest.revision} · OpenAPI{" "}
+                              {latest.openapiVersion}
+                            </div>
+                            <div className="text-[10px] uppercase text-[var(--console-muted)]">
+                              {latest.sourceFormat}
+                            </div>
                           </div>
-                        </td>
-                        <td className="px-3 py-3 align-top">
-                          {latest ? (
-                            <ValidationChip state={latest.validationState} />
-                          ) : (
-                            <span className="text-[var(--console-muted)]">
-                              未解析
-                            </span>
-                          )}
-                          <div className="text-[10px] text-[var(--console-muted)] mt-1">
-                            摘要不含诊断计数
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 align-top text-[var(--console-muted)]">
-                          {item.applicableProductVersionIds.length
-                            ? `${item.applicableProductVersionIds.length} 个版本`
-                            : "未指定"}
-                          <div className="text-[10px] text-[var(--console-muted)] mt-0.5">
-                            不套用项目默认版本
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 align-top text-[var(--console-muted)]">
-                          按站点快照固定
-                        </td>
-                        <td className="px-3 py-3 align-top text-[var(--console-muted)] whitespace-nowrap">
-                          {formatDateTime(item.updatedAt)}
-                        </td>
-                        <td className="px-4 py-3 align-top">
-                          <div className="flex items-center gap-3">
+                        ) : (
+                          <span className="text-[var(--console-muted)]">
+                            尚无修订
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 align-top text-[var(--console-muted)]">
+                        {latest ? `${latest.revision} 个修订` : "0 个修订"}
+                        <div className="text-[10px] text-[var(--console-muted)] mt-0.5">
+                          接口/标签/模型见详情
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 align-top">
+                        {latest ? (
+                          <ValidationChip state={latest.validationState} />
+                        ) : (
+                          <span className="text-[var(--console-muted)]">
+                            未解析
+                          </span>
+                        )}
+                        <div className="text-[10px] text-[var(--console-muted)] mt-1">
+                          摘要不含诊断计数
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 align-top text-[var(--console-muted)]">
+                        {item.applicableProductVersionIds.length
+                          ? `${item.applicableProductVersionIds.length} 个版本`
+                          : "未指定"}
+                        <div className="text-[10px] text-[var(--console-muted)] mt-0.5">
+                          不套用项目默认版本
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 align-top text-[var(--console-muted)]">
+                        按站点快照固定
+                      </td>
+                      <td className="px-3 py-3 align-top text-[var(--console-muted)] whitespace-nowrap">
+                        {formatDateTime(item.updatedAt)}
+                      </td>
+                      <td className="px-4 py-3 align-top">
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            className="whitespace-nowrap text-brand-700 hover:text-brand-800 font-medium"
+                            onClick={() =>
+                              onOpenDefinition(item.apiDefinitionId)
+                            }
+                          >
+                            打开详情
+                          </button>
+                          <div
+                            className="relative"
+                            onClick={(event) => event.stopPropagation()}
+                          >
                             <button
                               type="button"
-                              className="whitespace-nowrap text-brand-700 hover:text-brand-800 font-medium"
+                              aria-label={`更多操作：${item.name}`}
+                              aria-haspopup="menu"
+                              aria-expanded={menuId === item.apiDefinitionId}
+                              className="h-6 w-6 rounded-md border border-[var(--console-line)] text-[var(--console-muted)] hover:bg-[var(--console-sidebar)]"
                               onClick={() =>
-                                onOpenDefinition(item.apiDefinitionId)
+                                setMenuId(
+                                  menuId === item.apiDefinitionId
+                                    ? null
+                                    : item.apiDefinitionId,
+                                )
                               }
                             >
-                              打开详情
+                              …
                             </button>
-                            <div
-                              className="relative"
-                              onClick={(event) => event.stopPropagation()}
-                            >
-                              <button
-                                type="button"
-                                aria-label={`更多操作：${item.name}`}
-                                aria-haspopup="menu"
-                                aria-expanded={menuId === item.apiDefinitionId}
-                                className="h-6 w-6 rounded-md border border-[var(--console-line)] text-[var(--console-muted)] hover:bg-[var(--console-sidebar)]"
-                                onClick={() =>
-                                  setMenuId(
-                                    menuId === item.apiDefinitionId
-                                      ? null
-                                      : item.apiDefinitionId,
-                                  )
-                                }
+                            {menuId === item.apiDefinitionId && (
+                              <div
+                                role="menu"
+                                aria-label={`${item.name} 的操作`}
+                                className="absolute right-0 z-10 mt-1 w-44 rounded-lg border border-[var(--console-line)] bg-white py-1 shadow-lg"
                               >
-                                …
-                              </button>
-                              {menuId === item.apiDefinitionId && (
-                                <div
-                                  role="menu"
-                                  aria-label={`${item.name} 的操作`}
-                                  className="absolute right-0 z-10 mt-1 w-44 rounded-lg border border-[var(--console-line)] bg-white py-1 shadow-lg"
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="block w-full px-3 py-1.5 text-left text-xs text-[var(--console-secondary)] hover:bg-[var(--console-hover)]"
+                                  onClick={() => {
+                                    setMenuId(null);
+                                    onOpenDefinition(item.apiDefinitionId);
+                                  }}
                                 >
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    className="block w-full px-3 py-1.5 text-left text-xs text-[var(--console-secondary)] hover:bg-[var(--console-hover)]"
-                                    onClick={() => {
-                                      setMenuId(null);
-                                      onOpenDefinition(item.apiDefinitionId);
-                                    }}
-                                  >
-                                    打开详情
-                                  </button>
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    disabled={
-                                      Boolean(deleteBlocked) || deleting
-                                    }
-                                    title={deleteBlocked ?? undefined}
-                                    className="block w-full px-3 py-1.5 text-left text-xs text-rose-700 hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                                    onClick={() => {
-                                      setMenuId(null);
-                                      setDeleteError(null);
-                                      setDeleteTarget(item);
-                                    }}
-                                  >
-                                    删除空定义
-                                  </button>
-                                  {deleteBlocked && (
-                                    <p className="px-3 pb-1 text-[10px] text-[var(--console-muted)]">
-                                      {deleteBlocked}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                            </div>
+                                  打开详情
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  disabled={Boolean(deleteBlocked) || deleting}
+                                  title={deleteBlocked ?? undefined}
+                                  className="block w-full px-3 py-1.5 text-left text-xs text-rose-700 hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  onClick={() => {
+                                    setMenuId(null);
+                                    setDeleteError(null);
+                                    setDeleteTarget(item);
+                                  }}
+                                >
+                                  删除空定义
+                                </button>
+                                {deleteBlocked && (
+                                  <p className="px-3 pb-1 text-[10px] text-[var(--console-muted)]">
+                                    {deleteBlocked}
+                                  </p>
+                                )}
+                              </div>
+                            )}
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-          {moreError && (
-            <p
-              role="alert"
-              className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
-            >
-              加载更多失败：{moreError}
-            </p>
-          )}
-          {nextCursor && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                disabled={loadingMore}
-                className="px-3 py-2 rounded-lg border border-[var(--console-line)] bg-white text-xs font-medium text-[var(--console-muted)] hover:border-brand-200 disabled:opacity-60"
-                onClick={() => void loadMore()}
-              >
-                {loadingMore ? "正在加载…" : "加载更多"}
-              </button>
-            </div>
-          )}
-
-          <p className="text-[11px] text-[var(--console-muted)] leading-relaxed">
-            提示：契约只提供游标分页，不提供集合总数；以上计数仅覆盖已载入结果。
-            验证状态与修订计数来自冻结的 Definition
-            Revision；本页不展示运行监控、 发布状态或站点使用次数。
+        {moreError && (
+          <p
+            role="alert"
+            className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
+          >
+            加载更多失败：{moreError}
           </p>
-        </div>
+        )}
+        {nextCursor && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              disabled={loadingMore}
+              className="console-button"
+              onClick={() => void loadMore()}
+            >
+              {loadingMore ? "正在加载…" : "加载更多"}
+            </button>
+          </div>
+        )}
+
+        <p className="text-[11px] text-[var(--console-muted)] leading-relaxed">
+          提示：契约只提供游标分页，不提供集合总数；以上计数仅覆盖已载入结果。
+          验证状态与修订计数来自冻结的 Definition Revision；本页不展示运行监控、
+          发布状态或站点使用次数。
+        </p>
       </div>
 
       {createOpen && canWrite && (

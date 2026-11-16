@@ -49,7 +49,7 @@ export const CreateSnippetModal: React.FC<{
       <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
           <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-indigo-600">
+            <span className="material-symbols-outlined text-brand-600">
               token
             </span>
             新建复用内容
@@ -73,7 +73,7 @@ export const CreateSnippetModal: React.FC<{
               type="text"
               required
               placeholder="例如：企业安全与合规提示"
-              className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600"
+              className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600"
             />
           </div>
           <div>
@@ -84,7 +84,7 @@ export const CreateSnippetModal: React.FC<{
               name="locale"
               defaultValue="zh-CN"
               aria-label="初始语言"
-              className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-indigo-600"
+              className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
             >
               <option value="zh-CN">简体中文 (zh-CN)</option>
               <option value="en-US">English (en-US)</option>
@@ -112,7 +112,7 @@ export const CreateSnippetModal: React.FC<{
             </button>
             <button
               type="submit"
-              className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-sm"
+              className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-medium shadow-sm"
             >
               创建并进入编辑器
             </button>

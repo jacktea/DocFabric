@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import type { Organization, Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import {
   defaultProjectService,
   type ProjectService,
@@ -92,10 +93,10 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
     >
       <div
         ref={modalRef}
-        className="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden text-slate-800"
+        className="console-panel w-full max-w-lg shadow-2xl overflow-hidden text-[var(--console-ink)]"
       >
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="px-6 py-4 border-b border-[var(--console-line)] flex items-center justify-between bg-[var(--console-canvas)]">
           <div>
             <h2
               id="create-project-title"
@@ -141,7 +142,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
               onChange={(e) => setName(e.target.value)}
               placeholder="例如：AirPLM、GateFlow、技术研发手册…"
               maxLength={64}
-              className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 placeholder:text-slate-400 text-slate-800"
+              className="console-input w-full h-9 px-3 text-xs"
               disabled={submitting}
             />
             <span className="text-[11px] text-slate-400 mt-1 block">
@@ -157,24 +158,18 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             >
               默认语言 (Default Locale) <span className="text-red-500">*</span>
             </label>
-            <div className="relative">
-              <select
-                id="project-locale-select"
-                value={defaultLocale}
-                onChange={(e) => setDefaultLocale(e.target.value)}
-                className="w-full h-9 pl-3 pr-8 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 appearance-none text-slate-800 cursor-pointer"
-                disabled={submitting}
-              >
-                <option value="zh-CN">中文（简体）(zh-CN)</option>
-                <option value="en-US">English (en-US)</option>
-                <option value="ja-JP">日本語 (ja-JP)</option>
-              </select>
-              <Icon
-                name="expand_more"
-                size={18}
-                className="absolute right-2.5 top-2.5 text-slate-400 pointer-events-none"
-              />
-            </div>
+            <UiSelect
+              id="project-locale-select"
+              value={defaultLocale}
+              onChange={setDefaultLocale}
+              disabled={submitting}
+              sizeVariant="md"
+              options={[
+                { value: "zh-CN", label: "中文（简体）(zh-CN)" },
+                { value: "en-US", label: "English (en-US)" },
+                { value: "ja-JP", label: "日本語 (ja-JP)" },
+              ]}
+            />
             <span className="text-[11px] text-slate-400 mt-1 block">
               用于新建文档及发布站点的基础语言环境。
             </span>

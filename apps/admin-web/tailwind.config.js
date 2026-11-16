@@ -72,6 +72,7 @@ export default {
         ],
       },
       colors: {
+        surface: "rgb(var(--console-surface-rgb, 255 255 255) / <alpha-value>)",
         brand: consoleColors(
           brand,
           Object.fromEntries(

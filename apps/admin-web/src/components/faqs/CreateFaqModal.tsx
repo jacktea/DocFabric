@@ -94,7 +94,7 @@ export const CreateFaqModal: React.FC<CreateFaqModalProps> = ({
               aria-label="新建语言"
               value={locale}
               onChange={(e) => setLocale(e.target.value)}
-              className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-indigo-600"
+              className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
             >
               <option value="zh-CN">简体中文 (zh-CN)</option>
               <option value="en-US">English (en-US)</option>
@@ -110,7 +110,7 @@ export const CreateFaqModal: React.FC<CreateFaqModalProps> = ({
               onChange={(e) =>
                 setAudience(e.target.value as (typeof AUDIENCES)[number])
               }
-              className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-indigo-600"
+              className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
             >
               {AUDIENCES.map((a) => (
                 <option key={a} value={a}>
@@ -131,7 +131,7 @@ export const CreateFaqModal: React.FC<CreateFaqModalProps> = ({
             maxLength={200}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="例如：如何配置企业 SSO？"
-            className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-indigo-600"
+            className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
           />
         </label>
         <label className="space-y-1 block">
@@ -144,7 +144,7 @@ export const CreateFaqModal: React.FC<CreateFaqModalProps> = ({
             onChange={(e) => setFirstParagraph(e.target.value)}
             rows={3}
             placeholder="给出直接的回答要点；创建后可在编辑器中使用列表、引用、提示块、相关文档等受限块。"
-            className="w-full px-2 py-1.5 border border-slate-200 rounded-md bg-white outline-none focus:border-indigo-600"
+            className="w-full px-2 py-1.5 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
           />
         </label>
         <p className="text-[10px] text-slate-400 leading-relaxed">
@@ -170,7 +170,7 @@ export const CreateFaqModal: React.FC<CreateFaqModalProps> = ({
             type="button"
             disabled={!valid || busy}
             onClick={() => void submit()}
-            className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-40"
+            className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-40"
           >
             {busy ? "创建中…" : "创建 FAQ"}
           </button>

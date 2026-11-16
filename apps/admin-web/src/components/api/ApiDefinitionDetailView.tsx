@@ -297,7 +297,7 @@ export function ApiDefinitionDetailView({
 
   return (
     <main className="console-management flex-1 flex flex-col overflow-auto">
-      <div className="px-6 py-4 border-b border-[var(--console-line)] bg-white">
+      <div className="px-6 py-4 border-b border-[var(--console-line)] bg-[var(--console-surface)]">
         <button
           type="button"
           className="text-[11px] text-[var(--console-muted)] hover:text-[var(--console-ink)] inline-flex items-center gap-1"
@@ -390,7 +390,7 @@ export function ApiDefinitionDetailView({
         )}
       </div>
 
-      <div className="border-b border-[var(--console-line)] bg-white">
+      <div className="border-b border-[var(--console-line)] bg-[var(--console-surface)]">
         <div className="max-w-[1280px] mx-auto px-6 flex items-center gap-1 overflow-x-auto">
           {(
             [
@@ -800,7 +800,7 @@ function ContractShortcut({
   return (
     <button
       type="button"
-      className="group flex min-h-[92px] flex-col items-start justify-between rounded-lg border border-[var(--console-line)] bg-white px-3 py-2.5 text-left transition-colors duration-150 hover:border-[var(--console-selection-line)] hover:bg-[var(--console-selected)]"
+      className="group flex min-h-[92px] flex-col items-start justify-between rounded-lg border border-[var(--console-line)] bg-[var(--console-surface)] px-3 py-2.5 text-left transition-colors duration-150 hover:border-[var(--console-selection-line)] hover:bg-[var(--console-selected)]"
       onClick={onClick}
     >
       <span className="w-full">
@@ -1152,7 +1152,7 @@ function SettingsTab({
         </form>
       </section>
 
-      <section className="rounded-xl border border-rose-200 bg-white">
+      <section className="rounded-xl border border-rose-200 bg-[var(--console-surface)]">
         <div className="px-4 py-3 border-b border-rose-100">
           <h2 className="text-xs font-semibold text-rose-800">归档定义</h2>
           <p className="text-[10px] text-[var(--console-muted)] mt-0.5">
@@ -1186,7 +1186,7 @@ function SettingsTab({
         )}
       </section>
 
-      <section className="rounded-xl border border-rose-200 bg-white">
+      <section className="rounded-xl border border-rose-200 bg-[var(--console-surface)]">
         <div className="px-4 py-3 border-b border-rose-100">
           <h2 className="text-xs font-semibold text-rose-800">删除定义</h2>
           <p className="text-[10px] text-[var(--console-muted)] mt-0.5">

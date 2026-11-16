@@ -18,12 +18,11 @@ import { useAuth } from "../../auth/AuthProvider.tsx";
 import { PreviewReader } from "./PreviewReader.tsx";
 import { previewManifest, staleReasonLabels } from "./sitePreview.ts";
 import { issueLabel, summaryRows } from "./sitePublications.ts";
+import { UiSelect } from "../common/Select.tsx";
 
-const button =
-  "rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40";
+const button = "console-button text-sm disabled:cursor-not-allowed";
 const primary =
-  button.replace("hover:bg-slate-50", "") +
-  " bg-brand-600 text-white hover:bg-brand-700";
+  "console-button console-button-primary text-sm disabled:cursor-not-allowed";
 type PreviewError = Error & {
   status?: number;
   code?: string;
@@ -355,37 +354,35 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <label>
-              语言{" "}
-              <select
+            <div className="flex items-center gap-2">
+              <span className="console-muted">语言</span>
+              <UiSelect
                 aria-label="预览语言"
-                className="ml-2 rounded border border-slate-200 p-2"
+                className="w-28"
                 value={selectedLocale}
-                onChange={(e) => {
-                  setLocale(e.target.value);
+                onChange={(val) => {
+                  setLocale(val);
                   setRoute("");
                 }}
-              >
-                {manifest.locales.targets.map((l) => (
-                  <option key={l}>{l}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              页面{" "}
-              <select
+                options={manifest.locales.targets.map((l) => ({
+                  value: l,
+                  label: l,
+                }))}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="console-muted">页面</span>
+              <UiSelect
                 aria-label="预览页面"
-                className="ml-2 max-w-full rounded border border-slate-200 p-2"
+                className="min-w-44 max-w-xs"
                 value={selected?.route ?? ""}
-                onChange={(e) => setRoute(e.target.value)}
-              >
-                {docs.map((d) => (
-                  <option key={d.route} value={d.route}>
-                    {d.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => setRoute(val)}
+                options={docs.map((d) => ({
+                  value: d.route,
+                  label: d.title,
+                }))}
+              />
+            </div>
             <span>
               产品版本 {manifest.productVersion?.label ?? "不限定"} · 分类{" "}
               {selected?.audience ?? "无"}
@@ -523,7 +520,7 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
                 </p>
               ) : null}
               {build ? (
-                <p role="status" className="break-all text-sm text-indigo-700">
+                <p role="status" className="break-all text-sm text-brand-700">
                   已创建构建 {build.buildId} · 快照 {build.publicationId}
                   。请前往发布页查看进度；成功后仍待激活。
                 </p>

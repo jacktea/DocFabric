@@ -84,10 +84,10 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
                 setOrgSwitcherOpen(!orgSwitcherOpen);
               }
             }}
-            className={`p-2 rounded-lg bg-white border flex items-center justify-between cursor-pointer transition-colors ${
+            className={`p-2 rounded-lg border flex items-center justify-between cursor-pointer transition-colors ${
               orgSwitcherOpen
                 ? "border-[var(--console-line)] bg-[var(--console-selected)]"
-                : "border-[var(--console-line)] hover:bg-[var(--console-hover)]"
+                : "bg-[var(--console-surface)] border-[var(--console-line)] hover:bg-[var(--console-hover)]"
             }`}
             title="切换企业与组织"
             role="button"

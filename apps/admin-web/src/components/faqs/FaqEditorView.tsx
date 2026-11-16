@@ -860,7 +860,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       {notice && (
         <div
           role="status"
-          className="mx-4 mt-2 text-xs text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-md px-3 py-2 flex items-start justify-between gap-3"
+          className="mx-4 mt-2 text-xs text-brand-900 bg-brand-50 border border-brand-200 rounded-md px-3 py-2 flex items-start justify-between gap-3"
         >
           <span>{notice}</span>
           <button
@@ -898,7 +898,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 maxLength={200}
                 disabled={!writable || previewMode}
                 onChange={(e) => updateQuestion(e.target.value)}
-                className="w-full text-lg font-semibold text-slate-900 bg-transparent border-b border-slate-200 focus:border-indigo-600 outline-none pb-1 disabled:opacity-60"
+                className="w-full text-lg font-semibold text-slate-900 bg-transparent border-b border-slate-200 focus:border-brand-600 outline-none pb-1 disabled:opacity-60"
                 placeholder="建议使用简洁明了的疑问句式"
               />
             </div>
@@ -1169,14 +1169,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   key={v.locale}
                   className={`flex items-center justify-between rounded-md border px-2 py-1.5 text-[11px] ${
                     v.locale === locale
-                      ? "border-indigo-300 bg-indigo-50/60"
+                      ? "border-brand-300 bg-brand-50/60"
                       : "border-slate-200 bg-white"
                   }`}
                 >
                   <span className="text-slate-700">
                     {v.locale}
                     {v.locale === locale && (
-                      <span className="ml-1 text-[11px] text-indigo-700 font-medium">
+                      <span className="ml-1 text-[11px] text-brand-700 font-medium">
                         当前编辑
                       </span>
                     )}
@@ -1201,7 +1201,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                         setAddLocaleTarget(l);
                         setAddLocaleOpen(true);
                       }}
-                      className="text-indigo-700 hover:underline"
+                      className="text-brand-700 hover:underline"
                     >
                       + 添加实体
                     </button>
@@ -1278,7 +1278,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     {item.state === "available" && (
                       <button
                         type="button"
-                        className="text-[11px] text-indigo-700 hover:underline mt-1"
+                        className="text-[11px] text-brand-700 hover:underline mt-1"
                         onClick={() => onOpenDocument?.(item.documentId)}
                       >
                         打开文档
@@ -1488,7 +1488,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 type="button"
                 onClick={() => void submitForReview()}
                 disabled={busy}
-                className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-40"
+                className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-40"
               >
                 冻结并提交
               </button>
@@ -1513,7 +1513,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               onChange={(e) => setReturnReason(e.target.value)}
               rows={3}
               placeholder="说明退回原因（1..4000 字）"
-              className="w-full px-2 py-1.5 border border-slate-200 rounded-md outline-none focus:border-indigo-600"
+              className="w-full px-2 py-1.5 border border-slate-200 rounded-md outline-none focus:border-brand-600"
             />
             <div className="flex justify-end gap-2 pt-1">
               <button
@@ -1730,7 +1730,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     setBusy(false);
                   }
                 }}
-                className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-40"
+                className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-40"
                 title="以服务器最新 ETag 重新提交本地内容（覆盖服务器草稿）"
               >
                 保留本地（覆盖服务器草稿）
@@ -1854,7 +1854,7 @@ const AddLocaleDialog: React.FC<{
             value={question}
             maxLength={200}
             onChange={(e) => setQuestion(e.target.value)}
-            className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-indigo-600"
+            className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
           />
         </label>
         <label className="block space-y-1">
@@ -1866,7 +1866,7 @@ const AddLocaleDialog: React.FC<{
             value={firstParagraph}
             onChange={(e) => setFirstParagraph(e.target.value)}
             rows={3}
-            className="w-full px-2 py-1.5 border border-slate-200 rounded-md bg-white outline-none focus:border-indigo-600"
+            className="w-full px-2 py-1.5 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
           />
         </label>
         <p className="text-[10px] text-slate-400">
@@ -1884,7 +1884,7 @@ const AddLocaleDialog: React.FC<{
             type="button"
             disabled={!valid || busy}
             onClick={() => onConfirm(locale, question, firstParagraph)}
-            className="h-8 px-3.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-40"
+            className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-40"
           >
             添加实体
           </button>
@@ -1955,7 +1955,7 @@ const RelatedDocumentPicker: React.FC<{
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索同 Project 文档标题"
-          className="w-full h-8 px-2 text-xs border border-slate-200 rounded-md outline-none focus:border-indigo-600"
+          className="w-full h-8 px-2 text-xs border border-slate-200 rounded-md outline-none focus:border-brand-600"
         />
       </div>
       <div className="overflow-y-auto p-3 space-y-1">
@@ -1982,7 +1982,7 @@ const RelatedDocumentPicker: React.FC<{
             key={d.id}
             type="button"
             onClick={() => onPick(d.id)}
-            className="w-full text-left px-3 py-2 rounded-md border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-xs"
+            className="w-full text-left px-3 py-2 rounded-md border border-slate-200 hover:border-brand-300 hover:bg-brand-50/40 text-xs"
           >
             <span className="font-medium text-slate-800">
               {d.title || d.id}

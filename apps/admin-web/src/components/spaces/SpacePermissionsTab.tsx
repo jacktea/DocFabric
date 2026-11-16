@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { SpaceItem, SpaceDirectGrant } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import { UiSelect } from "../common/Select.tsx";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type {
@@ -171,10 +172,10 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   };
 
   return (
-    <div className="p-8 space-y-6 max-w-6xl mx-auto">
-      {/* 顶部权限四指标条 (对应原型 1f3ef54bcad747e49515014e99126178) */}
+    <div className="space-y-5">
+      {/* 顶部权限四指标条 */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="console-panel p-4">
           <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
             <Icon name="shield" size={16} className="text-brand-600" />
             <span>访问策略</span>
@@ -184,7 +185,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           </span>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="console-panel p-4">
           <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
             <Icon name="group" size={16} className="text-slate-400" />
             <span>直接授权</span>
@@ -196,7 +197,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           </span>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="console-panel p-4">
           <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
             <Icon name="tune" size={16} className="text-slate-400" />
             <span>文档级例外</span>
@@ -208,7 +209,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           </span>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="console-panel p-4">
           <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
             <Icon
               name="admin_panel_settings"
@@ -225,8 +226,8 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         </div>
       </div>
 
-      {/* P2-T012: 当前主体在此空间的生效权限（正式契约 getPermissions）——对应原型「从项目继承 · 只读基准」区 */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      {/* 当前主体在此空间的生效权限 */}
+      <div className="console-panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-4">
           <div>
             <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
@@ -241,15 +242,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {permService.demo ? (
-              <button
-                type="button"
-                onClick={() => (window.location.hash = "#/login")}
-                className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                重新登录
-              </button>
-            ) : (
+            {!permService.demo && (
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 ● LIVE
               </span>
@@ -259,7 +252,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               onClick={() => {
                 window.location.hash = `/project/${space.projectId}/members`;
               }}
-              className="text-xs text-brand-700 hover:underline"
+              className="text-xs text-[var(--console-accent)] hover:underline"
             >
               前往「成员与权限」→
             </button>
@@ -341,8 +334,8 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
       </div>
 
       {/* 空间访问策略配置卡片 */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+      <div className="console-panel p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-5">
           <div>
             <h2 className="text-sm font-bold text-slate-800">空间访问策略</h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -366,7 +359,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                   ? "PermissionUpdate 必填 userId+role；请在成员与权限页以显式用户 ID 提交策略切换"
                   : undefined
               }
-              className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="console-button text-xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {contractMode
                 ? "策略切换请在成员与权限页执行"
@@ -444,8 +437,8 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
       </div>
 
       {/* 空间直接授权列表 */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+      <div className="console-panel overflow-hidden">
+        <div className="px-6 py-4 border-b border-[var(--console-line)] flex flex-wrap items-center justify-between gap-3 bg-[var(--console-hover)]">
           <div>
             <h3 className="text-sm font-bold text-slate-800">空间直接授权</h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -463,7 +456,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                   ? "正式契约没有成员名册与团队授权；请在成员与权限页以显式用户 ID 直接授权"
                   : undefined
               }
-              className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="console-button console-button-primary text-xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Icon name="person_add" size={14} />+ 添加成员或团队
             </button>
@@ -497,36 +490,40 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="搜索成员或团队..."
-                className="w-full pl-8 pr-3 py-1 bg-slate-50 border border-slate-200 rounded text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="console-input w-full pl-8 text-xs"
               />
             </div>
 
-            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded px-2 py-0.5">
+            <div className="flex items-center gap-1.5">
               <span className="text-slate-400 text-[11px]">类型:</span>
-              <select
+              <UiSelect
+                aria-label="授权类型筛选"
+                sizeVariant="sm"
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="bg-transparent text-slate-700 focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="all">全部</option>
-                <option value="team">团队</option>
-                <option value="user">成员</option>
-              </select>
+                onChange={setTypeFilter}
+                options={[
+                  { value: "all", label: "全部" },
+                  { value: "team", label: "团队" },
+                  { value: "user", label: "成员" },
+                ]}
+              />
             </div>
 
-            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded px-2 py-0.5">
+            <div className="flex items-center gap-1.5">
               <span className="text-slate-400 text-[11px]">角色:</span>
-              <select
+              <UiSelect
+                aria-label="空间角色筛选"
+                sizeVariant="sm"
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-                className="bg-transparent text-slate-700 focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="all">全部</option>
-                <option value="administrator">空间负责人</option>
-                <option value="editor">编辑者</option>
-                <option value="reviewer">审核者</option>
-                <option value="viewer">查看者</option>
-              </select>
+                onChange={setRoleFilter}
+                options={[
+                  { value: "all", label: "全部" },
+                  { value: "administrator", label: "空间负责人" },
+                  { value: "editor", label: "编辑者" },
+                  { value: "reviewer", label: "审核者" },
+                  { value: "viewer", label: "查看者" },
+                ]}
+              />
             </div>
           </div>
 
@@ -544,7 +541,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         >
           <table className="w-full min-w-[720px] text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <tr className="border-b border-[var(--console-line)] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                 <th className="py-2.5 px-6">成员 / 团队</th>
                 <th className="py-2.5 px-4">类型</th>
                 <th className="py-2.5 px-4">空间角色</th>
@@ -565,7 +562,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                       <div
                         className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold ${
                           g.targetType === "team"
-                            ? "bg-indigo-50 text-indigo-700"
+                            ? "bg-brand-50 text-brand-700"
                             : "bg-slate-100 text-slate-600"
                         }`}
                       >
@@ -674,14 +671,12 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         </div>
       </div>
 
-      {/* 重新登录（契约面板用；连接在整个管理端会话共享） */}
-
       {/* 切换策略确认弹窗 */}
       {switchModeModalOpen && (
         <OverlayDialog
           label="确认切换空间访问策略"
           onClose={() => setSwitchModeModalOpen(false)}
-          panelClassName="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden p-6 space-y-4"
+          panelClassName="console-panel w-full max-w-md overflow-hidden p-6 space-y-4"
         >
           <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
             <Icon name="warning" size={20} />
@@ -705,7 +700,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             <button
               type="button"
               onClick={() => setSwitchModeModalOpen(false)}
-              className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-700 hover:bg-slate-50"
+              className="console-button text-xs"
             >
               取消
             </button>
@@ -780,7 +775,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                 placeholder={
                   targetType === "team" ? "例如：研发效能组" : "例如：张华"
                 }
-                className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+                className="console-input w-full text-xs"
               />
             </div>
 
@@ -793,7 +788,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                 value={targetEmail}
                 onChange={(e) => setTargetEmail(e.target.value)}
                 placeholder="name@company.com"
-                className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+                className="console-input w-full text-xs"
               />
             </div>
 
@@ -801,40 +796,40 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 空间角色
               </label>
-              <select
+              <UiSelect
+                aria-label="空间角色"
+                sizeVariant="md"
                 value={targetRole}
-                onChange={(e) =>
+                onChange={(next) =>
                   setTargetRole(
-                    e.target.value as
-                      | "administrator"
-                      | "editor"
-                      | "reviewer"
-                      | "viewer",
+                    next as "administrator" | "editor" | "reviewer" | "viewer",
                   )
                 }
-                className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
-              >
-                <option value="editor">编辑者 (可创建并修改文档)</option>
-                <option value="reviewer">审核者 (可审阅批准修订)</option>
-                <option value="viewer">查看者 (仅只读浏览)</option>
-                <option value="administrator">
-                  空间负责人 (完整空间内容管理)
-                </option>
-              </select>
+                className="w-full"
+                options={[
+                  { value: "editor", label: "编辑者 (可创建并修改文档)" },
+                  { value: "reviewer", label: "审核者 (可审阅批准修订)" },
+                  { value: "viewer", label: "查看者 (仅只读浏览)" },
+                  {
+                    value: "administrator",
+                    label: "空间负责人 (完整空间内容管理)",
+                  },
+                ]}
+              />
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setAddModalOpen(false)}
-                className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-600"
+                className="console-button text-xs"
               >
                 取消
               </button>
               <button
                 type="submit"
                 disabled={submittingGrant || !targetName.trim()}
-                className="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
+                className="console-button console-button-primary text-xs disabled:opacity-50"
               >
                 {submittingGrant ? "添加中..." : "确认授权"}
               </button>

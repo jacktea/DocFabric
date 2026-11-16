@@ -247,21 +247,7 @@ export function DocumentEditor({
     <main className="document-editor flex-1 min-w-0 flex flex-col overflow-hidden bg-white">
       {service.demo && (
         <div className="px-4 py-1 bg-amber-50 text-amber-900 text-xs border-b">
-          演示模式 · 服务器数据仅在页面内存，本地未保存草稿使用浏览器缓存{" "}
-          <button
-            className="underline ml-3"
-            onClick={() => {
-              if (
-                session &&
-                (session.dirty || session.busy || session.pendingOperation) &&
-                !confirm("离开当前草稿并重新登录？")
-              )
-                return;
-              window.location.hash = "#/login";
-            }}
-          >
-            重新登录
-          </button>
+          演示模式 · 服务器数据仅在页面内存，本地未保存草稿使用浏览器缓存
         </div>
       )}
       {loading ? (
@@ -1059,7 +1045,7 @@ function EditorWorkspace({
         </div>
       )}
       {!previewMode && s.recoveryPending && (
-        <div role="alert" className="p-3 bg-indigo-50 text-sm space-y-2">
+        <div role="alert" className="p-3 bg-brand-50 text-sm space-y-2">
           <p>
             发现本地未保存草稿。请明确选择恢复或丢弃；未自动覆盖服务器内容。
           </p>
@@ -1163,7 +1149,7 @@ function EditorWorkspace({
               {s.snapshot.spaceName}
             </p>
             <a
-              className="text-xs text-indigo-700"
+              className="text-xs text-brand-700"
               href={`#/project/${s.snapshot.document.projectId}/spaces?spaceId=${s.snapshot.document.spaceId}&tab=structure`}
             >
               管理空间结构 ↗
@@ -1258,7 +1244,7 @@ function EditorWorkspace({
                         setSelectedReviewView("diff");
                         setViewMode("review");
                       }}
-                      className="text-xs text-indigo-600 hover:text-indigo-800 underline font-semibold"
+                      className="text-xs text-brand-600 hover:text-brand-800 underline font-semibold"
                     >
                       待审修订 #{s.reviewRevision} (审阅差异)
                     </button>
@@ -1387,7 +1373,7 @@ function EditorWorkspace({
                     disabled={v.locale === d.locale}
                     className={`px-2 py-0.5 text-xs rounded border transition-colors ${
                       v.locale === d.locale
-                        ? "bg-indigo-50 border-indigo-300 text-indigo-700 font-medium cursor-default"
+                        ? "bg-brand-50 border-brand-300 text-brand-700 font-medium cursor-default"
                         : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                     }`}
                     onClick={() => onSwitchLocale?.(v.locale)}
@@ -1399,7 +1385,7 @@ function EditorWorkspace({
               </div>
               <button
                 type="button"
-                className="w-full mt-2 py-1 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded border border-dashed border-indigo-200 transition-colors"
+                className="w-full mt-2 py-1 text-center text-xs text-brand-700 hover:bg-brand-50 rounded border border-dashed border-brand-200 transition-colors"
                 onClick={() => setModal("add_locale_gap")}
               >
                 + 添加语言变体
@@ -1414,7 +1400,7 @@ function EditorWorkspace({
               <span className="editor-properties-label">空间与集合归属</span>
               <span
                 data-testid="collection-count-badge"
-                className="text-[11px] text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded font-mono"
+                className="text-[11px] text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded font-mono"
               >
                 {s.snapshot.collections.length} 个归属
               </span>
@@ -1451,14 +1437,14 @@ function EditorWorkspace({
                       key={c.collectionId}
                       className={`p-2.5 rounded-lg border flex items-center justify-between text-xs transition-colors ${
                         isPrimary
-                          ? "bg-indigo-50/70 border-indigo-200"
+                          ? "bg-brand-50/70 border-brand-200"
                           : "bg-white border-slate-200"
                       }`}
                     >
                       <div className="truncate mr-2">
                         <div className="flex items-center space-x-1.5">
                           {isPrimary ? (
-                            <span className="text-indigo-600 font-bold">★</span>
+                            <span className="text-brand-600 font-bold">★</span>
                           ) : (
                             <span
                               className="text-slate-400 material-symbols-outlined text-[14px]"
@@ -1473,7 +1459,7 @@ function EditorWorkspace({
                         </div>
                         <div
                           className={`text-[11px] mt-0.5 ${
-                            isPrimary ? "text-indigo-600" : "text-slate-400"
+                            isPrimary ? "text-brand-600" : "text-slate-400"
                           }`}
                         >
                           {isPrimary ? "主集合 · 默认面包屑来源" : "次级归属"}
@@ -1484,7 +1470,7 @@ function EditorWorkspace({
                           <button
                             type="button"
                             disabled={s.busy}
-                            className="text-[11px] text-indigo-700 hover:underline px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="text-[11px] text-brand-700 hover:underline px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
                             onClick={() =>
                               void run(() =>
                                 s.setPrimaryCollection(c.collectionId),
@@ -1529,7 +1515,7 @@ function EditorWorkspace({
                 <button
                   type="button"
                   disabled={s.busy}
-                  className="w-full py-1.5 text-center text-xs text-indigo-700 hover:bg-indigo-50 rounded border border-dashed border-indigo-200 transition-colors flex items-center justify-center space-x-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full py-1.5 text-center text-xs text-brand-700 hover:bg-brand-50 rounded border border-dashed border-brand-200 transition-colors flex items-center justify-center space-x-1 disabled:opacity-40 disabled:cursor-not-allowed"
                   onClick={() => setModal("collection_picker")}
                 >
                   <span>+ 添加到集合 (Collection Picker)</span>
@@ -1553,7 +1539,7 @@ function EditorWorkspace({
                 aria-label="目标受众"
                 disabled={!s.writable || s.busy}
                 value={s.draft.audience}
-                className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white focus:border-indigo-500 focus:outline-none disabled:opacity-40"
+                className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white focus:border-brand-500 focus:outline-none disabled:opacity-40"
                 onChange={(e) => {
                   s.setAudience(e.target.value as SaveDraft["audience"]);
                   refresh();
@@ -1578,7 +1564,7 @@ function EditorWorkspace({
                   <button
                     type="button"
                     disabled={s.busy}
-                    className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                    className="text-[11px] text-brand-700 hover:underline disabled:opacity-40"
                     onClick={() => setModal("version_picker")}
                   >
                     + 添加版本
@@ -1674,7 +1660,7 @@ function EditorWorkspace({
                 aria-label="文档负责人"
                 disabled={!s.writable || govBusy}
                 value={govOwner ?? ""}
-                className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-indigo-500 focus:outline-none disabled:opacity-40"
+                className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-brand-500 focus:outline-none disabled:opacity-40"
                 onChange={(event) => {
                   setGovOwner(event.target.value || null);
                   setGovSaved("");
@@ -1706,7 +1692,7 @@ function EditorWorkspace({
                   成员名册加载失败，负责人选择不可用。
                   <button
                     type="button"
-                    className="text-indigo-700 underline"
+                    className="text-brand-700 underline"
                     onClick={() => setMembersAttempt((value) => value + 1)}
                   >
                     重试
@@ -1730,7 +1716,7 @@ function EditorWorkspace({
                   aria-label="复审日期"
                   disabled={!s.writable || govBusy}
                   value={govReviewDate}
-                  className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-indigo-500 focus:outline-none disabled:opacity-40"
+                  className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-brand-500 focus:outline-none disabled:opacity-40"
                   onChange={(event) => {
                     setGovReviewDate(event.target.value);
                     setGovSaved("");
@@ -1744,7 +1730,7 @@ function EditorWorkspace({
                   aria-label="过期日期"
                   disabled={!s.writable || govBusy}
                   value={govExpirationDate}
-                  className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-indigo-500 focus:outline-none disabled:opacity-40"
+                  className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-brand-500 focus:outline-none disabled:opacity-40"
                   onChange={(event) => {
                     setGovExpirationDate(event.target.value);
                     setGovSaved("");
@@ -1775,7 +1761,7 @@ function EditorWorkspace({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="rounded bg-indigo-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded bg-brand-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={!s.writable || !governanceDirty || govBusy}
                 onClick={() => void saveGovernance()}
               >
@@ -1841,7 +1827,7 @@ function EditorWorkspace({
                 依赖健康检测暂不可用。
                 <button
                   type="button"
-                  className="text-indigo-700 underline"
+                  className="text-brand-700 underline"
                   onClick={() => setHealthAttempt((value) => value + 1)}
                 >
                   重试检测
@@ -1974,7 +1960,7 @@ function EditorWorkspace({
                               <button
                                 type="button"
                                 disabled={s.busy}
-                                className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                className="text-[11px] text-brand-700 hover:underline disabled:opacity-40"
                                 onClick={() => {
                                   setSelectedRef(ref);
                                   setAssetPickerMode("replace");
@@ -2044,7 +2030,7 @@ function EditorWorkspace({
                                     type="button"
                                     disabled={s.busy}
                                     data-testid={`snippet-upgrade-${ref.id ?? ""}`}
-                                    className="text-[11px] text-indigo-700 hover:underline disabled:opacity-40"
+                                    className="text-[11px] text-brand-700 hover:underline disabled:opacity-40"
                                     onClick={() =>
                                       updateSnippetRefRevision(ref.id, latest)
                                     }
@@ -2068,7 +2054,7 @@ function EditorWorkspace({
             <div className="pt-2 border-t">
               <button
                 type="button"
-                className="text-xs text-indigo-700 hover:underline"
+                className="text-xs text-brand-700 hover:underline"
                 onClick={() => void historyOpen()}
               >
                 查看不可变修订历史 →
@@ -2154,7 +2140,7 @@ function EditorWorkspace({
                       setModal(null);
                       setViewMode("review");
                     }}
-                    className="px-2.5 py-1 text-xs bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100 font-medium transition-colors"
+                    className="px-2.5 py-1 text-xs bg-brand-50 text-brand-700 rounded border border-brand-200 hover:bg-brand-100 font-medium transition-colors"
                   >
                     审阅差异
                   </button>
@@ -2413,7 +2399,7 @@ function EditorWorkspace({
                       setModal(null);
                       setAssetPickerMode("replace");
                     }}
-                    className="text-[11px] text-indigo-700 hover:underline"
+                    className="text-[11px] text-brand-700 hover:underline"
                   >
                     从素材库更换图片…
                   </button>

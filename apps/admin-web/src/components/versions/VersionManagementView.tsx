@@ -163,232 +163,232 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
   }
 
   return (
-    <div className="console-management flex flex-1 h-full overflow-hidden">
-      <main className="flex-1 flex flex-col overflow-auto min-w-0 px-4 py-4 sm:px-6 sm:py-6 xl:px-8">
-        {/* 页头 */}
-        <div className="console-management-header mb-6">
-          <div>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <h1 className="console-page-title break-words">产品版本管理</h1>
-            </div>
-            <p className="console-management-copy">
-              管理 {currentProject.name}
-              项目支持的产品版本元数据。产品版本仅作为内容适用性分类维度，独立于定义修订
-              (Revision) 与发布快照 (Publication)。
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {!admin.demo && (
-              <button
-                className="console-button"
-                onClick={() => (window.location.hash = "#/login")}
-              >
-                重新登录
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={!writable}
-              title={writable ? undefined : (governanceNote ?? undefined)}
-              onClick={() => setCreateOpen(true)}
-              className="console-button console-button-primary"
-            >
-              <Icon name="add" size={14} />
-              新建产品版本
-            </button>
-          </div>
-        </div>
-
-        {isArchivedProject && (
-          <div className="mb-4 p-4 bg-slate-100 border border-slate-300 rounded-xl flex items-start gap-3 text-slate-700">
-            <Icon
-              name="archive"
-              size={20}
-              className="text-slate-500 shrink-0 mt-0.5"
-            />
-            <div className="text-xs">
-              <span className="font-bold text-slate-800">
-                当前项目已归档（只读状态）
-              </span>
-              <p className="mt-0.5 text-slate-600 leading-relaxed">
-                版本注册表与项目设置已被冻结：新建、编辑、状态推进与新发布构建全部拒绝。既有
-                Revision、Publication 与线上站点保留可读。
+    <div className="console-page console-management flex flex-1 h-full overflow-hidden">
+      <main className="flex-1 overflow-y-auto min-w-0">
+        <div className="console-container">
+          {/* 页头 */}
+          <div className="console-management-header">
+            <div>
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <h1 className="console-page-title break-words">产品版本管理</h1>
+                <span className="console-count">
+                  共 {versions.length} 个版本
+                </span>
+              </div>
+              <p className="console-management-copy">
+                管理 {currentProject.name}
+                项目支持的产品版本元数据。产品版本仅作为内容适用性分类维度，独立于定义修订
+                (Revision) 与发布快照 (Publication)。
               </p>
             </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={!writable}
+                title={writable ? undefined : (governanceNote ?? undefined)}
+                onClick={() => setCreateOpen(true)}
+                className="console-button console-button-primary"
+              >
+                <Icon name="add" size={14} />
+                新建产品版本
+              </button>
+            </div>
           </div>
-        )}
-        {!isArchivedProject && governanceNote && (
-          <div className="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 flex items-start gap-2">
-            <Icon name="lock" size={14} className="shrink-0 mt-0.5" />
-            <span>{governanceNote}</span>
-          </div>
-        )}
 
-        {error && (
-          <div
-            className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-2"
-            role="alert"
-          >
-            <Icon name="error" size={16} className="shrink-0 mt-0.5" />
-            <span>{error.message}</span>
-          </div>
-        )}
-        {feedback && (
-          <div
-            className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-700 flex items-start gap-2"
-            role="status"
-          >
-            <Icon name="check_circle" size={16} className="shrink-0 mt-0.5" />
-            <span>{feedback}</span>
-          </div>
-        )}
-
-        {/* 版本列表 */}
-        <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <header className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="console-section-title shrink-0">
-              产品版本列表（共 {versions.length} 个版本）
-            </h2>
-            <span className="text-[11px] text-slate-400 text-right">
-              引用概况按需在文档/FAQ/站点消费模块解析；注册表不提供计数
-            </span>
-          </header>
-          {versions.length === 0 ? (
-            <ViewEmptyState
-              icon="layers"
-              title="尚无产品版本"
-              hint="新建第一个版本后，新建文档/FAQ 即可选择适用范围"
-            />
-          ) : (
-            <div
-              className="console-management-table"
-              role="region"
-              aria-label="产品版本表格"
-              tabIndex={0}
-            >
-              <table className="w-full min-w-[560px] text-xs">
-                <thead>
-                  <tr className="text-left text-slate-500 border-b border-slate-100 bg-slate-50/60">
-                    <th className="px-5 py-2.5 font-medium">版本标识</th>
-                    <th className="px-4 py-2.5 font-medium">显示名称</th>
-                    <th className="px-4 py-2.5 font-medium">适用状态</th>
-                    <th className="px-4 py-2.5 font-medium">默认版本</th>
-                    <th className="px-4 py-2.5 font-medium text-right">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {versions.map((version) => {
-                    const isDefault = version.versionId === defaultId;
-                    const frozen = version.status === "archived";
-                    return (
-                      <tr
-                        key={version.versionId}
-                        className="border-b border-slate-50 last:border-0"
-                      >
-                        <td className="px-5 py-3">
-                          <span className="font-mono font-semibold text-slate-800">
-                            {version.key}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-slate-700">
-                          {version.name}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded font-medium border px-2 py-0.5 ${STATUS_CHIP[version.status]}`}
-                          >
-                            {version.status !== "archived" && (
-                              <span aria-hidden>●</span>
-                            )}
-                            {versionStatusLabel(version.status)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          {isDefault ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 font-medium">
-                              ★ 是
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">否</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          {frozen ? (
-                            <>
-                              <button
-                                type="button"
-                                className="text-brand-700 hover:underline"
-                                onClick={() => setDetailTarget(version)}
-                              >
-                                查看详情
-                              </button>
-                              {isDefault && (
-                                <span className="ml-2 text-[10px] text-slate-400">
-                                  默认指针残留（先切换默认）
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                disabled={!writable}
-                                className="text-brand-700 hover:underline disabled:opacity-40 disabled:no-underline"
-                                onClick={() => void openEditor(version)}
-                              >
-                                编辑
-                              </button>
-                              <span className="mx-2 text-slate-200">|</span>
-                              {isDefault ? (
-                                <span className="text-slate-400">已默认</span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={
-                                    !writable || rowBusy === version.versionId
-                                  }
-                                  className="text-brand-700 hover:underline disabled:opacity-40 disabled:no-underline"
-                                  onClick={() => void setDefault(version)}
-                                >
-                                  {rowBusy === version.versionId
-                                    ? "切换中…"
-                                    : "设为默认"}
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          {isArchivedProject && (
+            <div className="console-panel p-4 bg-[var(--console-hover)] flex items-start gap-3 text-[var(--console-secondary)]">
+              <Icon
+                name="archive"
+                size={20}
+                className="console-muted shrink-0 mt-0.5"
+              />
+              <div className="text-xs">
+                <span className="font-bold text-[var(--console-ink)]">
+                  当前项目已归档（只读状态）
+                </span>
+                <p className="mt-0.5 text-[var(--console-secondary)] leading-relaxed">
+                  版本注册表与项目设置已被冻结：新建、编辑、状态推进与新发布构建全部拒绝。既有
+                  Revision、Publication 与线上站点保留可读。
+                </p>
+              </div>
             </div>
           )}
-        </section>
+          {!isArchivedProject && governanceNote && (
+            <div className="console-panel p-3 bg-[var(--console-canvas)] text-xs text-[var(--console-secondary)] flex items-start gap-2">
+              <Icon name="lock" size={14} className="shrink-0 mt-0.5" />
+              <span>{governanceNote}</span>
+            </div>
+          )}
 
-        {/* 架构与语义约定（冻结规则） */}
-        <section className="mt-5 p-4 bg-white rounded-xl border border-slate-200 text-xs text-slate-600 leading-relaxed">
-          <h3 className="text-sm font-bold text-brand-700 flex items-center gap-1.5 mb-2">
-            <Icon name="architecture" size={16} />
-            架构与语义约定
-          </h3>
-          <ol className="list-decimal list-inside space-y-1">
-            <li>
-              <strong>默认版本仅影响未来</strong>
-              ：新建文档与 FAQ
-              的初始默认适用值。绝不级联篡改已有历史内容的版本适用范围。
-            </li>
-            <li>
-              <strong>产品版本为元数据标签</strong>
-              ：属于元数据分类，绝非 Git 分支或继承模型，无版本继承或合并机制。
-            </li>
-            <li>
-              <strong>站点发布按需过滤</strong>
-              ：站点发布 (Publication) 按需过滤勾选对应的产品版本，互不冲突。
-            </li>
-          </ol>
-        </section>
+          {error && (
+            <div
+              className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2"
+              role="alert"
+            >
+              <Icon name="error" size={16} className="shrink-0 mt-0.5" />
+              <span>{error.message}</span>
+            </div>
+          )}
+          {feedback && (
+            <div
+              className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 flex items-start gap-2"
+              role="status"
+            >
+              <Icon name="check_circle" size={16} className="shrink-0 mt-0.5" />
+              <span>{feedback}</span>
+            </div>
+          )}
+
+          {/* 版本列表 */}
+          <section className="console-panel overflow-hidden">
+            <header className="px-4 py-3 border-b border-[var(--console-line)] flex flex-wrap items-center justify-between gap-2">
+              <h2 className="console-section-title shrink-0">
+                产品版本列表（共 {versions.length} 个版本）
+              </h2>
+              <span className="text-[11px] text-[var(--console-muted)] text-right">
+                引用概况按需在文档/FAQ/站点消费模块解析；注册表不提供计数
+              </span>
+            </header>
+            {versions.length === 0 ? (
+              <ViewEmptyState
+                icon="layers"
+                title="尚无产品版本"
+                hint="新建第一个版本后，新建文档/FAQ 即可选择适用范围"
+              />
+            ) : (
+              <div
+                className="console-management-table"
+                role="region"
+                aria-label="产品版本表格"
+                tabIndex={0}
+              >
+                <table className="w-full min-w-[560px] text-xs">
+                  <thead>
+                    <tr className="text-left border-b border-[var(--console-line)]">
+                      <th className="px-5 py-2.5 font-medium">版本标识</th>
+                      <th className="px-4 py-2.5 font-medium">显示名称</th>
+                      <th className="px-4 py-2.5 font-medium">适用状态</th>
+                      <th className="px-4 py-2.5 font-medium">默认版本</th>
+                      <th className="px-4 py-2.5 font-medium text-right">
+                        操作
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {versions.map((version) => {
+                      const isDefault = version.versionId === defaultId;
+                      const frozen = version.status === "archived";
+                      return (
+                        <tr
+                          key={version.versionId}
+                          className="border-b border-slate-50 last:border-0"
+                        >
+                          <td className="px-5 py-3">
+                            <span className="font-mono font-semibold text-slate-800">
+                              {version.key}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">
+                            {version.name}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded font-medium border px-2 py-0.5 ${STATUS_CHIP[version.status]}`}
+                            >
+                              {version.status !== "archived" && (
+                                <span aria-hidden>●</span>
+                              )}
+                              {versionStatusLabel(version.status)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            {isDefault ? (
+                              <span className="inline-flex items-center gap-1 rounded bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 font-medium">
+                                ★ 是
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">否</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            {frozen ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="text-brand-700 hover:underline"
+                                  onClick={() => setDetailTarget(version)}
+                                >
+                                  查看详情
+                                </button>
+                                {isDefault && (
+                                  <span className="ml-2 text-[10px] text-slate-400">
+                                    默认指针残留（先切换默认）
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={!writable}
+                                  className="text-brand-700 hover:underline disabled:opacity-40 disabled:no-underline"
+                                  onClick={() => void openEditor(version)}
+                                >
+                                  编辑
+                                </button>
+                                <span className="mx-2 text-slate-200">|</span>
+                                {isDefault ? (
+                                  <span className="text-slate-400">已默认</span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      !writable || rowBusy === version.versionId
+                                    }
+                                    className="text-brand-700 hover:underline disabled:opacity-40 disabled:no-underline"
+                                    onClick={() => void setDefault(version)}
+                                  >
+                                    {rowBusy === version.versionId
+                                      ? "切换中…"
+                                      : "设为默认"}
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* 架构与语义约定（冻结规则） */}
+          <section className="console-panel p-4 text-xs text-[var(--console-secondary)] leading-relaxed">
+            <h3 className="text-sm font-semibold text-[var(--console-accent)] flex items-center gap-1.5 mb-2">
+              <Icon name="architecture" size={16} />
+              架构与语义约定
+            </h3>
+            <ol className="list-decimal list-inside space-y-1">
+              <li>
+                <strong>默认版本仅影响未来</strong>
+                ：新建文档与 FAQ
+                的初始默认适用值。绝不级联篡改已有历史内容的版本适用范围。
+              </li>
+              <li>
+                <strong>产品版本为元数据标签</strong>
+                ：属于元数据分类，绝非 Git
+                分支或继承模型，无版本继承或合并机制。
+              </li>
+              <li>
+                <strong>站点发布按需过滤</strong>
+                ：站点发布 (Publication) 按需过滤勾选对应的产品版本，互不冲突。
+              </li>
+            </ol>
+          </section>
+        </div>
       </main>
 
       {createOpen && (

@@ -35,10 +35,10 @@ export const ForcePasswordChange: React.FC = () => {
   };
 
   return (
-    <div className="console-palette min-h-screen w-full flex items-center justify-center bg-slate-100 px-4 py-10">
+    <div className="console-palette console-page min-h-screen w-full flex items-center justify-center px-4 py-10">
       <form
         onSubmit={(event) => void submit(event)}
-        className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-4"
+        className="w-full max-w-md console-panel rounded-2xl p-6 space-y-4"
       >
         <div>
           <h1 className="text-base font-semibold text-slate-900">

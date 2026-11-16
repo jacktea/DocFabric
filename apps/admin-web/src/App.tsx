@@ -22,6 +22,10 @@ import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
 import { LoginPage } from "./components/auth/LoginPage.tsx";
 import { ForcePasswordChange } from "./components/auth/ForcePasswordChange.tsx";
 import { AuthProvider, useAuth } from "./auth/AuthProvider.tsx";
+import { ThemeProvider } from "./theme/ThemeProvider.tsx";
+import { initializeConsoleTheme } from "./theme/consoleThemes.ts";
+
+initializeConsoleTheme();
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "./services/http.ts";
 import {
   FixtureOrganizationMemberService,
@@ -90,9 +94,11 @@ async function pageTotal<T>(
  * same-origin /api/v1 root. `?demo=fixture` remains the explicit offline mode.
  */
 export const App: React.FC = () => (
-  <AuthProvider>
-    <AuthGate />
-  </AuthProvider>
+  <ThemeProvider>
+    <AuthProvider>
+      <AuthGate />
+    </AuthProvider>
+  </ThemeProvider>
 );
 
 const AuthGate: React.FC = () => {

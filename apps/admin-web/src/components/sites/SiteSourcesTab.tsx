@@ -24,11 +24,11 @@ import {
   funnelRows,
   sourcesEqual,
 } from "./siteSources.ts";
+import { UiSelect } from "../common/Select.tsx";
 
-const buttonClass =
-  "rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed";
+const buttonClass = "console-button text-xs";
 const primaryClass =
-  "rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed";
+  "console-button console-button-primary text-sm disabled:cursor-not-allowed";
 
 type Row = {
   kind: SiteSource["kind"];
@@ -396,13 +396,14 @@ export function SiteSourcesTab({
                   <label className="sr-only" htmlFor={`source-kind-${i}`}>
                     类型
                   </label>
-                  <select
+                  <UiSelect
                     id={`source-kind-${i}`}
-                    className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                    aria-label="类型"
+                    className="w-36"
                     value={row.kind}
                     disabled={busy}
-                    onChange={(e) => {
-                      const kind = e.target.value as SiteSource["kind"];
+                    onChange={(nextKind) => {
+                      const kind = nextKind as SiteSource["kind"];
                       if (kind === "collection") ensureCollections(row.spaceId);
                       if (kind === "api_definition") {
                         const chosen =
@@ -444,13 +445,11 @@ export function SiteSourcesTab({
                         apiDefinitionId: null,
                       });
                     }}
-                  >
-                    {SOURCE_KINDS.map((k) => (
-                      <option key={k.kind} value={k.kind}>
-                        {k.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={SOURCE_KINDS.map((k) => ({
+                      value: k.kind,
+                      label: k.label,
+                    }))}
+                  />
                 </td>
                 <td className="py-3 pr-3">
                   {row.kind === "api_definition" ? (
@@ -458,32 +457,29 @@ export function SiteSourcesTab({
                       <label className="sr-only" htmlFor={`source-api-${i}`}>
                         API 定义
                       </label>
-                      <select
+                      <UiSelect
                         id={`source-api-${i}`}
-                        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                        aria-label="API 定义"
+                        className="min-w-44"
                         value={row.apiDefinitionId ?? ""}
                         disabled={busy}
-                        onChange={(e) => {
+                        onChange={(val) => {
                           const selected = apiDefinitions.find(
-                            (d) => d.apiDefinitionId === e.target.value,
+                            (d) => d.apiDefinitionId === val,
                           );
                           patch(i, {
-                            apiDefinitionId: e.target.value || null,
+                            apiDefinitionId: val || null,
                             label: selected?.name ?? row.label,
                           });
                         }}
-                      >
-                        <option value="">选择 API 定义…</option>
-                        {apiDefinitions.map((d) => (
-                          <option
-                            key={d.apiDefinitionId}
-                            value={d.apiDefinitionId}
-                          >
-                            {d.name}
-                            {d.lifecycle === "archived" ? "（已归档）" : ""}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: "", label: "选择 API 定义…" },
+                          ...apiDefinitions.map((d) => ({
+                            value: d.apiDefinitionId,
+                            label: `${d.name}${d.lifecycle === "archived" ? "（已归档）" : ""}`,
+                          })),
+                        ]}
+                      />
                       <p className="mt-1 text-xs text-slate-400">
                         项目级独立来源；固定最新可发布修订，不替代产品版本。
                       </p>
@@ -496,29 +492,29 @@ export function SiteSourcesTab({
                       >
                         FAQ 分类
                       </label>
-                      <select
+                      <UiSelect
                         id={`source-category-${i}`}
-                        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                        aria-label="FAQ 分类"
+                        className="min-w-44"
                         value={row.categoryId ?? ""}
                         disabled={busy}
-                        onChange={(e) => {
+                        onChange={(val) => {
                           const selected = faqCategories.find(
-                            (c) => c.categoryId === e.target.value,
+                            (c) => c.categoryId === val,
                           );
                           patch(i, {
-                            categoryId: e.target.value || null,
+                            categoryId: val || null,
                             label: selected?.name ?? row.label,
                           });
                         }}
-                      >
-                        <option value="">选择 FAQ 分类…</option>
-                        {faqCategories.map((c) => (
-                          <option key={c.categoryId} value={c.categoryId}>
-                            {c.name}
-                            {c.lifecycle === "archived" ? "（已归档）" : ""}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          { value: "", label: "选择 FAQ 分类…" },
+                          ...faqCategories.map((c) => ({
+                            value: c.categoryId,
+                            label: `${c.name}${c.lifecycle === "archived" ? "（已归档）" : ""}`,
+                          })),
+                        ]}
+                      />
                       <p className="mt-1 text-xs text-slate-400">
                         独立 FAQ 分类来源；不写入 Space 来源。
                       </p>
@@ -528,20 +524,19 @@ export function SiteSourcesTab({
                       <label className="sr-only" htmlFor={`source-space-${i}`}>
                         空间
                       </label>
-                      <select
+                      <UiSelect
                         id={`source-space-${i}`}
-                        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                        aria-label="空间"
+                        className="min-w-44"
                         value={row.spaceId}
                         disabled={busy}
-                        onChange={(e) => onSpaceChange(i, e.target.value)}
-                      >
-                        {spaces.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                            {s.lifecycle === "archived" ? "（已归档）" : ""}
-                          </option>
-                        ))}
-                      </select>
+                        placeholder="暂无空间"
+                        onChange={(val) => onSpaceChange(i, val)}
+                        options={spaces.map((s) => ({
+                          value: s.id,
+                          label: `${s.name}${s.lifecycle === "archived" ? "（已归档）" : ""}`,
+                        }))}
+                      />
                       {row.kind === "collection" && (
                         <>
                           <label
@@ -550,24 +545,25 @@ export function SiteSourcesTab({
                           >
                             集合
                           </label>
-                          <select
+                          <UiSelect
                             id={`source-collection-${i}`}
-                            className="mt-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                            aria-label="集合"
+                            className="mt-1 min-w-44"
                             value={row.collectionId ?? ""}
                             disabled={busy}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               patch(i, {
-                                collectionId: e.target.value || null,
+                                collectionId: val || null,
                               })
                             }
-                          >
-                            <option value="">选择集合…</option>
-                            {(collections[row.spaceId] ?? []).map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </select>
+                            options={[
+                              { value: "", label: "选择集合…" },
+                              ...(collections[row.spaceId] ?? []).map((c) => ({
+                                value: c.id,
+                                label: c.name,
+                              })),
+                            ]}
+                          />
                         </>
                       )}
                     </>

@@ -69,10 +69,10 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="console-palette min-h-screen w-full flex items-center justify-center bg-slate-100 px-4 py-10">
+    <div className="console-palette console-page min-h-screen w-full flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-3 mb-6 justify-center">
-          <div className="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm text-sm font-bold tracking-tight">
+          <div className="w-10 h-10 rounded-xl bg-[var(--console-accent)] text-[var(--console-on-accent)] flex items-center justify-center text-sm font-bold tracking-tight">
             DF
           </div>
           <div>
@@ -83,7 +83,7 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-5">
+        <div className="console-panel rounded-2xl p-6 space-y-5">
           {selectionToken ? (
             <div className="space-y-4">
               <div>

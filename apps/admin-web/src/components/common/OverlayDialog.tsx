@@ -9,7 +9,7 @@ import { useDialogAccessibility } from "./dialogA11y.ts";
 export function OverlayDialog({
   label,
   onClose,
-  panelClassName = "w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden",
+  panelClassName = "w-full max-w-md bg-[var(--console-surface)] text-[var(--console-ink)] rounded-xl shadow-2xl border border-[var(--console-line)] overflow-hidden",
   overlayClassName = "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4",
   children,
 }: {

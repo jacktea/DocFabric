@@ -22,6 +22,7 @@
 
 /* Console surfaces. KDoc and publication themes own their content styles. */
 :root {
+  --console-surface-channels: 255 255 255;
   --console-canvas-channels: 244 246 244;
   --console-sidebar-channels: 234 239 236;
   --console-hover-channels: 238 242 239;
@@ -32,9 +33,11 @@
   --console-muted-channels: 81 100 89;
   --console-accent-channels: 26 94 72;
   --console-accent-strong-channels: 18 72 54;
+  --console-on-accent-channels: 255 255 255;
   --console-selected-channels: 225 239 231;
   --console-selection-line-channels: 185 215 198;
 
+  --console-surface: rgb(var(--console-surface-channels));
   --console-canvas: rgb(var(--console-canvas-channels));
   --console-sidebar: rgb(var(--console-sidebar-channels));
   --console-hover: rgb(var(--console-hover-channels));
@@ -45,13 +48,12 @@
   --console-muted: rgb(var(--console-muted-channels));
   --console-accent: rgb(var(--console-accent-channels));
   --console-accent-strong: rgb(var(--console-accent-strong-channels));
+  --console-on-accent: rgb(var(--console-on-accent-channels));
   --console-selected: rgb(var(--console-selected-channels));
   --console-selection-line: rgb(var(--console-selection-line-channels));
   --console-ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
 
-/* Scoped channels support opacity modifiers on existing Tailwind utilities. */
-:where(.console-palette, .console-page, .console-management, .console-sidebar) {
+  --console-surface-rgb: var(--console-surface-channels);
   --console-canvas-rgb: var(--console-canvas-channels);
   --console-hover-rgb: var(--console-hover-channels);
   --console-line-rgb: var(--console-line-channels);
@@ -65,10 +67,37 @@
   --console-selection-line-rgb: var(--console-selection-line-channels);
 }
 
+/* Scoped channels support opacity modifiers on existing Tailwind utilities. */
+:where(.console-palette, .console-page, .console-management, .console-sidebar) {
+  --console-surface-rgb: var(--console-surface-channels);
+  --console-canvas-rgb: var(--console-canvas-channels);
+  --console-hover-rgb: var(--console-hover-channels);
+  --console-line-rgb: var(--console-line-channels);
+  --console-control-line-rgb: var(--console-control-line-channels);
+  --console-ink-rgb: var(--console-ink-channels);
+  --console-secondary-rgb: var(--console-secondary-channels);
+  --console-muted-rgb: var(--console-muted-channels);
+  --console-accent-rgb: var(--console-accent-channels);
+  --console-accent-strong-rgb: var(--console-accent-strong-channels);
+  --console-selected-rgb: var(--console-selected-channels);
+  --console-selection-line-rgb: var(--console-selection-line-channels);
+}
+
+html,
+body {
+  background: var(--console-canvas);
+  color: var(--console-ink);
+}
+
 @layer components {
   .console-shell,
   .console-page {
     background: var(--console-canvas);
+    color: var(--console-ink);
+  }
+
+  .console-container {
+    @apply mx-auto w-full max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 sm:py-6 xl:px-8;
   }
 
   .console-page-title {
@@ -86,13 +115,22 @@
   }
 
   .console-panel {
-    @apply rounded-xl border bg-white;
+    @apply rounded-xl border;
+    background: var(--console-surface);
     border-color: var(--console-line);
+  }
+
+  .console-inspector {
+    @apply w-72 max-w-full shrink-0 overflow-y-auto border-l;
+    background: var(--console-surface);
+    border-color: var(--console-line);
+    color: var(--console-ink);
   }
 
   .console-button,
   .console-input {
-    @apply min-h-9 rounded-lg border bg-white px-3 text-[13px];
+    @apply min-h-9 rounded-lg border px-3 text-[13px];
+    background: var(--console-surface);
     color: var(--console-secondary);
     border-color: var(--console-line);
   }
@@ -112,13 +150,14 @@
   }
 
   .console-button-primary {
-    color: white;
+    color: var(--console-on-accent);
     background: var(--console-accent);
     border-color: var(--console-accent);
   }
 
   .console-button-primary:hover:not(:disabled) {
     background: var(--console-accent-strong);
+    border-color: var(--console-accent-strong);
   }
 
   .console-input::placeholder {
@@ -188,7 +227,7 @@
   }
 
   .console-management-table table {
-    background: white;
+    background: var(--console-surface);
   }
 
   .console-management-table thead,
@@ -229,7 +268,7 @@
    面板宽度下压住内容。编辑器气泡等已显式隐藏滚动条的元素优先级更高。 */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: var(--console-control-line) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -242,14 +281,14 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
+  background-color: var(--console-control-line);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: #94a3b8;
+  background-color: var(--console-muted);
 }
 
 *::-webkit-scrollbar-corner {
@@ -297,7 +336,7 @@
 }
 
 .editor-action-select {
-  background: white;
+  background: var(--console-surface);
   border-color: var(--console-control-line);
 }
 
@@ -312,13 +351,15 @@
 }
 
 .editor-properties {
-  @apply w-72 max-w-full shrink-0 overflow-y-auto border-l bg-white;
+  @apply w-72 max-w-full shrink-0 overflow-y-auto border-l;
+  background: var(--console-surface);
   border-color: var(--console-line);
   color: var(--console-ink);
 }
 
 .editor-properties-header {
-  @apply sticky top-0 z-10 flex min-h-12 items-center justify-between gap-3 border-b bg-white px-4 text-sm font-semibold;
+  @apply sticky top-0 z-10 flex min-h-12 items-center justify-between gap-3 border-b px-4 text-sm font-semibold;
+  background: var(--console-surface);
   border-color: var(--console-line);
 }
 
@@ -379,4 +420,226 @@
     border-right: 0;
     border-bottom: 1px solid var(--console-line);
   }
+}
+
+/* Dark theme surface and semantic status normalization for console UI chrome. */
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  .bg-white {
+  background-color: var(--console-surface);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.bg-white\/90, .bg-white\/95) {
+  background-color: rgb(var(--console-surface-channels) / 0.94);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.bg-slate-50, .bg-slate-50\/80, .bg-slate-50\/60, .bg-slate-50\/50) {
+  background-color: var(--console-canvas);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  .bg-slate-100 {
+  background-color: var(--console-sidebar);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(
+    .hover\:bg-slate-50:hover,
+    .hover\:bg-slate-100:hover,
+    .hover\:bg-white:hover
+  ) {
+  background-color: var(--console-hover);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  .bg-emerald-50 {
+  background-color: rgb(16 185 129 / 0.14);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.text-emerald-700, .text-emerald-800) {
+  color: rgb(110 231 183);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  .border-emerald-200 {
+  border-color: rgb(16 185 129 / 0.35);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.bg-amber-50, .bg-amber-50\/70) {
+  background-color: rgb(245 158 11 / 0.14);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.text-amber-700, .text-amber-800, .text-amber-900) {
+  color: rgb(252 211 77);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  .border-amber-200 {
+  border-color: rgb(245 158 11 / 0.35);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.bg-rose-50, .bg-red-50) {
+  background-color: rgb(244 63 94 / 0.14);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.text-rose-700, .text-rose-800, .text-red-700, .text-red-800) {
+  color: rgb(253 164 175);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.border-rose-200, .border-red-200) {
+  border-color: rgb(244 63 94 / 0.35);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.bg-sky-50, .bg-blue-50) {
+  background-color: rgb(56 189 248 / 0.14);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.text-sky-700, .text-blue-700, .text-blue-800) {
+  color: rgb(125 211 252);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(.border-sky-200, .border-blue-200) {
+  border-color: rgb(56 189 248 / 0.35);
+}
+
+:root[data-console-appearance="dark"]
+  :is(
+    .console-shell,
+    .console-page,
+    .console-palette,
+    [role="dialog"],
+    [role="menu"]
+  )
+  :is(input, select, textarea) {
+  background-color: var(--console-surface);
+  color: var(--console-ink);
 }

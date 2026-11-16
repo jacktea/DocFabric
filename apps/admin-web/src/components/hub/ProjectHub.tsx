@@ -139,7 +139,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
       )}
 
       {/* Page Header Banner Area */}
-      <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-6 xl:px-8 bg-white border-b border-[var(--console-line)]">
+      <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-6 xl:px-8 bg-[var(--console-surface)] border-b border-[var(--console-line)]">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <div className="flex items-center space-x-2 mb-1">
@@ -218,8 +218,8 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
           >
             <div className="h-6 w-32 bg-slate-200 rounded"></div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="h-44 bg-white border border-slate-200 rounded-lg p-4"></div>
-              <div className="h-44 bg-white border border-slate-200 rounded-lg p-4"></div>
+              <div className="console-panel h-44 p-4"></div>
+              <div className="console-panel h-44 p-4"></div>
             </div>
           </div>
         )}
@@ -254,7 +254,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
           <>
             {/* Empty State: 组织下完全没有项目 */}
             {projects.length === 0 ? (
-              <div className="w-full rounded-xl border-2 border-dashed border-slate-200 bg-white p-12 flex flex-col items-center justify-center text-center shadow-xs">
+              <div className="console-panel w-full border-2 border-dashed p-12 flex flex-col items-center justify-center text-center shadow-xs">
                 <div className="w-12 h-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center mb-3">
                   <Icon name="folder_open" size={28} />
                 </div>
@@ -378,7 +378,7 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                   </div>
 
                   {filteredProjects.length === 0 ? (
-                    <div className="w-full rounded-xl border-2 border-dashed border-slate-200 bg-white p-8 flex flex-col items-center justify-center text-center">
+                    <div className="console-panel w-full border-2 border-dashed p-8 flex flex-col items-center justify-center text-center">
                       <Icon
                         name="search_off"
                         size={36}

@@ -256,7 +256,7 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
               onNavigateToHub();
             }
           }}
-          className="flex-1 flex items-center justify-center gap-1 text-slate-700 hover:text-brand-700 font-medium px-2 py-1 rounded bg-white border border-slate-200 hover:border-brand-300 transition-colors cursor-pointer shadow-2xs"
+          className="flex-1 flex items-center justify-center gap-1 console-secondary hover:text-brand-700 font-medium px-2 py-1 rounded bg-[var(--console-surface)] border border-[var(--console-line)] hover:border-brand-300 transition-colors cursor-pointer shadow-2xs"
         >
           <Icon name="add" size={14} />
           <span>新建项目</span>
@@ -267,7 +267,7 @@ export const ProjectSwitcherPopover: React.FC<ProjectSwitcherPopoverProps> = ({
             onClose();
             onNavigateToHub();
           }}
-          className="flex-1 flex items-center justify-center gap-1 text-slate-600 hover:text-brand-700 font-medium px-2 py-1 rounded hover:bg-white transition-colors cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-1 console-muted hover:text-brand-700 font-medium px-2 py-1 rounded hover:bg-[var(--console-surface)] transition-colors cursor-pointer"
         >
           <Icon name="grid_view" size={14} />
           <span>项目中心 ↗</span>

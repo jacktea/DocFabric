@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
@@ -124,16 +125,18 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
 
   if (error && !project) {
     return (
-      <div className="flex-1 flex flex-col bg-slate-50/50">
-        <ViewErrorState
-          error={error}
-          title="无法打开项目设置"
-          onRetry={() => void load()}
-          secondary={{
-            label: "重新登录",
-            onClick: () => (window.location.hash = "#/login"),
-          }}
-        />
+      <div className="console-page console-management flex-1 overflow-y-auto">
+        <div className="console-container">
+          <ViewErrorState
+            error={error}
+            title="无法打开项目设置"
+            onRetry={() => void load()}
+            secondary={{
+              label: "重新登录",
+              onClick: () => (window.location.hash = "#/login"),
+            }}
+          />
+        </div>
       </div>
     );
   }
@@ -147,286 +150,323 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   };
 
   return (
-    <div className="console-management flex flex-1 h-full overflow-auto">
-      <main className="flex-1 min-w-0 px-4 py-4 sm:px-6 sm:py-6 xl:px-8 max-w-4xl">
-        {/* 页头：脏状态与取消/保存（原型 8c2535dc 顶部右侧） */}
-        <div className="console-management-header mb-6">
-          <div>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <h1 className="console-page-title break-words">项目设置</h1>
-              <span className="console-count">{currentProject.code}</span>
-            </div>
-            <p className="console-management-copy">
-              配置 {project.name}
-              项目的基本元数据、默认语言与默认产品版本基线。
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {dirty && !isArchivedProject && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
-                <span aria-hidden>●</span> 未保存的更改
-              </span>
-            )}
-            {!isArchivedProject && (
-              <>
-                <button
-                  type="button"
-                  disabled={!dirty || saving}
-                  onClick={handleCancel}
-                  className="console-button"
-                >
-                  取消
-                </button>
-                <button
-                  type="button"
-                  disabled={!dirty || saving}
-                  onClick={() => void handleSave()}
-                  className="console-button console-button-primary"
-                >
-                  <Icon
-                    name={saving ? "refresh" : "check"}
-                    size={14}
-                    className={saving ? "animate-spin" : ""}
-                  />
-                  {saving ? "保存中…" : "保存更改"}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {isArchivedProject && (
-          <div className="mb-4 p-4 bg-slate-100 border border-slate-300 rounded-xl flex items-start gap-3 text-slate-700">
-            <Icon
-              name="archive"
-              size={20}
-              className="text-slate-500 shrink-0 mt-0.5"
-            />
-            <div className="text-xs">
-              <span className="font-bold text-slate-800">
-                当前项目已归档（只读状态）
-              </span>
-              <p className="mt-0.5 text-slate-600 leading-relaxed">
-                项目设置已被冻结：新建、编辑与新发布构建全部拒绝。既有
-                Revision、Publication
-                与线上站点保留可读；站点停用是单独的显式操作。
+    <div className="console-page console-management flex flex-1 h-full overflow-auto">
+      <main className="flex-1 min-w-0 overflow-y-auto">
+        <div className="console-container">
+          {/* 页头：脏状态与取消/保存（原型 8c2535dc 顶部右侧） */}
+          <div className="console-management-header">
+            <div>
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <h1 className="console-page-title break-words">项目设置</h1>
+                <span className="console-count">{currentProject.code}</span>
+              </div>
+              <p className="console-management-copy">
+                配置 {project.name}
+                项目的基本元数据、默认语言与默认产品版本基线。
               </p>
             </div>
-          </div>
-        )}
-        {!isAdmin && !isArchivedProject && (
-          <div className="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 flex items-start gap-2">
-            <Icon name="lock" size={14} className="shrink-0 mt-0.5" />
-            <span>
-              项目设置变更需要项目管理员权限；当前角色可查看设置但保存与归档不可用。
-            </span>
-          </div>
-        )}
-
-        {error && (
-          <div
-            className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-2"
-            role="alert"
-          >
-            <Icon name="error" size={16} className="shrink-0 mt-0.5" />
-            <span>{error.message}</span>
-          </div>
-        )}
-        {successMsg && (
-          <div
-            className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-700 flex items-start gap-2"
-            role="status"
-          >
-            <Icon name="check_circle" size={16} className="shrink-0 mt-0.5" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {/* 基本信息 */}
-        <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-5">
-          <h2 className="console-section-title flex items-center gap-1.5 mb-4">
-            <Icon name="badge" size={16} className="text-brand-600" />
-            基本信息
-          </h2>
-          <div className="space-y-4">
-            <div>
-              <label
-                htmlFor="settings-project-name"
-                className="block text-xs font-medium text-slate-700 mb-1"
-              >
-                项目名称 (Name) <span className="text-rose-500">*</span>
-              </label>
-              <input
-                id="settings-project-name"
-                value={form.name}
-                disabled={!writable}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
-              />
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {dirty && !isArchivedProject && (
+                <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1">
+                  <span aria-hidden>●</span> 未保存的更改
+                </span>
+              )}
+              {!isArchivedProject && (
+                <>
+                  <button
+                    type="button"
+                    disabled={!dirty || saving}
+                    onClick={handleCancel}
+                    className="console-button"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!dirty || saving}
+                    onClick={() => void handleSave()}
+                    className="console-button console-button-primary"
+                  >
+                    <Icon
+                      name={saving ? "refresh" : "check"}
+                      size={14}
+                      className={saving ? "animate-spin" : ""}
+                    />
+                    {saving ? "保存中…" : "保存更改"}
+                  </button>
+                </>
+              )}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  所属组织 (Organization)
-                </label>
-                <div className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-500 flex items-center gap-1.5">
-                  <Icon name="lock" size={12} />
-                  {project.organizationId}
+          </div>
+
+          <div className="space-y-5">
+            {isArchivedProject && (
+              <div className="console-panel p-4 bg-[var(--console-hover)] flex items-start gap-3 text-[var(--console-secondary)]">
+                <Icon
+                  name="archive"
+                  size={20}
+                  className="console-muted shrink-0 mt-0.5"
+                />
+                <div className="text-xs">
+                  <span className="font-bold text-[var(--console-ink)]">
+                    当前项目已归档（只读状态）
+                  </span>
+                  <p className="mt-0.5 leading-relaxed">
+                    项目设置已被冻结：新建、编辑与新发布构建全部拒绝。既有
+                    Revision、Publication
+                    与线上站点保留可读；站点停用是单独的显式操作。
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  项目归属组织不可跨组织移动；组织级操作在 Project Hub 进行。
-                </p>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  项目生命周期
-                </label>
-                <div className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500 flex items-center gap-1.5">
-                  <Icon name="lock" size={12} />
-                  {project.lifecycle === "archived"
-                    ? "已归档（冻结）"
-                    : "活跃 (active)"}
+            )}
+            {!isAdmin && !isArchivedProject && (
+              <div className="console-panel p-3 bg-[var(--console-canvas)] text-xs text-[var(--console-secondary)] flex items-start gap-2">
+                <Icon name="lock" size={14} className="shrink-0 mt-0.5" />
+                <span>
+                  项目设置变更需要项目管理员权限；当前角色可查看设置但保存与归档不可用。
+                </span>
+              </div>
+            )}
+
+            {error && (
+              <div
+                className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-start gap-2"
+                role="alert"
+              >
+                <Icon name="error" size={16} className="shrink-0 mt-0.5" />
+                <span>{error.message}</span>
+              </div>
+            )}
+            {successMsg && (
+              <div
+                className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 flex items-start gap-2"
+                role="status"
+              >
+                <Icon
+                  name="check_circle"
+                  size={16}
+                  className="shrink-0 mt-0.5"
+                />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
+            {/* 基本信息 */}
+            <section className="console-panel p-6">
+              <h2 className="console-section-title flex items-center gap-1.5 mb-4">
+                <Icon
+                  name="badge"
+                  size={16}
+                  className="text-[var(--console-accent)]"
+                />
+                基本信息
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label
+                    htmlFor="settings-project-name"
+                    className="block text-xs font-medium text-[var(--console-secondary)] mb-1"
+                  >
+                    项目名称 (Name) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="settings-project-name"
+                    value={form.name}
+                    disabled={!writable}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="console-input w-full text-xs focus:outline-none focus:border-[var(--console-accent)] focus:ring-1 focus:ring-[var(--console-accent)]"
+                  />
+                  <p className="text-[11px] text-[var(--console-muted)] mt-1">
+                    显示于项目导航与切换器；修改名称需项目管理员权限。
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  生命周期仅经下方危险区的显式归档命令单向变更，无恢复。
-                </p>
+                <div>
+                  <label className="block text-xs font-medium text-[var(--console-secondary)] mb-1">
+                    所属组织 (Organization)
+                  </label>
+                  <div className="w-full min-h-9 px-3 py-2 bg-[var(--console-canvas)] border border-[var(--console-line)] rounded-lg text-xs font-mono text-[var(--console-muted)] flex items-center gap-1.5">
+                    <Icon name="lock" size={12} />
+                    <span className="truncate">{project.organizationId}</span>
+                  </div>
+                  <p className="text-[11px] text-[var(--console-muted)] mt-1">
+                    项目归属组织不可跨组织移动；组织级操作在 Project Hub 进行。
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[var(--console-secondary)] mb-1">
+                    项目生命周期
+                  </label>
+                  <div className="w-full min-h-9 px-3 py-2 bg-[var(--console-canvas)] border border-[var(--console-line)] rounded-lg text-xs text-[var(--console-muted)] flex items-center gap-1.5">
+                    <Icon name="lock" size={12} />
+                    {project.lifecycle === "archived"
+                      ? "已归档（冻结）"
+                      : "活跃 (active)"}
+                  </div>
+                  <p className="text-[11px] text-[var(--console-muted)] mt-1">
+                    生命周期仅经下方危险区的显式归档命令单向变更，无恢复。
+                  </p>
+                </div>
               </div>
-            </div>
-          </div>
-        </section>
+            </section>
 
-        {/* 语言与多语言 */}
-        <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-5">
-          <h2 className="console-section-title flex items-center gap-1.5 mb-4">
-            <Icon name="translate" size={16} className="text-brand-600" />
-            语言与多语言支持
-          </h2>
-          <div className="space-y-3">
-            <div className="md:w-1/2">
-              <label
-                htmlFor="settings-default-locale"
-                className="block text-xs font-medium text-slate-700 mb-1"
-              >
-                默认语言
-              </label>
-              <select
-                id="settings-default-locale"
-                value={form.defaultLocale}
-                disabled={!writable}
-                onChange={(e) =>
-                  setForm({ ...form, defaultLocale: e.target.value })
-                }
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
-              >
-                {LOCALES.map((l) => (
-                  <option key={l.value} value={l.value}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-lg text-[11px] text-slate-500 leading-relaxed">
-              更改默认语言仅作为<strong>后续新建文档</strong>
-              的默认选项，绝不修改已有文档变体；已批准修订与历史 Publication
-              保持不变。
-            </div>
-          </div>
-        </section>
+            {/* 默认基线配置：双栏对齐铺满画布宽度 */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+              {/* 语言与多语言 */}
+              <section className="console-panel p-6 flex flex-col justify-between gap-4">
+                <div className="space-y-4">
+                  <h2 className="console-section-title flex items-center gap-1.5">
+                    <Icon
+                      name="translate"
+                      size={16}
+                      className="text-[var(--console-accent)]"
+                    />
+                    语言与多语言支持
+                  </h2>
+                  <div>
+                    <label
+                      htmlFor="settings-default-locale"
+                      className="block text-xs font-medium text-[var(--console-secondary)] mb-1"
+                    >
+                      默认语言
+                    </label>
+                    <UiSelect
+                      id="settings-default-locale"
+                      sizeVariant="md"
+                      value={form.defaultLocale}
+                      disabled={!writable}
+                      onChange={(val) =>
+                        setForm({ ...form, defaultLocale: val })
+                      }
+                      className="w-full"
+                      options={LOCALES}
+                    />
+                  </div>
+                </div>
+                <div className="p-3 bg-[var(--console-canvas)] border border-[var(--console-line)] rounded-lg text-[11px] text-[var(--console-muted)] leading-relaxed">
+                  更改默认语言仅作为<strong>后续新建文档</strong>
+                  的默认选项，绝不修改已有文档变体；已批准修订与历史 Publication
+                  保持不变。
+                </div>
+              </section>
 
-        {/* 默认产品版本 */}
-        <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="console-section-title flex items-center gap-1.5">
-              <Icon name="deployed_code" size={16} className="text-brand-600" />
-              默认产品版本
-            </h2>
-            <button
-              type="button"
-              className="text-xs text-brand-700 hover:underline flex items-center gap-1"
-              onClick={() => {
-                window.location.hash = `/project/${currentProject.name.toLowerCase()}/versions`;
-              }}
-            >
-              前往版本管理配置更多产品版本
-              <Icon name="arrow_forward" size={12} />
-            </button>
-          </div>
-          <div className="md:w-1/2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              当前默认
-            </label>
-            <div className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 mb-2">
-              {versionLabel(project.defaultProductVersionId)}
+              {/* 默认产品版本 */}
+              <section className="console-panel p-6 flex flex-col justify-between gap-4">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h2 className="console-section-title flex items-center gap-1.5">
+                      <Icon
+                        name="deployed_code"
+                        size={16}
+                        className="text-[var(--console-accent)]"
+                      />
+                      默认产品版本
+                    </h2>
+                    <button
+                      type="button"
+                      className="text-xs text-[var(--console-accent)] hover:underline flex items-center gap-1"
+                      onClick={() => {
+                        window.location.hash = `/project/${currentProject.name.toLowerCase()}/versions`;
+                      }}
+                    >
+                      前往版本管理配置更多产品版本
+                      <Icon name="arrow_forward" size={12} />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--console-secondary)] mb-1">
+                        当前默认
+                      </label>
+                      <div className="min-h-9 px-3 py-2 bg-[var(--console-canvas)] border border-[var(--console-line)] rounded-lg text-xs text-[var(--console-secondary)] flex items-center">
+                        {versionLabel(project.defaultProductVersionId)}
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="settings-default-version"
+                        className="block text-xs font-medium text-[var(--console-secondary)] mb-1"
+                      >
+                        切换默认产品版本
+                      </label>
+                      <UiSelect
+                        id="settings-default-version"
+                        sizeVariant="md"
+                        value={form.defaultProductVersionId ?? ""}
+                        disabled={!writable}
+                        onChange={(val) =>
+                          setForm({
+                            ...form,
+                            defaultProductVersionId: val === "" ? null : val,
+                          })
+                        }
+                        className="w-full"
+                        options={[
+                          {
+                            value: "",
+                            label: "无默认版本（新建内容不预填适用版本）",
+                          },
+                          ...versions
+                            .filter((v) => v.status !== "archived")
+                            .map((v) => ({
+                              value: v.versionId,
+                              label: `${v.key} · ${v.name}${
+                                v.versionId === project.defaultProductVersionId
+                                  ? "（当前默认）"
+                                  : ""
+                              }`,
+                            })),
+                        ]}
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-[var(--console-muted)]">
+                    已归档版本不可成为默认（服务端 422
+                    拒绝）；归档当前默认版本前需先在此清除或切换默认。
+                  </p>
+                </div>
+                <div className="p-3 bg-[var(--console-canvas)] border border-[var(--console-line)] rounded-lg text-[11px] text-[var(--console-muted)] leading-relaxed">
+                  设为项目默认版本仅影响<strong>后续新建文档/FAQ/站点</strong>
+                  的初始适用范围，绝不改写已有历史内容的版本适用范围，也不轮换任何版本令牌。
+                </div>
+              </section>
             </div>
-            <label
-              htmlFor="settings-default-version"
-              className="block text-xs font-medium text-slate-700 mb-1"
-            >
-              切换默认产品版本
-            </label>
-            <select
-              id="settings-default-version"
-              value={form.defaultProductVersionId ?? ""}
-              disabled={!writable}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  defaultProductVersionId:
-                    e.target.value === "" ? null : e.target.value,
-                })
-              }
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
-            >
-              <option value="">无默认版本（新建内容不预填适用版本）</option>
-              {versions
-                .filter((v) => v.status !== "archived")
-                .map((v) => (
-                  <option key={v.versionId} value={v.versionId}>
-                    {v.key} · {v.name}
-                    {v.versionId === project.defaultProductVersionId
-                      ? "（当前默认）"
-                      : ""}
-                  </option>
-                ))}
-            </select>
-            <p className="text-[11px] text-slate-400 mt-1">
-              已归档版本不可成为默认（服务端 422
-              拒绝）；归档当前默认版本前需先在此清除或切换默认。
-            </p>
-            <div className="p-3 bg-slate-50 border border-slate-200/60 rounded-lg text-[11px] text-slate-500 leading-relaxed mt-2">
-              设为项目默认版本仅影响<strong>后续新建文档/FAQ/站点</strong>
-              的初始适用范围，绝不改写已有历史内容的版本适用范围，也不轮换任何版本令牌。
-            </div>
-          </div>
-        </section>
 
-        {/* 危险区：项目归档 */}
-        <section className="bg-white rounded-xl border border-rose-200 shadow-sm p-6">
-          <h2 className="text-sm font-bold text-rose-700 flex items-center gap-1.5">
-            <Icon name="warning" size={16} />
-            项目归档 (Danger Zone)
-          </h2>
-          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-            归档将单向冻结 {project.name}
-            的一切新建、编辑与新发布构建；既有不可变 Revision、Publication
-            与历史线上站点完整保留、继续可读，站点停用是单独的显式操作。归档不可恢复（restore
-            不在产品范围内）。
-          </p>
-          <div className="pt-4 flex items-center justify-between">
-            <span className="text-[11px] text-slate-400">
-              此操作不可撤销，执行前需要二次确认
-            </span>
-            <button
-              type="button"
-              disabled={!writable}
-              onClick={() => setArchiveOpen(true)}
-              className="px-4 py-2 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
-            >
-              <Icon name="archive" size={14} className="inline mr-1 -mt-0.5" />
-              {isArchivedProject ? "该项目已处于归档状态" : "归档此项目..."}
-            </button>
+            {/* 危险区：项目归档 */}
+            <section className="console-panel border-rose-200 p-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-rose-700 flex items-center gap-1.5">
+                    <Icon name="warning" size={16} />
+                    项目归档 (Danger Zone)
+                  </h2>
+                  <p className="text-xs text-[var(--console-secondary)] mt-1.5 leading-relaxed max-w-3xl">
+                    归档将单向冻结 {project.name}
+                    的一切新建、编辑与新发布构建；既有不可变
+                    Revision、Publication
+                    与历史线上站点完整保留、继续可读，站点停用是单独的显式操作。归档不可恢复（restore
+                    不在产品范围内）。
+                  </p>
+                  <p className="text-[11px] text-[var(--console-muted)] mt-1">
+                    此操作不可撤销，执行前需要二次确认
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!writable}
+                  onClick={() => setArchiveOpen(true)}
+                  className="shrink-0 px-4 py-2 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+                >
+                  <Icon
+                    name="archive"
+                    size={14}
+                    className="inline mr-1 -mt-0.5"
+                  />
+                  {isArchivedProject ? "该项目已处于归档状态" : "归档此项目..."}
+                </button>
+              </div>
+            </section>
           </div>
-        </section>
+        </div>
       </main>
 
       {archiveOpen && (

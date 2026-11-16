@@ -158,7 +158,7 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenDocument?.(doc)}
-                        className="font-medium text-slate-900 hover:text-indigo-600 leading-snug line-clamp-1 text-left"
+                        className="font-medium text-[var(--console-ink)] hover:text-[var(--console-accent)] leading-snug line-clamp-1 text-left"
                       >
                         {doc.title}
                       </button>
@@ -281,14 +281,14 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onEditDocument?.(doc)}
-                          className="text-indigo-600 hover:text-indigo-800 font-medium text-xs px-1.5 py-0.5 rounded hover:bg-indigo-50 transition-colors"
+                          className="text-[var(--console-accent)] hover:text-[var(--console-accent-strong)] font-medium text-xs px-1.5 py-0.5 rounded hover:bg-[var(--console-selected)] transition-colors"
                         >
                           编辑
                         </button>
                         <button
                           type="button"
                           onClick={() => onSubmitReview?.(doc)}
-                          className="text-slate-600 hover:text-slate-900 text-xs px-1.5 py-0.5 rounded hover:bg-slate-100 transition-colors"
+                          className="text-[var(--console-secondary)] hover:text-[var(--console-ink)] text-xs px-1.5 py-0.5 rounded hover:bg-[var(--console-hover)] transition-colors"
                         >
                           提交审核
                         </button>
@@ -300,14 +300,14 @@ export const DocumentTable: React.FC<DocumentTableProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenDocument?.(doc)}
-                          className="text-slate-700 hover:text-slate-900 font-medium text-xs px-1.5 py-0.5 rounded hover:bg-slate-100 transition-colors"
+                          className="text-[var(--console-secondary)] hover:text-[var(--console-ink)] font-medium text-xs px-1.5 py-0.5 rounded hover:bg-[var(--console-hover)] transition-colors"
                         >
                           打开
                         </button>
                         <button
                           type="button"
                           onClick={() => onCreateNewDraft?.(doc)}
-                          className="text-slate-600 hover:text-indigo-600 text-xs px-1.5 py-0.5 rounded hover:bg-slate-100 transition-colors"
+                          className="text-[var(--console-secondary)] hover:text-[var(--console-accent)] text-xs px-1.5 py-0.5 rounded hover:bg-[var(--console-hover)] transition-colors"
                         >
                           创建新草稿
                         </button>
