@@ -1,6 +1,6 @@
 ## 2026-11-16 P3-T016 跨站点文档引用设计
 
-[P3-T016](docs/issues/phase-3/P3-T016.md) **Done / self_review_passed（自审）**。已交付 [ADR-049 提案](docs/adr/ADR-049-cross-site-document-links.md)、[X01–X14 验收矩阵](docs/design/cross-site-document-links-acceptance.md) 和 P3-T017～T019（execution／Planned）。D1–D6 待人工确认。[设计证据](docs/issues/evidence/P3-T016.md) · [P3-T017 交接](docs/issues/handoffs/P3-T017-next-session.md)。
+[P3-T016](docs/issues/phase-3/P3-T016.md) **Done / self_review_passed（自审）**。已交付 [ADR-049](docs/adr/ADR-049-cross-site-document-links.md)、[X01–X14 验收矩阵](docs/design/cross-site-document-links-acceptance.md) 和 P3-T017～T019（execution／Planned）。D1–D6 已按推荐方案人工确认，ADR-049 为 Accepted。P3-T017 等待单独授权。[设计证据](docs/issues/evidence/P3-T016.md) · [P3-T017 交接](docs/issues/handoffs/P3-T017-next-session.md)。
 
 ## 2026-11-16 P2-T049 行内文档引用
 

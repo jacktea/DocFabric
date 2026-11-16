@@ -1,6 +1,6 @@
 # P3-T017 下一会话提示词
 
-在 `/Users/xiaogang/github/jacktea/DocFabric` 仅执行 P3-T017「跨站点文档引用正式合同与消费兼容」。先核对用户的单独执行授权与 ADR-049 D1–D6 的人工决定，按已批准的具体选择工作。接续 `codex/phase-7-internal-knowledge-access` 上 `git log -1 --format=%H --grep='^docs(publishing): propose cross-site document references$'` 定位的 P3-T016 本地提交，核对分支、实际 HEAD、暂存区及工作树，保留其他改动。若实际 HEAD 已前进，核对祖先关系并记录实际基线。
+在 `/Users/xiaogang/github/jacktea/DocFabric` 仅执行 P3-T017「跨站点文档引用正式合同与消费兼容」。收到本项执行授权后，按 2026-11-16 已确认的 [ADR-049 D1–D6](../../adr/ADR-049-cross-site-document-links.md#人工决策) 执行。接续 `codex/phase-7-internal-knowledge-access` 上 `git log -1 --format=%H --grep='^docs(publishing): record cross-site reference decisions$'` 定位的 ADR 确认提交，核对分支、实际 HEAD、暂存区及工作树，保留其他改动。若实际 HEAD 已前进，核对祖先关系并记录实际基线。
 
 必读 AGENTS.md、README.md、STATUS.md、PLAN.md、Issue 执行约定与 registry、Phase 3 增补、P3-T016 及其证据、P3-T017、ADR-049、验收矩阵、文档链接 Spec、ADR-001/003/007/008/041/045/048、冻结设计与状态矩阵，以及 KDoc、Publication、FAQ payload、OpenAPI 正式合同和 P2-T049 证据。复核 P3-T016、P2-T049 均 Done 及适用历史 Gate，登记 Ready，再登记 Owner、实际基线和 In Progress。
 

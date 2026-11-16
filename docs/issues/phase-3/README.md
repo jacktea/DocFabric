@@ -76,9 +76,9 @@ Reader & Publishing Acceptance
 [统一 Spec](../../design/document-links-spec.md)。依赖与 Owner 以注册表为准。历史阶段门禁沿用原判定。
 
 - [P3-T015](P3-T015.md)：发布引用诊断与站内跳转联合验收，Done / self_review_passed（自审）。
-- [P3-T016](P3-T016.md)：跨站点文档引用规则与契约设计，见 [ADR-049 提案](../../adr/ADR-049-cross-site-document-links.md)。
+- [P3-T016](P3-T016.md)：跨站点文档引用规则与契约设计，见 [ADR-049](../../adr/ADR-049-cross-site-document-links.md)。
 - [P3-T017](P3-T017.md)：正式合同与消费兼容。
 - [P3-T018](P3-T018.md)：发布解析与受控读者导航。
 - [P3-T019](P3-T019.md)：作者入口与端到端联合验收。
 
-P3-T017～T019 已细化为 execution／Planned。首项须等 ADR 的人工决定、单独授权及准入复核后才可认领。
+P3-T017～T019 已细化为 execution／Planned。ADR-049 D1–D6 已人工确认。首项须经单独授权及准入复核后认领。

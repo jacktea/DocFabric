@@ -1,7 +1,7 @@
 # ADR-049 — 同 Project 跨站点文档引用
 
-- 状态：**Proposed**，2026-11-16，P3-T016
-- 决策入口：[D1–D6](#待人工决策)。各项均待确认。
+- 状态：**Accepted**，2026-11-16。设计决定已获确认，正式合同由 P3-T017 交付。
+- 决策入口：[D1–D6](#人工决策)。六项均按推荐方案确认。
 - 依据：[文档链接 Spec](../design/document-links-spec.md)、[冻结决定](../design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[站内发布验收](../issues/evidence/P3-T015.md)、[行内引用合同](ADR-048-inline-document-links.md)。
 
 ## 背景与选项
@@ -14,7 +14,7 @@
 | 显式 Site + Document，通过目标 Active 导航 | 作者明确选站。目标独立发布、改路由或回滚后，后续点击可跟随目标发布；已复制的普通目标页地址仍可能失效。需要受控解析、入口归属登记及运行时授权。 | 推荐作为首版结构化跨站行为。 |
 | 固定 Site + Publication + Document | 可指向精确历史内容。需另定历史 serving、保留期限和授权，停用、撤权及下线策略必须仍作用于历史入口；历史制品目前用于受控回滚。 | 推迟到有明确历史阅读需求和独立 ADR 时。 |
 
-## 推荐规则
+## 已确认规则
 
 ### 1. 身份与选择
 
@@ -67,9 +67,11 @@
 
 现有 KDoc／Publication 合同均含封闭结构，现有 Reader API 返回 Active 的发布内容；现有 `canonicalUrl` 校验只约束格式。当前没有可直接复用的跨站 Reader 投影、安全导航入口或受管域名归属契约。所需正式扩展必须按 [ADR-001](ADR-001-kdoc-stable-contract.md)、[ADR-003](ADR-003-publication-manifest.md)、[ADR-007](ADR-007-renderer-isolation.md)、[ADR-008](ADR-008-openapi-first.md)、[ADR-041](ADR-041-private-site-runtime-access.md)、[ADR-045](ADR-045-dependency-health.md) 提供兼容证据。
 
-## 待人工决策
+## 人工决策
 
-| ID | 待确认的选择 | 推荐及代价 |
+2026-11-16，用户确认「D1–D6 全部按 ADR-049 推荐方案确认」。下表保留评审选项和确认方案。
+
+| ID | 评审选项 | 确认方案及取舍 |
 |---|---|---|
 | D1 | 普通 HTTPS、显式 Site + Document 跟随 Active，或固定 Publication；显式目标与来源同 Site 时的行为 | 跟随 Active；同站消费时保留作者文字并告警，提示改用站内类型。保持现有站内冻结闭包，需要为同文多站消费分别预检。 |
 | D2 | public → restricted 可否显示登录入口；作者与发布者能看到多少目标详情 | public → restricted 仅保留文字和内部告警；管理详情要求 Site 与 Document 双重读取。牺牲部分跳转便利，避免公开暴露目标信息。 |
