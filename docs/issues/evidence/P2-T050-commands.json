@@ -172,6 +172,13 @@
       "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
       "exit": 0,
       "result": "无差异空白错误"
+    },
+    {
+      "command": "git show --check --oneline HEAD；git diff --exit-code 07ee3c5 HEAD -- <受保护路径>；对照初始 tracked diff、校验 untracked SHA-256 并复核实际退出码与 Core 验收日志",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "候选范围、历史迁移、相邻 Issue、前置状态、已有修改及测试证据自审通过"
     }
-  ]
+  ],
+  "candidate": "585fc48870b9ac78466a957345a097669e2bd4f8"
 }
