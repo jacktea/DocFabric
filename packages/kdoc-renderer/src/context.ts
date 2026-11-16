@@ -58,6 +58,7 @@ export interface KdocRenderContext {
   resolveDocument?(
     blockId: string,
     attrs: Record<string, unknown>,
+    occurrenceId?: string,
   ): KdocDocumentResolution | null;
   resolveEmbed?(attrs: Record<string, unknown>): KdocEmbedResolution | null;
 }

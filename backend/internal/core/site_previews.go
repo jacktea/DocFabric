@@ -155,7 +155,28 @@ func (s *projectSession) previewResponse(site, id string, status int) (*projectR
 	if err != nil || detail.status != 200 {
 		return detail, err
 	}
-	return &projectResponse{status: status, body: map[string]any{"previewId": id, "siteId": site, "projectId": project, "publicationId": publication, "createdByUserId": creator, "createdAt": at, "stale": len(reasons) > 0, "staleReasons": reasons, "snapshot": detail.body}}, nil
+	response := map[string]any{"previewId": id, "siteId": site, "projectId": project, "publicationId": publication, "createdByUserId": creator, "createdAt": at, "stale": len(reasons) > 0, "staleReasons": reasons, "snapshot": detail.body}
+	// Load only write-once payloads from this exact preview Publication.
+	rows, err := s.tx.Query(s.ctx, "SELECT content FROM publication_faq_payloads WHERE publication_id=$1 ORDER BY faq_id,locale", publication)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var faqs []json.RawMessage
+	for rows.Next() {
+		var content []byte
+		if err := rows.Scan(&content); err != nil {
+			return nil, err
+		}
+		faqs = append(faqs, json.RawMessage(content))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(faqs) > 0 {
+		response["faqPayloads"] = faqs
+	}
+	return &projectResponse{status: status, body: response}, nil
 }
 
 // listPreviews returns the Site's immutable preview records with per-read

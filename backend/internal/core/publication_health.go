@@ -112,26 +112,14 @@ func (c *publicationIssueCollector) add(pointer, target string, referenceType co
 	})
 }
 
-func (c *publicationIssueCollector) checkBindings(prefix, locale string, body map[string]any, bindings map[string]any) {
-	if body == nil {
-		body = map[string]any{}
-	}
-	key := normalizeLocale(locale)
-	entryBody := map[string]any{"body": body}
-	for _, binding := range bindingEntries(bindings, "documents") {
-		c.references++
-		documentID, _ := binding["documentId"].(string)
-		blockID, _ := binding["blockId"].(string)
-		pointer := prefix + "/blocks/" + blockID
-		target := c.closure.documents[key][documentID]
-		if target == nil {
-			c.add(pointer, documentID, coreapi.PublicationHealthReferenceTypeDocumentReference, coreapi.MissingManifestDocument)
-			continue
+func (c *publicationIssueCollector) checkBindings(prefix, locale, targetLocale string, body map[string]any, bindings map[string]any) {
+	c.references += len(bindingEntries(bindings, "documents"))
+	checkFrozenDocumentReferences(c.closure, body, bindings, targetLocale, func(pointer, target string, reason coreapi.PublicationHealthReason) {
+		if target == "" {
+			target = prefix
 		}
-		if anchor := documentRefAnchor(entryBody, blockID); anchor != "" && !hasBlockId(target, anchor) {
-			c.add(pointer, documentID, coreapi.PublicationHealthReferenceTypeDocumentReference, coreapi.MissingAnchor)
-		}
-	}
+		c.add(prefix+pointer, target, coreapi.PublicationHealthReferenceTypeDocumentReference, reason)
+	})
 	for _, binding := range bindingEntries(bindings, "snippets") {
 		c.references++
 		snippetID, _ := binding["snippetId"].(string)
@@ -206,7 +194,7 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 		}
 		body, _ := entry["body"].(map[string]any)
 		bindings, _ := entry["bindings"].(map[string]any)
-		collector.checkBindings("/documents/"+documentID, locale, body, bindings)
+		collector.checkBindings("/documents/"+documentID, locale, target, body, bindings)
 	}
 	for _, entry := range manifestEntries(manifest["snippets"]) {
 		snippetID, _ := entry["snippetId"].(string)
@@ -215,7 +203,7 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 		body, _ := entry["body"].(map[string]any)
 		bindings, _ := entry["bindings"].(map[string]any)
 		prefix := "/snippets/" + snippetID + "/r" + strconv.Itoa(revision) + "/" + locale
-		collector.checkBindings(prefix, locale, body, bindings)
+		collector.checkBindings(prefix, locale, locale, body, bindings)
 	}
 	payloads := map[string]map[string]any{}
 	rows, err := s.tx.Query(s.ctx, `SELECT faq_id,locale,content FROM publication_faq_payloads WHERE publication_id=$1 ORDER BY faq_id,locale`, id)
@@ -251,7 +239,7 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 		}
 		answer, _ := payload["answer"].(map[string]any)
 		bindings, _ := payload["bindings"].(map[string]any)
-		collector.checkBindings("/faqs/"+faqID+"/locales/"+locale, locale, answer, bindings)
+		collector.checkBindings("/faqs/"+faqID+"/locales/"+locale, locale, locale, answer, bindings)
 	}
 	sort.SliceStable(collector.issues, func(i, j int) bool {
 		left, right := collector.issues[i], collector.issues[j]

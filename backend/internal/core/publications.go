@@ -902,8 +902,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					revisionNumber, _ := attrs["revision"].(float64)
 					bindSnippets = append(bindSnippets, map[string]any{"blockId": blockId, "snippetId": snippetId, "revision": int64(revisionNumber), "locale": localeForBinding})
 					snippetQueue = append(snippetQueue, snippetRef{snippetID: snippetId, revision: int64(revisionNumber), locale: localeForBinding, pointer: pointer})
-				case "documentRef":
-					bindDocuments = append(bindDocuments, map[string]any{"blockId": blockId, "documentId": blockString(block, "documentId"), "targetLocale": targetLabel})
 				case "apiRef":
 					// ADR-038: an apiRef consumer binds the exact Revision the
 					// current API funnel froze for this target locale. A
@@ -950,7 +948,19 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 		sortByBlock(bindAssets)
 		sortByBlock(bindSnippets)
-		sortByBlock(bindDocuments)
+		for _, ref := range kdocHealthRefs(body) {
+			if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference {
+				continue
+			}
+			binding := map[string]any{"blockId": ref.blockID, "documentId": ref.targetID, "targetLocale": targetLabel}
+			if ref.occurrenceID != "" {
+				binding["occurrenceId"] = ref.occurrenceID
+			}
+			bindDocuments = append(bindDocuments, binding)
+		}
+		sort.SliceStable(bindDocuments, func(i, j int) bool {
+			return bindDocuments[i]["blockId"].(string) < bindDocuments[j]["blockId"].(string)
+		})
 		sortByBlock(bindApis)
 		return map[string]any{"assets": bindAssets, "snippets": bindSnippets, "documents": bindDocuments, "apis": bindApis}, nil
 	}
@@ -1319,34 +1329,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		return nil, err
 	}
 	return &projectResponse{status: 201, body: response, etag: `"` + digest(version) + `"`}, nil
-}
-
-// documentRefAnchor recovers the KDoc blockId anchor of one documentRef
-// binding from the already-pinned manifest entry body.
-func documentRefAnchor(entry map[string]any, blockId string) string {
-	var walk func(blocks []map[string]any) string
-	walk = func(blocks []map[string]any) string {
-		for _, block := range blocks {
-			if block["type"] == "documentRef" {
-				if id, _ := block["id"].(string); id == blockId {
-					return blockString(block, "blockId")
-				}
-			}
-			if children, ok := block["content"].([]any); ok {
-				nested := make([]map[string]any, 0, len(children))
-				for _, child := range children {
-					if node, isMap := child.(map[string]any); isMap {
-						nested = append(nested, node)
-					}
-				}
-				if found := walk(nested); found != "" {
-					return found
-				}
-			}
-		}
-		return ""
-	}
-	return walk(kdocBlocks(entry["body"].(map[string]any)))
 }
 
 // targetKeys returns the normalized keys of the configured targets in order.

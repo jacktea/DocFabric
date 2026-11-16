@@ -55,6 +55,7 @@ import {
 } from "../../services/editorService.ts";
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { DraftComparison } from "./DraftComparison.tsx";
+import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
 import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
 import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
@@ -770,6 +771,12 @@ function EditorWorkspace({
     s.recoveryPending;
   const d = s.snapshot.draft.value;
   const projectId = s.snapshot.document.projectId;
+  const inlineLinks = useInlineDocumentLinks(
+    s.service,
+    projectId,
+    s.snapshot.draft.value.locale,
+    !disabled && !previewMode,
+  );
   const resolveReference = async (
     documentId: string,
     blockId: string | undefined,
@@ -1419,6 +1426,7 @@ function EditorWorkspace({
               </p>
             </header>
             <KdocEditor
+              {...inlineLinks.editorProps}
               ref={kdocRef}
               value={s.content()}
               onChange={(value) => {
@@ -2657,6 +2665,7 @@ function EditorWorkspace({
           </form>
         </EditorDialog>
       )}
+      {inlineLinks.picker}
       {referencePicker && !disabled && (
         <DocumentReferencePicker
           service={s.service}

@@ -50,7 +50,7 @@
 
 `textStyle` 是 P2-T029 增补的文字级格式 mark（V1 内加法式扩展，`version` 仍为 1）：`{ "type": "textStyle", "attrs": { "color": "#b91c1c", "fontSize": 20 } }`。`attrs` 本身必填，内部两个属性均可省略：`color` 只接受 6 位十六进制颜色（`^#[0-9a-fA-F]{6}$`，大小写均可，拒绝 `#fff`、颜色名、`rgb()` 与任何 CSS 函数），`fontSize` 只接受整数像素（10..72，拒绝小数、单位字符串、`em`/`rem`/`%`）；其他属性（`fontFamily`、`letterSpacing`、`lineHeight` 等）一律 `unexpected property` 失败。`textStyle` 与既有 Marks 可叠加（KDoc 不定义样式优先级，Renderer 自行决定），但至少应给出 `color` 或 `fontSize` 之一才有语义——结构上不禁止空 `attrs`，编辑器不得产生空 mark。codeBlock 的 `codeText` 仍不允许任何 Marks，这条既有约束不因 `textStyle` 改变。
 
-`documentLink`（P2-T048）为 KDoc V1 的 text mark，封闭 attrs 为 `occurrenceId`、`documentId`、可选 `blockId`（目标锚点）。一处 occurrence 是单个文本块内相邻 text runs 的同目标链接，拆合格式时保留 ID；禁止与任意其他链接重叠。TS/Go 与 Adapter 在结构校验后执行 occurrence 补检。Core 暂时拒绝新语法写入。详见 [ADR-048](../../docs/adr/ADR-048-inline-document-links.md)。
+`documentLink`（P2-T048）为 KDoc V1 的 text mark，封闭 attrs 为 `occurrenceId`、`documentId`、可选 `blockId`（目标锚点）。一处 occurrence 是单个文本块内相邻 text runs 的同目标链接，拆合格式时保留 ID；禁止与任意其他链接重叠。TS/Go 与 Adapter 在结构校验后执行 occurrence 补检。Core 默认关闭新语法写入，按 ADR-048 的启用顺序开启。详见 [ADR-048](../../docs/adr/ADR-048-inline-document-links.md)。
 
 ## 图片显示 attrs（width/height/align）
 

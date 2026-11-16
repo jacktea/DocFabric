@@ -87,6 +87,9 @@ func (s *projectSession) validateFaqAnswerRefs(project, locale string, body any)
 	if reject, err := s.validateSnippetRefs(project, locale, body); reject != nil || err != nil {
 		return reject, err
 	}
+	if reject, err := s.validateInlineDocumentTargets(project, body, "/answer"); reject != nil || err != nil {
+		return reject, err
+	}
 	return s.validateFaqDocumentRefs(project, body)
 }
 

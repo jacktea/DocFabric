@@ -2775,6 +2775,10 @@ export interface components {
         | "authorization_changed"
         | "archived"
       )[];
+      /** @description Exact write-once FAQ Payload V1 values for entries in this preview manifest, from the same Publication. */
+      faqPayloads?: {
+        [key: string]: unknown;
+      }[];
       snapshot: components["schemas"]["PublicationSnapshotDetail"];
     };
     BuildNotReadyProblem: {
@@ -3285,6 +3289,7 @@ export interface components {
     /** @enum {string} */
     PublicationHealthReason:
       | "missing_manifest_document"
+      | "invalid_document_binding"
       | "missing_anchor"
       | "missing_snippet_revision"
       | "missing_asset_version"
@@ -3943,8 +3948,10 @@ export interface components {
       actualLocale: components["schemas"]["Locale"];
       targetLocale: components["schemas"]["Locale"];
       blockId: components["schemas"]["Id"];
-      /** @description RFC 6901 pointer to the KDoc node in the exact source revision. */
+      /** @description RFC 6901 pointer to the KDoc node or first mark of an occurrence in the exact source revision. */
       pointer: string;
+      /** @description Present for an inline link; blockId identifies its source text block. */
+      occurrenceId?: components["schemas"]["Id"];
       /** @enum {string} */
       reason:
         | "target_unavailable"

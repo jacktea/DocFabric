@@ -2118,15 +2118,17 @@
       "phase": 2,
       "epic": "P2-E14",
       "title": "行内文档引用端到端实现",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T048",
         "P2-T047",
         "P3-T015"
       ],
-      "owner": null,
-      "review": "not_started",
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access@5d938f486327c2dd94190fbfacb225447dd77744",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T049.md",
       "path": "phase-2/P2-T049.md"
     }
   ],

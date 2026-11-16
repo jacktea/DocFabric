@@ -39,8 +39,8 @@ export function DocumentReferencePicker({
   service: EditorService;
   projectId: string;
   locale: string;
-  source: ReferenceDocument;
-  sourceSpaceName: string;
+  source?: ReferenceDocument;
+  sourceSpaceName?: string;
   replacing: boolean;
   onClose: () => void;
   onPick: (documentId: string, blockId?: string) => void;
@@ -80,12 +80,17 @@ export function DocumentReferencePicker({
       setListError(false);
       if (!(service instanceof HttpEditorService)) {
         const match =
+          source &&
           (!spaceId || spaceId === source.spaceId) &&
           [source.documentId, ...source.variants.map((v) => v.title)].some(
             (value) => value.toLowerCase().includes(q.trim().toLowerCase()),
           );
-        setSpaces([{ spaceId: source.spaceId, name: sourceSpaceName }]);
-        setPage({ items: match ? [source] : [], nextCursor: null });
+        setSpaces(
+          source && sourceSpaceName
+            ? [{ spaceId: source.spaceId, name: sourceSpaceName }]
+            : [],
+        );
+        setPage({ items: match && source ? [source] : [], nextCursor: null });
         return;
       }
       void Promise.all([

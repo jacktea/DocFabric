@@ -35,6 +35,7 @@ function copyCode(button: HTMLElement) {
 export function PreviewReader({
   manifest,
   document,
+  faqs,
   locale,
   resources,
   hrefFor,
@@ -43,6 +44,7 @@ export function PreviewReader({
 }: {
   manifest: PreviewManifest;
   document: PreviewDocument | undefined;
+  faqs: PreviewDocument[];
   locale: string;
   resources: Record<string, string>;
   hrefFor: (route: string) => string;
@@ -124,8 +126,13 @@ export function PreviewReader({
             }
           : null;
       },
-      resolveDocument(blockId, attrs) {
-        const pin = bindings.documents.find((b) => b.blockId === blockId);
+      resolveDocument(blockId, attrs, occurrenceId) {
+        const pin = bindings.documents.find(
+          (b) =>
+            b.blockId === blockId &&
+            b.occurrenceId === occurrenceId &&
+            b.documentId === attrs.documentId,
+        );
         const target = manifest.documents.find(
           (d) =>
             d.documentId === pin?.documentId &&
@@ -197,6 +204,23 @@ export function PreviewReader({
         {navigate(
           manifest.navigation.find((n) => n.targetLocale === locale)?.items ??
             [],
+        )}
+        {faqs.length > 0 && (
+          <ul className="mt-4 space-y-2 border-t pt-4">
+            {faqs.map((faq) => (
+              <li key={faq.route}>
+                <a
+                  className="text-sm hover:underline"
+                  href={hrefFor(faq.route)}
+                  aria-current={
+                    document?.route === faq.route ? "page" : undefined
+                  }
+                >
+                  {faq.title}
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
       </nav>
       <article

@@ -1383,6 +1383,7 @@ try {
         op(method, route, member.bearerToken, body, headers),
       outsiderToken: external.bearerToken,
       approveDoc,
+      inline: process.argv.includes("--inline-document-links"),
     });
   }
   if (verifyReferences) {

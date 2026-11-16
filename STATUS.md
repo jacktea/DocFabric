@@ -1,3 +1,7 @@
+## 2026-11-16 P2-T049 行内文档引用
+
+[P2-T049](docs/issues/phase-2/P2-T049.md) **Done / self_review_passed（自审）**。Document、FAQ、Snippet 行内链接及冻结发布链路已通过真实 Core 与 Chromium 联合验收。OpenAPI 0.61.0，171 个操作。新写入默认关闭。根 lint 和根 TypeScript 的既有失败见[验收与命令](docs/issues/evidence/P2-T049.md)。[P3-T016 设计交接](docs/issues/handoffs/P3-T016-next-session.md)。
+
 ## 2026-11-16 P2-T048 行内文档引用契约与兼容演进
 
 [P2-T048](docs/issues/phase-2/P2-T048.md) **Done / self_review_passed（自审）**。KDoc、Publication 与 FAQ payload 保持 V1，OpenAPI 0.60.0。行内语法已通过 TS／Go 一致性、只读兼容和旧制品回归，生产写入仍关闭。[验收与验证限制](docs/issues/evidence/P2-T048.md)。[P2-T049](docs/issues/phase-2/P2-T049.md) 已细化为 execution / Planned。[交接](docs/issues/handoffs/P2-T049-next-session.md)。

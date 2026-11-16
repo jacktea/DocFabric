@@ -63,13 +63,3 @@ func InspectDocumentLinks(document any) (map[string]DocumentLink, []Issue) {
 	walk(document, "")
 	return occurrences, issues
 }
-
-// ValidForWrite keeps new syntax out of stored content during the read-first
-// rollout. The formal validator still accepts it for compatible consumers.
-func (v *Validator) ValidForWrite(document any) bool {
-	if verdict, _ := v.Validate(document); verdict != VerdictValid {
-		return false
-	}
-	links, _ := InspectDocumentLinks(document)
-	return len(links) == 0
-}

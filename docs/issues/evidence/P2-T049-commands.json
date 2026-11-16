@@ -1,0 +1,218 @@
+{
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "5d938f486327c2dd94190fbfacb225447dd77744",
+  "candidate_tree": "25435c075b0af4e3c35a87f663c76a8bc5ae5deb",
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm validate-contracts",
+      "exit_code": 0,
+      "log": "logs/P2-T049/validate-contracts.log",
+      "result": "Formal KDoc, Publication V1, FAQ payload, fixture and OpenAPI 0.61.0 contracts passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm codegen",
+      "exit_code": 0,
+      "log": "logs/P2-T049/codegen.log",
+      "result": "Regenerated Go and TypeScript for 171 operations."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm codegen:check",
+      "exit_code": 0,
+      "log": "logs/P2-T049/codegen-check.log",
+      "result": "Schema, generated files and codegen manifest are reproducible."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node --test scripts/kdoc-validator.test.mjs scripts/publication-contract.test.mjs scripts/faq-payload-contract.test.mjs",
+      "exit_code": 0,
+      "log": "logs/P2-T049/contract-targeted.log",
+      "result": "Targeted formal-contract fixtures passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/core-client --filter @docfabric/kdoc-editor... -r build",
+      "exit_code": 0,
+      "log": "logs/P2-T049/build-dependencies.log",
+      "result": "Rebuilt shared workspace declaration files before the root build."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS=true pnpm build",
+      "exit_code": 0,
+      "log": "logs/P2-T049/build-final.log",
+      "result": "Built Core, Worker, shared packages, Admin and Reader. The console build flag was used only for isolated acceptance."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm test",
+      "exit_code": 0,
+      "log": "logs/P2-T049/test-final.log",
+      "result": "83 root tests, 468 Admin, 62 Reader, 51 editor, 18 renderer and 115 adapter tests, plus Go tests."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node --experimental-strip-types --test packages/kdoc-editor/tests/core/documentLinks.test.ts",
+      "exit_code": 0,
+      "log": "logs/P2-T049/editor-occurrence.test.log",
+      "result": "Adapter parity and formatting/split undo/redo passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm lint",
+      "exit_code": 1,
+      "log": "logs/P2-T049/lint.log",
+      "result": "Existing pnpm-lock.yaml formatting failure. Baseline file unchanged."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exit_code": 2,
+      "log": "logs/P2-T049/root-types-final.log",
+      "result": "Existing scripts/kdoc-render-consistency.mjs type errors. Baseline file unchanged."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/kdoc-editor lint",
+      "exit_code": 0,
+      "log": "logs/P2-T049/scoped-lint-final.log",
+      "result": "kdoc-editor formatting and TypeScript passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/kdoc-renderer lint",
+      "exit_code": 0,
+      "log": "logs/P2-T049/scoped-lint-final.log",
+      "result": "kdoc-renderer formatting and TypeScript passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web lint",
+      "exit_code": 0,
+      "log": "logs/P2-T049/scoped-lint-final.log",
+      "result": "admin-web formatting and TypeScript passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/site-renderer lint",
+      "exit_code": 0,
+      "log": "logs/P2-T049/scoped-lint-final.log",
+      "result": "site-renderer formatting and TypeScript passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH go -C backend vet ./...",
+      "exit_code": 0,
+      "log": "logs/P2-T049/go-vet.log",
+      "result": "Backend vet passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm core:integration",
+      "exit_code": 0,
+      "log": "logs/P2-T049/core-integration.log",
+      "result": "3079 real HTTP responses, 102 manifests and 1142 paired events/audits passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH DOCFABRIC_INLINE_DOCUMENT_LINKS=true DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P2-T049/browser\" node scripts/admin-search-query-core.mjs --publication-links --inline-document-links",
+      "exit_code": 0,
+      "log": "logs/P2-T049/chromium.log",
+      "result": "Real Document/FAQ/Snippet editor and Core writes, native copy, masks, health, preview, static/restricted Reader, search, failed build, activation and rollback passed."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS=false pnpm --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "log": "logs/P2-T049/admin-default-build.log",
+      "result": "Built a local admin artifact with the writing entry point off."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH DOCFABRIC_INLINE_DOCUMENT_LINKS=false DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P2-T049/legacy-publication\" DOCFABRIC_P2_T047_EVIDENCE_DIR=\"$PWD/logs/P2-T049/legacy-editor\" node scripts/admin-search-query-core.mjs --publication-links --document-references",
+      "exit_code": 0,
+      "log": "logs/P2-T049/legacy-chromium.log",
+      "result": "Existing reference editing, protected saves, frozen publishing, authorization and Reader navigation passed."
+    }
+  ],
+  "superseded_attempts": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/build-initial.log",
+      "exit_code": 2,
+      "result": "Root build read stale workspace declarations before the shared packages had rebuilt."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/test-initial.log",
+      "exit_code": 1,
+      "result": "Initial root test run found the expected OpenAPI fixture count needed updating for the new valid fixture."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-01.log",
+      "exit_code": 1,
+      "result": "Test used PUT for FAQ categories. Corrected to the formal POST."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-02.log",
+      "exit_code": 1,
+      "result": "Corrected the health assertion to the actual first-run pointer index."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-03.log",
+      "exit_code": 1,
+      "result": "Focused the editor before setting the DOM range."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-04.log",
+      "exit_code": 1,
+      "result": "Corrected the WorkingCopy response path in the test."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-05.log",
+      "exit_code": 1,
+      "result": "Corrected selection placement for the paste target and subsequent save assertion."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-06.log",
+      "exit_code": 1,
+      "result": "Allowed the collapsed DOM range anchor to be the element itself."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-07.log",
+      "exit_code": 1,
+      "result": "Waited for the editor selection to synchronize before native copy and paste."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-08.log",
+      "exit_code": 1,
+      "result": "Confirmed the selection-sync condition from native clipboard event observations."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-attempt-09.log",
+      "exit_code": 1,
+      "result": "Replaced a scoped Playwright locator that could not find the closed disclosure."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "log": "logs/P2-T049/chromium-snippet-position.log",
+      "exit_code": 1,
+      "result": "The real Snippet editor exposed a misplaced floating toolbar. Fixed its positioning container and reran the full test."
+    }
+  ],
+  "unverified": [
+    "Production mixed-version deployment and enablement",
+    "Other browser engines and enterprise IdP"
+  ]
+}

@@ -123,6 +123,9 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 		}
 		return s.draftConflict(current, in.ExpectedApprovedRevision, comparable, status)
 	}
+	if reject, err = s.validateInlineDocumentTargets(project, in.Body, "/body"); reject != nil || err != nil {
+		return reject, err
+	}
 	if reject, err = s.validateSnippetRefs(project, locale, in.Body); reject != nil || err != nil {
 		return reject, err
 	}
@@ -186,7 +189,7 @@ func (s *projectSession) saveInput(project string) (coreapi.SaveWorkingCopy, *pr
 	if json.Unmarshal(s.wire.body["body"], &body) != nil {
 		return in, invalid("/body"), nil
 	}
-	if !documentValidator.ValidForWrite(body) {
+	if !s.validKDocForWrite(body) {
 		return in, invalid("/body"), nil
 	}
 	if err := json.Unmarshal(s.wire.body["body"], &in.Body); err != nil {

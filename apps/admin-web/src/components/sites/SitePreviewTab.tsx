@@ -18,7 +18,11 @@ import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnostics.tsx";
 import { PreviewReader } from "./PreviewReader.tsx";
-import { previewManifest, staleReasonLabels } from "./sitePreview.ts";
+import {
+  previewFaqs,
+  previewManifest,
+  staleReasonLabels,
+} from "./sitePreview.ts";
 import { issueLabel, summaryRows } from "./sitePublications.ts";
 import { UiSelect } from "../common/Select.tsx";
 
@@ -293,7 +297,10 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
   }, [id, previewId]);
 
   const [pageRoute, routeAnchor = ""] = route.split("#");
-  const linked = manifest?.documents.find((d) => d.route === pageRoute);
+  const faqs = preview && manifest ? previewFaqs(preview, manifest) : [];
+  const linked =
+    manifest?.documents.find((d) => d.route === pageRoute) ??
+    faqs.find((faq) => faq.route === pageRoute);
   const selectedLocale =
     linked?.locale.target ??
     (manifest?.locales.targets.includes(locale)
@@ -301,7 +308,10 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
       : (manifest?.locales.default ?? ""));
   const docs =
     manifest?.documents.filter((d) => d.locale.target === selectedLocale) ?? [];
-  const selected = linked ?? docs[0];
+  const selected =
+    linked ??
+    docs[0] ??
+    faqs.find((faq) => faq.locale.target === selectedLocale);
   const previewHref = useCallback(
     (next: string) => hrefFor(previewId ?? "", next),
     [hrefFor, previewId],
@@ -490,6 +500,9 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
                 <PreviewReader
                   manifest={manifest}
                   document={selected}
+                  faqs={faqs.filter(
+                    (faq) => faq.locale.target === selectedLocale,
+                  )}
                   locale={selectedLocale}
                   resources={resources}
                   hrefFor={previewHref}

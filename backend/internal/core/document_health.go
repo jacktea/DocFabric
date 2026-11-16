@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/jacktea/DocFabric/backend/internal/openapiimport"
 	"github.com/oapi-codegen/nullable"
 )
@@ -29,6 +30,7 @@ type healthRef struct {
 	revision      int
 	blockID       string
 	pointer       string
+	occurrenceID  string
 }
 
 func jsonPointerKey(key string) string {
@@ -40,9 +42,7 @@ func jsonPointerKey(key string) string {
 // attachment, apiRef and link marks. Embed providers are schema-validated and
 // are not link-health items.
 func kdocHealthRefs(body any) []healthRef {
-	raw, _ := json.Marshal(body)
-	var normalized any
-	_ = json.Unmarshal(raw, &normalized)
+	normalized := normalizeKDoc(body)
 	refs := []healthRef{}
 	var walk func(value any, path, blockID string)
 	walk = func(value any, path, blockID string) {
@@ -127,6 +127,10 @@ func kdocHealthRefs(body any) []healthRef {
 		}
 	}
 	walk(normalized, "", "")
+	links, _ := kdoc.InspectDocumentLinks(normalized)
+	for _, link := range links {
+		refs = append(refs, healthRef{referenceType: coreapi.HealthReferenceTypeDocumentReference, targetID: link.DocumentID, anchor: link.BlockID, blockID: link.SourceBlockID, pointer: link.Pointer, occurrenceID: link.OccurrenceID})
+	}
 	sort.Slice(refs, func(i, j int) bool { return refs[i].pointer < refs[j].pointer })
 	return refs
 }

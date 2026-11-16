@@ -10,12 +10,17 @@ import { OverlayDialog } from "../common/OverlayDialog.tsx";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { KdocEditor } from "@docfabric/kdoc-editor";
+import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
+import { HttpEditorService } from "../../services/editorService.ts";
+import {
+  FixtureAssetService,
+  HttpAssetService,
+} from "../../services/assetService.ts";
 import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
-  contentForEditor,
-  editorExtensions,
-  editorJSON,
+  createImageDisplayRef,
+  createAttachmentDisplayRef,
 } from "@docfabric/kdoc-editor/core";
 import type {
   CoreSnippet,
@@ -541,6 +546,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               <SnippetEditorSurface
                 key={reloadToken}
                 draft={draft}
+                projectId={projectId}
+                real={contractMode}
                 editable={writable && !previewMode}
                 onBodyChange={handleBodyChange}
               />
@@ -867,57 +874,75 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
  */
 const SnippetEditorSurface: React.FC<{
   draft: CoreSnippetDraft;
+  projectId: string;
+  real: boolean;
   editable: boolean;
   onBodyChange: (body: SnippetBody | null, invalid: string) => void;
-}> = ({ draft, editable, onBodyChange }) => {
+}> = ({ draft, projectId, real, editable, onBodyChange }) => {
   const initialContent = useMemo(() => {
     try {
-      return contentForEditor(snippetBodyToTiptap(draft.body));
+      return snippetBodyToTiptap(draft.body);
     } catch {
       return {
         type: "doc",
-        content: [
-          { type: "paragraph", attrs: { id: `b-${crypto.randomUUID()}` } },
-        ],
+        content: [{ type: "paragraph", attrs: { id: "snippet-empty" } }],
       };
     }
     // Remount (keyed by reload token) is the only reload path.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const editor = useEditor({
-    extensions: editorExtensions,
-    content: initialContent,
-    editable,
-    enableContentCheck: true,
-    editorProps: {
-      attributes: {
-        "aria-label": "片段正文",
-        role: "textbox",
-        "aria-multiline": "true",
-        spellcheck: "false",
-      },
-    },
-    onUpdate: ({ editor: e }) => {
-      const result = tiptapToKdoc(editorJSON(e));
-      if (!result.ok) {
-        onBodyChange(
-          null,
-          "内容不符合 KDoc：" +
-            result.issues.map((i) => i.path + " " + i.message).join("; "),
-        );
-        return;
-      }
-      onBodyChange(result.value as SnippetBody, "");
-    },
-  });
-  useEffect(() => {
-    // Changing permissions or mounting the editor is not a body edit.
-    editor?.setEditable(editable, false);
-  }, [editor, editable]);
-  if (!editor) return null;
+  const editorService = useMemo(
+    () => new HttpEditorService(DEFAULT_API_BASE_URL),
+    [],
+  );
+  const inlineLinks = useInlineDocumentLinks(
+    editorService,
+    projectId,
+    draft.locale,
+    editable && real,
+  );
+  const { imageDisplay, attachmentDisplay } = useMemo(() => {
+    const assets = real
+      ? new HttpAssetService(DEFAULT_API_BASE_URL, NO_HEADERS)
+      : new FixtureAssetService();
+    return {
+      imageDisplay: createImageDisplayRef(assets),
+      attachmentDisplay: createAttachmentDisplayRef(assets),
+    };
+  }, [real]);
+  const previewHost = useRef(null);
   return (
-    <div className="document-editor snippet-editor">
-      <EditorContent editor={editor} />
+    <div className="snippet-editor">
+      <KdocEditor
+        {...(real && inlineLinks.editorProps)}
+        value={initialContent}
+        editable={editable}
+        className="relative"
+        ariaLabel="片段正文"
+        locale={draft.locale}
+        imageDisplay={imageDisplay}
+        attachmentDisplay={attachmentDisplay}
+        previewHost={previewHost}
+        chrome={{
+          blockRail: false,
+          blockMenu: false,
+          slashMenu: false,
+          drag: false,
+        }}
+        onChange={(value) => {
+          const result = tiptapToKdoc(value);
+          if (!result.ok) {
+            onBodyChange(
+              null,
+              "内容不符合 KDoc：" +
+                result.issues.map((i) => i.path + " " + i.message).join("; "),
+            );
+            return;
+          }
+          onBodyChange(result.value as SnippetBody, "");
+        }}
+      />
+      {inlineLinks.picker}
     </div>
   );
 };

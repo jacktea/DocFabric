@@ -103,10 +103,6 @@ function renderMarks(
           : result;
         break;
       }
-      // During the read-first rollout the author text and formatting remain
-      // visible even where the host has no inline binding resolver yet.
-      case "documentLink":
-        break;
       case "link": {
         const safe = safeHref(attrs.href);
         const href =
@@ -127,17 +123,52 @@ function renderMarks(
 export function renderInline(
   nodes: KDocNode[] | undefined,
   blockHref?: KdocRenderOptions["blockHref"],
+  resolveDocumentLink?: (
+    attrs: Record<string, unknown>,
+    occurrenceId: string,
+  ) => ReturnType<NonNullable<KdocRenderContext["resolveDocument"]>>,
 ): string {
-  return (nodes ?? [])
-    .map((node) => {
-      if (node.type === "text")
-        return renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
-      if (node.type === "hardBreak") return "<br />";
-      if (node.type === "mention")
-        return `<span class="kdoc-mention" aria-label="提及">@</span>`;
-      return renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
-    })
-    .join("");
+  let html = "";
+  let text = "";
+  let active: KDocMark | undefined;
+  const flushLink = () => {
+    const attrs = active?.attrs;
+    const id = attrs?.occurrenceId;
+    const href =
+      attrs && typeof id === "string"
+        ? resolveDocumentLink?.(attrs, id)?.href
+        : undefined;
+    // Snapshot resolvers supply only same-origin routes. Keep formatting if a
+    // host has no binding (revision history, an older preview, etc.).
+    if (href && /^(?:\/(?!\/)|#\/)[^\\\s<>"]*$/.test(href)) {
+      const route = escapeHtml(href);
+      html += `<a class="kdoc-link" href="${route}" data-kdoc-route="${route}">${text}</a>`;
+    } else {
+      html += text;
+    }
+    text = "";
+  };
+  for (const node of nodes ?? []) {
+    const link =
+      node.type === "text"
+        ? node.marks?.find((mark) => mark.type === "documentLink")
+        : undefined;
+    if (link?.attrs?.occurrenceId !== active?.attrs?.occurrenceId) {
+      flushLink();
+      active = link;
+    }
+    if (active) {
+      text += renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
+    } else if (node.type === "hardBreak") {
+      html += "<br />";
+    } else if (node.type === "mention") {
+      html += '<span class="kdoc-mention" aria-label="提及">@</span>';
+    } else {
+      html += renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
+    }
+  }
+  flushLink();
+  return html;
 }
 
 /* ----------------------------------------------------------------- blocks */
@@ -208,6 +239,9 @@ function renderBlock(
       node.content ??
         (node.text !== undefined ? [{ type: "text", text: node.text }] : []),
       options.blockHref,
+      node.id
+        ? (attrs, id) => context.resolveDocument?.(node.id!, attrs, id) ?? null
+        : undefined,
     );
 
   switch (node.type) {

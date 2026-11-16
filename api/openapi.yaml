@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.60.0
+  version: 0.61.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -8314,6 +8314,12 @@ components:
                       ],
                   },
               },
+            "faqPayloads":
+              {
+                "type": "array",
+                "description": "Exact write-once FAQ Payload V1 values for entries in this preview manifest, from the same Publication.",
+                "items": { "type": "object", "additionalProperties": true },
+              },
             "snapshot":
               { "$ref": "#/components/schemas/PublicationSnapshotDetail" },
           },
@@ -9357,6 +9363,7 @@ components:
       enum:
         [
           missing_manifest_document,
+          invalid_document_binding,
           missing_anchor,
           missing_snippet_revision,
           missing_asset_version,
@@ -10763,8 +10770,11 @@ components:
         blockId: { $ref: "#/components/schemas/Id" }
         pointer:
           type: string
-          pattern: "^/content(/[0-9]+)(/content/[0-9]+)*$"
-          description: RFC 6901 pointer to the KDoc node in the exact source revision.
+          pattern: "^/content/[0-9]+(/content/[0-9]+)*(/marks/[0-9]+)?$"
+          description: RFC 6901 pointer to the KDoc node or first mark of an occurrence in the exact source revision.
+        occurrenceId:
+          $ref: "#/components/schemas/Id"
+          description: Present for an inline link; blockId identifies its source text block.
         reason:
           type: string
           enum:

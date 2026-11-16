@@ -1,0 +1,57 @@
+import { useState } from "react";
+import type { KdocEditorProps } from "@docfabric/kdoc-editor";
+import type { DocumentLinkRequest } from "@docfabric/kdoc-editor/react";
+import {
+  HttpEditorService,
+  type EditorService,
+} from "../../services/editorService.ts";
+import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
+
+export function useInlineDocumentLinks(
+  service: EditorService,
+  projectId: string,
+  locale: string,
+  editable: boolean,
+) {
+  const [pending, setPending] = useState<{
+    projectId: string;
+    locale: string;
+    request: DocumentLinkRequest;
+  } | null>(null);
+  const enabled =
+    import.meta.env.VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS === "true" &&
+    service instanceof HttpEditorService;
+  const request =
+    editable &&
+    enabled &&
+    pending?.projectId === projectId &&
+    pending.locale === locale
+      ? pending.request
+      : null;
+  const editorProps: Pick<
+    KdocEditorProps,
+    "documentLinkProject" | "onRequestDocumentLink"
+  > = enabled
+    ? {
+        documentLinkProject: projectId,
+        onRequestDocumentLink: (request) =>
+          setPending({ projectId, locale, request }),
+      }
+    : {};
+  return {
+    editorProps,
+    picker: request && (
+      <DocumentReferencePicker
+        service={service}
+        projectId={projectId}
+        locale={locale}
+        replacing={request.replacing}
+        onClose={() => setPending(null)}
+        onPick={(documentId, blockId) => {
+          setPending(null);
+          request.apply({ documentId, blockId });
+        }}
+      />
+    ),
+  };
+}

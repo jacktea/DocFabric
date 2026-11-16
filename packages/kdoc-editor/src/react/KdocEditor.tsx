@@ -96,6 +96,13 @@ import { TableGridPicker } from "./chrome/TableGridPicker.tsx";
 import { TableInsertGuide } from "./chrome/TableInsertGuide.tsx";
 import { TablePopToolbar } from "./chrome/TablePopToolbar.tsx";
 import { TextColorControl } from "./chrome/ColorPickerPanels.tsx";
+import {
+  documentLinkRequest,
+  documentLinkSelection,
+  removeDocumentLink,
+  type DocumentLinkRequest,
+} from "../core/documentLinks.ts";
+export type { DocumentLinkRequest } from "../core/documentLinks.ts";
 import { useKdocEditor } from "./useKdocEditor.ts";
 
 export type KdocEditorMode = "edit" | "preview";
@@ -153,6 +160,8 @@ export interface KdocEditorProps {
 
   onRequestAsset?: (request: KdocAssetRequest) => void;
   onRequestDocumentRef?: (blockId: string) => void;
+  documentLinkProject?: string;
+  onRequestDocumentLink?: (request: DocumentLinkRequest) => void;
   onRequestSnippetRef?: (blockId: string) => void;
   onCopyBlockLink?: (blockId: string) => void;
   onDownloadAttachment?: (assetId: string) => void;
@@ -228,6 +237,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       uploadImage,
       onRequestAsset,
       onRequestDocumentRef,
+      documentLinkProject,
+      onRequestDocumentLink,
       onRequestSnippetRef,
       onCopyBlockLink,
       onDownloadAttachment,
@@ -415,7 +426,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         return;
       }
       const isCell = isCellSelection(sel);
-      if (!isCell && sel.empty) {
+      if (
+        !isCell &&
+        sel.empty &&
+        !documentLinkSelection(e.state)?.occurrenceId
+      ) {
         setBubbleAnchor(null);
         return;
       }
@@ -548,6 +563,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         hostHooks: {
           onImageFiles: (files: File[]) => startImageUploadsRef.current(files),
           ensureTrailingBlock: editable && !preview,
+          documentLinkProject,
         },
       },
       ariaLabel,
@@ -1622,8 +1638,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     if (!editor) return null;
 
+    const documentLinkRange = onRequestDocumentLink
+      ? documentLinkSelection(editor.state)
+      : null;
     const bubbleMounted =
-      !!bubbleAnchor && selection && !dragging && !menu && !disabled;
+      !!bubbleAnchor &&
+      (selection || Boolean(documentLinkRange?.occurrenceId)) &&
+      !dragging &&
+      !menu &&
+      !disabled;
     const bubbleIdle = !(editorFocused || linkOpen || colorPickerOpen);
     const handleBlock = (menu ? null : hoverBlock) ?? selectionBlock;
     const handleVisible =
@@ -2159,8 +2182,38 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   label="链接"
                   title="添加或编辑链接"
                   onMouseDown={(e) => e.preventDefault()}
+                  disabled={
+                    editor.state.doc.rangeHasMark(
+                      sel.from,
+                      sel.to,
+                      editor.schema.marks.documentLink,
+                    ) || Boolean(documentLinkRange?.occurrenceId)
+                  }
                   onClick={() => setLinkOpen(true)}
                 />
+                {documentLinkRange && onRequestDocumentLink && (
+                  <IconButton
+                    icon="file-text"
+                    label={
+                      documentLinkRange.occurrenceId
+                        ? "更换文档链接"
+                        : "插入文档链接"
+                    }
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const request = documentLinkRequest(editor.view);
+                      if (request) onRequestDocumentLink(request);
+                    }}
+                  />
+                )}
+                {documentLinkRange?.occurrenceId && (
+                  <IconButton
+                    icon="unlink"
+                    label="移除文档链接"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => removeDocumentLink(editor.view)}
+                  />
+                )}
                 <span className="editor-bubble-sep" />
                 <TextColorControl
                   color={currentTextColor()}

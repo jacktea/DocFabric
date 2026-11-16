@@ -16,7 +16,12 @@ export interface PreviewBindings {
     revision: number;
     locale: string;
   }[];
-  documents: { blockId: string; documentId: string; targetLocale: string }[];
+  documents: {
+    blockId: string;
+    occurrenceId?: string;
+    documentId: string;
+    targetLocale: string;
+  }[];
 }
 export interface PreviewDocument {
   documentId: string;
@@ -43,6 +48,12 @@ export interface PreviewManifest {
     productVersionId?: string;
   } | null;
   documents: PreviewDocument[];
+  faqs?: {
+    faqId: string;
+    route: string;
+    revision: number;
+    locale: PreviewDocument["locale"];
+  }[];
   snippets: {
     snippetId: string;
     revision: number;
@@ -69,4 +80,42 @@ export const staleReasonLabels: Record<string, string> = {
 /** Explicit allowlist: relative in-preview routes are resolved separately. */
 export function previewSafeHref(href: string): string | undefined {
   return /^(https?:\/\/|mailto:)/i.test(href) ? href : undefined;
+}
+
+type FrozenFaqPayload = {
+  faqId: string;
+  revision: number;
+  locale: PreviewDocument["locale"];
+  question: string;
+  audience: string;
+  answer: KDocDocument;
+  bindings: PreviewBindings;
+};
+
+export function previewFaqs(
+  preview: SitePreview,
+  manifest: PreviewManifest,
+): PreviewDocument[] {
+  const payloads = (preview.faqPayloads ?? []) as unknown as FrozenFaqPayload[];
+  return (manifest.faqs ?? []).flatMap((entry) => {
+    const payload = payloads.find(
+      (p) =>
+        p.faqId === entry.faqId &&
+        p.revision === entry.revision &&
+        p.locale.target === entry.locale.target,
+    );
+    if (!payload) return [];
+    return [
+      {
+        documentId: entry.faqId,
+        route: entry.route,
+        revision: entry.revision,
+        locale: entry.locale,
+        title: payload.question,
+        audience: payload.audience,
+        body: payload.answer,
+        bindings: payload.bindings,
+      },
+    ];
+  });
 }

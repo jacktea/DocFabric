@@ -76,7 +76,7 @@ func TestPublicationHealthClosureReportsEveryBindingKind(t *testing.T) {
 		"content": []any{map[string]any{"type": "paragraph", "id": "other-anchor", "content": []any{}}},
 	}
 	bindings := map[string]any{
-		"documents": []any{map[string]any{"blockId": "ref-doc", "documentId": "target"}},
+		"documents": []any{map[string]any{"blockId": "ref-doc", "documentId": "target", "targetLocale": "en"}},
 		"snippets":  []any{map[string]any{"blockId": "ref-snippet", "snippetId": "snippet-1", "revision": float64(2), "locale": "en"}},
 		"assets":    []any{map[string]any{"blockId": "ref-asset", "assetId": "asset-1", "version": float64(2)}},
 		"apis":      []any{map[string]any{"blockId": "ref-api", "apiDefinitionId": "api-1", "definitionRevision": float64(2)}},
@@ -104,7 +104,7 @@ func TestPublicationHealthClosureReportsEveryBindingKind(t *testing.T) {
 	}
 	closure := publicationHealthClosure(manifest)
 	collector := &publicationIssueCollector{closure: closure}
-	collector.checkBindings("/documents/source", "en", body, bindings)
+	collector.checkBindings("/documents/source", "en", "en", body, bindings)
 	reasons := map[string]string{}
 	for _, issue := range collector.issues {
 		reasons[issue.Pointer] = string(issue.Reason)
@@ -123,13 +123,14 @@ func TestPublicationHealthClosureReportsEveryBindingKind(t *testing.T) {
 	if collector.references != 4 {
 		t.Fatalf("references=%d", collector.references)
 	}
-	// Missing manifest document is reported for a separate binding.
-	collector.checkBindings("/documents/source", "en", body, map[string]any{
-		"documents": []any{map[string]any{"blockId": "ref-doc", "documentId": "absent"}},
+	// A valid binding can still name a document missing from the manifest.
+	delete(closure.documents["en"], "target")
+	collector.checkBindings("/documents/source", "en", "en", body, map[string]any{
+		"documents": []any{map[string]any{"blockId": "ref-doc", "documentId": "target", "targetLocale": "en"}},
 	})
 	found := false
 	for _, issue := range collector.issues {
-		if issue.Reason == coreapi.MissingManifestDocument && issue.TargetId == "absent" {
+		if issue.Reason == coreapi.MissingManifestDocument && issue.TargetId == "target" {
 			found = true
 		}
 	}

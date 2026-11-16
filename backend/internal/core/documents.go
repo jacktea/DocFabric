@@ -111,8 +111,11 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	if json.Unmarshal(body["body"], &in.body) != nil {
 		return in, invalid("/body"), nil
 	}
-	if !documentValidator.ValidForWrite(in.body) {
+	if !s.validKDocForWrite(in.body) {
 		return in, invalid("/body"), nil
+	}
+	if reject, err := s.validateInlineDocumentTargets(project, in.body, "/body"); reject != nil || err != nil {
+		return in, reject, err
 	}
 	if reject, err := s.validateSnippetRefs(project, in.locale, in.body); reject != nil || err != nil {
 		return in, reject, err

@@ -183,6 +183,9 @@ func (s *projectSession) snippetOperation(id string, q url.Values, op string, ta
 		}
 		status := 200
 		if op == "snippet-freeze" {
+			if reject, e = s.validateInlineDocumentTargets(project, draft.Body, "/body"); reject != nil || e != nil {
+				return reject, e
+			}
 			if reject, e = s.validateSnippetRefs(project, locale, draft.Body); reject != nil || e != nil {
 				return reject, e
 			}
@@ -204,6 +207,9 @@ func (s *projectSession) snippetOperation(id string, q url.Values, op string, ta
 			}
 			if !revision.ApprovedAt.IsNull() {
 				return problem("EDITORIAL_CONFLICT"), nil
+			}
+			if reject, e = s.validateInlineDocumentTargets(project, revision.Body, "/body"); reject != nil || e != nil {
+				return reject, e
 			}
 			if reject, e = s.validateSnippetRefs(project, locale, revision.Body); reject != nil || e != nil {
 				return reject, e
@@ -294,11 +300,14 @@ func (s *projectSession) snippetBody(project, locale string) (coreapi.KDoc, *pro
 	if json.Unmarshal(s.wire.body["body"], &body) != nil {
 		return typed, invalid("/body"), nil
 	}
-	if !documentValidator.ValidForWrite(body) {
+	if !s.validKDocForWrite(body) {
 		return typed, invalid("/body"), nil
 	}
 	if err := json.Unmarshal(s.wire.body["body"], &typed); err != nil {
 		return typed, invalid("/body"), nil
+	}
+	if reject, err := s.validateInlineDocumentTargets(project, body, "/body"); reject != nil || err != nil {
+		return typed, reject, err
 	}
 	reject, err := s.validateSnippetRefs(project, locale, body)
 	return typed, reject, err
@@ -537,6 +546,9 @@ func (s *projectSession) validateConsumerSnippetRefs(document, locale string, bo
 	var project string
 	if err := s.tx.QueryRow(s.ctx, "SELECT project_id FROM documents WHERE id=$1", document).Scan(&project); err != nil {
 		return nil, err
+	}
+	if reject, err := s.validateInlineDocumentTargets(project, body, "/body"); reject != nil || err != nil {
+		return reject, err
 	}
 	return s.validateSnippetRefs(project, locale, body)
 }

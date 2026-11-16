@@ -40,9 +40,10 @@ type SearchClient interface {
 // Core module. PostgreSQL owns identity, project and durable protocol state;
 // the object store owns immutable Asset version bytes only.
 type API struct {
-	db      *pgxpool.Pool
-	storage ObjectStore
-	search  SearchClient
+	inlineDocumentLinks bool
+	db                  *pgxpool.Pool
+	storage             ObjectStore
+	search              SearchClient
 	// metrics records raw search detail for the two query surfaces
 	// (P4-T006/ADR-031). It is best-effort: a failed insert never changes a
 	// search response, and a nil writer (skeleton without a pool) records
@@ -122,6 +123,12 @@ func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient
 		metrics: search.NewPostgresMetricWriter(pool),
 		events:  analytics.NewPostgresWriter(pool),
 	}
+}
+
+// WithInlineDocumentLinks configures write admission before the API serves requests.
+func (a *API) WithInlineDocumentLinks(enabled bool) *API {
+	a.inlineDocumentLinks = enabled
+	return a
 }
 
 // WithSearch attaches a search engine client to the API.

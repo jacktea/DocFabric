@@ -33,6 +33,7 @@ import {
   type KdocEditorHandle,
 } from "@docfabric/kdoc-editor";
 import { KdocDiffView } from "@docfabric/kdoc-editor/react";
+import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import type { EditorService, Tagged } from "../../services/editorService.ts";
 import { HttpEditorService } from "../../services/editorService.ts";
@@ -260,6 +261,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   const [reloadToken, setReloadToken] = useState(0);
 
   const writable = editorial?.value.editorialState !== "archived" && !busy;
+  const inlineLinks = useInlineDocumentLinks(
+    editorService,
+    projectId,
+    locale,
+    writable && !previewMode && !demoMode,
+  );
 
   const refreshDerived = useCallback(
     async (activeLocale: string) => {
@@ -943,6 +950,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   </div>
                 )}
                 <KdocEditor
+                  {...(!demoMode && inlineLinks.editorProps)}
                   ref={kdocRef}
                   value={parsedAnswer.value}
                   onChange={(value) => {
@@ -1793,6 +1801,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       )}
 
       {/* 相关文档选择（同 Project 文档）；插入锚点由引擎 handle 保留 */}
+      {inlineLinks.picker}
       {documentPickerOpen && (
         <RelatedDocumentPicker
           projectId={projectId}

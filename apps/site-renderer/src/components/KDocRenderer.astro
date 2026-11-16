@@ -58,8 +58,13 @@ const contextFor = (scope: Bindings): KdocRenderContext => ({
       context: contextFor(snippet.bindings),
     };
   },
-  resolveDocument(blockId, attrs) {
-    const binding = scope.documents.find((b) => b.blockId === blockId);
+  resolveDocument(blockId, attrs, occurrenceId) {
+    const binding = scope.documents.find(
+      (b) =>
+        b.blockId === blockId &&
+        b.occurrenceId === occurrenceId &&
+        b.documentId === attrs.documentId,
+    );
     if (!binding) return null;
     const target = resolveDocumentRef(
       manifest,

@@ -65,7 +65,8 @@ type Config struct {
 	OIDCHTTPTimeout     time.Duration
 	// ConsoleOrigins is the exact browser Origin allowlist for cookie CSRF
 	// checks and password login (ADR-043). Comma-separated absolute origins.
-	ConsoleOrigins []string
+	ConsoleOrigins      []string
+	InlineDocumentLinks bool
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -73,6 +74,13 @@ type Config struct {
 // the exit log alone. getenv is injected for testing.
 func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	var cfg Config
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_INLINE_DOCUMENT_LINKS"); ok {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_INLINE_DOCUMENT_LINKS must be a boolean: %w", err)
+		}
+		cfg.InlineDocumentLinks = enabled
+	}
 
 	var missing []string
 	for _, name := range []string{"PGHOST", "PGUSER", "PGDATABASE"} {

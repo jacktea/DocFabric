@@ -183,7 +183,7 @@ func (s *projectSession) faqSaveInput(project string) (coreapi.FaqSaveWorkingCop
 	if json.Unmarshal(s.wire.body["answer"], &body) != nil {
 		return in, invalid("/answer"), nil
 	}
-	if !documentValidator.ValidForWrite(body) {
+	if !s.validKDocForWrite(body) {
 		return in, invalid("/answer"), nil
 	}
 	if err := json.Unmarshal(s.wire.body["answer"], &in.Answer); err != nil {

@@ -3570,6 +3570,7 @@ func (e PublicationHealthStatus) Valid() bool {
 
 // Defines values for PublicationHealthReason.
 const (
+	InvalidDocumentBinding  PublicationHealthReason = "invalid_document_binding"
 	MissingAnchor           PublicationHealthReason = "missing_anchor"
 	MissingApiRevision      PublicationHealthReason = "missing_api_revision"
 	MissingAssetVersion     PublicationHealthReason = "missing_asset_version"
@@ -3581,6 +3582,8 @@ const (
 // Valid indicates whether the value is a known member of the PublicationHealthReason enum.
 func (e PublicationHealthReason) Valid() bool {
 	switch e {
+	case InvalidDocumentBinding:
+		return true
 	case MissingAnchor:
 		return true
 	case MissingApiRevision:
@@ -8411,7 +8414,10 @@ type PublicationReferenceDiagnostic struct {
 	ActualLocale Locale `json:"actualLocale"`
 	BlockId      Id     `json:"blockId"`
 
-	// Pointer RFC 6901 pointer to the KDoc node in the exact source revision.
+	// OccurrenceId Present for an inline link; blockId identifies its source text block.
+	OccurrenceId *Id `json:"occurrenceId,omitempty"`
+
+	// Pointer RFC 6901 pointer to the KDoc node or first mark of an occurrence in the exact source revision.
 	Pointer    string                                   `json:"pointer"`
 	Reason     PublicationReferenceDiagnosticReason     `json:"reason"`
 	Revision   RevisionNumber                           `json:"revision"`
@@ -9030,15 +9036,18 @@ type SitePins struct {
 
 // SitePreview Immutable snapshot plus live expiry. Replay preserves identity but recomputes expiry. Any Project editorial content change conservatively expires the preview; Project defaults and new builds do not.
 type SitePreview struct {
-	CreatedAt       time.Time                 `json:"createdAt"`
-	CreatedByUserId Id                        `json:"createdByUserId"`
-	PreviewId       Id                        `json:"previewId"`
-	ProjectId       Id                        `json:"projectId"`
-	PublicationId   Id                        `json:"publicationId"`
-	SiteId          Id                        `json:"siteId"`
-	Snapshot        PublicationSnapshotDetail `json:"snapshot"`
-	Stale           bool                      `json:"stale"`
-	StaleReasons    []SitePreviewStaleReasons `json:"staleReasons"`
+	CreatedAt       time.Time `json:"createdAt"`
+	CreatedByUserId Id        `json:"createdByUserId"`
+
+	// FaqPayloads Exact write-once FAQ Payload V1 values for entries in this preview manifest, from the same Publication.
+	FaqPayloads   *[]map[string]interface{} `json:"faqPayloads,omitempty"`
+	PreviewId     Id                        `json:"previewId"`
+	ProjectId     Id                        `json:"projectId"`
+	PublicationId Id                        `json:"publicationId"`
+	SiteId        Id                        `json:"siteId"`
+	Snapshot      PublicationSnapshotDetail `json:"snapshot"`
+	Stale         bool                      `json:"stale"`
+	StaleReasons  []SitePreviewStaleReasons `json:"staleReasons"`
 }
 
 // SitePreviewStaleReasons defines model for SitePreview.StaleReasons.

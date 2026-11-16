@@ -40,7 +40,7 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P8-T005 adds an authenticated Analytics read with a nullable report and rates.
   // P3-T015 adds five Publication diagnostic cases, including two rejections.
   assert.equal(report.operations, 171);
-  assert.equal(report.cases, 534);
+  assert.equal(report.cases, 535);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,

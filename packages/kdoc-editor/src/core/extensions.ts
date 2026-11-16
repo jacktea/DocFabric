@@ -22,6 +22,11 @@ import { TaskItemNodeView } from "./taskItem.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
 import { trailingLinePlugin } from "./trailingLine.ts";
 import { pasteHtmlIntoView, isSafeHref } from "./clipboardPaste.ts";
+import {
+  copyDocumentLinks,
+  pasteDocumentLinks,
+  repairDocumentLinkRanges,
+} from "./documentLinks.ts";
 import { markdownToHtml } from "./markdownPaste.ts";
 import {
   tableEditingPlugin,
@@ -388,6 +393,7 @@ const parseRulesForMark = (name: string): (TagParseRule | StyleParseRule)[] => {
  * 行为与旧版一致：一律拦截。
  */
 export interface EditorHostHooks {
+  documentLinkProject?: string;
   onImageFiles?: (files: File[]) => void;
   /** 编辑或操作文档末尾非空块时自动在末尾生成下一个空段落块。 */
   ensureTrailingBlock?: boolean;
@@ -416,6 +422,25 @@ export const editorStatePlugins = (
   restriction: EditorBlockRestriction = {},
 ) => [
   history(),
+  new Plugin({
+    appendTransaction(transactions, _oldState, state) {
+      if (!transactions.some((transaction) => transaction.docChanged)) return;
+      const transaction = repairDocumentLinkRanges(state);
+      return transaction.docChanged ? transaction : undefined;
+    },
+    props: {
+      handleDOMEvents: {
+        copy: (view, event) =>
+          hooks.documentLinkProject
+            ? copyDocumentLinks(view, event, hooks.documentLinkProject)
+            : false,
+        cut: (view, event) =>
+          hooks.documentLinkProject
+            ? copyDocumentLinks(view, event, hooks.documentLinkProject)
+            : false,
+      },
+    },
+  }),
   // P2-T031: 列宽拖拽手柄（装饰 + mousedown 委托，写 KDoc 合法 colwidth）。
   // 必须注册在 tableEditingPlugin 之前：PM 的 handleDOMEvents 按 someProp 的
   // 插件顺序调用并在首个 truthy 返回处停止——手柄 mousedown 在这里被消费，
@@ -476,6 +501,11 @@ export const editorStatePlugins = (
         const inCodeBlock =
           view.state.selection.$from.parent.type.name === "codeBlock";
         if (!inCodeBlock) {
+          if (
+            hooks.documentLinkProject &&
+            pasteDocumentLinks(view, event, hooks.documentLinkProject)
+          )
+            return true;
           // 2026-11-10: 外部富文本不再一律降级为纯文本。HTML 经封闭
           // schema 解析：只有 KDoc 注册的节点/mark 能进入文档，脚本、
           // iframe、事件属性与不安全链接在 sanitize 阶段移除。
@@ -1051,12 +1081,13 @@ export const createEditorExtensions = (
     Mark.create({
       name: "documentLink",
       inclusive: false,
+      excludes: "documentLink link",
       addAttributes: () => ({
         occurrenceId: { default: null, rendered: false },
         documentId: { default: null, rendered: false },
         blockId: { default: null, rendered: false },
       }),
-      renderHTML: () => ["span", 0],
+      renderHTML: () => ["span", { class: "kdoc-link" }, 0],
     }),
     // P2-T029: KDoc textStyle mark。渲染只为编辑期显示（span style），
     // 序列化仍走 KDoc marks.attrs；未设置的属性保持 null/undefined，由

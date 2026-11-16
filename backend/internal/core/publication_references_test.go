@@ -53,15 +53,10 @@ func TestFrozenDocumentLinks(t *testing.T) {
 	inline := read("kdoc-schema", "fixtures", "cases", "valid-document-links.json")
 	var validBody map[string]any
 	decode(inline, &validBody)
-	if verdict, issues := documentValidator.Validate(validBody); verdict != "valid" || documentValidator.ValidForWrite(validBody) {
-		t.Fatalf("inline KDoc must pass formal validation and fail write admission: %s %v", verdict, issues)
-	}
-	// Even a formally valid inline body cannot be materialized until the
-	// producer can emit complete occurrence bindings.
-	for _, scope := range []string{"document", "snippet", "faq"} {
-		check := publicationReferences{funnel: &pinnedFunnel{}}
-		if err := check.check(scope, "source", "en", "en", 1, validBody); err != nil || !check.blocked {
-			t.Fatalf("%s snapshot producer did not block inline content: %v", scope, err)
+	for _, enabled := range []bool{false, true} {
+		session := projectSession{api: (&API{}).WithInlineDocumentLinks(enabled)}
+		if session.validKDocForWrite(validBody) != enabled {
+			t.Fatalf("inline KDoc write admission disagrees with flag %v", enabled)
 		}
 	}
 	for _, tc := range matrix.Cases {

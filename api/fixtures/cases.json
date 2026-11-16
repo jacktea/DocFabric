@@ -14709,6 +14709,46 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "p2-t049-masked-inline-occurrence",
+      "operationId": "createSitePreview",
+      "direction": "response",
+      "status": 422,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/problem+json"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:validation-failed",
+          "title": "Invalid input",
+          "status": 422,
+          "code": "VALIDATION_FAILED",
+          "traceId": "trace-1",
+          "errors": [
+            {
+              "pointer": "/references",
+              "code": "inconsistent"
+            }
+          ],
+          "referenceDiagnostics": [
+            {
+              "sourceKind": "document",
+              "sourceId": "doc-a",
+              "revision": 1,
+              "actualLocale": "en",
+              "targetLocale": "en",
+              "blockId": "source-paragraph",
+              "pointer": "/content/0/content/0/marks/1",
+              "reason": "target_unavailable",
+              "occurrenceId": "occ-first"
+            }
+          ],
+          "diagnosticsTruncated": false
+        }
+      },
+      "expect": "valid"
     }
   ]
 }

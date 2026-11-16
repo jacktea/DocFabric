@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"errors"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -37,18 +38,22 @@ func (r *publicationReferences) readableDocument(id string) (documentRow, error)
 
 func (r *publicationReferences) check(kind, id, actual, target string, revision int64, body map[string]any) error {
 	key := normalizeLocale(target)
-	// The snapshot producer will build these bindings in P2-T049. Refuse
-	// inline content here even if it entered storage through another version.
-	if links, _ := kdoc.InspectDocumentLinks(body); len(links) > 0 {
-		r.blocked = true
-	}
 	for _, ref := range kdocHealthRefs(body) {
 		if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference {
 			continue
 		}
 		pin := r.funnel.pinned[key][ref.targetID]
 		if pin != nil && (ref.anchor == "" || hasBlockId(pin.body, ref.anchor)) {
-			continue
+			if ref.occurrenceID == "" {
+				continue
+			}
+			target, err := r.readableDocument(ref.targetID)
+			if err != nil {
+				return err
+			}
+			if target.role() != "" {
+				continue
+			}
 		}
 		r.blocked = true
 		if kind == "document" {
@@ -74,6 +79,9 @@ func (r *publicationReferences) check(kind, id, actual, target string, revision 
 			SourceKind: coreapi.PublicationReferenceDiagnosticSourceKind(kind),
 			SourceId:   id, Revision: int(revision), ActualLocale: actual, TargetLocale: target,
 			BlockId: ref.blockID, Pointer: ref.pointer, Reason: "target_unavailable",
+		}
+		if ref.occurrenceID != "" {
+			item.OccurrenceId = &ref.occurrenceID
 		}
 		if row.role() != "" {
 			item.TargetDocumentId = &row.id
@@ -116,50 +124,7 @@ func ValidPublicationDocumentReferences(raw []byte, files map[string][]byte) boo
 			return false
 		}
 		bindings, _ := entry["bindings"].(map[string]any)
-		byBlock := map[string]map[string]any{}
-		byOccurrence := map[string]map[string]any{}
-		for _, b := range bindingEntries(bindings, "documents") {
-			if id, present := b["occurrenceId"]; present {
-				occurrenceID, _ := id.(string)
-				if occurrenceID == "" || byOccurrence[occurrenceID] != nil {
-					return false
-				}
-				byOccurrence[occurrenceID] = b
-				continue
-			}
-			block, _ := b["blockId"].(string)
-			if block == "" || byBlock[block] != nil {
-				return false
-			}
-			byBlock[block] = b
-		}
-		links, _ := kdoc.InspectDocumentLinks(body)
-		if len(links) != len(byOccurrence) {
-			return false
-		}
-		matches := func(binding map[string]any, documentID, anchor string) bool {
-			if binding == nil || binding["documentId"] != documentID || binding["targetLocale"] != locale {
-				return false
-			}
-			target := closure.documents[normalizeLocale(locale)][documentID]
-			return target != nil && (anchor == "" || hasBlockId(target, anchor))
-		}
-		for id, link := range links {
-			b := byOccurrence[id]
-			if b["blockId"] != link.SourceBlockID || !matches(b, link.DocumentID, link.BlockID) {
-				return false
-			}
-		}
-		for _, ref := range kdocHealthRefs(body) {
-			if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference {
-				continue
-			}
-			if !matches(byBlock[ref.blockID], ref.targetID, ref.anchor) {
-				return false
-			}
-			delete(byBlock, ref.blockID)
-		}
-		return len(byBlock) == 0
+		return checkFrozenDocumentReferences(closure, body, bindings, locale, func(string, string, coreapi.PublicationHealthReason) {})
 	}
 	for _, doc := range manifestEntries(manifest["documents"]) {
 		locale, _ := manifestLocale(doc)
@@ -183,4 +148,63 @@ func ValidPublicationDocumentReferences(raw []byte, files map[string][]byte) boo
 		}
 	}
 	return true
+}
+
+// The Worker and frozen audit use the same exact binding checks. Block
+// references and inline occurrences have distinct identity spaces.
+func checkFrozenDocumentReferences(closure *publicationClosure, body map[string]any, bindings map[string]any, locale string, issue func(string, string, coreapi.PublicationHealthReason)) bool {
+	type identity struct{ block, occurrence string }
+	keyFor := func(block, occurrence string) identity {
+		if occurrence != "" {
+			return identity{occurrence: occurrence}
+		}
+		return identity{block: block}
+	}
+	pins := map[identity]map[string]any{}
+	valid := true
+	report := func(pointer, target string, reason coreapi.PublicationHealthReason) {
+		valid = false
+		issue(pointer, target, reason)
+	}
+	for i, pin := range bindingEntries(bindings, "documents") {
+		block, _ := pin["blockId"].(string)
+		occurrence, _ := pin["occurrenceId"].(string)
+		doc, _ := pin["documentId"].(string)
+		key := keyFor(block, occurrence)
+		_, hasOccurrence := pin["occurrenceId"]
+		if block == "" || (hasOccurrence && occurrence == "") || pins[key] != nil {
+			report("/bindings/documents/"+strconv.Itoa(i), doc, coreapi.InvalidDocumentBinding)
+			continue
+		}
+		pins[key] = pin
+	}
+	for _, ref := range kdocHealthRefs(body) {
+		if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference {
+			continue
+		}
+		key := keyFor(ref.blockID, ref.occurrenceID)
+		pin := pins[key]
+		delete(pins, key)
+		pointer := ref.pointer
+		if ref.occurrenceID == "" {
+			pointer = "/blocks/" + ref.blockID
+		}
+		if pin == nil || pin["blockId"] != ref.blockID || pin["documentId"] != ref.targetID || pin["targetLocale"] != locale {
+			report(pointer, ref.targetID, coreapi.InvalidDocumentBinding)
+			continue
+		}
+		target := closure.documents[normalizeLocale(locale)][ref.targetID]
+		switch {
+		case target == nil:
+			report(pointer, ref.targetID, coreapi.MissingManifestDocument)
+		case ref.anchor != "" && !hasBlockId(target, ref.anchor):
+			report(pointer, ref.targetID, coreapi.MissingAnchor)
+		}
+	}
+	for _, pin := range pins {
+		block, _ := pin["blockId"].(string)
+		doc, _ := pin["documentId"].(string)
+		report("/blocks/"+block, doc, coreapi.InvalidDocumentBinding)
+	}
+	return valid
 }

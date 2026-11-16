@@ -1,7 +1,7 @@
 # ADR-048 — 行内文档引用与冻结绑定
 
 - 状态：Accepted，2026-11-16，P2-T048
-- 合同：KDoc / Publication / FAQ payload 保持 V1，OpenAPI 0.60.0（171 个既有操作）
+- 合同：KDoc / Publication / FAQ payload 保持 V1，OpenAPI 0.60.0 引入语法，0.61.0 接通预览和诊断（171 个既有操作）
 - 上游：[ADR-001](ADR-001-kdoc-stable-contract.md)、[ADR-003](ADR-003-publication-manifest.md)、[ADR-004](ADR-004-working-copy-revision.md)、[ADR-007](ADR-007-renderer-isolation.md)、[ADR-045](ADR-045-dependency-health.md)
 
 ## 表示与定位
@@ -27,3 +27,11 @@ Document、Snippet 和固定 FAQ answer payload 继续使用 `bindings.documents
 1. P2-T048 先交付正式 Schema、跨端校验、API 模型和只读兼容。Adapter 与编辑器能载入并保留 mark，通用 Renderer、管理预览和 Reader 保留文字及其他格式。Worker 能核对已具备完整绑定的固定输入。Core 的 Document、FAQ、Snippet 写入口继续拒绝该 mark，现有候选生成明确阻断含新语法的内容。
 2. P2-T049 接通写作与复制、FAQ/Snippet 校验、当前内容健康、冻结健康审计、发布预检和候选生成、Worker、管理预览、公开及受限 Reader、搜索投影验收。点击只使用授权目标或同快照冻结路由。共用字节与权限闭包通过真实联合验收后，所有在用消费端先就绪，再统一启用服务端写入和写作入口。混跑期间保持写入禁用，启用后回退版本也须可读。
 3. 历史正文和制品继续按原快照读取。跨站引用由 P3-T016 单独处理。
+
+
+### P2-T049 写入切换
+
+- 混跑期间保持 Core 环境变量 `DOCFABRIC_INLINE_DOCUMENT_LINKS` 和管理端构建变量 `VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS` 为默认关闭。先更新 Core、Worker、管理预览以及公开／受限 Renderer，并确认恢复候选具备 V1 新语法的读取能力。
+- 真实联合验收和消费端就绪后，将所有写入 Core 实例的变量设为 `true`，再上线以 `VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS=true` 构建的管理端。部署顺序以所有实例与消费端的就绪状态为依据。
+- 需要停写时先关闭管理端入口，再关闭 Core 准入。保留支持本合同的读取、快照和 Worker 版本。已经写有新语法的草稿仍可读取，也可移除链接后保存。已固定的 Publication 继续构建、读取和回滚。
+- 剪贴板在同一管理端页面内通过短期随机令牌绑定可信 ProseMirror 内容与 Project。跨 Project、跨页面运行实例以及外部 HTML 走原有富文本降级。目标可读性和同 Project 限制由 Core 写入时重新核对。
