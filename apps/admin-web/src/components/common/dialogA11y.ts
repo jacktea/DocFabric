@@ -100,6 +100,13 @@ export function useDialogAccessibility({
       if (overlayStack[overlayStack.length - 1] !== stackId) return;
       // Native dialogs use the browser top layer and handle their own focus.
       if (document.activeElement?.closest("dialog[open]")) return;
+      // UiSelect mounts its own focused listbox outside the containing dialog.
+      if (
+        event.target instanceof Element &&
+        !container?.contains(event.target) &&
+        event.target.closest('[role="listbox"]')
+      )
+        return;
       if (event.key === "Escape") {
         event.stopPropagation();
         onCloseRef.current();

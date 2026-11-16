@@ -33,6 +33,7 @@ interface ProjectAppShellProps {
   initialSwitcherOpen?: boolean;
   initialCreateOpen?: boolean;
   initialSpaceId?: string | null;
+  registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
   initialSpaceTab?: "overview" | "structure" | "permissions" | "settings";
   onSelectRoute: (routeId: string) => void;
   onSelectProject: (project: Project) => void;
@@ -85,6 +86,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   initialCreateOpen = false,
   initialSpaceId = null,
   initialSpaceTab = "overview",
+  registerSpaceSettingsLeave,
   onSelectRoute,
   onSelectProject,
   onNavigateToHub,
@@ -249,6 +251,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           initialCreateOpen={initialCreateOpen}
           initialSpaceId={initialSpaceId}
           initialSpaceTab={initialSpaceTab}
+          registerSpaceSettingsLeave={registerSpaceSettingsLeave}
         />
       </div>
     </div>

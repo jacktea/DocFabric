@@ -92,6 +92,7 @@ interface WorkspaceSlotProps {
   searchFocusRequest: number;
   initialCreateOpen?: boolean;
   initialSpaceId?: string | null;
+  registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
   initialSpaceTab?: "overview" | "structure" | "permissions" | "settings";
 }
 
@@ -103,6 +104,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   initialCreateOpen = false,
   initialSpaceId = null,
   initialSpaceTab = "overview",
+  registerSpaceSettingsLeave,
 }) => {
   const currentNav = PROJECT_NAV_ITEMS.find((item) => item.id === activeRoute);
   const [editorHash, setEditorHash] = useState(window.location.hash);
@@ -226,6 +228,8 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     if (selectedSpaceId) {
       return (
         <SpaceDetailView
+          key={currentProject.id + "/" + selectedSpaceId}
+          registerSpaceSettingsLeave={registerSpaceSettingsLeave}
           currentProject={currentProject}
           spaceId={selectedSpaceId}
           initialTab={selectedSpaceTab}

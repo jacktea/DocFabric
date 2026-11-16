@@ -6,12 +6,12 @@ import {
 } from "../services/documentService.ts";
 import type {
   CoreDocument,
-  CoreSpace,
+  CoreSpaceIdentity,
   CoreCollection,
 } from "../services/coreApiTypes.ts";
 
 test("Document Management: Single row per Document Identity (no duplication by locale or collection)", () => {
-  const mockSpaces: CoreSpace[] = [
+  const mockSpaces: CoreSpaceIdentity[] = [
     {
       spaceId: "space-1",
       projectId: "proj-1",

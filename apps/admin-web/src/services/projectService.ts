@@ -56,6 +56,7 @@ export function adaptCoreProject(
     starred: extra?.starred ?? false,
     status: core.lifecycle,
     role: core.authorization.role,
+    defaultLocale: core.defaultLocale,
     metricsAvailable: extra?.metricsAvailable ?? false,
   };
 }

@@ -92,6 +92,15 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   // 弹窗状态
   const [createModalOpen, setCreateModalOpen] = useState(initialCreateOpen);
 
+  const writableSpaces = spaces.filter(
+    (space) =>
+      space.lifecycle === "active" &&
+      (docService.demo || (space.role && space.role !== "viewer")),
+  );
+  const canCreate =
+    currentProject.status === "active" &&
+    (docService.demo || writableSpaces.length > 0);
+
   // 分页状态
   const [pageSize, setPageSize] = useState(50);
   const [currentPage, setCurrentPage] = useState(1);
@@ -303,14 +312,16 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
               <span>导入文档</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setCreateModalOpen(true)}
-              className="console-button console-button-primary"
-            >
-              <Icon name="add" size={16} />
-              <span>新建文档</span>
-            </button>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setCreateModalOpen(true)}
+                className="console-button console-button-primary"
+              >
+                <Icon name="add" size={16} />
+                <span>新建文档</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -445,14 +456,15 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       </div>
 
       {/* 新建文档弹窗 */}
-      <CreateDocumentModal
-        projectId={currentProject.id}
-        spaces={spaces}
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
-        onSuccess={handleDocumentCreated}
-        service={docService}
-      />
+      {createModalOpen && currentProject.status === "active" && (
+        <CreateDocumentModal
+          projectId={currentProject.id}
+          spaces={writableSpaces}
+          onClose={() => setCreateModalOpen(false)}
+          onSuccess={handleDocumentCreated}
+          service={docService}
+        />
+      )}
     </main>
   );
 };

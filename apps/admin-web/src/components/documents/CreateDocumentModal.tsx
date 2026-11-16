@@ -1,154 +1,180 @@
-import React, { useState, useEffect, useRef } from "react";
-import type { SpaceItem, CollectionItem, DocumentItem } from "../../types.ts";
-import type {
-  CreateDocumentInput,
-  DocumentService,
+import { useEffect, useRef, useState } from "react";
+import type { SpaceItem, DocumentItem } from "../../types.ts";
+import {
+  defaultDocumentService,
+  type CreateDocumentInput,
+  type DocumentCreationContext,
+  type DocumentService,
 } from "../../services/documentService.ts";
-import { defaultDocumentService } from "../../services/documentService.ts";
 import { Icon } from "../common/Icon.tsx";
 import { UiSelect } from "../common/Select.tsx";
 import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import {
+  audienceOptions,
+  localePattern,
+} from "../spaces/SpaceMetadataFields.tsx";
 
 interface CreateDocumentModalProps {
   projectId: string;
   spaces: SpaceItem[];
-  isOpen: boolean;
   onClose: () => void;
   onSuccess: (newDoc: DocumentItem) => void;
-  /** 文档服务实例：真实模式由列表视图注入 HttpDocumentService。 */
   service?: DocumentService;
 }
 
-export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
+export function CreateDocumentModal({
   projectId,
   spaces,
-  isOpen,
   onClose,
   onSuccess,
   service = defaultDocumentService,
-}) => {
-  const [spaceId, setSpaceId] = useState<string>(spaces[0]?.id || "");
-  const [availableCollections, setAvailableCollections] = useState<
-    CollectionItem[]
-  >([]);
+}: CreateDocumentModalProps) {
+  const [chosenSpace, setChosenSpace] = useState("");
   const [selectedColIds, setSelectedColIds] = useState<string[]>([]);
   const [primaryColId, setPrimaryColId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
-  const [locale, setLocale] = useState("zh-CN");
-  const [audience, setAudience] = useState<
-    "public" | "customer" | "partner" | "internal" | "private"
-  >("customer");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [editedLocale, setEditedLocale] = useState<string>();
+  const [editedAudience, setEditedAudience] =
+    useState<CreateDocumentInput["audience"]>();
+  const [load, setLoad] = useState<{
+    id: string;
+    context?: DocumentCreationContext;
+    error?: string;
+  }>();
+  const [retry, setRetry] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [refreshNeeded, setRefreshNeeded] = useState(false);
+  const submittingRef = useRef(false);
+  const titleInput = useRef<HTMLInputElement>(null);
+  const lastRequest = useRef<{ body: string; key: string }>(null);
 
-  const titleInputRef = useRef<HTMLInputElement>(null);
+  const spaceId = chosenSpace || spaces[0]?.id || "";
+  const current = load?.id === spaceId ? load : undefined;
+  const context = current?.context;
+  const locale = editedLocale ?? context?.locale ?? "";
+  const audience = editedAudience ?? context?.audience;
+  const requestClose = () => {
+    if (submittingRef.current) return;
+    if (
+      (title ||
+        editedLocale !== undefined ||
+        editedAudience ||
+        selectedColIds.length) &&
+      !window.confirm("放弃尚未创建的文档？")
+    )
+      return;
+    onClose();
+  };
+  const overlayRef = useDialogAccessibility({ onClose: requestClose });
 
-  // 当弹窗打开且 spaceId 变化时，重新加载该 Space 下的 Collections。
-  // 关闭状态不发请求（真实模式下避免无凭证的悬挂读取）。
   useEffect(() => {
-    if (!isOpen) return;
-    if (spaceId) {
-      service
-        .listCollections(spaceId)
-        .then((cols) => {
-          setAvailableCollections(cols);
-          // 清理不属于新 Space 的已选集合
-          setSelectedColIds([]);
-          setPrimaryColId(null);
-        })
-        .catch(() => {
-          setAvailableCollections([]);
-          setSelectedColIds([]);
-          setPrimaryColId(null);
-        });
-    } else {
-      setAvailableCollections([]);
-      setSelectedColIds([]);
-      setPrimaryColId(null);
-    }
-  }, [spaceId, service, isOpen]);
+    if (!spaceId) return;
+    const controller = new AbortController();
+    void service
+      .getCreationContext(projectId, spaceId, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setLoad({ id: spaceId, context: result });
+          setSelectedColIds((ids) =>
+            ids.filter((id) =>
+              result.collections.some((collection) => collection.id === id),
+            ),
+          );
+          setPrimaryColId((id) =>
+            result.collections.some((collection) => collection.id === id)
+              ? id
+              : null,
+          );
+        }
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setLoad({
+            id: spaceId,
+            error:
+              error instanceof TypeError
+                ? "无法连接服务器。"
+                : error instanceof Error
+                  ? error.message
+                  : "无法读取所选空间。",
+          });
+        }
+      });
+    return () => controller.abort();
+  }, [spaceId, projectId, service, retry]);
 
-  // 打开弹窗时初始化并聚焦
-  useEffect(() => {
-    if (isOpen) {
-      if (spaces.length > 0 && !spaceId) {
-        setSpaceId(spaces[0].id);
-      }
-      setError(null);
-      setTimeout(() => {
-        titleInputRef.current?.focus();
-      }, 50);
-    }
-  }, [isOpen, spaces, spaceId]);
+  const changeSpace = (value: string) => {
+    if (value === spaceId) return;
+    setChosenSpace(value);
+    setLoad(undefined);
+    setSelectedColIds([]);
+    setPrimaryColId(null);
+    setError("");
+    setRefreshNeeded(false);
+  };
 
-  // 支持 Escape 键关闭
-  // 键盘收敛（P2-T013）：Tab 循环/Esc 关闭/关闭后焦点恢复；标题输入焦点由下方自行管理。
-  const overlayRef = useDialogAccessibility({
-    onClose,
-    active: isOpen,
-    moveFocusOnOpen: false,
-  });
-
-  if (!isOpen) return null;
-
-  const handleToggleCol = (colId: string) => {
-    if (selectedColIds.includes(colId)) {
-      const next = selectedColIds.filter((id) => id !== colId);
+  const toggleCollection = (id: string) => {
+    if (selectedColIds.includes(id)) {
+      const next = selectedColIds.filter((item) => item !== id);
       setSelectedColIds(next);
-      if (primaryColId === colId) {
-        setPrimaryColId(next[0] || null);
-      }
+      if (primaryColId === id) setPrimaryColId(next[0] ?? null);
     } else {
-      const next = [...selectedColIds, colId];
-      setSelectedColIds(next);
-      if (!primaryColId) {
-        setPrimaryColId(colId);
-      }
+      setSelectedColIds([...selectedColIds, id]);
+      if (!primaryColId) setPrimaryColId(id);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!spaceId) {
-      setError("请选择所属知识空间");
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (
+      !context ||
+      !audience ||
+      !locale ||
+      submittingRef.current ||
+      refreshNeeded
+    )
       return;
-    }
     if (!title.trim()) {
-      setError("请输入文档标题");
-      titleInputRef.current?.focus();
+      setError("请输入文档标题。");
+      titleInput.current?.focus();
       return;
     }
-
-    setLoading(true);
-    setError(null);
+    const input: CreateDocumentInput = {
+      projectId,
+      spaceId,
+      title: title.trim(),
+      locale,
+      audience,
+      collectionIds: selectedColIds,
+      primaryCollectionId: primaryColId,
+    };
+    const body = JSON.stringify(input);
+    if (lastRequest.current?.body !== body)
+      lastRequest.current = { body, key: crypto.randomUUID() };
+    submittingRef.current = true;
+    setSubmitting(true);
+    setError("");
     try {
-      const input: CreateDocumentInput = {
-        projectId,
-        spaceId,
-        title: title.trim(),
-        locale,
-        audience,
-        collectionIds: selectedColIds,
-        primaryCollectionId: primaryColId,
-        // 适用产品版本不在此硬编码：真实模式经正式契约省略即继承 Project 默认
-        // （AGENTS：默认产品版本只影响后续新建文档初始值），fixture 服务保留演示默认。
-      };
-
-      const created = await service.createDocument(input);
-      // 清空表单
-      setTitle("");
-      setSelectedColIds([]);
-      setPrimaryColId(null);
+      const created = await service.createDocument(
+        input,
+        lastRequest.current.key,
+      );
       onSuccess(created);
       onClose();
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("创建文档失败，请检查输入或权限");
-      }
+    } catch (error) {
+      const status = (error as { status?: number }).status;
+      setRefreshNeeded(status === 403 || status === 404 || status === 409);
+      setError(
+        error instanceof TypeError
+          ? "无法连接服务器，请重试。"
+          : error instanceof Error
+            ? error.message
+            : "创建文档失败，请重试。",
+      );
     } finally {
-      setLoading(false);
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -158,199 +184,204 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-document-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
     >
-      <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden animate-fadeIn">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600">
-              <Icon name="post_add" size={18} />
-            </div>
-            <div>
-              <h2
-                id="create-document-title"
-                className="text-sm font-semibold text-slate-800"
-              >
-                新建知识文档
-              </h2>
-              <p className="text-xs text-slate-500">
-                创建文档 identity 并初始化草稿 WorkingCopy
-              </p>
-            </div>
-          </div>
+      <form
+        onSubmit={submit}
+        className="console-panel flex w-full max-w-lg max-h-[90dvh] flex-col overflow-hidden shadow-2xl"
+      >
+        <header className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--console-line)]">
+          <h2 id="create-document-title" className="font-semibold">
+            新建知识文档
+          </h2>
           <button
             type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1 rounded hover:bg-slate-100 transition-colors"
-            title="关闭 (Esc)"
+            aria-label="关闭"
+            className="console-button"
+            onClick={requestClose}
+            disabled={submitting}
           >
-            <Icon name="close" size={18} />
+            <Icon name="close" size={16} />
           </button>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+        </header>
+        <div className="overflow-y-auto p-5 space-y-4">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-start gap-2">
-              <Icon
-                name="error"
-                size={16}
-                className="text-red-500 shrink-0 mt-0.5"
-              />
-              <span className="leading-tight">{error}</span>
-            </div>
+            <p role="alert" className="text-sm text-rose-700">
+              {error}
+            </p>
           )}
-
-          {/* 所属知识空间 (必填) */}
-          <div className="space-y-1.5">
+          <div>
             <label
               htmlFor="doc-space-select"
-              className="block font-medium text-slate-700"
+              className="block text-xs font-medium mb-1"
             >
-              所属知识空间 <span className="text-red-500">*</span>
+              所属知识空间
             </label>
             <UiSelect
               id="doc-space-select"
               value={spaceId}
-              onChange={(val) => setSpaceId(val)}
-              options={spaces.map((s) => ({
-                value: s.id,
-                label: `${s.name} (${s.id})`,
+              onChange={changeSpace}
+              sizeVariant="md"
+              disabled={submitting || spaces.length === 0}
+              placeholder="暂无可创建文档的空间"
+              options={spaces.map(({ id, name }) => ({
+                value: id,
+                label: name,
               }))}
             />
-            <p className="text-[11px] text-slate-400">
-              根据领域约束，文档必须且只能归属于一个知识空间。
-            </p>
           </div>
-
-          {/* 集合归属 (可选，未选为 Space 根节点) */}
-          <div className="space-y-1.5">
-            <label className="block font-medium text-slate-700">
-              集合归属 (可选)
-            </label>
-            {availableCollections.length === 0 ? (
-              <div className="text-[11px] text-slate-400 bg-slate-50 border border-slate-200/80 rounded-lg p-2.5">
-                当前知识空间尚未创建集合，文档将直接位于知识空间根节点。
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-36 overflow-y-auto p-2 border border-slate-200 rounded-lg bg-slate-50/50">
-                {availableCollections.map((col) => {
-                  const isChecked = selectedColIds.includes(col.id);
-                  const isPrimary = primaryColId === col.id;
-                  return (
-                    <div
-                      key={col.id}
-                      className="flex items-center justify-between p-1.5 rounded hover:bg-white transition-colors"
-                    >
-                      <label className="flex items-center gap-2 cursor-pointer flex-1">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => handleToggleCol(col.id)}
-                          className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 h-3.5 w-3.5 cursor-pointer"
-                        />
-                        <span className="text-slate-700">{col.name}</span>
-                      </label>
-                      {isChecked && (
-                        <button
-                          type="button"
-                          onClick={() => setPrimaryColId(col.id)}
-                          className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
-                            isPrimary
-                              ? "bg-amber-100 text-amber-800 border-amber-300 font-semibold"
-                              : "text-slate-500 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {isPrimary ? "★ 主集合" : "设为主集合"}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <p className="text-[11px] text-slate-400">
-              多集合引用同一文档 identity；未选择集合时直接位于空间根节点。
-            </p>
-          </div>
-
-          {/* 文档标题 (必填) */}
-          <div className="space-y-1.5">
+          <div>
             <label
               htmlFor="doc-title-input"
-              className="block font-medium text-slate-700"
+              className="block text-xs font-medium mb-1"
             >
-              文档标题 <span className="text-red-500">*</span>
+              文档标题
             </label>
             <input
               id="doc-title-input"
-              ref={titleInputRef}
-              type="text"
+              ref={titleInput}
+              autoFocus
+              required
+              className="console-input w-full text-sm"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="例如：系统接入与鉴权协议说明"
-              className="console-input w-full text-xs px-3 py-2 focus:outline-none focus:border-[var(--console-accent)] focus:ring-1 focus:ring-[var(--console-accent)] transition-colors"
+              onChange={(event) => setTitle(event.target.value)}
+              disabled={submitting}
             />
           </div>
-
-          {/* 语言与受众 */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
+          {spaceId && !current && (
+            <p className="console-muted text-sm" role="status">
+              正在读取空间默认值与集合…
+            </p>
+          )}
+          {(current?.error || refreshNeeded) && (
+            <div className="space-y-2">
+              {current?.error && (
+                <p role="alert" className="text-sm text-rose-700">
+                  {current.error}
+                </p>
+              )}
+              <button
+                type="button"
+                className="console-button"
+                onClick={() => {
+                  setLoad(undefined);
+                  setRefreshNeeded(false);
+                  setError("");
+                  setRetry((previous) => previous + 1);
+                }}
+              >
+                重试读取空间
+              </button>
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
               <label
                 htmlFor="doc-locale-select"
-                className="block font-medium text-slate-700"
+                className="block text-xs font-medium mb-1"
               >
                 首选语言
               </label>
-              <UiSelect
+              <input
                 id="doc-locale-select"
+                className="console-input w-full text-sm"
+                required
+                pattern={localePattern}
+                disabled={!context || submitting || refreshNeeded}
                 value={locale}
-                onChange={(val) => setLocale(val)}
-                options={[
-                  { value: "zh-CN", label: "简体中文 (zh-CN)" },
-                  { value: "en-US", label: "English (en-US)" },
-                ]}
+                list="doc-locale-suggestions"
+                onChange={(event) => setEditedLocale(event.target.value)}
               />
+              <datalist id="doc-locale-suggestions">
+                <option value="zh-CN" />
+                <option value="en-US" />
+              </datalist>
             </div>
-
-            <div className="space-y-1.5">
+            <div>
               <label
                 htmlFor="doc-audience-select"
-                className="block font-medium text-slate-700"
+                className="block text-xs font-medium mb-1"
               >
-                受众范围
+                受众分类
               </label>
               <UiSelect
                 id="doc-audience-select"
-                value={audience}
-                onChange={(val) => setAudience(val as any)}
-                options={[
-                  { value: "customer", label: "Customer (客户可见)" },
-                  { value: "public", label: "Public (公开知识)" },
-                  { value: "partner", label: "Partner (生态伙伴)" },
-                  { value: "internal", label: "Internal (内部团队)" },
-                  { value: "private", label: "Private (私密草稿)" },
-                ]}
+                sizeVariant="md"
+                value={audience ?? ""}
+                disabled={!context || submitting || refreshNeeded}
+                onChange={(value) =>
+                  setEditedAudience(value as CreateDocumentInput["audience"])
+                }
+                options={audienceOptions.map((option) => ({
+                  ...option,
+                  value: option.value.toLowerCase(),
+                }))}
               />
             </div>
           </div>
-
-          {/* 底部操作 */}
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-            <button type="button" onClick={onClose} className="console-button">
-              取消
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="console-button console-button-primary"
-            >
-              {loading ? "创建中..." : "创建文档"}
-            </button>
-          </div>
-        </form>
-      </div>
+          {context && (
+            <fieldset className="space-y-2" disabled={submitting}>
+              <legend className="text-xs font-medium mb-1">
+                集合归属（可选）
+              </legend>
+              {context.collections.length === 0 ? (
+                <p className="console-muted text-xs">
+                  当前空间暂无集合，文档将位于空间根节点。
+                </p>
+              ) : (
+                <div className="max-h-36 overflow-y-auto rounded-lg border border-[var(--console-line)] p-2">
+                  {context.collections.map((item) => {
+                    const checked = selectedColIds.includes(item.id);
+                    const primary = primaryColId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-2 p-1"
+                      >
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCollection(item.id)}
+                          />
+                          {item.name}
+                        </label>
+                        {checked && (
+                          <button
+                            type="button"
+                            className="console-button text-xs"
+                            aria-pressed={primary}
+                            onClick={() => setPrimaryColId(item.id)}
+                          >
+                            {primary ? "主集合" : "设为主集合"}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </fieldset>
+          )}
+        </div>
+        <footer className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--console-line)]">
+          <button
+            type="button"
+            className="console-button"
+            disabled={submitting}
+            onClick={requestClose}
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            className="console-button console-button-primary"
+            disabled={!context || submitting || refreshNeeded}
+          >
+            {submitting ? "创建中…" : "创建文档"}
+          </button>
+        </footer>
+      </form>
     </div>
   );
-};
+}

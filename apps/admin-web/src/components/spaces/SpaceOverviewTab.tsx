@@ -15,7 +15,7 @@ interface SpaceOverviewTabProps {
   /** false: contract-backed view; fields without a caliber render 未提供. */
   contractMode?: boolean;
   onNavigateTab: (tab: "structure" | "permissions" | "settings") => void;
-  onCreateDocument: () => void;
+  onCreateDocument?: () => void;
 }
 
 export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
@@ -27,8 +27,6 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
   onNavigateTab,
   onCreateDocument,
 }) => {
-  const isArchived = space.lifecycle === "archived";
-
   // 顶级集合列表（用于骨架预览）
   const rootCollections = collections
     .filter((c) => c.parentId === null)
@@ -104,7 +102,7 @@ export const SpaceOverviewTab: React.FC<SpaceOverviewTabProps> = ({
               查看内容结构
               <Icon name="arrow_forward" size={14} />
             </button>
-            {!isArchived && (
+            {onCreateDocument && (
               <button
                 type="button"
                 onClick={onCreateDocument}

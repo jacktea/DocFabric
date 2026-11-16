@@ -9,7 +9,7 @@ interface SpaceContentStructureTabProps {
   space: SpaceItem;
   collections: CollectionItem[];
   documents: DocumentItem[];
-  onCreateDocument: () => void;
+  onCreateDocument?: () => void;
   onCreateCollection: (name: string, parentId?: string | null) => Promise<void>;
   onUpdateMembership: (
     documentId: string,
@@ -252,14 +252,16 @@ export const SpaceContentStructureTab: React.FC<
                   新建集合
                 </button>
 
-                <button
-                  type="button"
-                  onClick={onCreateDocument}
-                  className="console-button console-button-primary text-xs"
-                >
-                  <Icon name="add" size={14} />
-                  新建文档
-                </button>
+                {onCreateDocument && (
+                  <button
+                    type="button"
+                    onClick={onCreateDocument}
+                    className="console-button console-button-primary text-xs"
+                  >
+                    <Icon name="add" size={14} />
+                    新建文档
+                  </button>
+                )}
               </>
             )}
           </div>

@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import type { Organization, Project } from "./types.ts";
 import { FIXTURE_ORGS, FIXTURE_PROJECTS } from "./fixtures/mockData.ts";
 import {
@@ -265,9 +271,24 @@ const AppRoot: React.FC = () => {
     }
   }, [auth.status]);
 
+  const spaceSettingsLeave = useRef<(() => boolean) | null>(null);
+  const registerSpaceSettingsLeave = useCallback(
+    (check: (() => boolean) | null) => {
+      spaceSettingsLeave.current = check;
+    },
+    [],
+  );
   // Synchronize with URL hash for reproducible testing & navigation.
   useEffect(() => {
-    const parseHash = () => {
+    const parseHash = (event?: HashChangeEvent) => {
+      if (
+        event &&
+        !window.location.hash.startsWith("#/login") &&
+        spaceSettingsLeave.current?.() === false
+      ) {
+        window.history.replaceState(window.history.state, "", event.oldURL);
+        return;
+      }
       const rawHash = window.location.hash.replace(/^#\/?/, "");
       const [path, queryString] = rawHash.split("?");
       const searchParams = new URLSearchParams(queryString || "");
@@ -382,12 +403,10 @@ const AppRoot: React.FC = () => {
   };
 
   const handleNavigateToHub = () => {
-    setActiveScope("org");
     window.location.hash = "/org";
   };
 
   const handleSelectProject = (project: Project) => {
-    setCurrentProject(project);
     window.location.hash = `/project/${project.name.toLowerCase()}/${activeProjectRoute}`;
   };
 
@@ -396,7 +415,6 @@ const AppRoot: React.FC = () => {
       window.location.hash = `/project/${currentProject.id}/search${demo ? "?demo=fixture" : ""}`;
       return;
     }
-    setActiveProjectRoute(routeId);
     window.location.hash = `/project/${currentProject.name.toLowerCase()}/${routeId}`;
   };
 
@@ -516,6 +534,7 @@ const AppRoot: React.FC = () => {
         initialCreateOpen={initialCreateModalOpen}
         initialSpaceId={initialSpaceId}
         initialSpaceTab={initialSpaceTab}
+        registerSpaceSettingsLeave={registerSpaceSettingsLeave}
         onSelectRoute={handleSelectProjectRoute}
         onSelectProject={handleSelectProject}
         onNavigateToHub={handleNavigateToHub}

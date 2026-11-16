@@ -1,468 +1,485 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SpaceItem } from "../../types.ts";
-import { Icon } from "../common/Icon.tsx";
-import { UiSelect } from "../common/Select.tsx";
-import type { UpdateSpaceInput } from "../../services/spaceService.ts";
+import type {
+  SpaceService,
+  UpdateSpaceInput,
+} from "../../services/spaceService.ts";
+import {
+  SpaceDefaultFields,
+  SpaceDescription,
+  SpaceFieldError,
+  SpaceMaintenanceFields,
+  spaceFormFailure,
+  spaceMetadata,
+  type SpaceFormFailure,
+} from "./SpaceMetadataFields.tsx";
 import { ArchiveSpaceModal } from "./ArchiveSpaceModal.tsx";
 
 interface SpaceSettingsTabProps {
   space: SpaceItem;
-  onUpdateSpace: (input: UpdateSpaceInput, ifMatch?: string) => Promise<void>;
+  service: SpaceService;
+  projectLocale?: string;
+  projectArchived: boolean;
+  isProjectAdministrator: boolean;
+  onApplySpace: (space: SpaceItem) => void;
   onArchiveSpace: () => Promise<void>;
-  /** false: formal UpdateSpace only accepts `name`; other fields are read-only. */
-  contractMode?: boolean;
+  onLeaveCheck: (check: (() => boolean) | null) => void;
 }
 
-export const SpaceSettingsTab: React.FC<SpaceSettingsTabProps> = ({
+export function SpaceSettingsTab({
   space,
-  onUpdateSpace,
+  service,
+  projectLocale,
+  projectArchived,
+  isProjectAdministrator,
+  onApplySpace,
   onArchiveSpace,
-  contractMode = false,
-}) => {
-  const isArchived = space.lifecycle === "archived";
-
-  const [name, setName] = useState(space.name);
-  const [description, setDescription] = useState(space.description || "");
-  const [defaultLocale, setDefaultLocale] = useState(
-    space.defaultLocale || "zh-CN",
-  );
-  const [defaultAudience, setDefaultAudience] = useState<
-    "public" | "customer" | "partner" | "internal" | "private"
-  >(space.defaultAudience || "customer");
-  const [defaultVersion, setDefaultVersion] = useState(
-    space.defaultVersion || "v3.0",
-  );
-  const [ownerTeam, setOwnerTeam] = useState(space.ownerTeam || "产品知识团队");
-  const [ownerName, setOwnerName] = useState(space.ownerName || "刘芳");
-
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  onLeaveCheck,
+}: SpaceSettingsTabProps) {
+  const [basis, setBasis] = useState(space);
+  const [value, setValue] = useState(() => spaceMetadata(space));
+  const [failure, setFailure] = useState<SpaceFormFailure | null>(null);
+  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [archiveModalOpen, setArchiveModalOpen] = useState(false);
+  const [latest, setLatest] = useState<SpaceItem | null>(null);
+  const [readingLatest, setReadingLatest] = useState(false);
+  const [readError, setReadError] = useState("");
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [candidateRefresh, setCandidateRefresh] = useState(0);
+  const savingRef = useRef(false);
+
+  const original = spaceMetadata(basis);
+  const next = { ...value, name: value.name.trim() };
+  const patch: UpdateSpaceInput = {
+    ...(next.name !== original.name && { name: next.name }),
+    ...(next.description !== original.description && {
+      description: next.description,
+    }),
+    ...(next.defaultAudience !== original.defaultAudience && {
+      defaultAudience: next.defaultAudience,
+    }),
+    ...(next.defaultLocale !== original.defaultLocale && {
+      defaultLocale: next.defaultLocale,
+    }),
+    ...(next.ownerTeamId !== original.ownerTeamId && {
+      ownerTeamId: next.ownerTeamId,
+    }),
+    ...(next.ownerUserId !== original.ownerUserId && {
+      ownerUserId: next.ownerUserId,
+    }),
+  };
+  const dirty = JSON.stringify(value) !== JSON.stringify(original);
+  const conflicted = failure?.status === 412;
+  const revoked = failure?.status === 403;
+  const missing = failure?.status === 404;
+  const archived =
+    projectArchived ||
+    space.lifecycle === "archived" ||
+    basis.lifecycle === "archived";
+  const editable = isProjectAdministrator && !archived && !revoked;
+  const metadataSupported = basis.slug !== undefined;
 
   useEffect(() => {
-    setName(space.name);
-    setDescription(space.description || "");
-    setDefaultLocale(space.defaultLocale || "zh-CN");
-    setDefaultAudience(space.defaultAudience || "customer");
-    setDefaultVersion(space.defaultVersion || "v3.0");
-    setOwnerTeam(space.ownerTeam || "产品知识团队");
-    setOwnerName(space.ownerName || "刘芳");
-    // Keep success/412 banners across the post-save representation refresh;
-    // explicit reset and the next submit clear them.
-  }, [space]);
+    const check = () =>
+      !savingRef.current &&
+      (!dirty || window.confirm("放弃尚未保存的空间设置？"));
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    onLeaveCheck(check);
+    if (dirty) window.addEventListener("beforeunload", beforeUnload);
+    return () => {
+      onLeaveCheck(null);
+      window.removeEventListener("beforeunload", beforeUnload);
+    };
+  }, [dirty, onLeaveCheck]);
 
-  const isDirty = contractMode
-    ? name !== space.name
-    : name !== space.name ||
-      description !== (space.description || "") ||
-      defaultLocale !== (space.defaultLocale || "zh-CN") ||
-      defaultAudience !== (space.defaultAudience || "customer") ||
-      defaultVersion !== (space.defaultVersion || "v3.0") ||
-      ownerTeam !== (space.ownerTeam || "产品知识团队") ||
-      ownerName !== (space.ownerName || "刘芳");
-
-  const handleReset = () => {
-    setName(space.name);
-    setDescription(space.description || "");
-    setDefaultLocale(space.defaultLocale || "zh-CN");
-    setDefaultAudience(space.defaultAudience || "customer");
-    setDefaultVersion(space.defaultVersion || "v3.0");
-    setOwnerTeam(space.ownerTeam || "产品知识团队");
-    setOwnerName(space.ownerName || "刘芳");
-    setError(null);
-    setSuccessMsg(null);
+  const apply = (updated: SpaceItem) => {
+    setBasis(updated);
+    setValue(spaceMetadata(updated));
+    setFailure(null);
+    setLatest(null);
+    setReadError("");
+    onApplySpace(updated);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) {
-      setError("空间名称不能为空");
+  const readLatest = async () => {
+    setReadingLatest(true);
+    setReadError("");
+    setLatest(null);
+    try {
+      const current = await service.getSpace(basis.id);
+      if (current) setLatest(current);
+      else
+        setFailure({
+          status: 404,
+          fields: {},
+          message: "知识空间不存在或不可访问。",
+        });
+    } catch (error) {
+      setReadError(spaceFormFailure(error).message);
+    } finally {
+      setReadingLatest(false);
+    }
+  };
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (
+      savingRef.current ||
+      !editable ||
+      conflicted ||
+      failure?.status === 409 ||
+      !Object.keys(patch).length
+    )
+      return;
+    if (!next.name) {
+      setFailure({
+        status: 422,
+        message: "请输入空间名称。",
+        fields: { name: "名称不能为空。" },
+      });
+      event.currentTarget.querySelector("input")?.focus();
       return;
     }
 
+    savingRef.current = true;
+    setSaving(true);
+    setSaved(false);
+    setFailure(null);
     try {
-      setSaving(true);
-      setError(null);
-      setSuccessMsg(null);
-      await onUpdateSpace(
-        contractMode
-          ? { name: name.trim() }
-          : {
-              name: name.trim(),
-              description: description.trim(),
-              defaultLocale,
-              defaultAudience,
-              defaultVersion,
-              ownerTeam,
-              ownerName,
-            },
-        space.etag,
-      );
-      setSuccessMsg("空间设置已成功保存");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "保存空间设置失败");
+      apply(await service.updateSpace(basis.id, patch, basis.etag));
+      setSaved(true);
+    } catch (error) {
+      const result = spaceFormFailure(error);
+      setFailure(result);
+      if (result.fields.ownerUserId || result.fields.ownerTeamId)
+        setCandidateRefresh((previous) => previous + 1);
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
+  if (missing)
+    return (
+      <p className="console-panel p-5" role="alert">
+        知识空间不存在或不可访问。
+      </p>
+    );
+
+  const shared = {
+    value,
+    onChange: (next: typeof value) => {
+      setSaved(false);
+      setValue(next);
+    },
+    projectLocale,
+    fields: failure?.fields,
+    disabled: !editable || saving || failure?.status === 409,
+  };
   return (
     <div className="space-y-5">
-      {/* 归档状态只读横幅 */}
-      {isArchived && (
-        <div className="console-panel p-4 bg-[var(--console-hover)] flex items-start gap-3 text-slate-700">
-          <Icon
-            name="archive"
-            size={20}
-            className="text-slate-500 shrink-0 mt-0.5"
-          />
-          <div className="text-xs">
-            <span className="font-bold text-slate-800">
-              当前知识空间已归档 (只读状态)
-            </span>
-            <p className="mt-0.5 text-slate-600 leading-relaxed">
-              空间设置、内容结构与权限已被冻结。既有不可变 Revision、Publication
-              与历史线上站点保留可读，禁止新建或编辑。
-            </p>
-          </div>
-        </div>
+      {(archived || !isProjectAdministrator || revoked) && (
+        <p className="console-panel p-4 text-sm" role="status">
+          {archived ? "此空间已冻结，设置只读。" : "当前账号仅可查看空间设置。"}
+        </p>
       )}
-
-      {/* 主表单区域 */}
-      <form onSubmit={handleSave} className="console-panel p-6 space-y-6">
-        <div className="border-b border-slate-100 pb-4">
-          <h2 className="text-sm font-bold text-slate-800">空间基础设置</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            维护该空间的核心元数据与负责人分配
-          </p>
-        </div>
-
-        {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-2">
-            <Icon name="error" size={16} className="shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-700 flex items-start gap-2">
-            <Icon name="check_circle" size={16} className="shrink-0 mt-0.5" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              空间名称 <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              disabled={isArchived}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="console-input w-full text-xs disabled:opacity-60"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              空间描述{contractMode ? "（契约未提供）" : ""}
-            </label>
-            <textarea
-              rows={3}
-              disabled={isArchived || contractMode}
-              value={contractMode ? "" : description}
-              placeholder={
-                contractMode ? "正式契约 UpdateSpace 仅支持名称" : undefined
-              }
-              onChange={(e) => setDescription(e.target.value)}
-              className="console-input w-full py-2 text-xs resize-none disabled:opacity-60"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                负责团队{contractMode ? "（契约未提供）" : ""}
-              </label>
-              <UiSelect
-                aria-label="负责团队"
-                sizeVariant="md"
-                disabled={isArchived || contractMode}
-                value={ownerTeam}
-                onChange={setOwnerTeam}
-                className="w-full"
-                options={[
-                  { value: "产品知识团队", label: "产品知识团队" },
-                  { value: "API 团队", label: "API 团队" },
-                  { value: "研发效能团队", label: "研发效能团队" },
-                  { value: "运维团队", label: "运维团队" },
-                ]}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                空间负责人{contractMode ? "（契约未提供）" : ""}
-              </label>
-              <input
-                type="text"
-                disabled={isArchived || contractMode}
-                value={contractMode ? "" : ownerName}
-                placeholder={contractMode ? "未提供" : undefined}
-                onChange={(e) => setOwnerName(e.target.value)}
-                className="console-input w-full text-xs disabled:opacity-60"
-              />
-            </div>
-          </div>
-          <p className="text-[11px] text-slate-400">
-            {contractMode
-              ? "真实 Core 模式：正式契约 Space 只包含名称、生命周期与授权上下文；描述/负责人没有契约字段，提交时不会发送。"
-              : "负责人用于内容责任分配；实际操作权限由项目角色与空间直接授权严格决定。"}
-          </p>
-        </div>
-
-        {/* 新建文档默认值卡片 */}
-        <div className="pt-4 border-t border-slate-100 space-y-4">
-          <div>
-            <h3 className="text-xs font-bold text-slate-800">
-              新建文档默认值{contractMode ? "（契约未提供）" : ""}
-            </h3>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              {contractMode
-                ? "正式契约 Space 不包含新建文档默认值字段；这些选项仅存在于演示模式，不会发送到 Core。"
-                : "这些默认值仅用于后续新建文档的初始表单预填，已有文档及历史 Revision 不受影响"}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                默认主语言
-              </label>
-              <UiSelect
-                aria-label="默认主语言"
-                sizeVariant="md"
-                disabled={isArchived || contractMode}
-                value={defaultLocale}
-                onChange={setDefaultLocale}
-                className="w-full"
-                options={[
-                  { value: "zh-CN", label: "简体中文 (zh-CN)" },
-                  { value: "en-US", label: "English (en-US)" },
-                ]}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                默认适用产品版本
-              </label>
-              <UiSelect
-                aria-label="默认适用产品版本"
-                sizeVariant="md"
-                disabled={isArchived || contractMode}
-                value={defaultVersion}
-                onChange={setDefaultVersion}
-                className="w-full"
-                options={[
-                  { value: "v3.0", label: "v3.0 (当前默认产品版本)" },
-                  { value: "v2.1", label: "v2.1" },
-                ]}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                默认受众分类
-              </label>
-              <UiSelect
-                aria-label="默认受众分类"
-                sizeVariant="md"
-                disabled={isArchived || contractMode}
-                value={defaultAudience}
-                onChange={(next) =>
-                  setDefaultAudience(
-                    next as
-                      | "public"
-                      | "customer"
-                      | "partner"
-                      | "internal"
-                      | "private",
-                  )
-                }
-                className="w-full"
-                options={[
-                  { value: "customer", label: "Customer（客户分类）" },
-                  { value: "public", label: "Public（公开分类）" },
-                  { value: "partner", label: "Partner（合作伙伴分类）" },
-                  { value: "internal", label: "Internal（内部分类）" },
-                  { value: "private", label: "Private（私有分类）" },
-                ]}
-              />
-            </div>
-          </div>
-
-          <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/60 text-[11px] text-slate-500 leading-relaxed">
-            <strong>设计冻结规则：</strong>Audience
-            不自动授予权限，也不决定发布站点是否匿名可读。这些默认值只用于后续新建文档，已有文档、已批准修订及历史
-            Publication 不自动改变。
-          </div>
-        </div>
-
-        {/* 高级设置 (可折叠) */}
-        <div className="pt-4 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={() => setAdvancedOpen(!advancedOpen)}
-            className="flex items-center justify-between w-full text-xs font-bold text-slate-700 hover:text-slate-900"
-          >
-            <span>高级设置</span>
-            <Icon
-              name={advancedOpen ? "expand_less" : "expand_more"}
-              size={16}
-            />
-          </button>
-
-          {advancedOpen && (
-            <div className="mt-3 space-y-3 pt-2 text-xs">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(230px,300px)]">
+        <form onSubmit={submit} className="console-panel p-4 sm:p-6 space-y-6">
+          <section className="space-y-4" aria-labelledby="space-basics-heading">
+            <h2 id="space-basics-heading" className="text-sm font-semibold">
+              空间基础设置
+            </h2>
+            {failure && (
+              <p role="alert" className="text-sm text-rose-700">
+                {conflicted
+                  ? "设置已被其他人修改。本地输入已保留。"
+                  : failure.message}
+              </p>
+            )}
+            {saved && (
+              <p role="status" className="text-sm text-[var(--console-accent)]">
+                空间设置已保存。
+              </p>
+            )}
+            {(conflicted || failure?.status === 409) && (
+              <div className="rounded-lg border border-[var(--console-line)] p-3 space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="console-button"
+                    disabled={readingLatest}
+                    onClick={() => void readLatest()}
+                  >
+                    {readingLatest ? "正在读取…" : "查看最新值"}
+                  </button>
+                  {conflicted && (
+                    <button
+                      type="button"
+                      className="console-button"
+                      onClick={() => {
+                        void navigator.clipboard
+                          .writeText(JSON.stringify(value, null, 2))
+                          .then(() => setReadError("已复制本地设置。"))
+                          .catch(() =>
+                            setReadError(
+                              "无法访问剪贴板。可以从表单复制本地值。",
+                            ),
+                          );
+                      }}
+                    >
+                      复制本地值
+                    </button>
+                  )}
+                </div>
+                {readError && (
+                  <p role="status" className="text-sm">
+                    {readError}
+                  </p>
+                )}
+                {latest && (
+                  <div className="space-y-2">
+                    <dl className="grid gap-2 sm:grid-cols-2 text-xs">
+                      <div>
+                        <dt className="console-muted">最新名称</dt>
+                        <dd>{latest.name}</dd>
+                      </div>
+                      <div>
+                        <dt className="console-muted">最新空间状态</dt>
+                        <dd>
+                          {latest.lifecycle === "archived" ? "已归档" : "活跃"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="console-muted">最新默认受众</dt>
+                        <dd>{latest.defaultAudience ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className="console-muted">最新默认主语言</dt>
+                        <dd>{latest.defaultLocale ?? "跟随项目"}</dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="console-muted">最新描述</dt>
+                        <dd className="whitespace-pre-wrap break-words">
+                          {latest.description || "—"}
+                        </dd>
+                      </div>
+                    </dl>
+                    {latest.slug !== undefined && (
+                      <section
+                        className="space-y-2"
+                        aria-labelledby="latest-space-maintenance"
+                      >
+                        <h4
+                          id="latest-space-maintenance"
+                          className="console-muted text-xs"
+                        >
+                          最新维护归属
+                        </h4>
+                        <SpaceMaintenanceFields
+                          {...shared}
+                          value={spaceMetadata(latest)}
+                          service={service}
+                          projectId={latest.projectId}
+                          space={latest}
+                          canList={isProjectAdministrator}
+                          disabled
+                        />
+                      </section>
+                    )}
+                    <button
+                      type="button"
+                      className="console-button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "重新载入会丢弃本地修改。确认重新载入？",
+                          )
+                        )
+                          apply(latest);
+                      }}
+                    >
+                      重新载入最新设置
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  空间 URL 标识符 (Slug)
+                <label
+                  htmlFor="space-settings-name"
+                  className="block text-xs font-medium mb-1"
+                >
+                  空间名称
                 </label>
                 <input
-                  type="text"
-                  disabled
-                  value={space.slug ?? "未提供（契约无 slug 字段）"}
-                  className="console-input w-full text-xs font-mono opacity-75"
+                  id="space-settings-name"
+                  required
+                  readOnly={shared.disabled}
+                  className="console-input w-full text-sm"
+                  value={value.name}
+                  aria-invalid={!!failure?.fields.name}
+                  onChange={(event) => {
+                    setSaved(false);
+                    setValue({ ...value, name: event.target.value });
+                  }}
                 />
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  空间所有权属于当前项目，标识符用于后台链接与 API
-                  路径定位，创建后不可跨项目移动。
-                </span>
+                <SpaceFieldError message={failure?.fields.name} />
+              </div>
+              {metadataSupported && (
+                <div>
+                  <label
+                    htmlFor="space-settings-slug"
+                    className="block text-xs font-medium mb-1"
+                  >
+                    空间标识（创建后不可修改）
+                  </label>
+                  <input
+                    id="space-settings-slug"
+                    readOnly
+                    className="console-input w-full text-sm font-mono"
+                    value={basis.slug}
+                  />
+                </div>
+              )}
+            </div>
+            {metadataSupported ? (
+              <SpaceDescription {...shared} />
+            ) : (
+              <p className="console-muted text-sm">
+                此版本暂不支持编辑更多空间信息。
+              </p>
+            )}
+          </section>
+          {metadataSupported && (
+            <>
+              <section
+                className="space-y-4 border-t border-[var(--console-line)] pt-4"
+                aria-labelledby="space-owners-heading"
+              >
+                <h3 id="space-owners-heading" className="text-sm font-semibold">
+                  维护归属
+                </h3>
+                <SpaceMaintenanceFields
+                  {...shared}
+                  service={service}
+                  projectId={basis.projectId}
+                  space={basis}
+                  canList={isProjectAdministrator && !revoked}
+                  refresh={candidateRefresh}
+                />
+              </section>
+              <section
+                className="space-y-4 border-t border-[var(--console-line)] pt-4"
+                aria-labelledby="space-defaults-heading"
+              >
+                <h3
+                  id="space-defaults-heading"
+                  className="text-sm font-semibold"
+                >
+                  新建文档默认值
+                </h3>
+                <SpaceDefaultFields {...shared} />
+                <p className="console-muted text-xs">
+                  受众用于内容分类。语言与受众默认值用于初始化新建文档表单。
+                </p>
+              </section>
+            </>
+          )}
+          {editable && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--console-line)] pt-4">
+              <span className="console-muted text-xs">
+                {dirty ? "尚未保存更改" : "已同步"}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="console-button"
+                  disabled={
+                    !dirty || saving || conflicted || failure?.status === 409
+                  }
+                  onClick={() => {
+                    setValue(original);
+                    setFailure(null);
+                    setSaved(false);
+                  }}
+                >
+                  取消修改
+                </button>
+                <button
+                  type="submit"
+                  className="console-button console-button-primary"
+                  disabled={
+                    !Object.keys(patch).length || shared.disabled || conflicted
+                  }
+                >
+                  {saving ? "保存中…" : "保存修改"}
+                </button>
               </div>
             </div>
           )}
-        </div>
+        </form>
 
-        {/* 底部保存与取消栏 */}
-        {!isArchived && (
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs text-slate-400">
-              {isDirty ? "尚未保存更改" : "所有设置已保持最新"}
-            </span>
-            <div className="flex items-center gap-2">
+        <aside className="space-y-4">
+          {space.sites && (
+            <section
+              className="console-panel p-4 space-y-2"
+              aria-labelledby="space-sites-heading"
+            >
+              <h3 id="space-sites-heading" className="text-sm font-semibold">
+                站点引用
+              </h3>
+              {space.sites.length ? (
+                <ul className="space-y-1 text-xs">
+                  {space.sites.map((site) => (
+                    <li key={site.id}>{site.name}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="console-muted text-xs">暂无站点引用。</p>
+              )}
+            </section>
+          )}
+          {editable && (
+            <section
+              className="console-panel border-rose-200 p-4 sm:p-6 space-y-3"
+              aria-labelledby="space-archive-heading"
+            >
+              <h3
+                id="space-archive-heading"
+                className="text-sm font-semibold text-rose-700"
+              >
+                归档此空间
+              </h3>
+              <p className="console-muted text-xs">
+                归档后冻结新建、编辑和新发布构建。已激活的站点继续可访问。
+              </p>
               <button
                 type="button"
-                onClick={handleReset}
-                disabled={!isDirty || saving}
-                className="console-button disabled:opacity-40"
+                className="console-button text-rose-700"
+                disabled={saving || failure?.status === 409}
+                onClick={() => {
+                  if (!dirty || window.confirm("放弃尚未保存的空间设置？")) {
+                    setValue(original);
+                    setArchiveOpen(true);
+                  }
+                }}
               >
-                取消
+                归档此空间…
               </button>
-              <button
-                type="submit"
-                disabled={!isDirty || saving}
-                className="console-button console-button-primary disabled:opacity-40"
-              >
-                {saving ? (
-                  <>
-                    <Icon name="refresh" size={14} className="animate-spin" />
-                    保存中...
-                  </>
-                ) : (
-                  <>
-                    <Icon name="save" size={14} />
-                    保存更改
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        )}
-      </form>
-
-      {/* 站点引用卡片 (只读) */}
-      <div className="console-panel p-6 space-y-3">
-        <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Icon name="public" size={16} className="text-brand-600" />
-          站点引用（只读）
-        </h3>
-        {space.sites === undefined ? (
-          <div className="p-4 bg-slate-50 rounded-lg text-center text-xs text-slate-400">
-            发布站点信息未开放（Phase 3）
-          </div>
-        ) : space.sites.length > 0 ? (
-          <div className="space-y-2">
-            {space.sites.map((st) => (
-              <div
-                key={st.id}
-                className="p-3 bg-slate-50 rounded-lg border border-slate-200/80 flex items-center justify-between text-xs"
-              >
-                <div>
-                  <span className="font-semibold text-slate-800">
-                    {st.name}
-                  </span>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    当前激活 Publication
-                    固定历史修订。来源配置在发布站点中维护。
-                  </p>
-                </div>
-                <span className="text-[11px] font-mono text-slate-500">
-                  引用 {st.docCount} 篇
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="p-4 bg-slate-50 rounded-lg text-center text-xs text-slate-400">
-            {space.sites === undefined
-              ? "发布站点信息未开放（Phase 3）"
-              : "暂无发布站点引用本空间"}
-          </div>
-        )}
+            </section>
+          )}
+        </aside>
       </div>
-
-      {/* 危险操作区域：归档空间 */}
-      <div className="console-panel border-rose-200 p-6 space-y-4">
-        <div>
-          <h3 className="text-sm font-bold text-rose-700 flex items-center gap-1.5">
-            <Icon name="warning" size={16} />
-            危险操作：归档此空间
-          </h3>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-            归档将单向冻结该空间的一切新建、编辑与新发布构建。已激活的历史发布站点将继续正常运行，不可变历史
-            Revision 完整保留。
-          </p>
-        </div>
-
-        <div className="pt-2 flex items-center justify-between">
-          <span className="text-[11px] text-slate-400">
-            此操作不可自动撤销，执行前需要二次核实
-          </span>
-          <button
-            type="button"
-            onClick={() => setArchiveModalOpen(true)}
-            disabled={isArchived}
-            className="px-4 py-2 bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-700 border border-rose-200 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Icon name="archive" size={14} />
-            {isArchived ? "该空间已处于归档状态" : "归档此空间..."}
-          </button>
-        </div>
-      </div>
-
-      {/* 归档二次确认弹窗 */}
       <ArchiveSpaceModal
-        isOpen={archiveModalOpen}
-        onClose={() => setArchiveModalOpen(false)}
+        isOpen={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
         space={space}
         onConfirmArchive={onArchiveSpace}
       />
     </div>
   );
-};
+}

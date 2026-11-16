@@ -25,8 +25,13 @@ import { startObjectStorage } from "./object-storage.mjs";
 const verifyBrowser = process.argv.includes("--browser");
 const verifyReferences = process.argv.includes("--document-references");
 const verifyPublicationLinks = process.argv.includes("--publication-links");
+const verifySpaceSettings = process.argv.includes("--space-settings");
+const adminBrowserEmail = "settings-admin@example.test";
 const needsSession =
-  verifyBrowser || verifyReferences || verifyPublicationLinks;
+  verifyBrowser ||
+  verifyReferences ||
+  verifyPublicationLinks ||
+  verifySpaceSettings;
 const browserEmail = "search-member@example.test";
 const browserPassword = crypto.randomBytes(18).toString("hex");
 const root = process.cwd();
@@ -317,6 +322,9 @@ try {
           ...(needsSession && userId === "member-user"
             ? ["--email", browserEmail, "--password", browserPassword]
             : []),
+          ...(verifySpaceSettings && userId === "admin-user"
+            ? ["--email", adminBrowserEmail, "--password", browserPassword]
+            : []),
         ],
         { cwd: path.join(root, "backend"), env: dbEnv },
       ),
@@ -328,6 +336,9 @@ try {
   if (needsSession) {
     sql("UPDATE users SET must_change_password=false WHERE id='member-user';");
   }
+
+  if (verifySpaceSettings)
+    sql("UPDATE users SET must_change_password=false WHERE id='admin-user';");
 
   // Project setup: admin is administrator; member is editor; external is not a member of this project
   sql(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('${projectId}','query-org','Search Query PLM','zh','v1');
@@ -1366,6 +1377,24 @@ try {
     "PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests",
   );
 
+  if (verifySpaceSettings) {
+    const { verifySpaceSettingsBrowser } = await import(
+      "./space-settings-browser.mjs"
+    );
+    await verifySpaceSettingsBrowser({
+      base,
+      projectId,
+      spacePublic,
+      spacePrivate,
+      publishedDocument: doc1,
+      adminEmail: adminBrowserEmail,
+      memberEmail: browserEmail,
+      password: browserPassword,
+      sql,
+      admin: (method, route, body, headers) =>
+        op(method, route, admin.bearerToken, body, headers),
+    });
+  }
   if (verifyPublicationLinks) {
     const { verifyPublicationReferences } = await import(
       "./publication-references-browser.mjs"

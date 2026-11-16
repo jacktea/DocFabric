@@ -38,6 +38,7 @@ export interface Project {
   lastUpdated: string;
   starred?: boolean;
   status: "active" | "archived";
+  defaultLocale?: string;
   role?: "administrator" | "editor" | "reviewer" | "viewer";
   /**
    * false when the representation comes from Core: the formal contract has no
@@ -101,7 +102,10 @@ export interface SpaceItem {
   description?: string;
   docCount?: number;
   collectionCount?: number;
-  defaultLocale?: string;
+  defaultLocale?: string | null;
+  role?: Project["role"];
+  ownerTeamId?: string | null;
+  ownerUserId?: string | null;
   defaultAudience?: "public" | "customer" | "partner" | "internal" | "private";
   defaultVersion?: string;
   ownerTeam?: string;

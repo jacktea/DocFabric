@@ -5,6 +5,8 @@
  * 遵循 ADR-009、ADR-010、ADR-011、ADR-012、ADR-014。
  */
 
+import type { components } from "@docfabric/core-client";
+
 export interface CoreAuthorizationContext {
   principalId: string;
   organizationId: string;
@@ -39,13 +41,11 @@ export interface CoreCreateProjectRequest {
   template?: "blank";
 }
 
-export interface CoreSpace {
-  spaceId: string;
-  projectId: string;
-  name: string;
-  lifecycle: "active" | "archived";
-  authorization: CoreAuthorizationContext;
-}
+export type CoreSpace = components["schemas"]["Space"];
+export type CoreSpaceIdentity = Pick<
+  CoreSpace,
+  "spaceId" | "projectId" | "name" | "lifecycle" | "authorization"
+>;
 
 export interface CoreSpaceListResponse {
   items: CoreSpace[];

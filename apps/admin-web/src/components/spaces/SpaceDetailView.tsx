@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+} from "react";
 import type {
   Project,
   SpaceItem,
@@ -20,7 +26,6 @@ import {
   DefaultSpaceService,
   HttpSpaceService,
   type SpaceService,
-  type UpdateSpaceInput,
 } from "../../services/spaceService.ts";
 import { HttpDocumentService } from "../../services/documentService.ts";
 import {
@@ -39,6 +44,7 @@ interface SpaceDetailViewProps {
   initialTab?: "overview" | "structure" | "permissions" | "settings";
   onBackToList: () => void;
   spaceService?: SpaceService;
+  registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
   /** ?demo=fixture keeps the T004 offline journey; default is real Core. */
   demo?: boolean;
 }
@@ -49,6 +55,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
   initialTab = "overview",
   onBackToList,
   spaceService: injectedService,
+  registerSpaceSettingsLeave,
   demo = false,
 }) => {
   const demoMode = demo;
@@ -158,22 +165,14 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
     }
   }, [loading, space?.id]);
 
-  // 更新空间设置（If-Match；412 后重新读取最新表示再让用户重试）
-  const handleUpdateSpace = async (
-    input: UpdateSpaceInput,
-    ifMatch?: string,
-  ) => {
-    try {
-      const updated = await service.updateSpace(spaceId, input, ifMatch);
-      setSpace(updated);
-    } catch (err) {
-      // Silent reload keeps the settings tab mounted so the 412 banner and
-      // the fresh ETag are both observable to the operator.
-      if ((err as { status?: number }).status === 412)
-        await loadSpaceData(true);
-      throw err;
-    }
-  };
+  const leaveCheck = useRef<(() => boolean) | null>(null);
+  const registerLeaveCheck = useCallback(
+    (check: (() => boolean) | null) => {
+      leaveCheck.current = check;
+      registerSpaceSettingsLeave?.(check);
+    },
+    [registerSpaceSettingsLeave],
+  );
 
   // 归档空间（显式 Idempotency-Key；归档后重新读取冻结表示）
   const handleArchiveSpace = async () => {
@@ -270,7 +269,14 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
     );
   }
 
+  const projectArchived = currentProject.status === "archived";
   const isArchived = space.lifecycle === "archived";
+  const isProjectAdministrator =
+    !contractMode || currentProject.role === "administrator";
+  const canCreateDocument =
+    !projectArchived &&
+    !isArchived &&
+    (!contractMode || (space.role !== undefined && space.role !== "viewer"));
   const spaceIcon =
     space.id === "space-user-guide"
       ? "menu_book"
@@ -289,7 +295,9 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             projectName={currentProject.name}
             parentLabel="知识空间"
             currentLabel={space.name}
-            onBack={onBackToList}
+            onBack={() => {
+              if (leaveCheck.current?.() !== false) onBackToList();
+            }}
             backLabel="返回空间列表"
             icon={spaceIcon}
             archived={isArchived}
@@ -302,12 +310,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
                 <ConsoleStatusBadge tone="success">活跃</ConsoleStatusBadge>
               )
             }
-            description={
-              space.description ??
-              (contractMode
-                ? "正式契约未提供空间描述"
-                : "面向产品用户的使用说明、操作指南与常见任务。")
-            }
+            description={space.description || undefined}
             meta={
               <>
                 <span>{documents.length} 项内容</span>
@@ -316,11 +319,8 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
                 <span aria-hidden="true">·</span>
                 <span>
                   默认语言：
-                  {space.defaultLocale === undefined
-                    ? "未提供"
-                    : space.defaultLocale === "en-US"
-                      ? "English"
-                      : "简体中文"}
+                  {space.defaultLocale ??
+                    (space.defaultLocale === null ? "跟随项目" : "—")}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
@@ -332,14 +332,6 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
                         space.defaultAudience.slice(1)}
                   </span>
                 </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  负责人：
-                  {space.ownerTeam === undefined &&
-                  space.ownerName === undefined
-                    ? "未提供"
-                    : `${space.ownerTeam ?? ""} (${space.ownerName ?? ""})`}
-                </span>
               </>
             }
           />
@@ -347,7 +339,10 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
           <ConsoleDetailTabs
             ariaLabel="空间详情标签页"
             activeTab={activeTab}
-            onChange={setActiveTab}
+            onChange={(tab) => {
+              if (tab === activeTab || leaveCheck.current?.() !== false)
+                setActiveTab(tab);
+            }}
             tabs={[
               { id: "overview", label: "概览", icon: "space_dashboard" },
               {
@@ -372,7 +367,11 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
               documents={documents}
               contractMode={contractMode}
               onNavigateTab={(tab) => setActiveTab(tab)}
-              onCreateDocument={() => setCreateDocModalOpen(true)}
+              onCreateDocument={
+                canCreateDocument
+                  ? () => setCreateDocModalOpen(true)
+                  : undefined
+              }
             />
           )}
 
@@ -382,7 +381,11 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
               collections={collections}
               documents={documents}
               contractMode={contractMode}
-              onCreateDocument={() => setCreateDocModalOpen(true)}
+              onCreateDocument={
+                canCreateDocument
+                  ? () => setCreateDocModalOpen(true)
+                  : undefined
+              }
               onCreateCollection={handleCreateCollection}
               onUpdateMembership={handleUpdateMembership}
               onArchiveDocument={handleArchiveDocument}
@@ -407,25 +410,30 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
           {activeTab === "settings" && (
             <SpaceSettingsTab
               space={space}
-              contractMode={contractMode}
-              onUpdateSpace={handleUpdateSpace}
+              service={service}
+              projectLocale={currentProject.defaultLocale}
+              projectArchived={projectArchived}
+              isProjectAdministrator={isProjectAdministrator}
+              onApplySpace={setSpace}
               onArchiveSpace={handleArchiveSpace}
+              onLeaveCheck={registerLeaveCheck}
             />
           )}
         </main>
       </div>
 
       {/* 新建文档弹窗 */}
-      <CreateDocumentModal
-        isOpen={createDocModalOpen}
-        onClose={() => setCreateDocModalOpen(false)}
-        onSuccess={async () => {
-          await loadSpaceData();
-        }}
-        spaces={[space]}
-        projectId={currentProject.id}
-        service={documentService}
-      />
+      {createDocModalOpen && canCreateDocument && (
+        <CreateDocumentModal
+          onClose={() => setCreateDocModalOpen(false)}
+          onSuccess={async () => {
+            await loadSpaceData();
+          }}
+          spaces={[space]}
+          projectId={currentProject.id}
+          service={documentService}
+        />
+      )}
     </div>
   );
 };

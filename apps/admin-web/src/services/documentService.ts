@@ -22,6 +22,7 @@ import type {
   CoreDocument,
   CoreProject,
   CoreSpace,
+  CoreSpaceIdentity,
   CoreCollection,
 } from "./coreApiTypes.ts";
 import type {
@@ -51,7 +52,7 @@ import {
  */
 export function adaptCoreDocumentToItem(
   core: CoreDocument,
-  spaces: CoreSpace[],
+  spaces: CoreSpaceIdentity[],
   collections: CoreCollection[],
   versionKeys?: Map<string, string>,
   defaultLocale?: string | null,
@@ -162,6 +163,12 @@ export interface CreateDocumentInput {
   applicableProductVersionIds?: string[];
 }
 
+export interface DocumentCreationContext {
+  audience: CreateDocumentInput["audience"];
+  locale: string;
+  collections: CollectionItem[];
+}
+
 export interface DocumentListResult {
   documents: DocumentItem[];
   summary: DocumentSummaryCounts;
@@ -189,7 +196,15 @@ export interface DocumentService {
   listVersions(projectId: string): Promise<string[]>;
   /** "我的文档"快捷视图判定：fixture 按演示负责人，HTTP 按 ownerUserId 与当前主体比对。 */
   isMine(item: DocumentItem): boolean;
-  createDocument(input: CreateDocumentInput): Promise<DocumentItem>;
+  getCreationContext(
+    projectId: string,
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentCreationContext>;
+  createDocument(
+    input: CreateDocumentInput,
+    key?: string,
+  ): Promise<DocumentItem>;
 }
 
 /**
@@ -217,7 +232,9 @@ export function documentHttpError(
               ? "目标已归档冻结：创建被拒绝，请联系项目管理员"
               : "目标已归档冻结：读取保持有效，如持续失败请联系项目管理员"
             : status === 422
-              ? "筛选条件不被正式契约接受：集合筛选必须先选定所属知识空间"
+              ? intent === "create"
+                ? "创建请求未通过验证，请检查标题、语言和集合归属。"
+                : "筛选条件不被正式契约接受：集合筛选必须先选定所属知识空间"
               : `请求失败（HTTP ${status}）`;
   const err = new Error(message) as Error & {
     status: number;
@@ -418,6 +435,20 @@ export class DefaultDocumentService implements DocumentService {
     return this.collections.filter((c) => c.spaceId === spaceId);
   }
 
+  async getCreationContext(
+    projectId: string,
+    spaceId: string,
+  ): Promise<DocumentCreationContext> {
+    const space = this.spaces.find(
+      (item) => item.id === spaceId && item.projectId === projectId,
+    );
+    return {
+      audience: space?.defaultAudience ?? "customer",
+      locale: space?.defaultLocale ?? "zh-CN",
+      collections: await this.listCollections(spaceId),
+    };
+  }
+
   async listVersions(): Promise<string[]> {
     return [...FIXTURE_VERSION_OPTIONS];
   }
@@ -609,6 +640,7 @@ export class HttpDocumentService implements DocumentService {
   private async listAll<T>(
     endpoint: string,
     pick: (page: { items: T[]; nextCursor: string | null }) => T[],
+    signal?: AbortSignal,
   ): Promise<T[]> {
     const items: T[] = [];
     let cursor: string | null = null;
@@ -618,7 +650,7 @@ export class HttpDocumentService implements DocumentService {
       const page = await this.request<{
         items: T[];
         nextCursor: string | null;
-      }>(`${endpoint}?${query.toString()}`);
+      }>(`${endpoint}?${query.toString()}`, { signal });
       items.push(...pick(page));
       cursor = page.nextCursor;
     } while (cursor);
@@ -636,6 +668,7 @@ export class HttpDocumentService implements DocumentService {
       projectId: s.projectId,
       name: s.name,
       lifecycle: s.lifecycle,
+      role: s.authorization.role,
     }));
   }
 
@@ -656,6 +689,58 @@ export class HttpDocumentService implements DocumentService {
   async listVersions(projectId: string): Promise<string[]> {
     const versions = await this.loadVersionsFor(projectId);
     return versions.map((v) => v.key);
+  }
+
+  async getCreationContext(
+    projectId: string,
+    spaceId: string,
+    signal?: AbortSignal,
+  ): Promise<DocumentCreationContext> {
+    const endpoint = `/spaces/${encodeURIComponent(spaceId)}`;
+    const space = await this.request<CoreSpace>(endpoint, { signal });
+    if (space.projectId !== projectId)
+      throw new Error("知识空间不存在或不可访问。");
+    if (space.lifecycle === "archived")
+      throw new Error("知识空间已归档，请选择其他空间。");
+    if (space.authorization.role === "viewer")
+      throw new Error("当前账号无法在此空间创建文档。");
+    const audience = space.defaultAudience?.toLowerCase();
+    if (
+      !audience ||
+      !(audience in AUDIENCE_CONTRACT_ENUM) ||
+      space.defaultLocale === undefined
+    ) {
+      throw new Error("当前无法获取空间默认值。请确认服务版本后重试。");
+    }
+    const [locale, collections] = await Promise.all([
+      space.defaultLocale ??
+        this.request<CoreProject>(
+          `/projects/${encodeURIComponent(projectId)}`,
+          { signal },
+        ).then((project) => {
+          if (project.lifecycle === "archived")
+            throw new Error("项目已归档，无法创建文档。");
+          return project.defaultLocale;
+        }),
+      this.listAll<CoreCollection>(
+        `${endpoint}/collections`,
+        (page) => page.items,
+        signal,
+      ),
+    ]);
+    if (!signal?.aborted)
+      this.collectionsPromises.set(spaceId, Promise.resolve(collections));
+    return {
+      audience: audience as CreateDocumentInput["audience"],
+      locale,
+      collections: collections.map((collection) => ({
+        id: collection.collectionId,
+        spaceId: collection.spaceId,
+        projectId: collection.projectId,
+        parentId: collection.parentId,
+        name: collection.name,
+      })),
+    };
   }
 
   private loadSpacesFor(projectId: string): Promise<CoreSpace[]> {
@@ -770,7 +855,10 @@ export class HttpDocumentService implements DocumentService {
     return { documents: filtered, summary, nextCursor: null };
   }
 
-  async createDocument(input: CreateDocumentInput): Promise<DocumentItem> {
+  async createDocument(
+    input: CreateDocumentInput,
+    key: string = crypto.randomUUID(),
+  ): Promise<DocumentItem> {
     if (!input.spaceId) {
       throw new Error(
         "VALIDATION_FAILED: spaceId is required to create a document",
@@ -796,7 +884,7 @@ export class HttpDocumentService implements DocumentService {
         headers: {
           "Content-Type": "application/json",
           // 契约要求所有 POST 携带幂等键（minLength 16, [A-Za-z0-9_-]+）
-          "Idempotency-Key": crypto.randomUUID(),
+          "Idempotency-Key": key,
         },
         body: JSON.stringify({
           locale: input.locale,

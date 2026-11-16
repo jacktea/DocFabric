@@ -1,0 +1,130 @@
+{
+  "issue": "P2-T051",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "baseline": "526a9fc595a653fd029ec63f2afbd8e0cae33fbb",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "go": "1.25.5",
+    "goResolver": "/tmp/docfabric-goshim/go 以 GOTOOLCHAIN=go1.25.5 启动 /opt/homebrew/bin/go。",
+    "postgres": "Docker PostgreSQL 17.2",
+    "chromium": "157.0.8103.52"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git status --short --branch && git log -6 --oneline && git rev-parse HEAD",
+      "exit": 0,
+      "result": "确认分支、完整基线 SHA 与预存 tracked/untracked 路径，保存初始 diff 与未跟踪文件哈希。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git merge-base --is-ancestor 585fc48870b9ac78466a957345a097669e2bd4f8 HEAD && shasum -a 256 backend/migrations/0047_space_metadata.sql",
+      "exit": 0,
+      "result": "P2-T050 候选为基线祖先。0047 哈希与真实数据库登记一致。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit": 1,
+      "result": "首次检查选中默认 Go 1.26.10。仓库要求 1.25.5，切换固定工具链重跑。",
+      "log": "/tmp/docfabric-p2t051/contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/tmp/docfabric-goshim:$PATH pnpm validate-contracts",
+      "exit": 0,
+      "result": "正式 OpenAPI 0.65.0、173 操作、fixture、协议回放和生成一致性通过。",
+      "log": "/tmp/docfabric-p2t051/contracts-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit": 0,
+      "result": "Go / TS / manifest 和 173 项操作生成物可复现。",
+      "log": "/tmp/docfabric-p2t051/codegen.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/tmp/docfabric-goshim:$PATH pnpm lint",
+      "exit": 1,
+      "result": "基线 pnpm-lock.yaml Prettier 漂移，锁文件与开工基线一致。",
+      "log": "/tmp/docfabric-p2t051/root-lint-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec prettier --check $(git diff --name-only -- apps/admin-web scripts) apps/admin-web/src/components/spaces/SpaceMetadataFields.tsx scripts/space-settings-browser.mjs",
+      "exit": 0,
+      "result": "本任务所有修改和新增 TS/TSX/MJS 路径格式通过。",
+      "log": "/tmp/docfabric-p2t051/prettier-targeted.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/tmp/docfabric-goshim:$PATH pnpm test",
+      "exit": 0,
+      "result": "根 Node、工作区和 Go 测试通过。",
+      "log": "/tmp/docfabric-p2t051/root-test-candidate.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/tmp/docfabric-goshim:$PATH pnpm build",
+      "exit": 0,
+      "result": "含 Admin Web TypeScript、生产 Vite build 和 Go 构建，退出 0。",
+      "log": "/tmp/docfabric-p2t051/root-build-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec tsc --noEmit",
+      "exit": 2,
+      "result": "额外根检查只报告 scripts/kdoc-render-consistency.mjs 十处基线 checkJs 问题。",
+      "log": "/tmp/docfabric-p2t051/root-tsc-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm db:smoke",
+      "exit": 0,
+      "result": "真实空数据库应用 47 条迁移并通过重放/漂移检查。",
+      "log": "/tmp/docfabric-p2t051/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/tmp/docfabric-goshim:$PATH pnpm db:constraints",
+      "exit": 0,
+      "result": "真实空库与存量升级路径数据库约束通过。",
+      "log": "/tmp/docfabric-p2t051/db-constraints.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/tmp/docfabric-goshim:$PATH pnpm core:integration",
+      "exit": 0,
+      "result": "真实 Core S01–S05 服务端路径、迁移兼容、104 个 Publication、3282 份 HTTP 响应与 1395 份事件验收通过。",
+      "log": "/tmp/docfabric-p2t051/core-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node docs/issues/evidence/P2-T050-compat.mjs",
+      "exit": 0,
+      "result": "0.64/0.65 name-only 请求验证通过，已知旧严格响应校验拒绝扩展字段。",
+      "log": "/tmp/docfabric-p2t051/compat.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/tmp/docfabric-goshim:$PATH DOCFABRIC_SPACE_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2t051/screenshots node scripts/admin-search-query-core.mjs --space-settings",
+      "exit": 0,
+      "result": "隔离 Core/PostgreSQL/Worker 与 Chromium 的最终 S01–S05/U01–U02 通过。",
+      "log": "/tmp/docfabric-p2t051/browser-candidate.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --check",
+      "exit": 0,
+      "result": "预存修改与本任务实施差异无空白错误。"
+    }
+  ],
+  "developmentRuns": {
+    "path": "/tmp/docfabric-p2t051",
+    "browser": "早期复跑修正导航角色、带 datalist 的输入定位、首次引导异步接管、动态提交按钮与候选选择器定位。",
+    "build": "阶段性构建发现生成的 Space 类型需区分完整正式 DTO 和仅旧身份字段的内部适配视图。",
+    "formFaultInjection": "请求时序和网络故障由 Playwright 控制，真实 HTTP 状态、业务响应及持久化来自 Core。"
+  }
+}

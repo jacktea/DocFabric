@@ -12,6 +12,7 @@
  * 5. 权限继承模式：inherit 模式继承项目角色，restricted 模式仅保留项目管理员并依赖空间直接授权。
  */
 
+import type { components, operations } from "@docfabric/core-client";
 import { apiFetch } from "./http.ts";
 import type {
   SpaceItem,
@@ -22,6 +23,7 @@ import type {
 } from "../types.ts";
 import type {
   CoreSpace,
+  CoreSpaceIdentity,
   CoreCollection,
   CoreDocument,
   CorePermissionSource,
@@ -74,26 +76,11 @@ export interface SpacePermissionsData {
   principalId?: string;
 }
 
-export interface CreateSpaceInput {
-  name: string;
-  slug?: string;
-  description?: string;
-  defaultLocale?: string;
-  defaultAudience?: "public" | "customer" | "partner" | "internal" | "private";
-  defaultVersion?: string;
-  ownerTeam?: string;
-  ownerName?: string;
-}
-
-export interface UpdateSpaceInput {
-  name?: string;
-  description?: string;
-  defaultLocale?: string;
-  defaultAudience?: "public" | "customer" | "partner" | "internal" | "private";
-  defaultVersion?: string;
-  ownerTeam?: string;
-  ownerName?: string;
-}
+export type CreateSpaceInput = components["schemas"]["CreateSpace"];
+export type UpdateSpaceInput = components["schemas"]["UpdateSpace"];
+export type SpaceOwnerCandidate = components["schemas"]["SpaceOwnerCandidate"];
+export type SpaceOwnerCandidateQuery =
+  operations["listSpaceOwnerCandidates"]["parameters"]["query"];
 
 export interface SpaceService {
   /** true for the offline fixture demo (the HTTP implementation is false). */
@@ -103,6 +90,12 @@ export interface SpaceService {
     params?: SpaceFilterParams,
   ): Promise<SpaceListResult>;
   getSpace(spaceId: string): Promise<SpaceItem | null>;
+  supportsMetadata(projectId: string, signal?: AbortSignal): Promise<boolean>;
+  listOwnerCandidates(
+    projectId: string,
+    query: Omit<SpaceOwnerCandidateQuery, "limit" | "cursor">,
+    signal?: AbortSignal,
+  ): Promise<SpaceOwnerCandidate[]>;
   createSpace(
     projectId: string,
     input: CreateSpaceInput,
@@ -267,6 +260,14 @@ export class DefaultSpaceService implements SpaceService {
     return JSON.parse(JSON.stringify(space));
   }
 
+  async supportsMetadata(): Promise<boolean> {
+    return true;
+  }
+
+  async listOwnerCandidates(): Promise<SpaceOwnerCandidate[]> {
+    return [];
+  }
+
   async createSpace(
     projectId: string,
     input: CreateSpaceInput,
@@ -290,15 +291,14 @@ export class DefaultSpaceService implements SpaceService {
       projectId,
       name: input.name.trim(),
       slug: input.slug?.trim() || `space-${newId.slice(-6)}`,
-      description: input.description?.trim() || "新创建的知识空间",
+      description: input.description ?? "",
       lifecycle: "active",
       docCount: 0,
       collectionCount: 0,
-      defaultLocale: input.defaultLocale || "zh-CN",
-      defaultAudience: input.defaultAudience || "customer",
-      defaultVersion: input.defaultVersion || "v3.0",
-      ownerTeam: input.ownerTeam || "产品知识团队",
-      ownerName: input.ownerName || "当前管理员",
+      defaultLocale: input.defaultLocale ?? null,
+      defaultAudience: toSpaceAudience(input.defaultAudience ?? "Customer"),
+      ownerTeamId: input.ownerTeamId ?? null,
+      ownerUserId: input.ownerUserId ?? null,
       sitesCount: 0,
       sites: [],
       updatedAt: "刚刚",
@@ -350,17 +350,10 @@ export class DefaultSpaceService implements SpaceService {
       space.defaultLocale = input.defaultLocale;
     }
     if (input.defaultAudience !== undefined) {
-      space.defaultAudience = input.defaultAudience;
+      space.defaultAudience = toSpaceAudience(input.defaultAudience);
     }
-    if (input.defaultVersion !== undefined) {
-      space.defaultVersion = input.defaultVersion;
-    }
-    if (input.ownerTeam !== undefined) {
-      space.ownerTeam = input.ownerTeam;
-    }
-    if (input.ownerName !== undefined) {
-      space.ownerName = input.ownerName;
-    }
+    if (input.ownerTeamId !== undefined) space.ownerTeamId = input.ownerTeamId;
+    if (input.ownerUserId !== undefined) space.ownerUserId = input.ownerUserId;
 
     // 轮换 ETag 和版本
     space.updatedAt = "刚刚";
@@ -735,14 +728,7 @@ export class DefaultSpaceService implements SpaceService {
 // --------------------------------------------------------------------------
 // Real HTTP Core API implementation (P2-EXIT S2)
 //
-// Consumes only existing OpenAPI 0.11.0 operations: listSpaces/getSpace/
-// createSpace/updateSpace/archiveSpace, listCollections/createCollection/
-// updateCollection, getPermissions/updatePermissions, and — for the content
-// structure and overview pages — the existing listSpaceDocuments/getDocument/
-// updateDocument reads/writes. There is no fabricated field: the contract
-// Space carries identity, lifecycle, name and authorization only.
-// --------------------------------------------------------------------------
-
+// Core Space reads and writes use the generated OpenAPI representation.
 interface SpaceProblemBody {
   code?: string;
   errors?: { pointer?: string; code?: string }[];
@@ -795,6 +781,10 @@ export function spaceHttpError(
   return err;
 }
 
+function toSpaceAudience(audience: CoreSpace["defaultAudience"]) {
+  return audience?.toLowerCase() as SpaceItem["defaultAudience"];
+}
+
 function adaptCoreSpace(
   core: CoreSpace,
   extra: {
@@ -807,6 +797,13 @@ function adaptCoreSpace(
     id: core.spaceId,
     projectId: core.projectId,
     name: core.name,
+    slug: core.slug,
+    description: core.description,
+    defaultAudience: toSpaceAudience(core.defaultAudience),
+    defaultLocale: core.defaultLocale,
+    ownerTeamId: core.ownerTeamId,
+    ownerUserId: core.ownerUserId,
+    role: core.authorization.role,
     lifecycle: core.lifecycle,
     docCount: extra.docCount,
     collectionCount: extra.collectionCount,
@@ -990,6 +987,54 @@ export class HttpSpaceService implements SpaceService {
     }
   }
 
+  async supportsMetadata(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    try {
+      await this.request<components["schemas"]["SpaceOwnerCandidateList"]>(
+        `/projects/${encodeURIComponent(projectId)}/space-owner-candidates?kind=team&limit=1`,
+        { signal },
+      );
+      return true;
+    } catch (error) {
+      // An older router has no candidate operation and returns a plain 404.
+      // A masked Core NOT_FOUND must not be interpreted as a version signal.
+      const problem = error as {
+        status?: number;
+        code?: string;
+        body?: unknown;
+      };
+      if (problem.status === 404 && !problem.code && problem.body == null)
+        return false;
+      throw error;
+    }
+  }
+
+  async listOwnerCandidates(
+    projectId: string,
+    query: Omit<SpaceOwnerCandidateQuery, "limit" | "cursor">,
+    signal?: AbortSignal,
+  ): Promise<SpaceOwnerCandidate[]> {
+    const items: SpaceOwnerCandidate[] = [];
+    const params = new URLSearchParams({ kind: query.kind, limit: "100" });
+    if (query.spaceId) params.set("spaceId", query.spaceId);
+    if (query.candidateId) params.set("candidateId", query.candidateId);
+    let cursor: string | null = null;
+    do {
+      if (cursor) params.set("cursor", cursor);
+      const { data } = await this.request<
+        components["schemas"]["SpaceOwnerCandidateList"]
+      >(
+        `/projects/${encodeURIComponent(projectId)}/space-owner-candidates?${params}`,
+        { signal },
+      );
+      items.push(...data.items);
+      cursor = data.nextCursor;
+    } while (cursor);
+    return items;
+  }
+
   async createSpace(
     projectId: string,
     input: CreateSpaceInput,
@@ -1001,7 +1046,7 @@ export class HttpSpaceService implements SpaceService {
       {
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
-        body: JSON.stringify({ name: input.name.trim() }),
+        body: JSON.stringify({ ...input, name: input.name.trim() }),
       },
     );
     return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
@@ -1012,17 +1057,12 @@ export class HttpSpaceService implements SpaceService {
     input: UpdateSpaceInput,
     ifMatch?: string,
   ): Promise<SpaceItem> {
-    if (input.name === undefined) {
-      throw new Error(
-        "正式契约 UpdateSpace 仅支持名称字段；描述/负责人/默认值没有契约操作。",
-      );
-    }
     const { data, headers } = await this.request<CoreSpace>(
       `/spaces/${encodeURIComponent(spaceId)}`,
       {
         method: "PATCH",
-        headers: { "If-Match": ifMatch ?? "" },
-        body: JSON.stringify({ name: input.name.trim() }),
+        headers: ifMatch ? { "If-Match": ifMatch } : {},
+        body: JSON.stringify({ ...input, name: input.name?.trim() }),
       },
     );
     return adaptCoreSpace(data, { etag: headers.get("ETag") ?? "" });
@@ -1180,7 +1220,7 @@ export class HttpSpaceService implements SpaceService {
       this.listCollections(spaceId),
     ]);
     if (!space) return [];
-    const coreSpaces: CoreSpace[] = [
+    const coreSpaces: CoreSpaceIdentity[] = [
       {
         spaceId: space.id,
         projectId: space.projectId,

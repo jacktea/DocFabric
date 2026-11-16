@@ -100,9 +100,9 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
   // 刷新加载列表
-  const loadData = async () => {
+  const loadData = async (background = false) => {
     try {
-      setLoading(true);
+      if (!background) setLoading(true);
       setError(null);
       const params: SpaceFilterParams = {
         search,
@@ -127,7 +127,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     } catch (err) {
       setError(viewErrorFrom(err));
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
@@ -143,9 +143,17 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     service,
   ]);
 
-  const handleCreateSpace = async (input: CreateSpaceInput) => {
-    const created = await service.createSpace(currentProject.id, input);
-    await loadData();
+  const canCreate =
+    currentProject.status === "active" &&
+    (!contractMode || currentProject.role === "administrator");
+  const metadataSupported = !contractMode
+    ? true
+    : spaces.length
+      ? spaces[0].slug !== undefined
+      : undefined;
+  const handleCreateSpace = async (input: CreateSpaceInput, key: string) => {
+    const created = await service.createSpace(currentProject.id, input, key);
+    await loadData(true);
     setSelectedSpaceId(created.id);
   };
 
@@ -177,14 +185,16 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setCreateModalOpen(true)}
-                className="console-button console-button-primary"
-              >
-                <Icon name="add" size={16} />
-                新建知识空间
-              </button>
+              {canCreate && (
+                <button
+                  type="button"
+                  onClick={() => setCreateModalOpen(true)}
+                  className="console-button console-button-primary"
+                >
+                  <Icon name="add" size={16} />
+                  新建知识空间
+                </button>
+              )}
             </div>
 
             {/* 统计与筛选工具栏卡片 */}
@@ -310,7 +320,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                         {
                           value: "all",
                           label: contractMode
-                            ? "负责人: 未提供（契约无负责人）"
+                            ? "负责人筛选不可用"
                             : "负责人: 全部",
                         },
                         { value: "产品知识团队", label: "产品知识团队" },
@@ -404,10 +414,14 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                     icon="folder_open"
                     title="暂无知识空间"
                     hint="创建首个知识空间，开启项目内容结构化管理"
-                    primary={{
-                      label: "新建知识空间",
-                      onClick: () => setCreateModalOpen(true),
-                    }}
+                    primary={
+                      canCreate
+                        ? {
+                            label: "新建知识空间",
+                            onClick: () => setCreateModalOpen(true),
+                          }
+                        : undefined
+                    }
                   />
                 </div>
               )
@@ -493,10 +507,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                                     </button>
                                   </div>
                                   <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
-                                    {s.description ??
-                                      (contractMode
-                                        ? "契约未提供空间描述"
-                                        : "暂无描述")}
+                                    {s.description || "暂无描述"}
                                   </p>
                                 </div>
                               </div>
@@ -518,11 +529,8 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 
                             {/* 默认语言 */}
                             <td className="py-3.5 px-4 text-slate-600 font-mono text-[11px]">
-                              {s.defaultLocale === undefined
-                                ? "未提供"
-                                : s.defaultLocale === "en-US"
-                                  ? "English (en-US)"
-                                  : "简体中文 (zh-CN)"}
+                              {s.defaultLocale ??
+                                (s.defaultLocale === null ? "跟随项目" : "—")}
                             </td>
 
                             {/* 默认受众 */}
@@ -539,7 +547,11 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                             <td className="py-3.5 px-4">
                               {s.ownerTeam === undefined &&
                               s.ownerName === undefined ? (
-                                <span className="text-slate-400">未提供</span>
+                                <span className="text-slate-400">
+                                  {s.ownerTeamId || s.ownerUserId
+                                    ? "已指定"
+                                    : "未指定"}
+                                </span>
                               ) : (
                                 <div className="flex items-center gap-1.5">
                                   <div className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-semibold">
@@ -640,7 +652,6 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
             <SpaceInspectorContent
               space={selectedSpace}
               onSelectSpace={onSelectSpace}
-              contractMode={contractMode}
             />
           </aside>
         )}
@@ -648,20 +659,23 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
           <SpaceInspectorDrawer
             space={selectedSpace}
             onSelectSpace={onSelectSpace}
-            contractMode={contractMode}
             onClose={() => setInspectorDrawerOpen(false)}
           />
         )}
       </div>
 
       {/* 新建空间弹窗 */}
-      <CreateSpaceModal
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
-        onSubmit={handleCreateSpace}
-        projectId={currentProject.id}
-        demo={demo}
-      />
+      {createModalOpen && canCreate && (
+        <CreateSpaceModal
+          key={currentProject.id}
+          onClose={() => setCreateModalOpen(false)}
+          onSubmit={handleCreateSpace}
+          projectId={currentProject.id}
+          projectLocale={currentProject.defaultLocale}
+          service={service}
+          metadataSupported={metadataSupported}
+        />
+      )}
     </div>
   );
 };
@@ -670,14 +684,12 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
 function SpaceInspectorContent({
   space,
   onSelectSpace,
-  contractMode,
 }: {
   space: SpaceItem;
   onSelectSpace: (
     spaceId: string,
     initialTab?: "overview" | "structure" | "permissions" | "settings",
   ) => void;
-  contractMode: boolean;
 }) {
   return (
     <>
@@ -711,8 +723,7 @@ function SpaceInspectorContent({
             </div>
             <h3 className="text-sm font-bold text-slate-900">{space.name}</h3>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              {space.description ??
-                (contractMode ? "契约未提供空间描述" : "暂无空间描述")}
+              {space.description || "暂无空间描述"}
             </p>
           </div>
 
@@ -750,7 +761,9 @@ function SpaceInspectorContent({
               <span className="text-slate-500">负责人</span>
               <span className="text-slate-800 font-medium">
                 {space.ownerTeam === undefined && space.ownerName === undefined
-                  ? "未提供"
+                  ? space.ownerTeamId || space.ownerUserId
+                    ? "已指定"
+                    : "未指定"
                   : `${space.ownerTeam ?? ""} (${space.ownerName ?? ""})`}
               </span>
             </div>
@@ -833,7 +846,6 @@ function SpaceInspectorContent({
 function SpaceInspectorDrawer({
   space,
   onSelectSpace,
-  contractMode,
   onClose,
 }: {
   space: SpaceItem;
@@ -841,7 +853,6 @@ function SpaceInspectorDrawer({
     spaceId: string,
     initialTab?: "overview" | "structure" | "permissions" | "settings",
   ) => void;
-  contractMode: boolean;
   onClose: () => void;
 }) {
   const overlayRef = useDialogAccessibility({ onClose });
@@ -869,11 +880,7 @@ function SpaceInspectorDrawer({
             <Icon name="close" size={18} />
           </button>
         </div>
-        <SpaceInspectorContent
-          space={space}
-          onSelectSpace={onSelectSpace}
-          contractMode={contractMode}
-        />
+        <SpaceInspectorContent space={space} onSelectSpace={onSelectSpace} />
       </aside>
     </div>
   );
