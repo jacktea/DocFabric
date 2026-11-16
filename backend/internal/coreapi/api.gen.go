@@ -2380,6 +2380,7 @@ const (
 	InputIssueCodeInvalid              InputIssueCode = "invalid"
 	InputIssueCodeMediaTypeMismatch    InputIssueCode = "media_type_mismatch"
 	InputIssueCodeRequired             InputIssueCode = "required"
+	InputIssueCodeSlugTaken            InputIssueCode = "slug_taken"
 	InputIssueCodeUnsupportedMediaType InputIssueCode = "unsupported_media_type"
 )
 
@@ -2399,6 +2400,8 @@ func (e InputIssueCode) Valid() bool {
 	case InputIssueCodeMediaTypeMismatch:
 		return true
 	case InputIssueCodeRequired:
+		return true
+	case InputIssueCodeSlugTaken:
 		return true
 	case InputIssueCodeUnsupportedMediaType:
 		return true
@@ -4981,6 +4984,24 @@ func (e SearchProjectParamsEditorialState) Valid() bool {
 	}
 }
 
+// Defines values for ListSpaceOwnerCandidatesParamsKind.
+const (
+	ListSpaceOwnerCandidatesParamsKindTeam ListSpaceOwnerCandidatesParamsKind = "team"
+	ListSpaceOwnerCandidatesParamsKindUser ListSpaceOwnerCandidatesParamsKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the ListSpaceOwnerCandidatesParamsKind enum.
+func (e ListSpaceOwnerCandidatesParamsKind) Valid() bool {
+	switch e {
+	case ListSpaceOwnerCandidatesParamsKindTeam:
+		return true
+	case ListSpaceOwnerCandidatesParamsKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchSiteParamsKind.
 const (
 	SearchSiteParamsKindApiContract SearchSiteParamsKind = "api_contract"
@@ -6320,9 +6341,22 @@ type CreateSnippet struct {
 	Name   string `json:"name"`
 }
 
-// CreateSpace defines model for CreateSpace.
+// CreateSpace Name is trimmed. Omitted settings default to a generated slug, an empty description, Customer classification, Project language inheritance and no maintainers. Defaults apply solely when initializing new Documents.
 type CreateSpace struct {
-	Name Name `json:"name"`
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience *Audience `json:"defaultAudience,omitempty"`
+
+	// DefaultLocale Initial language for new Documents; null follows the current Project default
+	DefaultLocale nullable.Nullable[SpaceDefaultLocale] `json:"defaultLocale,omitempty"`
+
+	// Description Plain text, rendered as text; whitespace-only input is stored as an empty string
+	Description *SpaceDescription             `json:"description,omitempty"`
+	Name        Name                          `json:"name"`
+	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId,omitempty"`
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
+
+	// Slug Empty or omitted requests server generation; a duplicate returns slug_taken on /slug
+	Slug *string `json:"slug,omitempty"`
 }
 
 // CreateTeam defines model for CreateTeam.
@@ -9923,21 +9957,56 @@ type SnippetRevisionList struct {
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
 }
 
-// Space defines model for Space.
+// Space Maintenance IDs are historical associations; resolve current names through the eligible candidate query.
 type Space struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
 	Authorization AuthorizationContext `json:"authorization"`
-	Lifecycle     Lifecycle            `json:"lifecycle"`
-	Name          Name                 `json:"name"`
-	ProjectId     Id                   `json:"projectId"`
-	SpaceId       Id                   `json:"spaceId"`
+
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience Audience `json:"defaultAudience"`
+
+	// DefaultLocale Initial language for new Documents; null follows the current Project default
+	DefaultLocale nullable.Nullable[SpaceDefaultLocale] `json:"defaultLocale"`
+
+	// Description Plain text, rendered as text; whitespace-only input is stored as an empty string
+	Description SpaceDescription              `json:"description"`
+	Lifecycle   Lifecycle                     `json:"lifecycle"`
+	Name        Name                          `json:"name"`
+	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId"`
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId"`
+	ProjectId   Id                            `json:"projectId"`
+
+	// Slug Project-unique immutable identifier, independent of management and reader URLs
+	Slug    SpaceSlug `json:"slug"`
+	SpaceId Id        `json:"spaceId"`
 }
+
+// SpaceDefaultLocale Initial language for new Documents; null follows the current Project default
+type SpaceDefaultLocale = Locale
+
+// SpaceDescription Plain text, rendered as text; whitespace-only input is stored as an empty string
+type SpaceDescription = string
 
 // SpaceList defines model for SpaceList.
 type SpaceList struct {
 	Items      []Space                        `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
+
+// SpaceOwnerCandidate defines model for SpaceOwnerCandidate.
+type SpaceOwnerCandidate struct {
+	Id   Id   `json:"id"`
+	Name Name `json:"name"`
+}
+
+// SpaceOwnerCandidateList defines model for SpaceOwnerCandidateList.
+type SpaceOwnerCandidateList struct {
+	Items      []SpaceOwnerCandidate          `json:"items"`
+	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// SpaceSlug Project-unique immutable identifier, independent of management and reader URLs
+type SpaceSlug = string
 
 // StorageUnavailableProblem defines model for StorageUnavailableProblem.
 type StorageUnavailableProblem struct {
@@ -10176,9 +10245,19 @@ type UpdateSite struct {
 	OwnerUserId Id `json:"ownerUserId"`
 }
 
-// UpdateSpace Space-owned settings only. Lifecycle changes use the explicit archive command; owner Project, identity and permission inputs are immutable through this operation.
+// UpdateSpace Space-owned settings only. Omitted fields are retained; null clears the language override or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event.
 type UpdateSpace struct {
-	Name *Name `json:"name,omitempty"`
+	// DefaultAudience Classification only, never an ACL, Site access mode or public-risk confirmation
+	DefaultAudience *Audience `json:"defaultAudience,omitempty"`
+
+	// DefaultLocale Initial language for new Documents; null follows the current Project default
+	DefaultLocale nullable.Nullable[SpaceDefaultLocale] `json:"defaultLocale,omitempty"`
+
+	// Description Plain text, rendered as text; whitespace-only input is stored as an empty string
+	Description *SpaceDescription             `json:"description,omitempty"`
+	Name        *Name                         `json:"name,omitempty"`
+	OwnerTeamId nullable.Nullable[NullableId] `json:"ownerTeamId,omitempty"`
+	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 }
 
 // UpdateTeam defines model for UpdateTeam.
@@ -11060,6 +11139,20 @@ type CreateSnippetParams struct {
 	// IdempotencyKey Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md.
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
+
+// ListSpaceOwnerCandidatesParams defines parameters for ListSpaceOwnerCandidates.
+type ListSpaceOwnerCandidatesParams struct {
+	Kind        ListSpaceOwnerCandidatesParamsKind `form:"kind" json:"kind"`
+	SpaceId     *Id                                `form:"spaceId,omitempty" json:"spaceId,omitempty"`
+	CandidateId *Id                                `form:"candidateId,omitempty" json:"candidateId,omitempty"`
+
+	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListSpaceOwnerCandidatesParamsKind defines parameters for ListSpaceOwnerCandidates.
+type ListSpaceOwnerCandidatesParamsKind string
 
 // ListSpacesParams defines parameters for ListSpaces.
 type ListSpacesParams struct {
@@ -17794,6 +17887,9 @@ type ServerInterface interface {
 	// CreateSnippet createSnippet
 	// (POST /projects/{projectId}/snippets)
 	CreateSnippet(w http.ResponseWriter, r *http.Request, projectId ProjectId, params CreateSnippetParams)
+	// ListSpaceOwnerCandidates List eligible Space maintainers
+	// (GET /projects/{projectId}/space-owner-candidates)
+	ListSpaceOwnerCandidates(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListSpaceOwnerCandidatesParams)
 	// ListSpaces List authorized Spaces in a Project
 	// (GET /projects/{projectId}/spaces)
 	ListSpaces(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListSpacesParams)
@@ -23424,6 +23520,100 @@ func (siw *ServerInterfaceWrapper) CreateSnippet(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// ListSpaceOwnerCandidates operation middleware
+func (siw *ServerInterfaceWrapper) ListSpaceOwnerCandidates(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSpaceOwnerCandidatesParams
+
+	// ------------- Required query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "spaceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "spaceId", r.URL.Query(), &params.SpaceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "spaceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "spaceId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "candidateId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "candidateId", r.URL.Query(), &params.CandidateId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "candidateId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "candidateId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSpaceOwnerCandidates(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSpaces operation middleware
 func (siw *ServerInterfaceWrapper) ListSpaces(w http.ResponseWriter, r *http.Request) {
 
@@ -26755,6 +26945,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/sites", wrapper.CreateSite)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/snippets", wrapper.ListSnippets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/snippets", wrapper.CreateSnippet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/space-owner-candidates", wrapper.ListSpaceOwnerCandidates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.ListSpaces)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/spaces", wrapper.CreateSpace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/versions", wrapper.ListProjectVersions)
@@ -40777,6 +40968,123 @@ func (response CreateSnippet422ApplicationProblemPlusJSONResponse) VisitCreateSn
 	return err
 }
 
+type ListSpaceOwnerCandidatesRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListSpaceOwnerCandidatesParams
+}
+
+type ListSpaceOwnerCandidatesResponseObject interface {
+	VisitListSpaceOwnerCandidatesResponse(w http.ResponseWriter) error
+}
+
+type ListSpaceOwnerCandidates200ResponseHeaders struct {
+	CacheControl string
+}
+
+type ListSpaceOwnerCandidates200JSONResponse struct {
+	Body    SpaceOwnerCandidateList
+	Headers ListSpaceOwnerCandidates200ResponseHeaders
+}
+
+func (response ListSpaceOwnerCandidates200JSONResponse) VisitListSpaceOwnerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceOwnerCandidates400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceOwnerCandidates400ApplicationProblemPlusJSONResponse) VisitListSpaceOwnerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceOwnerCandidates401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceOwnerCandidates401ApplicationProblemPlusJSONResponse) VisitListSpaceOwnerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceOwnerCandidates403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceOwnerCandidates403ApplicationProblemPlusJSONResponse) VisitListSpaceOwnerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceOwnerCandidates404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceOwnerCandidates404ApplicationProblemPlusJSONResponse) VisitListSpaceOwnerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSpaceOwnerCandidates422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ListSpaceOwnerCandidates422ApplicationProblemPlusJSONResponse) VisitListSpaceOwnerCandidatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListSpacesRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListSpacesParams
@@ -49880,6 +50188,9 @@ type StrictServerInterface interface {
 	// CreateSnippet createSnippet
 	// (POST /projects/{projectId}/snippets)
 	CreateSnippet(ctx context.Context, request CreateSnippetRequestObject) (CreateSnippetResponseObject, error)
+	// ListSpaceOwnerCandidates List eligible Space maintainers
+	// (GET /projects/{projectId}/space-owner-candidates)
+	ListSpaceOwnerCandidates(ctx context.Context, request ListSpaceOwnerCandidatesRequestObject) (ListSpaceOwnerCandidatesResponseObject, error)
 	// ListSpaces List authorized Spaces in a Project
 	// (GET /projects/{projectId}/spaces)
 	ListSpaces(ctx context.Context, request ListSpacesRequestObject) (ListSpacesResponseObject, error)
@@ -53254,6 +53565,33 @@ func (sh *strictHandler) CreateSnippet(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateSnippetResponseObject); ok {
 		if err := validResponse.VisitCreateSnippetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSpaceOwnerCandidates operation middleware
+func (sh *strictHandler) ListSpaceOwnerCandidates(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListSpaceOwnerCandidatesParams) {
+	var request ListSpaceOwnerCandidatesRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListSpaceOwnerCandidates(ctx, request.(ListSpaceOwnerCandidatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSpaceOwnerCandidates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSpaceOwnerCandidatesResponseObject); ok {
+		if err := validResponse.VisitListSpaceOwnerCandidatesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.64.0
+  version: 0.65.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -1943,6 +1943,46 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/CreationRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/space-owner-candidates:
+    parameters:
+      - { $ref: "#/components/parameters/ProjectId" }
+    get:
+      tags: [Spaces]
+      operationId: listSpaceOwnerCandidates
+      summary: List eligible Space maintainers
+      description: >-
+        For Project administrators. Omit spaceId for a new Space; its permissions
+        will inherit from the Project. With spaceId, users must currently have
+        read access to that Space. Teams belong to the owning Organization.
+        An exact candidateId lookup returns an empty page for an unavailable
+        assignee. Cursors bind all filters and the current permission generation;
+        names are resolved again on each page. No counts or permissions are granted.
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema: { type: string, enum: [user, team] }
+        - name: spaceId
+          in: query
+          schema: { $ref: "#/components/schemas/Id" }
+        - name: candidateId
+          in: query
+          schema: { $ref: "#/components/schemas/Id" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Eligible maintenance choices ordered by identity
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceOwnerCandidateList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
   /projects/{projectId}/versions:
     parameters:
@@ -9150,32 +9190,108 @@ components:
         name: { $ref: "#/components/schemas/Name" }
         defaultLocale: { $ref: "#/components/schemas/Locale" }
         defaultProductVersionId: { $ref: "#/components/schemas/NullableId" }
+    SpaceSlug:
+      type: string
+      minLength: 3
+      maxLength: 64
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+      description: Project-unique immutable identifier, independent of management and reader URLs
+    SpaceDescription:
+      type: string
+      maxLength: 2000
+      description: Plain text, rendered as text; whitespace-only input is stored as an empty string
+    SpaceDefaultLocale:
+      anyOf:
+        - { $ref: "#/components/schemas/Locale" }
+        - { type: "null" }
+      description: Initial language for new Documents; null follows the current Project default
+    SpaceOwnerCandidate:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/Name" }
+    SpaceOwnerCandidateList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/SpaceOwnerCandidate" }
+        nextCursor:
+          anyOf:
+            - { $ref: "#/components/schemas/CursorToken" }
+            - { type: "null" }
     Space:
       type: object
       additionalProperties: false
-      required: [spaceId, projectId, name, lifecycle, authorization]
+      required:
+        [
+          spaceId,
+          projectId,
+          name,
+          lifecycle,
+          authorization,
+          slug,
+          description,
+          defaultAudience,
+          defaultLocale,
+          ownerTeamId,
+          ownerUserId,
+        ]
+      description: Maintenance IDs are historical associations; resolve current names through the eligible candidate query.
       properties:
         spaceId: { $ref: "#/components/schemas/Id" }
         projectId: { $ref: "#/components/schemas/Id" }
         name: { $ref: "#/components/schemas/Name" }
         lifecycle: { $ref: "#/components/schemas/Lifecycle" }
         authorization: { $ref: "#/components/schemas/AuthorizationContext" }
+        slug: { $ref: "#/components/schemas/SpaceSlug" }
+        description: { $ref: "#/components/schemas/SpaceDescription" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        defaultLocale: { $ref: "#/components/schemas/SpaceDefaultLocale" }
+        ownerTeamId: { $ref: "#/components/schemas/NullableId" }
+        ownerUserId: { $ref: "#/components/schemas/NullableId" }
     CreateSpace:
       type: object
       additionalProperties: false
       required: [name]
+      description: >-
+        Name is trimmed. Omitted settings default to a generated slug, an empty
+        description, Customer classification, Project language inheritance and no
+        maintainers. Defaults apply solely when initializing new Documents.
       properties:
         name: { $ref: "#/components/schemas/Name" }
+        slug:
+          type: string
+          pattern: "^(?:$|[a-z0-9]+(-[a-z0-9]+)*)$"
+          maxLength: 64
+          if: { minLength: 1 }
+          then: { minLength: 3 }
+          description: Empty or omitted requests server generation; a duplicate returns slug_taken on /slug
+        description: { $ref: "#/components/schemas/SpaceDescription" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        defaultLocale: { $ref: "#/components/schemas/SpaceDefaultLocale" }
+        ownerTeamId: { $ref: "#/components/schemas/NullableId" }
+        ownerUserId: { $ref: "#/components/schemas/NullableId" }
     UpdateSpace:
       type: object
       additionalProperties: false
       minProperties: 1
       description: >-
-        Space-owned settings only. Lifecycle changes use the explicit archive
-        command; owner Project, identity and permission inputs are immutable
-        through this operation.
+        Space-owned settings only. Omitted fields are retained; null clears the
+        language override or either maintainer. Slug, owner Project, identity and
+        permission inputs are immutable. Lifecycle changes use the explicit archive
+        command. An identical update keeps its ETag and emits no change event.
       properties:
         name: { $ref: "#/components/schemas/Name" }
+        description: { $ref: "#/components/schemas/SpaceDescription" }
+        defaultAudience: { $ref: "#/components/schemas/Audience" }
+        defaultLocale: { $ref: "#/components/schemas/SpaceDefaultLocale" }
+        ownerTeamId: { $ref: "#/components/schemas/NullableId" }
+        ownerUserId: { $ref: "#/components/schemas/NullableId" }
     Membership:
       type: object
       additionalProperties: false
@@ -10865,6 +10981,7 @@ components:
                     "required",
                     "invalid",
                     "inconsistent",
+                    "slug_taken",
                     "asset_unavailable",
                     "asset_metadata_changed",
                     "unsupported_media_type",

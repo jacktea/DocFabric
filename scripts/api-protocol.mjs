@@ -26,7 +26,8 @@ function listIdentity(item) {
     item.collectionId ??
     item.versionId ??
     item.spaceId ??
-    item.projectId
+    item.projectId ??
+    item.id
   );
 }
 
@@ -880,6 +881,12 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
           item.organizationId !== request.query?.organizationId
         )
           errors.push("list Organization scope mismatch");
+        if (
+          operationId === "listSpaceOwnerCandidates" &&
+          request.query?.candidateId &&
+          item.id !== request.query.candidateId
+        )
+          errors.push("candidate identity filter mismatch");
         if (
           ["listSpaces", "listProjectDocuments"].includes(operationId) &&
           item.projectId !== request.path?.projectId

@@ -2227,7 +2227,7 @@
       "phase": 2,
       "epic": "P2-E15",
       "title": "空间元数据正式契约与持久化",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P2-EXIT",
@@ -2235,7 +2235,9 @@
         "P7-T001",
         "P2-T046"
       ],
-      "owner": null,
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access@07ee3c57a02735745bb4fa71771e7484aadc8f72",
+      "evidence": "evidence/P2-T050.md",
       "path": "phase-2/P2-T050.md"
     },
     {

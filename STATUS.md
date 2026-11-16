@@ -1,3 +1,7 @@
+## 2026-11-16 P2-T050 空间元数据正式契约与持久化
+
+[P2-T050](docs/issues/phase-2/P2-T050.md) **Review**。OpenAPI 0.65.0 与迁移 0047 交付空间 slug、纯文本描述、新建文档默认值和维护关联。真实 Core/PostgreSQL 的 S01–S05 服务端验收通过。[证据](docs/issues/evidence/P2-T050.md) · [命令台账](docs/issues/evidence/P2-T050-commands.json)。
+
 ## 2026-11-16 知识空间与组织设置设计/计划
 
 核查确认空间额外字段为“原型已有意图、正式合同与落地缺失”；组织设置导航回落到 ProjectHub，缺少独立基本资料页/API，其他组织管理模块已有实现。已补充[设计](docs/design/space-organization-settings-spec.md)、[ADR-050 提案](docs/adr/ADR-050-space-organization-settings.md)、[五项实施任务](docs/issues/settings-completion-plan.md)；P2-T050～T052、P7-T010～T011 均 execution / Planned / 未认领。仅文档与注册表准备，无产品实现、运行验收或发布批准。[规划自审](docs/issues/evidence/settings-planning.md)、[下一会话](docs/issues/handoffs/P2-T050-next-session.md)。

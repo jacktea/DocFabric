@@ -47,6 +47,7 @@
     "0043_project_governance_snapshots.sql",
     "0044_analytics_events.sql",
     "0045_cross_site_navigation.sql",
-    "0046_cross_site_authoring.sql"
+    "0046_cross_site_authoring.sql",
+    "0047_space_metadata.sql"
   ]
 }

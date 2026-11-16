@@ -119,6 +119,49 @@ INSERT INTO document_working_copies(document_id,locale,version,title,audience,ap
 INSERT INTO assets(id,project_id,name,default_alt_text) VALUES ('asset','project','Image','alt');
 INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');`,
   );
+  // P2-T050: generated slugs lengthen on a real prefix collision. SQL
+  // independently enforces scope, immutability and valid owner assignment.
+  query(
+    db,
+    `INSERT INTO spaces(id,project_id,name,slug) VALUES
+      ('slug-reservation','project','Slug reservation',
+       'space-' || left(encode(sha256(convert_to('slug-generated','UTF8')),'hex'),12));
+     INSERT INTO spaces(id,project_id,name) VALUES ('slug-generated','project','Automatic');`,
+  );
+  assert.equal(
+    query(
+      db,
+      `SELECT length(slug)||'|'||default_audience||'|'||description
+       FROM spaces WHERE id='slug-generated' AND default_locale IS NULL
+       AND owner_user_id IS NULL AND owner_team_id IS NULL;`,
+    ),
+    "19|Customer|",
+  );
+  for (const [sql, error] of [
+    [
+      `INSERT INTO spaces(id,project_id,name,slug) VALUES ('slug-duplicate','project','Duplicate',
+       (SELECT slug FROM spaces WHERE id='slug-generated'))`,
+      /spaces_project_slug_key/,
+    ],
+    [
+      `INSERT INTO spaces(id,project_id,name,slug) VALUES ('slug-invalid','project','Invalid','a--b')`,
+      /spaces_slug_shape/,
+    ],
+    [
+      `UPDATE spaces SET slug='slug-renamed' WHERE id='space'`,
+      /Space slug is immutable/,
+    ],
+    [
+      `UPDATE spaces SET owner_user_id='user2' WHERE id='space'`,
+      /Invalid Space owner user/,
+    ],
+    [
+      `UPDATE spaces SET owner_team_id='missing-team' WHERE id='space'`,
+      /Invalid Space owner Team/,
+    ],
+  ]) {
+    assert.match(query(db, String(sql), false), /** @type {RegExp} */ (error));
+  }
   // P3-T001 storage guards complement HTTP admission and conditional writes.
   query(
     db,
@@ -1398,7 +1441,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b124\b/, // Includes the 0040 preview tables, the three 0041 folder tables, the 0043 governance snapshot table, the six 0044 analytics tables, the three 0045 cross-site navigation tables and the 0046 cross-site target snapshot table.
+      /\b125\b/, // Includes the 0047 Space owner candidate snapshot table.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source

@@ -101,3 +101,13 @@ P3-T011 adds operation `site-audience-confirm` / target kind `site_audience_conf
 P3-T008 / ADR-026 adds metadata-only `publication_build_intent` and `publication_activation` sources (29 total), with `publication-build-intent`, `publication-activate`, `publication-auto-activate` operations (38 total). Site pointer and activation record events share one transaction/mutation and paired immutable audit. Worker stages and skipped-outcome bookkeeping do not invent content events.
 
 P3-T012 / ADR-029 adds the metadata-only `site_deactivation` source and the `site-deactivate` operation (31 sources / 40 write operations). One command commits the immutable record plus the `sites.serving_state` update in one transaction; both rows emit under the same operation and mutation with paired audit. The authorized no-op repeat and idempotent replay emit nothing.
+
+## P2-T050 Space metadata updates
+
+Space metadata uses the existing `space` target kind and `space-create`,
+`space-update` and `space-archive` operations. The payload remains
+identity/version-only. Slug, description, defaults, maintenance IDs and
+candidate names are excluded from the event and paired audit. An unchanged PATCH
+or creation replay emits nothing. Assignment rejections and failed audit
+inserts roll back the Space change together with its Outbox event. Candidate
+reads and migration backfill do not emit business events.

@@ -279,3 +279,17 @@ inspection and derived receipts separately from immutable source metadata.
 The cleanup journal gains variant and generation-attempt keys. Existing
 journal rows keep their original key, attempt history and deletion state.
 See [ADR-017](../../docs/adr/ADR-017-asset-versions.md).
+
+## 0047 — Space metadata (P2-T050)
+
+Backfills each Space with an immutable, Project-unique ID-derived slug, empty
+description, Customer classification, inherited language and unset maintenance
+IDs. It preserves Space identity and existing names, lifecycle, permissions and
+content. The migration upgrades retained Space list snapshots and marks old
+create-replay rows by leaving their response metadata version null. The new
+Core extends those historical replay representations on read. A candidate
+snapshot table stores ordered IDs and expiry for paged maintenance choices.
+The Team grant and membership generation trigger uses the deleted row's
+Organization, including during cascading deletes.
+The 47-migration schema has 125 public tables including migration history.
+Apply the migration before upgrading Core. See [ADR-050](../../docs/adr/ADR-050-space-organization-settings.md).

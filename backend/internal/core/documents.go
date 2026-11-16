@@ -140,7 +140,7 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	if !slices.Contains(actionsFor(owner.role()), coreapi.PermissionAction("edit")) {
+	if !slices.Contains(actionsFor(owner.role), coreapi.PermissionAction("edit")) {
 		return problem("FORBIDDEN"), nil
 	}
 	if p.Lifecycle == "archived" || owner.lifecycle == "archived" {

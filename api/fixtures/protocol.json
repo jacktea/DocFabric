@@ -7829,7 +7829,13 @@
               "projectId": "project-1",
               "spaceId": "space-1",
               "role": "administrator"
-            }
+            },
+            "slug": "space-1",
+            "description": "",
+            "defaultAudience": "Customer",
+            "defaultLocale": null,
+            "ownerTeamId": null,
+            "ownerUserId": null
           }
         }
       },
@@ -8005,7 +8011,13 @@
               "projectId": "project-1",
               "spaceId": "space-1",
               "role": "administrator"
-            }
+            },
+            "slug": "space-1",
+            "description": "",
+            "defaultAudience": "Customer",
+            "defaultLocale": null,
+            "ownerTeamId": null,
+            "ownerUserId": null
           }
         }
       },
@@ -8517,7 +8529,13 @@
               "projectId": "project-1",
               "spaceId": "space-1",
               "role": "administrator"
-            }
+            },
+            "slug": "space-1",
+            "description": "",
+            "defaultAudience": "Customer",
+            "defaultLocale": null,
+            "ownerTeamId": null,
+            "ownerUserId": null
           }
         }
       },
@@ -8553,7 +8571,13 @@
               "projectId": "project-1",
               "spaceId": "space-1",
               "role": "administrator"
-            }
+            },
+            "slug": "space-1",
+            "description": "",
+            "defaultAudience": "Customer",
+            "defaultLocale": null,
+            "ownerTeamId": null,
+            "ownerUserId": null
           }
         }
       },
@@ -8765,7 +8789,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-1",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               },
               {
                 "spaceId": "space-2",
@@ -8778,7 +8808,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-2",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-2",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             ],
             "nextCursor": null
@@ -44389,6 +44425,383 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "createSpace-metadata-201",
+      "operationId": "createSpace",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "中文名称",
+          "slug": "guide-2026",
+          "description": "安装说明",
+          "defaultAudience": "Partner",
+          "defaultLocale": "zh-CN",
+          "ownerTeamId": "team-1",
+          "ownerUserId": "user-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 201,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-1\""
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "name": "中文名称",
+            "lifecycle": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "slug": "guide-2026",
+            "description": "安装说明",
+            "defaultAudience": "Partner",
+            "defaultLocale": "zh-CN",
+            "ownerTeamId": "team-1",
+            "ownerUserId": "user-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpace-duplicate-slug-422",
+      "operationId": "createSpace",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "guide-2026"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/slug",
+                "code": "slug_taken"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-clear-metadata-200",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "defaultLocale": null,
+          "ownerUserId": null,
+          "ownerTeamId": null
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-2\""
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "name": "Guides v2",
+            "lifecycle": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "slug": "space-1",
+            "description": "",
+            "defaultAudience": "Customer",
+            "defaultLocale": null,
+            "ownerTeamId": null,
+            "ownerUserId": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-no-op-200",
+      "operationId": "updateSpace",
+      "request": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "name": "Guides"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-1\""
+          },
+          "body": {
+            "spaceId": "space-1",
+            "projectId": "project-1",
+            "name": "Guides",
+            "lifecycle": "active",
+            "authorization": {
+              "principalId": "user-1",
+              "organizationId": "org-1",
+              "projectId": "project-1",
+              "spaceId": "space-1",
+              "role": "administrator"
+            },
+            "slug": "space-1",
+            "description": "",
+            "defaultAudience": "Customer",
+            "defaultLocale": null,
+            "ownerTeamId": null,
+            "ownerUserId": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-200",
+      "operationId": "listSpaceOwnerCandidates",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "kind": "user",
+          "spaceId": "space-1",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "items": [
+              {
+                "id": "user-1",
+                "name": "Maintainer"
+              }
+            ],
+            "nextCursor": "cursor-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-invalid-cursor",
+      "operationId": "listSpaceOwnerCandidates",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "kind": "user",
+          "spaceId": "space-1",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:invalid-cursor",
+            "title": "Cursor unavailable",
+            "status": 400,
+            "code": "INVALID_CURSOR",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-401",
+      "operationId": "listSpaceOwnerCandidates",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "kind": "user",
+          "spaceId": "space-1",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-403",
+      "operationId": "listSpaceOwnerCandidates",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "kind": "user",
+          "spaceId": "space-1",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-masked-404",
+      "operationId": "listSpaceOwnerCandidates",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "kind": "user",
+          "spaceId": "space-1",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-422",
+      "operationId": "listSpaceOwnerCandidates",
+      "request": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "kind": "unknown",
+          "spaceId": "space-1",
+          "limit": 1
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/kind",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [
@@ -45246,7 +45659,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-1",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             }
           }
@@ -45283,7 +45702,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-1",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             }
           }
@@ -45327,7 +45752,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-1",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             }
           }
@@ -45364,7 +45795,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "another",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             }
           }
@@ -45408,7 +45845,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-1",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             }
           }
@@ -45482,7 +45925,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-1",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             }
           }
@@ -46542,7 +46991,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-1",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             }
           }
@@ -46576,7 +47031,13 @@
                   "projectId": "project-1",
                   "spaceId": "space-1",
                   "role": "administrator"
-                }
+                },
+                "slug": "space-1",
+                "description": "",
+                "defaultAudience": "Customer",
+                "defaultLocale": null,
+                "ownerTeamId": null,
+                "ownerUserId": null
               }
             }
           }
@@ -46618,7 +47079,13 @@
                       "projectId": "project-1",
                       "spaceId": "space-1",
                       "role": "administrator"
-                    }
+                    },
+                    "slug": "space-1",
+                    "description": "",
+                    "defaultAudience": "Customer",
+                    "defaultLocale": null,
+                    "ownerTeamId": null,
+                    "ownerUserId": null
                   }
                 ],
                 "nextCursor": "cursor-1"
@@ -46657,7 +47124,13 @@
                       "projectId": "project-1",
                       "spaceId": "space-2",
                       "role": "administrator"
-                    }
+                    },
+                    "slug": "space-2",
+                    "description": "",
+                    "defaultAudience": "Customer",
+                    "defaultLocale": null,
+                    "ownerTeamId": null,
+                    "ownerUserId": null
                   }
                 ],
                 "nextCursor": null
@@ -48632,6 +49105,76 @@
             }
           },
           "expect": "valid"
+        }
+      ]
+    },
+    {
+      "id": "listSpaceOwnerCandidates-cursor-complete",
+      "kind": "cursor",
+      "expect": "valid",
+      "exchanges": [
+        {
+          "operationId": "listSpaceOwnerCandidates",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "kind": "user",
+              "spaceId": "space-1",
+              "limit": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "id": "user-1",
+                    "name": "Maintainer"
+                  }
+                ],
+                "nextCursor": "cursor-1"
+              }
+            }
+          }
+        },
+        {
+          "operationId": "listSpaceOwnerCandidates",
+          "request": {
+            "path": {
+              "projectId": "project-1"
+            },
+            "query": {
+              "kind": "user",
+              "spaceId": "space-1",
+              "limit": 1,
+              "cursor": "cursor-1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "input": {
+              "headers": {
+                "content-type": "application/json",
+                "cache-control": "no-store"
+              },
+              "body": {
+                "items": [
+                  {
+                    "id": "user-2",
+                    "name": "Another maintainer"
+                  }
+                ],
+                "nextCursor": null
+              }
+            }
+          }
         }
       ]
     }

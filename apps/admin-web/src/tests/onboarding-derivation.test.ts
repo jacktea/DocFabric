@@ -51,6 +51,12 @@ function space(
     spaceId: id,
     projectId: "project-a",
     name: id,
+    slug: id,
+    description: "",
+    defaultAudience: "Customer",
+    defaultLocale: null,
+    ownerTeamId: null,
+    ownerUserId: null,
     lifecycle,
     authorization,
   };

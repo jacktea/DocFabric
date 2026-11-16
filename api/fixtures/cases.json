@@ -553,7 +553,13 @@
                 "projectId": "project-1",
                 "spaceId": "space-1",
                 "role": "administrator"
-              }
+              },
+              "description": "",
+              "slug": "space-1",
+              "defaultAudience": "Customer",
+              "defaultLocale": null,
+              "ownerTeamId": null,
+              "ownerUserId": null
             }
           ],
           "nextCursor": null
@@ -600,7 +606,13 @@
             "projectId": "project-1",
             "spaceId": "space-1",
             "role": "administrator"
-          }
+          },
+          "description": "",
+          "slug": "space-1",
+          "defaultAudience": "Customer",
+          "defaultLocale": null,
+          "ownerTeamId": null,
+          "ownerUserId": null
         }
       },
       "expect": "valid"
@@ -846,7 +858,9 @@
         "path": {
           "documentId": "doc-1"
         },
-        "query": { "projectId": "project-1" }
+        "query": {
+          "projectId": "project-1"
+        }
       },
       "expect": "valid"
     },
@@ -2230,7 +2244,13 @@
             "projectId": "project-1",
             "spaceId": "space-1",
             "role": "administrator"
-          }
+          },
+          "description": "",
+          "slug": "space-1",
+          "defaultAudience": "Customer",
+          "defaultLocale": null,
+          "ownerTeamId": null,
+          "ownerUserId": null
         }
       },
       "expect": "valid"
@@ -2274,7 +2294,13 @@
             "projectId": "project-1",
             "spaceId": "space-1",
             "role": "administrator"
-          }
+          },
+          "description": "",
+          "slug": "space-1",
+          "defaultAudience": "Customer",
+          "defaultLocale": null,
+          "ownerTeamId": null,
+          "ownerUserId": null
         }
       },
       "expect": "valid"
@@ -2358,7 +2384,13 @@
             "projectId": "project-1",
             "spaceId": "space-1",
             "role": "administrator"
-          }
+          },
+          "description": "",
+          "slug": "space-1",
+          "defaultAudience": "Customer",
+          "defaultLocale": null,
+          "ownerTeamId": null,
+          "ownerUserId": null
         }
       },
       "expect": "valid"
@@ -14793,6 +14825,211 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-request",
+      "operationId": "listSpaceOwnerCandidates",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "kind": "user",
+          "spaceId": "space-1",
+          "limit": 1
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-response",
+      "operationId": "listSpaceOwnerCandidates",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "id": "user-1",
+              "name": "Maintainer"
+            }
+          ],
+          "nextCursor": "cursor-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-no-kind",
+      "operationId": "listSpaceOwnerCandidates",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "spaceId": "space-1"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listSpaceOwnerCandidates-private-fields",
+      "operationId": "listSpaceOwnerCandidates",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "items": [
+            {
+              "id": "user-1",
+              "name": "Maintainer",
+              "email": "hidden@example.com"
+            }
+          ],
+          "nextCursor": null
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSpace-metadata-request",
+      "operationId": "createSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "中文名称",
+          "slug": "guide-2026",
+          "description": "安装说明",
+          "defaultAudience": "Partner",
+          "defaultLocale": "zh-CN",
+          "ownerTeamId": "team-1",
+          "ownerUserId": "user-1"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpace-empty-slug",
+      "operationId": "createSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": ""
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSpace-invalid-slug",
+      "operationId": "createSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "a--b"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSpace-short-slug",
+      "operationId": "createSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "body": {
+          "name": "Guides",
+          "slug": "ab"
+        },
+        "headers": {
+          "idempotency-key": "intent-0000000001"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateSpace-clear-settings",
+      "operationId": "updateSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "defaultLocale": null,
+          "ownerTeamId": null,
+          "ownerUserId": null
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSpace-immutable-slug",
+      "operationId": "updateSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "slug": "other"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateSpace-invalid-locale",
+      "operationId": "updateSpace",
+      "direction": "request",
+      "input": {
+        "path": {
+          "spaceId": "space-1"
+        },
+        "body": {
+          "defaultLocale": "en_US"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

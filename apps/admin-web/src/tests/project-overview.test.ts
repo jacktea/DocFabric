@@ -58,6 +58,12 @@ const space = (spaceId: string): CoreSpace => ({
   spaceId,
   projectId: "project-airplm",
   name: `空间 ${spaceId}`,
+  slug: spaceId,
+  description: "",
+  defaultAudience: "Customer",
+  defaultLocale: null,
+  ownerTeamId: null,
+  ownerUserId: null,
   lifecycle: "active",
   authorization,
 });

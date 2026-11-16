@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/oapi-codegen/nullable"
 )
@@ -28,52 +29,50 @@ func highestRole(roles ...string) string {
 	return best
 }
 
-// spaceRow carries one Space plus the requesting principal's raw ACL inputs.
-// memberRole is the effective Project role (direct or Team-derived) and acts as
-// admission; grantRole is the direct Space grant; teamRole is a Space Team grant.
-// permission_mode applicability is folded into role().
+type spaceMetadata struct {
+	name, description, audience string
+	locale, team, user          *string
+}
+
 type spaceRow struct {
-	id, project, name, lifecycle, version string
-	memberRole, grantRole, teamRole, mode string
+	spaceMetadata
+	id, project, slug, lifecycle, version, role string
 }
 
-// Effective Space role per ADR-010/ADR-039: an effective Project role admits;
-// administrators always inherit, other roles inherit in inherit mode, and a
-// Space direct or Team grant supplements. Empty means invisible (masked 404).
-func (r spaceRow) role() string {
-	if r.memberRole == "" {
-		return ""
-	}
-	applicable := ""
-	if r.memberRole == "administrator" || r.mode == "inherit" {
-		applicable = r.memberRole
-	}
-	return highestRole(applicable, r.grantRole, r.teamRole)
-}
-
-const selectSpace = `SELECT s.id,s.project_id,s.name,s.lifecycle,s.metadata_version,
- COALESCE(core_project_role(s.project_id,$2),''),COALESCE(g.role::text,''),COALESCE(tg.role::text,''),s.permission_mode
- FROM spaces s
- LEFT JOIN space_role_grants g ON g.space_id=s.id AND g.user_id=$2
- LEFT JOIN space_team_role_grants tg ON tg.space_id=s.id
-   AND EXISTS(SELECT 1 FROM team_memberships tm WHERE tm.team_id=tg.team_id AND tm.user_id=$2)`
+// Project admission still applies even if a Space grant row survives a
+// membership change. The shared role resolver folds all applicable grants.
+const selectSpace = `SELECT s.id,s.project_id,s.name,s.slug,s.description,s.default_audience,
+ s.default_locale,s.owner_team_id,s.owner_user_id,s.lifecycle,s.metadata_version,
+ CASE WHEN core_project_role(s.project_id,$2) IS NULL THEN ''
+      ELSE COALESCE(core_space_role(s.id,$2),'') END
+ FROM spaces s`
 
 func scanSpace(row pgx.Row) (spaceRow, error) {
 	var r spaceRow
-	err := row.Scan(&r.id, &r.project, &r.name, &r.lifecycle, &r.version, &r.memberRole, &r.grantRole, &r.teamRole, &r.mode)
+	err := row.Scan(&r.id, &r.project, &r.name, &r.slug, &r.description, &r.audience,
+		&r.locale, &r.team, &r.user, &r.lifecycle, &r.version, &r.role)
 	return r, err
 }
 
 func spaceOf(r spaceRow, organization, principal string) coreapi.Space {
 	return coreapi.Space{
-		SpaceId: r.id, ProjectId: r.project, Name: r.name,
+		SpaceId: r.id, ProjectId: r.project, Name: r.name, Slug: r.slug,
+		Description: r.description, DefaultAudience: coreapi.Audience(r.audience),
+		DefaultLocale: spaceNullable(r.locale), OwnerTeamId: spaceNullable(r.team), OwnerUserId: spaceNullable(r.user),
 		Lifecycle: coreapi.Lifecycle(r.lifecycle),
 		Authorization: coreapi.AuthorizationContext{
 			PrincipalId: principal, OrganizationId: organization, ProjectId: r.project,
 			SpaceId: nullable.NewNullableWithValue(r.id),
-			Role:    coreapi.AuthorizationContextRole(r.role()),
+			Role:    coreapi.AuthorizationContextRole(r.role),
 		},
 	}
+}
+
+func spaceNullable(s *string) nullable.Nullable[string] {
+	if s == nil {
+		return nullable.NewNullNullable[string]()
+	}
+	return nullable.NewNullableWithValue(*s)
 }
 
 func spaceETag(s coreapi.Space, version string) string {
@@ -113,7 +112,7 @@ func (s *projectSession) loadSpace(id, project string, write bool) (spaceRow, *p
 	if err != nil {
 		return zero, nil, err
 	}
-	if r.role() == "" {
+	if r.role == "" {
 		return zero, problem("NOT_FOUND"), nil
 	}
 	return r, nil, nil
@@ -144,18 +143,9 @@ func (s *projectSession) space(id string, write bool) (*projectResponse, error) 
 	if p.Lifecycle == "archived" || r.lifecycle == "archived" {
 		return problem("ARCHIVED"), nil
 	}
-	body := s.wire.body
-	if len(body) == 0 {
-		return invalid(""), nil
-	}
-	for k := range body {
-		if k != "name" {
-			return invalid(""), nil
-		}
-	}
-	var name string
-	if json.Unmarshal(body["name"], &name) != nil || name == "" {
-		return invalid("/name"), nil
+	metadata, _, reject := parseSpaceMetadata(s.wire.body, r.spaceMetadata, false)
+	if reject != nil {
+		return reject, nil
 	}
 	conditions := s.wire.request.Header.Values("If-Match")
 	if len(conditions) == 0 {
@@ -165,32 +155,39 @@ func (s *projectSession) space(id string, write bool) (*projectResponse, error) 
 		return problem("MALFORMED_REQUEST"), nil
 	}
 	current := spaceOf(r, p.OrganizationId, s.principal)
-	if conditions[0] != spaceETag(current, r.version) {
+	currentTag := spaceETag(current, r.version)
+	if conditions[0] != currentTag {
 		return problem("RESOURCE_CONFLICT"), nil
 	}
-	r.name = name
+	if reflect.DeepEqual(r.spaceMetadata, metadata) {
+		return &projectResponse{status: 200, body: current, etag: currentTag}, nil
+	}
+	r.spaceMetadata = metadata
 	r.version = randomToken()
-	if _, err = s.tx.Exec(s.ctx, "UPDATE spaces SET name=$2,metadata_version=$3 WHERE id=$1", r.id, r.name, r.version); err != nil {
-		return nil, err
+	if _, err = s.tx.Exec(s.ctx, `UPDATE spaces SET name=$2,description=$3,default_audience=$4,
+ default_locale=$5,owner_team_id=$6,owner_user_id=$7,metadata_version=$8 WHERE id=$1`,
+		r.id, r.name, r.description, r.audience, r.locale, r.team, r.user, r.version); err != nil {
+		return spaceMetadataError(err)
 	}
 	updated := spaceOf(r, p.OrganizationId, s.principal)
 	return &projectResponse{status: 200, body: updated, etag: spaceETag(updated, r.version)}, nil
 }
 
-func validateSpaceBody(body map[string]json.RawMessage) *projectResponse {
-	if len(body) == 0 {
-		return invalid("/name")
-	}
-	for k := range body {
-		if k != "name" {
-			return invalid("")
+func spaceMetadataError(err error) (*projectResponse, error) {
+	var pgerr *pgconn.PgError
+	if errors.As(err, &pgerr) {
+		switch pgerr.ConstraintName {
+		case "spaces_project_slug_key":
+			reject := problem("VALIDATION_FAILED")
+			reject.body.(map[string]any)["errors"] = []map[string]string{{"pointer": "/slug", "code": "slug_taken"}}
+			return reject, nil
+		case "spaces_owner_team_eligible":
+			return invalid("/ownerTeamId"), nil
+		case "spaces_owner_user_eligible":
+			return invalid("/ownerUserId"), nil
 		}
 	}
-	var name string
-	if raw, exists := body["name"]; !exists || json.Unmarshal(raw, &name) != nil || name == "" {
-		return invalid("/name")
-	}
-	return nil
+	return nil, err
 }
 
 // idempotencyKey enforces the POST intent header shared by creation and the
@@ -232,9 +229,6 @@ func (s *projectSession) createSpace(project string) (*projectResponse, error) {
 	if p.Lifecycle == "archived" {
 		return problem("ARCHIVED"), nil
 	}
-	if reject = validateSpaceBody(s.wire.body); reject != nil {
-		return reject, nil
-	}
 	key, reject, err := s.idempotencyKey()
 	if reject != nil || err != nil {
 		return reject, err
@@ -242,8 +236,10 @@ func (s *projectSession) createSpace(project string) (*projectResponse, error) {
 	fingerprint := canonicalFingerprint(s.wire.body)
 	var storedFingerprint, spaceID, storedETag string
 	var storedBody []byte
-	err = s.tx.QueryRow(s.ctx, `SELECT fingerprint,space_id,response_body,response_etag FROM space_create_requests
- WHERE principal_id=$1 AND project_id=$3 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, key, project).Scan(&storedFingerprint, &spaceID, &storedBody, &storedETag)
+	var storedVersion *string
+	err = s.tx.QueryRow(s.ctx, `SELECT fingerprint,space_id,response_body,response_etag,response_metadata_version FROM space_create_requests
+ WHERE principal_id=$1 AND project_id=$3 AND request_key=$2 AND completed_at>clock_timestamp()-interval '24 hours'`, s.principal, key, project).
+		Scan(&storedFingerprint, &spaceID, &storedBody, &storedETag, &storedVersion)
 	if err == nil {
 		// The archived-parent and administrator checks above already re-ran on
 		// the locked rows of this transaction; refresh the represented role.
@@ -259,22 +255,38 @@ func (s *projectSession) createSpace(project string) (*projectResponse, error) {
 			return nil, err
 		}
 		now := spaceOf(current, p.OrganizationId, s.principal)
-		if !reflect.DeepEqual(original.Authorization, now.Authorization) {
+		if storedVersion == nil {
+			original.Slug = current.slug
+			original.DefaultAudience = "Customer"
+			original.DefaultLocale = spaceNullable(nil)
+			original.OwnerTeamId = spaceNullable(nil)
+			original.OwnerUserId = spaceNullable(nil)
 			original.Authorization = now.Authorization
-			storedETag = spaceETag(original, current.version)
+			// A pre-upgrade replay has an augmented historical representation
+			// whose original version may no longer exist. Use a replay-only tag.
+			storedETag = spaceETag(original, "legacy-space-replay:"+storedETag)
+		} else if !reflect.DeepEqual(original.Authorization, now.Authorization) {
+			original.Authorization = now.Authorization
+			storedETag = spaceETag(original, *storedVersion)
 		}
 		return &projectResponse{status: 201, body: original, etag: storedETag}, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
+	metadata, slug, reject := parseSpaceMetadata(s.wire.body, spaceMetadata{audience: "Customer"}, true)
+	if reject != nil {
+		return reject, nil
+	}
 	if _, err = s.tx.Exec(s.ctx, "DELETE FROM space_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, key, project); err != nil {
 		return nil, err
 	}
 	id := "s_" + randomToken()
 	version := randomToken()
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO spaces(id,project_id,name,metadata_version) VALUES($1,$2,$3,$4)`, id, project, field(s.wire.body, "name"), version); err != nil {
-		return nil, err
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO spaces(id,project_id,name,metadata_version,slug,description,
+ default_audience,default_locale,owner_team_id,owner_user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+		id, project, metadata.name, version, slug, metadata.description, metadata.audience, metadata.locale, metadata.team, metadata.user); err != nil {
+		return spaceMetadataError(err)
 	}
 	r, reject, err := s.loadSpace(id, project, false)
 	if reject != nil || err != nil {
@@ -283,7 +295,8 @@ func (s *projectSession) createSpace(project string) (*projectResponse, error) {
 	created := spaceOf(r, p.OrganizationId, s.principal)
 	response := &projectResponse{status: 201, body: created, etag: spaceETag(created, version)}
 	b, _ := json.Marshal(created)
-	_, err = s.tx.Exec(s.ctx, `INSERT INTO space_create_requests(principal_id,project_id,request_key,fingerprint,space_id,response_body,response_etag) VALUES($1,$2,$3,$4,$5,$6,$7)`, s.principal, project, key, fingerprint, id, b, response.etag)
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO space_create_requests(principal_id,project_id,request_key,fingerprint,space_id,response_body,response_etag,response_metadata_version)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, s.principal, project, key, fingerprint, id, b, response.etag, version)
 	return response, err
 }
 
@@ -312,7 +325,7 @@ func (s *projectSession) listSpaces(project string, q url.Values) (*projectRespo
 			rows.Close()
 			return nil, e
 		}
-		if r.role() != "" {
+		if r.role != "" {
 			items = append(items, spaceOf(r, p.OrganizationId, s.principal))
 		}
 	}

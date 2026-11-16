@@ -110,6 +110,31 @@ try {
     INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('legacy-permission-document','legacy-permission-project','legacy-permission-space','legacyd1');
     INSERT INTO space_role_grants VALUES('legacy-permission-space','historical','reviewer');
     INSERT INTO document_role_grants VALUES('legacy-permission-document','historical','editor');`);
+  query(
+    migrationSQL(migrations.filter((migration) => migration.version <= 46)),
+  );
+  const legacySpaceFingerprint = crypto
+    .createHash("sha256")
+    .update(JSON.stringify({ name: "Legacy before rename" }))
+    .digest("hex");
+  const legacySpaceCredential = crypto
+    .createHash("sha256")
+    .update("legacy-space-upgrade-" + "h".repeat(30))
+    .digest("hex");
+  query(`INSERT INTO spaces(id,project_id,name,lifecycle) VALUES
+      ('legacy-settings-space','legacy-permission-project','Historical archived','archived');
+    INSERT INTO identity_credentials(token_hash,user_id,expires_at)
+      VALUES('${legacySpaceCredential}','historical',clock_timestamp()+interval '1 day');
+    INSERT INTO space_create_requests(principal_id,project_id,request_key,fingerprint,space_id,response_body,response_etag)
+      VALUES('historical','legacy-permission-project','legacy-space-replay-key','${legacySpaceFingerprint}',
+      'legacy-permission-space',
+      '{"spaceId":"legacy-permission-space","projectId":"legacy-permission-project","name":"Legacy before rename","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-permission-space","role":"administrator"}}',
+      '"legacy-space-etag"');
+    INSERT INTO space_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at)
+      SELECT 'legacy-space-cursor','historical','legacy-permission-project',1,permission_generation,
+      '[{"spaceId":"legacy-permission-space","projectId":"legacy-permission-project","name":"Legacy snapshot","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-permission-space","role":"administrator"}},
+        {"spaceId":"legacy-settings-space","projectId":"legacy-permission-project","name":"Old list title","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-settings-space","role":"administrator"}}]',
+      1,clock_timestamp()+interval '15 minutes' FROM organizations WHERE id='historical';`);
   query(migrationSQL(migrations));
   assert.equal(
     query(

@@ -188,6 +188,10 @@ export const routes = {
   getProject: ["/projects/{projectId}", "get"],
   updateProject: ["/projects/{projectId}", "patch"],
   archiveProject: ["/projects/{projectId}/archive", "post"],
+  listSpaceOwnerCandidates: [
+    "/projects/{projectId}/space-owner-candidates",
+    "get",
+  ],
   listSpaces: ["/projects/{projectId}/spaces", "get"],
   createSpace: ["/projects/{projectId}/spaces", "post"],
   getSpace: ["/spaces/{spaceId}", "get"],

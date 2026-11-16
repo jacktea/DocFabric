@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-19
-- Scope: P1-T002；实现验收归 Issue 证据。
+- Scope: P1-T002；实现验收归 Issue 证据。Space 写入字段、no-op 和升级重放由 [ADR-050](ADR-050-space-organization-settings.md#space-decision) 增补。
 
 ## Context
 

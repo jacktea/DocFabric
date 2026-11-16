@@ -612,7 +612,9 @@ OpenAPI 0.4.0 adds GET/PUT `/projects/{projectId}/permissions`, with optional Sp
 OpenAPI 0.5.0 adds `getSpace`/`updateSpace` and the two explicit archive commands, and
 implements all six Space lifecycle operations ([ADR-011](../docs/adr/ADR-011-space-lifecycle.md)).
 Space ETags digest `spaces.metadata_version` plus the complete returned representation and rotate
-on every successful write; `updateSpace` accepts `name` only under one strong If-Match.
+on every successful write in 0.5.0. That version's `updateSpace` accepted `name` only
+under one strong If-Match. See [Space metadata](#p2-t050-space-metadata-openapi-0650)
+for the current write contract.
 `listSpaces` uses permission-generation-bound snapshot cursors with the same 15-minute expiry
 and locking order as the Project list. `createSpace` persists a 24-hour exact replay scoped to
 principal + path Project + key, reauthorizing admission, the archived parent and the represented
@@ -1089,3 +1091,48 @@ version captured at open time if the Asset is replaced concurrently. Version
 history selection changes the preview, metadata and download of that exact
 version. See
 [ADR-017](../docs/adr/ADR-017-asset-versions.md#p2-t040-strict-console-upload-and-full-screen-viewing).
+
+## P2-T050 Space metadata (OpenAPI 0.65.0)
+
+Space create, list, detail, update, and archive return the extended Space
+representation. Create still requires only `name` and Idempotency-Key. It trims
+the name and fingerprints the entire JSON body, including optional metadata and
+the distinction between omitted and explicit null. Slugs are project-unique and
+reserved through archive. Empty or omitted slug generates a stable ID digest
+prefix, lengthened if needed. Collisions on explicit slugs return 422
+`VALIDATION_FAILED` with `/slug` and `slug_taken`.
+
+PATCH accepts any nonempty subset of name, description, default audience,
+default language and maintenance IDs. Omission preserves a value. Null clears
+language or a maintenance ID. Description is plain text, and whitespace-only
+text becomes empty. Null language inherits the current Project default. These
+defaults help clients initialize new document forms. CreateDocument continues
+to require explicit audience and locale. ETags cover the complete Space
+representation and its metadata version. A current If-Match is required even
+for a no-op. No-ops keep the tag and emit no change. Real writes commit with the
+existing Space audit and Outbox pair.
+
+`GET /projects/{projectId}/space-owner-candidates?kind=user|team` is a
+Project-administrator read. Without `spaceId`, user choices have active
+Organization membership and effective Project access, as for a newly created
+inheriting Space. With `spaceId`, they also need effective Space read access.
+Team choices are scoped to the same Organization. An exact `candidateId`
+lookup for an unavailable subject returns an empty page. Space responses
+retain association IDs after removal. Resolve labels through this query and
+display an unavailable label when the lookup is empty. Writes validate changed
+assignments within the Space transaction. The query returns only candidate ID
+and name, ordered by ID, using 15-minute snapshots scoped to the principal,
+Project, filters, limit, and permission generation. Each page rechecks live
+eligibility before returning names. A page whose candidates became ineligible
+or whose permission generation changed returns 400 `INVALID_CURSOR`.
+
+After migration 0047, pre-upgrade name-only creation keys preserve the original
+intent and historical name, with the migrated Space metadata added. Their
+replay-only ETags differ from the live resource tag. Re-fetch detail to write
+using the current tag. Pending list cursors retain their historical ordering and
+rows with the new defaults added. Clients that ignore unknown response fields
+can continue name-only requests. Strict OpenAPI 0.64.0 response validators
+reject the additional Space fields and must be upgraded for responses from
+0.65.0. Roll out migration 0047 before the new Core and coordinate Core writer
+cutover. Mixed Core-version traffic has incompatible Space ETags and can
+create legacy-shape list snapshots. See [ADR-050](../docs/adr/ADR-050-space-organization-settings.md).

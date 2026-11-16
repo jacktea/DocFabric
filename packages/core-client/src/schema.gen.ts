@@ -470,6 +470,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/space-owner-candidates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List eligible Space maintainers
+     * @description For Project administrators. Omit spaceId for a new Space; its permissions will inherit from the Project. With spaceId, users must currently have read access to that Space. Teams belong to the owning Organization. An exact candidateId lookup returns an empty page for an unavailable assignee. Cursors bind all filters and the current permission generation; names are resolved again on each page. No counts or permissions are granted.
+     */
+    get: operations["listSpaceOwnerCandidates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/projects/{projectId}/versions": {
     parameters: {
       query?: never;
@@ -3140,19 +3162,53 @@ export interface components {
       defaultLocale?: components["schemas"]["Locale"];
       defaultProductVersionId?: components["schemas"]["NullableId"];
     };
+    /** @description Project-unique immutable identifier, independent of management and reader URLs */
+    SpaceSlug: string;
+    /** @description Plain text, rendered as text; whitespace-only input is stored as an empty string */
+    SpaceDescription: string;
+    /** @description Initial language for new Documents; null follows the current Project default */
+    SpaceDefaultLocale: components["schemas"]["Locale"] | null;
+    SpaceOwnerCandidate: {
+      id: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+    };
+    SpaceOwnerCandidateList: {
+      items: components["schemas"]["SpaceOwnerCandidate"][];
+      nextCursor: components["schemas"]["CursorToken"] | null;
+    };
+    /** @description Maintenance IDs are historical associations; resolve current names through the eligible candidate query. */
     Space: {
       spaceId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
       name: components["schemas"]["Name"];
       lifecycle: components["schemas"]["Lifecycle"];
       authorization: components["schemas"]["AuthorizationContext"];
+      slug: components["schemas"]["SpaceSlug"];
+      description: components["schemas"]["SpaceDescription"];
+      defaultAudience: components["schemas"]["Audience"];
+      defaultLocale: components["schemas"]["SpaceDefaultLocale"];
+      ownerTeamId: components["schemas"]["NullableId"];
+      ownerUserId: components["schemas"]["NullableId"];
     };
+    /** @description Name is trimmed. Omitted settings default to a generated slug, an empty description, Customer classification, Project language inheritance and no maintainers. Defaults apply solely when initializing new Documents. */
     CreateSpace: {
       name: components["schemas"]["Name"];
+      /** @description Empty or omitted requests server generation; a duplicate returns slug_taken on /slug */
+      slug?: string;
+      description?: components["schemas"]["SpaceDescription"];
+      defaultAudience?: components["schemas"]["Audience"];
+      defaultLocale?: components["schemas"]["SpaceDefaultLocale"];
+      ownerTeamId?: components["schemas"]["NullableId"];
+      ownerUserId?: components["schemas"]["NullableId"];
     };
-    /** @description Space-owned settings only. Lifecycle changes use the explicit archive command; owner Project, identity and permission inputs are immutable through this operation. */
+    /** @description Space-owned settings only. Omitted fields are retained; null clears the language override or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event. */
     UpdateSpace: {
       name?: components["schemas"]["Name"];
+      description?: components["schemas"]["SpaceDescription"];
+      defaultAudience?: components["schemas"]["Audience"];
+      defaultLocale?: components["schemas"]["SpaceDefaultLocale"];
+      ownerTeamId?: components["schemas"]["NullableId"];
+      ownerUserId?: components["schemas"]["NullableId"];
     };
     /** @description 0..N distinct Collections of the owning Space for the same Document identity. primaryCollectionId is null or exactly one member of collectionIds. The server verifies same-Space ownership/existence and membership; JSON Schema alone cannot prove these relations. No ACL or Site navigation is created by membership. No reparenting via this DTO. */
     Membership: {
@@ -3949,6 +4005,7 @@ export interface components {
         | "required"
         | "invalid"
         | "inconsistent"
+        | "slug_taken"
         | "asset_unavailable"
         | "asset_metadata_changed"
         | "unsupported_media_type"
@@ -8105,6 +8162,41 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["CreationRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSpaceOwnerCandidates: {
+    parameters: {
+      query: {
+        kind: "user" | "team";
+        spaceId?: components["schemas"]["Id"];
+        candidateId?: components["schemas"]["Id"];
+        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path: {
+        projectId: components["parameters"]["ProjectId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Eligible maintenance choices ordered by identity */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpaceOwnerCandidateList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
     };
   };

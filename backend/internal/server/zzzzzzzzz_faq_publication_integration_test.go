@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -175,6 +176,11 @@ func TestFaqPublicationIntegration(t *testing.T) {
 			operation = "getPublicSitePublication"
 		case strings.HasSuffix(route, "/deactivate"):
 			operation = "deactivateSite"
+		case strings.HasPrefix(route, "/spaces/"):
+			operation = "getSpace"
+			if method == "PATCH" {
+				operation = "updateSpace"
+			}
 		case strings.HasSuffix(route, "/audience-risk"):
 			operation = "getSiteAudienceRisk"
 			if method == "POST" {
@@ -804,6 +810,45 @@ func TestFaqPublicationIntegration(t *testing.T) {
 	if readerRolled["total"] != float64(1) || readerRolled["items"].([]any)[0].(map[string]any)["revision"] != float64(1) {
 		t.Fatalf("rollback did not restore the exact searchable revision: %v", readerRolled)
 	}
+
+	// P2-T050 S05: compare canonical content rows and the real, activated
+	// Publication before and after adjusting the Space's creation defaults.
+	contentState := func() string {
+		return scalar(`SELECT jsonb_build_object(
+ 'document',(SELECT to_jsonb(d) FROM documents d WHERE id='fpdoc'),
+ 'documentVariants',(SELECT jsonb_agg(v ORDER BY locale) FROM document_variants v WHERE document_id='fpdoc'),
+ 'documentRevisions',(SELECT jsonb_agg(r ORDER BY locale,revision_no) FROM document_revisions r WHERE document_id='fpdoc'),
+ 'faq',(SELECT to_jsonb(f) FROM faqs f WHERE id='fpfaq_a'),
+ 'faqVariants',(SELECT jsonb_agg(v ORDER BY locale) FROM faq_variants v WHERE faq_id='fpfaq_a'),
+ 'faqDrafts',(SELECT jsonb_agg(w ORDER BY locale) FROM faq_working_copies w WHERE faq_id='fpfaq_a'),
+ 'faqRevisions',(SELECT jsonb_agg(r ORDER BY locale,revision_no) FROM faq_revisions r WHERE faq_id='fpfaq_a'),
+ 'head',(SELECT to_jsonb(h) FROM site_activation_heads h WHERE site_id=$1),
+ 'active',(SELECT to_jsonb(p) FROM publications p WHERE id=$2),
+ 'artifact',(SELECT to_jsonb(a) FROM publication_build_artifacts a WHERE build_id=$3)
+ )::text`, site, publication, build1)
+	}
+	beforeSpaceDefaults := contentState()
+	resourceURL := "/public/sites/" + site + "/publication/resources?path=" + payloadPath
+	status, resourceBefore := publicRequest(resourceURL)
+	want(status, resourceBefore, 200, "")
+	status, spaceTag, space := request("fpadmin", "GET", "/spaces/fpspace", nil, nil)
+	want(status, space, 200, "")
+	status, _, newDefaults := request("fpadmin", "PATCH", "/spaces/fpspace", map[string]any{
+		"defaultLocale": "fr-FR", "defaultAudience": "Private",
+	}, map[string]string{"If-Match": spaceTag})
+	want(status, newDefaults, 200, "")
+	if newDefaults["defaultLocale"] != "fr-FR" || newDefaults["defaultAudience"] != "Private" {
+		t.Fatalf("Space settings were not persisted: %v", newDefaults)
+	}
+	status, manifestAfter := publicRequest("/public/sites/" + site + "/publication")
+	want(status, manifestAfter, 200, "")
+	status, resourceAfter := publicRequest(resourceURL)
+	want(status, resourceAfter, 200, "")
+	if contentState() != beforeSpaceDefaults || !reflect.DeepEqual(servedBack, manifestAfter) ||
+		!reflect.DeepEqual(resourceBefore, resourceAfter) {
+		t.Fatal("Space defaults rewrote a Document, FAQ, Revision or Active Publication")
+	}
+	t.Log("P2-T050 S05: Active Publication manifest, FAQ resource and artifact receipt are identical after Space default changes")
 
 	// ---- Archived category excludes future candidates, old bytes stay ------
 	status, _, archivedCategory := request("fpeditor", "POST", "/faq-categories/fpcat1/archive", nil, nil)

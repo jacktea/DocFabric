@@ -1,0 +1,177 @@
+{
+  "issue": "P2-T050",
+  "date": "2026-11-16",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "codex/phase-7-internal-knowledge-access@07ee3c57a02735745bb4fa71771e7484aadc8f72",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "go": "1.25.5",
+    "pathPrefix": "/Users/xiaogang/.go/go1.25.5/bin",
+    "postgres": "Docker PostgreSQL 17.2 (manifest digest)"
+  },
+  "commands": [
+    {
+      "command": "git status --short --branch && git log -7 --oneline",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "复核 HEAD 和预存修改，保存初始 diff 与未跟踪文件校验和"
+    },
+    {
+      "command": "git merge-base --is-ancestor 00da7b8 HEAD",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "规划参考为实施基线祖先"
+    },
+    {
+      "command": "pnpm codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "生成 TS schema、Go API 与 fixture replay server、codegen manifest",
+      "log": "/tmp/docfabric-p2t050/codegen.log"
+    },
+    {
+      "command": "go test ./internal/core ./internal/server (开发中)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "exit": 1,
+      "result": "Space 共享角色字段改用正式解析函数后，CreateDocument 调用还用旧方法，已同步",
+      "log": "/tmp/docfabric-p2t050/go-compile.log"
+    },
+    {
+      "command": "pnpm validate-contracts (首轮)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 1,
+      "result": "422 fixture 的 slug_taken 尚未进入正式 InputIssue 枚举，已同步"
+    },
+    {
+      "command": "pnpm build (首轮)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 2,
+      "result": "本地 core-client dist 的旧响应声明被 admin-web 引用，先构建 core-client 再复跑"
+    },
+    {
+      "command": "pnpm --dir packages/core-client build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "准备当前生成合同的 workspace 声明",
+      "log": "/tmp/docfabric-p2t050/core-client-dist.log"
+    },
+    {
+      "command": "pnpm core:integration (首轮)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 1,
+      "result": "升级 probe 的测试凭证散列与旧 Space 测试碰撞，换独立前缀",
+      "log": "/tmp/docfabric-p2t050/core-run1.log"
+    },
+    {
+      "command": "pnpm core:integration (第二轮)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 1,
+      "result": "Team 项目授权 DELETE 未推进权限代际，真实并发探针失败；0047 更正触发器",
+      "log": "/tmp/docfabric-p2t050/core-2.log"
+    },
+    {
+      "command": "pnpm test (首轮)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 1,
+      "result": "三个固定清单断言仍使用原操作、fixture 和迁移数量，已更新",
+      "log": "/tmp/docfabric-p2t050/test.log"
+    },
+    {
+      "command": "pnpm core:integration (第三轮)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 1,
+      "result": "Go 业务断言通过，204 删除的采集框需显式 body=null，已与现有采集协议对齐",
+      "log": "/tmp/docfabric-p2t050/core-3.log"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "OpenAPI 0.65.0 / 173 操作，548 schema cases，1224 协议交换 / 44 序列，其他正式 schema/fixture 齐备",
+      "log": "/tmp/docfabric-p2t050/contracts-3.log"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "Go/TS 与 manifest 精确可再生",
+      "log": "/tmp/docfabric-p2t050/codegen-check-3.log"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 1,
+      "result": "仅 pnpm-lock.yaml 的既有 Prettier 漂移",
+      "log": "/tmp/docfabric-p2t050/lint-2.log"
+    },
+    {
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 2,
+      "result": "仅 scripts/kdoc-render-consistency.mjs 的十条既有 checkJs 错误",
+      "log": "/tmp/docfabric-p2t050/root-tsc-2.log"
+    },
+    {
+      "command": "go vet ./...",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "exit": 0,
+      "result": "全部 Go 包检查完成",
+      "log": "/tmp/docfabric-p2t050/go-vet.log"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "根 86、admin 470、core-client 62、kdoc-editor 55、kdoc-renderer 19、kdoc-tiptap 117，及全 Go 包",
+      "log": "/tmp/docfabric-p2t050/test-2.log"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "全部 workspace 和 go build ./...；Vite 保留大 chunk 警告",
+      "log": "/tmp/docfabric-p2t050/build-2.log"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "空库 47 迁移、125 表、重试和漂移/事务回滚检查",
+      "log": "/tmp/docfabric-p2t050/db-smoke-3.log"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "空库与升级库基线约束、Space slug 限制、摘要冲突延长和维护关联写入约束",
+      "log": "/tmp/docfabric-p2t050/db-constraints-3.log"
+    },
+    {
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "3282 个响应/覆盖 173 个操作、104 个实际 Publication manifest、1395 对事件/审计，S01–S05 服务端通过",
+      "log": "/tmp/docfabric-p2t050/core-4.log"
+    },
+    {
+      "command": "node docs/issues/evidence/P2-T050-compat.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "对实际 0.64.0/0.65.0 合同复验 name-only 请求与五种旧严格响应拒绝",
+      "log": "/tmp/docfabric-p2t050/compat.log"
+    },
+    {
+      "command": "git diff --exit-code 07ee3c5 -- pnpm-lock.yaml scripts/kdoc-render-consistency.mjs",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "两项失败仅涉及基线相同的文件"
+    },
+    {
+      "command": "git diff --check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit": 0,
+      "result": "无差异空白错误"
+    }
+  ]
+}

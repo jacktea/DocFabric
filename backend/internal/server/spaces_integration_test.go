@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -58,7 +60,7 @@ func TestSpacesIntegration(t *testing.T) {
  INSERT INTO document_variants VALUES('spd1','en','draft',NULL,NULL);
  INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES('spd1','en',1,'dw1','Approved guide','Public','[]'::jsonb,'{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"fixed"}]}]}'::jsonb);
  UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='spd1';`)
-	tokens := map[string]string{}
+	tokens := map[string]string{"historical": "legacy-space-upgrade-" + strings.Repeat("h", 30)}
 	for i, user := range []string{"saw", "sv", "se", "sorg", "sfx", "sg"} {
 		token := strings.Repeat(string(rune('a'+i+7)), 43)
 		tokens[user] = token
@@ -97,7 +99,7 @@ func TestSpacesIntegration(t *testing.T) {
 			t.Fatal(e)
 		}
 		var decoded map[string]any
-		if response.StatusCode != 501 {
+		if response.StatusCode != 501 && response.StatusCode != 204 {
 			if e = json.Unmarshal(data, &decoded); e != nil {
 				t.Fatalf("response %d: %s", response.StatusCode, data)
 			}
@@ -115,6 +117,12 @@ func TestSpacesIntegration(t *testing.T) {
 			operation = "archiveProject"
 		case strings.HasSuffix(route, "/archive"):
 			operation = "archiveSpace"
+		case method == "DELETE" && strings.HasPrefix(route, "/organizations/"):
+			operation = "removeOrganizationMember"
+		case strings.HasSuffix(route, "/space-owner-candidates"):
+			operation = "listSpaceOwnerCandidates"
+		case strings.HasPrefix(route, "/spaces/") && strings.HasSuffix(route, "/documents"):
+			operation = "createDocument"
 		case strings.HasSuffix(route, "/spaces"):
 			if method == "GET" {
 				operation = "listSpaces"
@@ -146,7 +154,12 @@ func TestSpacesIntegration(t *testing.T) {
 			if v := response.Header.Get("WWW-Authenticate"); v != "" {
 				h["www-authenticate"] = v
 			}
-			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": response.StatusCode, "input": map[string]any{"headers": h, "body": decoded}})
+			input := map[string]any{"headers": h, "body": decoded}
+			if response.StatusCode == 204 {
+				delete(h, "content-type")
+				input["body"] = nil
+			}
+			capture, _ := json.Marshal(map[string]any{"operationId": operation, "status": response.StatusCode, "input": input})
 			t.Logf("LIVE_CONTRACT %s", capture)
 		}
 		return liveProjectResult{status: response.StatusCode, body: decoded, raw: data, etag: response.Header.Get("ETag")}
@@ -470,6 +483,301 @@ func TestSpacesIntegration(t *testing.T) {
 		exec("UPDATE identity_credentials SET revoked_at=clock_timestamp() WHERE user_id='sg'")
 		want(request("GET", "/spaces/spb", "sg", "", nil), 401, "UNAUTHENTICATED")
 	})
+	t.Run("P2-T050_S01_S02_metadata_persistence_replay_and_updates", func(t *testing.T) {
+		exec(`INSERT INTO users(id,display_name) VALUES('smreview','Reviewer'),('smteam','Inherited Maintainer'),('smdisabled','Disabled Maintainer');
+ INSERT INTO organization_memberships VALUES('so','smreview','viewer'),('so','smteam','viewer'),('so','smdisabled','viewer');
+ INSERT INTO project_memberships VALUES('spj','smreview','reviewer'),('spj','smdisabled','viewer');
+ INSERT INTO teams(id,organization_id,name,metadata_version) VALUES
+ ('sm-maintenance','so','Maintenance','tm1'),('sm-access','so','Access','tm2'),('sm-access-extra','so','Extra access','tm3'),('sm-foreign','sx','Foreign','tm4');
+ INSERT INTO team_memberships(team_id,organization_id,user_id) VALUES ('sm-access','so','smteam'),('sm-access-extra','so','smteam');
+ INSERT INTO project_team_role_grants(project_id,organization_id,team_id,role) VALUES ('spj','so','sm-access','viewer');`)
+		for user, character := range map[string]string{"smteam": "z", "smreview": "y"} {
+			tokens[user] = "space-metadata-" + strings.Repeat(character, 43)
+			hash := sha256.Sum256([]byte(tokens[user]))
+			exec("INSERT INTO identity_credentials(token_hash,user_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '1 day')", hex.EncodeToString(hash[:]), user)
+		}
+
+		body := `{"name":"  中文知识空间　","slug":"maintenance-guide","description":"运行说明 < 2","defaultAudience":"Internal","defaultLocale":"zh-cn","ownerUserId":"smteam","ownerTeamId":"sm-maintenance"}`
+		created := create("metadata-create-full-01", "spj", body, "saw")
+		want(created, 201, "")
+		id := created.body["spaceId"].(string)
+		path := "/spaces/" + id
+		for key, expected := range map[string]any{
+			"name": "中文知识空间", "slug": "maintenance-guide", "description": "运行说明 < 2", "defaultAudience": "Internal",
+			"defaultLocale": "zh-CN", "ownerUserId": "smteam", "ownerTeamId": "sm-maintenance",
+		} {
+			if created.body[key] != expected {
+				t.Fatalf("%s = %v, want %v", key, created.body[key], expected)
+			}
+		}
+		reordered := `{"ownerTeamId":"sm-maintenance","ownerUserId":"smteam","defaultLocale":"zh-cn","defaultAudience":"Internal","description":"运行说明 < 2","slug":"maintenance-guide","name":"  中文知识空间　"}`
+		replay := create("metadata-create-full-01", "spj", reordered, "saw")
+		want(replay, 201, "")
+		if !bytes.Equal(replay.raw, created.raw) || replay.etag != created.etag {
+			t.Fatal("metadata replay changed")
+		}
+		for _, change := range []struct{ from, to string }{
+			{"maintenance-guide", "other-guide"}, {"运行说明", "其他说明"}, {"Internal", "Public"},
+			{"zh-cn", "fr"}, {"smteam", "sfx"}, {"sm-maintenance", "sm-foreign"},
+		} {
+			want(create("metadata-create-full-01", "spj", strings.Replace(body, change.from, change.to, 1), "saw"), 409, "IDEMPOTENCY_KEY_REUSED")
+		}
+		list := request("GET", "/projects/spj/spaces?limit=100", "saw", "", nil)
+		want(list, 200, "")
+		found := false
+		for _, item := range list.body["items"].([]any) {
+			found = found || reflect.DeepEqual(item, created.body)
+		}
+		if !found {
+			t.Fatal("list omitted persisted metadata")
+		}
+		get := request("GET", path, "saw", "", nil)
+		want(get, 200, "")
+		if !bytes.Equal(get.raw, created.raw) || get.etag != created.etag {
+			t.Fatal("detail differs from persisted response")
+		}
+		document := request("POST", path+"/documents", "saw",
+			`{"locale":"en","title":"Explicit selection","audience":"Public","membership":{"collectionIds":[],"primaryCollectionId":null},"body":{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Explicit"}]}]}}`, map[string]string{"Idempotency-Key": "metadata-explicit-document"})
+		want(document, 201, "")
+		documentID := document.body["documentId"].(string)
+		if count("SELECT count(*) FROM document_working_copies WHERE document_id='"+documentID+"' AND locale='en' AND audience='Public'") != 1 {
+			t.Fatal("Space defaults overwrote explicit document input")
+		}
+
+		automatic := create("metadata-empty-slug-01", "spj", `{"name":"自动标识","slug":"","description":"　"}`, "saw")
+		want(automatic, 201, "")
+		if !regexp.MustCompile(`^space-[0-9a-f]{12,58}$`).MatchString(automatic.body["slug"].(string)) ||
+			automatic.body["description"] != "" || automatic.body["defaultAudience"] != "Customer" ||
+			automatic.body["defaultLocale"] != nil || automatic.body["ownerTeamId"] != nil || automatic.body["ownerUserId"] != nil {
+			t.Fatalf("unexpected automatic defaults: %s", automatic.raw)
+		}
+		want(create("metadata-occupied-slug-01", "spj2", `{"name":"Other Project","slug":"maintenance-guide"}`, "saw"), 201, "")
+		for _, invalid := range []string{
+			`{"name":"　"}`, `{"name":"Null","slug":null}`, `{"name":"Bad","slug":"a--b"}`, `{"name":"Short","slug":"ab"}`,
+			`{"name":"Locale","defaultLocale":"en_US"}`, `{"name":"Audience","defaultAudience":null}`,
+			`{"name":"Description","description":null}`, `{"name":"NUL","description":"\u0000"}`,
+			`{"name":"Long","description":"` + strings.Repeat("界", 2001) + `"}`,
+		} {
+			want(create("metadata-invalid-body-01", "spj", invalid, "saw"), 422, "VALIDATION_FAILED")
+		}
+		want(create("metadata-invalid-body-01", "spj", `{"name":"Boundary","description":"`+strings.Repeat("界", 2000)+`","slug":"`+strings.Repeat("a", 64)+`"}`, "saw"), 201, "")
+
+		var results [2]liveProjectResult
+		var wg sync.WaitGroup
+		for i := range results {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				results[i] = create(fmt.Sprintf("metadata-slug-race-%d", i), "spj", `{"name":"Slug race","slug":"concurrent-key"}`, "saw")
+			}(i)
+		}
+		wg.Wait()
+		if results[0].status == 422 {
+			results[0], results[1] = results[1], results[0]
+		}
+		want(results[0], 201, "")
+		want(results[1], 422, "VALIDATION_FAILED")
+		slugIssue := results[1].body["errors"].([]any)[0].(map[string]any)
+		if slugIssue["pointer"] != "/slug" || slugIssue["code"] != "slug_taken" {
+			t.Fatalf("slug conflict not identified: %s", results[1].raw)
+		}
+		if count("SELECT count(*) FROM spaces WHERE project_id='spj' AND slug='concurrent-key'") != 1 {
+			t.Fatal("concurrent slug registered multiple Spaces")
+		}
+		match := map[string]string{"If-Match": get.etag}
+		want(request("PATCH", path, "saw", `{"description":"next"}`, nil), 428, "PRECONDITION_REQUIRED")
+		want(request("PATCH", path, "saw", `{"slug":"different"}`, match), 422, "VALIDATION_FAILED")
+		eventCount := func() int {
+			return count("SELECT count(*) FROM core_change_audit WHERE project_id='spj' AND operation='space-update'")
+		}
+		before := eventCount()
+		noOp := request("PATCH", path, "saw", `{"defaultLocale":"zh-cn","name":" 中文知识空间 "}`, match)
+		want(noOp, 200, "")
+		if noOp.etag != get.etag || eventCount() != before {
+			t.Fatal("no-op created a change")
+		}
+		exec(`CREATE FUNCTION reject_space_metadata_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+   IF NEW.operation='space-update' THEN RAISE EXCEPTION 'forced audit failure'; END IF; RETURN NEW; END $$;
+ CREATE TRIGGER test_space_metadata_audit BEFORE INSERT ON core_change_audit FOR EACH ROW EXECUTE FUNCTION reject_space_metadata_audit();`)
+		failed := request("PATCH", path, "saw", `{"description":"Must rollback"}`, match)
+		exec("DROP TRIGGER test_space_metadata_audit ON core_change_audit; DROP FUNCTION reject_space_metadata_audit()")
+		want(failed, 500, "INTERNAL_ERROR")
+		rolledBack := request("GET", path, "saw", "", nil)
+		if !bytes.Equal(rolledBack.raw, get.raw) || rolledBack.etag != get.etag || eventCount() != before {
+			t.Fatal("audit failure did not roll back settings")
+		}
+		if count("SELECT count(*) FROM outbox_events WHERE project_id='spj' AND payload->>'operation'='space-update'") != before {
+			t.Fatal("audit failure left an unpaired outbox event")
+		}
+		changed := request("PATCH", path, "saw", `{"ownerUserId":null,"ownerTeamId":null,"defaultLocale":null,"defaultAudience":"Partner"}`, match)
+		want(changed, 200, "")
+		if changed.etag == get.etag || changed.body["slug"] != get.body["slug"] || changed.body["description"] != get.body["description"] ||
+			changed.body["ownerUserId"] != nil || changed.body["ownerTeamId"] != nil || changed.body["defaultLocale"] != nil || eventCount() != before+1 {
+			t.Fatalf("PATCH did not preserve omission and clear nulls: %s", changed.raw)
+		}
+		want(request("PATCH", path, "saw", `{"name":"Stale"}`, match), 412, "RESOURCE_CONFLICT")
+		replay = create("metadata-create-full-01", "spj", body, "saw")
+		want(replay, 201, "")
+		if !bytes.Equal(replay.raw, created.raw) || replay.etag != created.etag {
+			t.Fatal("edited Space changed historical creation response")
+		}
+		archived := archive("spaces", id, "metadata-archive-space", "saw")
+		want(archived, 200, "")
+		want(request("PATCH", path, "saw", `{"defaultLocale":"en"}`, map[string]string{"If-Match": archived.etag}), 409, "ARCHIVED")
+		want(create("metadata-archive-reserve", "spj", `{"name":"Reuse","slug":"maintenance-guide"}`, "saw"), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/spja1", "saw", `{"defaultAudience":"Partner"}`, map[string]string{"If-Match": changed.etag}), 409, "ARCHIVED")
+	})
+
+	t.Run("P2-T050_S03_candidate_permissions_and_revocations", func(t *testing.T) {
+		exec(`INSERT INTO space_team_role_grants(space_id,organization_id,project_id,team_id,role) VALUES
+ ('spb','so','spj','sm-access','viewer'),('spb','so','spj','sm-access-extra','reviewer');`)
+		path := "/projects/spj/space-owner-candidates"
+		lookup := func(query, user string) liveProjectResult { return request("GET", path+query, user, "", nil) }
+		exact := func(kind, id string) liveProjectResult {
+			return lookup("?spaceId=spb&kind="+kind+"&candidateId="+id, "saw")
+		}
+		has := func(result liveProjectResult, id string) bool {
+			t.Helper()
+			want(result, 200, "")
+			for _, item := range result.body["items"].([]any) {
+				if item.(map[string]any)["id"] == id {
+					return true
+				}
+			}
+			return false
+		}
+		if !has(exact("user", "smteam"), "smteam") || !has(exact("team", "sm-maintenance"), "sm-maintenance") ||
+			has(exact("user", "smreview"), "smreview") || has(exact("team", "sm-foreign"), "sm-foreign") {
+			t.Fatal("wrong restricted Space candidate set")
+		}
+		if !has(lookup("?kind=user&candidateId=smreview", "saw"), "smreview") || has(lookup("?kind=user", "saw"), "sorg") {
+			t.Fatal("new Space candidate set does not follow Project admission")
+		}
+		teamView := request("GET", "/spaces/spb", "smteam", "", nil)
+		want(teamView, 200, "")
+		if teamView.body["authorization"].(map[string]any)["role"] != "reviewer" {
+			t.Fatalf("multiple team grants resolved incorrectly: %s", teamView.raw)
+		}
+		want(lookup("?kind=user", ""), 401, "UNAUTHENTICATED")
+		for _, user := range []string{"sv", "se", "smreview", "smteam"} {
+			want(lookup("?kind=user", user), 403, "FORBIDDEN")
+		}
+		want(lookup("?kind=user", "sorg"), 404, "NOT_FOUND")
+		want(lookup("?kind=user&spaceId=spc", "saw"), 404, "NOT_FOUND")
+		want(lookup("?kind=user&spaceId=spf", "saw"), 404, "NOT_FOUND")
+		want(lookup("?kind=unknown", "saw"), 422, "VALIDATION_FAILED")
+		page := lookup("?kind=user&spaceId=spb&limit=1", "saw")
+		want(page, 200, "")
+		cursor := page.body["nextCursor"].(string)
+		want(lookup("?kind=user&spaceId=spb&limit=1&cursor="+cursor, "saw"), 200, "")
+		want(lookup("?kind=team&spaceId=spb&limit=1&cursor="+cursor, "saw"), 400, "INVALID_CURSOR")
+		want(lookup("?kind=user&limit=1&cursor="+cursor, "saw"), 400, "INVALID_CURSOR")
+		want(lookup("?kind=user&spaceId=spb&limit=2&cursor="+cursor, "saw"), 400, "INVALID_CURSOR")
+		want(lookup("?kind=user&spaceId=spb&limit=1&candidateId=saw&cursor="+cursor, "saw"), 400, "INVALID_CURSOR")
+		want(lookup("?kind=user&spaceId=spb&limit=1&cursor=unknown", "saw"), 400, "INVALID_CURSOR")
+		teamPage := lookup("?kind=team&limit=1", "saw")
+		want(teamPage, 200, "")
+		want(lookup("?kind=team&limit=1&cursor="+teamPage.body["nextCursor"].(string), "saw"), 200, "")
+
+		current := request("GET", "/spaces/spb", "saw", "", nil)
+		match := map[string]string{"If-Match": current.etag}
+		want(request("PATCH", "/spaces/spb", "saw", `{"ownerUserId":"smreview"}`, match), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/spb", "saw", `{"ownerUserId":"sfx"}`, match), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/spb", "saw", `{"ownerTeamId":"sm-foreign"}`, match), 422, "VALIDATION_FAILED")
+		beforeDisable := lookup("?kind=user&limit=3", "saw")
+		want(beforeDisable, 200, "")
+		disableCursor := beforeDisable.body["nextCursor"].(string)
+		exec("UPDATE users SET status='disabled' WHERE id='smdisabled'")
+		want(lookup("?kind=user&limit=3&cursor="+disableCursor, "saw"), 400, "INVALID_CURSOR")
+		if has(lookup("?kind=user&candidateId=smdisabled", "saw"), "smdisabled") {
+			t.Fatal("disabled user leaked")
+		}
+		want(create("metadata-owner-disabled", "spj", `{"name":"Disallowed","ownerUserId":"smdisabled"}`, "saw"), 422, "VALIDATION_FAILED")
+		assigned := request("PATCH", "/spaces/spb", "saw", `{"ownerUserId":"smteam","ownerTeamId":"sm-maintenance"}`, match)
+		want(assigned, 200, "")
+		want(request("PATCH", "/spaces/spb", "smteam", `{"description":"No"}`, map[string]string{"If-Match": teamView.etag}), 403, "FORBIDDEN")
+		want(lookup("?spaceId=spb&kind=user", "smteam"), 403, "FORBIDDEN")
+
+		// Hold a concurrent grant revocation at the organization lock. The
+		// write must wait, then validate against the committed permission set.
+		inherit := request("GET", "/spaces/spa", "saw", "", nil)
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		if _, err = tx.Exec(ctx, "DELETE FROM project_team_role_grants WHERE project_id='spj' AND team_id='sm-access'"); err != nil {
+			t.Fatal(err)
+		}
+		result := make(chan liveProjectResult, 1)
+		go func() {
+			result <- request("PATCH", "/spaces/spa", "saw", `{"ownerUserId":"smteam"}`, map[string]string{"If-Match": inherit.etag})
+		}()
+		for deadline := time.Now().Add(3 * time.Second); ; {
+			if count(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'SELECT permission_generation FROM organizations WHERE id=$1 FOR UPDATE%'`) > 0 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("candidate write did not wait on organization lock")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		if err = tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		want(<-result, 422, "VALIDATION_FAILED")
+		want(lookup("?kind=user&spaceId=spb&limit=1&cursor="+cursor, "saw"), 400, "INVALID_CURSOR")
+		empty := exact("user", "smteam")
+		want(empty, 200, "")
+		if len(empty.body["items"].([]any)) != 0 || bytes.Contains(empty.raw, []byte("Inherited Maintainer")) {
+			t.Fatalf("revoked candidate leaked: %s", empty.raw)
+		}
+		want(request("GET", "/spaces/spb", "smteam", "", nil), 404, "NOT_FOUND")
+		want(request("DELETE", "/organizations/so/members/smteam", "saw", "", nil), 204, "")
+		exec("DELETE FROM teams WHERE id='sm-maintenance'")
+		if has(exact("team", "sm-maintenance"), "sm-maintenance") {
+			t.Fatal("deleted team leaked")
+		}
+		kept := request("PATCH", "/spaces/spb", "saw", `{"description":"Keep historical maintenance associations"}`, map[string]string{"If-Match": assigned.etag})
+		want(kept, 200, "")
+		if kept.body["ownerUserId"] != "smteam" || kept.body["ownerTeamId"] != "sm-maintenance" {
+			t.Fatal("revocation or deletion silently rewrote historical maintenance IDs")
+		}
+		want(request("PATCH", "/spaces/spb", "saw", `{"ownerUserId":"sv"}`, map[string]string{"If-Match": kept.etag}), 200, "")
+	})
+
+	t.Run("P2-T050_S04_name_only_upgrade", func(t *testing.T) {
+		legacy := request("GET", "/spaces/legacy-permission-space", "historical", "", nil)
+		want(legacy, 200, "")
+		if legacy.body["name"] != "Legacy" || legacy.body["defaultAudience"] != "Customer" || legacy.body["description"] != "" ||
+			legacy.body["defaultLocale"] != nil || legacy.body["ownerTeamId"] != nil || legacy.body["ownerUserId"] != nil {
+			t.Fatalf("unexpected migrated defaults %s", legacy.raw)
+		}
+		migratedReplay := create("legacy-space-replay-key", "legacy-permission-project", `{"name":"Legacy before rename"}`, "historical")
+		want(migratedReplay, 201, "")
+		if migratedReplay.body["name"] != "Legacy before rename" || migratedReplay.body["slug"] != legacy.body["slug"] ||
+			migratedReplay.etag == legacy.etag || migratedReplay.etag == `"legacy-space-etag"` {
+			t.Fatalf("migration changed replay intent or failed to rotate representation %s", migratedReplay.raw)
+		}
+		r := request("GET", "/projects/legacy-permission-project/spaces?limit=1&cursor=legacy-space-cursor", "historical", "", nil)
+		want(r, 200, "")
+		page := r.body["items"].([]any)[0].(map[string]any)
+		if page["spaceId"] != "legacy-settings-space" || page["name"] != "Old list title" || page["lifecycle"] != "active" || page["defaultAudience"] != "Customer" {
+			t.Fatalf("migration did not preserve the outstanding snapshot %s", r.raw)
+		}
+		archived := request("GET", "/spaces/legacy-settings-space", "historical", "", nil)
+		want(archived, 200, "")
+		if archived.body["lifecycle"] != "archived" || archived.body["slug"] != page["slug"] {
+			t.Fatal("migration changed lifecycle or identity")
+		}
+		want(request("PATCH", "/spaces/legacy-permission-space", "historical", `{"name":"Legacy name-only update"}`, map[string]string{"If-Match": migratedReplay.etag}), 412, "RESOURCE_CONFLICT")
+		rename := request("PATCH", "/spaces/legacy-permission-space", "historical", `{"name":"Legacy name-only update"}`, map[string]string{"If-Match": legacy.etag})
+		want(rename, 200, "")
+		if rename.body["slug"] != legacy.body["slug"] || rename.body["defaultAudience"] != "Customer" {
+			t.Fatal("name-only update changed metadata")
+		}
+	})
+
 }
 
 func userRoleStatus(user string) int {

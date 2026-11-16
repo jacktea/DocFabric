@@ -146,6 +146,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "space-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
+	if operation == "space-owner-candidates" {
+		allowed = map[string]bool{"cursor": true, "limit": true, "kind": true, "spaceId": true, "candidateId": true}
+	}
 	if operation == "collection-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
@@ -393,6 +396,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.permissions(id, query, operation == "permissions-update")
 	case "space-list":
 		response, err = s.listSpaces(id, query)
+	case "space-owner-candidates":
+		response, err = s.listSpaceOwnerCandidates(id, query)
 	case "space-create":
 		response, err = s.createSpace(id)
 	case "space-get", "space-update":

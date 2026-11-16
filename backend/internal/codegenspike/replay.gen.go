@@ -1104,6 +1104,33 @@ func (s *Server) CreateSpace(ctx context.Context, request coreapi.CreateSpaceReq
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ListSpaceOwnerCandidates(ctx context.Context, request coreapi.ListSpaceOwnerCandidatesRequestObject) (coreapi.ListSpaceOwnerCandidatesResponseObject, error) {
+	e, err := prepare(ctx, "listSpaceOwnerCandidates", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListSpaceOwnerCandidates200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListSpaceOwnerCandidates400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListSpaceOwnerCandidates401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListSpaceOwnerCandidates403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListSpaceOwnerCandidates404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ListSpaceOwnerCandidates422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
 func (s *Server) ListProjectVersions(ctx context.Context, request coreapi.ListProjectVersionsRequestObject) (coreapi.ListProjectVersionsResponseObject, error) {
 	e, err := prepare(ctx, "listProjectVersions", request)
 	if err != nil {

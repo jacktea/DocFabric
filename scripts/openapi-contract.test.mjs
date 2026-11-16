@@ -40,12 +40,13 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P8-T005 adds an authenticated Analytics read with a nullable report and rates.
   // P3-T015 adds five Publication diagnostic cases, including two rejections.
   // P3-T019 registers the cross-site target selection read and two exchanges.
-  assert.equal(report.operations, 172);
-  assert.equal(report.cases, 537);
+  // P2-T050 adds the Space owner candidate read and eleven Space contract cases.
+  assert.equal(report.operations, 173);
+  assert.equal(report.cases, 548);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    141,
+    147,
   );
 });
 
