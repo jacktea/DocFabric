@@ -83,7 +83,7 @@
 
 P2-T048 先决定 inline node 或 mark、稳定引用位置标识、Publication bindings 定位、旧 V1 内容兼容和版本协商；完成正式 Schema／ADR／正反 fixtures／TS-Go 一致校验及必要 API 生成与最小消费兼容。不得让生产端先写入消费端不能识别的内容。旧不可变 Revision／Publication 不批量重写。
 
-P2-T049 依赖该正式合同再实现 UI、Adapter 往返、复制粘贴、引用扫描、健康报告、构建诊断、预览及 Renderer。扫描需覆盖嵌套容器、Snippet 与 FAQ 使用相同 KDoc 的消费路径，不允许出现“编辑器可存，构建或治理漏检”。本轮不定义假定已生效的新 JSON 字段。
+P2-T049 依赖该正式合同再实现 UI、Adapter 往返、复制粘贴、引用扫描、健康报告、构建诊断、预览及 Renderer。扫描需覆盖嵌套容器、Snippet 与 FAQ 使用相同 KDoc 的消费路径，不允许出现“编辑器可存，构建或治理漏检”。已定义的字段、兼容策略和写入顺序见 [ADR-048](../adr/ADR-048-inline-document-links.md)。
 
 ## 7. 跨站点：仅设计任务
 
@@ -113,7 +113,7 @@ P3-T016 研究显式 Site + Document 身份引用；需决策目标 Site 选择�
 1. [P2-T047](../issues/phase-2/P2-T047.md)：现有文档引用编辑闭环。
 2. [P3-T015](../issues/phase-3/P3-T015.md)：发布诊断与站内跳转联合验收。
 3. [P2-T048](../issues/phase-2/P2-T048.md)：行内文档引用正式合同与兼容方案。
-4. [P2-T049](../issues/phase-2/P2-T049.md)：行内文档引用端到端实现，待 T048 交付后细化。
+4. [P2-T049](../issues/phase-2/P2-T049.md)：行内文档引用端到端实现，规格按 ADR-048 细化，等待执行授权。
 5. [P3-T016](../issues/phase-3/P3-T016.md)：跨站点引用设计，独立授权，仅设计。
 
-规划初始状态为 Planned。P2-T047 和 P3-T015 已自审完成，下一候选为 [P2-T048](../issues/handoffs/P2-T048-next-session.md)。历史 Phase Gate 状态沿用原判定。
+规划初始状态为 Planned。P2-T047 和 P3-T015 已自审完成。P2-T048 的合同交付见其 Issue，[P2-T049 交接](../issues/handoffs/P2-T049-next-session.md)按该合同准备。历史 Phase Gate 状态沿用原判定。

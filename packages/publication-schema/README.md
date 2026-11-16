@@ -35,6 +35,8 @@ API operation 校验或实现导入/提审；未来消费方须有对应 payload
 
 ## 固定引用与 AltText
 
+P2-T048 扩展 `bindings.documents[]`，Document、Snippet 与固定 FAQ payload 共用形状。块引用保持三字段。行内条目额外携带 `occurrenceId`，此时 `blockId` 是来源文本块 ID。每处连续引用恰有一个条目；查找固定目标路由、Revision 和正文沿用 `(documentId, targetLocale)`，可选目标锚点由源 mark 给出。历史 Manifest 与 FAQ payload 保持 V1 并按原字节读取。实施顺序见 [ADR-048](../../docs/adr/ADR-048-inline-document-links.md)。
+
 每个 Document/Snippet 的 bindings 均包含 assets/snippets/documents/apis 四个数组。
 每个 KDoc image/attachment/snippetRef/documentRef/apiRef 块恰有一个匹配 binding，
 以 blockId 定位；其他块不能伪造绑定，绑定不能悬空或重复。

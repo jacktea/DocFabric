@@ -11,6 +11,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
+import { inspectDocumentLinks } from "../packages/kdoc-tiptap/src/document-links.mjs";
 import { compileKDoc, schemaPath } from "./kdoc-contract.mjs";
 
 export const VERDICT_VALID = "valid";
@@ -489,7 +490,10 @@ export function createKDocValidator(
         ),
       };
     }
-    const semantic = duplicateIssues(document);
+    const semantic = [
+      ...duplicateIssues(document),
+      ...inspectDocumentLinks(document).issues,
+    ];
     if (semantic.length)
       return { verdict: VERDICT_INVALID, issues: sortIssues(semantic) };
     return { verdict: VERDICT_VALID, issues: [] };

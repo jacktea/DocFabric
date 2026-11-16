@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -187,7 +186,7 @@ func (s *projectSession) saveInput(project string) (coreapi.SaveWorkingCopy, *pr
 	if json.Unmarshal(s.wire.body["body"], &body) != nil {
 		return in, invalid("/body"), nil
 	}
-	if verdict, _ := documentValidator.Validate(body); verdict != kdoc.VerdictValid {
+	if !documentValidator.ValidForWrite(body) {
 		return in, invalid("/body"), nil
 	}
 	if err := json.Unmarshal(s.wire.body["body"], &in.Body); err != nil {

@@ -1,0 +1,155 @@
+{
+  "baseline": "578fd5b543bd8ad30fc9294e1c8718d9ff1bfc12",
+  "candidate_tree": "27c80cad41c7b7a675ab5187df3668d213f9ba17",
+  "toolchain": {
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "10.27.0"
+  },
+  "runs": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit": 0,
+      "log": "logs/P2-T048/contracts-review.log",
+      "result": "KDoc 102; migration 23; frozen binding 8 × 2; OpenAPI/fixtures and v0.60.0 generation"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit": 0,
+      "log": "logs/P2-T048/codegen-review.log",
+      "result": "Go and TS, 171 operations"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit": 0,
+      "log": "logs/P2-T048/test-review.log",
+      "result": "83 root Node tests; 468 Admin, 62 Reader, 50 editor, 18 renderer, 115 adapter; Go tests pass"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit": 0,
+      "log": "logs/P2-T048/build-review.log",
+      "result": "All workspace builds and go build ./..."
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit": 0,
+      "log": "logs/P2-T048/core-review.log",
+      "result": "Six write rejection paths, 3079 HTTP responses, 102 manifests, 1142 event/audit pairs"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P2-T048/browser\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit": 0,
+      "log": "logs/P2-T048/browser-review.log",
+      "result": "Chromium L03–L09, L11, L12 regressions; logs/P2-T048/browser/*.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node --experimental-strip-types --test packages/kdoc-editor/tests/core/documentLinks.test.ts packages/kdoc-renderer/tests/render.test.ts",
+      "exit": 0,
+      "log": "logs/P2-T048/editor-candidate.log",
+      "result": "14 tests; Document, restricted FAQ and shared renderer"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exit": 1,
+      "log": "logs/P2-T048/lint-review.log",
+      "result": "Pre-existing pnpm-lock.yaml Prettier failure"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec tsc --noEmit",
+      "exit": 2,
+      "log": "logs/P2-T048/root-types-review.log",
+      "result": "Pre-existing errors only in scripts/kdoc-render-consistency.mjs"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir packages/kdoc-tiptap lint && pnpm --dir packages/kdoc-editor lint && pnpm --dir packages/kdoc-renderer lint && pnpm --dir apps/admin-web lint && pnpm --dir apps/site-renderer lint && (cd backend && go vet ./...)",
+      "exit": 0,
+      "log": "logs/P2-T048/scoped-lint-review.log",
+      "result": "All relevant package lints and Go vet"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --exit-code 578fd5b543bd8ad30fc9294e1c8718d9ff1bfc12 -- packages/publication-schema/fixtures packages/publication-schema/examples/valid.json packages/publication-schema/examples/fallback.json packages/publication-schema/examples/faq-payload.json packages/kdoc-schema/fixtures/minimal-document.json packages/kdoc-schema/fixtures/help-guide.json packages/kdoc-schema/fixtures/rich-document.json pnpm-lock.yaml scripts/kdoc-render-consistency.mjs && git diff --check",
+      "exit": 0,
+      "log": "logs/P2-T048/historical-bytes-review.log",
+      "result": "Prior fixtures and baseline failure sources byte-identical"
+    }
+  ],
+  "implementation_failures": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/kdoc-validator.mjs",
+      "exit": 1,
+      "log": "logs/P2-T048/kdoc-initial.json",
+      "result": "Initial required-field diagnostic expected at the wrong path; corrected against both validators"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "command": "go test ./internal/core ./internal/kdoc",
+      "exit": 1,
+      "log": "logs/P2-T048/go-focused.log",
+      "result": "Initial 92-entry inventory assertion needed updating for 102 cases"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit": 1,
+      "log": "logs/P2-T048/contracts-r2.log",
+      "result": "Initial fixture location collided with the AirPLM inventory; moved to explicitly dispatched examples"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node --experimental-strip-types --test packages/kdoc-editor/tests/core/documentLinks.test.ts packages/kdoc-renderer/tests/render.test.ts",
+      "exit": 1,
+      "log": "logs/P2-T048/editor-renderer.log",
+      "result": "Caught missing ProseMirror mark definition; fixed and verified"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit": 1,
+      "log": "logs/P2-T048/codegen-candidate.log",
+      "result": "Formatting changed the input hash; regenerated"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit": 1,
+      "log": "logs/P2-T048/tests-candidate.log",
+      "result": "Caught generation manifest drift and missing new fixture in toolchain dispatch test; fixed"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec tsc --noEmit",
+      "exit": 2,
+      "log": "logs/P2-T048/root-types-candidate.log",
+      "result": "New JSDoc input typing error fixed; final result contains baseline errors only"
+    }
+  ],
+  "self_review": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "command": "go test ./internal/core -run '^TestFrozenDocumentLinks$' -v",
+      "exit": 0,
+      "log": "logs/P2-T048/focused-review.log",
+      "result": "8 shared binding cases × Document/Snippet/FAQ, historical input and producer rejection"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "Verify index tree with git write-tree, review states and dependencies with Python, git diff --cached --check",
+      "exit": 0,
+      "log": "logs/P2-T048/audit-review.log",
+      "result": "Exact candidate tree, all dependencies Done, P2-T049 Planned, other session paths not staged, only existing root failures"
+    }
+  ]
+}

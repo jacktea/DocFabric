@@ -1,0 +1,63 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "blockquote",
+      "id": "quote-inline",
+      "content": [
+        {
+          "type": "paragraph",
+          "id": "inline-source",
+          "content": [
+            {
+              "type": "text",
+              "text": "参",
+              "marks": [
+                {
+                  "type": "documentLink",
+                  "attrs": {
+                    "occurrenceId": "ref-a",
+                    "documentId": "doc-1",
+                    "blockId": "p-1"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "阅",
+              "marks": [
+                {
+                  "type": "bold"
+                },
+                {
+                  "type": "documentLink",
+                  "attrs": {
+                    "occurrenceId": "ref-a",
+                    "documentId": "doc-1",
+                    "blockId": "p-1"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "指南",
+              "marks": [
+                {
+                  "type": "documentLink",
+                  "attrs": {
+                    "occurrenceId": "ref-b",
+                    "documentId": "doc-1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

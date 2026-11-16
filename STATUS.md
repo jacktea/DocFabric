@@ -1,3 +1,7 @@
+## 2026-11-16 P2-T048 行内文档引用契约与兼容演进
+
+[P2-T048](docs/issues/phase-2/P2-T048.md) **Done / self_review_passed（自审）**。KDoc、Publication 与 FAQ payload 保持 V1，OpenAPI 0.60.0。行内语法已通过 TS／Go 一致性、只读兼容和旧制品回归，生产写入仍关闭。[验收与验证限制](docs/issues/evidence/P2-T048.md)。[P2-T049](docs/issues/phase-2/P2-T049.md) 已细化为 execution / Planned。[交接](docs/issues/handoffs/P2-T049-next-session.md)。
+
 ## 2026-11-16 P3-T015 发布引用诊断与站内跳转
 
 [P3-T015](docs/issues/phase-3/P3-T015.md) **Done / self_review_passed（自审）**。OpenAPI 0.59.0 发布引用诊断、Worker 闭包重验、受鉴权预览与 Reader 跨页／章节跳转已交付。真实 Core 与 Chromium 通过 L03–L09、L11、L12。根 lint 和根 TypeScript 的既有失败见[验收与台账](docs/issues/evidence/P3-T015.md)。[P2-T048 交接](docs/issues/handoffs/P2-T048-next-session.md)。

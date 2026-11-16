@@ -24,6 +24,15 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/storage"
 )
 
+func inlineDocumentLinkBody(t *testing.T) json.RawMessage {
+	t.Helper()
+	body, err := os.ReadFile("../../../packages/kdoc-schema/fixtures/cases/valid-document-links.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return body
+}
+
 // One cross-module journey through two real HTTP service instances, PostgreSQL
 // and RustFS. SQL only bootstraps identities, injects faults, observes invariants
 // and supplies mixed-case IDs which the public create APIs do not let us choose.
@@ -206,9 +215,16 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	aid := asset.body["assetId"].(string)
 	ap := "/assets/" + aid
 	oldBytes := get("getAssetVersionContent", ap+"/versions/1/content", "jcv")
+	inline := inlineDocumentLinkBody(t)
+	want(request(0, "createSnippet", "POST", pp+"/snippets", "jce", jsonOf(map[string]any{"name": "Inline link", "locale": "en", "body": inline}), key()), 422)
 	sn := want(request(0, "createSnippet", "POST", pp+"/snippets", "jce", jsonOf(map[string]any{"name": "Notice", "locale": "en", "body": textBody("notice one")}), key()), 201)
 	nid := sn.body["snippetId"].(string)
 	np := "/snippets/" + nid
+	snippetDraft := get("getSnippetDraft", np+"/draft?locale=en", "jce")
+	want(request(0, "saveSnippetDraft", "PUT", np+"/draft?locale=en", "jce", jsonOf(map[string]any{"body": inline, "expectedApprovedRevision": nil}), map[string]string{"If-Match": snippetDraft.etag}), 422)
+	if after := get("getSnippetDraft", np+"/draft?locale=en", "jce"); after.etag != snippetDraft.etag {
+		t.Fatal("rejected inline link advanced the Snippet draft")
+	}
 	freezeSnippet := func() liveProjectResult {
 		d := get("getSnippetDraft", np+"/draft?locale=en", "jce")
 		return want(request(0, "createSnippetRevision", "POST", np+"/revisions?locale=en", "jce", jsonOf(map[string]any{"expectedWorkingCopyVersion": d.body["workingCopyVersion"], "expectedApprovedRevision": d.body["approvedRevision"]}), key()), 201)
@@ -230,6 +246,8 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	createDoc := func(input map[string]any) liveProjectResult {
 		return want(request(0, "createDocument", "POST", sp+"/documents", "jce", jsonOf(input), key()), 201)
 	}
+	inlineCreate := map[string]any{"locale": "en", "title": "Inline link", "audience": "Internal", "body": inline, "membership": createInput["membership"]}
+	want(request(0, "createDocument", "POST", sp+"/documents", "jce", jsonOf(inlineCreate), key()), 422)
 	doc := createDoc(createInput)
 	did := doc.body["documentId"].(string)
 	dp := "/documents/" + did
@@ -257,6 +275,10 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	want(request(0, "saveWorkingCopy", "PUT", dp+"/draft?locale=en", "jcv", saveBody(d, body(1), "Denied"), map[string]string{"If-Match": d.etag}), 403)
 	if state() != before {
 		t.Fatal("denied save emitted changes")
+	}
+	want(save(0, d, inline, "Inline link"), 422)
+	if after := draft("jce"); after.etag != d.etag || state() != before {
+		t.Fatal("rejected inline link changed the Document draft or emitted changes")
 	}
 	// Same complete saved basis races across service instances: one durable winner.
 	var results [2]liveProjectResult

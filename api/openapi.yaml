@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.59.0
+  version: 0.60.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -9423,7 +9423,10 @@ components:
         membership: { $ref: "#/components/schemas/Membership" }
     KDoc:
       $ref: ../packages/kdoc-schema/schema.json
-      description: Formal KDoc V1 only, not Tiptap JSON or arbitrary HTML; existing validator additionally enforces stable unique block IDs
+      description: >-
+        Formal KDoc V1. Validators enforce unique block IDs and contiguous,
+        non-overlapping documentLink occurrences. Document, FAQ and Snippet
+        write operations reject documentLink during the read-first rollout.
     WorkingCopy:
       type: object
       additionalProperties: false

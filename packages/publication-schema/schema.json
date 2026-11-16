@@ -323,6 +323,7 @@
         "blockId": {
           "$ref": "#/$defs/id"
         },
+        "occurrenceId": { "$ref": "#/$defs/id" },
         "documentId": {
           "$ref": "#/$defs/id"
         },

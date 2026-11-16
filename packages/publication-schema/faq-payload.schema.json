@@ -131,6 +131,7 @@
             "required": ["blockId", "documentId", "targetLocale"],
             "properties": {
               "blockId": { "$ref": "#/$defs/id" },
+              "occurrenceId": { "$ref": "#/$defs/id" },
               "documentId": { "$ref": "#/$defs/id" },
               "targetLocale": { "$ref": "#/$defs/locale" }
             }

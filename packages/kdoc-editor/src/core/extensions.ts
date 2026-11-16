@@ -1047,6 +1047,17 @@ export const createEditorExtensions = (
         ],
       }),
     ),
+    // Load existing references without turning pasted HTML into trusted links.
+    Mark.create({
+      name: "documentLink",
+      inclusive: false,
+      addAttributes: () => ({
+        occurrenceId: { default: null, rendered: false },
+        documentId: { default: null, rendered: false },
+        blockId: { default: null, rendered: false },
+      }),
+      renderHTML: () => ["span", 0],
+    }),
     // P2-T029: KDoc textStyle mark。渲染只为编辑期显示（span style），
     // 序列化仍走 KDoc marks.attrs；未设置的属性保持 null/undefined，由
     // toKdocInput 在唯一保存边界剥掉，不会以 null 进合同。
@@ -1316,12 +1327,18 @@ const stripEmptyTextStyle = (value: JSONContent): JSONContent => {
  * 100 是缺省语义（省略 = 100）。与 textStyle 不同，highlight 本身仍有
  * 语义（受控默认高亮），因此 attrs 清空时保留 `{type:"highlight"}`，
  * 只删掉空 attrs——旧形态逐字节不变。
+ * 行内文档链接的 blockId 为 null 表示整篇文档，KDoc 使用缺省字段表达。
  */
-const stripEmptyHighlightAttrs = (value: JSONContent): JSONContent => {
+const normalizeOptionalMarkAttrs = (value: JSONContent): JSONContent => {
   if (Array.isArray(value.content))
-    value.content = value.content.map(stripEmptyHighlightAttrs);
+    value.content = value.content.map(normalizeOptionalMarkAttrs);
   if (Array.isArray(value.marks))
     value.marks = value.marks.map((mark) => {
+      if (mark.type === "documentLink" && mark.attrs?.blockId === null) {
+        const attrs = { ...mark.attrs };
+        delete attrs.blockId;
+        return { ...mark, attrs };
+      }
       if (mark.type !== "highlight" || !mark.attrs) return mark;
       const attrs = Object.fromEntries(
         Object.entries(mark.attrs).filter(
@@ -1368,7 +1385,7 @@ const stripDefaultBlockFormat = (value: JSONContent): JSONContent => {
 };
 /** 保存边界：任意编辑器形态 JSON（state.doc.toJSON() 等）→ KDoc 送检 JSON。 */
 export const toKdocInput = (json: JSONContent) =>
-  stripEmptyHighlightAttrs(
+  normalizeOptionalMarkAttrs(
     stripEmptyTextStyle(
       stripDefaultBlockFormat(
         stripDisplayOnlyAttrs(JSON.parse(JSON.stringify(json)) as JSONContent),

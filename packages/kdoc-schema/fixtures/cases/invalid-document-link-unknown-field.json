@@ -1,0 +1,28 @@
+{
+  "schema": "kdoc",
+  "version": 1,
+  "type": "document",
+  "content": [
+    {
+      "type": "paragraph",
+      "id": "inline-source",
+      "content": [
+        {
+          "type": "text",
+          "text": "a",
+          "marks": [
+            {
+              "type": "documentLink",
+              "attrs": {
+                "occurrenceId": "ref-a",
+                "documentId": "doc-1",
+                "blockId": "p-1",
+                "href": "#p-1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

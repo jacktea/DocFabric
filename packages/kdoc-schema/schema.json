@@ -1035,9 +1035,38 @@
           "$ref": "#/$defs/link"
         },
         {
+          "$ref": "#/$defs/documentLink"
+        },
+        {
           "$ref": "#/$defs/textStyle"
         }
       ]
+    },
+    "documentLink": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "documentLink"
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "occurrenceId": {
+              "$ref": "#/$defs/id"
+            },
+            "documentId": {
+              "$ref": "#/$defs/id"
+            },
+            "blockId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": ["occurrenceId", "documentId"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "attrs"],
+      "additionalProperties": false
     },
     "bold": {
       "type": "object",

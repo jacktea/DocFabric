@@ -139,6 +139,9 @@ func TestFaqIntegration(t *testing.T) {
 		}
 		want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", u, createInput, key()), status, code)
 	}
+	inline := inlineDocumentLinkBody(t)
+	inlineCreate := jsonOf(map[string]any{"question": "Inline link?", "locale": "en", "answer": inline, "audience": "Public"})
+	want(request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", inlineCreate, key()), 422, "VALIDATION_FAILED")
 	createKey := key()
 	created := request(0, "createFaq", "POST", "/projects/zfaqp/faqs", "zfaqe", createInput, createKey)
 	want(created, 201, "")
@@ -157,6 +160,11 @@ func TestFaqIntegration(t *testing.T) {
 		return request(0, "saveFaqWorkingCopy", "PUT", base+"/draft?locale=en", user, jsonOf(map[string]any{"question": "How?", "answer": textBody(text), "audience": "Public", "applicableProductVersionIds": []string{}, "expectedApprovedRevision": current.body["approvedRevision"]}), map[string]string{"If-Match": current.etag})
 	}
 	want(save(d, "denied", "zfaqv"), 403, "FORBIDDEN")
+	inlineSave := jsonOf(map[string]any{"question": "Inline link?", "answer": inline, "audience": "Public", "applicableProductVersionIds": []string{}, "expectedApprovedRevision": d.body["approvedRevision"]})
+	want(request(0, "saveFaqWorkingCopy", "PUT", base+"/draft?locale=en", "zfaqe", inlineSave, map[string]string{"If-Match": d.etag}), 422, "VALIDATION_FAILED")
+	if after := draft(); after.etag != d.etag {
+		t.Fatal("rejected inline link advanced the FAQ draft")
+	}
 	updated := save(d, "two", "zfaqe")
 	want(updated, 200, "")
 	want(save(d, "stale", "zfaqe"), 412, "FAQ_CONFLICT")

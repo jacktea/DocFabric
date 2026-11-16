@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { documentLinkBindingFixture } from "./publication-contract.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import { loadMigrations } from "./db-migrate.mjs";
 import { openapiFiles } from "./openapi-contract.mjs";
@@ -111,6 +112,7 @@ export function plan(root, action) {
       "scripts/faq-payload-contract.mjs",
       "scripts/api-payload-contract.mjs",
       "scripts/publication-fixture.mjs",
+      documentLinkBindingFixture,
       ...publicationFixtureFiles.map(
         (p) => "packages/publication-schema/fixtures/" + p,
       ),

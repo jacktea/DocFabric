@@ -4,6 +4,7 @@
 // validate-contracts; these tests also exercise fail-closed behavior.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import {
   compileFaqPayload,
   loadFaqPayloadExample,
@@ -31,4 +32,24 @@ test("FAQ payload requires exact identity and category metadata", () => {
     categories: [{ categoryId: "fct-1", name: "", sortOrder: 1 }],
   };
   assert.equal(validate(emptyCategory), false);
+});
+
+test("fixed FAQ payload accepts the same inline binding shape", () => {
+  /** @param {string} path */
+  const read = (path) =>
+    JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+  const answer = read(
+    "../packages/kdoc-schema/fixtures/cases/valid-document-links.json",
+  );
+  const matrix = read(
+    "../packages/publication-schema/examples/document-link-bindings.json",
+  );
+  const payload = {
+    ...example,
+    answer,
+    bindings: { ...example.bindings, documents: matrix.cases[0].bindings },
+  };
+  assert.equal(validate(payload), true, JSON.stringify(validate.errors));
+  payload.bindings.documents[0].occurrenceId = null;
+  assert.equal(validate(payload), false);
 });

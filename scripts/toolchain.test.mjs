@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { plan, execute, versions } from "./toolchain.mjs";
+import { documentLinkBindingFixture } from "./publication-contract.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import {
   searchProjectionFiles,
@@ -120,6 +121,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     "scripts/faq-payload-contract.mjs",
     "scripts/api-payload-contract.mjs",
     "scripts/publication-fixture.mjs",
+    documentLinkBindingFixture,
     ...publicationFixtureFiles.map(
       (p) => "packages/publication-schema/fixtures/" + p,
     ),

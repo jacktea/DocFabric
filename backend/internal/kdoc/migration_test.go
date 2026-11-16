@@ -63,7 +63,7 @@ func TestMigrationAllValidatorFixtures(t *testing.T) {
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		t.Fatal(err)
 	}
-	if len(manifest.Entries) != 92 {
+	if len(manifest.Entries) != 102 {
 		t.Fatal("validator fixture inventory changed")
 	}
 	migrator := newTestMigrator(t)
@@ -85,7 +85,7 @@ func TestMigrationAllValidatorFixtures(t *testing.T) {
 				if again := migrator.Migrate(actual.Document); !reflect.DeepEqual(again, actual) {
 					t.Fatal("current processing not idempotent")
 				}
-			} else if entry.File == "cases/invalid-root-version.json" {
+			} else if input.(map[string]any)["version"] == float64(2) {
 				expected = MigrationResult{Status: "unsupported_version", Issues: []Issue{{Path: "/version", Code: "unsupported_version", Message: "unsupported KDoc version; current version is 1"}}}
 			}
 			if !reflect.DeepEqual(actual, expected) || !reflect.DeepEqual(input, before) {

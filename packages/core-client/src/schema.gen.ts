@@ -5903,7 +5903,17 @@ export interface components {
       | components["schemas"]["KDoc_code"]
       | components["schemas"]["KDoc_highlight"]
       | components["schemas"]["KDoc_link"]
+      | components["schemas"]["KDoc_documentLink"]
       | components["schemas"]["KDoc_textStyle"];
+    KDoc_documentLink: {
+      /** @constant */
+      type: "documentLink";
+      attrs: {
+        occurrenceId: components["schemas"]["KDoc_id"];
+        documentId: components["schemas"]["KDoc_id"];
+        blockId?: components["schemas"]["KDoc_id"];
+      };
+    };
     KDoc_bold: {
       /** @constant */
       type: "bold";

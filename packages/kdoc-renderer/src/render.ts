@@ -103,6 +103,10 @@ function renderMarks(
           : result;
         break;
       }
+      // During the read-first rollout the author text and formatting remain
+      // visible even where the host has no inline binding resolver yet.
+      case "documentLink":
+        break;
       case "link": {
         const safe = safeHref(attrs.href);
         const href =

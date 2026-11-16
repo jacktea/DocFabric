@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 )
 
 const publicationDiagnosticLimit = 100
@@ -36,6 +37,11 @@ func (r *publicationReferences) readableDocument(id string) (documentRow, error)
 
 func (r *publicationReferences) check(kind, id, actual, target string, revision int64, body map[string]any) error {
 	key := normalizeLocale(target)
+	// The snapshot producer will build these bindings in P2-T049. Refuse
+	// inline content here even if it entered storage through another version.
+	if links, _ := kdoc.InspectDocumentLinks(body); len(links) > 0 {
+		r.blocked = true
+	}
 	for _, ref := range kdocHealthRefs(body) {
 		if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference {
 			continue
@@ -106,25 +112,49 @@ func ValidPublicationDocumentReferences(raw []byte, files map[string][]byte) boo
 	closure := publicationHealthClosure(manifest)
 	check := func(entry map[string]any, bodyKey, locale string) bool {
 		body, _ := entry[bodyKey].(map[string]any)
+		if verdict, _ := documentValidator.Validate(body); verdict != kdoc.VerdictValid {
+			return false
+		}
 		bindings, _ := entry["bindings"].(map[string]any)
 		byBlock := map[string]map[string]any{}
+		byOccurrence := map[string]map[string]any{}
 		for _, b := range bindingEntries(bindings, "documents") {
+			if id, present := b["occurrenceId"]; present {
+				occurrenceID, _ := id.(string)
+				if occurrenceID == "" || byOccurrence[occurrenceID] != nil {
+					return false
+				}
+				byOccurrence[occurrenceID] = b
+				continue
+			}
 			block, _ := b["blockId"].(string)
 			if block == "" || byBlock[block] != nil {
 				return false
 			}
 			byBlock[block] = b
 		}
+		links, _ := kdoc.InspectDocumentLinks(body)
+		if len(links) != len(byOccurrence) {
+			return false
+		}
+		matches := func(binding map[string]any, documentID, anchor string) bool {
+			if binding == nil || binding["documentId"] != documentID || binding["targetLocale"] != locale {
+				return false
+			}
+			target := closure.documents[normalizeLocale(locale)][documentID]
+			return target != nil && (anchor == "" || hasBlockId(target, anchor))
+		}
+		for id, link := range links {
+			b := byOccurrence[id]
+			if b["blockId"] != link.SourceBlockID || !matches(b, link.DocumentID, link.BlockID) {
+				return false
+			}
+		}
 		for _, ref := range kdocHealthRefs(body) {
 			if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference {
 				continue
 			}
-			b := byBlock[ref.blockID]
-			if b == nil || b["documentId"] != ref.targetID || b["targetLocale"] != locale {
-				return false
-			}
-			target := closure.documents[normalizeLocale(locale)][ref.targetID]
-			if target == nil || (ref.anchor != "" && !hasBlockId(target, ref.anchor)) {
+			if !matches(byBlock[ref.blockID], ref.targetID, ref.anchor) {
 				return false
 			}
 			delete(byBlock, ref.blockID)

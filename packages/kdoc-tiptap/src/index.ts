@@ -1,3 +1,4 @@
+import { inspectDocumentLinks } from "./document-links.mjs";
 import validate from "./generated/validator.js";
 import { nodeSpecs } from "./generated/nodes.ts";
 
@@ -21,6 +22,10 @@ export type KDocMark =
       attrs?: { color?: string; opacity?: number };
     }
   | { type: "link"; attrs: { href: string } }
+  | {
+      type: "documentLink";
+      attrs: { occurrenceId: string; documentId: string; blockId?: string };
+    }
   | { type: "textStyle"; attrs: { color?: string; fontSize?: number } };
 /** Runtime schema validation further constrains each node's attributes/children. */
 export interface KDocNode {
@@ -181,7 +186,11 @@ function validateKDoc(
     }
     node.content?.forEach((child, i) => walk(child, path + "/content/" + i));
   };
-  walk(value as unknown as KDocDocument, "");
+  const document = value as unknown as KDocDocument;
+  walk(document, "");
+  for (const finding of inspectDocumentLinks(document).issues) {
+    issues.push(issue(locate(finding.path), "schema", finding.message));
+  }
   return issues;
 }
 

@@ -44,14 +44,15 @@ type Validator struct {
 func New(schema any) *Validator { return &Validator{schema: schema} }
 
 // Validate runs the structural layer and, only when it passes, the
-// duplicate-block-ID layer. Structure issues are reported alone; semantic
+// document-local semantic layer. Structure issues are reported alone; semantic
 // supplements never run on a structurally invalid document.
 func (v *Validator) Validate(document any) (verdict string, issues []Issue) {
 	structural := v.validate(document, v.schema, "")
 	if len(structural) > 0 {
 		return VerdictInvalid, sortIssues(structural)
 	}
-	semantic := duplicateBlockIssues(document)
+	_, linkIssues := InspectDocumentLinks(document)
+	semantic := append(duplicateBlockIssues(document), linkIssues...)
 	if len(semantic) > 0 {
 		return VerdictInvalid, sortIssues(semantic)
 	}

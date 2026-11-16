@@ -5,6 +5,7 @@ import {
   compilePublication,
   createPublicationValidator,
   checkExamples,
+  checkDocumentLinkBindings,
 } from "./publication-contract.mjs";
 
 const validator = createPublicationValidator();
@@ -305,3 +306,8 @@ test("Publication diagnostic pointers retain KDoc escaping and numeric/UTF-8 ord
   );
   assert.deepEqual(validator.validate(value).issues, issues);
 });
+
+test(
+  "frozen V1 document and snippet bindings distinguish occurrences in a shared block",
+  checkDocumentLinkBindings,
+);

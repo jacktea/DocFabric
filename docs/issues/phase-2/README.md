@@ -146,3 +146,5 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 [统一 Spec](../../design/document-links-spec.md)。本 Epic 属退出后增补，状态、依赖与 Owner 以注册表为准。
 
 - [P2-T047](P2-T047.md)：文档引用选择、章节定位与编辑闭环，Done / self_review_passed（自审）。
+- [P2-T048](P2-T048.md)：行内文档引用契约与兼容演进，Done / self_review_passed（自审）。
+- [P2-T049](P2-T049.md)：行内文档引用端到端实现，execution / Planned。

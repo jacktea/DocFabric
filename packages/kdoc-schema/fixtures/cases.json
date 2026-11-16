@@ -995,6 +995,102 @@
           "message": "unexpected property"
         }
       ]
+    },
+    {
+      "file": "cases/valid-document-links.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/valid-document-link-merged.json",
+      "expect": "valid"
+    },
+    {
+      "file": "cases/invalid-document-link-nested-external.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/1",
+          "code": "document_link_overlap",
+          "message": "text cannot carry overlapping links"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-link-nested-internal.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0",
+          "code": "document_link_overlap",
+          "message": "text cannot carry overlapping links"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-link-reused-after-break.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/2/marks/0/attrs/occurrenceId",
+          "code": "document_link_occurrence",
+          "message": "document link ID must identify one contiguous range with one target"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-link-reused-across-blocks.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/1/content/0/marks/0/attrs/occurrenceId",
+          "code": "document_link_occurrence",
+          "message": "document link ID must identify one contiguous range with one target"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-link-changed-target.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/1/marks/0/attrs/occurrenceId",
+          "code": "document_link_occurrence",
+          "message": "document link ID must identify one contiguous range with one target"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-link-unknown-field.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs/href",
+          "code": "schema",
+          "message": "unexpected property"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-link-missing-occurrence.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/content/0/content/0/marks/0/attrs",
+          "code": "schema",
+          "message": "must have required property 'occurrenceId'"
+        }
+      ]
+    },
+    {
+      "file": "cases/invalid-document-link-future-version.json",
+      "expect": "invalid",
+      "issues": [
+        {
+          "path": "/version",
+          "code": "schema",
+          "message": "must be equal to constant"
+        }
+      ]
     }
   ]
 }

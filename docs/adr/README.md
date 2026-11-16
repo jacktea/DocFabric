@@ -138,3 +138,5 @@ Follow-ups
 - [ADR-045 — 当前内容坏链检测与冻结 Publication 闭包审计](ADR-045-dependency-health.md) — P8-T002 / OpenAPI 0.54.0 additive / 无迁移、无事件 / 当前草稿与当前 review/approved Revision / 不可读目标统一掩码 / 外链只标 unverified / Publication 健康只读冻结 manifest 与不可变 payload / 不修复、不重建、不追写。
 - [ADR-046 — 项目治理 Dashboard、过滤清单与发起复核入口](ADR-046-project-governance-dashboard.md) — P8-T003 / OpenAPI 0.55.0 additive / forward 0043 仅短期 cursor 快照 / 完整 summary 分母与重叠标记计数 / 确定性 urgency/date 排序 / 隐藏 Document/Space 不进 items 或计数 / 发起复核复用既有 WorkingCopy→Revision→editorial submit / 无工单、自动下线或 Publication 写入。
 - [ADR-047 — 读者访问/反馈事件、日聚合与 90 天保留期](ADR-047-analytics-events-retention.md) — P8-T004 / OpenAPI 0.56.0 additive / forward 0044 / PV 按页面加载、UV 按站点+UTC 日+匿名会话哈希去重 / 有帮助投票按站点+route+日+会话唯一 / 日聚合长期保留、原始明细 90 天 / Worker 调度与 advisory lock / 无 Core 事件、无身份/IP/UA。
+
+- [ADR-048 — 行内文档引用与冻结绑定](ADR-048-inline-document-links.md) — P2-T048，KDoc / Publication V1 可选扩展，OpenAPI 0.60.0，消费端先行。

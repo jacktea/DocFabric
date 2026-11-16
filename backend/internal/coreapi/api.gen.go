@@ -7207,6 +7207,21 @@ type KDocDivider struct {
 	Type interface{} `json:"type"`
 }
 
+// KDocDocumentLink defines model for KDoc_documentLink.
+type KDocDocumentLink struct {
+	Attrs struct {
+		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+		BlockId *KDocId `json:"blockId,omitempty"`
+
+		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+		DocumentId KDocId `json:"documentId"`
+
+		// OccurrenceId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
+		OccurrenceId KDocId `json:"occurrenceId"`
+	} `json:"attrs"`
+	Type interface{} `json:"type"`
+}
+
 // KDocDocumentRef defines model for KDoc_documentRef.
 type KDocDocumentRef struct {
 	Attrs struct {
@@ -12625,6 +12640,32 @@ func (t *KDocMark) FromKDocLink(v KDocLink) error {
 
 // MergeKDocLink performs a merge with any union data inside the KDocMark, using the provided KDocLink
 func (t *KDocMark) MergeKDocLink(v KDocLink) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKDocDocumentLink returns the union data inside the KDocMark as a KDocDocumentLink
+func (t KDocMark) AsKDocDocumentLink() (KDocDocumentLink, error) {
+	var body KDocDocumentLink
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKDocDocumentLink overwrites any union data inside the KDocMark as the provided KDocDocumentLink
+func (t *KDocMark) FromKDocDocumentLink(v KDocDocumentLink) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKDocDocumentLink performs a merge with any union data inside the KDocMark, using the provided KDocDocumentLink
+func (t *KDocMark) MergeKDocDocumentLink(v KDocDocumentLink) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

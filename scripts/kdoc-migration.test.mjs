@@ -36,12 +36,12 @@ test("shared migration fixture pins exact status, output, issues and input purit
   checkMigrationContract();
 });
 
-test("all 92 validator fixtures keep diagnostics or preserve every current JSON value", () => {
+test("all validator fixtures keep diagnostics or preserve every current JSON value", () => {
   const { migrate } = createKDocMigrator();
   const manifest = JSON.parse(
     readFileSync(new URL("cases.json", fixtures), "utf8"),
   );
-  assert.equal(manifest.entries.length, 92);
+  assert.equal(manifest.entries.length, 102);
   for (const entry of manifest.entries) {
     const input = JSON.parse(
       readFileSync(new URL(entry.file, fixtures), "utf8"),
@@ -58,7 +58,7 @@ test("all 92 validator fixtures keep diagnostics or preserve every current JSON 
       assert.notEqual(result.document, input);
       // Re-entry is semantically idempotent and produces another independent tree.
       assert.deepEqual(migrate(result.document), result, entry.file);
-    } else if (entry.file === "cases/invalid-root-version.json") {
+    } else if (input.version === 2) {
       assert.equal(result.status, "unsupported_version");
       assert.equal(result.document, null);
       assert.deepEqual(result.issues, [

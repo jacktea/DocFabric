@@ -320,7 +320,11 @@
       "id": "P2-E14",
       "phase": 2,
       "title": "文档引用编辑与行内契约",
-      "issue_ids": ["P2-T047"],
+      "issue_ids": [
+        "P2-T047",
+        "P2-T048",
+        "P2-T049"
+      ],
       "path": "phase-2/README.md#p2-e14"
     },
     {
@@ -2087,6 +2091,43 @@
       "review": "self_review_passed",
       "evidence": "evidence/P3-T015.md",
       "path": "phase-3/P3-T015.md"
+    },
+    {
+      "id": "P2-T048",
+      "phase": 2,
+      "epic": "P2-E14",
+      "title": "行内文档引用契约与兼容演进",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T015",
+        "P0-T004",
+        "P0-T005",
+        "P0-T006",
+        "P0-T007",
+        "P2-T001"
+      ],
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access@578fd5b543bd8ad30fc9294e1c8718d9ff1bfc12",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T048.md",
+      "path": "phase-2/P2-T048.md"
+    },
+    {
+      "id": "P2-T049",
+      "phase": 2,
+      "epic": "P2-E14",
+      "title": "行内文档引用端到端实现",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T048",
+        "P2-T047",
+        "P3-T015"
+      ],
+      "owner": null,
+      "review": "not_started",
+      "path": "phase-2/P2-T049.md"
     }
   ],
   "gates": [

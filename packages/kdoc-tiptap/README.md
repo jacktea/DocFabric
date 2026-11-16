@@ -14,7 +14,8 @@ Tiptap JSON 只供编辑器内存使用，提交 Working Copy 前必须反向转
 
 - 根 `document` ↔ `doc`；`divider` ↔ `horizontalRule`。
 - 全部块（包括 listItem/tableRow/tableCell/step/tab）`id` ↔ `attrs.id`；
-  其余 30 类节点与 7 类 Marks 的名称、属性、数组顺序和文本分段保持。
+  其余 30 类节点与 9 类 Marks 的名称、属性、数组顺序和文本分段保持。
+- `documentLink` 保留作者文字、格式和 occurrence 属性。适配器在两个方向拒绝重叠或不连续的 occurrence。
 - 空 doc/paragraph/heading/codeBlock 可以省略编辑器 content，反向恢复正式空数组。
   其他未知/额外/空值属性均不自动清洗或修复；缺失 ID 不自动生成。
 - Snippet 固定精确正整数 revision。Image 只保留 assetId 与可选 altText：
@@ -56,6 +57,6 @@ pnpm build
 pnpm validate-contracts
 ```
 
-测试覆盖共享 fixture 全矩阵、30 节点/7 Marks、已有 validator 交叉校验、嵌套 ID、
+测试覆盖共享 fixture 全矩阵、30 节点/9 Marks、已有 validator 交叉校验、嵌套 ID、
 引用与 AltText 三态、输入隔离、空容器、非法节点/属性/Mark/链接等诊断。
 业务批准状态、实体存在/作用域/权限、素材版本绑定继续由 Core/Publication 处理。

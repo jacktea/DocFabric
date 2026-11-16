@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { schemaPath as kdocPath } from "./kdoc-contract.mjs";
+import { inspectDocumentLinks } from "../packages/kdoc-tiptap/src/document-links.mjs";
 import { createKDocValidator, sortIssues } from "./kdoc-validator.mjs";
 
 export const schemaPath = new URL(
@@ -300,14 +301,53 @@ export function createPublicationValidator() {
           const byId = new Map(
             bodyNodes.filter((n) => n.id).map((n) => [n.id, n]),
           );
+          const { occurrences } = inspectDocumentLinks(entry.body);
+          const boundOccurrences = new Set();
           /** @type {Map<string,any>} */
           const bound = new Map();
+          /** @param {any} binding @param {any} attrs @param {string} pointer */
+          const checkDocumentTarget = (binding, attrs, pointer) => {
+            const target = docs.get(
+              key(binding.documentId, binding.targetLocale),
+            );
+            if (
+              !target ||
+              binding.targetLocale !== (entry.locale?.target ?? entry.locale) ||
+              attrs.documentId !== binding.documentId ||
+              (attrs.blockId &&
+                !nodes(target.body).some((n) => n.id === attrs.blockId))
+            )
+              issue(
+                pointer,
+                "document binding or target block is absent from snapshot",
+              );
+          };
           /** @type {string[]} */
           const edges = [];
           for (const category of ["assets", "snippets", "documents", "apis"]) {
             entry.bindings[category].forEach(
               (/** @type {any} */ b, /** @type {number} */ j) => {
                 const p = base + "/bindings/" + category + "/" + j;
+                if (category === "documents" && b.occurrenceId !== undefined) {
+                  const occurrence = occurrences.get(b.occurrenceId);
+                  if (boundOccurrences.has(b.occurrenceId)) {
+                    issue(
+                      p + "/occurrenceId",
+                      "document link has multiple bindings",
+                    );
+                    return;
+                  }
+                  boundOccurrences.add(b.occurrenceId);
+                  if (!occurrence || occurrence.sourceBlockId !== b.blockId) {
+                    issue(
+                      p + "/occurrenceId",
+                      "binding must target a matching document link",
+                    );
+                    return;
+                  }
+                  checkDocumentTarget(b, occurrence, p);
+                  return;
+                }
                 if (bound.has(b.blockId))
                   issue(
                     p + "/blockId",
@@ -358,19 +398,7 @@ export function createPublicationValidator() {
                     );
                   edges.push(sk);
                 } else if (category === "documents") {
-                  const d = docs.get(key(b.documentId, b.targetLocale));
-                  const targetLocale = entry.locale?.target ?? entry.locale;
-                  if (
-                    !d ||
-                    b.targetLocale !== targetLocale ||
-                    attrs.documentId !== b.documentId ||
-                    (attrs.blockId &&
-                      !nodes(d.body).some((n) => n.id === attrs.blockId))
-                  )
-                    issue(
-                      p,
-                      "document binding or target block is absent from snapshot",
-                    );
+                  checkDocumentTarget(b, attrs, p);
                 } else {
                   const a = apis.get(key(b.apiDefinitionId, b.targetLocale));
                   if (
@@ -400,6 +428,12 @@ export function createPublicationValidator() {
               issue(
                 base + "/bindings",
                 "reference block has no fixed binding: " + n.id,
+              );
+          for (const id of occurrences.keys())
+            if (!boundOccurrences.has(id))
+              issue(
+                base + "/bindings",
+                "document link has no fixed binding: " + id,
               );
           if (collection === "snippets")
             graph.set(
@@ -464,12 +498,58 @@ export function checkExamples() {
     console.log("Publication " + name + ": " + result.verdict);
   }
 }
+export const documentLinkBindingFixture =
+  "packages/publication-schema/examples/document-link-bindings.json";
+
+export function checkDocumentLinkBindings() {
+  /** @param {string} file */
+  const read = (file) =>
+    JSON.parse(readFileSync(new URL("../" + file, import.meta.url), "utf8"));
+  const historical = read("packages/publication-schema/examples/valid.json");
+  const matrix = read(documentLinkBindingFixture);
+  const fixture = read(
+    "packages/kdoc-schema/fixtures/cases/valid-document-links.json",
+  );
+  const validator = createPublicationValidator();
+  assert.ok(matrix.cases.length >= 8);
+  for (const { name, expect, bindings, targetAnchor } of matrix.cases) {
+    for (const collection of ["documents", "snippets"]) {
+      const candidate = structuredClone(historical);
+      const entry = candidate[collection][0];
+      const inline = structuredClone(fixture);
+      if (targetAnchor) {
+        const runs = inline.content[0].content[0].content;
+        for (const run of runs) {
+          const mark = run.marks.find(
+            (/** @type {any} */ mark) => mark.attrs?.occurrenceId === "ref-a",
+          );
+          if (mark) mark.attrs.blockId = targetAnchor;
+        }
+      }
+      entry.body.content.push(...inline.content);
+      entry.bindings.documents.push(...bindings);
+      const before = structuredClone(candidate);
+      const result = validator.validate(candidate);
+      assert.equal(
+        result.verdict === "valid",
+        expect,
+        `${collection}: ${name}: ${JSON.stringify(result.issues)}`,
+      );
+      assert.deepEqual(candidate, before);
+    }
+  }
+  console.log(
+    `Publication document-link bindings: ${matrix.cases.length} shared cases × Document/Snippet`,
+  );
+}
+
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   try {
     checkExamples();
+    checkDocumentLinkBindings();
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

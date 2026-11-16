@@ -1,0 +1,144 @@
+{
+  "description": "Append the valid-document-links KDoc content to each source body's existing content. Keep existing bindings and append the listed document bindings. The source Document, Snippet and fixed FAQ payload each own independent occurrences. Historical inputs use the original bytes without the overlay.",
+  "cases": [
+    {
+      "name": "one binding per occurrence across formatting runs",
+      "expect": true,
+      "bindings": [
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-a",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        },
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-b",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        }
+      ]
+    },
+    {
+      "name": "missing binding",
+      "expect": false,
+      "bindings": [
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-a",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        }
+      ]
+    },
+    {
+      "name": "duplicate binding instead of second occurrence",
+      "expect": false,
+      "bindings": [
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-a",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        },
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-a",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        }
+      ]
+    },
+    {
+      "name": "wrong source block",
+      "expect": false,
+      "bindings": [
+        {
+          "blockId": "quote-inline",
+          "occurrenceId": "ref-a",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        },
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-b",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        }
+      ]
+    },
+    {
+      "name": "unknown occurrence",
+      "expect": false,
+      "bindings": [
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-unknown",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        },
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-b",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        }
+      ]
+    },
+    {
+      "name": "wrong target identity",
+      "expect": false,
+      "bindings": [
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-a",
+          "documentId": "doc-2",
+          "targetLocale": "en"
+        },
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-b",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        }
+      ]
+    },
+    {
+      "name": "wrong target locale",
+      "expect": false,
+      "bindings": [
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-a",
+          "documentId": "doc-1",
+          "targetLocale": "zh-CN"
+        },
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-b",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        }
+      ]
+    },
+    {
+      "name": "missing target anchor",
+      "expect": false,
+      "targetAnchor": "absent-anchor",
+      "bindings": [
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-a",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        },
+        {
+          "blockId": "inline-source",
+          "occurrenceId": "ref-b",
+          "documentId": "doc-1",
+          "targetLocale": "en"
+        }
+      ]
+    }
+  ]
+}

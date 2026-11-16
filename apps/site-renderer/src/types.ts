@@ -30,6 +30,7 @@ export interface SnippetBinding {
 
 export interface DocumentBinding {
   blockId: string;
+  occurrenceId?: string;
   documentId: string;
   targetLocale: string;
 }

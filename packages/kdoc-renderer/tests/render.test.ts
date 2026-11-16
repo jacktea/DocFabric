@@ -377,3 +377,19 @@ test("apiRef and embed use the reader-visible fallbacks everywhere", () => {
   assert.ok(html.includes('href="https://vimeo.com/12345"'));
   assert.ok(html.includes("在 YouTube 上查看"));
 });
+
+test("unresolved inline document links keep escaped author text and formatting", () => {
+  const link = {
+    type: "documentLink",
+    attrs: {
+      occurrenceId: "ref-1",
+      documentId: "hidden-doc",
+      blockId: "section",
+    },
+  };
+  const html = renderKdocHtml([
+    paragraph(text("See <", [link]), text("guide>", [{ type: "bold" }, link])),
+  ]);
+  assert.match(html, /See &lt;<strong>guide&gt;<\/strong>/);
+  assert.doesNotMatch(html, /<a\b|hidden-doc|ref-1|section/);
+});

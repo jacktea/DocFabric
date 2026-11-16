@@ -111,7 +111,7 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	if json.Unmarshal(body["body"], &in.body) != nil {
 		return in, invalid("/body"), nil
 	}
-	if verdict, _ := documentValidator.Validate(in.body); verdict != kdoc.VerdictValid {
+	if !documentValidator.ValidForWrite(in.body) {
 		return in, invalid("/body"), nil
 	}
 	if reject, err := s.validateSnippetRefs(project, in.locale, in.body); reject != nil || err != nil {

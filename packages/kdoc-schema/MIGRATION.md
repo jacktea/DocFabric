@@ -51,24 +51,29 @@ Preservation means JSON value equality, not original whitespace or object key or
 ## Additive V1 extensions (P2-T029, P2-T030, P2-T031, P2-T033)
 
 KDoc V1 was extended additively in Phase 2 without a version bump:
-`paragraph`/`heading` gained optional `align`/`indent` attributes, the
-`textStyle` mark (`color`, `fontSize`) was added to the closed mark set
-(P2-T029), `image` attrs gained optional presentation-only display
-attributes — `width`/`height` (integer px 1..2000) and `align`
-(left/center/right) (P2-T030) — and `tableCell`/`tableHeader` gained
-optional display attributes: `colspan`/`rowspan` (integer 1..1000),
-`colwidth` (non-empty array of resolved integer px 1..2000, one entry per
-spanned column, no null entries) and `backgroundColor` (6-digit hex)
-(P2-T031). P2-T033 extends the same presentation surface: `highlight` gained
-an optional `attrs` object (`color` 6-digit hex, `opacity` integer 1..100);
-`tableCell`/`tableHeader` gained optional `backgroundOpacity` (1..100) and a
-flat four-field border set (`borderStyle` none/solid/dashed/dotted,
-`borderWidth` integer 1..8 px, `borderColor` 6-digit hex, `borderOpacity`
-1..100); `table` gained an optional `attrs` object with the same four border
-fields for its outer frame. This is still **version 1**: the envelope, every
-pre-existing node/attr/mark and every dispatch rule above are unchanged, so no
-source schema or transformation step exists and `migrate(v1 → current)` keeps
-copying the document as-is.
+
+- **P2-T048** adds the closed `documentLink` text mark. The formal V1 validator
+  checks contiguous occurrences after structural validation. Existing V1
+  content is copied without rewriting it. Core write admission stays closed
+  for this syntax until consumers are ready (ADR-048).
+  `paragraph`/`heading` gained optional `align`/`indent` attributes, the
+  `textStyle` mark (`color`, `fontSize`) was added to the closed mark set
+  (P2-T029), `image` attrs gained optional presentation-only display
+  attributes — `width`/`height` (integer px 1..2000) and `align`
+  (left/center/right) (P2-T030) — and `tableCell`/`tableHeader` gained
+  optional display attributes: `colspan`/`rowspan` (integer 1..1000),
+  `colwidth` (non-empty array of resolved integer px 1..2000, one entry per
+  spanned column, no null entries) and `backgroundColor` (6-digit hex)
+  (P2-T031). P2-T033 extends the same presentation surface: `highlight` gained
+  an optional `attrs` object (`color` 6-digit hex, `opacity` integer 1..100);
+  `tableCell`/`tableHeader` gained optional `backgroundOpacity` (1..100) and a
+  flat four-field border set (`borderStyle` none/solid/dashed/dotted,
+  `borderWidth` integer 1..8 px, `borderColor` 6-digit hex, `borderOpacity`
+  1..100); `table` gained an optional `attrs` object with the same four border
+  fields for its outer frame. This is still **version 1**: the envelope, every
+  pre-existing node/attr/mark and every dispatch rule above are unchanged, so no
+  source schema or transformation step exists and `migrate(v1 → current)` keeps
+  copying the document as-is.
 
 - Documents authored before the extensions (no `align`/`indent`, no
   `textStyle`, no image display attrs, no table cell/table attrs, no
@@ -106,7 +111,7 @@ bytes; shorter prefix first. No migration-specific alternative sorting exists.
 [23 shared cases](migration/cases.json) pin dispatch, exact status/messages/paths,
 current output equality and input purity on both ends. They cover rich current
 content, invalid envelopes/versions, future bodies and current unknown/duplicate
-structures. TS and Go additionally run migration over all 92 unchanged validator
+structures. TS and Go additionally run migration over all 102 shared validator
 fixtures, including the three diagnostic compatibility regressions and the
 P2-T029 formatting, P2-T030 image display and P2-T031 table display cases.
 Valid current
