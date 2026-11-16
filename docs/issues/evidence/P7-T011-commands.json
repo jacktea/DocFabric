@@ -1,0 +1,193 @@
+{
+  "issue": "P7-T011",
+  "date": "2026-11-17",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "baseline": "82e9fbad37cab1b8d5d4f14191c9cc58cda1611b",
+  "candidate": "2c201d4212053a8fe4dd177b1a13c5325e7135c0",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "go": "1.25.5",
+    "docker": "29.4.0",
+    "postgres": "17.2",
+    "chromium": "157.0.8103.52"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git status --short --branch && git rev-parse HEAD && git log -12 --oneline",
+      "exit": 0,
+      "result": "开工分支、完整基线和预存改动。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git merge-base --is-ancestor 5439b740de2b6a9190554113633bc9700c6af53c HEAD && git log -2 --format='%H %s'",
+      "exit": 0,
+      "result": "P7-T010 实施和自审交付都在基线。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "shasum -a 256 backend/migrations/0048_organization_profile.sql",
+      "exit": 0,
+      "result": "0048 校验 a98a11e53150a47211f0f48d7e7814481abb08c3215de84dacc3a2c797417a4f。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm db:smoke",
+      "exit": 0,
+      "result": "实际应用 48 迁移／127 表，验证重放、漂移拒绝和事务回滚。",
+      "log": "/tmp/docfabric-p7-t011/db-smoke.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm validate-contracts",
+      "exit": 0,
+      "result": "开工合同检查通过。",
+      "log": "/tmp/docfabric-p7-t011/contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm codegen:check",
+      "exit": 0,
+      "result": "开工生成检查通过，0.66.0 / 175 操作。",
+      "log": "/tmp/docfabric-p7-t011/codegen.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm lint",
+      "exit": 1,
+      "result": "开工基线 pnpm-lock.yaml 格式漂移。",
+      "log": "/tmp/docfabric-p7-t011/baseline-lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm exec tsc --noEmit",
+      "exit": 2,
+      "result": "开工基线 kdoc-render-consistency.mjs 的十处 checkJs 错误。",
+      "log": "/tmp/docfabric-p7-t011/baseline-ts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build",
+      "exit": 2,
+      "result": "首轮表单使用了错误的字段诊断属性，改为正式合同中的 pointer。",
+      "log": "/tmp/docfabric-p7-t011/admin-build-first.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build",
+      "exit": 0,
+      "result": "修正字段诊断属性后编译。",
+      "log": "/tmp/docfabric-p7-t011/admin-build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm --filter @docfabric/admin-web build",
+      "exit": 0,
+      "result": "历史导航和草稿保护首轮浏览器构建。",
+      "log": "/tmp/docfabric-p7-t011/admin-build-history.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p7-t011/screenshots node scripts/admin-search-query-core.mjs --organization-settings",
+      "exit": 1,
+      "result": "首轮浏览器脚本将迁移列名写为 sha256，按实际数据库列名 checksum 修正。",
+      "log": "/tmp/docfabric-p7-t011/browser.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p7-t011/screenshots node scripts/admin-search-query-core.mjs --organization-settings",
+      "exit": 0,
+      "result": "第一次实栈 O01–O03/U01–U02 通过。",
+      "log": "/tmp/docfabric-p7-t011/browser-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm --filter @docfabric/admin-web lint",
+      "exit": 1,
+      "result": "既有 DocumentEditor.tsx 与 editorService.ts 格式漂移。",
+      "log": "/tmp/docfabric-p7-t011/admin-lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm core:integration",
+      "exit": 1,
+      "result": "组织资料与组织改名的 Active Publication 子项通过。Analytics UTC 日界附近的 retention 测试期望 2 实际 1，全量命令失败。",
+      "log": "/tmp/docfabric-p7-t011/core-integration.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm validate-contracts",
+      "exit": 0,
+      "result": "最终候选合同和 fixtures。",
+      "log": "/tmp/docfabric-p7-t011/final-contracts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm codegen:check",
+      "exit": 0,
+      "result": "最终 Go、TS 和 manifest 生成一致。",
+      "log": "/tmp/docfabric-p7-t011/final-codegen.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm test",
+      "exit": 0,
+      "result": "最终根测试，包括 86 项脚本和 470 项 Admin Web 测试。",
+      "log": "/tmp/docfabric-p7-t011/final-test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm build",
+      "exit": 0,
+      "result": "最终根构建，包括 Admin Web TypeScript 和 Go。",
+      "log": "/tmp/docfabric-p7-t011/final-build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm lint",
+      "exit": 1,
+      "result": "最终仍为既有 pnpm-lock.yaml Prettier 漂移。",
+      "log": "/tmp/docfabric-p7-t011/final-lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm exec tsc --noEmit",
+      "exit": 2,
+      "result": "最终的根检查输出与开工基线逐字节一致。",
+      "log": "/tmp/docfabric-p7-t011/final-ts.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH pnpm exec prettier --check apps/admin-web/src/App.tsx apps/admin-web/src/auth/AuthProvider.tsx apps/admin-web/src/components/layout/{TopBar,UserMenu,OrgSidebar}.tsx apps/admin-web/src/components/organizations/OrganizationSettings.tsx apps/admin-web/src/services/{http,organizationProfileService}.ts scripts/{admin-search-query-core,space-settings-browser,organization-settings-browser}.mjs",
+      "exit": 0,
+      "result": "变更源码与脚本格式通过。",
+      "log": "/tmp/docfabric-p7-t011/target-format.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=/Users/xiaogang/sdk/go1.25.5/bin:$PATH DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p7-t011/final-screenshots node scripts/admin-search-query-core.mjs --organization-settings",
+      "exit": 0,
+      "result": "Review 候选实栈验收，含真实 IdP 配置和令牌状态对照，四种宽度。",
+      "log": "/tmp/docfabric-p7-t011/browser-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "cmp /tmp/docfabric-p7-t011/baseline-ts.log /tmp/docfabric-p7-t011/final-ts.log",
+      "exit": 0,
+      "result": "确认根 TypeScript 输出逐字节一致。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --exit-code 82e9fbad37cab1b8d5d4f14191c9cc58cda1611b HEAD -- backend api packages deploy pnpm-lock.yaml scripts/core-integration.mjs",
+      "exit": 0,
+      "result": "复核正式合同、迁移、根 lint 文件和 Core 测试 runner 均无候选差异。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git show --check HEAD",
+      "exit": 0,
+      "result": "候选差异空白检查。"
+    }
+  ]
+}
