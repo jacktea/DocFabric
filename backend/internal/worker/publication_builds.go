@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"regexp"
 	"sort"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
+	"github.com/jacktea/DocFabric/backend/internal/publicationcontract"
 )
 
 const CoreChangeEventType = "core.change.v1"
@@ -129,10 +131,20 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 		}
 		var publication, site, project, actor, token, state string
 		var manifest, theme []byte
+		var candidateBytes, readerBytes []byte
 		err = conn.QueryRow(ctx, `SELECT b.publication_id,b.site_id,b.project_id,b.created_by,b.metadata_version,b.state,p.manifest,p.effective_theme
   FROM publication_builds b JOIN publications p ON p.id=b.publication_id WHERE b.id=$1`, id).Scan(&publication, &site, &project, &actor, &token, &state, &manifest, &theme)
 		if err != nil {
 			return err
+		}
+		// P3-T018: the server-private candidate and exact Reader V2 bytes are
+		// fixed beside the snapshot. The Reader bytes become manifest.json; the
+		// candidate never enters the artifact.
+		var candidateJSON []byte
+		if e := conn.QueryRow(ctx, `SELECT candidate,reader FROM publication_cross_site_candidates WHERE publication_id=$1 AND site_id=$2 AND project_id=$3`, publication, site, project).Scan(&candidateJSON, &readerBytes); e == nil {
+			candidateBytes = candidateJSON
+		} else if !errors.Is(e, pgx.ErrNoRows) {
+			return e
 		}
 		if project != envelope.ProjectID || actor != envelope.ActorID || token != envelope.Versions.Metadata {
 			return errors.New("build event identity mismatch")
@@ -204,7 +216,18 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			return err
 		}
 		files := map[string][]byte{"manifest.json": manifest, "effective-theme.json": theme}
-		total := len(manifest) + len(theme)
+		if len(readerBytes) > 0 {
+			var wrapper struct {
+				Schema   string          `json:"schema"`
+				Version  int             `json:"version"`
+				Manifest json.RawMessage `json:"manifest"`
+			}
+			if json.Unmarshal(readerBytes, &wrapper) != nil || wrapper.Schema != "publication" || wrapper.Version != 2 || !jsonEqualBytes(wrapper.Manifest, manifest) {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+			files["manifest.json"] = readerBytes
+		}
+		total := len(files["manifest.json"]) + len(theme)
 		if total > 128<<20 {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
@@ -291,6 +314,18 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			files[r.Path] = content
 			total += len(content)
 		}
+		if len(candidateBytes) > 0 {
+			pinned := map[string][]byte{}
+			for path, body := range files {
+				if path == "manifest.json" || path == "effective-theme.json" {
+					continue
+				}
+				pinned[path] = body
+			}
+			if err = publicationcontract.ValidateCandidate(candidateBytes, files["manifest.json"], pinned); err != nil {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+		}
 		if !core.ValidPublicationDocumentReferences(manifest, files) {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
@@ -321,6 +356,16 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 }
 
 func buildDigest(body []byte) string { sum := sha256.Sum256(body); return hex.EncodeToString(sum[:]) }
+
+// jsonEqualBytes compares two JSON documents semantically, so the inner
+// Reader V2 manifest must equal the stored Publication Manifest V1 exactly.
+func jsonEqualBytes(left, right []byte) bool {
+	var a, b any
+	if json.Unmarshal(left, &a) != nil || json.Unmarshal(right, &b) != nil {
+		return false
+	}
+	return reflect.DeepEqual(a, b)
+}
 func buildArchive(files map[string][]byte) ([]byte, error) {
 	var b bytes.Buffer
 	z := zip.NewWriter(&b)

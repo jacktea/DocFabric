@@ -4,6 +4,7 @@ import type {
   ThemeTokens,
   PublicationApi,
   PublicationFaq,
+  PublicationReaderLink,
 } from "../types";
 import type { ReaderSource } from "./loader";
 
@@ -19,6 +20,7 @@ export interface PublicationEnvelope {
   buildId: string;
   manifest: PublicationManifest;
   effectiveTheme: ThemeTokens;
+  links?: PublicationReaderLink[];
 }
 
 export interface PrivateReaderConfig {
@@ -99,6 +101,24 @@ export function checkPrivateEnvelope(
   ) {
     throw new Error("Private publication rejected: malformed arrays");
   }
+  if (envelope.links !== undefined) {
+    if (!Array.isArray(envelope.links)) {
+      throw new Error("Private publication rejected: malformed links");
+    }
+    for (const link of envelope.links) {
+      if (
+        !link ||
+        typeof link.pointer !== "string" ||
+        !/^\/(documents|snippets)\/(0|[1-9][0-9]*)\/body(\/content\/(0|[1-9][0-9]*))+$/.test(
+          link.pointer,
+        ) ||
+        typeof link.handle !== "string" ||
+        !/^[a-f0-9]{64}$/.test(link.handle)
+      ) {
+        throw new Error("Private publication rejected: malformed link");
+      }
+    }
+  }
   return mode;
 }
 
@@ -170,6 +190,9 @@ export function privateReaderSource(
   envelope: PublicationEnvelope,
   payloads: Map<string, Buffer>,
 ): ReaderSource {
+  const links = new Map<string, PublicationReaderLink>();
+  for (const link of envelope.links ?? []) links.set(link.pointer, link);
+  const managedPrefix = process.env.DOCFABRIC_MANAGED_PREFIX ?? "";
   return {
     mode: "private",
     manifest: envelope.manifest,
@@ -178,6 +201,8 @@ export function privateReaderSource(
     buildId: envelope.buildId,
     assetPrefix: "/publication/",
     payloads,
+    links,
+    managedPrefix,
   };
 }
 

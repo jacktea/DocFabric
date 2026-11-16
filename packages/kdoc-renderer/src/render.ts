@@ -58,6 +58,9 @@ const idAttr = (node: KDocNode, options: KdocRenderOptions): string => {
 const missing = (node: KDocNode, options: KdocRenderOptions, text: string) =>
   `<div${idAttr(node, options)} class="kdoc-missing">${escapeHtml(text)}</div>`;
 
+const crossSiteAnchor = (href: string, inner: string): string =>
+  `<a class="kdoc-link kdoc-cross-site" href="${escapeHtml(href)}" data-kdoc-cross-site>${inner}</a>`;
+
 /* ----------------------------------------------------------------- inline */
 
 function renderMarks(
@@ -127,6 +130,8 @@ export function renderInline(
     attrs: Record<string, unknown>,
     occurrenceId: string,
   ) => ReturnType<NonNullable<KdocRenderContext["resolveDocument"]>>,
+  options: KdocRenderOptions = {},
+  path = "",
 ): string {
   let html = "";
   let text = "";
@@ -148,7 +153,21 @@ export function renderInline(
     }
     text = "";
   };
-  for (const node of nodes ?? []) {
+  // Reader V2 projection removed the cross-site mark but keeps the exact text
+  // runs. The host returns the opaque handle for a run pointer; runCount spans
+  // one formatted occurrence across several adjacent runs.
+  let cross: { href: string; remaining: number } | undefined;
+  let crossText = "";
+  const flushCross = () => {
+    if (cross) {
+      html += crossSiteAnchor(cross.href, crossText);
+      cross = undefined;
+      crossText = "";
+    }
+  };
+  const children = nodes ?? [];
+  for (const [index, node] of children.entries()) {
+    const childPath = path + "/content/" + index;
     const link =
       node.type === "text"
         ? node.marks?.find((mark) => mark.type === "documentLink")
@@ -159,6 +178,38 @@ export function renderInline(
     }
     if (active) {
       text += renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
+      continue;
+    }
+    if (cross) {
+      if (node.type !== "text") {
+        flushCross();
+      } else {
+        crossText += renderMarks(
+          escapeHtml(node.text ?? ""),
+          node.marks,
+          blockHref,
+        );
+        cross.remaining -= 1;
+        if (cross.remaining <= 0) flushCross();
+        continue;
+      }
+    }
+    const resolved =
+      node.type === "text"
+        ? options.context?.resolveCrossSite?.(childPath)
+        : undefined;
+    if (resolved) {
+      cross = {
+        href: resolved.href,
+        remaining: Math.max(1, resolved.runCount ?? 1),
+      };
+      crossText = renderMarks(
+        escapeHtml(node.text ?? ""),
+        node.marks,
+        blockHref,
+      );
+      cross.remaining -= 1;
+      if (cross.remaining <= 0) flushCross();
     } else if (node.type === "hardBreak") {
       html += "<br />";
     } else if (node.type === "mention") {
@@ -168,6 +219,7 @@ export function renderInline(
     }
   }
   flushLink();
+  flushCross();
   return html;
 }
 
@@ -191,7 +243,11 @@ function tableColumns(rows: KDocNode[]): (number | null)[] {
   return columns;
 }
 
-function renderCell(cell: KDocNode, options: KdocRenderOptions): string {
+function renderCell(
+  cell: KDocNode,
+  options: KdocRenderOptions,
+  path: string,
+): string {
   const attrs = cell.attrs ?? {};
   const header = cell.type === "tableHeader";
   const tag = header ? "th" : "td";
@@ -205,7 +261,7 @@ function renderCell(cell: KDocNode, options: KdocRenderOptions): string {
     colspan ? ` colspan="${colspan}"` : ""
   }${rowspan ? ` rowspan="${rowspan}"` : ""} class="${
     header ? "kdoc-th" : "kdoc-td"
-  }"${style}>${renderBlocks(cell.content, options, 0)}</${tag}>`;
+  }"${style}>${renderBlocks(cell.content, options, 0, path)}</${tag}>`;
 }
 
 function imageSize(value: unknown): number | null {
@@ -231,6 +287,7 @@ function renderBlock(
   node: KDocNode,
   options: KdocRenderOptions,
   depth: number,
+  path: string,
 ): string {
   const attrs = node.attrs ?? {};
   const context: KdocRenderContext = options.context ?? {};
@@ -242,20 +299,23 @@ function renderBlock(
       node.id
         ? (attrs, id) => context.resolveDocument?.(node.id!, attrs, id) ?? null
         : undefined,
+      options,
+      path,
     );
+  const blockCrossSite = context.resolveCrossSite?.(path);
 
   switch (node.type) {
     case "paragraph":
       return `<p${idAttr(node, options)} class="kdoc-p"${styleAttr([
         alignStyle(attrs.align),
         indentStyle(attrs.indent),
-      ])}>${inline()}</p>`;
+      ])}>${blockCrossSite ? crossSiteAnchor(blockCrossSite.href, inline()) : inline()}</p>`;
 
     case "heading": {
       const level = Math.min(6, Math.max(1, Number(attrs.level) || 2));
       return `<h${level}${idAttr(node, options)} class="kdoc-heading kdoc-h${level}"${styleAttr(
         [alignStyle(attrs.align), indentStyle(attrs.indent)],
-      )}>${inline()}</h${level}>`;
+      )}>${blockCrossSite ? crossSiteAnchor(blockCrossSite.href, inline()) : inline()}</h${level}>`;
     }
 
     case "blockquote":
@@ -263,6 +323,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</blockquote>`;
 
     case "codeBlock": {
@@ -288,6 +349,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</ul>`;
 
     case "orderedList": {
@@ -301,6 +363,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</ol>`;
     }
 
@@ -309,6 +372,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</li>`;
 
     case "taskList":
@@ -316,6 +380,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</ul>`;
 
     case "taskItem": {
@@ -328,6 +393,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</div></li>`;
     }
 
@@ -336,6 +402,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</li>`;
 
     case "image": {
@@ -402,12 +469,14 @@ function renderBlock(
         node,
         options,
       )} class="kdoc-table"${frame ? ` style="${escapeHtml(frame)}"` : ""}>${colgroup}<tbody>${rows
-        .map(
-          (row) =>
-            `<tr class="kdoc-tr">${(row.content ?? [])
-              .map((cell) => renderCell(cell, options))
-              .join("")}</tr>`,
-        )
+        .map((row, rowIndex) => {
+          const rowPath = path + "/content/" + rowIndex;
+          return `<tr class="kdoc-tr">${(row.content ?? [])
+            .map((cell, cellIndex) =>
+              renderCell(cell, options, rowPath + "/content/" + cellIndex),
+            )
+            .join("")}</tr>`;
+        })
         .join("")}</tbody></table></div>`;
     }
 
@@ -420,6 +489,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</div></aside>`;
     }
 
@@ -428,6 +498,7 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</ol>`;
 
     case "tabs":
@@ -435,13 +506,14 @@ function renderBlock(
         node.content,
         options,
         depth,
+        path,
       )}</div>`;
 
     case "tab": {
       const label = typeof attrs.label === "string" ? attrs.label : "";
       return `<section${idAttr(node, options)} class="kdoc-tab"><h3 class="kdoc-tab-label">${escapeHtml(
         label,
-      )}</h3>${renderBlocks(node.content, options, depth)}</section>`;
+      )}</h3>${renderBlocks(node.content, options, depth, path)}</section>`;
     }
 
     case "details": {
@@ -449,7 +521,7 @@ function renderBlock(
         typeof attrs.summary === "string" ? attrs.summary : "详情";
       return `<details${idAttr(node, options)} class="kdoc-details"><summary class="kdoc-details-summary">${escapeHtml(
         summary,
-      )}</summary>${renderBlocks(node.content, options, depth)}</details>`;
+      )}</summary>${renderBlocks(node.content, options, depth, path)}</details>`;
     }
 
     case "snippetRef": {
@@ -464,11 +536,19 @@ function renderBlock(
         resolved.content,
         { ...options, context: resolved.context },
         depth + 1,
+        resolved.pointerPrefix ?? "",
       )}</div></div>`;
     }
 
     case "crossSiteDocumentRef":
-      return `<p${idAttr(node, options)}>${escapeHtml(String(attrs.label ?? ""))}</p>`;
+      return `<p${idAttr(node, options)}>${
+        blockCrossSite
+          ? crossSiteAnchor(
+              blockCrossSite.href,
+              escapeHtml(String(attrs.label ?? "")),
+            )
+          : escapeHtml(String(attrs.label ?? ""))
+      }</p>`;
 
     case "documentRef": {
       const blockId = node.id ?? "";
@@ -514,9 +594,12 @@ export function renderBlocks(
   nodes: KDocNode[] | undefined,
   options: KdocRenderOptions = {},
   depth = 0,
+  path = "",
 ): string {
   return (nodes ?? [])
-    .map((node) => renderBlock(node, options, depth))
+    .map((node, index) =>
+      renderBlock(node, options, depth, path + "/content/" + index),
+    )
     .join("\n");
 }
 
@@ -525,5 +608,5 @@ export function renderKdocHtml(
   nodes: KDocNode[] | undefined,
   options: KdocRenderOptions = {},
 ): string {
-  return renderBlocks(nodes, options, 0);
+  return renderBlocks(nodes, options, 0, options.pointerPrefix ?? "");
 }

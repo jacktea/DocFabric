@@ -13,6 +13,7 @@ import type {
   PublicationAsset,
   PublicationApi,
   PublicationFaq,
+  PublicationReaderLink,
   FaqPayload,
   ApiPayload,
   ThemeTokens,
@@ -188,6 +189,32 @@ export interface ReaderSource {
   assetPrefix: string;
   /** P7-T004 request-scoped FAQ/API payload bytes; absent for static builds. */
   payloads?: Map<string, Buffer>;
+  /** Reader V2 opaque entries keyed by absolute manifest pointer. */
+  links?: Map<string, PublicationReaderLink>;
+  /** Registered managed prefix on the source origin; empty at the root. */
+  managedPrefix?: string;
+}
+
+/** Deployment-supplied managed prefix; it must match the entrypoint registry. */
+export function managedPrefixFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const raw = env.DOCFABRIC_MANAGED_PREFIX ?? "";
+  if (raw === "") return "";
+  if (!/^\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/.test(raw)) {
+    throw new Error(
+      "DOCFABRIC_MANAGED_PREFIX must be empty or a slash-prefixed, slash-separated path",
+    );
+  }
+  return raw;
+}
+
+export function readerLinkMap(
+  links: PublicationReaderLink[] | undefined,
+): Map<string, PublicationReaderLink> {
+  const map = new Map<string, PublicationReaderLink>();
+  for (const link of links ?? []) map.set(link.pointer, link);
+  return map;
 }
 
 export interface RemoteReaderConfig {
@@ -218,6 +245,7 @@ interface PublicationEnvelope {
   buildId: string;
   manifest: PublicationManifest;
   effectiveTheme: ThemeTokens;
+  links?: PublicationReaderLink[];
 }
 
 /** Build-internal cache of the fetched envelope (same bytes the API returned). */
@@ -264,6 +292,24 @@ function checkEnvelope(
       typeof api.payload.sha256 !== "string"
     ) {
       fail("malformed api entry");
+    }
+  }
+  if (envelope.links !== undefined) {
+    if (!Array.isArray(envelope.links)) fail("malformed reader links");
+    for (const link of envelope.links) {
+      if (
+        !link ||
+        typeof link.pointer !== "string" ||
+        !/^\/(documents|snippets)\/(0|[1-9][0-9]*)\/body(\/content\/(0|[1-9][0-9]*))+$/.test(
+          link.pointer,
+        ) ||
+        typeof link.handle !== "string" ||
+        !/^[a-f0-9]{64}$/.test(link.handle) ||
+        (link.runCount !== undefined &&
+          (!Number.isInteger(link.runCount) || link.runCount < 1))
+      ) {
+        fail("malformed reader link");
+      }
     }
   }
 }
@@ -384,6 +430,8 @@ export function loadReaderSource(
       publicationId: manifest.publicationId,
       buildId: null,
       assetPrefix: "/",
+      links: new Map(),
+      managedPrefix: managedPrefixFromEnv(),
     };
   }
   const cachePath = remoteCachePath(config);
@@ -403,6 +451,8 @@ export function loadReaderSource(
     publicationId: envelope.publicationId,
     buildId: envelope.buildId,
     assetPrefix: `/${REMOTE_SYNC_DIR}/`,
+    links: readerLinkMap(envelope.links),
+    managedPrefix: managedPrefixFromEnv(),
   };
 }
 
@@ -440,7 +490,20 @@ export function loadFaqPayload(
   faq: PublicationFaq,
 ): FaqPayload {
   const bytes = readPinnedPayload(source, faq.payload);
-  const payload = JSON.parse(bytes.toString("utf8")) as FaqPayload;
+  const decoded = JSON.parse(bytes.toString("utf8")) as Record<string, any>;
+  let payload: FaqPayload;
+  let links: PublicationReaderLink[] | undefined;
+  if (
+    decoded?.schema === "faq-payload" &&
+    decoded.version === 2 &&
+    decoded.payload &&
+    Array.isArray(decoded.links)
+  ) {
+    payload = decoded.payload as FaqPayload;
+    links = decoded.links as PublicationReaderLink[];
+  } else {
+    payload = decoded as FaqPayload;
+  }
   if (
     payload.schema !== "faq-payload" ||
     payload.version !== 1 ||
@@ -451,6 +514,22 @@ export function loadFaqPayload(
     payload.answer?.version !== 1
   ) {
     throw new Error(`FAQ payload identity mismatch for ${faq.payload.path}`);
+  }
+  if (links !== undefined) {
+    for (const link of links) {
+      if (
+        !link ||
+        typeof link.pointer !== "string" ||
+        !/^\/answer(\/content\/(0|[1-9][0-9]*))+$/.test(link.pointer) ||
+        typeof link.handle !== "string" ||
+        !/^[a-f0-9]{64}$/.test(link.handle)
+      ) {
+        throw new Error(
+          `FAQ payload link is malformed for ${faq.payload.path}`,
+        );
+      }
+    }
+    payload.links = links;
   }
   return payload;
 }

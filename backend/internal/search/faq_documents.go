@@ -404,8 +404,20 @@ func BuildReaderFaqDocuments(siteID, publicationID string, manifestBytes []byte,
 		if hex.EncodeToString(digest[:]) != entry.Payload.SHA256 {
 			return nil, fmt.Errorf("publication FAQ %q payload digest mismatch", entry.FaqID)
 		}
+		// P3-T018: a cross-site FAQ payload is the Reader V2 wrapper around the
+		// projected V1 payload. The digest pins the wrapper bytes; identity and
+		// answer projection are read from the inner payload.
+		payloadBytes := content
+		var probe struct {
+			Schema  string          `json:"schema"`
+			Version int             `json:"version"`
+			Payload json.RawMessage `json:"payload"`
+		}
+		if json.Unmarshal(content, &probe) == nil && probe.Schema == "faq-payload" && probe.Version == 2 && len(probe.Payload) > 0 {
+			payloadBytes = probe.Payload
+		}
 		var payload PublicationFaqPayload
-		if err := json.Unmarshal(content, &payload); err != nil {
+		if err := json.Unmarshal(payloadBytes, &payload); err != nil {
 			return nil, fmt.Errorf("parse publication FAQ %q payload: %w", entry.FaqID, err)
 		}
 		if payload.Schema != "faq-payload" || payload.Version != 1 ||

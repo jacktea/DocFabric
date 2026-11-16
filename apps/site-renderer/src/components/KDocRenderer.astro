@@ -1,6 +1,7 @@
 ---
 import type {
   PublicationManifest,
+  PublicationReaderLink,
   Bindings,
   KDocNode,
   ReaderSource,
@@ -22,9 +23,15 @@ interface Props {
   manifest: PublicationManifest;
   bindings: Bindings;
   source: ReaderSource;
+  /** Frozen Reader V2 entries keyed by absolute manifest pointer. */
+  links?: Map<string, PublicationReaderLink>;
+  /** Absolute pointer root of this body, e.g. `/documents/0/body`. */
+  pointerPrefix?: string;
 }
 
 const { nodes, manifest, bindings, source } = Astro.props;
+const links = Astro.props.links ?? source.links ?? new Map();
+const pointerPrefix = Astro.props.pointerPrefix ?? "";
 
 // The published reader owns only data resolution: immutable manifest
 // bindings, digest-checked resources and frozen routes. Block structure,
@@ -53,9 +60,12 @@ const contextFor = (scope: Bindings): KdocRenderContext => ({
     const binding = scope.snippets.find((b) => b.blockId === blockId);
     if (!binding) return null;
     const snippet = resolveSnippet(manifest, binding);
+    const index = manifest.snippets.indexOf(snippet);
+    const prefix = index >= 0 ? `/snippets/${index}/body` : undefined;
     return {
       content: snippet.body.content as RenderNode[],
       context: contextFor(snippet.bindings),
+      pointerPrefix: prefix,
     };
   },
   resolveDocument(blockId, attrs, occurrenceId) {
@@ -73,10 +83,23 @@ const contextFor = (scope: Bindings): KdocRenderContext => ({
     );
     return target ? { href: target.route, title: target.title } : null;
   },
+  // Reader V2: the renderer path already starts at the manifest pointer root,
+  // so the resolver key is the absolute pointer it hands back.
+  resolveCrossSite(pointer) {
+    const link = links.get(pointer);
+    const prefix = source.managedPrefix ?? "";
+    return link
+      ? {
+          href: `${prefix}/_docfabric/follow/${link.handle}`,
+          runCount: link.runCount,
+        }
+      : null;
+  },
 });
 
 const html = renderKdocHtml(nodes as RenderNode[], {
   context: contextFor(bindings),
+  pointerPrefix,
 });
 ---
 

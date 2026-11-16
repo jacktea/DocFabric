@@ -20,6 +20,7 @@ const warnings: Record<string, string> = {
   locale_fallback: "部分内容使用默认语言回退",
   archived_sources: "快照已排除归档来源",
   navigation_dropped: "部分导航页面已排除",
+  cross_site_text_only: "部分跨站点引用仅保留文字，未生成跳转入口",
 };
 const errors: Record<string, string> = {
   SOURCE_ARCHIVED: "项目、站点或快照来源已归档，请重新检查来源。",

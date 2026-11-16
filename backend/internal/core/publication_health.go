@@ -237,8 +237,9 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 			collector.add("/faqs/"+faqID+"/locales/"+locale, faqID, coreapi.PublicationHealthReferenceTypeFaqPayload, coreapi.MissingFaqPayload)
 			continue
 		}
-		answer, _ := payload["answer"].(map[string]any)
-		bindings, _ := payload["bindings"].(map[string]any)
+		inner := unwrapFAQPayload(payload)
+		answer, _ := inner["answer"].(map[string]any)
+		bindings, _ := inner["bindings"].(map[string]any)
 		collector.checkBindings("/faqs/"+faqID+"/locales/"+locale, locale, locale, answer, bindings)
 	}
 	sort.SliceStable(collector.issues, func(i, j int) bool {

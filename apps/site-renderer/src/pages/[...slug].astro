@@ -10,6 +10,7 @@ import {
   loadApiPayload,
   loadFaqPayload,
   loadReaderSource,
+  readerLinkMap,
 } from "../lib/loader";
 import { isPrivateMode, PrivateAccessError } from "../lib/private";
 import {
@@ -290,6 +291,8 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
                       manifest={manifest}
                       bindings={payload.bindings}
                       source={source}
+                      links={readerLinkMap(payload.links)}
+                      pointerPrefix="/answer"
                     />
                     <p class="faq-item-permalink">
                       <a href={entry.route}>打开此问题的固定链接</a>
@@ -366,6 +369,8 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
           manifest={manifest}
           bindings={faqPayload.bindings}
           source={source}
+          links={readerLinkMap(faqPayload.links)}
+          pointerPrefix="/answer"
         />
       </div>
     </article>
@@ -392,6 +397,7 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
             manifest={manifest}
             bindings={document.bindings}
             source={source}
+            pointerPrefix={`/documents/${manifest.documents.indexOf(document)}/body`}
           />
         )}
       </div>

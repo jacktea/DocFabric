@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.62.0
+  version: 0.63.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -8712,6 +8712,7 @@ components:
                         "locale_fallback",
                         "archived_sources",
                         "navigation_dropped",
+                        "cross_site_text_only",
                       ],
                   },
               },
@@ -12079,7 +12080,7 @@ components:
         "additionalProperties": false,
         "required":
           ["siteId", "publicationId", "buildId", "manifest", "effectiveTheme"],
-        "description": "Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).",
+        "description": "Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). links is the Reader V2 opaque entry projection: it is absent for a V1 snapshot and otherwise contains only author-positioned 64-hex handles with no target identity or route.",
         "properties":
           {
             "siteId": { "$ref": "#/components/schemas/Id" },
@@ -12088,9 +12089,33 @@ components:
             "manifest":
               {
                 "type": "object",
-                "description": "Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema.",
+                "description": "Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. Cross-site syntax is already projected to author text by the frozen Reader V2 artifact.",
               },
             "effectiveTheme": { "$ref": "#/components/schemas/ThemeTokenSet" },
+            "links":
+              {
+                "type": "array",
+                "items":
+                  { "$ref": "#/components/schemas/PublicationReaderLink" },
+              },
+          },
+      }
+    PublicationReaderLink:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pointer", "handle"],
+        "description": "Opaque cross-site navigation entry in a projected Reader manifest. pointer addresses a text run or block reference inside one manifest entry; handle is 32 random bytes as 64 lowercase hex and never encodes a Site, Document, Revision, route, claim or credential.",
+        "properties":
+          {
+            "pointer":
+              {
+                "type": "string",
+                "pattern": "^/(documents|snippets)/(0|[1-9][0-9]*)/body(/content/(0|[1-9][0-9]*))+$",
+              },
+            "runCount":
+              { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "handle": { "$ref": "#/components/schemas/CrossSiteOpaqueToken" },
           },
       }
     PublicationResourceContent:

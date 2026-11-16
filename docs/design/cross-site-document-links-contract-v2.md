@@ -13,7 +13,7 @@
 | FAQ 读者 payload | [faq-payload-v2.schema.json](../../packages/publication-schema/faq-payload-v2.schema.json) | `…/publication-faq-payload/v2/schema.json`，`version: 2` | FAQ Reader 与资源下载 | 是（仅投影字节） |
 | 发布候选内部绑定 | [candidate-v2.schema.json](../../packages/publication-schema/candidate-v2.schema.json) | `…/publication-candidate/v2/schema.json`，`version: 2` | Core 预检、Worker | **否**，服务端私有 |
 | 导航交接内部记录 | [handoff-v1.schema.json](../../packages/publication-schema/handoff-v1.schema.json) | `…/cross-site-handoff/v1/schema.json`，`version: 1` | 受管入口／落点运行时 | **否**，服务端私有 |
-| 管理查询与导航形状 | [OpenAPI 0.62.0](../../api/openapi.yaml) `components.pathItems` | `x-docfabric-planned-path` | P3-T018／P3-T019 实现 | 是（仅合同形状） |
+| 管理查询与导航形状 | [OpenAPI 0.63.0](../../api/openapi.yaml) `components.pathItems` | `x-docfabric-planned-path` | P3-T018／P3-T019 实现 | 是（仅合同形状） |
 
 KDoc V2 是 V1 的严格超集：除根 `version` 与新增的块／mark 外，所有 V1 定义逐字段保留。Publication Reader V2 复用完整 V1 Manifest，不复制或重写正文 schema。
 
@@ -66,7 +66,9 @@ KDoc V2 是 V1 的严格超集：除根 `version` 与新增的块／mark 外，�
 - `target` 只有 `siteId` + `entrypointId`；记录不接受 cookie、Bearer、任意返回 URL、目标标题、内容路由、slug 或凭证。
 - 合同只验证记录形状与时间边界。HMAC 验签、来源／目标 Active 重验、单次消费和重放拒绝属于 P3-T018 运行时。
 
-### 2.5 OpenAPI 形状（0.62.0）
+### 2.5 OpenAPI 形状（0.62.0 计划形状；0.63.0 读取封套）
+
+P3-T018 未把三条计划路径注册为 `/api/v1` 操作：两条受管路径由受管入口在站点根路径实现（[运行时说明](cross-site-reader-runtime.md)），操作数保持 171。0.63.0 只做 additive 读取：`PublicSitePublication.links` 使用 `PublicationReaderLink` 暴露 Reader V2 的 pointer／handle，警告枚举增加 `cross_site_text_only`。
 
 `components.pathItems` 中的三条计划路径以 `x-docfabric-planned-path` 标记，未注册到实际 `paths`，因此操作数仍为 171：
 

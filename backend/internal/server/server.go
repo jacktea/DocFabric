@@ -87,6 +87,18 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 		coreHandler = readers.PublicReaderHandler(coreHandler)
 	}
 	mux.Handle("/api/v1/", publicReaderCORS(coreHandler))
+	// P3-T018: managed cross-site entrypoints are Site-root operations, not
+	// Core /api/v1 operations. The Host header plus the registered managed
+	// prefix decide the Site before any token or target is consulted.
+	if navigation, ok := coreAPI.(interface {
+		ServeCrossSiteNavigation(http.ResponseWriter, *http.Request) bool
+	}); ok {
+		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			if !navigation.ServeCrossSiteNavigation(w, r) {
+				http.NotFound(w, r)
+			}
+		})
+	}
 	return mux
 }
 

@@ -4,6 +4,7 @@ export const ACTIVATION_WARNINGS: Record<string, string> = {
   locale_fallback: "语言回退",
   archived_sources: "归档来源排除",
   navigation_dropped: "导航页面排除",
+  cross_site_text_only: "跨站点引用仅文字",
 };
 function stable(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";

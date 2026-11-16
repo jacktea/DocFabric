@@ -3499,6 +3499,7 @@ func (e PublicationBuildState) Valid() bool {
 // Defines values for PublicationBuildWarnings.
 const (
 	ArchivedSources   PublicationBuildWarnings = "archived_sources"
+	CrossSiteTextOnly PublicationBuildWarnings = "cross_site_text_only"
 	HiddenContent     PublicationBuildWarnings = "hidden_content"
 	LocaleFallback    PublicationBuildWarnings = "locale_fallback"
 	NavigationDropped PublicationBuildWarnings = "navigation_dropped"
@@ -3508,6 +3509,8 @@ const (
 func (e PublicationBuildWarnings) Valid() bool {
 	switch e {
 	case ArchivedSources:
+		return true
+	case CrossSiteTextOnly:
 		return true
 	case HiddenContent:
 		return true
@@ -6334,6 +6337,9 @@ type CreationProblem struct {
 	union json.RawMessage
 }
 
+// CrossSiteOpaqueToken 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials.
+type CrossSiteOpaqueToken = string
+
 // CursorProblem defines model for CursorProblem.
 type CursorProblem struct {
 	Code    CursorProblemCode   `json:"code"`
@@ -8250,12 +8256,13 @@ type ProjectVersionList struct {
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
-// PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).
+// PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). links is the Reader V2 opaque entry projection: it is absent for a V1 snapshot and otherwise contains only author-positioned 64-hex handles with no target identity or route.
 type PublicSitePublication struct {
-	BuildId        Id            `json:"buildId"`
-	EffectiveTheme ThemeTokenSet `json:"effectiveTheme"`
+	BuildId        Id                       `json:"buildId"`
+	EffectiveTheme ThemeTokenSet            `json:"effectiveTheme"`
+	Links          *[]PublicationReaderLink `json:"links,omitempty"`
 
-	// Manifest Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema.
+	// Manifest Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. Cross-site syntax is already projected to author text by the frozen Reader V2 artifact.
 	Manifest      map[string]interface{} `json:"manifest"`
 	PublicationId Id                     `json:"publicationId"`
 	SiteId        Id                     `json:"siteId"`
@@ -8406,6 +8413,14 @@ type PublicationHistoryEntryDisabledReason string
 type PublicationList struct {
 	Items      []PublicationSnapshot     `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
+}
+
+// PublicationReaderLink Opaque cross-site navigation entry in a projected Reader manifest. pointer addresses a text run or block reference inside one manifest entry; handle is 32 random bytes as 64 lowercase hex and never encodes a Site, Document, Revision, route, claim or credential.
+type PublicationReaderLink struct {
+	// Handle 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials.
+	Handle   CrossSiteOpaqueToken `json:"handle"`
+	Pointer  string               `json:"pointer"`
+	RunCount *int                 `json:"runCount,omitempty"`
 }
 
 // PublicationReferenceDiagnostic defines model for PublicationReferenceDiagnostic.

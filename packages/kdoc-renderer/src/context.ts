@@ -31,11 +31,20 @@ export interface KdocSnippetResolution {
   content: KDocNode[];
   /** Resolutions for the snippet's own bindings (nested snippet refs). */
   context: KdocRenderContext;
+  /** Reader manifest pointer root of this snippet body. */
+  pointerPrefix?: string;
 }
 
 export interface KdocDocumentResolution {
   href: string;
   title: string;
+}
+
+export interface KdocCrossSiteResolution {
+  /** Same-origin managed follow entry for one opaque handle. */
+  href: string;
+  /** Adjacent formatted runs sharing the same occurrence; default 1. */
+  runCount?: number;
 }
 
 export interface KdocEmbedResolution {
@@ -60,6 +69,12 @@ export interface KdocRenderContext {
     attrs: Record<string, unknown>,
     occurrenceId?: string,
   ): KdocDocumentResolution | null;
+  /**
+   * Reader V2 projection: resolve one absolute text-run/block pointer to its
+   * opaque handle. Hosts without a frozen link set omit this resolver, so the
+   * author text renders unchanged.
+   */
+  resolveCrossSite?(pointer: string): KdocCrossSiteResolution | null;
   resolveEmbed?(attrs: Record<string, unknown>): KdocEmbedResolution | null;
 }
 
@@ -73,6 +88,12 @@ export interface KdocRenderOptions {
   emitIds?: boolean;
   /** Maximum nested snippet expansion depth; default 32. */
   maxSnippetDepth?: number;
+  /**
+   * Absolute Reader manifest pointer of the body root, e.g.
+   * `/documents/0/body` or `/answer`. Cross-site links are keyed by this
+   * pointer space; omit it for editing surfaces without a frozen link set.
+   */
+  pointerPrefix?: string;
 }
 
 /** The reference blocks a host may need to resolve before rendering. */

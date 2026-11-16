@@ -139,6 +139,15 @@ export interface FaqPayload {
   answer: KDocDocument;
   bindings: Bindings;
   categories: FaqCategoryRef[];
+  /** Reader V2 answer entries; absent on a legacy V1 payload. */
+  links?: PublicationReaderLink[];
+}
+
+/** One opaque cross-site Reader entry in the frozen link projection. */
+export interface PublicationReaderLink {
+  pointer: string;
+  handle: string;
+  runCount?: number;
 }
 
 /** Closed normalized contract carried by one fixed api-payload (P6-T004/T005). */

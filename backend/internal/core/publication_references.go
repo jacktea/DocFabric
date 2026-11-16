@@ -143,11 +143,23 @@ func ValidPublicationDocumentReferences(raw []byte, files map[string][]byte) boo
 		resource, _ := faq["payload"].(map[string]any)
 		path, _ := resource["path"].(string)
 		var payload map[string]any
-		if json.Unmarshal(files[path], &payload) != nil || !check(payload, "answer", locale) {
+		if json.Unmarshal(files[path], &payload) != nil || !check(unwrapFAQPayload(payload), "answer", locale) {
 			return false
 		}
 	}
 	return true
+}
+
+// unwrapFAQPayload returns the V1 payload inside a Reader V2 FAQ wrapper. The
+// wrapper is the distributed byte identity; all content and binding checks use
+// the projected V1 body it carries.
+func unwrapFAQPayload(payload map[string]any) map[string]any {
+	if payload["schema"] == "faq-payload" && payload["version"] == float64(2) {
+		if inner, ok := payload["payload"].(map[string]any); ok {
+			return inner
+		}
+	}
+	return payload
 }
 
 // The Worker and frozen audit use the same exact binding checks. Block

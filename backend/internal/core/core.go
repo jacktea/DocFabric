@@ -15,6 +15,7 @@ package core
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -57,6 +58,10 @@ type API struct {
 	// policy (P7-T003/ADR-040). The zero value keeps provider configuration
 	// unavailable rather than falling back to plaintext.
 	identity IdentityConfig
+	// navigationClient fetches the verified target page from its registered
+	// entrypoint during cross-site arrival (P3-T018). The zero value falls back
+	// to a bounded default client.
+	navigationClient *http.Client
 }
 
 // IdentityConfig is the server-only identity integration policy. SecretKey is
@@ -87,6 +92,14 @@ func (a *API) WithIdentity(cfg IdentityConfig) *API {
 		cfg.HTTPTimeout = defaultOIDCTimeout
 	}
 	a.identity = cfg
+	return a
+}
+
+// WithNavigationHTTPClient replaces the managed-entry upstream client
+// (P3-T018). Tests use a loopback renderer; the running server keeps the
+// bounded default.
+func (a *API) WithNavigationHTTPClient(client *http.Client) *API {
+	a.navigationClient = client
 	return a
 }
 

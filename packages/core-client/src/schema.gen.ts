@@ -2894,6 +2894,7 @@ export interface components {
         | "locale_fallback"
         | "archived_sources"
         | "navigation_dropped"
+        | "cross_site_text_only"
       )[];
       error:
         | (
@@ -4402,14 +4403,21 @@ export interface components {
       items: components["schemas"]["PublicationSnapshot"][];
       nextCursor: string | null;
     };
-    /** @description Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). */
+    /** @description Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). links is the Reader V2 opaque entry projection: it is absent for a V1 snapshot and otherwise contains only author-positioned 64-hex handles with no target identity or route. */
     PublicSitePublication: {
       siteId: components["schemas"]["Id"];
       publicationId: components["schemas"]["Id"];
       buildId: components["schemas"]["Id"];
-      /** @description Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. */
+      /** @description Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. Cross-site syntax is already projected to author text by the frozen Reader V2 artifact. */
       manifest: Record<string, never>;
       effectiveTheme: components["schemas"]["ThemeTokenSet"];
+      links?: components["schemas"]["PublicationReaderLink"][];
+    };
+    /** @description Opaque cross-site navigation entry in a projected Reader manifest. pointer addresses a text run or block reference inside one manifest entry; handle is 32 random bytes as 64 lowercase hex and never encodes a Site, Document, Revision, route, claim or credential. */
+    PublicationReaderLink: {
+      pointer: string;
+      runCount?: number;
+      handle: components["schemas"]["CrossSiteOpaqueToken"];
     };
     /** @description One manifest-pinned resource of the activation head artifact, served anonymously with its verified digest; readers decode content and re-check sha256 before use. */
     PublicationResourceContent: {
