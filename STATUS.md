@@ -1,3 +1,7 @@
+## 2026-11-16 P3-T018 跨站点发布解析与受控读者导航
+
+[P3-T018](docs/issues/phase-3/P3-T018.md) **Done / self_review_passed（自审，非独立审查）**。已交付受管入口登记（迁移 0045 / 45 迁移 / 123 表）、`follow`／`arrive` 根路径运行时、快照冻结与 Reader V2 投影、Worker 固定绑定校验、`cross_site_text_only` 告警、OpenAPI 0.63.0 的 `links` 读取封套、共享渲染器与公开静态／private SSR 跨站导航。`validate-contracts`、`codegen:check`、`test`、`build`、`db:smoke`、`db:constraints`、`core:integration`（3079 响应 / 171 操作 / 102 manifest / 1298 事件）与真实 Core／Worker／四个 Astro 构建／本地 HTTPS／Chromium 脚本（9 PASS、2 截图）通过；旧域撤销、受限来源与目标域独立会话、单次 ticket、回滚和停用均有运行证据。根 `pnpm lint` 仍仅因未触碰的 `pnpm-lock.yaml` Prettier 漂移失败，根 tsc 仍有 `kdoc-render-consistency.mjs` 既有 checkJs 错误。仅本地提交。[运行时说明](docs/design/cross-site-reader-runtime.md) · [证据](docs/issues/evidence/P3-T018.md) · [P3-T019 交接](docs/issues/handoffs/P3-T019-next-session.md)。
+
 ## 2026-11-16 P3-T017 跨站点文档引用正式合同
 
 [P3-T017](docs/issues/phase-3/P3-T017.md) **Done / self_review_passed（自审，非独立审查）**。已交付 KDoc V2、Publication／FAQ Reader V2、服务端 candidate V2 与 handoff V1、OpenAPI 0.62.0 计划形状（操作数仍 171）及 TS／Go 共享正反校验与只读文字投影。25 条 candidate、5 条 editorial、9 条 handoff 共享矩阵两端一致；旧读端拒绝 V2、写入口保持关闭，未注册运行路由、未接 Worker／Reader／浏览器。`pnpm validate-contracts`、`codegen:check`、`test`、`build`、gofmt 与 `go vet` 通过；既有 `pnpm-lock.yaml` Prettier 漂移和 `kdoc-render-consistency.mjs` checkJs 错误为未触碰文件的基线问题。仅本地提交。[合同说明](docs/design/cross-site-document-links-contract-v2.md) · [证据](docs/issues/evidence/P3-T017.md) · [P3-T018 交接](docs/issues/handoffs/P3-T018-next-session.md)。
