@@ -19,5 +19,25 @@
     "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
     "operation": "revision-create",
     "occurredAt": "2026-10-20T00:00:00.123456Z"
+  },
+  "organizationProfileEvent": {
+    "id": "12345678-abcd-4abc-8abc-123456789abc",
+    "eventType": "core.organization-profile.change.v1",
+    "schemaVersion": 1,
+    "organizationId": "org-1",
+    "actorId": "user-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "organization-profile-update",
+    "occurredAt": "2026-11-17T02:00:00.123456Z",
+    "change": "updated",
+    "metadataVersion": "2921b973-6b46-440e-9991-65f53421b4da"
+  },
+  "organizationProfileAudit": {
+    "eventId": "12345678-abcd-4abc-8abc-123456789abc",
+    "organizationId": "org-1",
+    "actorId": "user-1",
+    "mutationId": "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF",
+    "operation": "organization-profile-update",
+    "occurredAt": "2026-11-17T02:00:00.123456Z"
   }
 }

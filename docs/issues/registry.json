@@ -2262,14 +2262,15 @@
       "phase": 7,
       "epic": "P7-E04",
       "title": "组织基本资料正式契约与持久化",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P7-EXIT",
         "P7-T009",
         "P2-T046"
       ],
-      "owner": null,
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access@bf827cb48e1de41b85b342b2a160b45611715356",
       "path": "phase-7/P7-T010.md"
     },
     {

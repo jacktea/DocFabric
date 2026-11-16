@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "125");
+  assert.equal(tableCount, "127");
   const expectedTables = [
     "site_deactivations",
     "site_deactivate_requests",
@@ -144,6 +144,8 @@ try {
     "document_role_grants",
     "schema_migrations",
     "organization_memberships",
+    "organization_change_outbox",
+    "organization_change_audit",
     "identity_credentials",
     "team_memberships",
     "teams",

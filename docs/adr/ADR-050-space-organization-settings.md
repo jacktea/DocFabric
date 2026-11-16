@@ -1,6 +1,6 @@
 # ADR-050 — Space 元数据与 Organization 基本资料扩展
 
-- Status: Accepted for Space metadata (P2-T050, OpenAPI 0.65.0 / migration 0047). Organization profile remains Proposed.
+- Status: Accepted for Space metadata (P2-T050, OpenAPI 0.65.0 / migration 0047) and the Organization profile contract (P7-T010, OpenAPI 0.66.0 / migration 0048).
 - Date: 2026-11-16
 - Scope: P2-T050～P2-T052、P7-T010～P7-T011
 
@@ -20,6 +20,12 @@ ADR-010/039 的授权、ADR-011 的 Space / Project 归档边界继续适用。�
 
 新建 Document 的语言和受众仍由调用者显式提交。空间默认值只用于初始化，已有 Document、FAQ、Revision 和 Publication 不随之写入。slug 不参与路由。服务端验收与限制见 [P2-T050 证据](../issues/evidence/P2-T050.md)。
 
-## Organization profile proposal
+## Organization profile decision
 
-组织基本资料仍按[补充设计](../design/space-organization-settings-spec.md)由 P7-T010/P7-T011 承接，O01–O03 的正式合同与验证归对应 Issue。
+Adopt the API portion of the [supplementary design](../design/space-organization-settings-spec.md). Organization display name reuses the Name nonblank rule after trim. New name input uses the existing AuthSession and AuthOrganization limit of 200 Unicode code points so a profile write stays within both identity contracts. Existing stored names are carried forward verbatim. The non-unique name is display text. Description is also text, at most 2,000 code points. A whitespace-only description is cleared to an empty string. Clients render these values as text.
+
+OpenAPI 0.66.0 adds getOrganizationProfile / updateOrganizationProfile. A scoped session or token must match the path and active members may read. The Organization administrator role authorizes the write. The same masked 404 covers missing and inaccessible organizations. The role and credential are checked in the update transaction. The authorization row is acquired before the credential lock to serialize against Organization membership removal and token revocation. Strong ETags bind the profile representation and metadata version. A normalized no-op holds the validator and skips persistence. A committed save has no effect on permission generation or the identity/session scope. Previously issued cookies read the new name directly from the existing join to organizations.
+
+Forward migration 0048 adds profile metadata and a separate [Organization-scoped event and audit contract](../../api/events/README.md#p7-t010-organization-profile), keeping the Project-driven Publication worker outside the write path. Each actual update commits the metadata token, event and paired audit in one transaction. Existing session and Organization list schemas retain their prior shapes. Deploy 0048 before enabling the new endpoints.
+
+O02/O03 server acceptance is recorded in [P7-T010](../issues/evidence/P7-T010.md). Organization Shell UI and O01–O03/U01–U02 browser acceptance are tracked in P7-T011.

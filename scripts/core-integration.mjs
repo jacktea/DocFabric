@@ -135,6 +135,24 @@ try {
       '[{"spaceId":"legacy-permission-space","projectId":"legacy-permission-project","name":"Legacy snapshot","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-permission-space","role":"administrator"}},
         {"spaceId":"legacy-settings-space","projectId":"legacy-permission-project","name":"Old list title","lifecycle":"active","authorization":{"principalId":"historical","organizationId":"historical","projectId":"legacy-permission-project","spaceId":"legacy-settings-space","role":"administrator"}}]',
       1,clock_timestamp()+interval '15 minutes' FROM organizations WHERE id='historical';`);
+  query(
+    migrationSQL(migrations.filter((migration) => migration.version <= 47)),
+  );
+  const legacySessionHash = crypto
+    .createHash("sha256")
+    .update("legacy-organization-session-" + "s".repeat(30))
+    .digest("hex");
+  query(`INSERT INTO auth_sessions(id,organization_id,user_id,auth_method,token_hash,expires_at)
+    VALUES('legacy-organization-session','historical','historical','password','${legacySessionHash}',clock_timestamp()+interval '1 day');`);
+  const legacyOrganizationState = () =>
+    query(`SELECT jsonb_build_object(
+      'organization',(SELECT to_jsonb(o)-'description'-'metadata_version' FROM organizations o WHERE id='historical'),
+      'session',(SELECT to_jsonb(s) FROM auth_sessions s WHERE id='legacy-organization-session'),
+      'project',(SELECT to_jsonb(p) FROM projects p WHERE id='legacy-permission-project'),
+      'space',(SELECT to_jsonb(s) FROM spaces s WHERE id='legacy-permission-space'),
+      'document',(SELECT to_jsonb(d) FROM documents d WHERE id='legacy-permission-document')
+    );`);
+  const historicalOrganization = legacyOrganizationState();
   query(migrationSQL(migrations));
   assert.equal(
     query(
@@ -149,6 +167,18 @@ try {
   query(migrationSQL(migrations));
   console.log(
     `PASS: P0 prefix 1..4 → all ${migrations.length} delivered versions upgrade preserves pre-existing identities, explicit grants and default inheritance; migration replay passes.`,
+  );
+  assert.equal(legacyOrganizationState(), historicalOrganization);
+  assert.equal(
+    query(
+      `SELECT jsonb_build_array(description,metadata_version) FROM organizations WHERE id='historical';`,
+    ),
+    '["", "initial"]',
+  );
+  assert.equal(query("SELECT count(*) FROM organization_change_outbox"), "0");
+  assert.equal(query("SELECT count(*) FROM organization_change_audit"), "0");
+  console.log(
+    "PASS: 0047 → 0048 preserves Organization identity, name, ACL generation, session, Project, Space and Document rows; default description/version and zero historical change events.",
   );
   const mapping = docker(["port", container, "5432/tcp"]);
   const port = mapping.split(":").at(-1);
@@ -245,7 +275,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|CrossSiteNavigation|CrossSiteAuthor|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|LocalAccounts)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|CrossSiteNavigation|CrossSiteAuthor|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -459,6 +489,49 @@ try {
     `PASS: ${captures} actual HTTP responses (${captures - jointCaptures} predecessor + ${jointCaptures} joint) validated against formal OpenAPI schemas and headers; all ${coveredOperations.size} operations covered; ${publishingJointCaptures} from the P3-T014 publishing joint acceptance suite; ${searchJointCaptures} from the P4-T008 first-document closed-loop search-joint suite.`,
   );
   const events = compileCoreEvents();
+  const organizationChanges = query(`SELECT json_build_object(
+    'payload',e.payload,'id',e.id,'organizationId',e.organization_id,
+    'occurredAt',to_char(e.occurred_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+    'audit',CASE WHEN a.event_id IS NOT NULL THEN json_build_object(
+      'eventId',a.event_id,'organizationId',a.organization_id,'actorId',a.actor_id,
+      'operation',a.operation,'mutationId',a.mutation_id,
+      'occurredAt',to_char(a.occurred_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')) END)
+    FROM organization_change_outbox e LEFT JOIN organization_change_audit a ON a.event_id=e.id
+    ORDER BY e.id`)
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  assert(organizationChanges.length > 0);
+  for (const {
+    payload,
+    id,
+    organizationId,
+    occurredAt,
+    audit,
+  } of organizationChanges) {
+    assert(
+      events.organizationProfileEvent?.(payload),
+      JSON.stringify(events.organizationProfileEvent?.errors),
+    );
+    assert(
+      events.organizationProfileAudit(audit),
+      JSON.stringify(events.organizationProfileAudit.errors),
+    );
+    assert.equal(payload.id, id);
+    assert.equal(payload.organizationId, organizationId);
+    assert.equal(payload.occurredAt, occurredAt);
+    assert.deepEqual(audit, {
+      eventId: id,
+      organizationId,
+      occurredAt,
+      actorId: payload.actorId,
+      operation: payload.operation,
+      mutationId: payload.mutationId,
+    });
+  }
+  console.log(
+    `PASS: ${organizationChanges.length} Organization profile events with immutable paired audit rows satisfy the formal Organization-scoped schemas.`,
+  );
   const payloads = query(
     "SELECT payload FROM outbox_events WHERE event_type='core.change.v1' ORDER BY id",
   )

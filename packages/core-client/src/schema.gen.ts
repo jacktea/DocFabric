@@ -2114,6 +2114,32 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read Organization basic profile
+     * @description Active members may read the Organization in their credential scope. Unknown, out-of-scope and inaccessible Organizations all return 404.
+     */
+    get: operations["getOrganizationProfile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Organization basic profile
+     * @description Requires the Organization administrator role and one current strong ETag. Omitted fields retain their values. A normalized no-op keeps its ETag and emits no change event. The Organization identity, permissions, credential scope and Publication references retain their existing values.
+     */
+    patch: operations["updateOrganizationProfile"];
+    trace?: never;
+  };
   "/organizations/{organizationId}/members": {
     parameters: {
       query?: never;
@@ -2465,7 +2491,7 @@ export interface paths {
     };
     /**
      * Read the current browser session
-     * @description Anonymous endpoint authenticated only by the HttpOnly session cookie. Returns the authenticated principal, Organization and absolute expiry; missing, expired or revoked sessions are 401.
+     * @description Anonymous endpoint authenticated only by the HttpOnly session cookie. Returns the authenticated principal, Organization and absolute expiry. The display name comes from the current Organization row on every read. Missing, expired or revoked sessions are 401.
      */
     get: operations["getAuthSession"];
     put?: never;
@@ -5458,6 +5484,22 @@ export interface components {
       currentPassword: string;
       newPassword: string;
     };
+    OrganizationProfile: {
+      organizationId: components["schemas"]["Id"];
+      name: components["schemas"]["Name"];
+      description: components["schemas"]["OrganizationDescription"];
+      authorization: {
+        principalId: components["schemas"]["Id"];
+        role: components["schemas"]["PermissionRole"];
+      };
+    };
+    /** @description Plain text. Whitespace-only input is saved as an empty string. Render as text. */
+    OrganizationDescription: string;
+    UpdateOrganizationProfile: {
+      /** @description Trimmed by Core and must be nonblank. May be shared by multiple Organizations. */
+      name?: string;
+      description?: components["schemas"]["OrganizationDescription"];
+    };
     AuthOrganization: {
       organizationId: components["schemas"]["Id"];
       name: string;
@@ -6543,6 +6585,17 @@ export interface components {
     };
   };
   responses: {
+    /** @description Organization profile and its current representation validator */
+    OrganizationProfileResult: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        ETag: components["headers"]["ETag"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["OrganizationProfile"];
+      };
+    };
     /** @description Generic failure carrying source-side trace correlation only */
     CrossSiteNavigationFailure: {
       headers: {
@@ -12147,6 +12200,53 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
+    };
+  };
+  getOrganizationProfile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["OrganizationProfileResult"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateOrganizationProfile: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        organizationId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateOrganizationProfile"];
+      };
+    };
+    responses: {
+      200: components["responses"]["OrganizationProfileResult"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   listOrganizationMembers: {

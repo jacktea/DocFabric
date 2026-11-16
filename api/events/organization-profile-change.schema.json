@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.local/contracts/organization-profile-change-v1.schema.json",
+  "title": "Private Organization profile change event V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "eventType",
+    "schemaVersion",
+    "organizationId",
+    "actorId",
+    "mutationId",
+    "operation",
+    "occurredAt",
+    "change",
+    "metadataVersion"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/properties/id"
+    },
+    "eventType": { "const": "core.organization-profile.change.v1" },
+    "schemaVersion": { "const": 1 },
+    "organizationId": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/$defs/id"
+    },
+    "actorId": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/$defs/id"
+    },
+    "mutationId": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/properties/mutationId"
+    },
+    "operation": { "const": "organization-profile-update" },
+    "occurredAt": {
+      "$ref": "https://docfabric.local/contracts/core-change-v1.schema.json#/$defs/time"
+    },
+    "change": { "const": "updated" },
+    "metadataVersion": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" }
+  }
+}

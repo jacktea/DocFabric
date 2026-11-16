@@ -102,7 +102,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 			undo()
 		}
 	}()
-	auth, reject, err := s.authenticate(wire.request)
+	// Organization profile operations take the authorization row before the
+	// credential lock, matching membership removal and token revocation.
+	profileOperation := operation == organizationProfileGet || operation == organizationProfileUpdate
+	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, !profileOperation)
 	if reject != nil || err != nil {
 		return reject, err
 	}
@@ -275,6 +278,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.unbindIdentityAccount(id, request.(string))
 	case "project-member-list":
 		response, err = s.listProjectMembers(id, query)
+	case organizationProfileGet, organizationProfileUpdate:
+		response, err = s.organizationProfile(id, operation == organizationProfileUpdate)
 	case "organization-member-list":
 		response, err = s.listOrganizationMembers(id, query)
 	case "organization-member-create":

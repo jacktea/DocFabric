@@ -26,6 +26,9 @@ export const openapiFiles = [
 // P1-T003 Collection structure operations, the P1-T009 product versions and
 // the P1-T007 Project-owned Asset library with immutable versions.
 export const routes = {
+  // P7-T010 Organization profile metadata.
+  getOrganizationProfile: ["/organizations/{organizationId}", "get"],
+  updateOrganizationProfile: ["/organizations/{organizationId}", "patch"],
   // P7-T002 Organization member administration and target-user explanation.
   listOrganizationMembers: ["/organizations/{organizationId}/members", "get"],
   createOrganizationMember: ["/organizations/{organizationId}/members", "post"],
@@ -472,9 +475,11 @@ export async function loadOpenAPI(
         ...(pathName.includes("{") ? ["404"] : []),
         ...(method !== "get" && !privateReader ? ["422"] : []),
         ...((["put", "patch"].includes(method) &&
-          // A Team rename has no archived or last-administrator state; stale
-          // metadata is 412 and an Organization-unique name clash is 422.
-          op.operationId !== "updateTeam") ||
+          // Team and Organization settings have no archived state. Their
+          // conditional writes report a false If-Match as 412.
+          !["updateTeam", "updateOrganizationProfile"].includes(
+            op.operationId,
+          )) ||
         op.operationId === "createSpace" ||
         op.operationId === "createCollection" ||
         op.operationId === "createDocument" ||

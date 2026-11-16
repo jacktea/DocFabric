@@ -67,7 +67,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P8-T005 adds an authenticated Analytics read with a nullable report and rates.
   // P3-T019 adds four cross-site target selection error exchanges (400/401/403/404).
   // P2-T050 adds ten Space settings/candidate exchanges and a candidate pagination sequence.
-  assert.equal(report.cases, 1224);
+  // P7-T010 adds fourteen Organization profile exchanges.
+  assert.equal(report.cases, 1238);
   assert.equal(report.sequences, 44);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

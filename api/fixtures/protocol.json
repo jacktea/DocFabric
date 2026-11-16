@@ -44802,6 +44802,435 @@
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "getOrganizationProfile-200",
+      "operationId": "getOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-1\""
+          },
+          "body": {
+            "organizationId": "org-1",
+            "name": "示例组织",
+            "description": "",
+            "authorization": {
+              "principalId": "user-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-200",
+      "operationId": "updateOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"metadata-2\""
+          },
+          "body": {
+            "organizationId": "org-1",
+            "name": "示例组织",
+            "description": "  安装说明 <b>literal</b>  ",
+            "authorization": {
+              "principalId": "user-1",
+              "role": "administrator"
+            }
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationProfile-400",
+      "operationId": "getOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationProfile-401",
+      "operationId": "getOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationProfile-403",
+      "operationId": "getOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationProfile-404",
+      "operationId": "getOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationProfile-422",
+      "operationId": "getOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "_org-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/organizationId",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-400",
+      "operationId": "updateOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        },
+        "headers": {
+          "if-match": "W/\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-401",
+      "operationId": "updateOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-403",
+      "operationId": "updateOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-404",
+      "operationId": "updateOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-412",
+      "operationId": "updateOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 412,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:resource-conflict",
+            "title": "Resource changed",
+            "status": 412,
+            "code": "RESOURCE_CONFLICT",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-422",
+      "operationId": "updateOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "name": ""
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "/name",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-428",
+      "operationId": "updateOrganizationProfile",
+      "request": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        }
+      },
+      "response": {
+        "status": 428,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:precondition-required",
+            "title": "If-Match required",
+            "status": 428,
+            "code": "PRECONDITION_REQUIRED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
     }
   ],
   "sequences": [

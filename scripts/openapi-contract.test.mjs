@@ -41,12 +41,13 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P3-T015 adds five Publication diagnostic cases, including two rejections.
   // P3-T019 registers the cross-site target selection read and two exchanges.
   // P2-T050 adds the Space owner candidate read and eleven Space contract cases.
-  assert.equal(report.operations, 173);
-  assert.equal(report.cases, 548);
+  // P7-T010 adds two Organization profile operations and eleven cases.
+  assert.equal(report.operations, 175);
+  assert.equal(report.cases, 559);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    147,
+    154,
   );
 });
 

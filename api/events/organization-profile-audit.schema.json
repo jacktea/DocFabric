@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docfabric.local/contracts/organization-profile-audit-v1.schema.json",
+  "title": "Private Organization profile audit V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "organizationId",
+    "actorId",
+    "mutationId",
+    "operation",
+    "occurredAt"
+  ],
+  "properties": {
+    "eventId": {
+      "$ref": "https://docfabric.local/contracts/organization-profile-change-v1.schema.json#/properties/id"
+    },
+    "organizationId": {
+      "$ref": "https://docfabric.local/contracts/organization-profile-change-v1.schema.json#/properties/organizationId"
+    },
+    "actorId": {
+      "$ref": "https://docfabric.local/contracts/organization-profile-change-v1.schema.json#/properties/actorId"
+    },
+    "mutationId": {
+      "$ref": "https://docfabric.local/contracts/organization-profile-change-v1.schema.json#/properties/mutationId"
+    },
+    "operation": {
+      "$ref": "https://docfabric.local/contracts/organization-profile-change-v1.schema.json#/properties/operation"
+    },
+    "occurredAt": {
+      "$ref": "https://docfabric.local/contracts/organization-profile-change-v1.schema.json#/properties/occurredAt"
+    }
+  }
+}

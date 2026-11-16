@@ -4245,6 +4245,66 @@ func (s *Server) GetApiDefinitionContract(ctx context.Context, request coreapi.G
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
 }
+func (s *Server) GetOrganizationProfile(ctx context.Context, request coreapi.GetOrganizationProfileRequestObject) (coreapi.GetOrganizationProfileResponseObject, error) {
+	e, err := prepare(ctx, "getOrganizationProfile", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.GetOrganizationProfile200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.GetOrganizationProfile400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.GetOrganizationProfile401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.GetOrganizationProfile403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.GetOrganizationProfile404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.GetOrganizationProfile422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}
+func (s *Server) UpdateOrganizationProfile(ctx context.Context, request coreapi.UpdateOrganizationProfileRequestObject) (coreapi.UpdateOrganizationProfileResponseObject, error) {
+	e, err := prepare(ctx, "updateOrganizationProfile", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.UpdateOrganizationProfile200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.UpdateOrganizationProfile400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.UpdateOrganizationProfile401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.UpdateOrganizationProfile403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.UpdateOrganizationProfile404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.UpdateOrganizationProfile412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.UpdateOrganizationProfile422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.UpdateOrganizationProfile428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
+}
 func (s *Server) ListOrganizationMembers(ctx context.Context, request coreapi.ListOrganizationMembersRequestObject) (coreapi.ListOrganizationMembersResponseObject, error) {
 	e, err := prepare(ctx, "listOrganizationMembers", request)
 	if err != nil {

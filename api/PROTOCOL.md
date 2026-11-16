@@ -1136,3 +1136,42 @@ reject the additional Space fields and must be upgraded for responses from
 0.65.0. Roll out migration 0047 before the new Core and coordinate Core writer
 cutover. Mixed Core-version traffic has incompatible Space ETags and can
 create legacy-shape list snapshots. See [ADR-050](../docs/adr/ADR-050-space-organization-settings.md).
+
+## P7-T010 Organization basic profile (OpenAPI 0.66.0)
+
+`GET /organizations/{organizationId}` reads the current display name,
+description and caller's Organization role. The representation contains
+`organizationId`, `name`, `description` and
+`authorization: { principalId, role }`. A scoped cookie or API token must match
+the requested Organization. A bootstrap bearer credential still requires
+explicit membership. An unauthenticated request is 401. A valid Organization
+ID that is missing, out of scope or invisible returns the same 404 envelope
+with a request-specific trace ID. A same-Organization member without the
+Organization administrator role gets 403 on PATCH. The Project role does not
+participate. Cookie writes use the existing CSRF and temporary-password gates.
+
+`PATCH /organizations/{organizationId}` accepts at least one of `name` and
+`description`. Omitted keys keep their values. Both values are strings, with no
+NUL. Core trims the display name, requires a nonblank result and limits supplied
+names to 200 Unicode code points for compatibility with the existing session
+and Organization list. Display names may repeat. Descriptions are plain text
+with at most 2,000 code points. An empty or whitespace-only value clears a
+description. Other text is preserved and consumers render it as text. Unknown
+keys, null and invalid field values return 422.
+
+Both successful responses are `Cache-Control: no-store` and return a strong
+`ETag` over the caller's representation and the separate metadata version.
+PATCH takes one current `If-Match` from the same principal and target.
+Missing is 428, wildcard/weak/list/duplicate/malformed is 400 and a false tag is
+412 without a representation or ETag. The caller can GET the latest profile
+and choose whether to resubmit. A normalized no-op returns the current profile
+and tag. The Organization authorization row and rechecked credential are held
+through commit, so a queued write observes a committed role or credential
+revocation. An actual change rotates the metadata version with a paired
+[Organization change event and audit](events/README.md#p7-t010-organization-profile).
+
+The new routes and response schemas are additive. `GET /auth/session` and
+`GET /auth/organizations` continue to read display names from the current
+Organization rows without changing existing response shapes or session identity.
+Migration 0048 supplies an empty description and initial version for existing rows.
+Apply migration 0048 before starting Core with these routes.

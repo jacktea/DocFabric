@@ -1441,7 +1441,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b125\b/, // Includes the 0047 Space owner candidate snapshot table.
+      /\b127\b/, // Includes the Organization profile outbox and audit.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source

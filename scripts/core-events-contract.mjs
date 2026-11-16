@@ -7,6 +7,8 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 export const coreEventFiles = [
   "api/events/change.schema.json",
   "api/events/audit.schema.json",
+  "api/events/organization-profile-change.schema.json",
+  "api/events/organization-profile-audit.schema.json",
   "api/events/fixtures.json",
 ];
 const load = (/** @type {string} */ name) =>
@@ -23,10 +25,16 @@ export function compileCoreEvents() {
     strictTypes: false,
   });
   const eventSchema = load("change.schema.json");
+  const organizationProfile = load("organization-profile-change.schema.json");
   ajv.addSchema(eventSchema);
+  ajv.addSchema(organizationProfile);
   return {
     event: ajv.getSchema(eventSchema.$id),
     audit: ajv.compile(load("audit.schema.json")),
+    organizationProfileEvent: ajv.getSchema(organizationProfile.$id),
+    organizationProfileAudit: ajv.compile(
+      load("organization-profile-audit.schema.json"),
+    ),
     kinds: eventSchema.properties.target.properties.kind.enum,
     operations: eventSchema.properties.operation.enum,
   };
@@ -40,8 +48,16 @@ export function validateCoreEventFixtures() {
     JSON.stringify(validate.event?.errors),
   );
   assert(validate.audit(fixture.audit), JSON.stringify(validate.audit.errors));
+  assert(
+    validate.organizationProfileEvent?.(fixture.organizationProfileEvent),
+    JSON.stringify(validate.organizationProfileEvent?.errors),
+  );
+  assert(
+    validate.organizationProfileAudit(fixture.organizationProfileAudit),
+    JSON.stringify(validate.organizationProfileAudit.errors),
+  );
   console.log(
-    "Core Events V1: event/audit schemas and exact-revision fixtures valid.",
+    "Core Events V1 and Organization profile: event/audit schemas and fixtures valid.",
   );
 }
 

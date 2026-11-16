@@ -15030,6 +15030,201 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "getOrganizationProfile-request",
+      "operationId": "getOrganizationProfile",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationProfile-response",
+      "operationId": "getOrganizationProfile",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-1\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "name": "示例组织",
+          "description": "",
+          "authorization": {
+            "principalId": "user-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationProfile-extra-project",
+      "operationId": "getOrganizationProfile",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-1\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "name": "示例组织",
+          "description": "",
+          "authorization": {
+            "principalId": "user-1",
+            "role": "administrator"
+          },
+          "projectId": "project-1"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateOrganizationProfile-request",
+      "operationId": "updateOrganizationProfile",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-response",
+      "operationId": "updateOrganizationProfile",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"metadata-2\""
+        },
+        "body": {
+          "organizationId": "org-1",
+          "name": "示例组织",
+          "description": "  安装说明 <b>literal</b>  ",
+          "authorization": {
+            "principalId": "user-1",
+            "role": "administrator"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationProfile-empty",
+      "operationId": "updateOrganizationProfile",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {},
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateOrganizationProfile-unknown",
+      "operationId": "updateOrganizationProfile",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "organizationId": "org-2"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateOrganizationProfile-null-description",
+      "operationId": "updateOrganizationProfile",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": null
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateOrganizationProfile-name-nul",
+      "operationId": "updateOrganizationProfile",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "name": "wrong\u0000name"
+        },
+        "headers": {
+          "if-match": "\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateOrganizationProfile-missing-etag",
+      "operationId": "updateOrganizationProfile",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateOrganizationProfile-weak-etag",
+      "operationId": "updateOrganizationProfile",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "body": {
+          "description": "  安装说明 <b>literal</b>  "
+        },
+        "headers": {
+          "if-match": "W/\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

@@ -8501,6 +8501,9 @@ type OrganizationApiTokenSecret struct {
 	Token string `json:"token"`
 }
 
+// OrganizationDescription Plain text. Whitespace-only input is saved as an empty string. Render as text.
+type OrganizationDescription = string
+
 // OrganizationIdentityProvider defines model for OrganizationIdentityProvider.
 type OrganizationIdentityProvider struct {
 	AllowedReturnUrls []AbsoluteUrl `json:"allowedReturnUrls"`
@@ -8546,6 +8549,19 @@ type OrganizationMemberStatus string
 type OrganizationMemberList struct {
 	Items      []OrganizationMember           `json:"items"`
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
+}
+
+// OrganizationProfile defines model for OrganizationProfile.
+type OrganizationProfile struct {
+	Authorization struct {
+		PrincipalId Id             `json:"principalId"`
+		Role        PermissionRole `json:"role"`
+	} `json:"authorization"`
+
+	// Description Plain text. Whitespace-only input is saved as an empty string. Render as text.
+	Description    OrganizationDescription `json:"description"`
+	Name           Name                    `json:"name"`
+	OrganizationId Id                      `json:"organizationId"`
 }
 
 // PasswordLoginRequest defines model for PasswordLoginRequest.
@@ -10224,6 +10240,15 @@ type UpdateOrganizationMember struct {
 // UpdateOrganizationMemberStatus defines model for UpdateOrganizationMember.Status.
 type UpdateOrganizationMemberStatus string
 
+// UpdateOrganizationProfile defines model for UpdateOrganizationProfile.
+type UpdateOrganizationProfile struct {
+	// Description Plain text. Whitespace-only input is saved as an empty string. Render as text.
+	Description *OrganizationDescription `json:"description,omitempty"`
+
+	// Name Trimmed by Core and must be nonblank. May be shared by multiple Organizations.
+	Name *string `json:"name,omitempty"`
+}
+
 // UpdateProject defines model for UpdateProject.
 type UpdateProject struct {
 	// DefaultLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -10443,6 +10468,9 @@ type MetadataPreconditionFailed = ResourcePreconditionProblem
 
 // NotFound defines model for NotFound.
 type NotFound = NotFoundProblem
+
+// OrganizationProfileResult defines model for OrganizationProfileResult.
+type OrganizationProfileResult = OrganizationProfile
 
 // PreconditionRequired defines model for PreconditionRequired.
 type PreconditionRequired = PreconditionRequiredProblem
@@ -10752,6 +10780,12 @@ type CreateFaqRevisionParams struct {
 // CreateFaqRevision409ApplicationProblemPlusJSONResponseBody defines parameters for CreateFaqRevision.
 type CreateFaqRevision409ApplicationProblemPlusJSONResponseBody struct {
 	union json.RawMessage
+}
+
+// UpdateOrganizationProfileParams defines parameters for UpdateOrganizationProfile.
+type UpdateOrganizationProfileParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
 }
 
 // ListOrganizationApiTokensParams defines parameters for ListOrganizationApiTokens.
@@ -11547,6 +11581,9 @@ type CreateFaqLocaleJSONRequestBody = CreateFaqLocale
 
 // CreateFaqRevisionJSONRequestBody defines body for CreateFaqRevision for application/json ContentType.
 type CreateFaqRevisionJSONRequestBody = CreateRevision
+
+// UpdateOrganizationProfileJSONRequestBody defines body for UpdateOrganizationProfile for application/json ContentType.
+type UpdateOrganizationProfileJSONRequestBody = UpdateOrganizationProfile
 
 // CreateOrganizationApiTokenJSONRequestBody defines body for CreateOrganizationApiToken for application/json ContentType.
 type CreateOrganizationApiTokenJSONRequestBody = CreateOrganizationApiToken
@@ -17731,6 +17768,12 @@ type ServerInterface interface {
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(w http.ResponseWriter, r *http.Request, faqId Id, params CreateFaqRevisionParams)
+	// GetOrganizationProfile Read Organization basic profile
+	// (GET /organizations/{organizationId})
+	GetOrganizationProfile(w http.ResponseWriter, r *http.Request, organizationId Id)
+	// UpdateOrganizationProfile Update Organization basic profile
+	// (PATCH /organizations/{organizationId})
+	UpdateOrganizationProfile(w http.ResponseWriter, r *http.Request, organizationId Id, params UpdateOrganizationProfileParams)
 	// ListOrganizationApiTokens List Organization-scoped API tokens
 	// (GET /organizations/{organizationId}/api-tokens)
 	ListOrganizationApiTokens(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationApiTokensParams)
@@ -20479,6 +20522,86 @@ func (siw *ServerInterfaceWrapper) CreateFaqRevision(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateFaqRevision(w, r, faqId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOrganizationProfile operation middleware
+func (siw *ServerInterfaceWrapper) GetOrganizationProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOrganizationProfile(w, r, organizationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateOrganizationProfile operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOrganizationProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "organizationId" -------------
+	var organizationId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "organizationId", r.PathValue("organizationId"), &organizationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organizationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateOrganizationProfileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateOrganizationProfile(w, r, organizationId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -26893,6 +27016,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/related-documents", wrapper.GetFaqRelatedDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.ListFaqRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/faqs/{faqId}/revisions", wrapper.CreateFaqRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}", wrapper.GetOrganizationProfile)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/organizations/{organizationId}", wrapper.UpdateOrganizationProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.ListOrganizationApiTokens)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens", wrapper.CreateOrganizationApiToken)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/organizations/{organizationId}/api-tokens/{tokenId}", wrapper.RevokeOrganizationApiToken)
@@ -27148,6 +27273,16 @@ type NotFoundApplicationProblemPlusJSONResponse struct {
 	Body NotFoundProblem
 
 	Headers NotFoundResponseHeaders
+}
+
+type OrganizationProfileResultResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+type OrganizationProfileResultJSONResponse struct {
+	Body OrganizationProfile
+
+	Headers OrganizationProfileResultResponseHeaders
 }
 
 type PreconditionRequiredResponseHeaders struct {
@@ -34269,6 +34404,266 @@ func (response CreateFaqRevision422ApplicationProblemPlusJSONResponse) VisitCrea
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
 	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationProfileRequestObject struct {
+	OrganizationId Id `json:"organizationId"`
+}
+
+type GetOrganizationProfileResponseObject interface {
+	VisitGetOrganizationProfileResponse(w http.ResponseWriter) error
+}
+
+type GetOrganizationProfile200JSONResponse struct {
+	OrganizationProfileResultJSONResponse
+}
+
+func (response GetOrganizationProfile200JSONResponse) VisitGetOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationProfile400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationProfile400ApplicationProblemPlusJSONResponse) VisitGetOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationProfile401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationProfile401ApplicationProblemPlusJSONResponse) VisitGetOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationProfile403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationProfile403ApplicationProblemPlusJSONResponse) VisitGetOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationProfile404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationProfile404ApplicationProblemPlusJSONResponse) VisitGetOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOrganizationProfile422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response GetOrganizationProfile422ApplicationProblemPlusJSONResponse) VisitGetOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationProfileRequestObject struct {
+	OrganizationId Id `json:"organizationId"`
+	Params         UpdateOrganizationProfileParams
+	Body           *UpdateOrganizationProfileJSONRequestBody
+}
+
+type UpdateOrganizationProfileResponseObject interface {
+	VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error
+}
+
+type UpdateOrganizationProfile200JSONResponse struct {
+	OrganizationProfileResultJSONResponse
+}
+
+func (response UpdateOrganizationProfile200JSONResponse) VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationProfile400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationProfile400ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationProfile401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationProfile401ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationProfile403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationProfile403ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationProfile404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationProfile404ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationProfile412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationProfile412ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationProfile422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationProfile422ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateOrganizationProfile428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateOrganizationProfile428ApplicationProblemPlusJSONResponse) VisitUpdateOrganizationProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50032,6 +50427,12 @@ type StrictServerInterface interface {
 	// CreateFaqRevision createFaqRevision
 	// (POST /faqs/{faqId}/revisions)
 	CreateFaqRevision(ctx context.Context, request CreateFaqRevisionRequestObject) (CreateFaqRevisionResponseObject, error)
+	// GetOrganizationProfile Read Organization basic profile
+	// (GET /organizations/{organizationId})
+	GetOrganizationProfile(ctx context.Context, request GetOrganizationProfileRequestObject) (GetOrganizationProfileResponseObject, error)
+	// UpdateOrganizationProfile Update Organization basic profile
+	// (PATCH /organizations/{organizationId})
+	UpdateOrganizationProfile(ctx context.Context, request UpdateOrganizationProfileRequestObject) (UpdateOrganizationProfileResponseObject, error)
 	// ListOrganizationApiTokens List Organization-scoped API tokens
 	// (GET /organizations/{organizationId}/api-tokens)
 	ListOrganizationApiTokens(ctx context.Context, request ListOrganizationApiTokensRequestObject) (ListOrganizationApiTokensResponseObject, error)
@@ -52026,6 +52427,66 @@ func (sh *strictHandler) CreateFaqRevision(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateFaqRevisionResponseObject); ok {
 		if err := validResponse.VisitCreateFaqRevisionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOrganizationProfile operation middleware
+func (sh *strictHandler) GetOrganizationProfile(w http.ResponseWriter, r *http.Request, organizationId Id) {
+	var request GetOrganizationProfileRequestObject
+
+	request.OrganizationId = organizationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrganizationProfile(ctx, request.(GetOrganizationProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrganizationProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOrganizationProfileResponseObject); ok {
+		if err := validResponse.VisitGetOrganizationProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOrganizationProfile operation middleware
+func (sh *strictHandler) UpdateOrganizationProfile(w http.ResponseWriter, r *http.Request, organizationId Id, params UpdateOrganizationProfileParams) {
+	var request UpdateOrganizationProfileRequestObject
+
+	request.OrganizationId = organizationId
+	request.Params = params
+
+	var body UpdateOrganizationProfileJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateOrganizationProfile(ctx, request.(UpdateOrganizationProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOrganizationProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateOrganizationProfileResponseObject); ok {
+		if err := validResponse.VisitUpdateOrganizationProfileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

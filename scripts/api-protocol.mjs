@@ -327,6 +327,7 @@ export function checkResponseSemantics(operation, status, input) {
         "updateApiDefinition",
         "updateTeam",
         "updateOrganizationMember",
+        "updateOrganizationProfile",
         "replaceTeamMembers",
         "putOrganizationIdentityProvider",
         "deleteOrganizationIdentityProvider",
@@ -507,6 +508,20 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
   if (response.status === 428 && request.headers?.["if-match"] !== undefined)
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
+    if (
+      ["getOrganizationProfile", "updateOrganizationProfile"].includes(
+        operationId,
+      ) &&
+      body.organizationId !== request.path?.organizationId
+    )
+      errors.push("Organization identity mismatch");
+    if (
+      operationId === "updateOrganizationProfile" &&
+      body.authorization.role !== "administrator"
+    )
+      errors.push(
+        "Organization update success requires the Organization administrator role",
+      );
     if (
       [
         "getFaq",

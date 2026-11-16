@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -128,6 +129,11 @@ func TestPublishingJointIntegration(t *testing.T) {
 		route := strings.Split(path, "?")[0]
 		operation := ""
 		switch {
+		case strings.HasPrefix(route, "/organizations/"):
+			operation = "getOrganizationProfile"
+			if method == "PATCH" {
+				operation = "updateOrganizationProfile"
+			}
 		case strings.HasSuffix(route, "/publication/resources"):
 			operation = "getPublicSitePublicationResource"
 		case strings.HasSuffix(route, "/publication"):
@@ -490,6 +496,40 @@ func TestPublishingJointIntegration(t *testing.T) {
 	want(status, resource, 200, "")
 	status, unknownSite := publicRequest("/public/sites/pjunknown/publication")
 	want(status, unknownSite, 404, "NOT_FOUND")
+
+	t.Run("P7-T010_O03_organization_rename_preserves_active_publication", func(t *testing.T) {
+		frozenState := func() string {
+			return scalar(`SELECT jsonb_build_object(
+ 'document',(SELECT to_jsonb(d) FROM documents d WHERE id=$1),
+ 'variants',(SELECT jsonb_agg(to_jsonb(v) ORDER BY v.locale) FROM document_variants v WHERE document_id=$1),
+ 'workingCopies',(SELECT jsonb_agg(to_jsonb(w) ORDER BY w.locale) FROM document_working_copies w WHERE document_id=$1),
+ 'revisions',(SELECT jsonb_agg(to_jsonb(r) ORDER BY r.locale,r.revision_no) FROM document_revisions r WHERE document_id=$1),
+ 'site',(SELECT to_jsonb(s) FROM sites s WHERE id=$2),
+ 'head',(SELECT to_jsonb(h) FROM site_activation_heads h WHERE site_id=$2),
+ 'publication',(SELECT to_jsonb(p) FROM publications p WHERE id=$3),
+ 'artifact',(SELECT to_jsonb(a) FROM publication_build_artifacts a WHERE build_id=$4),
+ 'projectEvents',(SELECT count(*) FROM outbox_events WHERE project_id='pjproj'),
+ 'projectAudits',(SELECT count(*) FROM core_change_audit WHERE project_id='pjproj')
+ )::text`, docPublic, site, publication, build1)
+		}
+		before := frozenState()
+		status, tag, profile := request("pjadmin", "GET", "/organizations/pjorg", nil, nil)
+		want(status, profile, 200, "")
+		status, _, renamed := request("pjadmin", "PATCH", "/organizations/pjorg",
+			map[string]any{"name": "Joint renamed", "description": "Organization basic profile only"},
+			map[string]string{"If-Match": tag})
+		want(status, renamed, 200, "")
+		if renamed["name"] != "Joint renamed" || frozenState() != before {
+			t.Fatal("Organization rename was lost or touched existing content, activation or project events")
+		}
+		status, afterHead := publicRequest("/public/sites/" + site + "/publication")
+		want(status, afterHead, 200, "")
+		status, afterResource := publicRequest("/public/sites/" + site + "/publication/resources?path=" + resourcePath)
+		want(status, afterResource, 200, "")
+		if !reflect.DeepEqual(publicHead, afterHead) || !reflect.DeepEqual(resource, afterResource) {
+			t.Fatal("Organization rename changed the live manifest or pinned resource")
+		}
+	})
 
 	// ---- Exact revision freeze: a later approval changes nothing live -------
 	approveRevision(docPublic, "joint acceptance revision two text")

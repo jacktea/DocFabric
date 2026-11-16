@@ -127,6 +127,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectMembers := len(segment) == 3 && segment[0] == "projects" && segment[2] == "members" && r.Method == "GET"
 		// P7-T002 Organization member administration shares the authenticated
 		// Organization boundary; explanation is a Project-scoped read.
+		organizationProfile := len(segment) == 2 && segment[0] == "organizations" &&
+			(r.Method == "GET" || r.Method == "PATCH")
 		organizationMembers := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "members" &&
 			(r.Method == "GET" || r.Method == "POST")
 		organizationMember := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "members" &&
@@ -207,7 +209,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
-			organizationMembers || organizationMember || organizationMemberReset ||
+			organizationProfile || organizationMembers || organizationMember || organizationMemberReset ||
 			organizationApiTokens || organizationApiToken || permissionExplain ||
 			authAuthorize || authCallback || authSession || authLogout ||
 			authLogin || authSelectOrganization || authOrganizations || authSwitchOrganization || authChangePassword ||
@@ -380,6 +382,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			response, err = a.projectOperation(ctx, op, segment[1], nil)
 			if err == nil {
 				err = response.write(w)
+			}
+		case organizationProfile && r.Method == http.MethodGet:
+			result, e := a.GetOrganizationProfile(ctx, coreapi.GetOrganizationProfileRequestObject{OrganizationId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitGetOrganizationProfileResponse(w)
+			}
+		case organizationProfile:
+			result, e := a.UpdateOrganizationProfile(ctx, coreapi.UpdateOrganizationProfileRequestObject{OrganizationId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitUpdateOrganizationProfileResponse(w)
 			}
 		case organizationMembers || organizationMember:
 			op := "organization-member-list"

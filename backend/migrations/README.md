@@ -293,3 +293,16 @@ The Team grant and membership generation trigger uses the deleted row's
 Organization, including during cascading deletes.
 The 47-migration schema has 125 public tables including migration history.
 Apply the migration before upgrading Core. See [ADR-050](../../docs/adr/ADR-050-space-organization-settings.md).
+
+## P7-T010 Organization profiles
+
+0048 adds an empty description default and a separate profile metadata version
+to `organizations`. The metadata trigger rotates the version only when the name
+or description changes. Trusted SQL changes also rotate the profile validator.
+Core sets authenticated request context to produce one immutable Organization
+event and audit pair in the profile update transaction. The two Organization
+tables bring the manifest to **48 migrations / 127 public tables**.
+The upgrade preserves existing names, permission generation, sessions and
+content and does not backfill events. Apply this forward migration before
+enabling the new OpenAPI 0.66.0 endpoints. See
+[ADR-050](../../docs/adr/ADR-050-space-organization-settings.md).

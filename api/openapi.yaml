@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.65.0
+  version: 0.66.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -86,6 +86,7 @@ tags:
   - name: API Definitions
   - name: Teams
   - name: Identity
+  - name: Organizations
   - name: Analytics
 paths:
   /sites/{siteId}/history:
@@ -6600,6 +6601,53 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /organizations/{organizationId}:
+    parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      operationId: getOrganizationProfile
+      tags: [Organizations]
+      summary: Read Organization basic profile
+      description: >-
+        Active members may read the Organization in their credential scope.
+        Unknown, out-of-scope and inaccessible Organizations all return 404.
+      responses:
+        "200":
+          $ref: "#/components/responses/OrganizationProfileResult"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    patch:
+      operationId: updateOrganizationProfile
+      tags: [Organizations]
+      summary: Update Organization basic profile
+      description: >-
+        Requires the Organization administrator role and one current strong ETag.
+        Omitted fields retain their values. A normalized no-op keeps its ETag
+        and emits no change event. The Organization identity, permissions,
+        credential scope and Publication references retain their existing values.
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateOrganizationProfile" }
+      responses:
+        "200":
+          $ref: "#/components/responses/OrganizationProfileResult"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
   /organizations/{organizationId}/members:
     parameters:
       - { $ref: "#/components/parameters/OrganizationId" }
@@ -7308,8 +7356,9 @@ paths:
       summary: Read the current browser session
       description: >-
         Anonymous endpoint authenticated only by the HttpOnly session cookie.
-        Returns the authenticated principal, Organization and absolute expiry;
-        missing, expired or revoked sessions are 401.
+        Returns the authenticated principal, Organization and absolute expiry.
+        The display name comes from the current Organization row on every read.
+        Missing, expired or revoked sessions are 401.
       security: []
       responses:
         "200":
@@ -7825,6 +7874,14 @@ components:
       required: true
       schema: { type: string, pattern: "^[1-9][0-9]*$" }
   responses:
+    OrganizationProfileResult:
+      description: Organization profile and its current representation validator
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        ETag: { $ref: "#/components/headers/ETag" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/OrganizationProfile" }
     CrossSiteNavigationFailure:
       description: Generic failure carrying source-side trace correlation only
       headers:
@@ -15177,6 +15234,38 @@ components:
           type: string
           minLength: 12
           maxLength: 256
+    OrganizationProfile:
+      type: object
+      additionalProperties: false
+      required: [organizationId, name, description, authorization]
+      properties:
+        organizationId: { $ref: "#/components/schemas/Id" }
+        name: { $ref: "#/components/schemas/Name" }
+        description: { $ref: "#/components/schemas/OrganizationDescription" }
+        authorization:
+          type: object
+          additionalProperties: false
+          required: [principalId, role]
+          properties:
+            principalId: { $ref: "#/components/schemas/Id" }
+            role: { $ref: "#/components/schemas/PermissionRole" }
+    OrganizationDescription:
+      type: string
+      maxLength: 2000
+      pattern: '^[^\u0000]*$'
+      description: Plain text. Whitespace-only input is saved as an empty string. Render as text.
+    UpdateOrganizationProfile:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '^[^\u0000]*$'
+          description: Trimmed by Core and must be nonblank. May be shared by multiple Organizations.
+        description: { $ref: "#/components/schemas/OrganizationDescription" }
     AuthOrganization:
       type: object
       additionalProperties: false

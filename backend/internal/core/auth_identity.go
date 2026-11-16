@@ -33,6 +33,14 @@ type rowQuerier interface {
 // malformed Authorization header fails closed and never falls back to the
 // cookie (ADR-040). Disabled accounts are rejected for both credential types.
 func authenticateRequest(ctx context.Context, q rowQuerier, request *http.Request) (*authPrincipal, *projectResponse, error) {
+	return readRequestPrincipal(ctx, q, request, true)
+}
+
+func readRequestPrincipal(ctx context.Context, q rowQuerier, request *http.Request, lockCredential bool) (*authPrincipal, *projectResponse, error) {
+	credentialLock, sessionLock := "", ""
+	if lockCredential {
+		credentialLock, sessionLock = " FOR SHARE OF c", " FOR SHARE OF s"
+	}
 	if values := request.Header.Values("Authorization"); len(values) > 0 {
 		if len(values) != 1 {
 			return nil, problem("UNAUTHENTICATED"), nil
@@ -46,8 +54,7 @@ func authenticateRequest(ctx context.Context, q rowQuerier, request *http.Reques
 		var scope *string
 		err := q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,c.id,c.organization_id
   FROM identity_credentials c JOIN users u ON u.id=c.user_id
-  WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()
-  FOR SHARE OF c`, digest(parts[1])).Scan(
+  WHERE c.token_hash=$1 AND c.revoked_at IS NULL AND c.expires_at>clock_timestamp()`+credentialLock, digest(parts[1])).Scan(
 			&p.UserID, &p.DisplayName, &p.Email, &status, &p.CredentialID, &scope)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, problem("UNAUTHENTICATED"), nil
@@ -73,8 +80,7 @@ func authenticateRequest(ctx context.Context, q rowQuerier, request *http.Reques
 	err = q.QueryRow(ctx, `SELECT u.id,u.display_name,u.email,u.status,u.must_change_password,
   s.id,s.organization_id,s.auth_method
   FROM auth_sessions s JOIN users u ON u.id=s.user_id
-  WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()
-  FOR SHARE OF s`, digest(cookie.Value)).Scan(
+  WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()`+sessionLock, digest(cookie.Value)).Scan(
 		&p.UserID, &p.DisplayName, &p.Email, &status, &mustChange, &p.SessionID, &org, &method)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, problem("UNAUTHENTICATED"), nil

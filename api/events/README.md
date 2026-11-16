@@ -111,3 +111,21 @@ candidate names are excluded from the event and paired audit. An unchanged PATCH
 or creation replay emits nothing. Assignment rejections and failed audit
 inserts roll back the Space change together with its Outbox event. Candidate
 reads and migration backfill do not emit business events.
+
+## P7-T010 Organization profile
+
+The only Organization profile source is an actual name or description update
+from `organizations`, dispatched as `organization-profile-update`. The
+[Organization profile event](organization-profile-change.schema.json) carries
+the Organization ID, actor, transaction mutation ID, event time and new
+metadata version. Its persisted envelope uses the event type
+`core.organization-profile.change.v1`. The
+[paired audit](organization-profile-audit.schema.json) references that event.
+Both rows are immutable and commit with the profile or roll back together.
+
+These records use `organization_change_outbox` and
+`organization_change_audit`. The existing Project-scoped queue and its
+Publication handler use a separate Project identity contract. The Organization
+stream has no delivery consumer. The envelope excludes the name, description,
+permissions and credentials. Reads, normalized no-ops, membership changes,
+bootstrap SQL and migration backfill emit no profile events.
