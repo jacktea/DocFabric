@@ -1,3 +1,7 @@
+## 2026-11-16 P3-T015 发布引用诊断与站内跳转
+
+[P3-T015](docs/issues/phase-3/P3-T015.md) **Done / self_review_passed（自审）**。OpenAPI 0.59.0 发布引用诊断、Worker 闭包重验、受鉴权预览与 Reader 跨页／章节跳转已交付。真实 Core 与 Chromium 通过 L03–L09、L11、L12。根 lint 和根 TypeScript 的既有失败见[验收与台账](docs/issues/evidence/P3-T015.md)。[P2-T048 交接](docs/issues/handoffs/P2-T048-next-session.md)。
+
 ## 2026-11-16 P2-T047 文档引用编辑闭环
 
 [P2-T047](docs/issues/phase-2/P2-T047.md) **Done / self_review_passed（自审，非独立审查）**。同 Project 按权检索并选择整篇或当前 Locale 精确已批准章节，支持打开、更换、移除和撤销重做，离线、保存失败和冲突时保留源草稿。OpenAPI 0.58.0 / 171 操作。合同、生成物、根测试和构建、真实 Core 与 Chromium 矩阵通过。根 lint 和根 TypeScript 的基线问题详见[证据](docs/issues/evidence/P2-T047.md)。仅本地交付。[P3-T015 交接](docs/issues/handoffs/P3-T015-next-session.md)。

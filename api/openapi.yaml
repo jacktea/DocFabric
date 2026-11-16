@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.58.0
+  version: 0.59.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -1574,7 +1574,10 @@ paths:
               "403": { "$ref": "#/components/responses/Forbidden" },
               "404": { "$ref": "#/components/responses/NotFound" },
               "409": { "$ref": "#/components/responses/CreationRejected" },
-              "422": { "$ref": "#/components/responses/Invalid" },
+              "422":
+                {
+                  "$ref": "#/components/responses/InvalidPublicationCandidate",
+                },
             },
           "requestBody":
             {
@@ -4540,7 +4543,10 @@ paths:
               "403": { "$ref": "#/components/responses/Forbidden" },
               "404": { "$ref": "#/components/responses/NotFound" },
               "409": { "$ref": "#/components/responses/CreationRejected" },
-              "422": { "$ref": "#/components/responses/Invalid" },
+              "422":
+                {
+                  "$ref": "#/components/responses/InvalidPublicationCandidate",
+                },
             },
         },
     }
@@ -7697,6 +7703,13 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/InvalidProblem" }
+    InvalidPublicationCandidate:
+      description: Candidate validation failed. Reference diagnostics are derived for the caller and cover only this Site's selected publication closure.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/PublicationCandidateProblem" }
     BadRequest:
       description: Malformed request, unsupported condition syntax, missing key, or invalid/expired/cross-scope cursor.
       headers:
@@ -10671,6 +10684,119 @@ components:
               },
           },
       }
+    PublicationCandidateProblem:
+      oneOf:
+        - $ref: "#/components/schemas/InvalidProblem"
+        - $ref: "#/components/schemas/PublicationReferenceProblem"
+    PublicationReferenceProblem:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          type,
+          title,
+          status,
+          code,
+          traceId,
+          errors,
+          referenceDiagnostics,
+          diagnosticsTruncated,
+        ]
+      description: >-
+        Blocking document references in the proposed Site closure. The generic errors
+        pointer does not locate or count unreadable sources. Only visible occurrences
+        appear in referenceDiagnostics and only those occurrences affect truncation.
+      properties:
+        type:
+          {
+            type: string,
+            const: "urn:docfabric:problem:validation-failed",
+            x-enum-varnames: [PublicationReferenceProblemTypeValidationFailed],
+          }
+        title:
+          {
+            type: string,
+            const: "Invalid input",
+            x-enum-varnames: [PublicationReferenceProblemTitleInvalidInput],
+          }
+        status: { type: integer, const: 422 }
+        code:
+          {
+            type: string,
+            const: VALIDATION_FAILED,
+            x-enum-varnames: [PublicationReferenceProblemCodeValidationFailed],
+          }
+        traceId: { $ref: "#/components/schemas/Id" }
+        errors:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items: { $ref: "#/components/schemas/InputIssue" }
+        referenceDiagnostics:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/PublicationReferenceDiagnostic" }
+        diagnosticsTruncated: { type: boolean }
+    PublicationReferenceDiagnostic:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          sourceKind,
+          sourceId,
+          revision,
+          actualLocale,
+          targetLocale,
+          blockId,
+          pointer,
+          reason,
+        ]
+      properties:
+        sourceKind: { type: string, enum: [document, faq, snippet] }
+        sourceId: { $ref: "#/components/schemas/Id" }
+        revision: { $ref: "#/components/schemas/RevisionNumber" }
+        actualLocale: { $ref: "#/components/schemas/Locale" }
+        targetLocale: { $ref: "#/components/schemas/Locale" }
+        blockId: { $ref: "#/components/schemas/Id" }
+        pointer:
+          type: string
+          pattern: "^/content(/[0-9]+)(/content/[0-9]+)*$"
+          description: RFC 6901 pointer to the KDoc node in the exact source revision.
+        reason:
+          type: string
+          enum:
+            [
+              target_unavailable,
+              source_excluded,
+              version_excluded,
+              locale_hidden,
+              target_unapproved,
+              target_archived,
+              anchor_missing,
+            ]
+          x-enum-varnames:
+            - PublicationReferenceTargetUnavailable
+            - PublicationReferenceSourceExcluded
+            - PublicationReferenceVersionExcluded
+            - PublicationReferenceLocaleHidden
+            - PublicationReferenceTargetUnapproved
+            - PublicationReferenceTargetArchived
+            - PublicationReferenceAnchorMissing
+        targetDocumentId:
+          $ref: "#/components/schemas/Id"
+          description: Present only when the caller can read the target Document.
+      if:
+        properties:
+          reason: { const: target_unavailable }
+      then:
+        not:
+          properties:
+            targetDocumentId: { $ref: "#/components/schemas/Id" }
+          required: [targetDocumentId]
+      else:
+        properties:
+          targetDocumentId: { $ref: "#/components/schemas/Id" }
+        required: [targetDocumentId]
     PreconditionRequiredProblem:
       {
         "type": "object",

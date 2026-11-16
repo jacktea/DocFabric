@@ -1,3 +1,5 @@
+import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnostics.tsx";
+import type { SiteRequestError } from "../../services/siteService.ts";
 import { PublicationHistoryPanel } from "./PublicationHistoryPanel.tsx";
 import { PublicationBuildPanel } from "./PublicationBuildPanel.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -52,7 +54,7 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
   );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState<SiteRequestError | null>(null);
   const [issues, setIssues] = useState<{ pointer: string; code: string }[]>([]);
   const [snapshots, setSnapshots] = useState<PublicationSnapshot[]>([]);
   const [selected, setSelected] = useState<PublicationSnapshotDetail | null>(
@@ -280,8 +282,15 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
           className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-4"
           role="alert"
         >
-          <p className="text-sm font-medium text-rose-800">{error.message}</p>
-          {issues.length > 0 ? (
+          {!error.referenceProblem && (
+            <p className="text-sm font-medium text-rose-800">{error.message}</p>
+          )}
+          {error.referenceProblem ? (
+            <PublicationReferenceDiagnostics
+              projectId={site.value.projectId}
+              report={error.referenceProblem}
+            />
+          ) : issues.length > 0 ? (
             <ul className="list-disc space-y-1 pl-5 text-xs text-rose-700">
               {issues.map((issue) => (
                 <li key={`${issue.pointer}:${issue.code}`}>
@@ -290,7 +299,10 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
               ))}
             </ul>
           ) : null}
-          <button className={buttonClass} onClick={() => void load()}>
+          <button
+            className={buttonClass}
+            onClick={() => void (error.referenceProblem ? generate() : load())}
+          >
             重试
           </button>
         </div>

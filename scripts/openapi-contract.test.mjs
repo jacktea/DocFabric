@@ -38,12 +38,13 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P8-T003 adds the project governance dashboard read and five cases (two invalid).
   // P8-T004 adds three reader analytics operations and ten cases (three invalid).
   // P8-T005 adds an authenticated Analytics read with a nullable report and rates.
+  // P3-T015 adds five Publication diagnostic cases, including two rejections.
   assert.equal(report.operations, 171);
-  assert.equal(report.cases, 529);
+  assert.equal(report.cases, 534);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    139,
+    141,
   );
 });
 

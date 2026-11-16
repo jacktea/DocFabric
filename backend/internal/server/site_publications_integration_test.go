@@ -496,7 +496,19 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		reject("pb-create-locale-0001", "/documents/pbdoc8/blocks/pbdoc8-snippet")
 		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc8'`)
 		poison("pbdoc9", `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"documentRef","id":"pbdoc9-link","attrs":{"documentId":"pbdoc4"}}]}`, "Public")
-		reject("pb-create-dangling-001", "/documents/pbdoc9/blocks/pbdoc9-link")
+		dangling := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-dangling-001"})
+		want(dangling, 422, "VALIDATION_FAILED")
+		if firstIssue(dangling)["pointer"] != "/references" {
+			t.Fatalf("expected public-safe reference error: %s", dangling.raw)
+		}
+		diagnostics, _ := dangling.body["referenceDiagnostics"].([]any)
+		if len(diagnostics) != 1 {
+			t.Fatalf("expected one authorized source occurrence: %s", dangling.raw)
+		}
+		item := diagnostics[0].(map[string]any)
+		if item["blockId"] != "pbdoc9-link" || item["pointer"] != "/content/0" || item["reason"] != "target_unapproved" {
+			t.Fatalf("unexpected diagnostic: %s", dangling.raw)
+		}
 		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc9'`)
 		poison("pbdoc10", `{"schema":"kdoc","version":1,"type":"document","content":[]}`, "Internal")
 		reject("pb-create-audience-001", "/documents/pbdoc10/audience")

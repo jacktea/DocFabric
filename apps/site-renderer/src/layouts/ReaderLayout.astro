@@ -256,6 +256,20 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
 
     <Footer manifest={manifest} />
     <script>
+      import { revealKdocAnchor } from "@docfabric/kdoc-renderer";
+
+      function revealFragment() {
+        const id = window.location.hash.slice(1);
+        if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)) return;
+        const target = document.getElementById(id);
+        if (target?.closest(".kdoc-body")) revealKdocAnchor(target);
+      }
+      revealFragment();
+      window.addEventListener("hashchange", revealFragment);
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) revealFragment();
+      });
+
       // First-party reader interactions: nav/TOC drawers with focus return,
       // Escape handling and code copy. No arbitrary content is ever
       // interpreted; published text stays server-rendered HTML.

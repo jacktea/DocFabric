@@ -1,0 +1,202 @@
+{
+  "baseline": "b2b0cba0045528ab041aeba8e681bd4a23ac5f06",
+  "candidate_tree": "c66bf28021f64c23909c16a93283647c5918f1f0",
+  "toolchain": {
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "10.27.0"
+  },
+  "final_runs": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "OpenAPI 0.59.0, 171 operations, 534 cases, 1210 protocol cases; KDoc and Publication contracts passed",
+      "log": "logs/P3-T015/contract-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "Generated Go, TypeScript and manifest match",
+      "log": "logs/P3-T015/codegen-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "Root build including public Astro output",
+      "log": "logs/P3-T015/build-r6.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "Root Node, workspace package and Go tests passed",
+      "log": "logs/P3-T015/test-r4.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "3069 HTTP responses, all 171 operations, 102 manifests, 1142 event/audit pairs",
+      "log": "logs/P3-T015/core-r4.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P3-T015\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 0,
+      "result": "Real Core/PostgreSQL/Worker/Chromium, local sessions and restricted Astro SSR; L03–L09, L11, L12 passed",
+      "log": "logs/P3-T015/browser-r10.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "Known baseline pnpm-lock.yaml formatting failure",
+      "log": "logs/P3-T015/lint-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec tsc --noEmit",
+      "exit_code": 2,
+      "result": "Known baseline scripts/kdoc-render-consistency.mjs errors",
+      "log": "logs/P3-T015/types.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web lint",
+      "exit_code": 0,
+      "result": "Admin formatting and TypeScript",
+      "log": "logs/P3-T015/admin-lint-verified.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir packages/kdoc-renderer lint",
+      "exit_code": 0,
+      "result": "Shared KDoc renderer formatting and TypeScript",
+      "log": "logs/P3-T015/kdoc-lint-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/site-renderer lint",
+      "exit_code": 0,
+      "result": "Astro formatting and TypeScript",
+      "log": "logs/P3-T015/renderer-lint-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "command": "go vet ./...",
+      "exit_code": 0,
+      "result": "Go vet",
+      "log": "logs/P3-T015/go-vet-final.log"
+    }
+  ],
+  "earlier_runs": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm validate-contracts",
+      "exit_code": 1,
+      "result": "Conditional schema required-key strictness",
+      "log": "logs/P3-T015/contract.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 2,
+      "result": "Workspace declarations stale before dependency rebuild",
+      "log": "logs/P3-T015/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm build",
+      "exit_code": 2,
+      "result": "Site request error decoder narrowed non-validation codes",
+      "log": "logs/P3-T015/build-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 1,
+      "result": "Anonymous response union failed Go generation",
+      "log": "logs/P3-T015/core.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 1,
+      "result": "New enum names collided with generated Go constants",
+      "log": "logs/P3-T015/core-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm core:integration",
+      "exit_code": 1,
+      "result": "Existing dangling-reference assertion expected the old pointer",
+      "log": "logs/P3-T015/core-r3.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 1,
+      "result": "Ajv rejected the enum codegen annotation",
+      "log": "logs/P3-T015/test-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm test",
+      "exit_code": 1,
+      "result": "Exact count assertion needed the two new negative fixtures",
+      "log": "logs/P3-T015/test-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P3-T015\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 1,
+      "result": "Isolated Core required an identity key",
+      "log": "logs/P3-T015/browser.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P3-T015\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 1,
+      "result": "Version fixture used the wrong response field",
+      "log": "logs/P3-T015/browser-r2.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P3-T015\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 1,
+      "result": "Preview reload exposed a disclosure being replaced on rerender",
+      "log": "logs/P3-T015/browser-r3.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P3-T015\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 1,
+      "result": "Harness assumed initial page ordering was deterministic by title",
+      "log": "logs/P3-T015/browser-r4.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P3-T015\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 1,
+      "result": "Same-page fragment navigation did not issue a new reader request",
+      "log": "logs/P3-T015/browser-r5.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P3-T015\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 1,
+      "result": "Old restricted route returned 503; Reader corrected to 404",
+      "log": "logs/P3-T015/browser-r6.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_P3_T015_EVIDENCE_DIR=\"$PWD/logs/P3-T015\" node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 1,
+      "result": "Harness sent a body to bodyless archive operation",
+      "log": "logs/P3-T015/browser-r7.log"
+    }
+  ]
+}

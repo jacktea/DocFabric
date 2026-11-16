@@ -322,6 +322,15 @@
       "title": "文档引用编辑与行内契约",
       "issue_ids": ["P2-T047"],
       "path": "phase-2/README.md#p2-e14"
+    },
+    {
+      "id": "P3-E04",
+      "phase": 3,
+      "title": "文档链接发布与跨站设计",
+      "issue_ids": [
+        "P3-T015"
+      ],
+      "path": "phase-3/README.md#p3-e04"
     }
   ],
   "issues": [
@@ -2059,6 +2068,25 @@
       "review": "self_review_passed",
       "evidence": "evidence/P2-T047.md",
       "path": "phase-2/P2-T047.md"
+    },
+    {
+      "id": "P3-T015",
+      "phase": 3,
+      "epic": "P3-E04",
+      "title": "发布引用诊断与站内跳转联合验收",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T047",
+        "P3-EXIT",
+        "P7-EXIT",
+        "P8-T002"
+      ],
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access@b2b0cba0045528ab041aeba8e681bd4a23ac5f06",
+      "review": "self_review_passed",
+      "evidence": "evidence/P3-T015.md",
+      "path": "phase-3/P3-T015.md"
     }
   ],
   "gates": [

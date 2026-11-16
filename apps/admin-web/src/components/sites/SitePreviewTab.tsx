@@ -11,10 +11,12 @@ import {
   HttpSiteService,
   type Site,
   type SitePreview,
+  type SiteRequestError,
   type PublicationBuild,
 } from "../../services/siteService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { useAuth } from "../../auth/AuthProvider.tsx";
+import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnostics.tsx";
 import { PreviewReader } from "./PreviewReader.tsx";
 import { previewManifest, staleReasonLabels } from "./sitePreview.ts";
 import { issueLabel, summaryRows } from "./sitePublications.ts";
@@ -23,12 +25,6 @@ import { UiSelect } from "../common/Select.tsx";
 const button = "console-button text-sm disabled:cursor-not-allowed";
 const primary =
   "console-button console-button-primary text-sm disabled:cursor-not-allowed";
-type PreviewError = Error & {
-  status?: number;
-  code?: string;
-  issues?: { pointer: string; code: string }[];
-};
-
 export function SitePreviewTab({ site }: { site: Tagged<Site> }) {
   // Remount before rendering a different identity/Site, so previous read-only
   // content cannot flash while the next admission request is pending.
@@ -51,6 +47,17 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
     [],
   );
   const id = site.value.siteId;
+  const projectId = site.value.projectId;
+  const hrefFor = useCallback(
+    (previewId: string, route = "") =>
+      `#/project/${encodeURIComponent(projectId)}/sites?${new URLSearchParams({
+        siteId: id,
+        siteTab: "preview",
+        previewId,
+        ...(route && { previewRoute: route }),
+      })}`,
+    [id, projectId],
+  );
   const storageKey =
     "docfabric-preview-" +
     (auth.session?.principalId ?? "anonymous") +
@@ -60,7 +67,7 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
   const [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [verified, setVerified] = useState(false);
-  const [error, setError] = useState<PreviewError | null>(null);
+  const [error, setError] = useState<SiteRequestError | null>(null);
   const [build, setBuild] = useState<PublicationBuild | null>(null);
   const [locale, setLocale] = useState("");
   const [route, setRoute] = useState("");
@@ -74,6 +81,7 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
   const heading = useRef<HTMLHeadingElement>(null),
     refresh = useRef<HTMLButtonElement>(null);
   const previewRef = useRef<SitePreview | null>(null);
+  const rejectedCandidate = useRef(false);
   const accept = useCallback(
     (value: SitePreview) => {
       previewRef.current = value;
@@ -86,10 +94,13 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
   );
   const fail = useCallback((e: unknown) => {
     const err =
-      e instanceof Error ? (e as PreviewError) : new Error("预览暂不可用");
+      e instanceof Error
+        ? (e as SiteRequestError)
+        : (new Error("预览暂不可用") as SiteRequestError);
     setError(err);
     setVerified(false);
-    if ([401, 403, 404].includes((err as PreviewError).status ?? 0)) {
+    if (err.referenceProblem) rejectedCandidate.current = true;
+    if ([401, 403, 404].includes(err.status ?? 0)) {
       setPreview(null);
       previewRef.current = null;
       setResources({});
@@ -101,7 +112,12 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
     const n = ++seq.current;
     try {
       const r = await client.preview(id, current.previewId);
-      if (n === seq.current) accept(r.value);
+      if (n === seq.current) {
+        if (rejectedCandidate.current) {
+          previewRef.current = r.value;
+          setPreview(r.value);
+        } else accept(r.value);
+      }
     } catch (e) {
       if (n === seq.current) fail(e);
     }
@@ -120,7 +136,10 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
     previewKey.current = null;
     buildKey.current = null;
     heading.current?.focus();
-    const saved = sessionStorage.getItem(storageKey);
+    const params = new URLSearchParams(window.location.hash.split("?")[1]);
+    const requested =
+      params.get("siteId") === id ? params.get("previewId") : null;
+    const saved = requested ?? sessionStorage.getItem(storageKey);
     if (saved)
       void client
         .preview(id, saved)
@@ -182,7 +201,7 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
       .catch((e) => {
         if (active) {
           setResourceError(true);
-          if ([401, 403, 404].includes((e as PreviewError).status ?? 0))
+          if ([401, 403, 404].includes((e as SiteRequestError).status ?? 0))
             fail(e);
         }
       });
@@ -202,16 +221,22 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
       if (n !== seq.current) return;
       previewKey.current = null;
       buildKey.current = null;
+      rejectedCandidate.current = false;
       accept(r.value);
       setBuild(null);
       setLocale("");
       setRoute("");
+      if (
+        new URLSearchParams(window.location.hash.split("?")[1]).get("previewId")
+      ) {
+        window.history.replaceState(null, "", hrefFor(r.value.previewId));
+      }
     } catch (e) {
       if (n === seq.current) {
         fail(e);
         if (
-          ((e as PreviewError).status ?? 0) >= 400 &&
-          ((e as PreviewError).status ?? 0) < 500
+          ((e as SiteRequestError).status ?? 0) >= 400 &&
+          ((e as SiteRequestError).status ?? 0) < 500
         )
           previewKey.current = null;
       }
@@ -251,21 +276,36 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
     }
   };
   const manifest = preview ? previewManifest(preview) : null;
-  const selectedLocale = manifest?.locales.targets.includes(locale)
-    ? locale
-    : (manifest?.locales.default ?? "");
+  useEffect(() => {
+    const readRoute = () => {
+      const params = new URLSearchParams(window.location.hash.split("?")[1]);
+      setRoute(
+        previewId &&
+          params.get("siteId") === id &&
+          params.get("previewId") === previewId
+          ? (params.get("previewRoute") ?? "")
+          : "",
+      );
+    };
+    readRoute();
+    window.addEventListener("hashchange", readRoute);
+    return () => window.removeEventListener("hashchange", readRoute);
+  }, [id, previewId]);
+
+  const [pageRoute, routeAnchor = ""] = route.split("#");
+  const linked = manifest?.documents.find((d) => d.route === pageRoute);
+  const selectedLocale =
+    linked?.locale.target ??
+    (manifest?.locales.targets.includes(locale)
+      ? locale
+      : (manifest?.locales.default ?? ""));
   const docs =
     manifest?.documents.filter((d) => d.locale.target === selectedLocale) ?? [];
-  const selected = docs.find((d) => d.route === route.split("#")[0]) ?? docs[0];
-  useEffect(() => {
-    const anchor = route.includes("#")
-      ? route.slice(route.indexOf("#") + 1)
-      : "";
-    if (anchor)
-      document
-        .getElementById("preview-block-" + anchor)
-        ?.scrollIntoView({ block: "nearest" });
-  }, [route, previewId]);
+  const selected = linked ?? docs[0];
+  const previewHref = useCallback(
+    (next: string) => hrefFor(previewId ?? "", next),
+    [hrefFor, previewId],
+  );
   const archived = site.value.lifecycle === "archived";
   return (
     <section className="space-y-5" aria-label="草稿预览与解析">
@@ -318,10 +358,17 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
           role="alert"
           className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm"
         >
-          <p>{error.message}</p>
-          {error.issues?.map((i) => (
-            <p key={i.pointer}>{issueLabel(i.pointer, i.code)}</p>
-          ))}
+          {!error.referenceProblem && <p>{error.message}</p>}
+          {error.referenceProblem ? (
+            <PublicationReferenceDiagnostics
+              projectId={projectId}
+              report={error.referenceProblem}
+            />
+          ) : (
+            error.issues?.map((i) => (
+              <p key={i.pointer}>{issueLabel(i.pointer, i.code)}</p>
+            ))
+          )}
           <p className="mt-2">当前预览尚未重新验证；请重试检查或重新解析。</p>
         </div>
       ) : null}
@@ -355,14 +402,25 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <div className="flex items-center gap-2">
-              <span className="console-muted">语言</span>
+              <span className="console-muted whitespace-nowrap">语言</span>
               <UiSelect
                 aria-label="预览语言"
                 className="w-28"
                 value={selectedLocale}
                 onChange={(val) => {
                   setLocale(val);
-                  setRoute("");
+                  const first = manifest.documents.find(
+                    (doc) => doc.locale.target === val,
+                  );
+                  if (first) window.location.hash = previewHref(first.route);
+                  else {
+                    window.history.replaceState(
+                      null,
+                      "",
+                      hrefFor(previewId ?? ""),
+                    );
+                    setRoute("");
+                  }
                 }}
                 options={manifest.locales.targets.map((l) => ({
                   value: l,
@@ -371,12 +429,14 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
               />
             </div>
             <div className="flex items-center gap-2">
-              <span className="console-muted">页面</span>
+              <span className="console-muted whitespace-nowrap">页面</span>
               <UiSelect
                 aria-label="预览页面"
                 className="min-w-44 max-w-xs"
                 value={selected?.route ?? ""}
-                onChange={(val) => setRoute(val)}
+                onChange={(val) => {
+                  window.location.hash = previewHref(val);
+                }}
                 options={docs.map((d) => ({
                   value: d.route,
                   label: d.title,
@@ -432,7 +492,9 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
                   document={selected}
                   locale={selectedLocale}
                   resources={resources}
-                  onNavigate={setRoute}
+                  hrefFor={previewHref}
+                  anchor={linked ? routeAnchor : ""}
+                  navigationStarted={Boolean(route)}
                 />
               </div>
             </div>
@@ -443,6 +505,12 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
               <h3 className="font-semibold text-sm text-slate-900">
                 站点内容解析结果
               </h3>
+              {selected ? (
+                <p className="break-words text-sm">
+                  {selected.title} · 已批准修订 #{selected.revision} ·{" "}
+                  {selected.locale.actual}
+                </p>
+              ) : null}
               <div className="space-y-2 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs text-slate-600">
                 <div>
                   <span className="text-[11px] text-slate-400 block mb-0.5">

@@ -1,7 +1,7 @@
 # 文档链接与站点发布解析 Spec
 
 - 日期：2026-11-16
-- 状态：P2-T047 按 [验收记录](../issues/evidence/P2-T047.md) 本地交付。其余条目为规划。
+- 状态：P2-T047 与 P3-T015 已本地交付。见 [编辑闭环](../issues/evidence/P2-T047.md) 与 [发布联合验收](../issues/evidence/P3-T015.md)。其余条目为规划。
 - 基线：`codex/phase-7-internal-knowledge-access@828418c5d42a426817f045479a7292ea1537e470`；规划开始时工作树干净。执行前须重新检查。
 - 目标：作者能建立同一 Project 内跨 Space 的文档／章节引用，读者能在发布页面直接跳转；错误在发布前可解释、可定位。
 - 范围：先交付现有块引用闭环，再按正式合同扩展行内引用。跨 Site 单独做设计，跨 Project 不在实现范围。
@@ -116,4 +116,4 @@ P3-T016 研究显式 Site + Document 身份引用；需决策目标 Site 选择�
 4. [P2-T049](../issues/phase-2/P2-T049.md)：行内文档引用端到端实现，待 T048 交付后细化。
 5. [P3-T016](../issues/phase-3/P3-T016.md)：跨站点引用设计，独立授权，仅设计。
 
-规划初始状态为 Planned。P2-T047 已自审完成，其后的候选为 [P3-T015](../issues/handoffs/P3-T015-next-session.md)。历史 Phase Gate 状态沿用原判定。
+规划初始状态为 Planned。P2-T047 和 P3-T015 已自审完成，下一候选为 [P2-T048](../issues/handoffs/P2-T048-next-session.md)。历史 Phase Gate 状态沿用原判定。

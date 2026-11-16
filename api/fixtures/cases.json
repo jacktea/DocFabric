@@ -14523,6 +14523,192 @@
         }
       },
       "expect": "invalid"
+    },
+    {
+      "id": "p3-t015-pinned-anchor-missing",
+      "operationId": "createSitePublication",
+      "direction": "response",
+      "status": 422,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/problem+json"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:validation-failed",
+          "title": "Invalid input",
+          "status": 422,
+          "code": "VALIDATION_FAILED",
+          "traceId": "trace-1",
+          "errors": [
+            {
+              "pointer": "/references",
+              "code": "inconsistent"
+            }
+          ],
+          "referenceDiagnostics": [
+            {
+              "sourceKind": "document",
+              "sourceId": "doc-a",
+              "revision": 1,
+              "actualLocale": "en",
+              "targetLocale": "en",
+              "blockId": "ref-1",
+              "pointer": "/content/0/content/1",
+              "reason": "anchor_missing",
+              "targetDocumentId": "doc-b"
+            }
+          ],
+          "diagnosticsTruncated": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p3-t015-masked-target",
+      "operationId": "createSitePreview",
+      "direction": "response",
+      "status": 422,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/problem+json"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:validation-failed",
+          "title": "Invalid input",
+          "status": 422,
+          "code": "VALIDATION_FAILED",
+          "traceId": "trace-1",
+          "errors": [
+            {
+              "pointer": "/references",
+              "code": "inconsistent"
+            }
+          ],
+          "referenceDiagnostics": [
+            {
+              "sourceKind": "document",
+              "sourceId": "doc-a",
+              "revision": 1,
+              "actualLocale": "en",
+              "targetLocale": "en",
+              "blockId": "ref-1",
+              "pointer": "/content/0/content/1",
+              "reason": "target_unavailable"
+            }
+          ],
+          "diagnosticsTruncated": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p3-t015-masked-source",
+      "operationId": "createSitePreview",
+      "direction": "response",
+      "status": 422,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/problem+json"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:validation-failed",
+          "title": "Invalid input",
+          "status": 422,
+          "code": "VALIDATION_FAILED",
+          "traceId": "trace-1",
+          "errors": [
+            {
+              "pointer": "/references",
+              "code": "inconsistent"
+            }
+          ],
+          "referenceDiagnostics": [],
+          "diagnosticsTruncated": false
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "p3-t015-reject-unavailable-target-id",
+      "operationId": "createSitePreview",
+      "direction": "response",
+      "status": 422,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/problem+json"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:validation-failed",
+          "title": "Invalid input",
+          "status": 422,
+          "code": "VALIDATION_FAILED",
+          "traceId": "trace-1",
+          "errors": [
+            {
+              "pointer": "/references",
+              "code": "inconsistent"
+            }
+          ],
+          "referenceDiagnostics": [
+            {
+              "sourceKind": "document",
+              "sourceId": "doc-a",
+              "revision": 1,
+              "actualLocale": "en",
+              "targetLocale": "en",
+              "blockId": "ref-1",
+              "pointer": "/content/0/content/1",
+              "reason": "target_unavailable",
+              "targetDocumentId": "doc-private"
+            }
+          ],
+          "diagnosticsTruncated": false
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "p3-t015-reject-invalid-kdoc-pointer",
+      "operationId": "createSitePublication",
+      "direction": "response",
+      "status": 422,
+      "input": {
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/problem+json"
+        },
+        "body": {
+          "type": "urn:docfabric:problem:validation-failed",
+          "title": "Invalid input",
+          "status": 422,
+          "code": "VALIDATION_FAILED",
+          "traceId": "trace-1",
+          "errors": [
+            {
+              "pointer": "/references",
+              "code": "inconsistent"
+            }
+          ],
+          "referenceDiagnostics": [
+            {
+              "sourceKind": "document",
+              "sourceId": "doc-a",
+              "revision": 1,
+              "actualLocale": "en",
+              "targetLocale": "en",
+              "blockId": "ref-1",
+              "pointer": "/documents/private",
+              "reason": "target_unavailable"
+            }
+          ],
+          "diagnosticsTruncated": false
+        }
+      },
+      "expect": "invalid"
     }
   ]
 }

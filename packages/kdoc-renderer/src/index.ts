@@ -65,3 +65,4 @@ export type {
   KDocMark,
   KDocNode,
 } from "./types.ts";
+export { revealKdocAnchor } from "./anchors.ts";

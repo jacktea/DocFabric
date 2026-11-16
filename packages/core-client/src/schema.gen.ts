@@ -3917,6 +3917,46 @@ export interface components {
       traceId: components["schemas"]["Id"];
       errors: components["schemas"]["InputIssue"][];
     };
+    PublicationCandidateProblem:
+      | components["schemas"]["InvalidProblem"]
+      | components["schemas"]["PublicationReferenceProblem"];
+    /** @description Blocking document references in the proposed Site closure. The generic errors pointer does not locate or count unreadable sources. Only visible occurrences appear in referenceDiagnostics and only those occurrences affect truncation. */
+    PublicationReferenceProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:validation-failed";
+      /** @constant */
+      title: "Invalid input";
+      /** @constant */
+      status: 422;
+      /** @constant */
+      code: "VALIDATION_FAILED";
+      traceId: components["schemas"]["Id"];
+      errors: components["schemas"]["InputIssue"][];
+      referenceDiagnostics: components["schemas"]["PublicationReferenceDiagnostic"][];
+      diagnosticsTruncated: boolean;
+    };
+    PublicationReferenceDiagnostic: {
+      /** @enum {string} */
+      sourceKind: "document" | "faq" | "snippet";
+      sourceId: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      actualLocale: components["schemas"]["Locale"];
+      targetLocale: components["schemas"]["Locale"];
+      blockId: components["schemas"]["Id"];
+      /** @description RFC 6901 pointer to the KDoc node in the exact source revision. */
+      pointer: string;
+      /** @enum {string} */
+      reason:
+        | "target_unavailable"
+        | "source_excluded"
+        | "version_excluded"
+        | "locale_hidden"
+        | "target_unapproved"
+        | "target_archived"
+        | "anchor_missing";
+      /** @description Present only when the caller can read the target Document. */
+      targetDocumentId?: components["schemas"]["Id"];
+    };
     PreconditionRequiredProblem: {
       /** @constant */
       type: "urn:docfabric:problem:precondition-required";
@@ -6003,6 +6043,16 @@ export interface components {
         "application/problem+json": components["schemas"]["InvalidProblem"];
       };
     };
+    /** @description Candidate validation failed. Reference diagnostics are derived for the caller and cover only this Site's selected publication closure. */
+    InvalidPublicationCandidate: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["PublicationCandidateProblem"];
+      };
+    };
     /** @description Malformed request, unsupported condition syntax, missing key, or invalid/expired/cross-scope cursor. */
     BadRequest: {
       headers: {
@@ -7136,7 +7186,7 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["CreationRejected"];
-      422: components["responses"]["Invalid"];
+      422: components["responses"]["InvalidPublicationCandidate"];
     };
   };
   getSitePublication: {
@@ -9898,7 +9948,7 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["CreationRejected"];
-      422: components["responses"]["Invalid"];
+      422: components["responses"]["InvalidPublicationCandidate"];
     };
   };
   getSitePreview: {

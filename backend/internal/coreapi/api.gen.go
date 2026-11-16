@@ -3673,6 +3673,120 @@ func (e PublicationHistoryEntryDisabledReason) Valid() bool {
 	}
 }
 
+// Defines values for PublicationReferenceDiagnosticReason.
+const (
+	PublicationReferenceAnchorMissing     PublicationReferenceDiagnosticReason = "anchor_missing"
+	PublicationReferenceLocaleHidden      PublicationReferenceDiagnosticReason = "locale_hidden"
+	PublicationReferenceSourceExcluded    PublicationReferenceDiagnosticReason = "source_excluded"
+	PublicationReferenceTargetArchived    PublicationReferenceDiagnosticReason = "target_archived"
+	PublicationReferenceTargetUnapproved  PublicationReferenceDiagnosticReason = "target_unapproved"
+	PublicationReferenceTargetUnavailable PublicationReferenceDiagnosticReason = "target_unavailable"
+	PublicationReferenceVersionExcluded   PublicationReferenceDiagnosticReason = "version_excluded"
+)
+
+// Valid indicates whether the value is a known member of the PublicationReferenceDiagnosticReason enum.
+func (e PublicationReferenceDiagnosticReason) Valid() bool {
+	switch e {
+	case PublicationReferenceAnchorMissing:
+		return true
+	case PublicationReferenceLocaleHidden:
+		return true
+	case PublicationReferenceSourceExcluded:
+		return true
+	case PublicationReferenceTargetArchived:
+		return true
+	case PublicationReferenceTargetUnapproved:
+		return true
+	case PublicationReferenceTargetUnavailable:
+		return true
+	case PublicationReferenceVersionExcluded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationReferenceDiagnosticSourceKind.
+const (
+	PublicationReferenceDiagnosticSourceKindDocument PublicationReferenceDiagnosticSourceKind = "document"
+	PublicationReferenceDiagnosticSourceKindFaq      PublicationReferenceDiagnosticSourceKind = "faq"
+	PublicationReferenceDiagnosticSourceKindSnippet  PublicationReferenceDiagnosticSourceKind = "snippet"
+)
+
+// Valid indicates whether the value is a known member of the PublicationReferenceDiagnosticSourceKind enum.
+func (e PublicationReferenceDiagnosticSourceKind) Valid() bool {
+	switch e {
+	case PublicationReferenceDiagnosticSourceKindDocument:
+		return true
+	case PublicationReferenceDiagnosticSourceKindFaq:
+		return true
+	case PublicationReferenceDiagnosticSourceKindSnippet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationReferenceProblemCode.
+const (
+	PublicationReferenceProblemCodeValidationFailed PublicationReferenceProblemCode = "VALIDATION_FAILED"
+)
+
+// Valid indicates whether the value is a known member of the PublicationReferenceProblemCode enum.
+func (e PublicationReferenceProblemCode) Valid() bool {
+	switch e {
+	case PublicationReferenceProblemCodeValidationFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationReferenceProblemStatus.
+const (
+	PublicationReferenceProblemStatusN422 PublicationReferenceProblemStatus = 422
+)
+
+// Valid indicates whether the value is a known member of the PublicationReferenceProblemStatus enum.
+func (e PublicationReferenceProblemStatus) Valid() bool {
+	switch e {
+	case PublicationReferenceProblemStatusN422:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationReferenceProblemTitle.
+const (
+	PublicationReferenceProblemTitleInvalidInput PublicationReferenceProblemTitle = "Invalid input"
+)
+
+// Valid indicates whether the value is a known member of the PublicationReferenceProblemTitle enum.
+func (e PublicationReferenceProblemTitle) Valid() bool {
+	switch e {
+	case PublicationReferenceProblemTitleInvalidInput:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationReferenceProblemType.
+const (
+	PublicationReferenceProblemTypeValidationFailed PublicationReferenceProblemType = "urn:docfabric:problem:validation-failed"
+)
+
+// Valid indicates whether the value is a known member of the PublicationReferenceProblemType enum.
+func (e PublicationReferenceProblemType) Valid() bool {
+	switch e {
+	case PublicationReferenceProblemTypeValidationFailed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReaderAnalyticsFeedbackVote.
 const (
 	Helpful    ReaderAnalyticsFeedbackVote = "helpful"
@@ -8206,6 +8320,11 @@ type PublicationBuildList struct {
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
 }
 
+// PublicationCandidateProblem defines model for PublicationCandidateProblem.
+type PublicationCandidateProblem struct {
+	union json.RawMessage
+}
+
 // PublicationHealth Audit of one immutable Publication artifact. The validator reads only the stored manifest and immutable FAQ payloads; it never resolves against current content, never repairs the snapshot and never builds or activates. status is healthy when no closure issue exists.
 type PublicationHealth struct {
 	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
@@ -8270,6 +8389,56 @@ type PublicationList struct {
 	Items      []PublicationSnapshot     `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
 }
+
+// PublicationReferenceDiagnostic defines model for PublicationReferenceDiagnostic.
+type PublicationReferenceDiagnostic struct {
+	// ActualLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	ActualLocale Locale `json:"actualLocale"`
+	BlockId      Id     `json:"blockId"`
+
+	// Pointer RFC 6901 pointer to the KDoc node in the exact source revision.
+	Pointer    string                                   `json:"pointer"`
+	Reason     PublicationReferenceDiagnosticReason     `json:"reason"`
+	Revision   RevisionNumber                           `json:"revision"`
+	SourceId   Id                                       `json:"sourceId"`
+	SourceKind PublicationReferenceDiagnosticSourceKind `json:"sourceKind"`
+
+	// TargetDocumentId Present only when the caller can read the target Document.
+	TargetDocumentId *Id `json:"targetDocumentId,omitempty"`
+
+	// TargetLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
+	TargetLocale Locale `json:"targetLocale"`
+}
+
+// PublicationReferenceDiagnosticReason defines model for PublicationReferenceDiagnostic.Reason.
+type PublicationReferenceDiagnosticReason string
+
+// PublicationReferenceDiagnosticSourceKind defines model for PublicationReferenceDiagnostic.SourceKind.
+type PublicationReferenceDiagnosticSourceKind string
+
+// PublicationReferenceProblem Blocking document references in the proposed Site closure. The generic errors pointer does not locate or count unreadable sources. Only visible occurrences appear in referenceDiagnostics and only those occurrences affect truncation.
+type PublicationReferenceProblem struct {
+	Code                 PublicationReferenceProblemCode   `json:"code"`
+	DiagnosticsTruncated bool                              `json:"diagnosticsTruncated"`
+	Errors               []InputIssue                      `json:"errors"`
+	ReferenceDiagnostics []PublicationReferenceDiagnostic  `json:"referenceDiagnostics"`
+	Status               PublicationReferenceProblemStatus `json:"status"`
+	Title                PublicationReferenceProblemTitle  `json:"title"`
+	TraceId              Id                                `json:"traceId"`
+	Type                 PublicationReferenceProblemType   `json:"type"`
+}
+
+// PublicationReferenceProblemCode defines model for PublicationReferenceProblem.Code.
+type PublicationReferenceProblemCode string
+
+// PublicationReferenceProblemStatus defines model for PublicationReferenceProblem.Status.
+type PublicationReferenceProblemStatus int
+
+// PublicationReferenceProblemTitle defines model for PublicationReferenceProblem.Title.
+type PublicationReferenceProblemTitle string
+
+// PublicationReferenceProblemType defines model for PublicationReferenceProblem.Type.
+type PublicationReferenceProblemType string
 
 // PublicationResourceContent One manifest-pinned resource of the activation head artifact, served anonymously with its verified digest; readers decode content and re-check sha256 before use.
 type PublicationResourceContent struct {
@@ -9582,6 +9751,9 @@ type IdentityRejected = IdentityRejectedProblem
 
 // Invalid defines model for Invalid.
 type Invalid = InvalidProblem
+
+// InvalidPublicationCandidate defines model for InvalidPublicationCandidate.
+type InvalidPublicationCandidate = PublicationCandidateProblem
 
 // MetadataPreconditionFailed defines model for MetadataPreconditionFailed.
 type MetadataPreconditionFailed = ResourcePreconditionProblem
@@ -12694,6 +12866,68 @@ func (t *PermissionUpdate) UnmarshalJSON(b []byte) error {
 		}
 	}
 
+	return err
+}
+
+// AsInvalidProblem returns the union data inside the PublicationCandidateProblem as a InvalidProblem
+func (t PublicationCandidateProblem) AsInvalidProblem() (InvalidProblem, error) {
+	var body InvalidProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidProblem overwrites any union data inside the PublicationCandidateProblem as the provided InvalidProblem
+func (t *PublicationCandidateProblem) FromInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidProblem performs a merge with any union data inside the PublicationCandidateProblem, using the provided InvalidProblem
+func (t *PublicationCandidateProblem) MergeInvalidProblem(v InvalidProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPublicationReferenceProblem returns the union data inside the PublicationCandidateProblem as a PublicationReferenceProblem
+func (t PublicationCandidateProblem) AsPublicationReferenceProblem() (PublicationReferenceProblem, error) {
+	var body PublicationReferenceProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPublicationReferenceProblem overwrites any union data inside the PublicationCandidateProblem as the provided PublicationReferenceProblem
+func (t *PublicationCandidateProblem) FromPublicationReferenceProblem(v PublicationReferenceProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePublicationReferenceProblem performs a merge with any union data inside the PublicationCandidateProblem, using the provided PublicationReferenceProblem
+func (t *PublicationCandidateProblem) MergePublicationReferenceProblem(v PublicationReferenceProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PublicationCandidateProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PublicationCandidateProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
 	return err
 }
 
@@ -24883,6 +25117,15 @@ type InvalidApplicationProblemPlusJSONResponse struct {
 	Body InvalidProblem
 
 	Headers InvalidResponseHeaders
+}
+
+type InvalidPublicationCandidateResponseHeaders struct {
+	CacheControl string
+}
+type InvalidPublicationCandidateApplicationProblemPlusJSONResponse struct {
+	Body PublicationCandidateProblem
+
+	Headers InvalidPublicationCandidateResponseHeaders
 }
 
 type MetadataPreconditionFailedResponseHeaders struct {
@@ -42367,7 +42610,7 @@ func (response CreateSitePreview409ApplicationProblemPlusJSONResponse) VisitCrea
 }
 
 type CreateSitePreview422ApplicationProblemPlusJSONResponse struct {
-	InvalidApplicationProblemPlusJSONResponse
+	InvalidPublicationCandidateApplicationProblemPlusJSONResponse
 }
 
 func (response CreateSitePreview422ApplicationProblemPlusJSONResponse) VisitCreateSitePreviewResponse(w http.ResponseWriter) error {
@@ -43014,7 +43257,7 @@ func (response CreateSitePublication409ApplicationProblemPlusJSONResponse) Visit
 }
 
 type CreateSitePublication422ApplicationProblemPlusJSONResponse struct {
-	InvalidApplicationProblemPlusJSONResponse
+	InvalidPublicationCandidateApplicationProblemPlusJSONResponse
 }
 
 func (response CreateSitePublication422ApplicationProblemPlusJSONResponse) VisitCreateSitePublicationResponse(w http.ResponseWriter) error {

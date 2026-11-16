@@ -68,3 +68,11 @@ Reader & Publishing Acceptance
 ## Exit
 
 [P3-EXIT](../GATES.md#p3-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。
+
+## P3-E04
+
+### 文档链接发布与跨站设计（2026-11-16 退出后增补）
+
+[统一 Spec](../../design/document-links-spec.md)。依赖与 Owner 以注册表为准。历史阶段门禁沿用原判定。
+
+- [P3-T015](P3-T015.md)：发布引用诊断与站内跳转联合验收，Done / self_review_passed（自审）。

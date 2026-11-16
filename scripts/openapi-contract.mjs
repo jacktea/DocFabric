@@ -508,6 +508,8 @@ export function compileAPI(api) {
     allErrors: true,
     ownProperties: true,
   });
+  // Go enum names are generator annotations with no wire semantics.
+  ajv.addKeyword("x-enum-varnames");
   // Editorial audit timestamps use RFC3339; do not silently ignore the format.
   ajv.addFormat("date-time", {
     type: "string",

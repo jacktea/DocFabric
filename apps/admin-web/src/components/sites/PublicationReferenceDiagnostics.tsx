@@ -1,0 +1,87 @@
+import { useEffect, useState } from "react";
+import { buildBlockLink } from "@docfabric/kdoc-editor/core";
+import type { PublicationReferenceProblem } from "../../services/siteService.ts";
+
+const reasonLabels: Record<
+  PublicationReferenceProblem["referenceDiagnostics"][number]["reason"],
+  string
+> = {
+  target_unavailable: "目标文档不可用。请核对引用。",
+  source_excluded: "目标文档未纳入本站内容来源。",
+  version_excluded: "目标文档不适用于本站产品版本。",
+  locale_hidden: "目标语言缺失，目标文档在此次发布中隐藏。",
+  target_unapproved: "目标文档没有可供发布的已批准修订。",
+  target_archived: "目标文档的空间或语言已归档。",
+  anchor_missing: "目标章节在本次选中的已批准修订中不存在。",
+};
+
+export function PublicationReferenceDiagnostics({
+  projectId,
+  report,
+}: {
+  projectId: string;
+  report: PublicationReferenceProblem;
+}) {
+  const [expiredReport, setExpiredReport] =
+    useState<PublicationReferenceProblem>();
+  useEffect(() => {
+    const expire = () => setExpiredReport(report);
+    const timer = window.setTimeout(expire, 60_000);
+    window.addEventListener("focus", expire);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", expire);
+    };
+  }, [report]);
+  if (expiredReport === report)
+    return <p>引用诊断已过期。请重新解析以查看当前结果。</p>;
+
+  return (
+    <section aria-label="发布引用诊断" className="space-y-2 break-words">
+      <p className="font-medium">文档引用阻止了本次发布</p>
+      {report.referenceDiagnostics.length === 0 ? (
+        <p>当前账号没有可查看的引用位置。</p>
+      ) : (
+        <ul className="space-y-2">
+          {report.referenceDiagnostics.map((item) => {
+            const documentLink = item.sourceKind === "document";
+            const path = documentLink
+              ? buildBlockLink({
+                  projectId,
+                  documentId: item.sourceId,
+                  locale: item.actualLocale,
+                  blockId: item.blockId,
+                }) + `&mode=review&revision=${item.revision}&view=full`
+              : `#/project/${encodeURIComponent(projectId)}/${item.sourceKind === "faq" ? "faq" : "snippets"}?${new URLSearchParams(
+                  {
+                    [item.sourceKind + "Id"]: item.sourceId,
+                    locale: item.actualLocale,
+                  },
+                )}`;
+            return (
+              <li
+                className="min-w-0 rounded border border-current/15 p-2"
+                key={`${item.sourceKind}/${item.sourceId}/${item.revision}/${item.targetLocale}/${item.pointer}`}
+              >
+                <p>{reasonLabels[item.reason]}</p>
+                <p className="break-all text-xs">
+                  {item.sourceId} · #{item.revision} · {item.actualLocale}
+                  {item.actualLocale !== item.targetLocale &&
+                    ` → ${item.targetLocale}`}
+                  {" · "}
+                  {item.blockId}
+                </p>
+                <a className="underline underline-offset-2" href={path}>
+                  {documentLink ? "定位源引用" : "打开来源"}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {report.diagnosticsTruncated && (
+        <p>显示前 100 处可见引用。处理后重新解析可查看其余问题。</p>
+      )}
+    </section>
+  );
+}

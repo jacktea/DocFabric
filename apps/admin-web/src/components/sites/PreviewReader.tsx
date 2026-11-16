@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import {
   renderKdocHtml,
+  revealKdocAnchor,
   type KDocNode,
   type KdocRenderContext,
 } from "@docfabric/kdoc-renderer";
@@ -36,14 +37,21 @@ export function PreviewReader({
   document,
   locale,
   resources,
-  onNavigate,
+  hrefFor,
+  anchor,
+  navigationStarted,
 }: {
   manifest: PreviewManifest;
   document: PreviewDocument | undefined;
   locale: string;
   resources: Record<string, string>;
-  onNavigate: (route: string) => void;
+  hrefFor: (route: string) => string;
+  anchor: string;
+  navigationStarted: boolean;
 }) {
+  const article = useRef<HTMLElement>(null);
+  const contentHeading = useRef<HTMLHeadingElement>(null);
+
   const navigate = (items: PreviewNavigation[]): ReactNode => (
     <ul className="space-y-2">
       {items.map((item, i) => {
@@ -59,15 +67,15 @@ export function PreviewReader({
         return (
           <li key={i}>
             {doc ? (
-              <button
+              <a
                 className="text-left text-sm underline-offset-4 hover:underline"
-                onClick={() => onNavigate(doc.route)}
+                href={hrefFor(doc.route)}
                 aria-current={
                   document?.route === doc.route ? "page" : undefined
                 }
               >
                 {item.label}
-              </button>
+              </a>
             ) : (
               <span className="text-sm font-medium">{item.label}</span>
             )}
@@ -126,14 +134,29 @@ export function PreviewReader({
         if (!target) return null;
         const anchor =
           typeof attrs.blockId === "string" ? `#${attrs.blockId}` : "";
-        return { href: target.route + anchor, title: target.title };
+        return { href: hrefFor(target.route + anchor), title: target.title };
       },
     });
     return renderKdocHtml(document.body.content as KDocNode[], {
       context: contextFor(document.bindings),
       idPrefix: "preview-block-",
+      blockHref: (blockId) => hrefFor(document.route + "#" + blockId),
     });
-  }, [document, manifest, resources]);
+  }, [document, manifest, resources, hrefFor]);
+
+  const markup = useMemo(() => ({ __html: html }), [html]);
+
+  useEffect(() => {
+    if (!navigationStarted) return;
+    const fragment = anchor
+      ? window.document.getElementById("preview-block-" + anchor)
+      : null;
+    if (fragment && article.current?.contains(fragment)) {
+      revealKdocAnchor(fragment);
+    } else {
+      contentHeading.current?.focus();
+    }
+  }, [anchor, document?.route, navigationStarted, markup]);
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -142,10 +165,22 @@ export function PreviewReader({
       copyCode(copy);
       return;
     }
-    const route = target.closest<HTMLElement>("[data-kdoc-route]");
-    if (route) {
-      event.preventDefault();
-      onNavigate(route.dataset.kdocRoute ?? "");
+    const link = target.closest<HTMLAnchorElement>("a");
+    if (
+      link?.href === window.location.href &&
+      anchor &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
+      const fragment = window.document.getElementById(
+        "preview-block-" + anchor,
+      );
+      if (fragment && article.current?.contains(fragment)) {
+        event.preventDefault();
+        revealKdocAnchor(fragment);
+      }
     }
   };
 
@@ -165,21 +200,30 @@ export function PreviewReader({
         )}
       </nav>
       <article
+        ref={article}
         className="flex-1 min-w-0 break-words p-6 overflow-y-auto"
         aria-label="快照正文"
       >
         <div className="mx-auto max-w-[820px]">
           {document ? (
             <>
-              <p className="text-xs" style={{ color: "var(--preview-muted)" }}>
-                已批准修订 #{document.revision} · {document.locale.actual}
-                {document.locale.fallback ? " · 未翻译，显式回退" : ""}
-              </p>
-              <h2 className="mt-3 text-2xl font-semibold mb-6">
+              {document.locale.fallback ? (
+                <p
+                  className="text-xs"
+                  style={{ color: "var(--preview-muted)" }}
+                >
+                  未翻译，显示 {document.locale.actual} 内容
+                </p>
+              ) : null}
+              <h2
+                ref={contentHeading}
+                tabIndex={-1}
+                className="mt-3 text-2xl font-semibold mb-6"
+              >
                 {document.title}
               </h2>
               <div className="kdoc-body" onClick={handleClick}>
-                <div dangerouslySetInnerHTML={{ __html: html }} />
+                <div dangerouslySetInnerHTML={markup} />
               </div>
             </>
           ) : (

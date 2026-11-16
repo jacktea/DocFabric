@@ -11,7 +11,7 @@ import {
   loadFaqPayload,
   loadReaderSource,
 } from "../lib/loader";
-import { isPrivateMode } from "../lib/private";
+import { isPrivateMode, PrivateAccessError } from "../lib/private";
 import {
   readerRouteProps,
   readerRoutes,
@@ -64,7 +64,7 @@ const source =
 const props: Props = isPrivateMode()
   ? (() => {
       const resolved = readerRouteProps(source, Astro.params.slug);
-      if (!resolved) throw new Error("private reader route was not resolved");
+      if (!resolved) throw new PrivateAccessError(404);
       return resolved as Props;
     })()
   : (Astro.props as Props);

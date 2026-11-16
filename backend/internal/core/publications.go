@@ -61,6 +61,7 @@ func snapshotIssues(issues ...[2]string) *projectResponse {
 type pinnedFunnel struct {
 	pinned         map[string]map[string]*pinnedDocument
 	hidden         map[string][]map[string]any
+	excluded       map[string]map[string]coreapi.PublicationReferenceDiagnosticReason
 	summary        coreapi.PublicationSnapshotSummary
 	archivedOrder  []string
 	documents      []string // deduplicated identities, C-collation sorted
@@ -84,6 +85,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	f := &pinnedFunnel{
 		pinned:        map[string]map[string]*pinnedDocument{},
 		hidden:        map[string][]map[string]any{},
+		excluded:      map[string]map[string]coreapi.PublicationReferenceDiagnosticReason{},
 		summary:       coreapi.PublicationSnapshotSummary{},
 		archivedOrder: []string{},
 	}
@@ -274,6 +276,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	for _, target := range targets {
 		key := normalizeLocale(target)
 		f.pinned[key] = map[string]*pinnedDocument{}
+		f.excluded[key] = map[string]coreapi.PublicationReferenceDiagnosticReason{}
 		for _, document := range ids {
 			if revision := native(document, key); revision != nil {
 				f.pinned[key][document] = &pinnedDocument{document: document, space: spaces[document], target: target, actual: target, revision: variants[key][document].approved, title: revision.title, audience: revision.audience}
@@ -289,12 +292,16 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			switch {
 			case !has:
 				f.summary.HiddenMissingLocale++
+				f.excluded[key][document] = "locale_hidden"
 			case variant.state == "archived":
 				f.summary.ExcludedArchivedVariant++
+				f.excluded[key][document] = "target_archived"
 			case variant.approved == 0:
 				f.summary.HiddenNoApprovedRevision++
+				f.excluded[key][document] = "target_unapproved"
 			default:
 				f.summary.ExcludedVersionMismatch++
+				f.excluded[key][document] = "version_excluded"
 			}
 			f.summary.Hidden++
 			f.hidden[key] = append(f.hidden[key], map[string]any{"kind": "document", "documentId": document, "spaceId": spaces[document], "targetLocale": target, "reason": "missing_approved_translation"})
@@ -685,6 +692,20 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 	}
 
+	references := publicationReferences{
+		session: s, project: project, funnel: funnel, read: map[string]documentRow{},
+		items: []coreapi.PublicationReferenceDiagnostic{},
+	}
+	for _, key := range targetKeys(targets) {
+		for _, document := range ids {
+			if pin := pinned[key][document]; pin != nil {
+				if err := references.check("document", document, pin.actual, pin.target, pin.revision, pin.body); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
+
 	// Navigation lowering: routes first (manual pages and generated Collection
 	// children claim the reader paths), then one tree per target locale.
 	nav, err := s.loadSiteNavigation(id, true)
@@ -1013,15 +1034,8 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				if reject != nil {
 					return snapshotIssues(*reject), nil
 				}
-				for _, binding := range bindings["documents"].([]map[string]any) {
-					referenced, _ := binding["documentId"].(string)
-					target := pinned[key][referenced]
-					if target == nil {
-						return snapshotIssues([2]string{"/faqs/" + faq + "/blocks/" + binding["blockId"].(string), "inconsistent"}), nil
-					}
-					if anchor := documentRefAnchor(map[string]any{"body": answerBody}, binding["blockId"].(string)); anchor != "" && !hasBlockId(target.body, anchor) {
-						return snapshotIssues([2]string{"/faqs/" + faq + "/blocks/" + binding["blockId"].(string), "inconsistent"}), nil
-					}
+				if err := references.check("faq", faq, pin.actual, pin.target, pin.revision, answerBody); err != nil {
+					return nil, err
 				}
 				categories := []map[string]any{}
 				for _, category := range pin.categories {
@@ -1117,26 +1131,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 	}
 
-	// documentRef integrity: a visible document may only reference documents
-	// visible in the same target locale, and a KDoc anchor block must exist in
-	// the referenced revision's pinned body.
-	for _, entry := range manifestDocuments {
-		localeValue := entry["locale"].(map[string]any)
-		targetKey := normalizeLocale(localeValue["target"].(string))
-		documentId := entry["documentId"].(string)
-		bindings := entry["bindings"].(map[string]any)
-		for _, binding := range bindings["documents"].([]map[string]any) {
-			referenced, _ := binding["documentId"].(string)
-			target := pinned[targetKey][referenced]
-			if target == nil {
-				return snapshotIssues([2]string{"/documents/" + documentId + "/blocks/" + binding["blockId"].(string), "inconsistent"}), nil
-			}
-			if anchor := documentRefAnchor(entry, binding["blockId"].(string)); anchor != "" && !hasBlockId(target.body, anchor) {
-				return snapshotIssues([2]string{"/documents/" + documentId + "/blocks/" + binding["blockId"].(string), "inconsistent"}), nil
-			}
-		}
-	}
-
 	// Snippet closure: exact approved revisions of the host locale, recursively,
 	// with cycle rejection — the manifest forbids re-resolution by consumers.
 	inProgress := map[string]bool{}
@@ -1169,9 +1163,15 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		if reject != nil {
 			return snapshotIssues(*reject), nil
 		}
+		if err := references.check("snippet", snippetID, locale, locale, revisionNumber, snippetBody); err != nil {
+			return nil, err
+		}
 		snippets[snippetKey] = map[string]any{"snippetId": snippetID, "revision": revisionNumber, "locale": locale, "body": snippetBody, "bindings": bindings}
 		done[snippetKey] = true
 		delete(inProgress, snippetKey)
+	}
+	if references.blocked {
+		return references.rejection(), nil
 	}
 	snippetList := make([]map[string]any, 0, len(snippets))
 	for _, value := range snippets {

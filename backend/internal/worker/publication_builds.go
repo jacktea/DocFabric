@@ -291,6 +291,9 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			files[r.Path] = content
 			total += len(content)
 		}
+		if !core.ValidPublicationDocumentReferences(manifest, files) {
+			return finish("SNAPSHOT_INVALID", "", "", 0)
+		}
 		if err = stage("building"); err != nil {
 			return err
 		}

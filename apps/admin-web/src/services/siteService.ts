@@ -3,6 +3,14 @@ import type { Tagged } from "./editorService.ts";
 import { apiFetch } from "./http.ts";
 
 type Schemas = components["schemas"];
+export type PublicationReferenceProblem =
+  Schemas["PublicationReferenceProblem"];
+export type SiteRequestError = Error & {
+  status?: number;
+  code?: string;
+  issues?: Schemas["InputIssue"][];
+  referenceProblem?: PublicationReferenceProblem;
+};
 export type SitePreview = Schemas["SitePreview"];
 export type Site = Schemas["Site"];
 export type SiteDraft = Schemas["SiteDraft"];
@@ -214,10 +222,14 @@ export class HttpSiteService implements SiteService {
       // 422 generation rejections carry closed-vocabulary pointers; surface
       // them verbatim instead of hiding the exact failing scope.
       try {
-        const problem = (await response.json()) as {
-          code?: string;
-          errors?: { pointer: string; code: string }[];
-        };
+        const problem = (await response.json()) as Partial<
+          Omit<PublicationReferenceProblem, "code">
+        > & { code?: string };
+        if (
+          response.status === 422 &&
+          Array.isArray(problem.referenceDiagnostics)
+        )
+          Object.assign(error, { referenceProblem: problem });
         if (problem.code) Object.assign(error, { code: problem.code });
         if (problem.code === "ACTIVATION_CONFLICT")
           error.message = "线上候选已变化，请重新比较后确认激活。";

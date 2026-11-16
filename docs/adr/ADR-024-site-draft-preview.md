@@ -81,3 +81,29 @@ must decide "has this Site ever previewed" from real Core state instead of
 inventing a parallel progress store, and no historical operation enumerated
 preview records. No new events, migrations or writes; the summaries cannot
 activate a Site or replace the exact single-preview semantics above.
+
+## Amendment (2026-11-16, P3-T015)
+
+OpenAPI 0.59.0 extends the 422 response of `createSitePreview` and
+`createSitePublication` with `PublicationReferenceProblem`. Both operations
+check block `documentRef` occurrences against the same Site source, product
+version and Locale funnel used to pin candidate bodies. A visible source gets
+its exact revision, actual/target Locale, block ID and KDoc pointer. An absent,
+out-of-Project or unreadable target has a single masked reason. Unreadable
+sources contribute no rows or truncation signal. The response exposes at most
+100 authorized occurrences. Content-health reports remain independently scoped
+under ADR-045.
+
+The preview build endpoint still rejects a stale context before queueing. The
+Worker validates the actual stored manifest and digest-checked FAQ payloads
+for one binding per document reference and for presence of the pinned target
+and anchor. The exact-snapshot build endpoint continues to accept historical
+immutable input under its existing admission rules. A reference failure in the
+Worker records `SNAPSHOT_INVALID` before creating a build artifact.
+
+A preview document link retains the authenticated Site and Preview identities
+in the console route, plus the selected document route and anchor. The reader
+link uses the current artifact's route and anchor. The console and reader open
+enclosing details and focus the rendered anchor. A subsequent reader request
+follows the current serving boundary. After activation an old route may return
+404, and rollback can restore a retained route.

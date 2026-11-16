@@ -66,6 +66,8 @@ export interface KdocRenderOptions {
   context?: KdocRenderContext;
   /** Prefix for emitted DOM ids (the preview uses "preview-block-"). */
   idPrefix?: string;
+  /** Map an authored local block link into a host-controlled route. */
+  blockHref?: (blockId: string) => string;
   /** Emit id attributes on blocks; default true. */
   emitIds?: boolean;
   /** Maximum nested snippet expansion depth; default 32. */

@@ -24,7 +24,9 @@ import { startObjectStorage } from "./object-storage.mjs";
 
 const verifyBrowser = process.argv.includes("--browser");
 const verifyReferences = process.argv.includes("--document-references");
-const needsSession = verifyBrowser || verifyReferences;
+const verifyPublicationLinks = process.argv.includes("--publication-links");
+const needsSession =
+  verifyBrowser || verifyReferences || verifyPublicationLinks;
 const browserEmail = "search-member@example.test";
 const browserPassword = crypto.randomBytes(18).toString("hex");
 const root = process.cwd();
@@ -292,6 +294,7 @@ try {
     ...storage.env,
     DOCFABRIC_S3_BUCKET: "admin-query-test",
     DOCFABRIC_S3_PREFIX: "admin-query-test/",
+    DOCFABRIC_OIDC_SECRET_KEY: crypto.randomBytes(32).toString("hex"),
   };
 
   // 4. Identity Bootstrap
@@ -488,7 +491,7 @@ try {
       admin.bearerToken,
       {
         expectedWorkingCopyVersion: draft.body.workingCopyVersion,
-        expectedApprovedRevision: null,
+        expectedApprovedRevision: draft.body.approvedRevision,
       },
       idem(),
     );
@@ -508,7 +511,7 @@ try {
       {
         action: "submit",
         revision: revisionNo,
-        expectedApprovedRevision: null,
+        expectedApprovedRevision: draft.body.approvedRevision,
       },
       { ...idem(), "If-Match": etagOf(editorial) },
     );
@@ -531,7 +534,7 @@ try {
       {
         action: "approve",
         revision: revisionNo,
-        expectedApprovedRevision: null,
+        expectedApprovedRevision: draft.body.approvedRevision,
       },
       { ...idem(), "If-Match": etagOf(editorial) },
     );
@@ -1363,6 +1366,25 @@ try {
     "PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests",
   );
 
+  if (verifyPublicationLinks) {
+    const { verifyPublicationReferences } = await import(
+      "./publication-references-browser.mjs"
+    );
+    await verifyPublicationReferences({
+      base,
+      projectId,
+      temp,
+      sql,
+      email: browserEmail,
+      password: browserPassword,
+      admin: (method, route, body, headers) =>
+        op(method, route, admin.bearerToken, body, headers),
+      member: (method, route, body, headers) =>
+        op(method, route, member.bearerToken, body, headers),
+      outsiderToken: external.bearerToken,
+      approveDoc,
+    });
+  }
   if (verifyReferences) {
     const { verifyDocumentReferences } = await import(
       "./admin-document-references-browser.mjs"

@@ -60,7 +60,11 @@ const missing = (node: KDocNode, options: KdocRenderOptions, text: string) =>
 
 /* ----------------------------------------------------------------- inline */
 
-function renderMarks(text: string, marks: KDocMark[] | undefined): string {
+function renderMarks(
+  text: string,
+  marks: KDocMark[] | undefined,
+  blockHref?: KdocRenderOptions["blockHref"],
+): string {
   let result = text;
   for (const mark of marks ?? []) {
     const attrs = mark.attrs ?? {};
@@ -100,7 +104,9 @@ function renderMarks(text: string, marks: KDocMark[] | undefined): string {
         break;
       }
       case "link": {
-        const href = safeHref(attrs.href);
+        const safe = safeHref(attrs.href);
+        const href =
+          safe?.startsWith("#") && blockHref ? blockHref(safe.slice(1)) : safe;
         result = href
           ? `<a class="kdoc-link" href="${escapeHtml(href)}" rel="noopener noreferrer">${result}</a>`
           : result;
@@ -114,15 +120,18 @@ function renderMarks(text: string, marks: KDocMark[] | undefined): string {
 }
 
 /** Inline children of a block. Unknown inline nodes render as their text. */
-export function renderInline(nodes: KDocNode[] | undefined): string {
+export function renderInline(
+  nodes: KDocNode[] | undefined,
+  blockHref?: KdocRenderOptions["blockHref"],
+): string {
   return (nodes ?? [])
     .map((node) => {
       if (node.type === "text")
-        return renderMarks(escapeHtml(node.text ?? ""), node.marks);
+        return renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
       if (node.type === "hardBreak") return "<br />";
       if (node.type === "mention")
         return `<span class="kdoc-mention" aria-label="提及">@</span>`;
-      return renderMarks(escapeHtml(node.text ?? ""), node.marks);
+      return renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
     })
     .join("");
 }
@@ -194,6 +203,7 @@ function renderBlock(
     renderInline(
       node.content ??
         (node.text !== undefined ? [{ type: "text", text: node.text }] : []),
+      options.blockHref,
     );
 
   switch (node.type) {
