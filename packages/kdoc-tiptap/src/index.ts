@@ -1,6 +1,9 @@
 import { inspectDocumentLinks } from "./document-links.mjs";
+import { inspectCrossSiteDocumentLinks } from "./cross-site-links.mjs";
 import validate from "./generated/validator.js";
+import validateV2 from "./generated/validator-v2.js";
 import { nodeSpecs } from "./generated/nodes.ts";
+import { nodeSpecsV2 } from "./generated/nodes-v2.ts";
 
 export type Json =
   | null
@@ -9,10 +12,12 @@ export type Json =
   | string
   | Json[]
   | { [key: string]: Json };
-export type KDocNodeType = keyof typeof nodeSpecs;
+export type KDocNodeType = keyof typeof nodeSpecs | keyof typeof nodeSpecsV2;
 /** Closed V1 mark set; `link` requires href, `textStyle` carries the closed
  * color/fontSize pair, and `highlight` may carry an optional closed
- * color/opacity pair (P2-T033; absent attrs keeps the reader default). */
+ * color/opacity pair (P2-T033; absent attrs keeps the reader default). The
+ * P3-T017 V2 language adds `crossSiteDocumentLink` with explicit Site and
+ * Document identity and author-maintained text runs. */
 export type KDocMark =
   | {
       type: "bold" | "italic" | "underline" | "strike" | "code";
@@ -26,6 +31,15 @@ export type KDocMark =
       type: "documentLink";
       attrs: { occurrenceId: string; documentId: string; blockId?: string };
     }
+  | {
+      type: "crossSiteDocumentLink";
+      attrs: {
+        occurrenceId: string;
+        siteId: string;
+        documentId: string;
+        blockId?: string;
+      };
+    }
   | { type: "textStyle"; attrs: { color?: string; fontSize?: number } };
 /** Runtime schema validation further constrains each node's attributes/children. */
 export interface KDocNode {
@@ -38,7 +52,7 @@ export interface KDocNode {
 }
 export interface KDocDocument {
   schema: "kdoc";
-  version: 1;
+  version: 1 | 2;
   type: "document";
   content: KDocNode[];
 }
@@ -144,18 +158,28 @@ function snapshot(input: unknown): AdapterResult<Json> {
   return issues.length ? { ok: false, issues } : { ok: true, value };
 }
 
-function validateKDoc(
-  value: Json,
-  locate: (path: string) => string,
-): AdapterIssue[] {
-  if (!validate(value)) {
-    return (validate.errors ?? []).map(
-      (error: {
+interface StandaloneValidate {
+  (value: unknown): boolean;
+  errors?:
+    | {
         instancePath: string;
         keyword: string;
         params: Record<string, string>;
         message?: string;
-      }) => {
+      }[]
+    | null;
+}
+
+function validateKDoc(
+  value: Json,
+  locate: (path: string) => string,
+  v2 = false,
+): AdapterIssue[] {
+  const check: StandaloneValidate = v2
+    ? (validateV2 as StandaloneValidate)
+    : validate;
+  if (!check(value)) {
+    return (check.errors ?? []).map((error) => {
         let path = error.instancePath;
         const prop =
           error.params.additionalProperty ??
@@ -191,14 +215,36 @@ function validateKDoc(
   for (const finding of inspectDocumentLinks(document).issues) {
     issues.push(issue(locate(finding.path), "schema", finding.message));
   }
+  if (v2)
+    for (const finding of inspectCrossSiteDocumentLinks(document).issues) {
+      issues.push(issue(locate(finding.path), "schema", finding.message));
+    }
   return issues;
+}
+
+/** The root `version` marker is the only version discriminator. */
+function isV2(value: Json): boolean {
+  return record(value) && value.version === 2;
+}
+
+/** V2 is produced exactly when the editor payload carries cross-site content;
+ * removing every cross-site node/mark yields the explicit V1 projection. */
+function containsCrossSite(value: Json): boolean {
+  if (Array.isArray(value)) return value.some(containsCrossSite);
+  if (!record(value)) return false;
+  if (value.type === "crossSiteDocumentRef") return true;
+  const marks = value.marks;
+  if (Array.isArray(marks))
+    for (const mark of marks)
+      if (record(mark) && mark.type === "crossSiteDocumentLink") return true;
+  return Object.values(value).some(containsCrossSite);
 }
 
 /** No I/O, ID generation, reference resolution, mutation or partial success. */
 export function kdocToTiptap(input: unknown): AdapterResult<TiptapDocument> {
   const copied = snapshot(input);
   if (!copied.ok) return copied;
-  const issues = validateKDoc(copied.value, (path) => path);
+  const issues = validateKDoc(copied.value, (path) => path, isV2(copied.value));
   if (issues.length) return { ok: false, issues };
   const convert = (node: KDocNode): TiptapNode => {
     const { id, attrs, content, ...rest } = node;
@@ -221,6 +267,20 @@ export function kdocToTiptap(input: unknown): AdapterResult<TiptapDocument> {
 export function tiptapToKdoc(input: unknown): AdapterResult<KDocDocument> {
   const copied = snapshot(input);
   if (!copied.ok) return copied;
+  // The editor payload decides the emitted language: any cross-site node or
+  // mark makes the document V2; removing all of them is the explicit V1
+  // projection the write path may save with the switch closed.
+  const v2 = containsCrossSite(copied.value);
+  // Both generated metadata sets share one structural shape; the branch only
+  // widens the known node names with the cross-site block.
+  interface NodeSpec {
+    block: boolean;
+    attrs: boolean;
+    content: boolean;
+    emptyContent: boolean;
+    attrsRequired: boolean;
+  }
+  const specs: Record<string, NodeSpec> = v2 ? nodeSpecsV2 : nodeSpecs;
   const issues: AdapterIssue[] = [];
   const paths = new Map<string, string>();
   const mapPath = (path: string): string => {
@@ -241,7 +301,7 @@ export function tiptapToKdoc(input: unknown): AdapterResult<KDocDocument> {
         ? type !== "doc"
         : node.type === "divider" ||
           typeof type !== "string" ||
-          !own(nodeSpecs, type)
+          !own(specs, type)
     ) {
       issues.push(
         issue(path + "/type", "unknown_node", "Unsupported editor node"),
@@ -256,7 +316,7 @@ export function tiptapToKdoc(input: unknown): AdapterResult<KDocDocument> {
           emptyContent: true,
           attrsRequired: false,
         }
-      : nodeSpecs[type as KDocNodeType];
+      : specs[type as string];
     const allowed = new Set(
       root
         ? ["type", "content"]
@@ -277,7 +337,7 @@ export function tiptapToKdoc(input: unknown): AdapterResult<KDocDocument> {
           ),
         );
     const out: Obj = root
-      ? { schema: "kdoc", version: 1, type: "document" }
+      ? { schema: "kdoc", version: v2 ? 2 : 1, type: "document" }
       : { type: type as string };
     if (spec.block || spec.attrs) {
       if (node.attrs !== undefined && !record(node.attrs)) {
@@ -322,7 +382,7 @@ export function tiptapToKdoc(input: unknown): AdapterResult<KDocDocument> {
   };
   const value = convert(copied.value, "", true);
   if (issues.length) return { ok: false, issues };
-  issues.push(...validateKDoc(value, mapPath));
+  issues.push(...validateKDoc(value, mapPath, v2));
   return issues.length
     ? { ok: false, issues }
     : { ok: true, value: value as unknown as KDocDocument };

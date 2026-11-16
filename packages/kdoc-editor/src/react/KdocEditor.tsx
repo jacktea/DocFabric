@@ -103,6 +103,17 @@ import {
   type DocumentLinkRequest,
 } from "../core/documentLinks.ts";
 export type { DocumentLinkRequest } from "../core/documentLinks.ts";
+import {
+  crossSiteDocumentLinkRequest,
+  crossSiteDocumentLinkSelection,
+  removeCrossSiteDocumentLink,
+  type CrossSiteDocumentLinkRequest,
+  type CrossSiteDocumentRefTarget,
+} from "../core/crossSiteDocumentLinks.ts";
+export type {
+  CrossSiteDocumentLinkRequest,
+  CrossSiteDocumentRefTarget,
+} from "../core/crossSiteDocumentLinks.ts";
 import { useKdocEditor } from "./useKdocEditor.ts";
 
 export type KdocEditorMode = "edit" | "preview";
@@ -162,6 +173,12 @@ export interface KdocEditorProps {
   onRequestDocumentRef?: (blockId: string) => void;
   documentLinkProject?: string;
   onRequestDocumentLink?: (request: DocumentLinkRequest) => void;
+  /** P3-T019 跨站点块引用选择器请求（结果经 handle 回填）。 */
+  onRequestCrossSiteDocumentRef?: (blockId: string) => void;
+  /** P3-T019 跨站点行内引用选择器请求。 */
+  onRequestCrossSiteDocumentLink?: (
+    request: CrossSiteDocumentLinkRequest,
+  ) => void;
   onRequestSnippetRef?: (blockId: string) => void;
   onCopyBlockLink?: (blockId: string) => void;
   onDownloadAttachment?: (assetId: string) => void;
@@ -195,6 +212,11 @@ export interface KdocEditorHandle {
   changeDocumentRef(
     referenceId: string,
     target?: { documentId: string; blockId?: string },
+  ): void;
+  insertCrossSiteDocumentRef(target: CrossSiteDocumentRefTarget): void;
+  changeCrossSiteDocumentRef(
+    referenceId: string,
+    target?: CrossSiteDocumentRefTarget,
   ): void;
   updateSnippetRevision(blockId: unknown, revision: number): void;
   focus(): void;
@@ -239,6 +261,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onRequestDocumentRef,
       documentLinkProject,
       onRequestDocumentLink,
+      onRequestCrossSiteDocumentRef,
+      onRequestCrossSiteDocumentLink,
       onRequestSnippetRef,
       onCopyBlockLink,
       onDownloadAttachment,
@@ -268,6 +292,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onChange,
       onRequestAsset,
       onRequestDocumentRef,
+      onRequestCrossSiteDocumentRef,
       onRequestSnippetRef,
       onCopyBlockLink,
       onDownloadAttachment,
@@ -276,6 +301,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       onChange,
       onRequestAsset,
       onRequestDocumentRef,
+      onRequestCrossSiteDocumentRef,
       onRequestSnippetRef,
       onCopyBlockLink,
       onDownloadAttachment,
@@ -429,7 +455,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       if (
         !isCell &&
         sel.empty &&
-        !documentLinkSelection(e.state)?.occurrenceId
+        !documentLinkSelection(e.state)?.occurrenceId &&
+        !crossSiteDocumentLinkSelection(e.state)?.occurrenceId
       ) {
         setBubbleAnchor(null);
         return;
@@ -1170,6 +1197,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         );
         return;
       }
+      if (kind === "crossSiteDocumentRef") {
+        closeMenu();
+        pendingInsertAnchor.current = anchor ?? null;
+        pendingInsertForceAfter.current = forceAfter;
+        callbacksRef.current.onRequestCrossSiteDocumentRef?.(
+          blockIdAt(insertAnchorPos(anchor)) ?? "",
+        );
+        return;
+      }
       if (kind === "snippetRef") {
         closeMenu();
         pendingInsertAnchor.current = anchor ?? null;
@@ -1565,6 +1601,61 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             forceAfter,
           );
         },
+        insertCrossSiteDocumentRef(target) {
+          if (!editor?.isEditable) return;
+          const anchor = pendingInsertAnchor.current;
+          const forceAfter = pendingInsertForceAfter.current;
+          pendingInsertAnchor.current = null;
+          pendingInsertForceAfter.current = false;
+          editor.view.dispatch(closeHistory(editor.state.tr));
+          insertBlockAt(
+            insertAnchorPos(anchor),
+            {
+              type: "crossSiteDocumentRef",
+              attrs: {
+                id: newBlockId(),
+                siteId: target.siteId,
+                documentId: target.documentId,
+                ...(target.blockId ? { blockId: target.blockId } : {}),
+                label: target.label,
+              },
+            },
+            forceAfter,
+          );
+        },
+        changeCrossSiteDocumentRef(referenceId, target) {
+          if (!editor?.isEditable) return;
+          let position: number | undefined;
+          editor.state.doc.descendants((node, pos) => {
+            if (
+              node.type.name === "crossSiteDocumentRef" &&
+              node.attrs.id === referenceId
+            ) {
+              position = pos;
+              return false;
+            }
+            return position === undefined;
+          });
+          if (position === undefined) return;
+          const node = editor.state.doc.nodeAt(position);
+          if (!node) return;
+          const transaction = closeHistory(editor.state.tr);
+          if (target) {
+            // The author label is preserved unless the picker changes it; the
+            // target identity is always replaced as a whole.
+            transaction.setNodeMarkup(position, undefined, {
+              ...node.attrs,
+              siteId: target.siteId,
+              documentId: target.documentId,
+              blockId: target.blockId,
+              label: target.label || node.attrs.label,
+            });
+          } else {
+            transaction.delete(position, position + node.nodeSize);
+          }
+          editor.view.focus();
+          editor.view.dispatch(transaction);
+        },
         changeDocumentRef(referenceId, target) {
           if (!editor?.isEditable) return;
           let position: number | undefined;
@@ -1641,9 +1732,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const documentLinkRange = onRequestDocumentLink
       ? documentLinkSelection(editor.state)
       : null;
+    const crossSiteLinkRange = onRequestCrossSiteDocumentLink
+      ? crossSiteDocumentLinkSelection(editor.state)
+      : null;
     const bubbleMounted =
       !!bubbleAnchor &&
-      (selection || Boolean(documentLinkRange?.occurrenceId)) &&
+      (selection ||
+        Boolean(documentLinkRange?.occurrenceId) ||
+        Boolean(crossSiteLinkRange?.occurrenceId)) &&
       !dragging &&
       !menu &&
       !disabled;
@@ -2212,6 +2308,29 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     label="移除文档链接"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => removeDocumentLink(editor.view)}
+                  />
+                )}
+                {crossSiteLinkRange && onRequestCrossSiteDocumentLink && (
+                  <IconButton
+                    icon="external-link"
+                    label={
+                      crossSiteLinkRange.occurrenceId
+                        ? "更换跨站点文档链接"
+                        : "插入跨站点文档链接"
+                    }
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      const request = crossSiteDocumentLinkRequest(editor.view);
+                      if (request) onRequestCrossSiteDocumentLink(request);
+                    }}
+                  />
+                )}
+                {crossSiteLinkRange?.occurrenceId && (
+                  <IconButton
+                    icon="unlink"
+                    label="移除跨站点文档链接"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => removeCrossSiteDocumentLink(editor.view)}
                   />
                 )}
                 <span className="editor-bubble-sep" />

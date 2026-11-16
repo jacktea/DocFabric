@@ -116,4 +116,4 @@ P3-T016 研究显式 Site + Document 身份引用；需决策目标 Site 选择�
 4. [P2-T049](../issues/phase-2/P2-T049.md)：行内文档引用端到端实现，规格按 ADR-048 细化，等待执行授权。
 5. [P3-T016](../issues/phase-3/P3-T016.md)：跨站点引用设计，独立授权，仅设计。
 
-规划初始状态为 Planned。P2-T047 和 P3-T015 已自审完成。P2-T048 的合同交付见其 Issue，[P2-T049 交接](../issues/handoffs/P2-T049-next-session.md)按该合同准备。历史 Phase Gate 状态沿用原判定。
+规划初始状态为 Planned。P2-T047 和 P3-T015 已自审完成。P2-T048 的合同交付见其 Issue，[P2-T049 交接](../issues/handoffs/P2-T049-next-session.md)按该合同准备。2026-11-16：P3-T017 交付跨站点正式合同，P3-T018 交付发布解析与受控读者导航，P3-T019 交付作者入口与端到端联合验收（X01–X14、L01–L12 回归、停写回退），P3-E04 全部 Done / self_review_passed（自审，非独立审查）。历史 Phase Gate 状态沿用原判定。

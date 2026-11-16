@@ -31,30 +31,43 @@ test("KDoc relocation retains every definition/assertion; stale generation and m
   const kdoc = JSON.parse(
     readFileSync(join(root, "packages/kdoc-schema/schema.json"), "utf8"),
   );
-  const view = generatorView(raw, kdoc);
-  const restored = structuredClone(view.components.schemas.KDoc);
-  restored.$id = kdoc.$id;
-  restored.$defs = Object.fromEntries(
-    Object.keys(kdoc.$defs).map((key) => [
-      key,
-      view.components.schemas[`KDoc_${key}`],
-    ]),
+  const kdocV2 = JSON.parse(
+    readFileSync(join(root, "packages/kdoc-schema/schema-v2.json"), "utf8"),
   );
-  const text = JSON.stringify(restored).replaceAll(
-    "#/components/schemas/KDoc_",
-    "#/$defs/",
-  );
-  assert.deepEqual(JSON.parse(text), kdoc);
+  const view = generatorView(raw, kdoc, kdocV2);
+  /** @param {string} name @param {any} source */
+  const restore = (name, source) => {
+    const restored = structuredClone(view.components.schemas[name]);
+    restored.$id = source.$id;
+    restored.$defs = Object.fromEntries(
+      Object.keys(source.$defs).map((key) => [
+        key,
+        view.components.schemas[`${name}_${key}`],
+      ]),
+    );
+    const text = JSON.stringify(restored).replaceAll(
+      `#/components/schemas/${name}_`,
+      "#/$defs/",
+    );
+    assert.deepEqual(JSON.parse(text), source);
+  };
+  restore("KDoc", kdoc);
+  restore("KDocV2", kdocV2);
   const restoredAPI = structuredClone(view);
-  restoredAPI.components.schemas.KDoc = raw.components.schemas.KDoc;
-  for (const key of Object.keys(kdoc.$defs))
-    delete restoredAPI.components.schemas[`KDoc_${key}`];
+  for (const [name, source] of [
+    ["KDoc", kdoc],
+    ["KDocV2", kdocV2],
+  ]) {
+    restoredAPI.components.schemas[name] = raw.components.schemas[name];
+    for (const key of Object.keys(source.$defs))
+      delete restoredAPI.components.schemas[`${name}_${key}`];
+  }
   assert.deepEqual(restoredAPI, raw);
   assert.equal(view.openapi, "3.1.0");
   const ajv = new Ajv2020({ strict: false });
   // All published API assertions, including nullable unions, still appear verbatim.
   for (const [name, schema] of Object.entries(raw.components.schemas))
-    if (name !== "KDoc")
+    if (name !== "KDoc" && name !== "KDocV2")
       assert.deepEqual(view.components.schemas[name], schema);
   assert(
     ajv.compile(kdoc)(
@@ -92,6 +105,33 @@ test("KDoc relocation retains every definition/assertion; stale generation and m
       `relocated Schema: ${entry.file}`,
     );
   }
+  // P3-T019: the relocated V2 view compiles and keeps the same verdicts as the
+  // standalone formal V2 schema for the shared cross-site bodies.
+  const relocatedV2 = new Ajv2020({ strict: false }).compile({
+    $ref: "#/components/schemas/KDocV2",
+    components: view.components,
+  });
+  const originalV2 = new Ajv2020({ strict: false }).compile(kdocV2);
+  const candidate = JSON.parse(
+    readFileSync(
+      join(
+        root,
+        "packages/publication-schema/fixtures/cross-site-v2/candidate.json",
+      ),
+      "utf8",
+    ),
+  );
+  for (const source of candidate.sources) {
+    assert(originalV2(source.body));
+    assert.equal(relocatedV2(source.body), originalV2(source.body));
+  }
+  const v1Example = JSON.parse(
+    readFileSync(
+      join(root, "packages/kdoc-schema/examples/valid.json"),
+      "utf8",
+    ),
+  );
+  assert.equal(relocatedV2(v1Example), originalV2(v1Example));
   await generate("check");
   const copy = mkdtempSync(join(tmpdir(), "docfabric-codegen-drift-"));
   t.after(() => rmSync(copy, { recursive: true, force: true }));

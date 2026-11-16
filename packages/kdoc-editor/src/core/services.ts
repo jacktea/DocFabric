@@ -64,6 +64,11 @@ export interface KdocPreviewHost {
     replace(referenceId: string): void;
     remove(referenceId: string): void;
   };
+  /** P3-T019 跨站点引用：卡片只显示作者标签；更换/移除由宿主处理。 */
+  crossSiteReferences?: {
+    replace(referenceId: string): void;
+    remove(referenceId: string): void;
+  };
 }
 
 /** 稳定引用：扩展闭包只建一次，但始终读到最新连接。 */

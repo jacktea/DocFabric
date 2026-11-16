@@ -198,6 +198,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 			allowed["q"] = true
 		}
 	}
+	if operation == "cross-site-document-targets" {
+		allowed = map[string]bool{"locale": true, "query": true, "consumingSiteId": true, "cursor": true, "limit": true}
+	}
 	if operation == "document-get" {
 		allowed["projectId"] = true
 	}
@@ -415,6 +418,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.createDocument(id)
 	case "project-document-list", "space-document-list":
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
+	case "cross-site-document-targets":
+		response, err = s.listCrossSiteDocumentTargets(id, query)
 	case "document-update":
 		response, err = s.document(id, true, "")
 	case projectAnalyticsOperation:

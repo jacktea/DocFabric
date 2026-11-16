@@ -66,17 +66,11 @@ KDoc V2 是 V1 的严格超集：除根 `version` 与新增的块／mark 外，�
 - `target` 只有 `siteId` + `entrypointId`；记录不接受 cookie、Bearer、任意返回 URL、目标标题、内容路由、slug 或凭证。
 - 合同只验证记录形状与时间边界。HMAC 验签、来源／目标 Active 重验、单次消费和重放拒绝属于 P3-T018 运行时。
 
-### 2.5 OpenAPI 形状（0.62.0 计划形状；0.63.0 读取封套）
+### 2.5 OpenAPI 形状（0.62.0 计划形状；0.63.0 读取封套；0.64.0 作者入口）
 
 P3-T018 未把三条计划路径注册为 `/api/v1` 操作：两条受管路径由受管入口在站点根路径实现（[运行时说明](cross-site-reader-runtime.md)），操作数保持 171。0.63.0 只做 additive 读取：`PublicSitePublication.links` 使用 `PublicationReaderLink` 暴露 Reader V2 的 pointer／handle，警告枚举增加 `cross_site_text_only`。
 
-`components.pathItems` 中的三条计划路径以 `x-docfabric-planned-path` 标记，未注册到实际 `paths`，因此操作数仍为 171：
-
-| 计划路径 | 操作 | 实现任务 | 合同要点 |
-|---|---|---|---|
-| `/projects/{projectId}/cross-site-document-targets` | `listCrossSiteDocumentTargets` | P3-T019 | 服务端先按 Project、目标 Site 与 Document 有效读取权、消费站点排除过滤，再分页；缺失／隐藏／跨 Project 统一不可用。 |
-| `/_docfabric/follow/{handle}` | `followCrossSiteDocumentLink` | P3-T018 | 来源 Host／受管前缀先确定来源 Site，先鉴权再查句柄；303 只带目标受管入口和不透明交接，`no-store`、`no-referrer`。 |
-| `/_docfabric/arrive/{ticket}` | `redeemCrossSiteDocumentHandoff` | P3-T018 | 目标 Host／前缀服务端绑定；重验来源和当前目标 Active；受限目标自行要求目标域会话；登录续跳只允许同入口相对路径。 |
+P3-T019 把 `listCrossSiteDocumentTargets` 注册为正式操作（0.64.0 / 172 操作，计划路径形状从 `components.pathItems` 迁入 `paths`，两条受管路径继续保留 `x-docfabric-planned-path`），并把编校正文封套从 V1 引用改为 `EditorialKDoc`（`oneOf` 引用正式 KDoc V1 与 `KDocV2` 两个 schema 文件）。写入仍由运行实例的授权开关决定：写开关关闭时所有 V2 正文入口（创建、草稿、修订、提审／批准、片段冻结／批准、FAQ 保存）返回掩码 422，读取与"移除引用后的 V1 投影保存"保持可用。
 
 诊断 schema 是掩码／可见两种封闭变体：不可见目标只有 `{source, code: "unavailable"}`；具体原因要求来源诊断权与目标 Site／Document 双重读取权。导航失败只有 `code` + `traceId`，不允许目标标题或内容路由。OpenAPI 的 `Location` 模式不接受协议相对地址、查询串、任意返回 URL 或非 64 位十六进制句柄。
 

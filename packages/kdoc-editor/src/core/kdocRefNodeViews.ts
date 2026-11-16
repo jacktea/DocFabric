@@ -288,3 +288,82 @@ export class DocumentRefNodeView {
     return true;
   }
 }
+
+/**
+ * KDoc crossSiteDocumentRef (P3-T019): the card shows only the author label and
+ * the cross-site badge. The explicit Site/Document identity never renders as a
+ * title, route or domain; 更换目标/移除引用 are host actions. No target
+ * resolution happens here, so no private information can leak into the editor.
+ */
+export class CrossSiteDocumentRefNodeView {
+  dom: HTMLElement;
+  private node: ProseMirrorNode;
+  private hostRef: KdocPreviewHostRef;
+  private label: HTMLElement;
+
+  constructor(props: { node: ProseMirrorNode }, hostRef: KdocPreviewHostRef) {
+    this.node = props.node;
+    this.hostRef = hostRef;
+    const managed = hostRef.current?.crossSiteReferences;
+    this.dom = document.createElement("div");
+    this.dom.className = "kdoc-ref-card kdoc-cross-site-ref";
+    this.dom.setAttribute("contenteditable", "false");
+    this.applyBlockId();
+    const badge = document.createElement("span");
+    badge.className = "kdoc-ref-badge";
+    badge.textContent = "跨站点文档";
+    this.label = document.createElement("span");
+    this.label.className = "kdoc-ref-title";
+    this.label.textContent = attrString(this.node.attrs, "label") || "跨站点文档";
+    this.dom.append(badge, this.label);
+    if (managed) {
+      const actions = document.createElement("div");
+      actions.className = "kdoc-ref-actions";
+      const button = (text: string, action: () => void) => {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = "kdoc-ref-edit-action";
+        element.textContent = text;
+        element.addEventListener("click", action);
+        return element;
+      };
+      actions.append(
+        button("更换目标", () => this.edit("replace")),
+        button("移除引用", () => this.edit("remove")),
+      );
+      this.dom.append(actions);
+    }
+  }
+
+  private edit(action: "replace" | "remove") {
+    const id = attrString(this.node.attrs, "id");
+    if (id) this.hostRef.current?.crossSiteReferences?.[action](id);
+  }
+
+  private applyBlockId() {
+    const id = attrString(this.node.attrs, "id");
+    if (id) this.dom.setAttribute("data-block-id", id);
+    else this.dom.removeAttribute("data-block-id");
+  }
+
+  update(node: ProseMirrorNode): boolean {
+    if (node.type.name !== "crossSiteDocumentRef") return false;
+    this.node = node;
+    this.applyBlockId();
+    this.label.textContent = attrString(node.attrs, "label") || "跨站点文档";
+    return true;
+  }
+
+  destroy() {}
+
+  stopEvent(event: Event): boolean {
+    return (
+      event.target instanceof HTMLElement &&
+      Boolean(event.target.closest("button"))
+    );
+  }
+
+  ignoreMutation(): boolean {
+    return true;
+  }
+}

@@ -1,71 +1,92 @@
-// Derive the adapter's browser validator and metadata from the formal KDoc V1 schema.
+// Derive the adapter's browser validators and metadata from the formal KDoc
+// schemas: V1 (schema.json) plus the P3-T019 V2 language (schema-v2.json).
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import standalone from "ajv/dist/standalone/index.js";
 import { format } from "prettier";
 
-const schema = JSON.parse(
-  readFileSync(
-    new URL("../packages/kdoc-schema/schema.json", import.meta.url),
-    "utf8",
-  ),
-);
-// Discriminators only select the already-disjoint const branches. This keeps
-// diagnostics local to the input node rather than reporting every other type.
-for (const name of ["block", "inline", "mark"]) {
-  schema.$defs[name].type = "object";
-  schema.$defs[name].discriminator = { propertyName: "type" };
+/** @param {string} file */
+function loadSchema(file) {
+  const schema = JSON.parse(
+    readFileSync(
+      new URL("../packages/kdoc-schema/" + file, import.meta.url),
+      "utf8",
+    ),
+  );
+  // Discriminators only select the already-disjoint const branches. This keeps
+  // diagnostics local to the input node rather than reporting every other type.
+  for (const name of ["block", "inline", "mark"]) {
+    schema.$defs[name].type = "object";
+    schema.$defs[name].discriminator = { propertyName: "type" };
+  }
+  schema.$defs.embed.properties.attrs.type = "object";
+  schema.$defs.embed.properties.attrs.discriminator = {
+    propertyName: "provider",
+  };
+  return schema;
 }
-schema.$defs.embed.properties.attrs.type = "object";
-schema.$defs.embed.properties.attrs.discriminator = {
-  propertyName: "provider",
-};
-const ajv = new Ajv2020({
-  strict: true,
-  discriminator: true,
-  allErrors: true,
-  ownProperties: true,
-  code: { source: true, esm: true },
-});
-let validator = standalone.default(ajv, ajv.compile(schema));
-// Ajv's only external helper here counts Unicode code points. Inline it so the
-// static validator has no Node require, runtime compiler, eval or dependencies.
-validator = validator.replace(
-  /require\("ajv\/dist\/runtime\/ucs2length"\)\.default/g,
-  "((value) => Array.from(value).length)",
-);
-if (/require\(|from ["']/.test(validator))
-  throw new Error("Unexpected standalone runtime dependency");
-const defs = schema.$defs;
-const metadata = Object.fromEntries(
-  Object.entries(defs)
-    .filter(
-      ([name, def]) =>
-        name !== "codeText" &&
-        def.properties?.type &&
-        !defs.mark.oneOf.some(
-          (/** @type {any} */ ref) => ref.$ref === "#/$defs/" + name,
-        ),
-    )
-    .map(([name, def]) => [
-      name,
-      {
-        block: Object.hasOwn(def.properties, "id"),
-        content: Object.hasOwn(def.properties, "content"),
-        emptyContent: def.properties.content?.minItems === 0,
-        attrs: Object.hasOwn(def.properties, "attrs"),
-        // P2-T029: paragraph's attrs are optional (align/indent may both be
-        // absent); nodes whose schema requires the attrs key (codeBlock,
-        // heading, taskItem, …) must still emit `attrs: {}` when it is empty.
-        attrsRequired: (def.required ?? []).includes("attrs"),
-      },
-    ]),
-);
+
+/** @param {any} schema */
+function buildOutputs(schema) {
+  const ajv = new Ajv2020({
+    strict: true,
+    discriminator: true,
+    allErrors: true,
+    ownProperties: true,
+    code: { source: true, esm: true },
+  });
+  let validator = standalone.default(ajv, ajv.compile(schema));
+  // Ajv's only external helper here counts Unicode code points. Inline it so the
+  // static validator has no Node require, runtime compiler, eval or dependencies.
+  validator = validator.replace(
+    /require\("ajv\/dist\/runtime\/ucs2length"\)\.default/g,
+    "((value) => Array.from(value).length)",
+  );
+  if (/require\(|from ["']/.test(validator))
+    throw new Error("Unexpected standalone runtime dependency");
+  const defs = schema.$defs;
+  const metadata = Object.fromEntries(
+    Object.entries(defs)
+      .filter(
+        ([name, def]) =>
+          name !== "codeText" &&
+          def.properties?.type &&
+          !defs.mark.oneOf.some(
+            (/** @type {any} */ ref) => ref.$ref === "#/$defs/" + name,
+          ),
+      )
+      .map(([name, def]) => [
+        name,
+        {
+          block: Object.hasOwn(def.properties, "id"),
+          content: Object.hasOwn(def.properties, "content"),
+          emptyContent: def.properties.content?.minItems === 0,
+          attrs: Object.hasOwn(def.properties, "attrs"),
+          // P2-T029: paragraph's attrs are optional (align/indent may both be
+          // absent); nodes whose schema requires the attrs key (codeBlock,
+          // heading, taskItem, …) must still emit `attrs: {}` when it is empty.
+          attrsRequired: (def.required ?? []).includes("attrs"),
+        },
+      ]),
+  );
+  return {
+    validator,
+    metadata,
+  };
+}
+
+const v1 = buildOutputs(loadSchema("schema.json"));
+const v2 = buildOutputs(loadSchema("schema-v2.json"));
 const outputs = {
-  "validator.js": validator,
+  "validator.js": v1.validator,
   "nodes.ts":
-    "export const nodeSpecs = " + JSON.stringify(metadata) + " as const;\n",
+    "export const nodeSpecs = " + JSON.stringify(v1.metadata) + " as const;\n",
+  "validator-v2.js": v2.validator,
+  "nodes-v2.ts":
+    "export const nodeSpecsV2 = " +
+    JSON.stringify(v2.metadata) +
+    " as const;\n",
 };
 for (const [file, content] of Object.entries(outputs)) {
   const url = new URL(
@@ -83,6 +104,10 @@ for (const [file, content] of Object.entries(outputs)) {
     throw new Error("Adapter generated output drift: " + fileURLToPath(url));
 }
 console.log(
-  "KDoc adapter static validator + 30-node metadata: " +
+  "KDoc adapter static validators + node metadata (V1 " +
+    Object.keys(v1.metadata).length +
+    " nodes, V2 " +
+    Object.keys(v2.metadata).length +
+    " nodes): " +
     (process.argv[2] === "write" ? "generated" : "exact match"),
 );

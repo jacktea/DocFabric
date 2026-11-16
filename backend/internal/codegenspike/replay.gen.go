@@ -4995,3 +4995,27 @@ func (s *Server) ChangeAuthPassword(ctx context.Context, request coreapi.ChangeA
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ListCrossSiteDocumentTargets(ctx context.Context, request coreapi.ListCrossSiteDocumentTargetsRequestObject) (coreapi.ListCrossSiteDocumentTargetsResponseObject, error) {
+	e, err := prepare(ctx, "listCrossSiteDocumentTargets", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ListCrossSiteDocumentTargets200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ListCrossSiteDocumentTargets400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ListCrossSiteDocumentTargets401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ListCrossSiteDocumentTargets403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ListCrossSiteDocumentTargets404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for get", e.Response.Status)
+}

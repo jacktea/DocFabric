@@ -47,34 +47,49 @@ export const inputs = [
 ];
 
 /** Relocate KDoc $defs without dropping any assertion. Never a replacement contract.
- * @param {any} raw @param {any} kdoc @returns {any} */
-export function generatorView(raw, kdoc) {
+ * @param {any} raw @param {any} kdoc @param {any} kdocV2 @returns {any} */
+export function generatorView(raw, kdoc, kdocV2) {
   const view = structuredClone(raw);
   const schemas = view.components.schemas;
   assert.deepEqual(schemas.KDoc.$ref, "../packages/kdoc-schema/schema.json");
-  const { $defs, ...document } = structuredClone(kdoc);
-  assert($defs && Object.keys($defs).length, "Missing formal KDoc definitions");
-  /** @param {any} value */
-  function relocate(value) {
-    if (!value || typeof value !== "object") return;
-    if (typeof value.$ref === "string") {
-      assert(value.$ref.startsWith("#/$defs/"), "Unexpected KDoc reference");
-      value.$ref = value.$ref.replace("#/$defs/", "#/components/schemas/KDoc_");
+  assert.deepEqual(
+    schemas.KDocV2.$ref,
+    "../packages/kdoc-schema/schema-v2.json",
+  );
+  /** @param {string} name @param {any} source */
+  const inlineKDoc = (name, source) => {
+    const { $defs, ...document } = structuredClone(source);
+    assert(
+      $defs && Object.keys($defs).length,
+      "Missing formal KDoc definitions",
+    );
+    /** @param {any} value */
+    function relocate(value) {
+      if (!value || typeof value !== "object") return;
+      if (typeof value.$ref === "string") {
+        assert(value.$ref.startsWith("#/$defs/"), "Unexpected KDoc reference");
+        value.$ref = value.$ref.replace(
+          "#/$defs/",
+          `#/components/schemas/${name}_`,
+        );
+      }
+      Object.values(value).forEach(relocate);
     }
-    Object.values(value).forEach(relocate);
-  }
-  relocate(document);
-  relocate($defs);
-  const { $ref: _reference, ...annotations } = schemas.KDoc;
-  schemas.KDoc = { ...annotations, ...document };
-  // Relocated refs now belong to the OpenAPI resource. Keeping KDoc's old $id
-  // would resolve them against the standalone resource under JSON Schema rules.
-  // Only this derived view loses that base URI; the source/hash remain intact.
-  delete schemas.KDoc.$id;
-  for (const [key, value] of Object.entries($defs)) {
-    assert(!schemas[`KDoc_${key}`], "KDoc definition collision");
-    schemas[`KDoc_${key}`] = value;
-  }
+    relocate(document);
+    relocate($defs);
+    const { $ref: _reference, ...annotations } = schemas[name];
+    schemas[name] = { ...annotations, ...document };
+    // Relocated refs now belong to the OpenAPI resource. Keeping KDoc's old $id
+    // would resolve them against the standalone resource under JSON Schema rules.
+    // Only this derived view loses that base URI; the source/hash remain intact.
+    delete schemas[name].$id;
+    for (const [key, value] of Object.entries($defs)) {
+      assert(!schemas[`${name}_${key}`], "KDoc definition collision");
+      schemas[`${name}_${key}`] = value;
+    }
+  };
+  inlineKDoc("KDoc", kdoc);
+  inlineKDoc("KDocV2", kdocV2);
   // No remote or unaccounted external references may reach either generator.
   /** @param {any} value */
   function localOnly(value) {
@@ -121,7 +136,13 @@ export async function generate(action, repository = root) {
   const kdoc = JSON.parse(
     readFileSync(join(repository, "packages/kdoc-schema/schema.json"), "utf8"),
   );
-  const view = generatorView(raw, kdoc);
+  const kdocV2 = JSON.parse(
+    readFileSync(
+      join(repository, "packages/kdoc-schema/schema-v2.json"),
+      "utf8",
+    ),
+  );
+  const view = generatorView(raw, kdoc, kdocV2);
   const temporary = mkdtempSync(join(tmpdir(), "docfabric-codegen-"));
   try {
     const source = join(temporary, "openapi.json");

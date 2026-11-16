@@ -2574,6 +2574,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/projects/{projectId}/cross-site-document-targets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Select jointly readable Site and Document targets
+     * @description P3-T019 (ADR-049 D1/D2). Filter by Project, effective Site and Document read access, and the optional consuming Site exclusion before counting or paginating. Cursor is bound to the caller, Project, query, locale, exclusion and current permission generation. Hidden, foreign and missing targets are indistinguishable. `published` is an availability hint for the requested locale and grants no read or publication permission; draft targets remain selectable.
+     */
+    get: operations["listCrossSiteDocumentTargets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3379,7 +3399,7 @@ export interface components {
       audience: components["schemas"]["Audience"];
       /** @description Omitted only at creation inherits the Project default as the initial selection; null default yields []. Later default changes do not rewrite it. */
       applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
-      body: components["schemas"]["KDoc"];
+      body: components["schemas"]["EditorialKDoc"];
       membership: components["schemas"]["Membership"];
     };
     /**
@@ -3395,6 +3415,23 @@ export interface components {
       type: "document";
       content: components["schemas"]["KDoc_block"][];
     };
+    /**
+     * KDoc V2
+     * @description Editorial KDoc with explicit cross-site document references. The closed V1 language is retained; cross-site writes are disabled.
+     */
+    KDocV2: {
+      /** @constant */
+      schema: "kdoc";
+      /** @constant */
+      version: 2;
+      /** @constant */
+      type: "document";
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    /** @description Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here. */
+    EditorialKDoc:
+      | components["schemas"]["KDoc"]
+      | components["schemas"]["KDocV2"];
     /** @description Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy. */
     WorkingCopy: {
       documentId: components["schemas"]["Id"];
@@ -3404,7 +3441,7 @@ export interface components {
       title: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
       applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
-      body: components["schemas"]["KDoc"];
+      body: components["schemas"]["EditorialKDoc"];
     };
     /** @description Full content replacement for the path Document and query Locale. Client retains its unsaved input, documentId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field. */
     SaveWorkingCopy: {
@@ -3412,7 +3449,7 @@ export interface components {
       title: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
       applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
-      body: components["schemas"]["KDoc"];
+      body: components["schemas"]["EditorialKDoc"];
     };
     CreateRevision: {
       expectedWorkingCopyVersion: components["schemas"]["VersionToken"];
@@ -3427,7 +3464,7 @@ export interface components {
       title: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
       applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
-      body: components["schemas"]["KDoc"];
+      body: components["schemas"]["EditorialKDoc"];
     };
     ProjectList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
@@ -4178,22 +4215,22 @@ export interface components {
       locale: components["schemas"]["Locale"];
       workingCopyVersion: string;
       approvedRevision: components["schemas"]["NullableRevisionNumber"];
-      body: components["schemas"]["KDoc"];
+      body: components["schemas"]["EditorialKDoc"];
     };
     CreateSnippet: {
       name: string;
       locale: components["schemas"]["Locale"];
-      body: components["schemas"]["KDoc"];
+      body: components["schemas"]["EditorialKDoc"];
     };
     SaveSnippetDraft: {
-      body: components["schemas"]["KDoc"];
+      body: components["schemas"]["EditorialKDoc"];
       expectedApprovedRevision: components["schemas"]["NullableRevisionNumber"];
     };
     SnippetRevision: {
       snippetId: components["schemas"]["Id"];
       locale: components["schemas"]["Locale"];
       revision: components["schemas"]["RevisionNumber"];
-      body: components["schemas"]["KDoc"];
+      body: components["schemas"]["EditorialKDoc"];
       /** Format: date-time */
       approvedAt: string | null;
       approvedBy: components["schemas"]["NullableId"];
@@ -4803,7 +4840,7 @@ export interface components {
       question: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
       applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
-      answer: components["schemas"]["KDoc"];
+      answer: components["schemas"]["EditorialKDoc"];
     };
     /** @description Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field. */
     FaqSaveWorkingCopy: {
@@ -4811,7 +4848,7 @@ export interface components {
       question: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
       applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
-      answer: components["schemas"]["KDoc"];
+      answer: components["schemas"]["EditorialKDoc"];
     };
     /** @description Immutable content snapshot at faqId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable. */
     FaqRevision: {
@@ -4822,7 +4859,7 @@ export interface components {
       question: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
       applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
-      answer: components["schemas"]["KDoc"];
+      answer: components["schemas"]["EditorialKDoc"];
     };
     FaqRevisionList: {
       nextCursor: components["schemas"]["CursorToken"] | null;
@@ -4953,14 +4990,14 @@ export interface components {
       locale: components["schemas"]["Locale"];
       question: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
-      answer: components["schemas"]["KDoc"];
+      answer: components["schemas"]["EditorialKDoc"];
       applicableProductVersionIds?: components["schemas"]["ProductVersionIds"];
     };
     CreateFaqLocale: {
       locale: components["schemas"]["Locale"];
       question: components["schemas"]["Name"];
       audience: components["schemas"]["Audience"];
-      answer: components["schemas"]["KDoc"];
+      answer: components["schemas"]["EditorialKDoc"];
       applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
     };
     FaqList: {
@@ -6031,6 +6068,422 @@ export interface components {
         fontSize?: number;
       };
     };
+    /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
+    KDocV2_id: string;
+    KDocV2_block:
+      | components["schemas"]["KDocV2_heading"]
+      | components["schemas"]["KDocV2_paragraph"]
+      | components["schemas"]["KDocV2_blockquote"]
+      | components["schemas"]["KDocV2_codeBlock"]
+      | components["schemas"]["KDocV2_divider"]
+      | components["schemas"]["KDocV2_bulletList"]
+      | components["schemas"]["KDocV2_orderedList"]
+      | components["schemas"]["KDocV2_taskList"]
+      | components["schemas"]["KDocV2_image"]
+      | components["schemas"]["KDocV2_attachment"]
+      | components["schemas"]["KDocV2_table"]
+      | components["schemas"]["KDocV2_callout"]
+      | components["schemas"]["KDocV2_steps"]
+      | components["schemas"]["KDocV2_tabs"]
+      | components["schemas"]["KDocV2_details"]
+      | components["schemas"]["KDocV2_snippetRef"]
+      | components["schemas"]["KDocV2_documentRef"]
+      | components["schemas"]["KDocV2_apiRef"]
+      | components["schemas"]["KDocV2_embed"]
+      | components["schemas"]["KDocV2_crossSiteDocumentRef"];
+    KDocV2_inline:
+      | components["schemas"]["KDocV2_text"]
+      | components["schemas"]["KDocV2_hardBreak"]
+      | components["schemas"]["KDocV2_mention"];
+    KDocV2_heading: {
+      /** @constant */
+      type: "heading";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        level: number;
+        /** @enum {unknown} */
+        align?: "left" | "center" | "right" | "justify";
+        indent?: number;
+      };
+      content: components["schemas"]["KDocV2_inline"][];
+    };
+    KDocV2_paragraph: {
+      /** @constant */
+      type: "paragraph";
+      id: components["schemas"]["KDocV2_id"];
+      attrs?: {
+        /** @enum {unknown} */
+        align?: "left" | "center" | "right" | "justify";
+        indent?: number;
+      };
+      content: components["schemas"]["KDocV2_inline"][];
+    };
+    KDocV2_blockquote: {
+      /** @constant */
+      type: "blockquote";
+      id: components["schemas"]["KDocV2_id"];
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_codeBlock: {
+      /** @constant */
+      type: "codeBlock";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        language?: string;
+      };
+      content: components["schemas"]["KDocV2_codeText"][];
+    };
+    KDocV2_codeText: {
+      /** @constant */
+      type: "text";
+      text: string;
+    };
+    KDocV2_divider: {
+      /** @constant */
+      type: "divider";
+      id: components["schemas"]["KDocV2_id"];
+    };
+    KDocV2_bulletList: {
+      /** @constant */
+      type: "bulletList";
+      id: components["schemas"]["KDocV2_id"];
+      content: components["schemas"]["KDocV2_listItem"][];
+    };
+    KDocV2_orderedList: {
+      /** @constant */
+      type: "orderedList";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        start: number;
+      };
+      content: components["schemas"]["KDocV2_listItem"][];
+    };
+    KDocV2_listItem: {
+      /** @constant */
+      type: "listItem";
+      id: components["schemas"]["KDocV2_id"];
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_taskList: {
+      /** @constant */
+      type: "taskList";
+      id: components["schemas"]["KDocV2_id"];
+      content: components["schemas"]["KDocV2_taskItem"][];
+    };
+    KDocV2_taskItem: {
+      /** @constant */
+      type: "taskItem";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        checked: boolean;
+      };
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_image: {
+      /** @constant */
+      type: "image";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        assetId: components["schemas"]["KDocV2_id"];
+        altText?: string;
+        /** @description Display width in whole CSS px (1..2000); presentation-only. */
+        width?: number;
+        /** @description Display height in whole CSS px (1..2000); presentation-only. */
+        height?: number;
+        /**
+         * @description Horizontal placement inside the image block; absent means left.
+         * @enum {unknown}
+         */
+        align?: "left" | "center" | "right";
+      };
+    };
+    KDocV2_attachment: {
+      /** @constant */
+      type: "attachment";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        assetId: components["schemas"]["KDocV2_id"];
+      };
+    };
+    KDocV2_table: {
+      /** @constant */
+      type: "table";
+      id: components["schemas"]["KDocV2_id"];
+      attrs?: {
+        /**
+         * @description Outer table frame style; omitted means the renderer default.
+         * @enum {unknown}
+         */
+        borderStyle?: "none" | "solid" | "dashed" | "dotted";
+        /** @description Outer table frame width in whole CSS px. */
+        borderWidth?: number;
+        /** @description Outer table frame color as 6-digit hex. */
+        borderColor?: string;
+        /** @description Outer table frame opacity percentage; omitted means 100. */
+        borderOpacity?: number;
+      };
+      content: components["schemas"]["KDocV2_tableRow"][];
+    };
+    KDocV2_tableRow: {
+      /** @constant */
+      type: "tableRow";
+      id: components["schemas"]["KDocV2_id"];
+      content: (
+        | components["schemas"]["KDocV2_tableCell"]
+        | components["schemas"]["KDocV2_tableHeader"]
+      )[];
+    };
+    KDocV2_tableCell: {
+      /** @constant */
+      type: "tableCell";
+      id: components["schemas"]["KDocV2_id"];
+      attrs?: {
+        /** @description Number of grid columns the cell spans (merge width). */
+        colspan?: number;
+        /** @description Number of grid rows the cell spans (merge height). */
+        rowspan?: number;
+        /** @description Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries). */
+        colwidth?: number[];
+        /** @description Cell background color as 6-digit hex. */
+        backgroundColor?: string;
+        /** @description Cell background opacity percentage; omitted means 100. */
+        backgroundOpacity?: number;
+        /**
+         * @description Cell border style on all four sides; omitted means the renderer default.
+         * @enum {unknown}
+         */
+        borderStyle?: "none" | "solid" | "dashed" | "dotted";
+        /** @description Cell border width in whole CSS px on all four sides. */
+        borderWidth?: number;
+        /** @description Cell border color as 6-digit hex. */
+        borderColor?: string;
+        /** @description Cell border opacity percentage; omitted means 100. */
+        borderOpacity?: number;
+      };
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_tableHeader: {
+      /** @constant */
+      type: "tableHeader";
+      id: components["schemas"]["KDocV2_id"];
+      attrs?: {
+        /** @description Number of grid columns the cell spans (merge width). */
+        colspan?: number;
+        /** @description Number of grid rows the cell spans (merge height). */
+        rowspan?: number;
+        /** @description Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries). */
+        colwidth?: number[];
+        /** @description Cell background color as 6-digit hex. */
+        backgroundColor?: string;
+        /** @description Cell background opacity percentage; omitted means 100. */
+        backgroundOpacity?: number;
+        /**
+         * @description Cell border style on all four sides; omitted means the renderer default.
+         * @enum {unknown}
+         */
+        borderStyle?: "none" | "solid" | "dashed" | "dotted";
+        /** @description Cell border width in whole CSS px on all four sides. */
+        borderWidth?: number;
+        /** @description Cell border color as 6-digit hex. */
+        borderColor?: string;
+        /** @description Cell border opacity percentage; omitted means 100. */
+        borderOpacity?: number;
+      };
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_callout: {
+      /** @constant */
+      type: "callout";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        /** @enum {unknown} */
+        kind: "info" | "tip" | "warning" | "danger";
+      };
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_steps: {
+      /** @constant */
+      type: "steps";
+      id: components["schemas"]["KDocV2_id"];
+      content: components["schemas"]["KDocV2_step"][];
+    };
+    KDocV2_step: {
+      /** @constant */
+      type: "step";
+      id: components["schemas"]["KDocV2_id"];
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_tabs: {
+      /** @constant */
+      type: "tabs";
+      id: components["schemas"]["KDocV2_id"];
+      content: components["schemas"]["KDocV2_tab"][];
+    };
+    KDocV2_tab: {
+      /** @constant */
+      type: "tab";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        label: string;
+      };
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_details: {
+      /** @constant */
+      type: "details";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        summary: string;
+      };
+      content: components["schemas"]["KDocV2_block"][];
+    };
+    KDocV2_snippetRef: {
+      /** @constant */
+      type: "snippetRef";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        snippetId: components["schemas"]["KDocV2_id"];
+        /** @description Exact revision number; approved state and ownership must be checked by the service. */
+        revision: number;
+      };
+    };
+    KDocV2_documentRef: {
+      /** @constant */
+      type: "documentRef";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        documentId: components["schemas"]["KDocV2_id"];
+        blockId?: components["schemas"]["KDocV2_id"];
+      };
+    };
+    KDocV2_apiRef: {
+      /** @constant */
+      type: "apiRef";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        apiDefinitionId: components["schemas"]["KDocV2_id"];
+        operationId?: string;
+      };
+    };
+    KDocV2_embed: {
+      /** @constant */
+      type: "embed";
+      id: components["schemas"]["KDocV2_id"];
+      attrs:
+        | {
+            /** @constant */
+            provider: "youtube";
+            resourceId: string;
+          }
+        | {
+            /** @constant */
+            provider: "vimeo";
+            resourceId: string;
+          };
+    };
+    KDocV2_text: {
+      /** @constant */
+      type: "text";
+      text: string;
+      marks?: components["schemas"]["KDocV2_mark"][];
+    };
+    KDocV2_hardBreak: {
+      /** @constant */
+      type: "hardBreak";
+    };
+    KDocV2_mention: {
+      /** @constant */
+      type: "mention";
+      attrs: {
+        userId: components["schemas"]["KDocV2_id"];
+      };
+    };
+    KDocV2_mark:
+      | components["schemas"]["KDocV2_bold"]
+      | components["schemas"]["KDocV2_italic"]
+      | components["schemas"]["KDocV2_underline"]
+      | components["schemas"]["KDocV2_strike"]
+      | components["schemas"]["KDocV2_code"]
+      | components["schemas"]["KDocV2_highlight"]
+      | components["schemas"]["KDocV2_link"]
+      | components["schemas"]["KDocV2_documentLink"]
+      | components["schemas"]["KDocV2_textStyle"]
+      | components["schemas"]["KDocV2_crossSiteDocumentLink"];
+    KDocV2_documentLink: {
+      /** @constant */
+      type: "documentLink";
+      attrs: {
+        occurrenceId: components["schemas"]["KDocV2_id"];
+        documentId: components["schemas"]["KDocV2_id"];
+        blockId?: components["schemas"]["KDocV2_id"];
+      };
+    };
+    KDocV2_bold: {
+      /** @constant */
+      type: "bold";
+    };
+    KDocV2_italic: {
+      /** @constant */
+      type: "italic";
+    };
+    KDocV2_underline: {
+      /** @constant */
+      type: "underline";
+    };
+    KDocV2_strike: {
+      /** @constant */
+      type: "strike";
+    };
+    KDocV2_code: {
+      /** @constant */
+      type: "code";
+    };
+    KDocV2_highlight: {
+      /** @constant */
+      type: "highlight";
+      attrs?: {
+        /** @description Text highlight background color as 6-digit hex; omitted means the reader default. */
+        color?: string;
+        /** @description Text highlight background opacity percentage; omitted means 100. */
+        opacity?: number;
+      };
+    };
+    KDocV2_link: {
+      /** @constant */
+      type: "link";
+      attrs: {
+        href: string;
+      };
+    };
+    KDocV2_textStyle: {
+      /** @constant */
+      type: "textStyle";
+      attrs: {
+        color?: string;
+        fontSize?: number;
+      };
+    };
+    KDocV2_crossSiteDocumentRef: {
+      /** @constant */
+      type: "crossSiteDocumentRef";
+      id: components["schemas"]["KDocV2_id"];
+      attrs: {
+        documentId: components["schemas"]["KDocV2_id"];
+        blockId?: components["schemas"]["KDocV2_id"];
+        siteId: components["schemas"]["KDocV2_id"];
+        label: string;
+      };
+    };
+    KDocV2_crossSiteDocumentLink: {
+      /** @constant */
+      type: "crossSiteDocumentLink";
+      attrs: {
+        occurrenceId: components["schemas"]["KDocV2_id"];
+        documentId: components["schemas"]["KDocV2_id"];
+        blockId?: components["schemas"]["KDocV2_id"];
+        siteId: components["schemas"]["KDocV2_id"];
+      };
+    };
   };
   responses: {
     /** @description Generic failure carrying source-side trace correlation only */
@@ -6304,26 +6757,6 @@ export interface components {
     RetryAfter: string;
   };
   pathItems: {
-    CrossSiteDocumentTargets: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      /**
-       * Select jointly readable Site and Document targets
-       * @description Planned for P3-T019. Filter by Project, effective Site and Document read access, and the optional consuming Site exclusion before counting or paginating. Cursor is bound to the caller, Project, query, locale, exclusion and current permission generation. Hidden, foreign and missing targets are indistinguishable.
-       */
-      get: operations["listCrossSiteDocumentTargets"];
-      put?: never;
-      post?: never;
-      delete?: never;
-      options?: never;
-      head?: never;
-      patch?: never;
-      trace?: never;
-    };
     CrossSiteNavigation: {
       parameters: {
         query?: never;

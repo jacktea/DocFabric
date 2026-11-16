@@ -18,6 +18,8 @@ export type CoreSpace = Schemas["Space"];
 export type CoreDocument = Schemas["Document"];
 export type CoreAsset = Schemas["Asset"];
 export type KDoc = Schemas["KDoc"];
+/** P3-T019：草稿正文可以是 KDoc V1 或跨站点 V2；推导只做结构无关的块扫描。 */
+export type EditorialKDoc = Schemas["EditorialKDoc"];
 export type PublicationSnapshot = Schemas["PublicationSnapshot"];
 export type SiteTheme = Schemas["SiteTheme"];
 export type SiteSources = Schemas["SiteSources"];
@@ -193,7 +195,7 @@ function blocksHaveAssetReference(content: readonly unknown[]): boolean {
 }
 
 export function draftBodyHasAssetReference(
-  body: KDoc | null | undefined,
+  body: EditorialKDoc | null | undefined,
 ): boolean {
   if (!body || body.type !== "document" || !Array.isArray(body.content))
     return false;
@@ -712,7 +714,7 @@ export class HttpOnboardingService implements OnboardingService {
   private async tryDraft(
     documentId: string,
     locale: string,
-  ): Promise<KDoc | null | "unverifiable"> {
+  ): Promise<EditorialKDoc | null | "unverifiable"> {
     const url = `${this.baseUrl}/documents/${encodeURIComponent(documentId)}/draft?locale=${encodeURIComponent(locale)}`;
     const res = await apiFetch(url, {
       headers: new Headers({

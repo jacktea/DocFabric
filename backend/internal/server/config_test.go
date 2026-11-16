@@ -76,6 +76,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 	e["DOCFABRIC_LOG_LEVEL"] = "DEBUG"
 	e["PGPORT"] = "5433"
 	e["PGCONNECT_TIMEOUT"] = "2"
+	e["DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"] = "true"
 	cfg, err := LoadConfig(e.getenv)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -97,6 +98,9 @@ func TestLoadConfigOverrides(t *testing.T) {
 	}
 	if cfg.ConnectTimeout != 2*time.Second {
 		t.Errorf("ConnectTimeout = %s", cfg.ConnectTimeout)
+	}
+	if !cfg.CrossSiteDocumentLinks {
+		t.Error("CrossSiteDocumentLinks = false, want true")
 	}
 }
 
@@ -179,6 +183,7 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_OIDC_SECRET_KEY", "short", "DOCFABRIC_OIDC_SECRET_KEY"},
 		{"DOCFABRIC_SESSION_TTL", "0s", "DOCFABRIC_SESSION_TTL"},
 		{"DOCFABRIC_SESSION_COOKIE_SECURE", "maybe", "DOCFABRIC_SESSION_COOKIE_SECURE"},
+		{"DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS", "maybe", "DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"},
 		{"DOCFABRIC_OIDC_HTTP_TIMEOUT", "-1s", "DOCFABRIC_OIDC_HTTP_TIMEOUT"},
 	}
 	for _, tc := range cases {

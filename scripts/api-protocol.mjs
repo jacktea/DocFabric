@@ -52,16 +52,27 @@ export function checkResponseSemantics(operation, status, input) {
         body.nextCursor === null || body.items.length > 0,
         "nonterminal page makes no progress",
       );
-      const ids = body.items.map(listIdentity);
-      fail(new Set(ids).size === ids.length, "duplicate list identity");
+      // P3-T019: each cross-site target row is a (Site, Document) pair, so one
+      // Site repeats across Documents; identity and ordering are the pair on
+      // the frozen server order (Site id, then Document id).
+      const identities =
+        operation === "listCrossSiteDocumentTargets"
+          ? body.items.map(
+              (/** @type {any} */ item) => `${item.siteId}|${item.documentId}`,
+            )
+          : body.items.map(listIdentity);
+      fail(
+        new Set(identities).size === identities.length,
+        "duplicate list identity",
+      );
       // Asset query and project governance ordering depend on the request's
       // explicit sort (recent/name/size; urgency/date), so documentId ascending
       // is not the contract for these list responses.
       if (operation !== "queryAssets" && operation !== "listProjectGovernance")
         fail(
-          ids.every(
+          identities.every(
             (/** @type {string|number} */ id, /** @type {number} */ index) =>
-              index === 0 || id > ids[index - 1],
+              index === 0 || id > identities[index - 1],
           ),
           "list order is not strictly ascending",
         );

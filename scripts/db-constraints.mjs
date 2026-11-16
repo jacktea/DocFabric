@@ -1398,7 +1398,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b123\b/, // Includes the 0040 preview tables, the three 0041 folder tables, the 0043 governance snapshot table, the six 0044 analytics tables and the three 0045 cross-site navigation tables.
+      /\b124\b/, // Includes the 0040 preview tables, the three 0041 folder tables, the 0043 governance snapshot table, the six 0044 analytics tables, the three 0045 cross-site navigation tables and the 0046 cross-site target snapshot table.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source

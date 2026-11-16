@@ -1,5 +1,5 @@
 {
-  "inputVersion": "0.63.0",
+  "inputVersion": "0.64.0",
   "openapi": "3.1.0",
   "generators": {
     "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",
@@ -15,7 +15,7 @@
     "packages/publication-schema/faq-payload-v2.schema.json": "c4a156e128585c122fa2b08b7afc1b9b4da2927f74a1f7e4d6b922d66e105ec3",
     "packages/publication-schema/candidate-v2.schema.json": "5871658266c673ba2f57e2b520e3943e22b596515bc6dcd36d34176c258ac9b8",
     "packages/publication-schema/handoff-v1.schema.json": "c1104c5e6d4ae9171a8c1b6f03536dcccbdc778183ca41d64939f3191dac15f0",
-    "api/openapi.yaml": "947c356913c3a681cdedc58f8bbe19e3cc59293b042d228c0dbe933476d5447c",
+    "api/openapi.yaml": "5973e1fc564c43c918e579b991b29a7eed21c8a1061048242170761418353495",
     "packages/kdoc-schema/schema.json": "21c86e84826d2a135c4d220d7865961ff60ab91f92f7162eae6191dc5b08025f",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",
@@ -23,6 +23,6 @@
     "package.json": "eab433298bc29de82b17a789ce826eb29b2a3da0f7bb11cce8a2dec7049ffbf0",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
     "pnpm-lock.yaml": "2132cd1cd8097b3139bd810982d7124e9335d4b66e2f7419261149070a67db76",
-    "scripts/api-codegen.mjs": "107243e03b14ab3869a24111b285b68c506c5f58c6de3dae15cc6daad86b8a36"
+    "scripts/api-codegen.mjs": "81b7e7d02aa49ad3f4f3d70ed4ee554da238ba9861f102e0c054a99a4e889e4d"
   }
 }

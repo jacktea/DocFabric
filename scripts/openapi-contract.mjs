@@ -228,6 +228,11 @@ export const routes = {
     "get",
   ],
   listProjectDocuments: ["/projects/{projectId}/documents", "get"],
+  // P3-T019 cross-site author target selection (ADR-049 D1/D2).
+  listCrossSiteDocumentTargets: [
+    "/projects/{projectId}/cross-site-document-targets",
+    "get",
+  ],
   listSpaceDocuments: ["/spaces/{spaceId}/documents", "get"],
   createDocument: ["/spaces/{spaceId}/documents", "post"],
   getDocument: ["/documents/{documentId}", "get"],
@@ -489,11 +494,18 @@ export async function loadOpenAPI(
     raw.components.schemas.KDoc.$ref,
     "../packages/kdoc-schema/schema.json",
   );
+  // P3-T019: the editorial envelopes accept KDoc V1 or V2 through the
+  // EditorialKDoc union; both formal schema files stay the single source.
+  assert.equal(
+    raw.components.schemas.KDocV2.$ref,
+    "../packages/kdoc-schema/schema-v2.json",
+  );
   walk(raw, (node) => {
     if (node.$ref)
       assert(
         node.$ref.startsWith("#/") ||
-          node.$ref === "../packages/kdoc-schema/schema.json",
+          node.$ref === "../packages/kdoc-schema/schema.json" ||
+          node.$ref === "../packages/kdoc-schema/schema-v2.json",
         "Unowned external reference",
       );
   });
@@ -540,6 +552,13 @@ export function compileAPI(api) {
     readFileSync(resolve(repoRoot, "packages/kdoc-schema/schema.json"), "utf8"),
   );
   ajv.addSchema(kdocSchema);
+  const kdocV2Schema = JSON.parse(
+    readFileSync(
+      resolve(repoRoot, "packages/kdoc-schema/schema-v2.json"),
+      "utf8",
+    ),
+  );
+  ajv.addSchema(kdocV2Schema);
   /** Rebase only local OAS schema references for standalone Ajv compilation.
    * @param {any} value @returns {any} */
   const rebase = (value) => {
@@ -551,7 +570,9 @@ export function compileAPI(api) {
         key === "$ref"
           ? child === "../packages/kdoc-schema/schema.json"
             ? kdocSchema.$id
-            : child.replace("#/components/schemas/", "urn:docfabric:api:")
+            : child === "../packages/kdoc-schema/schema-v2.json"
+              ? kdocV2Schema.$id
+              : child.replace("#/components/schemas/", "urn:docfabric:api:")
           : rebase(child),
       ]),
     );
@@ -563,6 +584,9 @@ export function compileAPI(api) {
   for (const name of Object.keys(api.components.schemas))
     ajv.getSchema("urn:docfabric:api:" + name);
   const kdoc = createKDocValidator();
+  // P3-T019: editorial envelopes accept KDoc V1 or the cross-site V2 language,
+  // so the semantic layer follows the body's own version marker.
+  const kdocV2 = createKDocValidator(kdocV2Schema);
   /** @param {any} schema @param {unknown} input */
   function validate(schema, input) {
     const check = ajv.compile(rebase(schema));
@@ -573,7 +597,7 @@ export function compileAPI(api) {
     if (ok)
       walk(input, (node) => {
         if (node.schema === "kdoc") {
-          const result = kdoc.validate(node);
+          const result = (node.version === 2 ? kdocV2 : kdoc).validate(node);
           for (const issue of result.issues)
             errors.push(`KDoc ${issue.path}: ${issue.message}`);
         }

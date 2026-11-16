@@ -209,7 +209,9 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 			logger.Info("meilisearch client configured", "endpoint", cfg.MeiliEndpoint)
 		}
 	}
-	coreInstance := core.NewWithStorage(pool, store).WithInlineDocumentLinks(cfg.InlineDocumentLinks)
+	coreInstance := core.NewWithStorage(pool, store).
+		WithInlineDocumentLinks(cfg.InlineDocumentLinks).
+		WithCrossSiteDocumentLinks(cfg.CrossSiteDocumentLinks)
 	if searchClient != nil {
 		coreInstance = coreInstance.WithSearch(searchClient)
 	}

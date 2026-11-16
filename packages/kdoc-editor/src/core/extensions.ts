@@ -40,7 +40,12 @@ import type { AttachmentDisplayRef } from "./attachmentDisplay.ts";
 import type { AttachmentActions } from "./attachmentNodeView.ts";
 import { AttachmentNodeView } from "./attachmentNodeView.ts";
 import type { KdocPreviewHostRef } from "./kdocPreview.ts";
-import { DocumentRefNodeView, SnippetRefNodeView } from "./kdocRefNodeViews.ts";
+import {
+  CrossSiteDocumentRefNodeView,
+  DocumentRefNodeView,
+  SnippetRefNodeView,
+} from "./kdocRefNodeViews.ts";
+import { repairCrossSiteDocumentLinkRanges } from "./crossSiteDocumentLinks.ts";
 import { changeIndent, INDENT_STEP_EM } from "./blockFormat.ts";
 import {
   cellBackgroundStyle,
@@ -70,6 +75,9 @@ export const leaves: Record<string, string[]> = {
   attachment: ["assetId"],
   snippetRef: ["snippetId", "revision"],
   documentRef: ["documentId", "blockId"],
+  // P3-T019 跨站点块引用（KDoc V2）：显式 Site + Document 身份与作者标签，
+  // 不含标题、路由、URL 或发布/访问信息。
+  crossSiteDocumentRef: ["siteId", "documentId", "blockId", "label"],
   apiRef: ["apiDefinitionId", "operationId"],
   embed: ["provider", "resourceId"],
 };
@@ -426,6 +434,11 @@ export const editorStatePlugins = (
     appendTransaction(transactions, _oldState, state) {
       if (!transactions.some((transaction) => transaction.docChanged)) return;
       const transaction = repairDocumentLinkRanges(state);
+      // P3-T019: the cross-site occurrence repair joins the same transaction so
+      // undo/redo restores both the edit and the rewritten IDs in one step.
+      if (state.schema.marks.crossSiteDocumentLink)
+        for (const step of repairCrossSiteDocumentLinkRanges(state).steps)
+          transaction.step(step);
       return transaction.docChanged ? transaction : undefined;
     },
     props: {
@@ -941,6 +954,14 @@ export const createEditorExtensions = (
                 new DocumentRefNodeView(props, previewHost),
             }
           : {}),
+        ...(name === "crossSiteDocumentRef" && previewHost
+          ? {
+              // P3-T019：跨站点卡片只显示作者标签与来源身份，不解析目标标题；
+              // 更换/移除引用由宿主回调处理。
+              addNodeView: () => (props: { node: ProseMirrorNode }) =>
+                new CrossSiteDocumentRefNodeView(props, previewHost),
+            }
+          : {}),
         // P2-T034：无 NodeView 的离线/测试路径也输出与共享渲染器相同的
         // 块框架与降级文案（应用内 image/attachment/snippetRef/documentRef
         // 有显示期 NodeView，见 createEditorExtensions 的选项）。
@@ -990,6 +1011,21 @@ export const createEditorExtensions = (
               ["span", { class: "kdoc-ref-badge" }, "相关文档"],
               ["span", { class: "kdoc-ref-title" }, title || "相关文档"],
               ["span", { class: "kdoc-ref-arrow", "aria-hidden": "true" }, "→"],
+            ];
+          }
+          // P3-T019：离线/测试路径只渲染作者标签；跨站点身份不进入 DOM。
+          if (name === "crossSiteDocumentRef") {
+            const label = String(node.attrs.label ?? "");
+            return [
+              "div",
+              {
+                class: "kdoc-ref-card kdoc-cross-site-ref",
+                "data-block-id": blockId,
+                "data-node": name,
+                contenteditable: "false",
+              },
+              ["span", { class: "kdoc-ref-badge" }, "跨站点文档"],
+              ["span", { class: "kdoc-ref-title" }, label || "跨站点文档"],
             ];
           }
           // embed：KDoc attrs 足以构造同一张外部内容卡（不依赖宿主解析）。
@@ -1088,6 +1124,20 @@ export const createEditorExtensions = (
         blockId: { default: null, rendered: false },
       }),
       renderHTML: () => ["span", { class: "kdoc-link" }, 0],
+    }),
+    // P3-T019：KDoc V2 跨站点行内引用。与站内 documentLink 互斥，只承载显式
+    // Site + Document 身份与稳定 occurrence；显示文字始终是作者正文。
+    Mark.create({
+      name: "crossSiteDocumentLink",
+      inclusive: false,
+      excludes: "crossSiteDocumentLink documentLink link",
+      addAttributes: () => ({
+        occurrenceId: { default: null, rendered: false },
+        siteId: { default: null, rendered: false },
+        documentId: { default: null, rendered: false },
+        blockId: { default: null, rendered: false },
+      }),
+      renderHTML: () => ["span", { class: "kdoc-link kdoc-cross-site" }, 0],
     }),
     // P2-T029: KDoc textStyle mark。渲染只为编辑期显示（span style），
     // 序列化仍走 KDoc marks.attrs；未设置的属性保持 null/undefined，由
@@ -1365,7 +1415,11 @@ const normalizeOptionalMarkAttrs = (value: JSONContent): JSONContent => {
     value.content = value.content.map(normalizeOptionalMarkAttrs);
   if (Array.isArray(value.marks))
     value.marks = value.marks.map((mark) => {
-      if (mark.type === "documentLink" && mark.attrs?.blockId === null) {
+      if (
+        (mark.type === "documentLink" ||
+          mark.type === "crossSiteDocumentLink") &&
+        mark.attrs?.blockId === null
+      ) {
         const attrs = { ...mark.attrs };
         delete attrs.blockId;
         return { ...mark, attrs };

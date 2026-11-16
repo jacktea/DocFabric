@@ -67,6 +67,10 @@ type Config struct {
 	// checks and password login (ADR-043). Comma-separated absolute origins.
 	ConsoleOrigins      []string
 	InlineDocumentLinks bool
+	// CrossSiteDocumentLinks is the authorized KDoc V2 write switch (ADR-049 /
+	// contract V2 §4). It stays off by default and is enabled only by an
+	// isolated acceptance environment after every strict reader understands V2.
+	CrossSiteDocumentLinks bool
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -80,6 +84,13 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, fmt.Errorf("DOCFABRIC_INLINE_DOCUMENT_LINKS must be a boolean: %w", err)
 		}
 		cfg.InlineDocumentLinks = enabled
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"); ok {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS must be a boolean: %w", err)
+		}
+		cfg.CrossSiteDocumentLinks = enabled
 	}
 
 	var missing []string

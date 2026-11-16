@@ -12,6 +12,8 @@
 
 2026-10-29：P3-T009 发布历史与历史制品回滚 **Done / self_review_passed（自审，非独立审查）**。候选 `77571b6` 后单独自审修正并复验；85操作/54路径、0025/69表，1794真实响应/700事件、412最终浏览器交换与根检查通过。见 [证据](../evidence/P3-T009.md) 与 [自审](../evidence/P3-T009-review.md)。T010仅准备交接，P3-EXIT未放行。
 
+2026-11-16：**P3-T019 跨站点作者入口与端到端联合验收 Done / self_review_passed（自审，非独立审查）**，基线 `7c84d17`，候选仅本地。OpenAPI 0.64.0 / 172 操作（`listCrossSiteDocumentTargets` 注册；`EditorialKDoc` 联合正式 KDoc V1／V2），迁移 0046（46／124 表），`DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` 默认关闭；编辑器块与行内跨站点引用、联合权限选择器、审批路径、预览与告警反馈接通；真实同名双站、公开静态与受限 SSR、受管 follow／arrive 与 Chromium 按 X01–X14 联合验收，L01–L12 回归与 P3-T018 运行时回归重跑通过，停写回退读取 V2 并保存显式 V1 投影；根测试/构建、`core:integration` 3190 响应 / 172 操作、证据见 [P3-T019](../evidence/P3-T019.md)。未 push／merge／deploy。
+
 # Phase 3 — Publishing
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
@@ -79,6 +81,6 @@ Reader & Publishing Acceptance
 - [P3-T016](P3-T016.md)：跨站点文档引用规则与契约设计，见 [ADR-049](../../adr/ADR-049-cross-site-document-links.md)。
 - [P3-T017](P3-T017.md)：正式合同与消费兼容，Done / self_review_passed（自审），见[合同说明](../../design/cross-site-document-links-contract-v2.md)与[证据](../evidence/P3-T017.md)。
 - [P3-T018](P3-T018.md)：发布解析与受控读者导航，Done / self_review_passed（自审），见[运行时说明](../../design/cross-site-reader-runtime.md)与[证据](../evidence/P3-T018.md)。
-- [P3-T019](P3-T019.md)：作者入口与端到端联合验收，下一候选。
+- [P3-T019](P3-T019.md)：作者入口与端到端联合验收，Done / self_review_passed（自审），见[证据](../evidence/P3-T019.md)。
 
-ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解析与受控 Reader 导航；P3-T019 仍为 Planned，须经单独授权及准入复核后认领。
+ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解析与受控 Reader 导航；P3-T019 已交付作者入口（OpenAPI 0.64.0 / 172 操作、`EditorialKDoc` 联合 V1／V2、`DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` 默认关闭的写入开关、联合权限选择读、真实两站与停写回退联合验收）；P3-E04 全部交付，未 push／merge／deploy。

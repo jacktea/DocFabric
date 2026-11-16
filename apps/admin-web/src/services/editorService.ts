@@ -5,6 +5,10 @@ type Schemas = components["schemas"];
 export type ReferenceDocument = Schemas["Document"];
 export type ReferenceDocumentPage = Schemas["DocumentList"];
 export type ReferenceSpace = Pick<Schemas["Space"], "spaceId" | "name">;
+export type CrossSiteDocumentTarget =
+  Schemas["CrossSiteDocumentTargetChoice"];
+export type CrossSiteDocumentTargetPage =
+  Schemas["CrossSiteDocumentTargetPage"];
 export type WorkingCopy = Schemas["WorkingCopy"];
 export type SaveDraft = Schemas["SaveWorkingCopy"];
 export type Revision = Schemas["Revision"];
@@ -270,6 +274,37 @@ export class HttpEditorService implements EditorService {
     return (
       await this.request<ReferenceDocumentPage>(
         `/projects/${encodeURIComponent(projectId)}/documents?${query}`,
+        { signal: referenceRequestSignal(signal), cache: "no-store" },
+      )
+    ).value;
+  }
+  /**
+   * P3-T019 jointly filtered cross-site target read. The server filters by the
+   * caller's effective Site and Document read access before counting or
+   * paginating; hidden, foreign and missing targets are indistinguishable.
+   */
+  async listCrossSiteDocumentTargets(
+    projectId: string,
+    filter: {
+      locale: string;
+      query: string;
+      consumingSiteId?: string;
+      cursor: string | null;
+      limit?: number;
+    },
+    signal: AbortSignal,
+  ): Promise<CrossSiteDocumentTargetPage> {
+    const query = new URLSearchParams({
+      locale: filter.locale,
+      limit: String(filter.limit ?? 50),
+    });
+    if (filter.query) query.set("query", filter.query);
+    if (filter.consumingSiteId)
+      query.set("consumingSiteId", filter.consumingSiteId);
+    if (filter.cursor) query.set("cursor", filter.cursor);
+    return (
+      await this.request<CrossSiteDocumentTargetPage>(
+        `/projects/${encodeURIComponent(projectId)}/cross-site-document-targets?${query}`,
         { signal: referenceRequestSignal(signal), cache: "no-store" },
       )
     ).value;

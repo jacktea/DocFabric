@@ -14,9 +14,16 @@ export interface DocumentLinkRequest {
 }
 
 const markName = "documentLink";
+const crossSiteMarkName = "crossSiteDocumentLink";
 const newOccurrence = () => "link-" + crypto.randomUUID();
 const linkMark = (node: Node) =>
   node.marks.find((mark) => mark.type.name === markName);
+/** A run may carry at most one link-ish mark; both types stay exclusive. */
+const anyLinkMark = (node: Node) =>
+  node.marks.find(
+    (mark) =>
+      mark.type.name === markName || mark.type.name === crossSiteMarkName,
+  );
 
 export function documentLinkSelection(state: EditorState) {
   const { selection, schema } = state;
@@ -46,7 +53,13 @@ export function documentLinkSelection(state: EditorState) {
     selected.some(
       ({ node, link }) =>
         !node.isText ||
-        node.marks.some((mark) => mark.type.name === "link") ||
+        node.marks.some(
+          (mark) =>
+            mark.type.name === "link" ||
+            // P3-T019: a cross-site occurrence also blocks a V1 document link.
+            // A run carries at most one link-ish mark under the V2 contract.
+            mark.type.name === crossSiteMarkName,
+        ) ||
         first.link?.attrs.occurrenceId !== link?.attrs.occurrenceId,
     )
   )
@@ -156,7 +169,7 @@ export function copyDocumentLinks(
   const selectionSlice = selection.content();
   let containsLink = false;
   selectionSlice.content.descendants((node) => {
-    if (linkMark(node)) containsLink = true;
+    if (anyLinkMark(node)) containsLink = true;
   });
   if (!containsLink) return false;
   const cut = event.type === "cut" && view.editable;
@@ -206,12 +219,12 @@ export function pasteDocumentLinks(
     const slice = Slice.fromJSON(view.state.schema, record.slice);
     const existing = new Set<string>();
     view.state.doc.descendants((node) => {
-      const link = linkMark(node);
+      const link = anyLinkMark(node);
       if (link) existing.add(link.attrs.occurrenceId);
     });
     const copied = new Map<string, string>();
     const rewrite = (node: Node): Node => {
-      const link = linkMark(node);
+      const link = anyLinkMark(node);
       if (link) {
         const id = link.attrs.occurrenceId as string;
         if (record.cutFrom === view && !existing.has(id)) return node;

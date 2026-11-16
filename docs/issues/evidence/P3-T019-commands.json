@@ -1,0 +1,102 @@
+{
+  "issue": "P3-T019",
+  "date": "2026-11-16",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "codex/phase-7-internal-knowledge-access@7c84d17bf3ff9023c6fff6af0bdaf400b3724612",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "go": "1.25.5 ($HOME/.go/go1.25.5/bin on PATH; 默认 go1.26.10 会被工具链拒绝)",
+    "docker": "本机 Docker Desktop"
+  },
+  "commands": [
+    {
+      "command": "git status --short && git rev-parse HEAD",
+      "exit": 0,
+      "result": "分支 codex/phase-7-internal-knowledge-access / HEAD 7c84d17；保留既有规划改动"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "exit": 0,
+      "result": "合同、fixtures、OpenAPI 0.64.0、跨站共享矩阵（25 candidate / 5 editorial / 9 handoff）、codegen 全部通过；46 迁移"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "exit": 0,
+      "result": "0.64.0, 172 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "command": "pnpm test",
+      "exit": 0,
+      "result": "根 86 / admin 470 / core-client 62 / kdoc-editor 55 / kdoc-renderer 19 / kdoc-tiptap 117；Go 全部包通过（含 TestCrossSiteAuthorIntegration）"
+    },
+    {
+      "command": "pnpm build",
+      "exit": 0,
+      "result": "全部 workspace（含 admin-web tsc && vite build）与 go build ./... 通过"
+    },
+    {
+      "command": "gofmt -l backend/ && go vet ./... (backend)",
+      "exit": 0,
+      "result": "无输出"
+    },
+    {
+      "command": "pnpm lint",
+      "exit": 1,
+      "result": "既有基线：仅 pnpm-lock.yaml Prettier 漂移（未改动该文件）"
+    },
+    {
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "exit": 2,
+      "result": "既有基线：仅 scripts/kdoc-render-consistency.mjs 的 10 个 checkJs 错误（未改动该文件）"
+    },
+    {
+      "command": "pnpm db:smoke",
+      "exit": 0,
+      "result": "PASS: empty database, 46 ordered versions, 124 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, …"
+    },
+    {
+      "command": "pnpm db:constraints",
+      "exit": 0,
+      "result": "空库与升级探针约束矩阵通过"
+    },
+    {
+      "command": "pnpm core:integration",
+      "exit": 0,
+      "result": "3190 responses / 172 operations / 103 manifests / 1380 events；含 TestCrossSiteAuthorIntegration；日志 logs/P3-T019-core-integration-run3.log"
+    },
+    {
+      "command": "node scripts/cross-site-author-core.mjs",
+      "exit": 0,
+      "result": "7 PASS；真实 Core(开写)/Worker、真实控制台+同源代理、三个真实 Astro 静态制品、自签 HTTPS 入口、Chromium 作者与读者路径、停写重启阶段；日志 logs/P3-T019-author-final2.log；截图 docs/issues/evidence/screenshots/P3-T019-*.png"
+    },
+    {
+      "command": "node scripts/cross-site-reader-core.mjs",
+      "exit": 0,
+      "result": "P3-T018 回归 9 PASS（公开→公开、受限→受限 Chromium、旧域撤权、无凭证转交）；日志 logs/P3-T019-p3t018-regression.log"
+    },
+    {
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=$(openssl rand -hex 32) node scripts/admin-search-query-core.mjs --document-references --publication-links",
+      "exit": 0,
+      "result": "L01–L12 既有回归全绿（L06/L09/L11 读者段 + L01/L02/L03/L04/L08/L12 Chromium 段；ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED）；日志 logs/P3-T019-L-matrix-regression.log"
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0,
+      "result": "无空白错误"
+    }
+  ],
+  "screenshots": [
+    "docs/issues/evidence/screenshots/P3-T019-picker-1440.png",
+    "docs/issues/evidence/screenshots/P3-T019-picker-390.png",
+    "docs/issues/evidence/screenshots/P3-T019-editor-cross-site.png",
+    "docs/issues/evidence/screenshots/P3-T019-conflict-retained.png",
+    "docs/issues/evidence/screenshots/P3-T019-reader-source.png",
+    "docs/issues/evidence/screenshots/P3-T019-reader-target.png"
+  ],
+  "not_verified": [
+    "FAQ／Snippet 编辑器的跨站点选择器 UI 未接线（引擎与服务端口径由 Go 套件与核心集成覆盖）",
+    "「打开目标站点」作者动作、目标变化可视化安全诊断路由、登录续跳 303 未实现",
+    "生产部署、域名采购、证书签发、DNS、旧站重定向、历史迁移、跨 Project、外链抓取不在范围"
+  ]
+}

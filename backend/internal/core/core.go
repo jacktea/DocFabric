@@ -42,9 +42,13 @@ type SearchClient interface {
 // the object store owns immutable Asset version bytes only.
 type API struct {
 	inlineDocumentLinks bool
-	db                  *pgxpool.Pool
-	storage             ObjectStore
-	search              SearchClient
+	// crossSiteDocumentLinks is the authorized KDoc V2 write switch (P3-T019 /
+	// ADR-049). Reading V2 always works; only writing requires this flag, and
+	// only an isolated acceptance environment enables it.
+	crossSiteDocumentLinks bool
+	db                     *pgxpool.Pool
+	storage                ObjectStore
+	search                 SearchClient
 	// metrics records raw search detail for the two query surfaces
 	// (P4-T006/ADR-031). It is best-effort: a failed insert never changes a
 	// search response, and a nil writer (skeleton without a pool) records
@@ -141,6 +145,14 @@ func NewWithStorageAndSearch(pool *pgxpool.Pool, store ObjectStore, searchClient
 // WithInlineDocumentLinks configures write admission before the API serves requests.
 func (a *API) WithInlineDocumentLinks(enabled bool) *API {
 	a.inlineDocumentLinks = enabled
+	return a
+}
+
+// WithCrossSiteDocumentLinks enables the KDoc V2 write switch (P3-T019). The
+// zero value keeps every V2 body ingress rejected; strict readers accept V2
+// regardless so a stopped-write deployment can still read written content.
+func (a *API) WithCrossSiteDocumentLinks(enabled bool) *API {
+	a.crossSiteDocumentLinks = enabled
 	return a
 }
 
@@ -363,6 +375,10 @@ func (a *API) UpdateProject(ctx context.Context, r coreapi.UpdateProjectRequestO
 
 func (a *API) ListProjectDocuments(ctx context.Context, r coreapi.ListProjectDocumentsRequestObject) (coreapi.ListProjectDocumentsResponseObject, error) {
 	return a.projectOperation(ctx, "project-document-list", r.ProjectId, r)
+}
+
+func (a *API) ListCrossSiteDocumentTargets(ctx context.Context, r coreapi.ListCrossSiteDocumentTargetsRequestObject) (coreapi.ListCrossSiteDocumentTargetsResponseObject, error) {
+	return a.projectOperation(ctx, "cross-site-document-targets", r.ProjectId, r)
 }
 
 func (a *API) ListSpaces(ctx context.Context, r coreapi.ListSpacesRequestObject) (coreapi.ListSpacesResponseObject, error) {

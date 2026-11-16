@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.63.0
+  version: 0.64.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -7474,55 +7474,56 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /projects/{projectId}/cross-site-document-targets:
+    get:
+      tags: [Documents]
+      operationId: listCrossSiteDocumentTargets
+      summary: Select jointly readable Site and Document targets
+      description: >-
+        P3-T019 (ADR-049 D1/D2). Filter by Project, effective Site and Document
+        read access, and the optional consuming Site exclusion before counting
+        or paginating. Cursor is bound to the caller, Project, query, locale,
+        exclusion and current permission generation. Hidden, foreign and
+        missing targets are indistinguishable. `published` is an availability
+        hint for the requested locale and grants no read or publication
+        permission; draft targets remain selectable.
+      parameters:
+        - {
+            name: projectId,
+            in: path,
+            required: true,
+            schema: { $ref: "#/components/schemas/Id" },
+          }
+        - {
+            name: locale,
+            in: query,
+            required: true,
+            schema: { $ref: "#/components/schemas/Locale" },
+          }
+        - { name: query, in: query, schema: { type: string, maxLength: 200 } }
+        - {
+            name: consumingSiteId,
+            in: query,
+            schema: { $ref: "#/components/schemas/Id" },
+          }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Visible choices only
+          headers:
+            Cache-Control:
+              { $ref: "#/components/headers/CrossSiteNavigationCache" }
+          content:
+            application/json:
+              schema:
+                { $ref: "#/components/schemas/CrossSiteDocumentTargetPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   pathItems:
-    CrossSiteDocumentTargets:
-      x-docfabric-planned-path: /projects/{projectId}/cross-site-document-targets
-      get:
-        operationId: listCrossSiteDocumentTargets
-        summary: Select jointly readable Site and Document targets
-        description: >-
-          Planned for P3-T019. Filter by Project, effective Site and Document
-          read access, and the optional consuming Site exclusion before
-          counting or paginating. Cursor is bound to the caller, Project,
-          query, locale, exclusion and current permission generation.
-          Hidden, foreign and missing targets are indistinguishable.
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }]
-        parameters:
-          - {
-              name: projectId,
-              in: path,
-              required: true,
-              schema: { $ref: "#/components/schemas/Id" },
-            }
-          - {
-              name: locale,
-              in: query,
-              required: true,
-              schema: { $ref: "#/components/schemas/Locale" },
-            }
-          - { name: query, in: query, schema: { type: string, maxLength: 200 } }
-          - {
-              name: consumingSiteId,
-              in: query,
-              schema: { $ref: "#/components/schemas/Id" },
-            }
-          - { $ref: "#/components/parameters/Cursor" }
-          - { $ref: "#/components/parameters/Limit" }
-        responses:
-          "200":
-            description: Visible choices only
-            headers:
-              Cache-Control:
-                { $ref: "#/components/headers/CrossSiteNavigationCache" }
-            content:
-              application/json:
-                schema:
-                  { $ref: "#/components/schemas/CrossSiteDocumentTargetPage" }
-          "400": { $ref: "#/components/responses/BadRequest" }
-          "401": { $ref: "#/components/responses/Unauthenticated" }
-          "403": { $ref: "#/components/responses/Forbidden" }
-          "404": { $ref: "#/components/responses/NotFound" }
     CrossSiteNavigation:
       x-docfabric-planned-path: /_docfabric/follow/{handle}
       get:
@@ -9683,7 +9684,7 @@ components:
         applicableProductVersionIds:
           $ref: "#/components/schemas/ProductVersionIds"
           description: Omitted only at creation inherits the Project default as the initial selection; null default yields []. Later default changes do not rewrite it.
-        body: { $ref: "#/components/schemas/KDoc" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
         membership: { $ref: "#/components/schemas/Membership" }
     KDoc:
       $ref: ../packages/kdoc-schema/schema.json
@@ -9691,8 +9692,25 @@ components:
         Formal KDoc V1. Validators enforce unique block IDs and contiguous,
         non-overlapping documentLink occurrences. Document, FAQ and Snippet
         write operations reject documentLink when its existing rollout switch is off.
-        Cross-site KDoc V2 is a separately versioned read contract. These running
-        operations accept only V1 and reject all cross-site writes.
+        Cross-site KDoc V2 is a separately versioned language; the editorial
+        envelopes accept both and the running server rejects every V2 write
+        until the authorized cross-site write switch is enabled (P3-T019).
+    KDocV2:
+      $ref: ../packages/kdoc-schema/schema-v2.json
+      description: >-
+        Formal KDoc V2 (P3-T017, ADR-049): the strict V1 superset plus the
+        explicit crossSiteDocumentRef block and crossSiteDocumentLink mark.
+        Accepted at read boundaries; accepted at write boundaries only while
+        the authorized cross-site write switch is enabled.
+    EditorialKDoc:
+      description: >-
+        Editorial body language for Document, FAQ and Snippet working copies and
+        revisions: KDoc V1 or the cross-site V2 language. V2 carries only
+        editorial identity (siteId/documentId/optional blockId plus author
+        text); routing, authorization and target details never appear here.
+      oneOf:
+        - $ref: "#/components/schemas/KDoc"
+        - $ref: "#/components/schemas/KDocV2"
     WorkingCopy:
       type: object
       additionalProperties: false
@@ -9723,7 +9741,7 @@ components:
         audience: { $ref: "#/components/schemas/Audience" }
         applicableProductVersionIds:
           { $ref: "#/components/schemas/ProductVersionIds" }
-        body: { $ref: "#/components/schemas/KDoc" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
     SaveWorkingCopy:
       type: object
       additionalProperties: false
@@ -9748,7 +9766,7 @@ components:
         audience: { $ref: "#/components/schemas/Audience" }
         applicableProductVersionIds:
           { $ref: "#/components/schemas/ProductVersionIds" }
-        body: { $ref: "#/components/schemas/KDoc" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
     CreateRevision:
       type: object
       additionalProperties: false
@@ -9786,7 +9804,7 @@ components:
         audience: { $ref: "#/components/schemas/Audience" }
         applicableProductVersionIds:
           { $ref: "#/components/schemas/ProductVersionIds" }
-        body: { $ref: "#/components/schemas/KDoc" }
+        body: { $ref: "#/components/schemas/EditorialKDoc" }
     ProjectList:
       type: object
       additionalProperties: false
@@ -11354,7 +11372,7 @@ components:
               { "type": "string", "minLength": 1, "maxLength": 128 },
             "approvedRevision":
               { "$ref": "#/components/schemas/NullableRevisionNumber" },
-            "body": { "$ref": "#/components/schemas/KDoc" },
+            "body": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
     CreateSnippet:
@@ -11366,7 +11384,7 @@ components:
           {
             "name": { "type": "string", "minLength": 1 },
             "locale": { "$ref": "#/components/schemas/Locale" },
-            "body": { "$ref": "#/components/schemas/KDoc" },
+            "body": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
     SaveSnippetDraft:
@@ -11376,7 +11394,7 @@ components:
         "required": ["body", "expectedApprovedRevision"],
         "properties":
           {
-            "body": { "$ref": "#/components/schemas/KDoc" },
+            "body": { "$ref": "#/components/schemas/EditorialKDoc" },
             "expectedApprovedRevision":
               { "$ref": "#/components/schemas/NullableRevisionNumber" },
           },
@@ -11412,7 +11430,7 @@ components:
             "snippetId": { "$ref": "#/components/schemas/Id" },
             "locale": { "$ref": "#/components/schemas/Locale" },
             "revision": { "$ref": "#/components/schemas/RevisionNumber" },
-            "body": { "$ref": "#/components/schemas/KDoc" },
+            "body": { "$ref": "#/components/schemas/EditorialKDoc" },
             "approvedAt": { "type": ["string", "null"], "format": "date-time" },
             "approvedBy": { "$ref": "#/components/schemas/NullableId" },
             "createdAt": { "type": "string", "format": "date-time" },
@@ -13596,7 +13614,7 @@ components:
             "audience": { "$ref": "#/components/schemas/Audience" },
             "applicableProductVersionIds":
               { "$ref": "#/components/schemas/ProductVersionIds" },
-            "answer": { "$ref": "#/components/schemas/KDoc" },
+            "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
     FaqSaveWorkingCopy:
@@ -13620,7 +13638,7 @@ components:
             "audience": { "$ref": "#/components/schemas/Audience" },
             "applicableProductVersionIds":
               { "$ref": "#/components/schemas/ProductVersionIds" },
-            "answer": { "$ref": "#/components/schemas/KDoc" },
+            "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
     FaqRevision:
@@ -13650,7 +13668,7 @@ components:
             "audience": { "$ref": "#/components/schemas/Audience" },
             "applicableProductVersionIds":
               { "$ref": "#/components/schemas/ProductVersionIds" },
-            "answer": { "$ref": "#/components/schemas/KDoc" },
+            "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
           },
       }
     FaqRevisionList:
@@ -14029,7 +14047,7 @@ components:
             "locale": { "$ref": "#/components/schemas/Locale" },
             "question": { "$ref": "#/components/schemas/Name" },
             "audience": { "$ref": "#/components/schemas/Audience" },
-            "answer": { "$ref": "#/components/schemas/KDoc" },
+            "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
             "applicableProductVersionIds":
               { "$ref": "#/components/schemas/ProductVersionIds" },
           },
@@ -14051,7 +14069,7 @@ components:
             "locale": { "$ref": "#/components/schemas/Locale" },
             "question": { "$ref": "#/components/schemas/Name" },
             "audience": { "$ref": "#/components/schemas/Audience" },
-            "answer": { "$ref": "#/components/schemas/KDoc" },
+            "answer": { "$ref": "#/components/schemas/EditorialKDoc" },
             "applicableProductVersionIds":
               { "$ref": "#/components/schemas/ProductVersionIds" },
           },

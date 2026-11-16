@@ -65,7 +65,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P8-T003 adds six project governance protocol exchanges (success plus 400/401/403/404/422).
   // P8-T004 adds ten reader analytics exchanges (PV 204, tally 200/null, and 400/401/403/404/503).
   // P8-T005 adds an authenticated Analytics read with a nullable report and rates.
-  assert.equal(report.cases, 1210);
+  // P3-T019 adds four cross-site target selection error exchanges (400/401/403/404).
+  assert.equal(report.cases, 1214);
   assert.equal(report.sequences, 43);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
