@@ -141,3 +141,5 @@ Follow-ups
 
 - [ADR-048 — 行内文档引用与冻结绑定](ADR-048-inline-document-links.md) — P2-T048，KDoc / Publication V1 可选扩展，OpenAPI 0.60.0，消费端先行。
 - [ADR-049 — 同 Project 跨站点文档引用](ADR-049-cross-site-document-links.md) — P3-T016，Accepted，D1–D6 已人工确认，正式合同待 P3-T017。
+
+- [ADR-050 — Space 元数据与 Organization 基本资料扩展](ADR-050-space-organization-settings.md)：Proposed；设置缺口补齐，正式合同尚待实施。

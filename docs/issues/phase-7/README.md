@@ -31,3 +31,10 @@ Console Accounts & Sessions（Phase 8 前的用户授权扩展）
 ## Exit
 
 [P7-EXIT](../GATES.md#p7-exit) 汇总本阶段联合验收，Issue Done 不自动等于 Gate Done。
+
+## P7-E04
+
+组织基本资料与设置闭环（2026-11-16 退出后增补）。[统一计划](../settings-completion-plan.md)；初始均 Planned，未认领，不改变历史 Gate。
+
+- [P7-T010 — 组织基本资料正式契约与持久化](P7-T010.md)
+- [P7-T011 — 组织设置页面与导航闭环](P7-T011.md)

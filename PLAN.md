@@ -309,3 +309,7 @@ Agent 每完成一个 Ticket 必须：
 4. 不得顺手扩大 Ticket Scope。
 
 新的会话优先读取：`README.md` → `STATUS.md` → 当前 Phase Plan → ADR → 对应 Ticket。
+
+### 2026-11-16 空间与组织设置补齐
+
+Phase 2 增补 P2-E15（P2-T050～T052），Phase 7 增补 P7-E04（P7-T010～T011）；[统一实施计划](docs/issues/settings-completion-plan.md)。先正式合同/持久化，再真实 UI，最后联合验收。当前仅设计与本地任务准备，不改变历史 Gate 或发布判定。
