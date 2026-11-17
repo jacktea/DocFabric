@@ -2371,13 +2371,15 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "Tailwind CSS 4 构建与样式兼容迁移",
-      "status": "In Progress",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T053"
       ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@ea9955350e9dbcb5bb5c86c379a478013d3c1e56",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T054.md",
       "path": "phase-2/P2-T054.md"
     },
     {

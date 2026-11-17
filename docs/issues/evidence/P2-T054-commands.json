@@ -1,0 +1,152 @@
+{
+  "issue": "P2-T054",
+  "title": "Tailwind CSS 4 构建与样式兼容迁移",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline": "ea9955350e9dbcb5bb5c86c379a478013d3c1e56",
+  "main_origin": "3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "p2_t053_candidate": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+  "candidate": "073b01bb3f0dea6f58780598f5acf24b73eee637",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "environment": {
+    "os": "macOS arm64",
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "tailwindcss": "4.3.5",
+    "tailwindcss_vite": "4.3.5",
+    "GOTOOLCHAIN": "local",
+    "CI": "true"
+  },
+  "browser_intersection": {
+    "chrome": ">=111",
+    "edge": ">=111",
+    "firefox": ">=128",
+    "safari": ">=16.4",
+    "ios_safari": ">=16.4"
+  },
+  "performance_comparison": {
+    "p2_t053_baseline": {
+      "commit": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+      "tailwind": "3.4.17",
+      "vite_build_seconds": 1.44,
+      "total_js_raw_bytes": 2644563,
+      "total_js_gzip_bytes": 674872,
+      "total_css_raw_bytes": 147972,
+      "total_css_gzip_bytes": 27027,
+      "medians_5_runs_ms": {
+        "hubLoadMs": 85.02,
+        "docsListLoadMs": 23.62,
+        "docsFilterMs": 56.42,
+        "editorLoadMs": 786.93,
+        "editorTypeMs": 74.54
+      }
+    },
+    "p2_t054": {
+      "commit": "073b01bb3f0dea6f58780598f5acf24b73eee637",
+      "tailwind": "4.3.5",
+      "vite_build_seconds": 0.63,
+      "pnpm_build_seconds": 6.39,
+      "total_js_raw_bytes": 2644563,
+      "total_js_gzip_bytes": 676769,
+      "total_css_raw_bytes": 171610,
+      "total_css_gzip_bytes": 29997,
+      "medians_5_runs_ms": {
+        "hubLoadMs": 83.17,
+        "docsListLoadMs": 28.33,
+        "docsFilterMs": 39.25,
+        "editorLoadMs": 790.35,
+        "editorTypeMs": 90.24
+      }
+    },
+    "deltas": {
+      "vite_build_pct": -56.25,
+      "total_js_gzip_pct": 0.28,
+      "total_css_gzip_pct": 10.99,
+      "combined_js_css_gzip_pct": 0.69,
+      "spec_css_threshold_triggered": true,
+      "localization": "All +2,970 B CSS gzip delta is in entry index.css: @layer properties/@property (1,001 B gzip), @layer theme vars (1,439 B gzip), and 85 @supports color-mix fallbacks for dynamic --console-*-rgb opacity modifiers (~530 B gzip); kdoc-editor and SiteManagementView CSS unchanged; tests excluded via @source not ./tests."
+    }
+  },
+  "commands": [
+    {
+      "id": "npm-registry-check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "npm view tailwindcss dist-tags version engines peerDependencies --json && npm view @tailwindcss/vite dist-tags version engines peerDependencies --json",
+      "exit_code": 0,
+      "summary": "Confirmed latest stable 4.3.5 (MIT, no prerelease) and @tailwindcss/vite peer vite ^5.2.0 || ^6 || ^7 || ^8."
+    },
+    {
+      "id": "pnpm-install-and-peers-check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm install && pnpm peers check",
+      "exit_code": 0,
+      "summary": "Installed tailwindcss@4.3.5 & @tailwindcss/vite@4.3.5, removed postcss & autoprefixer; No peer dependency issues found."
+    },
+    {
+      "id": "lockfile-prettier-and-codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec prettier --write pnpm-lock.yaml && pnpm codegen && pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "Updated tools/codegen/manifest.json lockfile hash; zero drift on Go or TS generated contracts."
+    },
+    {
+      "id": "kdoc-render-consistency",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/kdoc-render-consistency.mjs",
+      "exit_code": 0,
+      "summary": "All 9 comparisons PASS across edit, preview, revision full-text, published reader, and block-rhythm checks (P2-T034 tracked files preserved)."
+    },
+    {
+      "id": "vite-dev-and-hmr",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node .../scratch/dev-hmr-check.mjs",
+      "exit_code": 0,
+      "summary": "Vite dev server + live CSS HMR verified ([vite] hot updated: /src/index.css twice, window.__hmrMarker preserved, 0 pageerror)."
+    },
+    {
+      "id": "u11-perf-compare",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node .../scratch/perf-compare.mjs",
+      "exit_code": 0,
+      "summary": "1 warmup + 5 clean context runs in headless Chrome: totalJsGzip=676769 (+0.28%), totalCssGzip=29997 (+10.99%), hub=83.17ms, docsFilter=39.25ms, editorLoad=790.35ms."
+    },
+    {
+      "id": "standalone-vite-build-timing",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web exec vite build",
+      "exit_code": 0,
+      "summary": "Standalone Vite production build completed in 0.63 s (-56.3% vs P2-T053 1.44 s)."
+    },
+    {
+      "id": "browser-matrix-chromium-webkit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node .../scratch/browser-matrix-check.mjs",
+      "exit_code": 0,
+      "summary": "Chromium 159.0.8154.6 & WebKit 27.2 passed: pine/slate/warm/midnight + system dark, reload persistence, justify-start!, button cursor, bare border color, Select/Dialog/QuickSearch Portals, Esc focus return, table focus-within rail, 1440/1024/768/390px zero overflow, /表格 -> TableGridPicker -> TableInsertGuide col rail -> TablePopToolbar, TOC, Undo/Redo, UiDatePicker."
+    },
+    {
+      "id": "browser-firefox-probe",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node .../scratch/browser-matrix-check.mjs firefox",
+      "exit_code": 1,
+      "status": "NOT_VERIFIED_SANDBOX_BLOCKED",
+      "summary": "Playwright Firefox 159.0 installed, but headless launch inside macOS sandbox fails with 'Could not find profile folder.' (recorded as unverified)."
+    },
+    {
+      "id": "root-six-checks-working-tree",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "CI=true GOTOOLCHAIN=local pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "All six root checks passed after final doc/config edits."
+    },
+    {
+      "id": "clean-worktree-ci-checks",
+      "cwd": "/tmp/docfabric-p2-t054.vflYJH/ci-checks",
+      "candidate": "073b01bb3f0dea6f58780598f5acf24b73eee637",
+      "command": "CI=true GOTOOLCHAIN=local pnpm install --frozen-lockfile && pnpm peers check && pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "Clean detached worktree CI sequence passed on candidate 073b01b: root 87/87, admin 481/481, site-renderer 62/62, kdoc-editor 59/59, kdoc-renderer 19/19, kdoc-tiptap 117/117, core-client 3/3, Go 10 pkgs ok, unique react@19.3.1, OpenAPI 0.66.0/175 ops."
+    }
+  ]
+}
