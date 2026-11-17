@@ -376,16 +376,18 @@
     {
       "path": "apps/admin-web/src/components/identity/ApiTokensView.tsx",
       "issue": "P2-T058",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "71b677f9cd90df3c8e2f43e86182164e3ec2c77c902c8f546996aa2512237e58",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T058.md",
+      "p2_t058_note": "Migrated onto ListPage, Section, DataTable, AsyncState, StatusBadge, FormField, ConfirmAction, and @docfabric/ui Dialog/Select/Input/Alert/Button with loadSeqRef guard, org-switch & 401/404 clearing, Esc opener focus return, and dismissible one-time raw token display."
     },
     {
       "path": "apps/admin-web/src/components/identity/IdentityIntegration.tsx",
       "issue": "P2-T058",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "ccd7904795e53a90a0e0f19042c8f6a7611ec84d9d5820253add83488255164d",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T058.md",
+      "p2_t058_note": "Migrated onto SettingsPage, Section, FormField, AsyncState, StatusBadge, ConfirmAction (provider delete & unbind), and @docfabric/ui Checkbox/Label/Input/Textarea/Alert/Button; preserves write-only hasClientSecret semantics, 422/412 input retention, and zero JIT/SCIM."
     },
     {
       "path": "apps/admin-web/src/components/layout/NavigationDrawer.tsx",
@@ -455,9 +457,10 @@
     {
       "path": "apps/admin-web/src/components/members/MembersPermissionsView.tsx",
       "issue": "P2-T058",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "22c57261477c8c2fd8d561aabe64dd81fd7a8accff11e34113531a823b1b636d",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T058.md",
+      "p2_t058_note": "Migrated onto PageShell, PageHeader, Section, AsyncState, StatusBadge, FormField, and @docfabric/ui Tabs/RadioGroup/Select/Table/Input/Button/Alert/Badge; keeps server-synthesized roles, explainEffectivePermissions separation, 409 LAST_ADMINISTRATOR guard, break-all userId wrapping at 390px, and WCAG AA badge contrast."
     },
     {
       "path": "apps/admin-web/src/components/onboarding/OnboardingPanel.tsx",
@@ -470,9 +473,10 @@
     {
       "path": "apps/admin-web/src/components/organizations/OrganizationMembersView.tsx",
       "issue": "P2-T058",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "d8b88d7adeac3090ad7faa73de85b31f7d56c299d4e17a029aaa73de6ce2d213",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T058.md",
+      "p2_t058_note": "Migrated onto ListPage, Section, DataTable (with PaginationBar cursor pagination), AsyncState, StatusBadge, FormField, ConfirmAction (disable/remove), and @docfabric/ui Dialog/DropdownMenu/Select/Input/Alert/Button; decouples DropdownMenu->Dialog/ConfirmAction focus return, preserves last-admin protection, one-time temp passwords, and 401/404 clearing."
     },
     {
       "path": "apps/admin-web/src/components/organizations/OrganizationSettings.tsx",
@@ -721,9 +725,10 @@
     {
       "path": "apps/admin-web/src/components/teams/TeamsHub.tsx",
       "issue": "P2-T058",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "71ae3231c07d363f36d00517005d90ea0465bc66eda358d58e72fdb99de3cc53",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T058.md",
+      "p2_t058_note": "Migrated onto ListPage, Section, AsyncState, StatusBadge, FormField, FormActions, and @docfabric/ui Dialog/Checkbox/Label/Input/Textarea/Alert/Button with loadSeqRef/detailSeqRef guards, midnight accent-foreground contrast compliance, and preserved If-Match/409/412 semantics."
     },
     {
       "path": "apps/admin-web/src/components/versions/VersionManagementView.tsx",
@@ -929,5 +934,16 @@
       "scripts/admin-search-navigation-browser.mjs (scoped search input locator to main with exact match so Header quick search and ProjectSearchView search inputs remain distinct)"
     ],
     "note": "Migrated login/force-password-change, layout topbar/sidebars/switchers/theme/user menus/drawer, ProjectAppShell/WorkspaceSlot, ProjectHub/cards/filter/create-modal, OnboardingPanel, and ProjectQuickSearch/ProjectSearchView/HighlightText onto @docfabric/ui and @/components/patterns while keeping OrganizationSettings/VersionManagementView untouched; P2-T058..P2-T066 remain Planned."
+  },
+  "p2_t058_org_identity_teams_members": {
+    "date": "2026-11-17",
+    "status": "Done",
+    "evidence": "docs/issues/evidence/P2-T058.md",
+    "boundary_guard": "apps/admin-web/scripts/check-ui-boundaries.mjs",
+    "shared_primitive_and_shell_adaptations": [
+      "packages/ui/src/components/table.tsx (added tabIndex={0} and focus-visible outline on table-container so horizontal scroll regions pass WCAG / axe scrollable-region-focusable)",
+      "apps/admin-web/index.html (switched html/body from overflow-hidden to overflow-clip so Radix Select portals cannot programmatically scroll documentElement out of console-shell)"
+    ],
+    "note": "Migrated OrganizationMembersView, TeamsHub, IdentityIntegration, ApiTokensView, and MembersPermissionsView onto @docfabric/ui and @/components/patterns; kept OrganizationSettings (P2-T056) untouched and regressed via Chromium/Core under Tier 1 verification policy; P2-T059..P2-T066 remain Planned."
   }
 }

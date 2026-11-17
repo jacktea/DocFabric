@@ -1,0 +1,54 @@
+{
+  "issue": "P2-T058",
+  "date": "2026-11-17",
+  "verification_tier": "Tier 1 (Regular Module Migration per docs/design/admin-ui-acceptance-matrix.md)",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline_commit": "e96437ca6dd34c01feaa746994de2c5be298c0e3",
+  "candidate_commit": "108ab31227253c545ac6374c65b05bda050f0637",
+  "review": {
+    "status": "self_review_passed",
+    "independent": false,
+    "note": "单独自审，非独立审查 (single self-review; no second reviewer)"
+  },
+  "toolchain": {
+    "node": "v24.12.0",
+    "pnpm": "12.21.0",
+    "go": "1.25.5",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "chromium": "159.0.8154.6"
+  },
+  "commands": [
+    {
+      "name": "tier1_frontend_format_lint_test_build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local && node -v && pnpm -v && go version && pnpm format && pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint && pnpm --filter @docfabric/ui --filter @docfabric/admin-web test && pnpm --filter @docfabric/ui build && pnpm --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "summary": "Prettier check, tsc --noEmit, check-ui-package-boundary.mjs, check-ui-boundaries.mjs, @docfabric/ui 8/8 tests, @docfabric/admin-web 495/495 tests, @docfabric/ui build, and Vite 8.3.8 production build (343ms) all exited 0 after final code edits."
+    },
+    {
+      "name": "tier1_real_core_postgres_chromium_e2e",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local && node /Users/xiaogang/.gemini/antigravity/brain/cf670299-1df3-469f-ad26-cd67e480513f/scratch/verify-p2-t058-browser.mjs",
+      "exit_code": 0,
+      "summary": "Real PostgreSQL + RustFS + Meilisearch + Go Core + Chromium 159.0.8154.6 passed OrganizationSettings regression navigation, OrganizationMembersView (create, 409 input retention, Esc focus return, last-admin 409, reset/disable ConfirmAction), TeamsHub (create, duplicate error retention, Esc focus return, midnight contrast), IdentityIntegration (write-only hasClientSecret, 422 retain, bind/unbind/delete ConfirmAction, Esc focus return), ApiTokensView (one-time secret display/clear, 200 same-org / 404 cross-org / 401 post-revoke, midnight contrast), MembersPermissionsView (4 roles, space team role, explainEffectivePermissions, last-admin 409, winY=0), 390px responsive zero overflow, zero Web Storage credential leaks, viewer 403/404 revocation, 0 @axe-core/playwright WCAG 2.0/2.1 A/AA violations, and 0 pageerrors."
+    }
+  ],
+  "deferred_checks": {
+    "DEFERRED_TO_T066": [
+      "Full-repo compat shim removal (apps/admin-web/src/components/common/{Select,OverlayDialog,DatePicker,datePickerModel,Icon,ConsoleLayout,ListStates}, apps/admin-web/src/theme/*)",
+      "Root full 6-step CI check suite & pnpm peers check & single react audit across all packages"
+    ],
+    "DEFERRED_TO_T067": [
+      "Detached clean worktree frozen install (pnpm install --frozen-lockfile)",
+      "Go vet/test/build, validate-contracts, codegen:check, kdoc-render-consistency.mjs (no Go/contract/KDoc/package.json/lockfile changes in P2-T058)",
+      "WebKit representative browser matrix, Firefox sandbox status conclusion, slate/warm themes & 1024px/768px full cartesian coverage, and U11 performance baseline comparison",
+      "Historical unrelated module browser scripts outside P2-T058 scope"
+    ]
+  },
+  "unverified_or_excluded": [
+    "U08 (Site publication / build / rollback) and U09 (Rich text editor / KDoc serializer) marked N/A for P2-T058; owned by P2-T060..P2-T065 / P2-T067.",
+    "Pre-existing V1 readiness items remain open and are not closed by this UI migration."
+  ]
+}

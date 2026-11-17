@@ -199,7 +199,14 @@
       "id": "P2-E13",
       "phase": 2,
       "title": "已交付界面视觉收敛",
-      "issue_ids": ["P2-T041", "P2-T042", "P2-T043", "P2-T044", "P2-T045", "P2-T046"],
+      "issue_ids": [
+        "P2-T041",
+        "P2-T042",
+        "P2-T043",
+        "P2-T044",
+        "P2-T045",
+        "P2-T046"
+      ],
       "path": "phase-2/README.md#p2-e13"
     },
     {
@@ -320,45 +327,28 @@
       "id": "P2-E14",
       "phase": 2,
       "title": "文档引用编辑与行内契约",
-      "issue_ids": [
-        "P2-T047",
-        "P2-T048",
-        "P2-T049"
-      ],
+      "issue_ids": ["P2-T047", "P2-T048", "P2-T049"],
       "path": "phase-2/README.md#p2-e14"
     },
     {
       "id": "P3-E04",
       "phase": 3,
       "title": "文档链接发布与跨站设计",
-      "issue_ids": [
-        "P3-T015",
-        "P3-T016",
-        "P3-T017",
-        "P3-T018",
-        "P3-T019"
-      ],
+      "issue_ids": ["P3-T015", "P3-T016", "P3-T017", "P3-T018", "P3-T019"],
       "path": "phase-3/README.md#p3-e04"
     },
     {
       "id": "P2-E15",
       "phase": 2,
       "title": "知识空间元数据与设置联合验收",
-      "issue_ids": [
-        "P2-T050",
-        "P2-T051",
-        "P2-T052"
-      ],
+      "issue_ids": ["P2-T050", "P2-T051", "P2-T052"],
       "path": "phase-2/README.md#p2-e15"
     },
     {
       "id": "P7-E04",
       "phase": 7,
       "title": "组织基本资料与设置闭环",
-      "issue_ids": [
-        "P7-T010",
-        "P7-T011"
-      ],
+      "issue_ids": ["P7-T010", "P7-T011"],
       "path": "phase-7/README.md#p7-e04"
     },
     {
@@ -2122,13 +2112,7 @@
       "title": "文档引用选择、章节定位与编辑闭环",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-EXIT",
-        "P2-T034",
-        "P2-T046",
-        "P4-T009",
-        "P8-T002"
-      ],
+      "depends_on": ["P2-EXIT", "P2-T034", "P2-T046", "P4-T009", "P8-T002"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@828418c5d42a426817f045479a7292ea1537e470",
       "review": "self_review_passed",
@@ -2142,12 +2126,7 @@
       "title": "发布引用诊断与站内跳转联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-T047",
-        "P3-EXIT",
-        "P7-EXIT",
-        "P8-T002"
-      ],
+      "depends_on": ["P2-T047", "P3-EXIT", "P7-EXIT", "P8-T002"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@b2b0cba0045528ab041aeba8e681bd4a23ac5f06",
       "review": "self_review_passed",
@@ -2182,11 +2161,7 @@
       "title": "行内文档引用端到端实现",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-T048",
-        "P2-T047",
-        "P3-T015"
-      ],
+      "depends_on": ["P2-T048", "P2-T047", "P3-T015"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@5d938f486327c2dd94190fbfacb225447dd77744",
       "review": "self_review_passed",
@@ -2200,9 +2175,7 @@
       "title": "跨站点文档引用规则与契约设计",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P3-T015"
-      ],
+      "depends_on": ["P3-T015"],
       "owner": "Codex",
       "review": "self_review_passed",
       "path": "phase-3/P3-T016.md",
@@ -2216,10 +2189,7 @@
       "title": "跨站点文档引用正式合同与消费兼容",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P3-T016",
-        "P2-T049"
-      ],
+      "depends_on": ["P3-T016", "P2-T049"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@4dfcadf2bd54468a04b346f15a3a4d230e757cce",
       "review": "self_review_passed",
@@ -2233,10 +2203,7 @@
       "title": "跨站点发布解析与受控读者导航",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P3-T017",
-        "P7-EXIT"
-      ],
+      "depends_on": ["P3-T017", "P7-EXIT"],
       "owner": "ZCode (DeepSeek-V4.1-Flash)",
       "baseline": "codex/phase-7-internal-knowledge-access@4f01fdf2a979fba1b26999d4f949b023363fa628",
       "review": "self_review_passed",
@@ -2250,9 +2217,7 @@
       "title": "跨站点作者入口与端到端联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P3-T018"
-      ],
+      "depends_on": ["P3-T018"],
       "owner": "ZCode (DeepSeek-V4.1-Flash)",
       "baseline": "codex/phase-7-internal-knowledge-access@7c84d17bf3ff9023c6fff6af0bdaf400b3724612",
       "review": "self_review_passed",
@@ -2266,12 +2231,7 @@
       "title": "空间元数据正式契约与持久化",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-EXIT",
-        "P1-T002",
-        "P7-T001",
-        "P2-T046"
-      ],
+      "depends_on": ["P2-EXIT", "P1-T002", "P7-T001", "P2-T046"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@07ee3c57a02735745bb4fa71771e7484aadc8f72",
       "review": "self_review_passed",
@@ -2285,9 +2245,7 @@
       "title": "空间表单与新建文档默认值接入",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-T050"
-      ],
+      "depends_on": ["P2-T050"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@526a9fc595a653fd029ec63f2afbd8e0cae33fbb",
       "review": "self_review_passed",
@@ -2301,11 +2259,7 @@
       "title": "组织基本资料正式契约与持久化",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P7-EXIT",
-        "P7-T009",
-        "P2-T046"
-      ],
+      "depends_on": ["P7-EXIT", "P7-T009", "P2-T046"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@bf827cb48e1de41b85b342b2a160b45611715356",
       "review": "self_review_passed",
@@ -2319,9 +2273,7 @@
       "title": "组织设置页面与导航闭环",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P7-T010"
-      ],
+      "depends_on": ["P7-T010"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@82e9fbad37cab1b8d5d4f14191c9cc58cda1611b",
       "review": "self_review_passed",
@@ -2335,10 +2287,7 @@
       "title": "空间与组织设置联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-T051",
-        "P7-T011"
-      ],
+      "depends_on": ["P2-T051", "P7-T011"],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@4b4f8d9838c9376ffde2e3410a10760b65f6f943",
       "review": "self_review_passed",
@@ -2373,9 +2322,7 @@
       "title": "Tailwind CSS 4 构建与样式兼容迁移",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-T053"
-      ],
+      "depends_on": ["P2-T053"],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@ea9955350e9dbcb5bb5c86c379a478013d3c1e56",
       "review": "self_review_passed",
@@ -2389,9 +2336,7 @@
       "title": "shadcn 共享组件包与语义主题",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-T054"
-      ],
+      "depends_on": ["P2-T054"],
       "owner": "Antigravity (Gemini 4 Hydrogen XHigh)",
       "baseline": "codex/admin-ui-shadcn@47da583c3b9d279f16f516a3ff08b8afb03f7b47",
       "review": "self_review_passed",
@@ -2405,9 +2350,7 @@
       "title": "管理端页面模式与表单列表样板",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-T055"
-      ],
+      "depends_on": ["P2-T055"],
       "owner": "Antigravity (Gemini 4 Hydrogen XHigh)",
       "baseline": "codex/admin-ui-shadcn@930071022a4964fec56055bbd2f14cd062cb1c03",
       "review": "self_review_passed",
@@ -2421,9 +2364,7 @@
       "title": "登录 Shell Hub 引导与搜索迁移",
       "status": "Done",
       "specification": "execution",
-      "depends_on": [
-        "P2-T056"
-      ],
+      "depends_on": ["P2-T056"],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@24c148bafa61262a4108d6f3c9e2a189c21c04f8",
       "review": "self_review_passed",
@@ -2435,14 +2376,14 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "组织身份团队与成员权限迁移",
-      "status": "Planned",
+      "status": "Done",
+      "review": "self_review_passed",
       "specification": "execution",
-      "depends_on": [
-        "P2-T056",
-        "P7-EXIT",
-        "P7-T011"
-      ],
-      "owner": null,
+      "depends_on": ["P2-T056", "P7-EXIT", "P7-T011"],
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "baseline": "codex/admin-ui-shadcn@e96437ca6dd34c01feaa746994de2c5be298c0e3",
+      "candidate": "108ab31227253c545ac6374c65b05bda050f0637",
+      "evidence": "evidence/P2-T058.md",
       "path": "phase-2/P2-T058.md"
     },
     {
@@ -2452,10 +2393,7 @@
       "title": "文档 FAQ 与复用内容列表迁移",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": [
-        "P2-T056",
-        "P5-EXIT"
-      ],
+      "depends_on": ["P2-T056", "P5-EXIT"],
       "owner": null,
       "path": "phase-2/P2-T059.md"
     },
@@ -2466,11 +2404,7 @@
       "title": "空间项目设置治理与分析迁移",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": [
-        "P2-T056",
-        "P2-T052",
-        "P8-EXIT"
-      ],
+      "depends_on": ["P2-T056", "P2-T052", "P8-EXIT"],
       "owner": null,
       "path": "phase-2/P2-T060.md"
     },
@@ -2481,10 +2415,7 @@
       "title": "素材库预览上传与选择器迁移",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": [
-        "P2-T056",
-        "P2-T040"
-      ],
+      "depends_on": ["P2-T056", "P2-T040"],
       "owner": null,
       "path": "phase-2/P2-T061.md"
     },
@@ -2495,10 +2426,7 @@
       "title": "API 定义管理与契约阅读迁移",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": [
-        "P2-T056",
-        "P6-EXIT"
-      ],
+      "depends_on": ["P2-T056", "P6-EXIT"],
       "owner": null,
       "path": "phase-2/P2-T062.md"
     },
@@ -2509,11 +2437,7 @@
       "title": "站点配置构建激活与回滚迁移",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": [
-        "P2-T056",
-        "P3-EXIT",
-        "P3-T019"
-      ],
+      "depends_on": ["P2-T056", "P3-EXIT", "P3-T019"],
       "owner": null,
       "path": "phase-2/P2-T063.md"
     },
@@ -2524,11 +2448,7 @@
       "title": "三类编辑器工具栏属性与选择器迁移",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": [
-        "P2-T057",
-        "P2-T059",
-        "P2-T061"
-      ],
+      "depends_on": ["P2-T057", "P2-T059", "P2-T061"],
       "owner": null,
       "path": "phase-2/P2-T064.md"
     },
@@ -2539,11 +2459,7 @@
       "title": "精确审阅修订比较与恢复迁移",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": [
-        "P2-T064",
-        "P2-T063",
-        "P2-T062"
-      ],
+      "depends_on": ["P2-T064", "P2-T063", "P2-T062"],
       "owner": null,
       "path": "phase-2/P2-T065.md"
     },
@@ -2575,9 +2491,7 @@
       "title": "管理端改造联合验收与退出评审",
       "status": "Planned",
       "specification": "execution",
-      "depends_on": [
-        "P2-T066"
-      ],
+      "depends_on": ["P2-T066"],
       "owner": null,
       "path": "phase-2/P2-T067.md"
     }
