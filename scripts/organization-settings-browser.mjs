@@ -11,7 +11,7 @@ import { setupActivePublication } from "./space-settings-browser.mjs";
 /** @typedef {import("playwright").Locator} Locator */
 /** @typedef {{status:number, body:any, etag:string|null}} CoreResponse */
 /** @typedef {(method:string, route:string, body?:unknown, headers?:Record<string,string>) => Promise<CoreResponse>} CoreRequest */
-/** @typedef {{base:string, projectId:string, spaceId:string, documentId:string, adminEmail:string, memberEmail:string, password:string, sql:(query:string)=>string, admin:CoreRequest}} Options */
+/** @typedef {{base:string, projectId:string, spaceId:string, documentId:string, adminEmail:string, memberEmail:string, password:string, sql:(query:string)=>string, admin:CoreRequest, activePublication?: import("./space-settings-browser.mjs").ActivePublication}} Options */
 
 const primaryId = "query-org";
 const alternateId = "settings-second-org";
@@ -200,12 +200,14 @@ export async function verifyOrganizationSettingsBrowser(options) {
       ),
       201,
     );
-    const head = await setupActivePublication(
-      admin,
-      `/projects/${projectId}`,
-      spaceId,
-      documentId,
-    );
+    const head =
+      options.activePublication ??
+      (await setupActivePublication(
+        admin,
+        `/projects/${projectId}`,
+        spaceId,
+        documentId,
+      ));
     const manifestPath = `/public/sites/${head.siteId}/publication`;
     const manifestBefore = check(await admin("GET", manifestPath), 200).body;
     assert.equal(manifestBefore.publicationId, head.publicationId);

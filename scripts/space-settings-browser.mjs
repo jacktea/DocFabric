@@ -9,7 +9,8 @@ import { serveConsole } from "./admin-search-navigation-browser.mjs";
 
 /** @typedef {{status: number, body: any, etag: string | null}} Response */
 /** @typedef {(method: string, route: string, body?: unknown, headers?: Record<string, string>) => Promise<Response>} CoreRequest */
-/** @typedef {{base: string, projectId: string, publishedDocument: string, spacePublic: string, spacePrivate: string, adminEmail: string, memberEmail: string, password: string, sql: (sql: string) => string, admin: CoreRequest}} Options */
+/** @typedef {{siteId: string, buildId: string, publicationId: string}} ActivePublication */
+/** @typedef {{base: string, projectId: string, publishedDocument: string, spacePublic: string, spacePrivate: string, adminEmail: string, memberEmail: string, password: string, sql: (sql: string) => string, admin: CoreRequest, activePublication?: ActivePublication}} Options */
 const key = () => ({ "Idempotency-Key": randomUUID() });
 /** @param {Response} response @param {number} status */
 function check(response, status) {
@@ -17,12 +18,13 @@ function check(response, status) {
   return response;
 }
 
-/** @param {CoreRequest} admin @param {string} project @param {string} spaceId @param {string} documentId */
+/** @param {CoreRequest} admin @param {string} project @param {string} spaceId @param {string} documentId @param {string} [faqCategoryId] @returns {Promise<ActivePublication>} */
 export async function setupActivePublication(
   admin,
   project,
   spaceId,
   documentId,
+  faqCategoryId,
 ) {
   const { siteId } = check(
     await admin(
@@ -56,19 +58,30 @@ export async function setupActivePublication(
     200,
   );
   const sources = check(await admin("GET", site + "/sources"), 200);
+  /** @type {{kind: string, label: string, spaceId: string | null, collectionId: null, categoryId?: string}[]} */
+  const sourceRules = [
+    {
+      kind: "space",
+      label: "Published Space",
+      spaceId,
+      collectionId: null,
+    },
+  ];
+  if (faqCategoryId) {
+    sourceRules.push({
+      kind: "faq_category",
+      label: "Published FAQ category",
+      spaceId: null,
+      collectionId: null,
+      categoryId: faqCategoryId,
+    });
+  }
   check(
     await admin(
       "PUT",
       site + "/sources",
       {
-        sources: [
-          {
-            kind: "space",
-            label: "Published Space",
-            spaceId,
-            collectionId: null,
-          },
-        ],
+        sources: sourceRules,
       },
       { "If-Match": sources.etag ?? "" },
     ),
@@ -543,12 +556,14 @@ export async function verifySpaceSettingsBrowser(options) {
     }
 
     // Publish an approved document before changing defaults in the serving Space.
-    const head = await setupActivePublication(
-      admin,
-      projectRoute,
-      spacePublic,
-      publishedDocument,
-    );
+    const head =
+      options.activePublication ??
+      (await setupActivePublication(
+        admin,
+        projectRoute,
+        spacePublic,
+        publishedDocument,
+      ));
     const manifestPath = `/public/sites/${head.siteId}/publication`;
     const publicationBefore = check(await admin("GET", manifestPath), 200).body;
     assert.equal(publicationBefore.publicationId, head.publicationId);

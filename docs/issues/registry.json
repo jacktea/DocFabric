@@ -2296,13 +2296,16 @@
       "phase": 2,
       "epic": "P2-E15",
       "title": "空间与组织设置联合验收",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P2-T051",
         "P7-T011"
       ],
-      "owner": null,
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access@4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "review": "self_review_pending",
+      "evidence": "evidence/P2-T052.md",
       "path": "phase-2/P2-T052.md"
     }
   ],

@@ -1,0 +1,91 @@
+[baseline-db-smoke] exit 0
+PASS: empty database, 48 ordered versions, 127 tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.
+
+[db-constraints] exit 0
+PASS (docfabric_migration_smoke): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+PASS (docfabric_upgrade_probe): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.
+
+[baseline-core] exit 0
+PASS: 0047 → 0048 preserves Organization identity, name, ACL generation, session, Project, Space and Document rows; default description/version and zero historical change events.
+    --- PASS: TestOrganizationProfileIntegration/O02_scoped_admission_and_write_permission (0.02s)
+    --- PASS: TestOrganizationProfileIntegration/O02_conditional_write,_validation,_rollback_and_events (0.04s)
+    --- PASS: TestOrganizationProfileIntegration/O03_existing_password_and_OIDC_sessions_reread_the_name (0.05s)
+    --- PASS: TestOrganizationProfileIntegration/O02_revalidate_role_after_waiting_for_revocation (0.03s)
+    --- PASS: TestOrganizationProfileIntegration/O02_concurrent_cookie_cascade_does_not_invert_credential_locks (0.02s)
+    --- PASS: TestOrganizationProfileIntegration/O03_deployed_migration_preserves_preexisting_profile_and_session (0.00s)
+    --- PASS: TestSpacesIntegration/visibility_masking_and_role_labels (0.03s)
+    --- PASS: TestSpacesIntegration/permission_filtered_listing_and_cursors (0.09s)
+    --- PASS: TestSpacesIntegration/create_deduplication_and_atomicity (0.18s)
+    --- PASS: TestSpacesIntegration/conditional_rename_and_concurrency (0.09s)
+    --- PASS: TestSpacesIntegration/space_archive_freeze_and_preservation (0.09s)
+    --- PASS: TestSpacesIntegration/project_archive_freeze_and_boundary (0.05s)
+    --- PASS: TestSpacesIntegration/cross_project_and_revocation (0.03s)
+    --- PASS: TestSpacesIntegration/P2-T050_S01_S02_metadata_persistence_replay_and_updates (0.18s)
+    --- PASS: TestSpacesIntegration/P2-T050_S03_candidate_permissions_and_revocations (0.26s)
+    --- PASS: TestSpacesIntegration/P2-T050_S04_name_only_upgrade (0.04s)
+    --- PASS: TestPublishingJointIntegration/P7-T010_O03_organization_rename_preserves_active_publication (0.01s)
+    --- PASS: TestAnalyticsEventsIntegration/search_aggregation_and_retention_boundary (0.04s)
+PASS: 105 live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.
+PASS: 3354 actual HTTP responses (3227 predecessor + 127 joint) validated against formal OpenAPI schemas and headers; all 175 operations covered; 114 from the P3-T014 publishing joint acceptance suite; 66 from the P4-T008 first-document closed-loop search-joint suite.
+PASS: 5 Organization profile events with immutable paired audit rows satisfy the formal Organization-scoped schemas.
+PASS: 1395 live Core events and paired audits validate against formal V1 schemas; all 41 source kinds and 60 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.
+
+[space-final] exit 0
+P2-T051 browser Chromium 157.0.8103.79
+PASS S01 browser full metadata, real slug error, lost response and exact replay, refreshed list
+PASS S02/S03/S05 browser stale If-Match, explicit compare/reload, unavailable exact candidate, original document rows
+PASS S05 browser Space save with existing approved content, active reader manifest and exact artifact receipt
+PASS S04 browser document list header and empty state, Space overview, structure, onboarding, project defaults, edited fields, delayed old Space and Collection scope
+PASS U01/U02 browser offline retry, pending submission lock, live 401/403/404/409/412/422, Esc, Tab/Shift-Tab, focus restoration, default theme contrast and 1440/1024/768/390 widths
+=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===
+
+[organization-final] exit 0
+P7-T011 browser Chromium 157.0.8103.79
+PASS O01/O02: deep link, refresh, history, four real management routes, organization viewer with Project admin, scoped 404
+PASS O03: persisted literal text, fresh session/list, Hub/breadcrumb/switcher, unchanged credentials/account/grants/sessions and Active Publication
+PASS U02: 1440/1024/768/390, linked labels, keyboard modal trap/restoration, AX alerts, primary contrast 7.67:1
+PASS O01/O02/U01: 412 preserves draft until confirmed, 422 field linkage, offline and retry, pending save guard, cancelled navigation/logout, cross-organization draft isolation, real 403/404/401
+=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===
+
+[joint-final] exit 0
+P2-T051 browser Chromium 157.0.8103.79
+PASS S01 browser full metadata, real slug error, lost response and exact replay, refreshed list
+PASS S02/S03/S05 browser stale If-Match, explicit compare/reload, unavailable exact candidate, original document rows
+PASS S05 browser Space save with existing approved content, active reader manifest and exact artifact receipt
+PASS S04 browser document list header and empty state, Space overview, structure, onboarding, project defaults, edited fields, delayed old Space and Collection scope
+PASS U01/U02 browser offline retry, pending submission lock, live 401/403/404/409/412/422, Esc, Tab/Shift-Tab, focus restoration, default theme contrast and 1440/1024/768/390 widths
+P7-T011 browser Chromium 157.0.8103.79
+PASS O01/O02: deep link, refresh, history, four real management routes, organization viewer with Project admin, scoped 404
+PASS O03: persisted literal text, fresh session/list, Hub/breadcrumb/switcher, unchanged credentials/account/grants/sessions and Active Publication
+PASS U02: 1440/1024/768/390, linked labels, keyboard modal trap/restoration, AX alerts, primary contrast 7.67:1
+PASS O01/O02/U01: 412 preserves draft until confirmed, 422 field linkage, offline and retry, pending save guard, cancelled navigation/logout, cross-organization draft isolation, real 403/404/401
+PASS P2-T052: both settings journeys and archive preserve one live Active Publication and its pinned content
+=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===
+
+[midnight-repro] exit 1
+    zzzzzzzzzzzzzz_analytics_events_integration_test.go:390: aggregate 2026-08-19 = 2, want 1
+--- FAIL: TestAnalyticsEventsIntegration (0.67s)
+    --- FAIL: TestAnalyticsEventsIntegration/search_aggregation_and_retention_boundary (0.01s)
+
+[baseline-lint] exit 1
+[warn] pnpm-lock.yaml
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+
+[final-lint] exit 1
+[warn] pnpm-lock.yaml
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+
+[final-tsc] exit 2
+scripts/kdoc-render-consistency.mjs(521,32): error TS7006: Parameter 'label' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(527,20): error TS7006: Parameter 'sel' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(528,20): error TS7006: Parameter 'a' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(528,23): error TS7006: Parameter 'b' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,21): error TS7006: Parameter 'actual' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,29): error TS7006: Parameter 'expected' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(553,39): error TS7006: Parameter 'name' implicitly has an 'any' type.
+scripts/kdoc-render-consistency.mjs(613,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+scripts/kdoc-render-consistency.mjs(617,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+scripts/kdoc-render-consistency.mjs(622,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+
+[prettier] exit 0
+All matched files use Prettier code style!

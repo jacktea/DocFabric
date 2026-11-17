@@ -1,0 +1,271 @@
+{
+  "issue": "P2-T052",
+  "date": "2026-11-17",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "baseline": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+  "candidate": null,
+  "toolchain": {
+    "go_path_prefix": "/Users/xiaogang/sdk/go1.25.5/bin",
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "10.27.0",
+    "docker_engine": "29.4.0",
+    "postgresql": "17.2",
+    "chromium": "157.0.8103.79"
+  },
+  "diagnostic_overlay": {
+    "test": "analytics events integration test / search_aggregation_and_retention_boundary",
+    "before": "now := time.Now().UTC()",
+    "temporary_only": "now := time.Date(2026, time.November, 16, 23, 44, 0, 0, time.UTC)"
+  },
+  "tracked_excerpt": "P2-T052-run-excerpt.txt",
+  "commands": [
+    {
+      "id": "baseline-db-smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm db:smoke",
+      "exit_code": 0,
+      "result": "48 ordered migrations and 127 public tables. Official empty-database and replay checks passed.",
+      "local_log": "/tmp/docfabric-p2-t052/baseline-db-smoke.log"
+    },
+    {
+      "id": "baseline-lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "Only pnpm-lock.yaml is reported by Prettier. The next lint steps did not run.",
+      "local_log": "/tmp/docfabric-p2-t052/baseline-lint.log"
+    },
+    {
+      "id": "baseline-tsc",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm exec tsc --noEmit",
+      "exit_code": 2,
+      "result": "Ten pre-existing checkJs diagnostics in scripts/kdoc-render-consistency.mjs.",
+      "local_log": "/tmp/docfabric-p2-t052/baseline-tsc.log"
+    },
+    {
+      "id": "baseline-core",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "Normal full Core runner passed (including Analytics retention boundary). 3354 responses covering 175 operations, 105 manifests, 1395 Core pairs and 5 Organization pairs.",
+      "local_log": "/tmp/docfabric-p2-t052/baseline-core.log",
+      "started_utc": "2026-11-17T01:10:52Z",
+      "finished_utc": "2026-11-17T01:12:08Z"
+    },
+    {
+      "id": "build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm build",
+      "exit_code": 0,
+      "result": "Root build passed with existing workspace dependencies and outputs.",
+      "local_log": "/tmp/docfabric-p2-t052/build.log",
+      "started_utc": "2026-11-17T01:10:57Z",
+      "finished_utc": "2026-11-17T01:11:15Z"
+    },
+    {
+      "id": "space",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "env DOCFABRIC_SPACE_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/space-screenshots node scripts/admin-search-query-core.mjs --space-settings",
+      "exit_code": 0,
+      "result": "Baseline Space Chromium journey passed.",
+      "local_log": "/tmp/docfabric-p2-t052/space.log",
+      "started_utc": "2026-11-17T01:11:15Z",
+      "finished_utc": "2026-11-17T01:11:39Z"
+    },
+    {
+      "id": "organization",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "env DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/org-screenshots node scripts/admin-search-query-core.mjs --organization-settings",
+      "exit_code": 0,
+      "result": "Baseline Organization Chromium journey passed.",
+      "local_log": "/tmp/docfabric-p2-t052/organization.log",
+      "started_utc": "2026-11-17T01:11:39Z",
+      "finished_utc": "2026-11-17T01:11:54Z"
+    },
+    {
+      "id": "contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "Root contract validation passed.",
+      "local_log": "/tmp/docfabric-p2-t052/contracts.log",
+      "started_utc": "2026-11-17T01:11:03Z",
+      "finished_utc": "2026-11-17T01:11:46Z"
+    },
+    {
+      "id": "codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm codegen:check",
+      "exit_code": 0,
+      "result": "OpenAPI 0.66.0, 175 operations, reproducible generated artifacts.",
+      "local_log": "/tmp/docfabric-p2-t052/codegen.log",
+      "started_utc": "2026-11-17T01:11:03Z",
+      "finished_utc": "2026-11-17T01:11:04Z"
+    },
+    {
+      "id": "db-constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "Real PostgreSQL constraints passed.",
+      "local_log": "/tmp/docfabric-p2-t052/db-constraints.log",
+      "started_utc": "2026-11-17T01:11:03Z",
+      "finished_utc": "2026-11-17T01:11:37Z"
+    },
+    {
+      "id": "legacy",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "node docs/issues/evidence/P2-T050-compat.mjs",
+      "exit_code": 0,
+      "result": "Old and current validators accept name-only writes. Strict OpenAPI 0.64.0 rejects the extended responses. The script loads current 0.66.0; its 0.65.0 success label is historical.",
+      "local_log": "/tmp/docfabric-p2-t052/legacy.log",
+      "started_utc": "2026-11-17T01:11:03Z",
+      "finished_utc": "2026-11-17T01:11:04Z"
+    },
+    {
+      "id": "test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "result": "Root tests passed, including 86 script tests, 470 Admin Web tests and backend suites.",
+      "local_log": "/tmp/docfabric-p2-t052/test.log",
+      "started_utc": "2026-11-17T01:14:57Z",
+      "finished_utc": "2026-11-17T01:15:54Z"
+    },
+    {
+      "id": "final-lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "Only the same baseline pnpm-lock.yaml Prettier warning.",
+      "local_log": "/tmp/docfabric-p2-t052/final-lint.log",
+      "started_utc": "2026-11-17T01:14:57Z",
+      "finished_utc": "2026-11-17T01:15:05Z"
+    },
+    {
+      "id": "final-tsc",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm exec tsc --noEmit",
+      "exit_code": 2,
+      "result": "Output matches baseline-tsc byte for byte.",
+      "local_log": "/tmp/docfabric-p2-t052/final-tsc.log",
+      "started_utc": "2026-11-17T01:15:05Z",
+      "finished_utc": "2026-11-17T01:15:09Z"
+    },
+    {
+      "id": "prettier",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "pnpm exec prettier --check scripts/admin-search-query-core.mjs scripts/space-settings-browser.mjs scripts/organization-settings-browser.mjs scripts/settings-joint-core.mjs",
+      "exit_code": 0,
+      "result": "Targeted test-script formatting passed.",
+      "local_log": "/tmp/docfabric-p2-t052/prettier.log",
+      "started_utc": "2026-11-17T01:14:57Z",
+      "finished_utc": "2026-11-17T01:14:57Z"
+    },
+    {
+      "id": "joint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "env DOCFABRIC_SPACE_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/joint-screenshots DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/joint-screenshots node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "exit_code": 1,
+      "result": "Draft acceptance runner incorrectly sent PUT to FAQ category assignments; official POST used on retry.",
+      "local_log": "/tmp/docfabric-p2-t052/joint.log",
+      "started_utc": "2026-11-17T01:14:46Z",
+      "finished_utc": "2026-11-17T01:15:02Z"
+    },
+    {
+      "id": "joint-02",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "env DOCFABRIC_SPACE_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/joint-screenshots DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/joint-screenshots node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "exit_code": 1,
+      "result": "Draft acceptance runner omitted credentials for the restricted reader; authenticated read plus explicit anonymous 401 checked on retry.",
+      "local_log": "/tmp/docfabric-p2-t052/joint-02.log",
+      "started_utc": "2026-11-17T01:15:21Z",
+      "finished_utc": "2026-11-17T01:15:31Z"
+    },
+    {
+      "id": "joint-03",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "env DOCFABRIC_SPACE_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/joint-screenshots DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/joint-screenshots node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "exit_code": 0,
+      "result": "Both browsers and joint pinned Publication comparisons passed. Final rerun also emits before/after setting values and ETags.",
+      "local_log": "/tmp/docfabric-p2-t052/joint-03.log",
+      "started_utc": "2026-11-17T01:15:54Z",
+      "finished_utc": "2026-11-17T01:16:18Z"
+    },
+    {
+      "id": "joint-final",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "env DOCFABRIC_SPACE_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/final-screenshots DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/final-screenshots node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "exit_code": 0,
+      "result": "Both browsers, four-role matrices, three persistence snapshots and five identical Publication/content snapshots passed.",
+      "local_log": "/tmp/docfabric-p2-t052/joint-final.log",
+      "started_utc": "2026-11-17T01:17:53Z",
+      "finished_utc": "2026-11-17T01:18:17Z"
+    },
+    {
+      "id": "space-final",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "node scripts/admin-search-query-core.mjs --space-settings",
+      "exit_code": 0,
+      "result": "Standalone Space option passed with the optional shared-handoff support present.",
+      "local_log": "/tmp/docfabric-p2-t052/space-final.log",
+      "started_utc": "2026-11-17T01:17:16Z",
+      "finished_utc": "2026-11-17T01:17:35Z"
+    },
+    {
+      "id": "organization-final",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "node scripts/admin-search-query-core.mjs --organization-settings",
+      "exit_code": 0,
+      "result": "Standalone Organization option passed with the optional shared-handoff support present.",
+      "local_log": "/tmp/docfabric-p2-t052/organization-final.log",
+      "started_utc": "2026-11-17T01:17:16Z",
+      "finished_utc": "2026-11-17T01:17:33Z"
+    },
+    {
+      "id": "midnight",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "env GOFLAGS=-overlay=/tmp/docfabric-p2-t052/analytics-overlay.json pnpm core:integration",
+      "exit_code": 1,
+      "result": "Diagnostic preparation failed and Go could not open the temporary overlay. Retried with the corrected overlay.",
+      "local_log": "/tmp/docfabric-p2-t052/midnight.log",
+      "started_utc": "2026-11-17T01:18:23Z",
+      "finished_utc": "2026-11-17T01:18:27Z"
+    },
+    {
+      "id": "midnight-repro",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
+      "command": "env GOFLAGS=-overlay=/tmp/docfabric-p2-t052/analytics-overlay.json pnpm core:integration",
+      "exit_code": 1,
+      "result": "Diagnostic only. Go overlay fixed the Analytics test subcase reference time to 2026-11-16T23:44:00Z and reproduced the aggregate expectation failure. Repository source and normal execution use their original clock.",
+      "local_log": "/tmp/docfabric-p2-t052/midnight-repro.log",
+      "started_utc": "2026-11-17T01:18:33Z",
+      "finished_utc": "2026-11-17T01:19:08Z"
+    }
+  ]
+}

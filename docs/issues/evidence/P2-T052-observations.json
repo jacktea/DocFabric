@@ -1,0 +1,238 @@
+{
+  "source_command_id": "joint-final",
+  "permissionMatrix": [
+    {
+      "organizationRole": "viewer",
+      "projectRole": "administrator",
+      "organizationPatch": 403,
+      "spacePatch": 200
+    },
+    {
+      "organizationRole": "administrator",
+      "projectRole": "viewer",
+      "organizationPatch": 200,
+      "spacePatch": 403
+    },
+    {
+      "organizationRole": "editor",
+      "projectRole": "editor",
+      "organizationPatch": 403,
+      "spacePatch": 403
+    },
+    {
+      "organizationRole": "reviewer",
+      "projectRole": "reviewer",
+      "organizationPatch": 403,
+      "spacePatch": 403
+    }
+  ],
+  "settingsPersistence": [
+    {
+      "phase": "before-settings",
+      "space": {
+        "id": "s_XXqmdCI9HDZ6OBWzuBwFKhESteGuM3oEDUOCd5iFaVQ",
+        "defaultLocale": null,
+        "defaultAudience": "Customer",
+        "etag": "\"93c215c23188e9baa178c910730b75969829217b923b400fc4e76f650e792d7c\""
+      },
+      "organization": {
+        "id": "query-org",
+        "name": "Query Org",
+        "description": "",
+        "etag": "\"e13abb19939f6fbbe02ac6ddac32072d73d34a4be9307126bb3a0306d535f9d8\""
+      }
+    },
+    {
+      "phase": "after-space-settings",
+      "space": {
+        "id": "s_XXqmdCI9HDZ6OBWzuBwFKhESteGuM3oEDUOCd5iFaVQ",
+        "defaultLocale": "ja-JP",
+        "defaultAudience": "Internal",
+        "etag": "\"a1c6821daf2783fa28fe7101d824f8446b80b41aa095e0556975ec1f9393beca\""
+      },
+      "organization": {
+        "id": "query-org",
+        "name": "Query Org",
+        "description": "",
+        "etag": "\"e13abb19939f6fbbe02ac6ddac32072d73d34a4be9307126bb3a0306d535f9d8\""
+      }
+    },
+    {
+      "phase": "after-organization-settings",
+      "space": {
+        "id": "s_XXqmdCI9HDZ6OBWzuBwFKhESteGuM3oEDUOCd5iFaVQ",
+        "defaultLocale": "ja-JP",
+        "defaultAudience": "Internal",
+        "etag": "\"a1c6821daf2783fa28fe7101d824f8446b80b41aa095e0556975ec1f9393beca\""
+      },
+      "organization": {
+        "id": "query-org",
+        "name": "资料验收组织",
+        "description": "另一位管理员的更新",
+        "etag": "\"75ce477dd14ebef062ce6fe1e1b052b6314603cabf028b62ea0d1686fae22563\""
+      }
+    }
+  ],
+  "activePublication": [
+    {
+      "phase": "before-settings",
+      "siteId": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+      "buildId": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+      "publicationId": "pub_OlelzAp6v9XTsaUwRtHsaJ9kpZ2gsoywVjizdnAI3P0",
+      "activation": {
+        "site_id": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+        "build_id": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+        "metadata_version": "eRESPDv2gqbM1_s3UMvduSOc6kuQZ7xS2rODGE-V5xQ"
+      },
+      "manifestSha256": "143a8d2619a8c921aa4392732b566178626499c6b9839de28ce924be7591eafd",
+      "artifact": {
+        "sha256": "f1c73403677abe9dd13d78c725f07de308fb500e094e2f00041bd2078e4a376d",
+        "byteSize": 4630,
+        "mediaType": "application/zip"
+      },
+      "publishedDocument": "d_iV96ghRpp5PBltkA7SCNvcPJojVaqzCvCMtQ44I06ms",
+      "documentRevision": 1,
+      "faqId": "faq_txXDAQkVTgAzqwxbDb875NsYXs_NrI94YVCPj02qSVo",
+      "faqRevision": 1,
+      "faqPayloadSha256": "49c348c6fe198cf3a115d0bba1b54a94825da6b0df9f691a86933f111c6c7547",
+      "contentSha256": {
+        "faq": "7286a3ba40b3629de0f459d2a3a51d39369c88633c36f4734de5ef09726c00ba",
+        "document": "cb16be84acd9beca67a731649a5a74e6bdea3e25e96d519d9821c247a6c11272",
+        "faqLocales": "8275dbd9b4e93bacc95b39b90041f1be80c06a7d9f12a23bccce053cf0081dbc",
+        "faqRevisions": "48e0682d118842bd274c84868afb1d5de4004117c1c98a12475288dbd4f994af",
+        "faqWorkingCopy": "8dfd91edde723e587bf9c4a7a33bc7d132951b7f4145fc86035f0528bde43d7a",
+        "documentLocales": "a616afd3d6de65637ce627eb1147d944060452ebe66f731135a7644a5db5a6cd",
+        "documentRevisions": "0c51254bd7647fabcd40daa193f038ea2fc7d370f4ab3037e8ee0425955187b1",
+        "documentWorkingCopy": "bd334ff9168b81dbc52bd9b4152d34af6d7738e5199d9cb84a48b1f2de712c5e"
+      }
+    },
+    {
+      "phase": "after-space-settings",
+      "siteId": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+      "buildId": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+      "publicationId": "pub_OlelzAp6v9XTsaUwRtHsaJ9kpZ2gsoywVjizdnAI3P0",
+      "activation": {
+        "site_id": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+        "build_id": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+        "metadata_version": "eRESPDv2gqbM1_s3UMvduSOc6kuQZ7xS2rODGE-V5xQ"
+      },
+      "manifestSha256": "143a8d2619a8c921aa4392732b566178626499c6b9839de28ce924be7591eafd",
+      "artifact": {
+        "sha256": "f1c73403677abe9dd13d78c725f07de308fb500e094e2f00041bd2078e4a376d",
+        "byteSize": 4630,
+        "mediaType": "application/zip"
+      },
+      "publishedDocument": "d_iV96ghRpp5PBltkA7SCNvcPJojVaqzCvCMtQ44I06ms",
+      "documentRevision": 1,
+      "faqId": "faq_txXDAQkVTgAzqwxbDb875NsYXs_NrI94YVCPj02qSVo",
+      "faqRevision": 1,
+      "faqPayloadSha256": "49c348c6fe198cf3a115d0bba1b54a94825da6b0df9f691a86933f111c6c7547",
+      "contentSha256": {
+        "faq": "7286a3ba40b3629de0f459d2a3a51d39369c88633c36f4734de5ef09726c00ba",
+        "document": "cb16be84acd9beca67a731649a5a74e6bdea3e25e96d519d9821c247a6c11272",
+        "faqLocales": "8275dbd9b4e93bacc95b39b90041f1be80c06a7d9f12a23bccce053cf0081dbc",
+        "faqRevisions": "48e0682d118842bd274c84868afb1d5de4004117c1c98a12475288dbd4f994af",
+        "faqWorkingCopy": "8dfd91edde723e587bf9c4a7a33bc7d132951b7f4145fc86035f0528bde43d7a",
+        "documentLocales": "a616afd3d6de65637ce627eb1147d944060452ebe66f731135a7644a5db5a6cd",
+        "documentRevisions": "0c51254bd7647fabcd40daa193f038ea2fc7d370f4ab3037e8ee0425955187b1",
+        "documentWorkingCopy": "bd334ff9168b81dbc52bd9b4152d34af6d7738e5199d9cb84a48b1f2de712c5e"
+      }
+    },
+    {
+      "phase": "after-organization-settings",
+      "siteId": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+      "buildId": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+      "publicationId": "pub_OlelzAp6v9XTsaUwRtHsaJ9kpZ2gsoywVjizdnAI3P0",
+      "activation": {
+        "site_id": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+        "build_id": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+        "metadata_version": "eRESPDv2gqbM1_s3UMvduSOc6kuQZ7xS2rODGE-V5xQ"
+      },
+      "manifestSha256": "143a8d2619a8c921aa4392732b566178626499c6b9839de28ce924be7591eafd",
+      "artifact": {
+        "sha256": "f1c73403677abe9dd13d78c725f07de308fb500e094e2f00041bd2078e4a376d",
+        "byteSize": 4630,
+        "mediaType": "application/zip"
+      },
+      "publishedDocument": "d_iV96ghRpp5PBltkA7SCNvcPJojVaqzCvCMtQ44I06ms",
+      "documentRevision": 1,
+      "faqId": "faq_txXDAQkVTgAzqwxbDb875NsYXs_NrI94YVCPj02qSVo",
+      "faqRevision": 1,
+      "faqPayloadSha256": "49c348c6fe198cf3a115d0bba1b54a94825da6b0df9f691a86933f111c6c7547",
+      "contentSha256": {
+        "faq": "7286a3ba40b3629de0f459d2a3a51d39369c88633c36f4734de5ef09726c00ba",
+        "document": "cb16be84acd9beca67a731649a5a74e6bdea3e25e96d519d9821c247a6c11272",
+        "faqLocales": "8275dbd9b4e93bacc95b39b90041f1be80c06a7d9f12a23bccce053cf0081dbc",
+        "faqRevisions": "48e0682d118842bd274c84868afb1d5de4004117c1c98a12475288dbd4f994af",
+        "faqWorkingCopy": "8dfd91edde723e587bf9c4a7a33bc7d132951b7f4145fc86035f0528bde43d7a",
+        "documentLocales": "a616afd3d6de65637ce627eb1147d944060452ebe66f731135a7644a5db5a6cd",
+        "documentRevisions": "0c51254bd7647fabcd40daa193f038ea2fc7d370f4ab3037e8ee0425955187b1",
+        "documentWorkingCopy": "bd334ff9168b81dbc52bd9b4152d34af6d7738e5199d9cb84a48b1f2de712c5e"
+      }
+    },
+    {
+      "phase": "after-serving-space-archive",
+      "siteId": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+      "buildId": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+      "publicationId": "pub_OlelzAp6v9XTsaUwRtHsaJ9kpZ2gsoywVjizdnAI3P0",
+      "activation": {
+        "site_id": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+        "build_id": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+        "metadata_version": "eRESPDv2gqbM1_s3UMvduSOc6kuQZ7xS2rODGE-V5xQ"
+      },
+      "manifestSha256": "143a8d2619a8c921aa4392732b566178626499c6b9839de28ce924be7591eafd",
+      "artifact": {
+        "sha256": "f1c73403677abe9dd13d78c725f07de308fb500e094e2f00041bd2078e4a376d",
+        "byteSize": 4630,
+        "mediaType": "application/zip"
+      },
+      "publishedDocument": "d_iV96ghRpp5PBltkA7SCNvcPJojVaqzCvCMtQ44I06ms",
+      "documentRevision": 1,
+      "faqId": "faq_txXDAQkVTgAzqwxbDb875NsYXs_NrI94YVCPj02qSVo",
+      "faqRevision": 1,
+      "faqPayloadSha256": "49c348c6fe198cf3a115d0bba1b54a94825da6b0df9f691a86933f111c6c7547",
+      "contentSha256": {
+        "faq": "7286a3ba40b3629de0f459d2a3a51d39369c88633c36f4734de5ef09726c00ba",
+        "document": "cb16be84acd9beca67a731649a5a74e6bdea3e25e96d519d9821c247a6c11272",
+        "faqLocales": "8275dbd9b4e93bacc95b39b90041f1be80c06a7d9f12a23bccce053cf0081dbc",
+        "faqRevisions": "48e0682d118842bd274c84868afb1d5de4004117c1c98a12475288dbd4f994af",
+        "faqWorkingCopy": "8dfd91edde723e587bf9c4a7a33bc7d132951b7f4145fc86035f0528bde43d7a",
+        "documentLocales": "a616afd3d6de65637ce627eb1147d944060452ebe66f731135a7644a5db5a6cd",
+        "documentRevisions": "0c51254bd7647fabcd40daa193f038ea2fc7d370f4ab3037e8ee0425955187b1",
+        "documentWorkingCopy": "bd334ff9168b81dbc52bd9b4152d34af6d7738e5199d9cb84a48b1f2de712c5e"
+      }
+    },
+    {
+      "phase": "after-project-archive",
+      "siteId": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+      "buildId": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+      "publicationId": "pub_OlelzAp6v9XTsaUwRtHsaJ9kpZ2gsoywVjizdnAI3P0",
+      "activation": {
+        "site_id": "site_8euHcQGjVwbCsvP8IN6mUxzPu2NIwsBIqLWRzR86uxk",
+        "build_id": "bld_83vnQPnFJuk-zYB-zBBgCfHmlWgVytuH4UNRRXGHWKw",
+        "metadata_version": "eRESPDv2gqbM1_s3UMvduSOc6kuQZ7xS2rODGE-V5xQ"
+      },
+      "manifestSha256": "143a8d2619a8c921aa4392732b566178626499c6b9839de28ce924be7591eafd",
+      "artifact": {
+        "sha256": "f1c73403677abe9dd13d78c725f07de308fb500e094e2f00041bd2078e4a376d",
+        "byteSize": 4630,
+        "mediaType": "application/zip"
+      },
+      "publishedDocument": "d_iV96ghRpp5PBltkA7SCNvcPJojVaqzCvCMtQ44I06ms",
+      "documentRevision": 1,
+      "faqId": "faq_txXDAQkVTgAzqwxbDb875NsYXs_NrI94YVCPj02qSVo",
+      "faqRevision": 1,
+      "faqPayloadSha256": "49c348c6fe198cf3a115d0bba1b54a94825da6b0df9f691a86933f111c6c7547",
+      "contentSha256": {
+        "faq": "7286a3ba40b3629de0f459d2a3a51d39369c88633c36f4734de5ef09726c00ba",
+        "document": "cb16be84acd9beca67a731649a5a74e6bdea3e25e96d519d9821c247a6c11272",
+        "faqLocales": "8275dbd9b4e93bacc95b39b90041f1be80c06a7d9f12a23bccce053cf0081dbc",
+        "faqRevisions": "48e0682d118842bd274c84868afb1d5de4004117c1c98a12475288dbd4f994af",
+        "faqWorkingCopy": "8dfd91edde723e587bf9c4a7a33bc7d132951b7f4145fc86035f0528bde43d7a",
+        "documentLocales": "a616afd3d6de65637ce627eb1147d944060452ebe66f731135a7644a5db5a6cd",
+        "documentRevisions": "0c51254bd7647fabcd40daa193f038ea2fc7d370f4ab3037e8ee0425955187b1",
+        "documentWorkingCopy": "bd334ff9168b81dbc52bd9b4152d34af6d7738e5199d9cb84a48b1f2de712c5e"
+      }
+    }
+  ]
+}

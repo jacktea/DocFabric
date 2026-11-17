@@ -1382,7 +1382,25 @@ try {
     "PASS: admin search metrics stayed empty for denied, unavailable and filter-only requests",
   );
 
-  if (verifyOrganizationSettings) {
+  if (verifySpaceSettings && verifyOrganizationSettings) {
+    const { verifyJointSettings } = await import("./settings-joint-core.mjs");
+    await verifyJointSettings({
+      base,
+      projectId,
+      spacePublic,
+      spacePrivate,
+      publishedDocument: doc1,
+      adminEmail: adminBrowserEmail,
+      memberEmail: browserEmail,
+      password: browserPassword,
+      sql,
+      admin: (method, route, body, headers) =>
+        op(method, route, admin.bearerToken, body, headers),
+      member: (method, route, body, headers) =>
+        op(method, route, member.bearerToken, body, headers),
+      faqAnswer: kdoc("Settings FAQ", "This approved answer is pinned."),
+    });
+  } else if (verifyOrganizationSettings) {
     const { verifyOrganizationSettingsBrowser } = await import(
       "./organization-settings-browser.mjs"
     );
@@ -1398,8 +1416,7 @@ try {
       admin: (method, route, body, headers) =>
         op(method, route, admin.bearerToken, body, headers),
     });
-  }
-  if (verifySpaceSettings) {
+  } else if (verifySpaceSettings) {
     const { verifySpaceSettingsBrowser } = await import(
       "./space-settings-browser.mjs"
     );
