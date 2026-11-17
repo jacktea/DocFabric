@@ -1,0 +1,28 @@
+Source log: /tmp/docfabric-shadcn-planning/codegen-check.log
+SHA256: da2b43c39847d283eab2087093e63a1cc6f4bd21d385449e1de3a7f2659f3cc8
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ codegen:check /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/api-codegen.mjs check
+4:
+5: AssertionError [ERR_ASSERTION]: Codegen drift: tools/codegen/manifest.json
+6: + actual - expected
+7: ... Skipped lines
+34:     '  "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",\n' +
+35:     '  "inputs": {\n' +
+36:     '...',
+37:   expected: '{\n' +
+38:     '  "inputVersion": "0.66.0",\n' +
+39:     '  "openapi": "3.1.0",\n' +
+40:     '  "generators": {\n' +
+41:     '    "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",\n' +
+42:     '    "typescript": "openapi-typescript@7.13.0",\n' +
+43:     '    "client": "openapi-fetch@0.17.0"\n' +
+44:     '  },\n' +
+45:     '  "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",\n' +
+46:     '  "inputs": {\n' +
+47:     '...',
+48:   operator: 'strictEqual',
+49:   diff: 'simple'
+50: }
+51:  ELIFECYCLE  Command failed with exit code 1.

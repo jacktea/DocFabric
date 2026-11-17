@@ -1,0 +1,235 @@
+{
+  "date": "2026-11-17",
+  "original_head": "f02fb411a9d2d9929c3b327ea73279a79344cea7",
+  "main_baseline": "3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "records": [
+    {
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 0.54,
+      "log": "/tmp/docfabric-shadcn-planning/toolchain-check.log",
+      "round": "baseline-first-attempt.json",
+      "log_sha256": "c2a7ee198f0c7011532b7cd0384fe0fde73a57b8a27440ea89c7379e275de905",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/toolchain-check.log"
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 0.42,
+      "log": "/tmp/docfabric-shadcn-planning/lint.log",
+      "round": "baseline-first-attempt.json",
+      "log_sha256": "9313b0870770dd9295e3c41c02d2b4fb830632670d1a221f26efcab739211b17",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/lint.log"
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 0.41,
+      "log": "/tmp/docfabric-shadcn-planning/test.log",
+      "round": "baseline-first-attempt.json",
+      "log_sha256": "e82f037e1f167cc8a72689fee7ea02a2187a3a1ad3f9bf3360a2eb3200aad544",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/test.log"
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 0.41,
+      "log": "/tmp/docfabric-shadcn-planning/build.log",
+      "round": "baseline-first-attempt.json",
+      "log_sha256": "a2644a186a79aab4ae7e2a4c12d7fe132c544f601b461ad27869619d1cd2fdbd",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/build.log"
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 0.4,
+      "log": "/tmp/docfabric-shadcn-planning/validate-contracts.log",
+      "round": "baseline-first-attempt.json",
+      "log_sha256": "1b1ae44499f86997d150b970c6d00840688e5ac12616a0c81a2173d782f420fc",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/validate-contracts.log"
+    },
+    {
+      "command": "GOTOOLCHAIN=go1.25.5 pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 1.48,
+      "log": "/tmp/docfabric-shadcn-planning/codegen-check.log",
+      "round": "baseline-first-attempt.json",
+      "log_sha256": "da2b43c39847d283eab2087093e63a1cc6f4bd21d385449e1de3a7f2659f3cc8",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/codegen-check.log"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 0,
+      "seconds": 0.59,
+      "log": "/tmp/docfabric-shadcn-planning/toolchain-check-pinned.log",
+      "round": "baseline-commands.json",
+      "log_sha256": "d86896548c55133135e58ce0126b26a83b26128445f892980500a7d8506aacd1",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/toolchain-check-pinned.log"
+    },
+    {
+      "command": "pnpm lint",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 5.29,
+      "log": "/tmp/docfabric-shadcn-planning/lint-pinned.log",
+      "round": "baseline-commands.json",
+      "log_sha256": "290a50d53903253aa764d6c9863804c6b63f2dcfcb6e40878f3c6808bf784135",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/lint-pinned.log"
+    },
+    {
+      "command": "pnpm test",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 41.35,
+      "log": "/tmp/docfabric-shadcn-planning/test-pinned.log",
+      "round": "baseline-commands.json",
+      "log_sha256": "086e16256a50e88403c0239bd4b836bb16dce30cf4cd56c6b9f185296cacc305",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/test-pinned.log"
+    },
+    {
+      "command": "pnpm build",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 0,
+      "seconds": 13.56,
+      "log": "/tmp/docfabric-shadcn-planning/build-pinned.log",
+      "round": "baseline-commands.json",
+      "log_sha256": "a139e826e49d114204a27d7f367e270d017dda0577f240e22f5358aa7e0a0f91",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/build-pinned.log"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 38.85,
+      "log": "/tmp/docfabric-shadcn-planning/validate-contracts-pinned.log",
+      "round": "baseline-commands.json",
+      "log_sha256": "7bf3acb410b6fe17c8f2d82af8b2f62089ad1241c84704dd8a3deba2b7555353",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/validate-contracts-pinned.log"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 1,
+      "seconds": 1.32,
+      "log": "/tmp/docfabric-shadcn-planning/codegen-check-pinned.log",
+      "round": "baseline-commands.json",
+      "log_sha256": "b9a42ce949e6adfc11ee439da745152fca2954597731a2c598a4eb9d9bd372d5",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/codegen-check-pinned.log"
+    },
+    {
+      "command": "pnpm toolchain:check",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 0,
+      "seconds": 0.66,
+      "log": "/tmp/docfabric-shadcn-planning/toolchain-check-final.log",
+      "round": "final-commands.json",
+      "log_sha256": "d86896548c55133135e58ce0126b26a83b26128445f892980500a7d8506aacd1",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/toolchain-check-final.log"
+    },
+    {
+      "command": "pnpm lint",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 0,
+      "seconds": 25.15,
+      "log": "/tmp/docfabric-shadcn-planning/lint-final.log",
+      "round": "final-commands.json",
+      "log_sha256": "0c71e5e10a082d3ccf595276d8846fb07e6eb17f33d1bf15728a7776bf05d906",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/lint-final.log"
+    },
+    {
+      "command": "pnpm test",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 0,
+      "seconds": 53.07,
+      "log": "/tmp/docfabric-shadcn-planning/test-final.log",
+      "round": "final-commands.json",
+      "log_sha256": "ac9f355cb5234e47c75861b8b11acfb9b879fd20dbb5c9d2a747117582edb265",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/test-final.log"
+    },
+    {
+      "command": "pnpm build",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 0,
+      "seconds": 12.87,
+      "log": "/tmp/docfabric-shadcn-planning/build-final.log",
+      "round": "final-commands.json",
+      "log_sha256": "87c58cf915fd2070f1ae1c6c8e078f51753b77157922123141c6702e5fec4dc0",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/build-final.log"
+    },
+    {
+      "command": "pnpm validate-contracts",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 0,
+      "seconds": 36.92,
+      "log": "/tmp/docfabric-shadcn-planning/validate-contracts-final.log",
+      "round": "final-commands.json",
+      "log_sha256": "4f67d047f6ca93d730bdeb90b897b481d65646f69ccb3c9b660ab175b34b1851",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/validate-contracts-final.log"
+    },
+    {
+      "command": "pnpm codegen:check",
+      "environment": {
+        "GOTOOLCHAIN": "local",
+        "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+      },
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "exit_code": 0,
+      "seconds": 1.23,
+      "log": "/tmp/docfabric-shadcn-planning/codegen-check-final.log",
+      "round": "final-commands.json",
+      "log_sha256": "e36b28b3220e91f32be06d67909b53a72b605735a205527f04b34635f1e7ac74",
+      "committed_excerpt": "docs/issues/evidence/logs/admin-ui-system-planning/codegen-check-final.log"
+    }
+  ]
+}

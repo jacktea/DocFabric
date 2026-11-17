@@ -1,0 +1,8 @@
+Source log: /tmp/docfabric-shadcn-planning/codegen-check-final.log
+SHA256: e36b28b3220e91f32be06d67909b53a72b605735a205527f04b34635f1e7ac74
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ codegen:check /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/api-codegen.mjs check
+4:
+5: Codegen check: 0.66.0, 175 operations, Go interface / TS paths / manifest reproducible

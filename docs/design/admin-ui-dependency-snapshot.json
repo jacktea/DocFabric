@@ -1,0 +1,390 @@
+{
+  "checked_on": "2026-11-17",
+  "source": "official npm registry latest dist-tags; compatibility not yet tested",
+  "packages": [
+    {
+      "name": "shadcn",
+      "version": "4.23.0",
+      "published_at": "2026-10-27T12:33:51.724Z",
+      "source": "https://registry.npmjs.org/shadcn",
+      "engines": {
+        "node": ">=20.18.1"
+      },
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "tailwindcss",
+      "version": "4.3.5",
+      "published_at": "2026-11-06T15:16:02.164Z",
+      "source": "https://registry.npmjs.org/tailwindcss",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "@tailwindcss/vite",
+      "version": "4.3.5",
+      "published_at": "2026-11-06T15:16:27.506Z",
+      "source": "https://registry.npmjs.org/@tailwindcss/vite",
+      "engines": {},
+      "peerDependencies": {
+        "vite": "^5.2.0 || ^6 || ^7 || ^8"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "react",
+      "version": "19.3.1",
+      "published_at": "2026-10-14T16:47:15.290Z",
+      "source": "https://registry.npmjs.org/react",
+      "engines": {
+        "node": ">=0.10.0"
+      },
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "react-dom",
+      "version": "19.3.1",
+      "published_at": "2026-10-14T16:49:10.081Z",
+      "source": "https://registry.npmjs.org/react-dom",
+      "engines": {},
+      "peerDependencies": {
+        "react": "^19.3.1"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "vite",
+      "version": "8.3.8",
+      "published_at": "2026-11-11T02:49:46.387Z",
+      "source": "https://registry.npmjs.org/vite",
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      },
+      "peerDependencies": {
+        "tsx": "^4.8.1",
+        "jiti": ">=1.21.0",
+        "less": "^4.0.0",
+        "sass": "^1.70.0",
+        "yaml": "^2.4.2",
+        "stylus": ">=0.54.8",
+        "terser": "^5.16.0",
+        "esbuild": "^0.27.0 || ^0.28.0",
+        "sugarss": "^5.0.0",
+        "@types/node": "^20.19.0 || >=22.12.0",
+        "sass-embedded": "^1.70.0",
+        "@vitejs/devtools": "^0.7.1 || ^0.8.0"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "@vitejs/plugin-react",
+      "version": "6.3.0",
+      "published_at": "2026-11-09T06:12:31.033Z",
+      "source": "https://registry.npmjs.org/@vitejs/plugin-react",
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      },
+      "peerDependencies": {
+        "vite": "^8.0.0",
+        "oxc-transform-react": ">=0.152.0 <0.157.0",
+        "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0",
+        "babel-plugin-react-compiler": "^1.0.0"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "typescript",
+      "version": "7.0.2",
+      "published_at": "2026-07-08T15:55:18.431Z",
+      "source": "https://registry.npmjs.org/typescript",
+      "engines": {
+        "node": ">=16.20.0"
+      },
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "@types/react",
+      "version": "19.3.0",
+      "published_at": "2026-09-09T18:08:49.750Z",
+      "source": "https://registry.npmjs.org/@types/react",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "@types/react-dom",
+      "version": "19.3.0",
+      "published_at": "2026-09-09T18:07:51.886Z",
+      "source": "https://registry.npmjs.org/@types/react-dom",
+      "engines": {},
+      "peerDependencies": {
+        "@types/react": "^19.3.0"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "radix-ui",
+      "version": "1.8.1",
+      "published_at": "2026-10-12T21:03:38.918Z",
+      "source": "https://registry.npmjs.org/radix-ui",
+      "engines": {},
+      "peerDependencies": {
+        "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc",
+        "react-dom": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc",
+        "@types/react": "*",
+        "@types/react-dom": "*"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "@radix-ui/react-select",
+      "version": "2.4.1",
+      "published_at": "2026-10-12T21:05:03.852Z",
+      "source": "https://registry.npmjs.org/@radix-ui/react-select",
+      "engines": {},
+      "peerDependencies": {
+        "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc",
+        "react-dom": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc",
+        "@types/react": "*",
+        "@types/react-dom": "*"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "@radix-ui/react-popover",
+      "version": "1.3.1",
+      "published_at": "2026-10-12T21:03:17.606Z",
+      "source": "https://registry.npmjs.org/@radix-ui/react-popover",
+      "engines": {},
+      "peerDependencies": {
+        "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc",
+        "react-dom": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc",
+        "@types/react": "*",
+        "@types/react-dom": "*"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "class-variance-authority",
+      "version": "0.7.1",
+      "published_at": "2024-11-26T08:20:34.604Z",
+      "source": "https://registry.npmjs.org/class-variance-authority",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "clsx",
+      "version": "2.1.1",
+      "published_at": "2024-04-23T05:26:04.645Z",
+      "source": "https://registry.npmjs.org/clsx",
+      "engines": {
+        "node": ">=6"
+      },
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "tailwind-merge",
+      "version": "3.7.0",
+      "published_at": "2026-09-12T20:10:15.257Z",
+      "source": "https://registry.npmjs.org/tailwind-merge",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "tw-animate-css",
+      "version": "1.4.0",
+      "published_at": "2025-09-24T05:25:53.055Z",
+      "source": "https://registry.npmjs.org/tw-animate-css",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "lucide-react",
+      "version": "1.74.0",
+      "published_at": "2026-11-17T06:12:51.800Z",
+      "source": "https://registry.npmjs.org/lucide-react",
+      "engines": {},
+      "peerDependencies": {
+        "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+        "@types/react": "*"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "react-day-picker",
+      "version": "10.0.2",
+      "published_at": "2026-09-30T09:03:29.525Z",
+      "source": "https://registry.npmjs.org/react-day-picker",
+      "engines": {
+        "node": ">=18"
+      },
+      "peerDependencies": {
+        "react": ">=16.8.0",
+        "@types/react": ">=16.8.0"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "@tiptap/core",
+      "version": "3.34.0",
+      "published_at": "2026-11-13T13:22:56.742Z",
+      "source": "https://registry.npmjs.org/@tiptap/core",
+      "engines": {},
+      "peerDependencies": {
+        "@tiptap/pm": "3.34.0"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "@tiptap/react",
+      "version": "3.34.0",
+      "published_at": "2026-11-13T13:22:51.001Z",
+      "source": "https://registry.npmjs.org/@tiptap/react",
+      "engines": {},
+      "peerDependencies": {
+        "react": "^17.0.0 || ^18.0.0 || ^19.0.0",
+        "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0",
+        "@tiptap/pm": "3.34.0",
+        "@tiptap/core": "3.34.0",
+        "@types/react": "^17.0.0 || ^18.0.0 || ^19.0.0",
+        "@types/react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "@tiptap/pm",
+      "version": "3.34.0",
+      "published_at": "2026-11-13T13:22:48.668Z",
+      "source": "https://registry.npmjs.org/@tiptap/pm",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "prettier",
+      "version": "3.10.1",
+      "published_at": "2026-11-12T07:06:22.298Z",
+      "source": "https://registry.npmjs.org/prettier",
+      "engines": {
+        "node": ">=14"
+      },
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "playwright",
+      "version": "1.65.1",
+      "published_at": "2026-11-13T21:15:10.738Z",
+      "source": "https://registry.npmjs.org/playwright",
+      "engines": {
+        "node": ">=20"
+      },
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "@axe-core/playwright",
+      "version": "4.14.0",
+      "published_at": "2026-10-15T13:33:17.706Z",
+      "source": "https://registry.npmjs.org/@axe-core/playwright",
+      "engines": {
+        "node": ">=22.12.0"
+      },
+      "peerDependencies": {
+        "playwright-core": ">= 1.0.0"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "pnpm",
+      "version": "12.21.0",
+      "published_at": "2026-11-13T21:01:11.515Z",
+      "source": "https://registry.npmjs.org/pnpm",
+      "engines": {
+        "node": ">=18"
+      },
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "@types/node",
+      "version": "26.6.6",
+      "published_at": "2026-10-28T18:36:36.455Z",
+      "source": "https://registry.npmjs.org/@types/node",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "@fontsource/inter",
+      "version": "5.3.0",
+      "published_at": "2026-07-19T03:40:13.819Z",
+      "source": "https://registry.npmjs.org/@fontsource/inter",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "material-symbols",
+      "version": "0.49.0",
+      "published_at": "2026-11-12T09:03:08.761Z",
+      "source": "https://registry.npmjs.org/material-symbols",
+      "engines": {},
+      "peerDependencies": {},
+      "prerelease": false
+    },
+    {
+      "name": "@tanstack/react-table",
+      "version": "9.3.1",
+      "published_at": "2026-10-12T16:50:44.806Z",
+      "source": "https://registry.npmjs.org/@tanstack/react-table",
+      "engines": {
+        "node": ">=20"
+      },
+      "peerDependencies": {
+        "react": ">=18"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "sonner",
+      "version": "2.0.8",
+      "published_at": "2026-08-09T08:46:10.174Z",
+      "source": "https://registry.npmjs.org/sonner",
+      "engines": {},
+      "peerDependencies": {
+        "react": "^18.0.0 || ^19.0.0 || ^19.0.0-rc",
+        "react-dom": "^18.0.0 || ^19.0.0 || ^19.0.0-rc",
+        "@types/react": "^18.0.0 || ^19.0.0"
+      },
+      "prerelease": false
+    },
+    {
+      "name": "prettier-plugin-astro",
+      "version": "1.1.2",
+      "published_at": "2026-10-23T15:57:39.585Z",
+      "source": "https://registry.npmjs.org/prettier-plugin-astro",
+      "engines": {
+        "node": ">=22.12.0"
+      },
+      "peerDependencies": {
+        "prettier": "^3.5.3"
+      },
+      "prerelease": false
+    }
+  ],
+  "node": {
+    "version": "26.13.1",
+    "status": "Latest LTS",
+    "source": "https://nodejs.org/en/about/previous-releases",
+    "verified_via": "official release page on 2026-11-17"
+  }
+}

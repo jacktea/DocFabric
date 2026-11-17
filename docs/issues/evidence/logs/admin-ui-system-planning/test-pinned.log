@@ -1,0 +1,28 @@
+Source log: /tmp/docfabric-shadcn-planning/test-pinned.log
+SHA256: 086e16256a50e88403c0239bd4b836bb16dce30cf4cd56c6b9f185296cacc305
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ test /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/toolchain.mjs test
+4:
+5: Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+6: RUN pnpm -r --filter {./apps/*}^... --filter {./packages/*}^... run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+7: Scope: 4 of 7 workspace projects
+145:   +   '    "pnpm-lock.yaml": "10fa98e62823341e2224e25097f50e3bdf62d1aa2359b46523d2fa16d4e8110f",\n' +
+146:   -   '    "pnpm-lock.yaml": "3fe3c74fb244098e3957c70093e3002b664e7d08c31e52a1e9bd9c6853ca6d0c",\n' +
+147:       '    "scripts/api-codegen.mjs": "81b7e7d02aa49ad3f4f3d70ed4ee554da238ba9861f102e0c054a99a4e889e4d"\n' +
+148:       '  }\n' +
+149:       '}\n'
+150:
+151:       at generate (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.mjs:269:16)
+152:       at async TestContext.<anonymous> (file:///Users/xiaogang/github/jacktea/DocFabric/scripts/api-codegen.test.mjs:135:3)
+153:       at async Test.run (node:internal/test_runner/test:1113:7)
+154:       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+155:     generatedMessage: false,
+156:     code: 'ERR_ASSERTION',
+157:     actual: '{\n  "inputVersion": "0.66.0",\n  "openapi": "3.1.0",\n  "generators": {\n    "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",\n    "typescript": "openapi-typescript@7.13.0",\n    "client": "openapi-fetch@0.17.0"\n  },\n  "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",\n  "inputs": {\n    "packages/kdoc-schema/schema-v2.json": "912fb1bd9eda715a8327c15e17709ef00aea23558783211605d51889ad1264ee",\n    "packages/publication-schema/schema.json": "6a5f6feb4e0fd0c177922409756654f1317c271b
+158:     expected: '{\n  "inputVersion": "0.66.0",\n  "openapi": "3.1.0",\n  "generators": {\n    "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",\n    "typescript": "openapi-typescript@7.13.0",\n    "client": "openapi-fetch@0.17.0"\n  },\n  "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",\n  "inputs": {\n    "packages/kdoc-schema/schema-v2.json": "912fb1bd9eda715a8327c15e17709ef00aea23558783211605d51889ad1264ee",\n    "packages/publication-schema/schema.json": "6a5f6feb4e0fd0c177922409756654f1317c27
+159:     operator: 'strictEqual',
+160:     diff: 'simple'
+161:   }
+162:  ELIFECYCLE  Test failed. See above for more details.

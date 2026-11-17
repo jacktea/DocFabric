@@ -1,3 +1,9 @@
+## 2026-11-17 管理端 shadcn/ui 改造规划
+
+原 `codex/phase-7-internal-knowledge-access@f02fb41` 经锁文件纯格式及 codegen 摘要修复后，已快进合入并推送 `main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093`（65 个提交，含本次维护提交）。远端 SHA 已核对。新本地分支 `codex/admin-ui-shadcn` 从此创建。合并前根六项均退出 0；本轮未重跑真实数据库/浏览器全验收，不代表 V1 发布就绪。
+
+已准备 [Spec](docs/design/admin-ui-system-spec.md)、[ADR-051](docs/adr/ADR-051-admin-ui-system.md)、[实施计划](docs/issues/admin-ui-system-plan.md)、[稳定版本快照](docs/design/admin-ui-dependency-baseline.md)、[115 文件迁移清单](docs/design/admin-ui-migration-inventory.json)、[U01–U12](docs/design/admin-ui-acceptance-matrix.md)与 P2-T053～T067（execution / Planned / 未认领）。规划已 Review → 单独自审通过（非独立审查）；没有产品改造实现。下一候选仅 [P2-T053 交接](docs/issues/handoffs/P2-T053-next-session.md)。[规划与合并证据](docs/issues/evidence/admin-ui-system-planning.md)。
+
 ## 2026-11-17 P8-T007 恢复干净 CI 与根检查
 
 [P8-T007](docs/issues/phase-8/P8-T007.md) **Done / self_review_passed（自审）**。锁文件和编辑器格式、根 checkJs、工作区产物顺序已修复。固定工具链从三份干净 checkout 验证 CI `checks` 顺序及独立首次 test、build，全部退出 0。V1 发布判定仍以复判为准。 [证据](docs/issues/evidence/P8-T007.md) · [命令台账](docs/issues/evidence/P8-T007-commands.json) · [Analytics UTC 日界交接](docs/issues/handoffs/V1-analytics-utc-retention-next-session.md)

@@ -60,3 +60,7 @@
 ## 空间与组织设置增补（2026-11-16）
 
 [完整字段、状态与 S01–S05/O01–O03/U01–U02](space-organization-settings-spec.md)。空间创建/设置覆盖合法字段、默认值继承、冲突、归档和负责人非授权；组织设置覆盖独立路由、只读/编辑、组织切换隔离、名称刷新。2026-11-17，P2-T052 使用真实 Core、PostgreSQL、Worker 和 Chromium 复验，S01–S05、O01–O03、U01–U02 均通过，单独自审 Done。角色隔离、强 ETag 与持久化、归档拒写和发布边界均有运行证据。两条设置旅程和两次归档的五个观测点返回同一 Active Publication、build 和固定内容摘要。键盘、错误播报及 1440/1024/768/390px 的结论覆盖本机 Chromium。 [联合验收及限制](../issues/evidence/P2-T052.md) · [实际对照](../issues/evidence/P2-T052-observations.json)
+
+## 管理端统一 UI 改造增补（2026-11-17）
+
+用户确认采用 shadcn/ui 并统一升级相关前端技术栈至最新稳定版本。新增 [U01–U12 验收矩阵](admin-ui-acceptance-matrix.md)，覆盖所有管理模块及编辑器 chrome，按 [P2-E16 计划](../issues/admin-ui-system-plan.md) 实施。当前仅规格准备，所有新增验收待验证；既有产品语义与本表要求继续有效。

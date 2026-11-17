@@ -1,0 +1,9 @@
+Source log: /tmp/docfabric-shadcn-planning/validate-contracts.log
+SHA256: 1b1ae44499f86997d150b970c6d00840688e5ac12616a0c81a2173d782f420fc
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ validate-contracts /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/toolchain.mjs validate-contracts
+4:
+5: go: expected go1.25.5; found go1.26.10;
+6:  ELIFECYCLE  Command failed with exit code 1.

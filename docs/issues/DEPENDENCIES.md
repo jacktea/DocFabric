@@ -189,3 +189,25 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 - P7-T010 ← P7-EXIT, P7-T009, P2-T046
 - P7-T011 ← P7-T010
 - P2-T052 ← P2-T051, P7-T011
+
+## 2026-11-17 P2-E16 管理端统一改造
+
+[实施计划](admin-ui-system-plan.md)；全部 execution / Planned，下一候选 T053，依赖须现场复核。历史 Gate 不重开。
+
+| Issue | Depends on |
+| --- | --- |
+| [P2-T053](phase-2/P2-T053.md) | P2-EXIT, P7-EXIT, P8-T007, P2-T046, P2-T052, P3-T019 |
+| [P2-T054](phase-2/P2-T054.md) | P2-T053 |
+| [P2-T055](phase-2/P2-T055.md) | P2-T054 |
+| [P2-T056](phase-2/P2-T056.md) | P2-T055 |
+| [P2-T057](phase-2/P2-T057.md) | P2-T056 |
+| [P2-T058](phase-2/P2-T058.md) | P2-T056, P7-EXIT, P7-T011 |
+| [P2-T059](phase-2/P2-T059.md) | P2-T056, P5-EXIT |
+| [P2-T060](phase-2/P2-T060.md) | P2-T056, P2-T052, P8-EXIT |
+| [P2-T061](phase-2/P2-T061.md) | P2-T056, P2-T040 |
+| [P2-T062](phase-2/P2-T062.md) | P2-T056, P6-EXIT |
+| [P2-T063](phase-2/P2-T063.md) | P2-T056, P3-EXIT, P3-T019 |
+| [P2-T064](phase-2/P2-T064.md) | P2-T057, P2-T059, P2-T061 |
+| [P2-T065](phase-2/P2-T065.md) | P2-T064, P2-T063, P2-T062 |
+| [P2-T066](phase-2/P2-T066.md) | P2-T057, P2-T058, P2-T059, P2-T060, P2-T061, P2-T062, P2-T063, P2-T064, P2-T065 |
+| [P2-T067](phase-2/P2-T067.md) | P2-T066 |

@@ -1,0 +1,9 @@
+Source log: /tmp/docfabric-shadcn-planning/lint.log
+SHA256: 9313b0870770dd9295e3c41c02d2b4fb830632670d1a221f26efcab739211b17
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ lint /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/toolchain.mjs lint
+4:
+5: go: expected go1.25.5; found go1.26.10;
+6:  ELIFECYCLE  Command failed with exit code 1.

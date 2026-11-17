@@ -1,0 +1,812 @@
+{
+  "date": "2026-11-17",
+  "baseline": "3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "scope": "All existing admin TSX plus shared editor React TSX; future implementation refreshes entries and covers related CSS/TS/service behavior via module specs. No migration completed.",
+  "files": [
+    {
+      "path": "apps/admin-web/src/App.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "857b298c4544f9e3c809c56c61d6967a9b5d32b81ff5feaf731e1bf8127c7d9a",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/auth/AuthProvider.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "ce10d7673dcf59b4988eae4a2da75c85b9de9f7f995bc176d58846c66b84cbcd",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/analytics/AnalyticsDashboardView.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "9f82f76f46da0b62b1df97496a1aa741f68bc9bd7d57c82863e4500901edc633",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/analytics/AnalyticsTrend.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "34eb7e6435b4cdd8dac954e792a2f3109648994e0c9b5a45f96408e8325ad70c",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ApiContractOperationsTab.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "ea699a04f2ac9c7cecd165fc0bd894e49c99454f2e2f69b42456bef1c9bba2fd",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ApiContractReader.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "88f70620e58751f1585ab895bae619875445992c6461e078ecaa697d2f519fd7",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ApiContractSchemasTab.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "21e1d6e7b625d844cff2ff425db15b2836202f98ea7fc6e0c67f856b5970756e",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ApiContractSecurityTab.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "e7c574f7c94c5f0be094608529d4e209c608fd4f7accd11415fa72b49ae77583",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ApiDefinitionChips.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "4a42aa266ae8fb6ce15145f0860f89e065776398ec8d13736512563b9c2fe2a6",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ApiDefinitionDetailView.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "c2721b12f514ea43b3a6a7f84a0024718211aaed3e3843c68d338014611bcc5a",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ApiDefinitionManagementView.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "7b06af739e351c07720f815ec4d9e3e8d6887353eebe07f9ac8b0e07782fa2bb",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ApiDefinitionRevisionsTab.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "03bbaf360101e360708dc25941d8e97b601721224572fb36baea6a1f3ab15244",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/api/ImportRevisionDialog.tsx",
+      "issue": "P2-T062",
+      "status": "Planned",
+      "baseline_sha256": "dbed2668f9e5acf34a0570384972fdf8e421169cc0c587d88aa6389a0e0919b5",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/assets/AssetCleanupControl.tsx",
+      "issue": "P2-T061",
+      "status": "Planned",
+      "baseline_sha256": "7b05e68b46259326a2246cdd86fdd0a83d56e0a01ed635dd88dc6fd03f7e0eec",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/assets/AssetManagementView.tsx",
+      "issue": "P2-T061",
+      "status": "Planned",
+      "baseline_sha256": "48bc9d44c6be8fc1ca1043afec3b63b1b7226477a850d2f00be4211de3eebb81",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
+      "issue": "P2-T061",
+      "status": "Planned",
+      "baseline_sha256": "8226bd37a9cbea26e3fd25a5d43d58539691eeda4912ffb432ea435eccc6483c",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/assets/AssetPreview.tsx",
+      "issue": "P2-T061",
+      "status": "Planned",
+      "baseline_sha256": "2e82ec1aa956254e19efdca11844973fbae36c9cced7fade79a5a823d3c595c0",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/assets/AssetViewer.tsx",
+      "issue": "P2-T061",
+      "status": "Planned",
+      "baseline_sha256": "c2875022c2d2202e8ef24d2e6ebffee2ffc2061f3a2e9f63f79f835eff3605a0",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/auth/ForcePasswordChange.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "59db75c669b64bddb3159d16625c5aae3b71722f6bcfd7628e279e6765a6ab13",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/auth/LoginPage.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "ffc8142b792124ad18c49fe09f72a795c2730e218c8815d9b73411d481212c9b",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/common/ConsoleLayout.tsx",
+      "issue": "P2-T056",
+      "status": "Planned",
+      "baseline_sha256": "bef6a03184924bca95c8030078b692333bf2cf526b81039bc043ef5eb593d226",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/common/DatePicker.tsx",
+      "issue": "P2-T055",
+      "status": "Planned",
+      "baseline_sha256": "7d9f47ff9e5b4664877a119cc4efe4d1c265c378154933fac0d56ba5f8fb69f1",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/common/Icon.tsx",
+      "issue": "P2-T055",
+      "status": "Planned",
+      "baseline_sha256": "0005cafbd83dc7043548aa6a8c929d50082bfb802b15766337249794b7433bf3",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/common/ListStates.tsx",
+      "issue": "P2-T056",
+      "status": "Planned",
+      "baseline_sha256": "2a28540a362cc8362e8e7877744e8fad09a31aefcda370c9c84a962e81179f37",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/common/OverlayDialog.tsx",
+      "issue": "P2-T055",
+      "status": "Planned",
+      "baseline_sha256": "7744b9901722065efc44c2cb6326148a55dc954c4e6165d36286f1758b6b0613",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/common/Select.tsx",
+      "issue": "P2-T055",
+      "status": "Planned",
+      "baseline_sha256": "7b256c3a00c2b67e6bb6f5add5a9aeb4bcf76bd6df534dd445811999d16ac0ff",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/CreateDocumentModal.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "e81e554b89f56e0c60c4755ae1c683555e26d62e4f609b79009bf9b9823db88a",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentBulkActionBar.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "bfe25a799dd38d9a38584ed20897e0a6473de3812352ff2db90ce408036cdc66",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentEmptyState.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "9a1b7409f0c2cf8163739fb4f39bbe4753d83f1543bf945ccd156b2c4b8c1504",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentManagementView.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "f0dc924e81061417743ed7054f92eeecfa5867860d38c47453b02c04ef1de35d",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentSavedViews.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "1187d1ce5ea8686dc84f53e35168e1b7f014aac0316c4c33be953e052540a12c",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentSummaryStrip.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "317840f8280352a476cb38029a6cf87ffc979904f5629f30c4c7e0ce51e3e3d6",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentTable.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "67ff53fc95d6ec9b3b3c57f79d894744489c864e63ec1cd93878c6243faea5ff",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/documents/DocumentToolbar.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "76f52bef1732d2eb30cb261c3f9592d650b8c203f426184354230c727c780780",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/CrossSiteDocumentTargetPicker.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "416e1602ebdb97c3bd2d5daec466ae54bc4f2ca01de0d973fc63d300dc6795c2",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "690f27cce0e705162bf48aeec40229312826db28a0d1d0a8496d8881a244795f",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "f68abbb0bcaf28ed516f626cb83d419b968e0db98b5b028bbfc6e12e1e6f1e99",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/DraftComparison.tsx",
+      "issue": "P2-T065",
+      "status": "Planned",
+      "baseline_sha256": "de2270e9cdcf1781b77a53306c2edcab036d77181c17bb58442ec5e41c7d0060",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/EditorProperties.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "480f08eef3a96fec43e9db0000854d689931306752942165dfd2a1c8cb313432",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/RevisionReview.tsx",
+      "issue": "P2-T065",
+      "status": "Planned",
+      "baseline_sha256": "a1cb3e6a1230068b26fb12cc54218289d83c878cc19466ca8ec75c7d6fe75296",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/useCrossSiteDocumentLinks.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "c864134bcabba6348cc75cf18e97934d13e6576577d4c916a16ea8f9ef6c6cca",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/useInlineDocumentLinks.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "26b55c25e47e9c41b2fffe8660e48af358db028e4d1ebaa229454fb4dbe0cafc",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/faqs/CreateFaqModal.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "e00e975f4e21165c476528181ec75e2b7bad2659e142ac3d99998dfa185bf111",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/faqs/FaqEditorView.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "e04c98be3239acef5c6a13b066b7484bd9f674f9d4c7e14fd679e6bdc7542f22",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "74af5de536ee451a5fa0c0486660f98ac10f4a0461e2f7bc09d1f58213696159",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/governance/GovernanceDashboardView.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "388e2e3a2b90acdbe36b40dc19cb986b7845bf878b40eeb24d86377909b4c2af",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/hub/CreateProjectModal.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "a85aeba28cc79e00dcb39c848a0bcb988f94725910e3b8088a33b4ed78254b44",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/hub/ProjectCard.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "588a40063edf64b7df8e6333cc4ffceb0457dd76550586baa13f4592d7e34c6b",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/hub/ProjectFilterToolbar.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "f86a02787c677b370283e79c6771fa21c54cd0394a391dce2bce7c9d09c6e794",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/hub/ProjectHub.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "e7710505469bc5de96e636e0048dfebff22a1e548f9fa0da35592581ca2129ce",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/identity/ApiTokensView.tsx",
+      "issue": "P2-T058",
+      "status": "Planned",
+      "baseline_sha256": "71b677f9cd90df3c8e2f43e86182164e3ec2c77c902c8f546996aa2512237e58",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/identity/IdentityIntegration.tsx",
+      "issue": "P2-T058",
+      "status": "Planned",
+      "baseline_sha256": "ccd7904795e53a90a0e0f19042c8f6a7611ec84d9d5820253add83488255164d",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/layout/NavigationDrawer.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "bd6ba971176d003171f7d95d11f54e4f6c539af25059224ef1f22606d1c8362e",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/layout/OrgSidebar.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "016f96d4f5809e769a45e5ec5e0f63de21970caa6215246d0527ceb304ab1987",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/layout/OrgSwitcherPopover.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "e898be97c9d8d8d1f0bf019fd3ac4929d08edd5281745e73619126b91fbe14e8",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/layout/ProjectSidebar.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "ca1e322e717edad15a1671f834c380a5d22e04d7e284aabf45f76f3394ecee64",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/layout/ProjectSwitcherPopover.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "1372846e1af0021d47a7543e67acc3d4c9217ec6c1427f4ab283beeb94b46dfe",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/layout/ThemeSwitcher.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "4d8b20e6c5dd7070255f34a7d2dccef2beb5d77197c6d8b4d3eda41b8a278065",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/layout/TopBar.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "f8ee5fab29938ada475146a1ed660cd0f3becfd9fb36ab08177881c55b681702",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/layout/UserMenu.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "d66f4a6201d92e8b6b4139f5143ff4eae5b9609f68752574a6c17a044e25d58a",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/members/MembersPermissionsView.tsx",
+      "issue": "P2-T058",
+      "status": "Planned",
+      "baseline_sha256": "22c57261477c8c2fd8d561aabe64dd81fd7a8accff11e34113531a823b1b636d",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/onboarding/OnboardingPanel.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "1db27fd711888310087240b87ec85eaae12f3ec1d1c2e5f6eaf12204300b297a",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/organizations/OrganizationMembersView.tsx",
+      "issue": "P2-T058",
+      "status": "Planned",
+      "baseline_sha256": "d8b88d7adeac3090ad7faa73de85b31f7d56c299d4e17a029aaa73de6ce2d213",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/organizations/OrganizationSettings.tsx",
+      "issue": "P2-T056",
+      "status": "Planned",
+      "baseline_sha256": "71c0639cd4d7965d8467b10d5ec872e49949f63571c6e8d38cf9e34e176dfa82",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/overview/ProjectOverviewView.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "4a9aad5b9e691b989d9ca2c27b762aed4208e5d9f0acc7e122d8353ab4dc518a",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/search/HighlightText.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "3eb877ddc930462d6bf08efb5f150bd547ae942fbcc0a86c910b1063411c42c2",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/search/ProjectQuickSearch.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "8500522b5cda7ce6c04eef0b097fdcab6295b7270beed5a337a182de2817ce79",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/search/ProjectSearchView.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "69c545a01dc448b11a1d31012f77d376debaba0caaffa0c3911719aeaeb1f41b",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/settings/ProjectSettingsView.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "613b32d2693cb5ec2c1977dd56743ffb6522c58bb4ff1a0348675e1e8feb4844",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/shell/ProjectAppShell.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "55c526affcb49dd332a2dfd49f93792b8a77f9a3d63ec948ba7467f5cdc5a2d4",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/shell/WorkspaceSlot.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "aab5f6a3f13d0ec8d1fcdcbc6e312d2b7b070f74b134656250a933b2f62477eb",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/PreviewReader.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "f42643339f35809b319501885cc5069d85cda5284db62ca4e0d01666da52bc18",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/PublicationActivationPanel.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "ff71cf6608c3b8cec7fae1c812b7fc5d5ff8b8ea8bc8e5aee75f93d2a26601b7",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/PublicationBuildPanel.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "97c2ce3f6347b506ef366f5c7d6cad863d4146416e92eef5bc5680d36d6f1e84",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/PublicationHistoryPanel.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "578a71dc7278634ec81d0cdb1af33190999b2a08b2ade0d2589895f6eca94cc9",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/PublicationReferenceDiagnostics.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "8af2dfd44ac7a2575474c2b1c74f430c5d4352b361ce746536b29400a654a935",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SiteAccessTab.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "9612dc20dc4fed6630154d714653e731dc7e637d50607e6dad68280ad5c1dfe2",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SiteManagementView.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "d11fce4805d0fa7c2af6426443343fe47ea8716daf4bb730aa8673a56aabfed8",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SiteNavigationTab.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "bfb8db107d9dc460918232f8958611045ac843db427cbdf9c5907771bf7358cf",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SitePreviewTab.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "1013f3a9abdd9a3d971db7a0157f7afbcd1c72723444ac4694077037f54be676",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SitePublicationTab.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "ad092b380e79da8aed5e0fb4632af401921cc9ecb7b7af5f0509f1369bfb0401",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SiteSourcesTab.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "afaefd4045bbe930fa417124645a1be62cecfed55989cd796814741095b14172",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
+      "issue": "P2-T063",
+      "status": "Planned",
+      "baseline_sha256": "b736c0e1f77edc189a0fe4431f0dcfe751ccf4efb3ab0e4951258dea27e728dd",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/snippets/CreateSnippetModal.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "152fb4db9acf92cd1fe26b05f67ea44e81e1aadc81e5c21fc04b9e11515c4153",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/snippets/SnippetBodyPreview.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "b50744cb6347b0e2ef1ad2c3d7960b7033761e9e0b571ef886f626a8f1dd4eea",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/snippets/SnippetEditorView.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "8224014eebe050b30c39bfbc3b702eaab6b4bba6a9b52db99fdfe1bfdbc60f2c",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/snippets/SnippetManagementView.tsx",
+      "issue": "P2-T059",
+      "status": "Planned",
+      "baseline_sha256": "5012721c9a660a23909a3b24429254b712f1522865e8d17116ebf4f9dd4e1a96",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/AddDocumentMembershipModal.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "7fcb9a5f9c71b30c60f0a454bf8fe45e7bfa85e9e172980cf772c4601feb8146",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/ArchiveSpaceModal.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "b1c9136c24466b14ab19dbf654b82edb3e99c346935f43fe92bc1dbd56a28d53",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/CreateSpaceModal.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "8e352f2ed9ae34a74996bf3401d6ee6554a067313e14af1d1b9b1617e2717f8e",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceContentStructureTab.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "c9880d9c573bc191238ff6dddd0a7017f2784e0766b755db819207f0e00555df",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceDetailView.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "486dedcf65871f0d81389b5927c0e12880dfc218ce8b6696394767eaebe56320",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceListView.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "7b52b90c0f28cfb1f2b60c8cdb0c5a5bcd9f026940649edbe47efab2b4c01e74",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceMetadataFields.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "4de621c8919d34f93405ce23c96b8fe7311020b38cd7ea114aa7a159dcfaadd6",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceOverviewTab.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "a26b46056eccde290b815dfe36defff41c7722c1bf6ad4ae85bb82c78e3191f2",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpacePermissionsTab.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "6d4d0b93a77755b8700fd8f82c0341e38a0f97bdb447f8c84debb0ebf2f01d83",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceSettingsTab.tsx",
+      "issue": "P2-T060",
+      "status": "Planned",
+      "baseline_sha256": "35169bc94a4dc823e44abf83ba5f1abfa717d571e493f7cf33aef981e4ba8878",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/teams/TeamsHub.tsx",
+      "issue": "P2-T058",
+      "status": "Planned",
+      "baseline_sha256": "71ae3231c07d363f36d00517005d90ea0465bc66eda358d58e72fdb99de3cc53",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/components/versions/VersionManagementView.tsx",
+      "issue": "P2-T056",
+      "status": "Planned",
+      "baseline_sha256": "ed5e96830bdf9593f3f64b87b316d8f996eec099d8b83ebd0016d30a702575c7",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/main.tsx",
+      "issue": "P2-T057",
+      "status": "Planned",
+      "baseline_sha256": "e2e489ff625d32ba0a8302e104af18f139d20ecc05893ec780772fc77e597441",
+      "evidence": null
+    },
+    {
+      "path": "apps/admin-web/src/theme/ThemeProvider.tsx",
+      "issue": "P2-T055",
+      "status": "Planned",
+      "baseline_sha256": "34196c826ad3d65f0c41915db93284ff83dfde34e6c211ceac6595f907cefdc3",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "d3fc81613a845845b0da68ac2f3aac621637335bb1780a9d8fad56369d1cfa21",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "2850aafb97ecc7edd7bdbcb0e8c5d60fced2f7bbdd794e686b9d01dd1a041a78",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/BorderPanel.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "4a2547408c23cb6863dc8dbee29ebf040e12814beed963a58333a6f928faa491",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/ColorPickerPanels.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "6f5c825d09b14466dcadc4f8757a6a7249fd7a27314a2dfb3a61baeef78861e8",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/DocumentToc.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "f541868a878b835764a9ced06120a16d6600f617a3de8eefb17c2670aefa1057",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/EditorDialog.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "0f270e7d8abcc63aaf102b8f02dc2ac07e53dd0af8883677fa542a406cc97f12",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/EditorIcon.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "4a1d6c0e2ef61e065314c0968ad1dc6e5676558d44d1000739f3a11310cf1612",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/IconButton.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "d376c7e494ae648f5c9cacf8622c0da38661b2852c39eed0c9ca8227ab91f6c5",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/ImageCropModal.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "444a07f548a6a9a903eeff02ec20a80c33bbaa7a909042878625be70a62d9eab",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/ImageLightbox.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "cf55f3f7eb6a915d98ed38bdf025e64a6623c35ef5a4b64d26b637f14e57088a",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "d595de78866180e703f0d29284961d717bdd8b950b1f3b827fa78af39379743a",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "6efd13bec1738c5cc7139c9183f8b80f0e3e41aa9995f6ec975139d12752fda2",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/TableInsertGuide.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "f3fa085296f42a23cd1f3404fcaf0a753c7f4f3ec82e422b31e3468b59e3a778",
+      "evidence": null
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/TablePopToolbar.tsx",
+      "issue": "P2-T064",
+      "status": "Planned",
+      "baseline_sha256": "8aab68673ad5ea840bf2e8024a28fc6ea2dec400a52169194677b307be8a0872",
+      "evidence": null
+    }
+  ]
+}

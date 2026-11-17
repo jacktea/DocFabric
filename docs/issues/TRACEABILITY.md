@@ -111,3 +111,7 @@ Issue 实现并经 Review 后，将对应行运行证据链接到该 Issue 的 E
 | 真实联合验收 | P2-T052 | 全矩阵 |
 
 [规格](../design/space-organization-settings-spec.md)为新增设计；尚未运行验收，不改历史完成记录。
+
+## 2026-11-17 管理端 UI 体系改造覆盖（待实施）
+
+P2-E16 / P2-T053～T067 覆盖全部管理端与共享编辑器 React 控件；既有 52 原型及业务规则继续有效。[文件迁移清单](../design/admin-ui-migration-inventory.json)登记 115 个 TSX 的任务归属（101 admin + 14 editor React），[U01–U12](../design/admin-ui-acceptance-matrix.md)连接工具链、主题、状态、权限、并发、发布不可变性、编辑器、可访问性、响应式、性能与清退。全部 Planned/未验证；历史业务通过记录不能自动转换为改造验收通过。

@@ -1,0 +1,9 @@
+Source log: /tmp/docfabric-shadcn-planning/test.log
+SHA256: e82f037e1f167cc8a72689fee7ea02a2187a3a1ad3f9bf3360a2eb3200aad544
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ test /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/toolchain.mjs test
+4:
+5: go: expected go1.25.5; found go1.26.10;
+6:  ELIFECYCLE  Test failed. See above for more details.

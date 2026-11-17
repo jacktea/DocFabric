@@ -1,0 +1,59 @@
+# 管理端改造依赖版本快照
+
+查询日：2026-11-17（Asia/Shanghai）。[原始快照](admin-ui-dependency-snapshot.json) 记录官方 npm registry 地址、`dist-tags.latest`、发布时间、engines 与 peers；本次读取全部成功且无预发布版本。仅核实发布元数据，未安装、未声称组合兼容通过。
+
+用户已明确采用最新稳定版本。T053 开工必须重新核对并冻结精确版本，后续按 Spec 管理变动。当前 Node 是 24.12.0，目标为官方列出的最新稳定 LTS **26.13.1**；27 为 Alpha，不选用。Node 类型包随目标主版本对齐。pnpm 当前 10.27.0，目标见下表。
+
+| 依赖 | 仓库当前直接版本 | 本次最新稳定快照 | 用途/范围 |
+| --- | --- | --- | --- |
+| shadcn | 未安装 | 4.23.0 | 本轮技术栈 |
+| tailwindcss | 3.4.17 | 4.3.5 | 本轮技术栈 |
+| @tailwindcss/vite | 未安装 | 4.3.5 | 本轮技术栈 |
+| react | 19.0.0 | 19.3.1 | 本轮技术栈 |
+| react-dom | 19.0.0 | 19.3.1 | 本轮技术栈 |
+| vite | 6.2.0 | 8.3.8 | 本轮技术栈 |
+| @vitejs/plugin-react | 4.3.4 | 6.3.0 | 本轮技术栈 |
+| typescript | 5.9.3 | 7.0.2 | 本轮技术栈 |
+| @types/react | 19.0.10 | 19.3.0 | 本轮技术栈 |
+| @types/react-dom | 19.0.4 | 19.3.0 | 本轮技术栈 |
+| radix-ui | 未安装 | 1.8.1 | 本轮技术栈 |
+| @radix-ui/react-select | 2.4.1 | 2.4.1 | 本轮技术栈 |
+| @radix-ui/react-popover | 1.3.1 | 1.3.1 | 本轮技术栈 |
+| class-variance-authority | 未安装 | 0.7.1 | 本轮技术栈 |
+| clsx | 未安装 | 2.1.1 | 本轮技术栈 |
+| tailwind-merge | 未安装 | 3.7.0 | 本轮技术栈 |
+| tw-animate-css | 未安装 | 1.4.0 | 本轮技术栈 |
+| lucide-react | 未安装 | 1.74.0 | 本轮技术栈 |
+| react-day-picker | 10.0.2 | 10.0.2 | 本轮技术栈 |
+| @tiptap/core | 3.32.0 | 3.34.0 | 本轮技术栈 |
+| @tiptap/react | 3.32.0 | 3.34.0 | 本轮技术栈 |
+| @tiptap/pm | 3.32.0 | 3.34.0 | 本轮技术栈 |
+| prettier | 3.6.2 | 3.10.1 | 本轮技术栈 |
+| playwright | 1.64.1 | 1.65.1 | 本轮技术栈 |
+| @axe-core/playwright | 未安装 | 4.14.0 | 按需引入 |
+| pnpm | 未安装 | 12.21.0 | 本轮技术栈 |
+| @types/node | 24.10.1 | 26.6.6 | 本轮技术栈 |
+| @fontsource/inter | 5.3.0 | 5.3.0 | 本轮技术栈 |
+| material-symbols | 0.48.3 | 0.49.0 | 逐步移除/过渡期间升级 |
+| @tanstack/react-table | 未安装 | 9.3.1 | 按需引入 |
+| sonner | 未安装 | 2.0.8 | 按需引入 |
+| prettier-plugin-astro | 1.1.1 | 1.1.2 | 本轮技术栈 |
+
+## 升级约束
+
+- shadcn 是 CLI/源码分发工具，`4.23.0` 不能证明所有复制组件在该版本下冻结。T055 须记录 registry URL、获取时刻、原始源码指纹/可获取提交、许可证和本地定制。
+- Radix 聚合包和独立包按生成组件实际使用选择；最终消除业务页直接导入和重复依赖，不为了版本表同时安装两套实现。选择 Radix base，不在同次迁移混入 Base UI 实现。
+- React/ReactDOM、类型包、所有 Tiptap 家族包保持匹配；已经是最新的依赖不人为更换版本。
+- 可选表格/Toast/axe 按任务实际需求引入。保留既有业务状态管理，不强制引入 React Hook Form、Zod 或新的请求库。
+- Tailwind 4 / Vite 8 / TS 7 / pnpm 12 / Node 26 是显式大版本迁移，不用只改 package.json 代替兼容修复；浏览器支持矩阵按 Tailwind 和 Vite 要求的交集测试。
+- TypeScript 7.0.2 来自 npm 官方元数据；常见 `/docs/handbook/release-notes/typescript-7-0.html` URL 在本次返回 404，不将其视为已读迁移指南。T053 应从官方仓库/版本发布记录取得与实际包一致的迁移依据，记录不支持的配置和工具行为。
+- Prettier 升级可能产生跨 workspace 格式变化，只接受可证明的纯格式变动；锁文件变更需更新 codegen manifest，不能改变正式 API/KDoc/Publication 语义。
+- Go、PostgreSQL、Meilisearch、RustFS、Astro 运行框架、业务合同/codegen 库不主动追新。共享前端工具链涉及的 workspace 均须回归；不能靠保留第二套旧 TS/React 回避统一目标。
+
+## 官方来源
+
+- [shadcn Vite 安装](https://ui.shadcn.com/docs/installation/vite)、[Monorepo](https://ui.shadcn.com/docs/monorepo)、[主题](https://ui.shadcn.com/docs/theming)。
+- [Tailwind 升级指南](https://tailwindcss.com/docs/upgrade-guide)：CSS-first、Vite 插件、Preflight 与 utility 变化。
+- [Vite 8 迁移指南](https://vite.dev/guide/migration)：构建工具与浏览器目标变化；从 Vite 6 起还需逐代阅读。
+- [Node 官方发布表](https://nodejs.org/en/about/previous-releases)：26.13.1 Latest LTS。
+- 每个 npm 包的原始版本地址见 JSON，不以搜索摘要或记忆代替精确版本来源。

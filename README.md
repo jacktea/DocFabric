@@ -1,3 +1,5 @@
+2026-11-17：原开发分支已按用户授权快进合入并推送 `main@3b1b1b9`。新活动分支 `codex/admin-ui-shadcn` 已准备[管理端统一 UI Spec](docs/design/admin-ui-system-spec.md)和[15 项实施任务](docs/issues/admin-ui-system-plan.md)，均 Planned / 未认领；本轮未启动页面改造或部署。此前“未推送/未合并”描述保留作历史记录。
+
 2026-10-29：P3-T009 新增精确发布历史与复用制品回滚（OpenAPI 0.21.0 / 85 操作 / 54 路径；25 迁移 / 69 表；30 事件来源 / 39 写操作），**Done / self_review_passed（自审，非独立审查）**。见 [ADR-027](docs/adr/ADR-027-publication-history-rollback.md)。未推送、合并或部署，P3-EXIT 未放行。
 
 # DocFabric

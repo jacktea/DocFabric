@@ -1,0 +1,28 @@
+Source log: /tmp/docfabric-shadcn-planning/validate-contracts-pinned.log
+SHA256: 7bf3acb410b6fe17c8f2d82af8b2f62089ad1241c84704dd8a3deba2b7555353
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ validate-contracts /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/toolchain.mjs validate-contracts
+4:
+5: Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+6: RUN node /Users/xiaogang/github/jacktea/DocFabric/scripts/db-migrate.mjs --check (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+7: Migration inputs OK: 48 ordered SQL files
+7556:     '  "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",\n' +
+7557:     '  "inputs": {\n' +
+7558:     '...',
+7559:   expected: '{\n' +
+7560:     '  "inputVersion": "0.66.0",\n' +
+7561:     '  "openapi": "3.1.0",\n' +
+7562:     '  "generators": {\n' +
+7563:     '    "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",\n' +
+7564:     '    "typescript": "openapi-typescript@7.13.0",\n' +
+7565:     '    "client": "openapi-fetch@0.17.0"\n' +
+7566:     '  },\n' +
+7567:     '  "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",\n' +
+7568:     '  "inputs": {\n' +
+7569:     '...',
+7570:   operator: 'strictEqual',
+7571:   diff: 'simple'
+7572: }
+7573:  ELIFECYCLE  Command failed with exit code 1.

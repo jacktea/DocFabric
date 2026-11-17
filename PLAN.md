@@ -313,3 +313,7 @@ Agent 每完成一个 Ticket 必须：
 ### 2026-11-16 空间与组织设置补齐
 
 Phase 2 增补 P2-E15（P2-T050～T052），Phase 7 增补 P7-E04（P7-T010～T011）；[统一实施计划](docs/issues/settings-completion-plan.md)。先正式合同/持久化，再真实 UI，最后联合验收。当前仅设计与本地任务准备，不改变历史 Gate 或发布判定。
+
+### 2026-11-17 管理端 shadcn/ui 体系改造
+
+Phase 2 退出后增补 P2-E16（P2-T053～T067），[统一 Spec](docs/design/admin-ui-system-spec.md)、[实施计划](docs/issues/admin-ui-system-plan.md)、[ADR-051](docs/adr/ADR-051-admin-ui-system.md)。按最新稳定工具链→Tailwind 4→共享基础/样板→全管理端模块→编辑器/审阅→旧实现清退/联合验收交付。全部 execution / Planned / 未认领，当前仅本地规划，不重开历史 Gate，不替代 V1 发布就绪复判。

@@ -1,0 +1,9 @@
+Source log: /tmp/docfabric-shadcn-planning/build.log
+SHA256: a2644a186a79aab4ae7e2a4c12d7fe132c544f601b461ad27869619d1cd2fdbd
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ build /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/toolchain.mjs build
+4:
+5: go: expected go1.25.5; found go1.26.10;
+6:  ELIFECYCLE  Command failed with exit code 1.

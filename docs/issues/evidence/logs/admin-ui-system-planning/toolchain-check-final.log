@@ -1,0 +1,8 @@
+Source log: /tmp/docfabric-shadcn-planning/toolchain-check-final.log
+SHA256: d86896548c55133135e58ce0126b26a83b26128445f892980500a7d8506aacd1
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ toolchain:check /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/toolchain.mjs versions
+4:
+5: Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3

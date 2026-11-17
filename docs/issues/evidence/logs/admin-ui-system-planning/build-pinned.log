@@ -1,0 +1,28 @@
+Source log: /tmp/docfabric-shadcn-planning/build-pinned.log
+SHA256: a139e826e49d114204a27d7f367e270d017dda0577f240e22f5358aa7e0a0f91
+Numbered excerpts; long lines truncated to 600 characters; trailing whitespace stripped.
+1:
+2: > @docfabric/workspace@ build /Users/xiaogang/github/jacktea/DocFabric
+3: > node scripts/toolchain.mjs build
+4:
+5: Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+6: RUN pnpm -r --filter ./apps/* --filter ./packages/* run build (cwd=/Users/xiaogang/github/jacktea/DocFabric)
+7: Scope: 6 of 7 workspace projects
+141: apps/admin-web build: dist/assets/FaqManagementView-CiCenQUG.js                    27.39 kB │ gzip:   8.74 kB
+142: apps/admin-web build: dist/assets/apiDefinitionService-D1QItK2q.js                 32.70 kB │ gzip:  10.03 kB
+143: apps/admin-web build: dist/assets/FaqEditorView-DwsoqRGk.js                        35.06 kB │ gzip:  10.97 kB
+144: apps/admin-web build: dist/assets/ProjectOverviewView-g80MTTa1.js                  35.36 kB │ gzip:  11.52 kB
+145: apps/admin-web build: dist/assets/ApiDefinitionDetailView-c43Nvuv-.js              78.86 kB │ gzip:  19.51 kB
+146: apps/admin-web build: dist/assets/DatePicker-BanZhdrf.js                           89.13 kB │ gzip:  26.87 kB
+147: apps/admin-web build: dist/assets/DocumentEditor-aye460ZT.js                      113.73 kB │ gzip:  34.03 kB
+148: apps/admin-web build: dist/assets/KdocEditor-DtKGf-49.js                          137.17 kB │ gzip:  37.89 kB
+149: apps/admin-web build: dist/assets/SiteManagementView-BG4leWAr.js                  140.86 kB │ gzip:  41.70 kB
+150: apps/admin-web build: dist/assets/styles-CbzsPJ1q.js                              348.35 kB │ gzip:  24.89 kB
+151: apps/admin-web build: dist/assets/index-DF4VSSiE.js                             1,253.99 kB │ gzip: 381.61 kB
+152: apps/admin-web build: ✓ built in 2.95s
+153: apps/admin-web build: (!) Some chunks are larger than 500 kB after minification. Consider:
+154: apps/admin-web build: - Using dynamic import() to code-split the application
+155: apps/admin-web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+156: apps/admin-web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+157: apps/admin-web build: Done
+158: RUN go build ./... (cwd=/Users/xiaogang/github/jacktea/DocFabric/backend)
