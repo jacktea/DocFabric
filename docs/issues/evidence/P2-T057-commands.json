@@ -1,0 +1,94 @@
+{
+  "issue": "P2-T057",
+  "date": "2026-11-17",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline_commit": "24c148bafa61262a4108d6f3c9e2a189c21c04f8",
+  "candidate_commit": "01499efe1329fc308c80247ba644dd313c39f928",
+  "review": {
+    "status": "self_review_passed",
+    "independent": false,
+    "note": "单独自审，非独立审查 (single self-review; no second reviewer)"
+  },
+  "toolchain": {
+    "node": "v24.12.0",
+    "pnpm": "12.21.0",
+    "go": "1.25.5",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "radix_ui": "1.8.1",
+    "lucide_react": "1.74.0",
+    "sonner": "2.0.8",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "chromium": "157.0.8103.79",
+    "webkit": "27.2",
+    "firefox": "NOT_VERIFIED_SANDBOX_BLOCKED"
+  },
+  "bundle_metrics": {
+    "js_raw_bytes": 2933128,
+    "js_gzip_bytes": 759487,
+    "css_raw_bytes": 213230,
+    "css_gzip_bytes": 36688,
+    "p2_t056_baseline_js_gzip_bytes": 761215,
+    "p2_t056_baseline_css_gzip_bytes": 36874
+  },
+  "commands": [
+    {
+      "name": "root_format_and_checks_candidate",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" CI=true GOTOOLCHAIN=local && pnpm format && pnpm peers check && pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "All workspace formatting, peer checks, toolchain, lint, tests, builds, contract validation, and codegen reproducibility checks passed before candidate commit."
+    },
+    {
+      "name": "detached_worktree_clean_verify",
+      "cwd": "/private/tmp/docfabric-p2-t057-verify",
+      "commit": "01499efe1329fc308c80247ba644dd313c39f928",
+      "command": "pnpm install --frozen-lockfile && pnpm peers check && ls -d node_modules/.pnpm/react@* && pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "Frozen install passed; 0 peer issues; single react@19.3.1 verified; all 6 root checks passed in isolated worktree."
+    },
+    {
+      "name": "ui_and_admin_web_tests_and_boundaries",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter admin-web test && node apps/admin-web/scripts/check-ui-boundaries.mjs",
+      "exit_code": 0,
+      "summary": "@docfabric/ui 8/8 passed; admin-web 492/492 passed; admin-web UI boundary check passed."
+    },
+    {
+      "name": "real_core_search_browser",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local && node scripts/admin-search-query-core.mjs --browser",
+      "exit_code": 0,
+      "summary": "Real PostgreSQL + Meilisearch + Core + Chromium 157.0.8103.79 passed all search API/permission/503/highlight/editor-preservation/390px-drawer-handoff assertions."
+    },
+    {
+      "name": "real_core_settings_and_shell_browser",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local && node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "exit_code": 0,
+      "summary": "Real PostgreSQL + Core + Chromium 157.0.8103.79 passed multi-org login, Hub, UserMenu logout guard/session expiry, SpaceSettings, VersionManagementView, OrganizationSettings, and ActivePublication SHA-256 stability."
+    },
+    {
+      "name": "p2_t057_real_core_and_cross_browser_matrix",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local && node /Users/xiaogang/.gemini/antigravity/brain/b409f250-b678-4c07-9fee-4380869f2e67/scratch/verify-p2-t057-browser.mjs",
+      "exit_code": 0,
+      "summary": "Chromium 157.0.8103.79 passed ForcePasswordChange, multi-org login, Hub loading/error/409/Toast/403 denial, 4-theme+system persistence, UserMenu Dialog Esc focus return, Search stale race guard, 1440/1024/768/390px Drawer Sheet Esc focus return, PG session deletion, OnboardingPanel, and 0 axe-core WCAG A/AA violations; WebKit 27.2 representative chain passed; Firefox probe printed NOT_VERIFIED_SANDBOX_BLOCKED."
+    },
+    {
+      "name": "kdoc_render_consistency_baseline",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/kdoc-render-consistency.mjs",
+      "exit_code": null,
+      "summary": "All 9 render consistency assertions printed PASS; process remained open on keep-alive HTTP sockets after printing report (terminated manually, docs/issues/evidence/P2-T034/ restored via git checkout)."
+    }
+  ],
+  "unverified_or_excluded": [
+    "Firefox Playwright execution remains NOT_VERIFIED_SANDBOX_BLOCKED (Error: browserType.launch: Failed to launch the browser process.) in current macOS sandbox.",
+    "U08 (Rich text editor / KDoc serializer) and U09 (Site publication / reader rollback) marked N/A for P2-T057; owned by P2-T062/P2-T063/P2-T064.",
+    "Pre-existing V1 readiness items and scripts/admin-search-browser.mjs DocumentEditor TOC duplicate aria-label (outside P2-T057 scope) remain open."
+  ]
+}
