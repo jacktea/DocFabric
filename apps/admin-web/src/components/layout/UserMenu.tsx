@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { OperatorUser } from "../../types.ts";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
@@ -16,12 +16,38 @@ export const UserMenu: React.FC<{
 }> = ({ user, variant = "compact", onBeforeLogout }) => {
   const auth = useAuth();
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent | PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("mousedown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("mousedown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [open]);
 
   const changePassword = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -45,9 +71,10 @@ export const UserMenu: React.FC<{
   };
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       {variant === "compact" ? (
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setOpen((value) => !value)}
           className="flex items-center gap-1 px-1 py-1 rounded-lg hover:bg-[var(--console-hover)] transition-colors"
@@ -65,6 +92,7 @@ export const UserMenu: React.FC<{
         </button>
       ) : (
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setOpen((value) => !value)}
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-slate-50 transition-colors text-left"

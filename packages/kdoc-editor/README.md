@@ -14,7 +14,9 @@ Shared KDoc editing engine used by the document editor and the FAQ editor.
 
 Host workflow UI (document submit/archive/history/publish and FAQ
 draft/revision/review) stays in the host. The engine only edits and compares
-content.
+content. Optional editor chrome (such as `chrome.toc` for the floating
+collapsible heading outline, which works in both `edit` and `preview` modes)
+is configured via `KdocEditorProps.chrome`.
 
 ## Host services
 

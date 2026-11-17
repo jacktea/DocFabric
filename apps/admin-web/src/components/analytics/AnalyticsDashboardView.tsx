@@ -7,6 +7,8 @@ import {
 } from "../../services/analyticsService.ts";
 import { Icon } from "../common/Icon.tsx";
 import { ViewEmptyState, ViewSkeleton } from "../common/ListStates.tsx";
+import { UiDatePicker } from "../common/DatePicker.tsx";
+import { UiSelect } from "../common/Select.tsx";
 import { AnalyticsTrend } from "./AnalyticsTrend.tsx";
 
 const count = new Intl.NumberFormat("zh-CN");
@@ -268,48 +270,62 @@ export function AnalyticsDashboardView({
               setApplied({ ...draft });
             }}
           >
-            <label className="console-muted grid min-w-0 basis-full gap-1.5 text-xs sm:basis-auto">
-              目标站点
-              <select
-                className="console-input w-full sm:max-w-60"
-                value={draft.siteId ?? ""}
-                onChange={(event) =>
-                  setDraft({ ...draft, siteId: event.target.value })
-                }
+            <div className="grid min-w-0 basis-full gap-1.5 sm:basis-auto sm:min-w-48 sm:max-w-60">
+              <label
+                htmlFor="analytics-site-select"
+                className="console-muted text-xs"
               >
-                {sites.map((site) => (
-                  <option key={site.siteId} value={site.siteId}>
-                    {site.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="console-muted grid min-w-0 gap-1.5 text-xs">
-              开始日期（UTC）
-              <input
-                className="console-input w-full"
-                type="date"
+                目标站点
+              </label>
+              <UiSelect
+                id="analytics-site-select"
+                aria-label="目标站点"
+                sizeVariant="md"
+                value={draft.siteId ?? ""}
+                onChange={(value) => setDraft({ ...draft, siteId: value })}
+                placeholder="选择站点…"
+                options={sites.map((site) => ({
+                  value: site.siteId,
+                  label: site.name,
+                }))}
+              />
+            </div>
+            <div className="grid min-w-0 gap-1.5 sm:min-w-40">
+              <label
+                htmlFor="analytics-start-date"
+                className="console-muted text-xs"
+              >
+                开始日期（UTC）
+              </label>
+              <UiDatePicker
+                id="analytics-start-date"
+                aria-label="开始日期（UTC）"
+                sizeVariant="md"
                 required
+                useUtcToday
                 value={draft.startDate ?? ""}
                 max={draft.endDate}
-                onChange={(event) =>
-                  setDraft({ ...draft, startDate: event.target.value })
-                }
+                onChange={(value) => setDraft({ ...draft, startDate: value })}
               />
-            </label>
-            <label className="console-muted grid min-w-0 gap-1.5 text-xs">
-              结束日期（UTC）
-              <input
-                className="console-input w-full"
-                type="date"
+            </div>
+            <div className="grid min-w-0 gap-1.5 sm:min-w-40">
+              <label
+                htmlFor="analytics-end-date"
+                className="console-muted text-xs"
+              >
+                结束日期（UTC）
+              </label>
+              <UiDatePicker
+                id="analytics-end-date"
+                aria-label="结束日期（UTC）"
+                sizeVariant="md"
                 required
+                useUtcToday
                 value={draft.endDate ?? ""}
                 min={draft.startDate}
-                onChange={(event) =>
-                  setDraft({ ...draft, endDate: event.target.value })
-                }
+                onChange={(value) => setDraft({ ...draft, endDate: value })}
               />
-            </label>
+            </div>
             <button
               className="console-button console-button-primary"
               type="submit"

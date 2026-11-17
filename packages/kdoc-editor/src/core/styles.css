@@ -1212,3 +1212,177 @@
 .ProseMirror[contenteditable="false"] .kdoc-ref-edit-action {
   display: none;
 }
+
+/* 浮动可折叠文档目录：position: fixed 锚定在编辑区视口右上角，不挤占正文文档流。 */
+.editor-toc {
+  position: fixed;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.editor-toc-pill,
+.editor-toc-panel {
+  pointer-events: auto;
+  border: 1px solid var(--console-line, #dbe2dd);
+  background: rgb(var(--console-surface-channels, 255 255 255) / 0.94);
+  backdrop-filter: blur(10px);
+  color: var(--console-ink, #1a2821);
+  box-shadow: 0 6px 20px rgb(15 23 42 / 0.08);
+}
+.editor-toc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--console-secondary, #394b41);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.editor-toc-pill:hover {
+  background: var(--console-hover, #eef2ef);
+  color: var(--console-ink, #1a2821);
+  border-color: var(--console-control-line, #bdccc3);
+}
+.editor-toc-panel {
+  width: 228px;
+  max-width: 100%;
+  max-height: inherit;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.editor-toc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--console-line, #dbe2dd);
+  flex-shrink: 0;
+}
+.editor-toc-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--console-ink, #1a2821);
+}
+.editor-toc-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+.editor-toc-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--console-hover, #eef2ef);
+  color: var(--console-muted, #516459);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+.editor-toc-collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--console-muted, #516459);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.editor-toc-collapse:hover {
+  background: var(--console-hover, #eef2ef);
+  color: var(--console-ink, #1a2821);
+}
+.editor-toc-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+.editor-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.editor-toc-li {
+  margin: 0;
+  padding: 0;
+}
+.editor-toc-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  padding: 5px 8px;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--console-secondary, #394b41);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.editor-toc-item:hover {
+  background: var(--console-hover, #eef2ef);
+  color: var(--console-ink, #1a2821);
+}
+.editor-toc-item.is-active {
+  background: var(--console-selected, #e1efe7);
+  color: var(--console-accent, #1a5e48);
+  font-weight: 600;
+}
+.editor-toc-level {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--console-muted, #516459);
+  opacity: 0.78;
+  flex-shrink: 0;
+}
+.editor-toc-item.is-active .editor-toc-level {
+  color: var(--console-accent, #1a5e48);
+  opacity: 1;
+}
+.editor-toc-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-toc-empty {
+  margin: 0;
+  padding: 10px 8px;
+  font-size: 12px;
+  color: var(--console-muted, #516459);
+  text-align: center;
+}
+.editor-toc button:focus-visible {
+  outline: 2px solid var(--console-accent, #1a5e48);
+  outline-offset: 2px;
+}

@@ -257,3 +257,48 @@ test("space and site secondary pages share unified detail header, tabs, settings
   assert.doesNotMatch(snippetView, /\bw-\[330px\]/);
   assert.doesNotMatch(siteMgmt, /xl:grid-cols-\[2fr_1fr\]/);
 });
+
+test("TopBar removes dead notification/help buttons and duplicate theme switcher; UserMenu supports click-outside and Escape close", () => {
+  const topBar = fs.readFileSync(
+    path.resolve(__dirname, "../components/layout/TopBar.tsx"),
+    "utf8",
+  );
+  const userMenu = fs.readFileSync(
+    path.resolve(__dirname, "../components/layout/UserMenu.tsx"),
+    "utf8",
+  );
+  const membersPerms = fs.readFileSync(
+    path.resolve(__dirname, "../components/members/MembersPermissionsView.tsx"),
+    "utf8",
+  );
+
+  assert.doesNotMatch(topBar, /ThemeSwitcherButton/);
+  assert.doesNotMatch(topBar, /通知中心|帮助文档/);
+  assert.match(userMenu, /ThemeOptionList/);
+  assert.match(userMenu, /pointerdown/);
+  assert.match(userMenu, /mousedown/);
+  assert.match(userMenu, /Escape/);
+  assert.match(userMenu, /rootRef\.current\.contains/);
+  assert.match(
+    membersPerms,
+    /grid-cols-1 md:grid-cols-2 gap-4 items-start/,
+    "grant target and direct role should sit in a symmetric 2-column row",
+  );
+  assert.match(membersPerms, /当前\{scopeTitle\}访问模式（可选）/);
+  assert.doesNotMatch(membersPerms, /<datalist\b/);
+  assert.match(membersPerms, /<UiSelect[\s\S]{0,120}id="perm-grant-user"/);
+  assert.match(membersPerms, /<UiSelect[\s\S]{0,120}id="perm-grant-team"/);
+
+  const analyticsView = fs.readFileSync(
+    path.resolve(
+      __dirname,
+      "../components/analytics/AnalyticsDashboardView.tsx",
+    ),
+    "utf8",
+  );
+  assert.doesNotMatch(analyticsView, /<select\b/);
+  assert.match(
+    analyticsView,
+    /<UiSelect[\s\S]{0,160}id="analytics-site-select"/,
+  );
+});

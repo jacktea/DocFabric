@@ -4,6 +4,7 @@ import {
   useEditorProperties,
 } from "./EditorProperties.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
+import { UiDatePicker } from "../common/DatePicker.tsx";
 import {
   useCallback,
   useEffect,
@@ -1506,6 +1507,7 @@ function EditorWorkspace({
               }}
               editable={!disabled}
               mode={previewMode ? "preview" : "edit"}
+              chrome={{ toc: true }}
               resetKey={resetGeneration}
               imageDisplay={imageDisplay}
               attachmentDisplay={attachmentDisplay}
@@ -1926,34 +1928,50 @@ function EditorWorkspace({
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <label className="block space-y-1">
-                <span className="font-medium text-slate-600">复审日期</span>
-                <input
-                  type="date"
+              <div className="space-y-1">
+                <label
+                  htmlFor={`${governanceFieldsId}-review-date`}
+                  className="block font-medium text-slate-600"
+                >
+                  复审日期
+                </label>
+                <UiDatePicker
+                  id={`${governanceFieldsId}-review-date`}
                   aria-label="复审日期"
+                  sizeVariant="sm"
+                  allowClear
+                  useUtcToday
                   disabled={!s.writable || govBusy}
                   value={govReviewDate}
-                  className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-brand-500 focus:outline-none disabled:opacity-40"
-                  onChange={(event) => {
-                    setGovReviewDate(event.target.value);
+                  placeholder="选择日期"
+                  onChange={(value) => {
+                    setGovReviewDate(value);
                     setGovSaved("");
                   }}
                 />
-              </label>
-              <label className="block space-y-1">
-                <span className="font-medium text-slate-600">过期日期</span>
-                <input
-                  type="date"
+              </div>
+              <div className="space-y-1">
+                <label
+                  htmlFor={`${governanceFieldsId}-expiration-date`}
+                  className="block font-medium text-slate-600"
+                >
+                  过期日期
+                </label>
+                <UiDatePicker
+                  id={`${governanceFieldsId}-expiration-date`}
                   aria-label="过期日期"
+                  sizeVariant="sm"
+                  allowClear
+                  useUtcToday
                   disabled={!s.writable || govBusy}
                   value={govExpirationDate}
-                  className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-brand-500 focus:outline-none disabled:opacity-40"
-                  onChange={(event) => {
-                    setGovExpirationDate(event.target.value);
+                  placeholder="选择日期"
+                  onChange={(value) => {
+                    setGovExpirationDate(value);
                     setGovSaved("");
                   }}
                 />
-              </label>
+              </div>
             </div>
             <div className="text-[11px] text-slate-400">
               复审日当天起标记为需复核；过期日当天仍有效，次日起标记为已过期。

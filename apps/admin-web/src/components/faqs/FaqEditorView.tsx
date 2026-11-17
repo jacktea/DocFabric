@@ -969,6 +969,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   }}
                   editable={writable}
                   mode={previewMode ? "preview" : "edit"}
+                  chrome={{ toc: false }}
                   restriction={FAQ_ANSWER_RESTRICTION}
                   insertKinds={FAQ_INSERT_KINDS}
                   ariaLabel="FAQ 答案"
@@ -1434,6 +1435,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                           value={parsedRevision.value}
                           editable={false}
                           mode="preview"
+                          chrome={{ toc: false }}
                           restriction={FAQ_ANSWER_RESTRICTION}
                           ariaLabel={`修订 #${rev.revision} 答案预览`}
                           imageDisplay={imageDisplay}

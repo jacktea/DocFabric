@@ -16,6 +16,7 @@ export * from "./blockFormat.ts";
 export * from "./blockLink.ts";
 export * from "./blockHighlight.ts";
 export * from "./trailingLine.ts";
+export * from "./toc.ts";
 export * from "./clipboardPaste.ts";
 export * from "./markdownPaste.ts";
 export * from "./markdownInput.ts";

@@ -137,6 +137,24 @@ const ICONS: Record<string, React.ReactNode> = {
       fill="currentColor"
     />
   ),
+  chevron_left: (
+    <path
+      d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"
+      fill="currentColor"
+    />
+  ),
+  chevron_right: (
+    <path
+      d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"
+      fill="currentColor"
+    />
+  ),
+  calendar_today: (
+    <path
+      d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"
+      fill="currentColor"
+    />
+  ),
   unfold_more: (
     <path
       d="M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z"

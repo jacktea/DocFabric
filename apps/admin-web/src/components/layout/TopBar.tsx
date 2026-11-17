@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { Organization, Project, OperatorUser } from "../../types.ts";
 import { Icon } from "../common/Icon.tsx";
-import { ThemeSwitcherButton } from "./ThemeSwitcher.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 
 interface TopBarProps {
@@ -106,28 +105,8 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {search}
 
-      {/* Right: Actions & User Avatar */}
+      {/* Right: User Account & Theme Menu */}
       <div className="flex items-center gap-1 shrink-0">
-        <ThemeSwitcherButton />
-        <button
-          className="w-8 h-8 rounded-lg hover:bg-[var(--console-hover)] text-[var(--console-muted)] hover:text-[var(--console-ink)] flex items-center justify-center relative transition-colors"
-          title="通知"
-          aria-label="通知中心"
-        >
-          <Icon name="notifications" size={16} />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-brand-600 rounded-full ring-2 ring-[var(--console-surface)]"></span>
-        </button>
-
-        <button
-          className="w-8 h-8 rounded-lg hover:bg-[var(--console-hover)] text-[var(--console-muted)] hover:text-[var(--console-ink)] flex items-center justify-center transition-colors"
-          title="帮助"
-          aria-label="帮助文档"
-        >
-          <Icon name="help" size={16} />
-        </button>
-
-        <div className="hidden sm:block h-4 w-px bg-[var(--console-line)] mx-1"></div>
-
         <UserMenu user={user} onBeforeLogout={onBeforeLogout} />
       </div>
     </header>

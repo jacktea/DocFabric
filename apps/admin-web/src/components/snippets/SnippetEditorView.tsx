@@ -928,6 +928,7 @@ const SnippetEditorSurface: React.FC<{
           blockMenu: false,
           slashMenu: false,
           drag: false,
+          toc: false,
         }}
         onChange={(value) => {
           const result = tiptapToKdoc(value);

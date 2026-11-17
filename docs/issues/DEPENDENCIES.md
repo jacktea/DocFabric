@@ -176,6 +176,10 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 
 依赖满足不自动构成实现授权。领取明确指定的 Ready 项，记录 Owner/基线；完成后提交 Review，复核后 Done。下一任务仅列为候选。契约变化时检查直接/传递依赖的规格，更新注册表、目标任务与本表，禁止删去失败证据来放行 Gate。
 
+## 文档链接增补依赖（2026-11-16）
+
+仅规划，全部 Planned；[Spec](../design/document-links-spec.md)。P2-T047 → P3-T015 → P2-T048 → P2-T049；P3-T016 单独依赖 P3-T015，设计完成不授权实施。完整历史前置依赖以 registry 为准。首项候选 [P2-T047](phase-2/P2-T047.md)，待用户实施授权并复核依赖证据后转 Ready；[新会话提示词](handoffs/P2-T047-next-session.md)。本批不重开 P2/P3/P8 历史 Gate。
+
 ## 空间与组织设置增补（2026-11-16）
 
 [计划](settings-completion-plan.md)。全部初始 Planned，未授权实施。

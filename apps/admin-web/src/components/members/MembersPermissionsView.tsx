@@ -36,6 +36,12 @@ import {
   type CoreTeamSummary,
   type TeamService,
 } from "../../services/teamService.ts";
+import {
+  FixtureOrganizationMemberService,
+  HttpOrganizationMemberService,
+  type CoreOrganizationMember,
+  type OrganizationMemberService,
+} from "../../services/organizationMemberService.ts";
 
 const ROLE_CHIP: Record<PermissionRole, string> = {
   administrator: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -122,7 +128,17 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         : new HttpTeamService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode],
   );
+  const orgMemberService = useMemo<OrganizationMemberService>(
+    () =>
+      demoMode
+        ? new FixtureOrganizationMemberService({
+            organizationId: currentProject.orgId,
+          })
+        : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [demoMode, currentProject.orgId],
+  );
   const [roster, setRoster] = useState<CoreProjectMember[]>([]);
+  const [orgMembers, setOrgMembers] = useState<CoreOrganizationMember[]>([]);
   const [teams, setTeams] = useState<CoreTeamSummary[]>([]);
   const [rosterError, setRosterError] = useState<string | null>(null);
 
@@ -136,26 +152,57 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      try {
-        const [membersPage, teamsPage] = await Promise.all([
+      const [projectResult, orgResult] = await Promise.allSettled([
+        Promise.all([
           teamService.listProjectMembers(currentProject.id, { limit: 100 }),
           teamService.listTeams(currentProject.orgId, { limit: 100 }),
-        ]);
-        if (cancelled) return;
+        ]),
+        orgMemberService.listMembers(currentProject.orgId, undefined, 100),
+      ]);
+      if (cancelled) return;
+      if (projectResult.status === "fulfilled") {
+        const [membersPage, teamsPage] = projectResult.value;
         setRoster(membersPage.items);
         setTeams(teamsPage.items);
         setRosterError(null);
-      } catch (err) {
-        if (cancelled) return;
+      } else {
         setRoster([]);
         setTeams([]);
-        setRosterError((err as Error).message);
+        setRosterError(
+          projectResult.reason instanceof Error
+            ? projectResult.reason.message
+            : String(projectResult.reason),
+        );
+      }
+      if (orgResult.status === "fulfilled") {
+        setOrgMembers(orgResult.value.items);
+      } else {
+        setOrgMembers([]);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [teamService, currentProject.id, currentProject.orgId]);
+  }, [teamService, orgMemberService, currentProject.id, currentProject.orgId]);
+
+  const userOptions = useMemo(() => {
+    const byId = new Map<string, { userId: string; label: string }>();
+    for (const member of roster) {
+      byId.set(member.userId, {
+        userId: member.userId,
+        label: `${member.displayName}（${member.userId} · ${roleLabel(member.role)}）`,
+      });
+    }
+    for (const member of orgMembers) {
+      if (!byId.has(member.userId)) {
+        byId.set(member.userId, {
+          userId: member.userId,
+          label: `${member.displayName}（${member.userId} · 组织成员）`,
+        });
+      }
+    }
+    return [...byId.values()];
+  }, [roster, orgMembers]);
 
   useEffect(() => {
     if (explainTarget && roster.some((m) => m.userId === explainTarget)) return;
@@ -920,45 +967,62 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                   </div>
                 )}
 
-                <form onSubmit={submitGrant} className="space-y-3">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <form onSubmit={submitGrant} className="space-y-4">
+                  {/* 上半部分：授权目标与直接角色，两列水平对齐 */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        授权目标 <span className="text-rose-500">*</span>
-                      </label>
-                      <div className="flex items-center gap-3 mb-2 text-xs text-slate-600">
-                        <label className="inline-flex items-center gap-1">
-                          <input
-                            type="radio"
-                            name="perm-grant-target"
-                            checked={grantTarget === "user"}
-                            onChange={() => setGrantTarget("user")}
-                          />
-                          用户
-                        </label>
+                      <div className="min-h-6 flex items-center justify-between gap-2 mb-1.5">
                         <label
-                          className={`inline-flex items-center gap-1 ${
-                            scope === "document" ? "opacity-40" : ""
-                          }`}
-                          title={
-                            scope === "document"
-                              ? "文档作用域不接受团队授权（422 /teamId）"
-                              : "团队授权是独立来源"
+                          htmlFor={
+                            grantTarget === "team"
+                              ? "perm-grant-team"
+                              : "perm-grant-user"
                           }
+                          className="text-xs font-medium text-[var(--console-ink)]"
                         >
-                          <input
-                            type="radio"
-                            name="perm-grant-target"
-                            checked={grantTarget === "team"}
-                            disabled={scope === "document"}
-                            onChange={() => setGrantTarget("team")}
-                          />
-                          团队
+                          授权目标 <span className="text-rose-500">*</span>
                         </label>
+                        <div
+                          className="inline-flex items-center gap-3 text-xs text-[var(--console-secondary)]"
+                          role="radiogroup"
+                          aria-label="授权目标类型"
+                        >
+                          <label className="inline-flex items-center gap-1 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="perm-grant-target"
+                              checked={grantTarget === "user"}
+                              onChange={() => setGrantTarget("user")}
+                            />
+                            用户
+                          </label>
+                          <label
+                            className={`inline-flex items-center gap-1 ${
+                              scope === "document"
+                                ? "opacity-40 cursor-not-allowed"
+                                : "cursor-pointer"
+                            }`}
+                            title={
+                              scope === "document"
+                                ? "文档作用域不接受团队授权（422 /teamId）"
+                                : "团队授权是独立来源"
+                            }
+                          >
+                            <input
+                              type="radio"
+                              name="perm-grant-target"
+                              checked={grantTarget === "team"}
+                              disabled={scope === "document"}
+                              onChange={() => setGrantTarget("team")}
+                            />
+                            团队
+                          </label>
+                        </div>
                       </div>
                       {grantTarget === "team" ? (
                         <UiSelect
                           id="perm-grant-team"
+                          sizeVariant="md"
                           value={grantTeam}
                           onChange={(val) => setGrantTeam(val)}
                           placeholder="选择组织团队…"
@@ -971,40 +1035,40 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                           ]}
                         />
                       ) : (
-                        <>
-                          <input
-                            id="perm-grant-user"
-                            value={grantUser}
-                            onChange={(e) => setGrantUser(e.target.value)}
-                            list="perm-grant-roster"
-                            placeholder="选择成员或输入稳定用户 ID"
-                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono"
-                          />
-                          <datalist id="perm-grant-roster">
-                            {roster.map((member) => (
-                              <option
-                                key={member.userId}
-                                value={member.userId}
-                              >{`${member.displayName} · ${roleLabel(member.role)}`}</option>
-                            ))}
-                          </datalist>
-                        </>
+                        <UiSelect
+                          id="perm-grant-user"
+                          sizeVariant="md"
+                          value={grantUser}
+                          onChange={(val) => setGrantUser(val)}
+                          placeholder="选择组织成员…"
+                          options={[
+                            { value: "", label: "选择组织成员…" },
+                            ...userOptions.map((member) => ({
+                              value: member.userId,
+                              label: member.label,
+                            })),
+                          ]}
+                        />
                       )}
-                      <p className="text-[11px] text-slate-400 mt-1">
+                      <p className="text-[11px] text-[var(--console-muted)] mt-1.5">
                         {grantTarget === "team"
-                          ? "团队授权独立计入项目/空间；团队成员仍须是组织成员，文档作用域拒绝 teamId。"
-                          : "成员名册来自 listProjectMembers；也可输入稳定用户 ID。"}
+                          ? "团队授权独立计入项目/空间；文档作用域不支持团队。"
+                          : "候选列表来自组织成员与当前项目成员名册。"}
                       </p>
                     </div>
+
                     <div>
-                      <label
-                        htmlFor="perm-grant-role"
-                        className="block text-xs font-medium text-slate-700 mb-1"
-                      >
-                        直接角色
-                      </label>
+                      <div className="min-h-6 flex items-center mb-1.5">
+                        <label
+                          htmlFor="perm-grant-role"
+                          className="text-xs font-medium text-[var(--console-ink)]"
+                        >
+                          直接角色
+                        </label>
+                      </div>
                       <UiSelect
                         id="perm-grant-role"
+                        sizeVariant="md"
                         value={grantRole}
                         onChange={(val) =>
                           setGrantRole(val as "remove" | PermissionRole)
@@ -1020,20 +1084,36 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                           })),
                         ]}
                       />
-                      <p className="text-[11px] text-slate-400 mt-1">
+                      <p className="text-[11px] text-[var(--console-muted)] mt-1.5">
                         仅四类默认角色；移除只取消直接授予，不剥夺适用继承。
                       </p>
                     </div>
-                    <div>
+                  </div>
+
+                  {/* 下半部分：作用域级访问模式（作用于当前作用域本身，而非单个授权目标） */}
+                  <div className="rounded-lg border border-[var(--console-line)] bg-[var(--console-sidebar)] p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="min-w-0">
                       <label
-                        htmlFor="perm-grant-mode"
-                        className="block text-xs font-medium text-slate-700 mb-1"
+                        htmlFor={
+                          modeChoices.length > 0 ? "perm-grant-mode" : undefined
+                        }
+                        className="block text-xs font-medium text-[var(--console-ink)]"
                       >
-                        访问模式（可选）
+                        当前{scopeTitle}访问模式（可选）
                       </label>
+                      <p className="text-[11px] text-[var(--console-muted)] mt-0.5">
+                        {scope === "space"
+                          ? "作用于整个空间而非单个目标：inherit（继承项目）/ restricted（受限）；不选择则保持当前模式。"
+                          : scope === "document"
+                            ? "作用于整个文档而非单个目标：inherit（继承）/ custom（仅文档直接授权，阻断普通成员上级继承）；不选择则保持当前模式。"
+                            : "作用于项目范围本身；Project 模式固定为继承，不可经此操作更改（契约 422）。"}
+                      </p>
+                    </div>
+                    <div className="w-full md:w-72 shrink-0">
                       {modeChoices.length > 0 ? (
                         <UiSelect
                           id="perm-grant-mode"
+                          sizeVariant="md"
                           value={grantMode}
                           onChange={(val) =>
                             setGrantMode(val as "" | PermissionMode)
@@ -1047,18 +1127,11 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                           ]}
                         />
                       ) : (
-                        <div className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500 flex items-center gap-1.5">
-                          <Icon name="lock" size={12} />
-                          项目范围模式固定为继承，不可更改
+                        <div className="w-full min-h-9 px-3 py-1.5 bg-[var(--console-surface)] border border-[var(--console-line)] rounded-lg text-xs text-[var(--console-muted)] flex items-center gap-1.5">
+                          <Icon name="lock" size={13} className="shrink-0" />
+                          <span>项目范围模式固定为继承，不可更改</span>
                         </div>
                       )}
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        {scope === "space"
-                          ? "空间：inherit（继承项目）/ restricted（受限）"
-                          : scope === "document"
-                            ? "文档：inherit（继承）/ custom（仅文档直接授权，阻断普通成员上级继承）"
-                            : "Project 模式不可经此操作更改（契约 422）。"}
-                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 pt-1">

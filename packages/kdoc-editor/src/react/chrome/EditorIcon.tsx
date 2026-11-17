@@ -75,6 +75,8 @@ const ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <circle cx="12" cy="12" r="9" stroke-width="1.6"/>\n  <line x1="5.6" y1="18.4" x2="18.4" y2="5.6" stroke-width="1.6"/>\n</svg>',
   "ordered-list":
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="10" y1="6" x2="21" y2="6"/>\n  <line x1="10" y1="12" x2="21" y2="12"/>\n  <line x1="10" y1="18" x2="21" y2="18"/>\n  <path d="M4 6h1v4"/>\n  <path d="M4 10h2"/>\n  <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>\n</svg>',
+  outline:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="4" y1="6" x2="20" y2="6"/>\n  <line x1="8" y1="12" x2="20" y2="12"/>\n  <line x1="8" y1="18" x2="17" y2="18"/>\n  <circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/>\n  <circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none"/>\n</svg>',
   paperclip:
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>\n</svg>',
   plus: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  <line x1="12" y1="5" x2="12" y2="19"/>\n  <line x1="5" y1="12" x2="19" y2="12"/>\n</svg>',

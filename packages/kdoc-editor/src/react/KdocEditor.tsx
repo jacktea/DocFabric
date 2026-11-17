@@ -34,6 +34,8 @@ import {
   dragBlockRange,
   editorJSON,
   endBlockDrag,
+  extractDocumentToc,
+  extractDocumentTocFromJson,
   filterSlashItems,
   fontSizeOptions,
   HANDLE_SIZE,
@@ -64,6 +66,7 @@ import {
   tableMetrics,
   toggleTableHeaderColumn,
   toggleTableHeaderRow,
+  tocItemsEqual,
   UNSET_BORDER,
   validateUploadFile,
   type AttachmentActions,
@@ -71,6 +74,7 @@ import {
   type BlockAlign,
   type BlockBox,
   type BlockConvertTarget,
+  type DocumentTocItem,
   type EditorBlockRestriction,
   type ImageAlign,
   type ImageAssetSizeHint,
@@ -81,6 +85,7 @@ import {
   BlockHandleMenu,
   type TableMenuControls,
 } from "./chrome/BlockHandleMenu.tsx";
+import { DocumentToc } from "./chrome/DocumentToc.tsx";
 import { EditorDialog } from "./chrome/EditorDialog.tsx";
 import { EditorIcon, type EditorIconName } from "./chrome/EditorIcon.tsx";
 import { IconButton } from "./chrome/IconButton.tsx";
@@ -130,6 +135,8 @@ export interface KdocEditorChrome {
   uploadOverlay?: boolean;
   imageLightbox?: boolean;
   imageCrop?: boolean;
+  /** 是否显示浮动可折叠文档目录（默认 false；编辑与预览均受此开关控制）。 */
+  toc?: boolean;
 }
 
 /** 宿主选择器请求：引擎只发请求并保留插入锚点，结果经 handle 回填。 */
@@ -283,6 +290,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       uploadOverlay: true,
       imageLightbox: true,
       imageCrop: true,
+      toc: false,
       ...chrome,
     };
     const preview = mode === "preview";
@@ -351,6 +359,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       tableLeft?: number;
     } | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
+    const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
+    const setRootNode = useCallback((node: HTMLDivElement | null) => {
+      rootRef.current = node;
+      setStageEl(node);
+    }, []);
     const menuRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLDivElement>(null);
     const pendingInsertAnchor = useRef<number | null>(null);
@@ -374,6 +387,16 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     );
 
     const initialContent = useMemo(() => contentForEditor(value), [resetKey]);
+    const [tocItems, setTocItems] = useState<DocumentTocItem[]>(() =>
+      chromeOptions.toc ? extractDocumentTocFromJson(initialContent) : [],
+    );
+    const tocEnabledRef = useRef(chromeOptions.toc);
+    tocEnabledRef.current = chromeOptions.toc;
+    const syncToc = useCallback((e: Editor) => {
+      if (!tocEnabledRef.current) return;
+      const next = extractDocumentToc(e.state.doc);
+      setTocItems((prev) => (tocItemsEqual(prev, next) ? prev : next));
+    }, []);
 
     const stageOf = (el: HTMLElement | null) =>
       el?.closest<HTMLElement>(".editor-page") ?? el;
@@ -620,9 +643,14 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         },
       },
       callbacks: {
-        onCreate: ({ editor: e }) => scheduleFloating(e),
+        onCreate: ({ editor: e }) => {
+          scheduleFloating(e);
+          syncToc(e);
+        },
         onUpdate: ({ editor: e, transaction }) => {
-          if (!transaction.docChanged || !e.isEditable) return;
+          if (!transaction.docChanged) return;
+          syncToc(e);
+          if (!e.isEditable) return;
           callbacksRef.current.onChange?.(editorJSON(e));
           syncSlash(e);
           scheduleFloating(e);
@@ -648,6 +676,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     useEffect(() => {
       editor?.setEditable(editable && !preview);
     }, [editor, editable, preview]);
+
+    useEffect(() => {
+      if (!editor) return;
+      if (!chromeOptions.toc) {
+        setTocItems((prev) => (prev.length === 0 ? prev : []));
+        return;
+      }
+      syncToc(editor);
+    }, [editor, chromeOptions.toc, syncToc]);
 
     // DOM Selection 同步完成时再测一次气泡锚点（键盘/双击/表格选区都覆盖）。
     useEffect(() => {
@@ -1763,7 +1800,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       | undefined;
 
     return (
-      <div className={className} ref={rootRef} data-kdoc-editor="">
+      <div className={className} ref={setRootNode} data-kdoc-editor="">
         {!disabled &&
           chromeOptions.blockRail &&
           handleBlock &&
@@ -2646,6 +2683,13 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         >
           <EditorContent editor={editor} />
         </div>
+        {chromeOptions.toc && (
+          <DocumentToc
+            editor={editor}
+            stageElement={stageEl}
+            items={tocItems}
+          />
+        )}
         {!disabled && (
           <input
             ref={uploadInputRef}
