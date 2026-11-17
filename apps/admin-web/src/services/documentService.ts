@@ -120,6 +120,13 @@ export function adaptCoreDocumentToItem(
 
   return {
     id: core.documentId,
+    spaceLifecycle: core.spaceLifecycle,
+    authorization: core.authorization && {
+      canEdit: core.authorization.role !== "viewer",
+      canReview: ["administrator", "reviewer"].includes(
+        core.authorization.role,
+      ),
+    },
     projectId: core.projectId,
     spaceId: core.spaceId,
     spaceName,
@@ -189,6 +196,7 @@ export interface DocumentService {
   listDocuments(
     projectId: string,
     params?: DocumentFilterParams,
+    signal?: AbortSignal,
   ): Promise<DocumentListResult>;
   listSpaces(projectId: string): Promise<SpaceItem[]>;
   listCollections(spaceId: string): Promise<CollectionItem[]>;
@@ -797,6 +805,7 @@ export class HttpDocumentService implements DocumentService {
   async listDocuments(
     projectId: string,
     params?: DocumentFilterParams,
+    signal?: AbortSignal,
   ): Promise<DocumentListResult> {
     // ADR-014 / OpenAPI 422：集合筛选必须且只能依附一个具体知识空间
     if (
@@ -820,18 +829,28 @@ export class HttpDocumentService implements DocumentService {
     }
 
     const id = encodeURIComponent(projectId);
-    const project = await this.request<CoreProject>(`/projects/${id}`);
-    this.principalId = project.authorization.principalId;
+    const project = await this.request<CoreProject>(`/projects/${id}`, {
+      signal,
+    });
     const [documents, spaces, versions] = await Promise.all([
-      this.listAll<CoreDocument>(`/projects/${id}/documents`, (p) => p.items),
+      this.listAll<CoreDocument>(
+        `/projects/${id}/documents`,
+        (p) => p.items,
+        signal,
+      ),
       this.loadSpacesFor(projectId),
       this.loadVersionsFor(projectId),
     ]);
     // 集合归属名称：按文档出现的知识空间逐个读取（契约的 listCollections 为空间级）
-    const referencedSpaces = [...new Set(documents.map((d) => d.spaceId))];
+    const spacesWithReadAccess = new Set(spaces.map((space) => space.spaceId));
+    const referencedSpaces = [
+      ...new Set(documents.map((d) => d.spaceId)),
+    ].filter((spaceId) => spacesWithReadAccess.has(spaceId));
     const collectionsPerSpace = await Promise.all(
       referencedSpaces.map((sid) => this.loadCollectionsFor(sid)),
     );
+    signal?.throwIfAborted();
+    this.principalId = project.authorization.principalId;
     const collections = collectionsPerSpace.flat();
     const versionKeys = new Map(versions.map((v) => [v.versionId, v.key]));
 

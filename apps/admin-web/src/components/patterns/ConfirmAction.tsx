@@ -26,6 +26,7 @@ export interface ConfirmActionProps {
   cancelLabel?: string;
   confirmVariant?: "default" | "destructive";
   confirming?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void | Promise<void>;
   onCancel?: () => void;
   /** Optional close-auto-focus hook (e.g. moving focus to page heading after confirmed reload). */
@@ -48,12 +49,13 @@ export const ConfirmAction: React.FC<ConfirmActionProps> = ({
   cancelLabel = "取消",
   confirmVariant = "destructive",
   confirming = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   onCloseAutoFocus,
 }) => {
   const handleConfirm = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (confirming) {
+    if (confirming || confirmDisabled) {
       event.preventDefault();
       return;
     }
@@ -97,7 +99,7 @@ export const ConfirmAction: React.FC<ConfirmActionProps> = ({
           </AlertDialogCancel>
           <AlertDialogAction
             variant={confirmVariant}
-            disabled={confirming}
+            disabled={confirming || confirmDisabled}
             onClick={handleConfirm}
           >
             {confirming ? "处理中…" : confirmLabel}

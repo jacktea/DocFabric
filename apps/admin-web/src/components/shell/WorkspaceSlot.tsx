@@ -289,6 +289,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载复用内容…")}>
         <SnippetManagementView
+          key={`${currentProject.id}/${snippetsDemo}`}
           currentProject={currentProject}
           demo={snippetsDemo}
           initialSelectedSnippetId={editorParams.get("selected") ?? undefined}
@@ -366,6 +367,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载 FAQ…")}>
         <FaqManagementView
+          key={`${currentProject.id}/${faqDemo}`}
           currentProject={currentProject}
           demo={faqDemo}
           onOpenEditor={(id) => {

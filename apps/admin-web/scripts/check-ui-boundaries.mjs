@@ -41,7 +41,7 @@ const tanstackImportPattern =
 const clientRowModelPattern =
   /\b(?:createSortedRowModel|createPaginatedRowModel|createFilteredRowModel|getSortedRowModel|getPaginationRowModel|getFilteredRowModel)\b/;
 const legacyShimImportPattern =
-  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes)|@docfabric\/kdoc-editor)/;
+  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes)|@docfabric\/kdoc-editor(?=["']))/;
 
 const migratedPatternFiles = new Set([
   "src/App.tsx",
@@ -73,6 +73,12 @@ const migratedPatternFiles = new Set([
   "src/components/teams/TeamsHub.tsx",
   "src/components/versions/VersionManagementView.tsx",
   "src/components/dev/ShowcasePatternsSection.tsx",
+  "src/components/faqs/CreateFaqModal.tsx",
+  "src/components/faqs/FaqManagementView.tsx",
+  "src/components/faqs/faqList.ts",
+  "src/components/snippets/CreateSnippetModal.tsx",
+  "src/components/snippets/SnippetManagementView.tsx",
+  "src/components/snippets/SnippetBodyPreview.tsx",
 ]);
 
 for (const filePath of collectSources(srcRoot)) {
@@ -98,6 +104,7 @@ for (const filePath of collectSources(srcRoot)) {
   }
   if (
     (rel.startsWith("src/components/patterns/") ||
+      rel.startsWith("src/components/documents/") ||
       migratedPatternFiles.has(rel)) &&
     legacyShimImportPattern.test(text)
   ) {

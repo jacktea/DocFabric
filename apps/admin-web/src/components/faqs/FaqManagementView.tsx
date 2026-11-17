@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import type { Project } from "../../types.ts";
 import type {
   CoreFaq,
@@ -21,23 +21,38 @@ import {
   type FaqRow,
 } from "./faqList.ts";
 import {
-  ViewEmptyState,
-  ViewErrorState,
-  ViewNoResults,
-  ViewSkeleton,
-} from "../common/ListStates.tsx";
-import { Icon } from "../common/Icon.tsx";
-import { UiSelect } from "../common/Select.tsx";
+  Alert,
+  AlertDescription,
+  Button,
+  Checkbox,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+} from "@docfabric/ui";
 import {
-  errorStatus,
-  viewErrorFrom,
-  type ViewError,
-} from "../common/listStates.ts";
-
+  AsyncState,
+  ConfirmAction,
+  DataTable,
+  FilterToolbar,
+  FormActions,
+  FormField,
+  ListPage,
+  PaginationBar,
+  Section,
+  StatusBadge,
+  type DataTableColumn,
+  type StatusTone,
+} from "../patterns/index.ts";
+import { useDialogFocus } from "../patterns/useDialogFocus.ts";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import {
   type ProjectSearchResult,
+  type ProjectSearchHit,
   defaultSearchService,
   HttpSearchService,
   type SearchService,
@@ -63,24 +78,22 @@ export const FaqStateChip: React.FC<{
   revision?: number | null;
   reviewRevision?: number | null;
 }> = ({ state, revision, reviewRevision }) => {
-  const styles: Record<FaqVariantDisplayState, string> = {
-    draft: "bg-amber-50 text-amber-700 border-amber-200",
-    in_review: "bg-sky-50 text-sky-700 border-sky-200",
-    approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    archived: "bg-slate-100 text-slate-600 border-slate-200",
+  const tones: Record<FaqVariantDisplayState, StatusTone> = {
+    draft: "warning",
+    in_review: "info",
+    approved: "success",
+    archived: "neutral",
   };
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded font-medium px-1.5 py-0.5 text-[10px] border ${styles[state]}`}
-    >
-      ● {FAQ_STATE_LABELS[state]}
+    <StatusBadge tone={tones[state]} dot>
+      {FAQ_STATE_LABELS[state]}
       {state === "in_review" && reviewRevision != null && (
         <span className="text-[9px]">·审核 #{reviewRevision}</span>
       )}
       {state !== "in_review" && revision != null && (
         <span className="text-[9px]">·修订 #{revision}</span>
       )}
-    </span>
+    </StatusBadge>
   );
 };
 
@@ -111,8 +124,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         : new HttpFaqService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [faqService, demoMode],
   );
-  const [service, setService] = useState<FaqService>(baseService);
-  useEffect(() => setService(baseService), [baseService]);
+  const service = baseService;
   const searchService = useMemo<SearchService>(
     () =>
       demoMode
@@ -125,7 +137,18 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   const [categories, setCategories] = useState<CoreFaqCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
-  const [feedback, setFeedback] = useState("");
+  const listSeq = useRef(0);
+  const active = React.useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  const canWrite =
+    currentProject.status === "active" &&
+    (demoMode ||
+      Boolean(currentProject.role && currentProject.role !== "viewer"));
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -153,6 +176,7 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   const [searchError, setSearchError] = useState<ViewError | null>(null);
 
   const load = React.useCallback(async () => {
+    const seq = ++listSeq.current;
     setLoading(true);
     setError(null);
     try {
@@ -162,30 +186,48 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
           : categoryFilter === "uncategorized"
             ? { uncategorized: true as const }
             : { categoryId: categoryFilter };
-      const [faqRes, categoryRes] = await Promise.all([
-        service.listFaqs(currentProject.id, { limit: PAGE_SIZE, ...filter }),
-        service.listFaqCategories(currentProject.id),
-      ]);
-      setFaqs(faqRes.items);
+      const items: CoreFaq[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await service.listFaqs(currentProject.id, {
+          limit: PAGE_SIZE,
+          cursor,
+          ...filter,
+        });
+        if (seq !== listSeq.current) return;
+        items.push(...page.items);
+        cursor = page.nextCursor || undefined;
+      } while (cursor);
+      const categoryRes = await service.listFaqCategories(currentProject.id);
+      if (seq !== listSeq.current) return;
+      setFaqs(items);
       setCategories(categoryRes);
     } catch (e) {
+      if (seq !== listSeq.current) return;
+      setFaqs([]);
+      setCategories([]);
       setError(viewErrorFrom(e));
     } finally {
-      setLoading(false);
+      if (seq === listSeq.current) setLoading(false);
     }
   }, [categoryFilter, currentProject.id, service]);
 
   useEffect(() => {
     void load();
+    return () => {
+      listSeq.current++;
+    };
   }, [load]);
 
   useEffect(() => {
     if (appliedSearch === "") {
       setSearchResult(null);
       setSearchError(null);
+      setSearchLoading(false);
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
+    setSearchResult(null);
     setSearchLoading(true);
     setSearchError(null);
     const categoryId =
@@ -193,28 +235,29 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
         ? categoryFilter
         : undefined;
     searchService
-      .search(currentProject.id, {
-        q: appliedSearch,
-        kind: "faq",
-        categoryId,
-        locale: localeFilter !== "all" ? localeFilter : undefined,
-        editorialState: statusFilter !== "all" ? statusFilter : undefined,
-        offset: searchOffset,
-        limit: SEARCH_PAGE_SIZE,
-      })
+      .search(
+        currentProject.id,
+        {
+          q: appliedSearch,
+          kind: "faq",
+          categoryId,
+          locale: localeFilter !== "all" ? localeFilter : undefined,
+          editorialState: statusFilter !== "all" ? statusFilter : undefined,
+          offset: searchOffset,
+          limit: SEARCH_PAGE_SIZE,
+        },
+        controller.signal,
+      )
       .then((result) => {
-        if (!cancelled) setSearchResult(result);
+        if (!controller.signal.aborted) setSearchResult(result);
       })
       .catch((error) => {
-        if (!cancelled) setSearchError(viewErrorFrom(error));
+        if (!controller.signal.aborted) setSearchError(viewErrorFrom(error));
       })
       .finally(() => {
-        if (!cancelled) setSearchLoading(false);
+        if (!controller.signal.aborted) setSearchLoading(false);
       });
-    return () => {
-      cancelled = true;
-      setSearchLoading(false);
-    };
+    return () => controller.abort();
   }, [
     appliedSearch,
     categoryFilter,
@@ -243,7 +286,11 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
   );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = filtered.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   const searchMode = appliedSearch !== "";
   const categoryNames = useMemo(() => {
@@ -289,24 +336,12 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
 
   const handleCreate = async (
     input: Parameters<FaqService["createFaq"]>[1],
+    key: string,
   ) => {
-    try {
-      const created = await service.createFaq(
-        currentProject.id,
-        input,
-        idempotencyKey("faqcreate"),
-      );
-      setCreateOpen(false);
-      setFeedback(
-        `FAQ「${input.question}」已创建（${input.locale}）；工作副本已就绪，尚无修订。`,
-      );
-      setTimeout(() => setFeedback(""), 4000);
-      await load();
-      onOpenEditor(created.faqId);
-    } catch (e) {
-      setError(viewErrorFrom(e));
-      setCreateOpen(false);
-    }
+    const created = await service.createFaq(currentProject.id, input, key);
+    if (!active.current) return;
+    setCreateOpen(false);
+    onOpenEditor(created.faqId);
   };
 
   const hasFilter =
@@ -328,644 +363,385 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
     setPage(1);
   };
 
+  const categoryChips = (items: { id: string; label: string }[]) =>
+    items.length ? (
+      <div className="flex min-w-32 flex-wrap gap-1">
+        {items.map(({ id, label }) => (
+          <StatusBadge key={id}>{label}</StatusBadge>
+        ))}
+      </div>
+    ) : (
+      <span className="text-muted-foreground">未分类</span>
+    );
+
+  const questionCell = (title: string, detail: string, id?: string | null) => (
+    <div className="min-w-56 max-w-96 whitespace-normal">
+      {id ? (
+        <Button
+          variant="link"
+          onClick={() => onOpenEditor(id)}
+          className="h-auto justify-start whitespace-normal px-0 py-0.5 text-left [overflow-wrap:anywhere]"
+        >
+          Q: {title}
+        </Button>
+      ) : (
+        <p className="[overflow-wrap:anywhere]">{title}</p>
+      )}
+      {detail && (
+        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {detail}
+        </p>
+      )}
+    </div>
+  );
+
+  const columns: DataTableColumn<FaqRow>[] = [
+    {
+      id: "question",
+      header: "问题",
+      cell: (row) =>
+        row.variant
+          ? questionCell(
+              row.variant.question,
+              `受众 ${row.variant.audience ?? "未设置"}${row.otherLocales.length ? ` · 其他语言 ${row.otherLocales.join(" / ")}` : ""}`,
+              row.faqId,
+            )
+          : questionCell(
+              `该语言（${row.locales.join(" / ")}）无对应摘要`,
+              "",
+              row.faqId,
+            ),
+    },
+    {
+      id: "status",
+      header: "编校状态",
+      cell: (row) =>
+        row.variant ? (
+          <FaqStateChip
+            state={row.variant.editorialState}
+            revision={row.variant.approvedRevision}
+            reviewRevision={row.variant.reviewRevision}
+          />
+        ) : (
+          <StatusBadge>状态未提供</StatusBadge>
+        ),
+    },
+    {
+      id: "categories",
+      header: "FAQ 分类",
+      cell: (row) =>
+        categoryChips(
+          row.categories.map((category) => ({
+            id: category.categoryId,
+            label: category.name,
+          })),
+        ),
+    },
+    { id: "locale", header: "语言", cell: (row) => row.locales.join(" / ") },
+    {
+      id: "site",
+      header: "站点使用",
+      cell: () => <StatusBadge>未接入</StatusBadge>,
+    },
+  ];
+  const searchColumns: DataTableColumn<ProjectSearchHit>[] = [
+    {
+      id: "question",
+      header: "问题",
+      cell: (hit) =>
+        questionCell(
+          hit.title,
+          `${hit.bodySnippet.slice(0, 160)} · 受众 ${hit.audience}`,
+          hit.faqId,
+        ),
+    },
+    {
+      id: "status",
+      header: "编校状态",
+      cell: (hit) => (
+        <FaqStateChip
+          state={hit.editorialState as FaqVariantDisplayState}
+          revision={hit.approvedRevision}
+          reviewRevision={hit.reviewRevision}
+        />
+      ),
+    },
+    {
+      id: "categories",
+      header: "FAQ 分类",
+      cell: (hit) =>
+        categoryChips(
+          (hit.faqCategoryIds ?? []).map((id) => ({
+            id,
+            label: categoryNames.get(id) ?? id,
+          })),
+        ),
+    },
+    { id: "locale", header: "语言", cell: (hit) => hit.locale },
+    {
+      id: "site",
+      header: "站点使用",
+      cell: () => <StatusBadge>未接入</StatusBadge>,
+    },
+  ];
+
+  const submitSearch = () => {
+    setAppliedSearch(search.trim());
+    setSearchOffset(0);
+  };
+  const changeFilter = (setter: (value: string) => void) => (value: string) => {
+    setter(value);
+    setPage(1);
+    setSearchOffset(0);
+  };
+  const currentError = error ?? (searchMode ? searchError : null);
+
   return (
-    <main className="console-page console-management flex-1 min-h-0 overflow-y-auto">
-      <div className="console-container">
-        {/* Header */}
-        <div className="console-management-header">
-          <div>
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <h1 className="console-page-title break-words">FAQ</h1>
-              <span className="console-count">
-                {searchMode
-                  ? `检索到 ${searchResult?.total ?? 0} 条（服务端全状态）`
-                  : `已载入 ${stats.total} 条（契约未提供总数）`}
-              </span>
-            </div>
-            <p className="console-management-copy">
-              集中维护 {currentProject.name} 项目内常见问题与答案；FAQ
-              属项目级内容，不归知识空间，分类仅用于组织与筛选。
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
+    <ListPage
+      className="min-w-0"
+      header={{
+        title: "FAQ",
+        description: `维护 ${currentProject.name} 的项目级常见问题与答案。`,
+        actions: !currentError && (
+          <>
+            <Button
+              variant="outline"
               onClick={() => setCategoryManagerOpen(true)}
-              className="console-button"
             >
-              <Icon name="category" size={16} />
+              <ConsoleIcon name="category" size={16} />
               分类管理
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="console-button console-button-primary"
-            >
-              <Icon name="add" size={16} />
-              新建 FAQ
-            </button>
-          </div>
-        </div>
-
-        {/* Status summary + filter card */}
-        <section className="console-panel p-4 space-y-3">
-          {!searchMode && (
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pb-3 border-b border-[var(--console-line)]">
-              <div className="flex items-center gap-3 text-xs flex-wrap tabular-nums">
-                <span className="font-semibold text-[var(--console-ink)]">
-                  全部 FAQ: {stats.total}
-                </span>
-                <span className="text-amber-700">● 草稿: {stats.draft}</span>
-                <span className="text-sky-700">
-                  ● 审核中: {stats.in_review}
-                </span>
-                <span className="text-emerald-700">
-                  ● 已批准: {stats.approved}
-                </span>
-                <span className="text-[var(--console-muted)]">
-                  ● 已归档: {stats.archived}
-                </span>
-                <span className="text-[var(--console-muted)]">
-                  ○ 未分类: {stats.uncategorized}
-                </span>
-                {stats.stateUnavailable > 0 && (
-                  <span className="text-[11px] text-[var(--console-muted)]">
-                    （{stats.stateUnavailable} 条状态未提供）
-                  </span>
-                )}
-              </div>
-              <div className="text-xs text-[var(--console-muted)] flex items-center gap-1.5">
-                <Icon
-                  name="info"
-                  size={15}
-                  className="console-muted shrink-0"
-                />
-                <span>
-                  草稿变更仅保留在工作副本；只有已批准的修订可被发布站点解析引用。
-                </span>
-              </div>
-            </div>
-          )}
-
-          {searchMode && (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--console-line)] bg-[var(--console-canvas)] px-3 py-2 text-xs text-[var(--console-secondary)] tabular-nums">
-              <span>
-                检索「{appliedSearch}」：草稿{" "}
-                {searchResult?.facets.editorialStates.draft ?? 0}
-                {" · "}审核中{" "}
-                {searchResult?.facets.editorialStates.in_review ?? 0}
-                {" · "}已批准{" "}
-                {searchResult?.facets.editorialStates.approved ?? 0}
-                {" · "}已归档{" "}
-                {searchResult?.facets.editorialStates.archived ?? 0}
-              </span>
-              <span className="text-[var(--console-muted)]">
-                检索覆盖未提审工作副本；受众过滤在返回页上客户端派生。
-              </span>
-            </div>
-          )}
-
-          {/* Filter row */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative flex-1 min-w-[180px] max-w-xs">
-              <Icon
-                name="search"
-                size={16}
-                className="console-muted pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2"
-              />
-              <input
-                type="text"
-                aria-label="搜索问题"
-                className="console-input w-full pl-8"
-                placeholder="搜索问题与答案"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    setAppliedSearch(search.trim());
-                    setSearchOffset(0);
-                  }
-                  if (e.key === "Escape") {
-                    setSearch("");
-                    setAppliedSearch("");
-                    setSearchOffset(0);
-                  }
-                }}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setAppliedSearch(search.trim());
-                setSearchOffset(0);
-              }}
-              className="console-button"
-            >
-              检索
-            </button>
-            <div className="w-36">
-              <UiSelect
-                aria-label="编校状态过滤"
-                value={statusFilter}
-                onChange={(val) => {
-                  setStatusFilter(val as typeof statusFilter);
-                  setPage(1);
-                  setSearchOffset(0);
-                }}
-                options={[
-                  { value: "all", label: "编校状态: 全部" },
-                  { value: "draft", label: "草稿" },
-                  { value: "in_review", label: "审核中" },
-                  { value: "approved", label: "已批准" },
-                  { value: "archived", label: "已归档" },
-                ]}
-              />
-            </div>
-
-            <div className="w-44">
-              <UiSelect
-                aria-label="分类过滤"
-                value={categoryFilter}
-                onChange={(val) => {
-                  setCategoryFilter(val);
-                  setPage(1);
-                  setSearchOffset(0);
-                }}
-                options={[
-                  { value: "all", label: "分类: 全部 FAQ 分类" },
+            </Button>
+            {canWrite && (
+              <Button onClick={() => setCreateOpen(true)}>
+                <ConsoleIcon name="add" size={16} />
+                新建 FAQ
+              </Button>
+            )}
+          </>
+        ),
+      }}
+      banners={
+        currentProject.status === "archived" && (
+          <Alert>
+            <AlertDescription>项目已归档，只读。</AlertDescription>
+          </Alert>
+        )
+      }
+      summary={
+        !loading &&
+        !currentError &&
+        (!searchMode || searchResult) && (
+          <Section
+            ariaLabel="FAQ 编校统计"
+            contentClassName="flex flex-wrap items-center gap-2 tabular-nums"
+          >
+            <StatusBadge>
+              {searchMode
+                ? `检索到 ${searchResult?.total ?? 0} 条`
+                : `全部 FAQ ${stats.total}`}
+            </StatusBadge>
+            <StatusBadge tone="warning">
+              草稿 {searchResult?.facets.editorialStates.draft ?? stats.draft}
+            </StatusBadge>
+            <StatusBadge tone="info">
+              审核中{" "}
+              {searchResult?.facets.editorialStates.in_review ??
+                stats.in_review}
+            </StatusBadge>
+            <StatusBadge tone="success">
+              已批准{" "}
+              {searchResult?.facets.editorialStates.approved ?? stats.approved}
+            </StatusBadge>
+            <StatusBadge>
+              已归档{" "}
+              {searchResult?.facets.editorialStates.archived ?? stats.archived}
+            </StatusBadge>
+            {!searchMode && (
+              <StatusBadge>未分类 {stats.uncategorized}</StatusBadge>
+            )}
+            {!searchMode && stats.stateUnavailable > 0 && (
+              <StatusBadge>{stats.stateUnavailable} 条状态未提供</StatusBadge>
+            )}
+          </Section>
+        )
+      }
+      toolbar={
+        !error && (
+          <FilterToolbar
+            searchValue={search}
+            searchPlaceholder="搜索问题与答案"
+            searchAriaLabel="搜索问题"
+            onSearchChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+            onSearchSubmit={submitSearch}
+            onSearchClear={() => {
+              setSearch("");
+              setAppliedSearch("");
+              setSearchOffset(0);
+              setPage(1);
+            }}
+            submitLabel="检索"
+            hasActiveFilters={hasFilter}
+            onReset={resetFilters}
+            resetLabel="重置筛选"
+            notice={
+              searchMode
+                ? "检索覆盖未提审工作副本。受众和未分类条件在返回页筛选。"
+                : undefined
+            }
+            filters={[
+              {
+                id: "faq-state-filter",
+                label: "编校状态过滤",
+                value: statusFilter,
+                onChange: changeFilter((value) =>
+                  setStatusFilter(value as typeof statusFilter),
+                ),
+                options: [
+                  { value: "all", label: "全部状态" },
+                  ...Object.entries(FAQ_STATE_LABELS).map(([value, label]) => ({
+                    value,
+                    label,
+                  })),
+                ],
+              },
+              {
+                id: "faq-category-filter",
+                label: "分类过滤",
+                value: categoryFilter,
+                onChange: changeFilter(setCategoryFilter),
+                options: [
+                  { value: "all", label: "全部 FAQ 分类" },
                   { value: "uncategorized", label: "未分类" },
                   ...sortCategoriesForDisplay(
                     splitCategoriesByLifecycle(categories).active,
-                  ).map((c) => ({
-                    value: c.categoryId,
-                    label: c.name,
+                  ).map((category) => ({
+                    value: category.categoryId,
+                    label: category.name,
                   })),
-                ]}
-              />
-            </div>
-
-            <div className="w-32">
-              <UiSelect
-                aria-label="受众过滤"
-                value={audienceFilter}
-                onChange={(val) => {
-                  setAudienceFilter(val);
-                  setPage(1);
-                  setSearchOffset(0);
-                }}
-                disabled={audienceOptions.length === 0}
-                options={[
-                  { value: "all", label: "受众: 全部" },
-                  ...audienceOptions.map((a) => ({ value: a, label: a })),
-                ]}
-              />
-            </div>
-
-            <div className="w-32">
-              <UiSelect
-                aria-label="语言过滤"
-                value={localeFilter}
-                onChange={(val) => {
-                  setLocaleFilter(val);
-                  setPage(1);
-                  setSearchOffset(0);
-                }}
-                disabled={localeOptions.length === 0}
-                options={[
-                  { value: "all", label: "语言: 全部" },
-                  ...localeOptions.map((l) => ({ value: l, label: l })),
-                ]}
-              />
-            </div>
-
-            <div className="w-36">
-              <UiSelect
-                aria-label="显示语言"
-                value={displayLocale}
-                onChange={(val) => setDisplayLocale(val)}
-                options={[
-                  { value: "zh-CN", label: "显示语言: zh-CN" },
-                  { value: "en-US", label: "显示语言: en-US" },
-                ]}
-              />
-            </div>
-            {hasFilter && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="console-button min-h-8 px-2.5 text-xs"
-              >
-                <Icon name="restart_alt" size={14} />
-                重置筛选
-              </button>
-            )}
-            <div className="text-right text-xs text-[var(--console-muted)] ml-auto tabular-nums">
-              显示 {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}-
-              {Math.min(page * PAGE_SIZE, filtered.length)} / 共{" "}
-              {filtered.length} 条
-            </div>
-          </div>
-        </section>
-
-        {feedback && (
-          <div
-            role="status"
-            className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5"
-          >
-            {feedback}
-          </div>
-        )}
-        {error && faqs.length > 0 && (
-          <div
-            role="alert"
-            className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-2.5 flex items-center justify-between"
-          >
-            <span>{error.message}</span>
-            <div className="flex items-center gap-3">
-              {(errorStatus(error.err) === 401 ||
-                errorStatus(error.err) === 403) && (
-                <button
-                  type="button"
-                  className="underline hover:no-underline"
-                  onClick={() => (window.location.hash = "#/login")}
-                >
-                  重新登录
-                </button>
-              )}
-              <button
-                type="button"
-                className="underline hover:no-underline"
-                onClick={() => void load()}
-              >
-                重试
-              </button>
-            </div>
-          </div>
-        )}
-
-        {searchMode ? (
-          searchLoading ? (
-            <ViewSkeleton variant="compact" label="正在检索全部编校状态…" />
-          ) : searchError ? (
-            <ViewErrorState
-              error={searchError}
-              title="FAQ 检索失败"
-              onRetry={() => setSearchReload((value) => value + 1)}
+                ],
+              },
+              {
+                id: "faq-audience-filter",
+                label: "受众过滤",
+                value: audienceFilter,
+                onChange: changeFilter(setAudienceFilter),
+                options: [
+                  { value: "all", label: "全部受众" },
+                  ...audienceOptions.map((value) => ({ value, label: value })),
+                ],
+              },
+              {
+                id: "faq-locale-filter",
+                label: "语言过滤",
+                value: localeFilter,
+                onChange: changeFilter(setLocaleFilter),
+                options: [
+                  { value: "all", label: "全部语言" },
+                  ...localeOptions.map((value) => ({ value, label: value })),
+                ],
+              },
+              {
+                id: "faq-display-locale",
+                label: "显示语言",
+                value: displayLocale,
+                onChange: changeFilter(setDisplayLocale),
+                options: [
+                  { value: "zh-CN", label: "显示语言 zh-CN" },
+                  { value: "en-US", label: "显示语言 en-US" },
+                ],
+              },
+            ]}
+          />
+        )
+      }
+    >
+      <Section ariaLabel="FAQ 列表" variant="flush">
+        {currentError ? (
+          <AsyncState
+            state="error"
+            title="无法加载 FAQ 列表"
+            error={currentError}
+            primaryAction={{
+              label: "重试加载",
+              onClick: () =>
+                error ? void load() : setSearchReload((value) => value + 1),
+            }}
+          />
+        ) : searchMode ? (
+          <>
+            <DataTable
+              columns={searchColumns}
+              rows={searchRows}
+              getRowKey={(hit) => hit.documentKey}
+              ariaLabel="FAQ 检索结果表格"
+              minWidthClassName="min-w-[720px]"
+              loading={searchLoading || !searchResult}
+              loadingLabel="正在检索全部编校状态…"
+              filtered
+              noResultsTitle="没有匹配的 FAQ"
+              onResetFilters={resetFilters}
             />
-          ) : searchRows.length === 0 ? (
-            <div className="console-panel">
-              <ViewNoResults
-                title="没有匹配的 FAQ"
-                hint="请调整检索关键字或过滤器；检索覆盖全部编校状态与未提审工作副本。"
-                onReset={resetFilters}
-              />
-            </div>
-          ) : (
-            <div className="console-panel overflow-hidden">
-              <div
-                className="console-management-table"
-                role="region"
-                aria-label="FAQ 检索结果表格"
-                tabIndex={0}
-              >
-                <table className="w-full min-w-[720px] text-xs">
-                  <thead>
-                    <tr className="text-left border-b border-[var(--console-line)]">
-                      <th className="px-4 py-2.5 font-medium">问题</th>
-                      <th className="px-3 py-2.5 font-medium">编校状态</th>
-                      <th className="px-3 py-2.5 font-medium">FAQ 分类</th>
-                      <th className="px-3 py-2.5 font-medium">语言</th>
-                      <th className="px-3 py-2.5 font-medium">站点使用</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--console-line)]">
-                    {searchRows.map((hit) => (
-                      <tr
-                        key={hit.documentKey}
-                        tabIndex={0}
-                        className="cursor-pointer transition-colors hover:bg-[var(--console-hover)]"
-                        onClick={() => {
-                          if (hit.faqId) onOpenEditor(hit.faqId);
-                        }}
-                        onKeyDown={(e) => {
-                          if (
-                            (e.key === "Enter" || e.key === " ") &&
-                            hit.faqId
-                          ) {
-                            e.preventDefault();
-                            onOpenEditor(hit.faqId);
-                          }
-                        }}
-                      >
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-[var(--console-ink)]">
-                            Q: {hit.title}
-                          </div>
-                          <div className="text-[11px] text-[var(--console-muted)] mt-0.5 line-clamp-2">
-                            {hit.bodySnippet.slice(0, 160)}
-                            {` · 受众 ${hit.audience}`}
-                          </div>
-                        </td>
-                        <td className="px-3 py-3">
-                          <FaqStateChip
-                            state={hit.editorialState as FaqVariantDisplayState}
-                            revision={hit.approvedRevision as number | null}
-                            reviewRevision={hit.reviewRevision as number | null}
-                          />
-                        </td>
-                        <td className="px-3 py-3">
-                          {hit.faqCategoryIds &&
-                          hit.faqCategoryIds.length > 0 ? (
-                            <div className="flex flex-wrap gap-1">
-                              {hit.faqCategoryIds.map((categoryId) => (
-                                <span
-                                  key={categoryId}
-                                  className="px-1.5 py-0.5 rounded bg-[var(--console-hover)] text-[var(--console-secondary)] border border-[var(--console-line)] text-[10px]"
-                                >
-                                  {categoryNames.get(categoryId) ?? categoryId}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="console-muted italic">未分类</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-[var(--console-secondary)]">
-                          {hit.locale}
-                        </td>
-                        <td className="px-3 py-3">
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--console-canvas)] text-[var(--console-muted)] border border-[var(--console-line)]">
-                            未接入
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <FaqPaginationBar
-                searchMode={searchMode}
-                searchOffset={searchOffset}
-                searchPageSize={SEARCH_PAGE_SIZE}
-                searchTotal={searchResult?.total ?? 0}
-                page={page}
-                pageSize={PAGE_SIZE}
-                filteredLength={filtered.length}
-                totalPages={totalPages}
+            {!searchLoading && searchResult && searchResult.total > 0 && (
+              <PaginationBar
+                summary={`当前页匹配 ${searchRows.length} 条 · 检索共 ${searchResult.total} 条`}
+                prevDisabled={searchOffset === 0}
+                nextDisabled={
+                  searchOffset + SEARCH_PAGE_SIZE >= searchResult.total
+                }
                 onPrev={() =>
                   setSearchOffset(Math.max(0, searchOffset - SEARCH_PAGE_SIZE))
                 }
                 onNext={() => setSearchOffset(searchOffset + SEARCH_PAGE_SIZE)}
               />
-            </div>
-          )
-        ) : loading ? (
-          <ViewSkeleton variant="compact" label="正在加载 FAQ…" />
-        ) : error && faqs.length === 0 ? (
-          <ViewErrorState
-            error={error}
-            title="无法加载 FAQ 列表"
-            onRetry={() => void load()}
-            secondary={{
-              label: "重新登录",
-              onClick: () => (window.location.hash = "#/login"),
+            )}
+          </>
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={pageRows}
+            getRowKey={(row) => row.faqId}
+            ariaLabel="FAQ 表格"
+            minWidthClassName="min-w-[720px]"
+            loading={loading}
+            loadingLabel="正在加载 FAQ…"
+            filtered={hasFilter}
+            emptyTitle="尚无 FAQ"
+            noResultsTitle="没有匹配的 FAQ"
+            onResetFilters={resetFilters}
+            pagination={{
+              itemCount: pageRows.length,
+              total: filtered.length,
+              pageNumber: currentPage,
+              pageSize: PAGE_SIZE,
+              prevDisabled: currentPage <= 1,
+              nextDisabled: currentPage >= totalPages,
+              onPrev: () => setPage(currentPage - 1),
+              onNext: () => setPage(currentPage + 1),
             }}
           />
-        ) : faqs.length === 0 ? (
-          hasFilter ? (
-            <div className="console-panel">
-              <ViewNoResults
-                title="没有匹配的 FAQ"
-                hint="请调整搜索关键字或过滤器"
-                onReset={resetFilters}
-              />
-            </div>
-          ) : (
-            <div className="console-panel">
-              <ViewEmptyState
-                icon="quiz"
-                title="尚无 FAQ"
-                hint="新建第一个项目级常见问题；FAQ 不归属知识空间。"
-              />
-            </div>
-          )
-        ) : filtered.length === 0 ? (
-          <div className="console-panel">
-            <ViewNoResults
-              title="没有匹配的 FAQ"
-              hint="请调整搜索关键字或过滤器"
-              onReset={resetFilters}
-            />
-          </div>
-        ) : (
-          <div className="console-panel overflow-hidden">
-            <div
-              className="console-management-table"
-              role="region"
-              aria-label="FAQ 表格"
-              tabIndex={0}
-            >
-              <table className="w-full min-w-[720px] text-xs">
-                <thead>
-                  <tr className="text-left border-b border-[var(--console-line)]">
-                    <th className="px-4 py-2.5 font-medium">问题</th>
-                    <th className="px-3 py-2.5 font-medium">编校状态</th>
-                    <th className="px-3 py-2.5 font-medium">FAQ 分类</th>
-                    <th className="px-3 py-2.5 font-medium">语言</th>
-                    <th className="px-3 py-2.5 font-medium">站点使用</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--console-line)]">
-                  {pageRows.map((row) => (
-                    <FaqRowRow
-                      key={row.faqId}
-                      row={row}
-                      onOpen={() => onOpenEditor(row.faqId)}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <FaqPaginationBar
-              searchMode={false}
-              searchOffset={searchOffset}
-              searchPageSize={SEARCH_PAGE_SIZE}
-              searchTotal={searchResult?.total ?? 0}
-              page={page}
-              pageSize={PAGE_SIZE}
-              filteredLength={filtered.length}
-              totalPages={totalPages}
-              onPrev={() => setPage(page - 1)}
-              onNext={() => setPage(page + 1)}
-            />
-          </div>
         )}
-      </div>
-
-      {createOpen && (
+      </Section>
+      {canWrite && createOpen && (
         <CreateFaqModal
-          projectId={currentProject.id}
           onCreate={handleCreate}
           onClose={() => setCreateOpen(false)}
         />
       )}
-      {categoryManagerOpen && (
+      {categoryManagerOpen && !currentError && (
         <CategoryManagerDialog
           projectId={currentProject.id}
           service={service}
+          writable={canWrite}
           onClose={() => setCategoryManagerOpen(false)}
           onChanged={() => void load()}
         />
       )}
-    </main>
+    </ListPage>
   );
 };
-
-const FaqPaginationBar: React.FC<{
-  searchMode: boolean;
-  searchOffset: number;
-  searchPageSize: number;
-  searchTotal: number;
-  page: number;
-  pageSize: number;
-  filteredLength: number;
-  totalPages: number;
-  onPrev: () => void;
-  onNext: () => void;
-}> = ({
-  searchMode,
-  searchOffset,
-  searchPageSize,
-  searchTotal,
-  page,
-  pageSize,
-  filteredLength,
-  totalPages,
-  onPrev,
-  onNext,
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-[var(--console-line)] text-xs text-[var(--console-muted)] tabular-nums">
-    {searchMode ? (
-      <span>
-        显示{" "}
-        {searchTotal > 0
-          ? `${searchOffset + 1}-${Math.min(
-              searchOffset + searchPageSize,
-              searchTotal,
-            )}`
-          : "0"}{" "}
-        条 · 每页 {searchPageSize} 条 · 共 {searchTotal} 条（服务端检索）
-      </span>
-    ) : (
-      <span>
-        显示 {filteredLength === 0 ? 0 : (page - 1) * pageSize + 1}-
-        {Math.min(page * pageSize, filteredLength)} 条 · 每页 {pageSize} 条 · 共{" "}
-        {totalPages} 页
-      </span>
-    )}
-    <div className="flex items-center gap-1.5">
-      <button
-        type="button"
-        disabled={searchMode ? searchOffset <= 0 : page <= 1}
-        onClick={onPrev}
-        className="console-button min-h-7 px-2.5 text-xs"
-      >
-        上一页
-      </button>
-      <span
-        aria-current="page"
-        className="px-2 font-medium text-[var(--console-ink)]"
-      >
-        {searchMode ? Math.floor(searchOffset / searchPageSize) + 1 : page}
-      </span>
-      <button
-        type="button"
-        disabled={
-          searchMode
-            ? searchOffset + searchPageSize >= searchTotal
-            : page >= totalPages
-        }
-        onClick={onNext}
-        className="console-button min-h-7 px-2.5 text-xs"
-      >
-        下一页
-      </button>
-    </div>
-  </div>
-);
-
-const FaqRowRow: React.FC<{ row: FaqRow; onOpen: () => void }> = ({
-  row,
-  onOpen,
-}) => (
-  <tr
-    tabIndex={0}
-    className="cursor-pointer transition-colors hover:bg-[var(--console-hover)]"
-    onClick={onOpen}
-    onKeyDown={(e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        onOpen();
-      }
-    }}
-  >
-    <td className="px-4 py-3">
-      {row.variant ? (
-        <div>
-          <div className="font-semibold text-[var(--console-ink)]">
-            Q: {row.variant.question}
-          </div>
-          <div className="text-[11px] text-[var(--console-muted)] mt-0.5">
-            受众 {row.variant.audience ?? "未设置"}
-            {row.otherLocales.length > 0 &&
-              ` · 其他语言 ${row.otherLocales.join(" / ")}`}
-          </div>
-        </div>
-      ) : (
-        <div className="console-muted italic">
-          该语言（{row.locales.join(" / ")}）无对应摘要
-        </div>
-      )}
-    </td>
-    <td className="px-3 py-3">
-      {row.variant ? (
-        <FaqStateChip
-          state={row.variant.editorialState}
-          revision={row.variant.approvedRevision}
-          reviewRevision={row.variant.reviewRevision}
-        />
-      ) : (
-        <span className="text-slate-400 italic">状态未提供</span>
-      )}
-    </td>
-    <td className="px-3 py-3">
-      {row.categories.length === 0 ? (
-        <span className="text-slate-400 italic">未分类</span>
-      ) : (
-        <div className="flex flex-wrap gap-1">
-          {row.categories.map((c) => (
-            <span
-              key={c.categoryId}
-              className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px]"
-            >
-              {c.name}
-            </span>
-          ))}
-        </div>
-      )}
-    </td>
-    <td className="px-3 py-3 text-slate-600">{row.locales.join(" / ")}</td>
-    <td className="px-3 py-3">
-      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-50 text-slate-400 border border-slate-200">
-        未接入
-      </span>
-    </td>
-  </tr>
-);
 
 /**
  * 分类管理（P5-T002 已交付契约的 UI 面）：创建 / 重命名 / 排序提示 / 归档终态。
@@ -976,8 +752,9 @@ const CategoryManagerDialog: React.FC<{
   projectId: string;
   service: FaqService;
   onClose: () => void;
+  writable: boolean;
   onChanged: () => void;
-}> = ({ projectId, service, onClose, onChanged }) => {
+}> = ({ projectId, service, onClose, onChanged, writable }) => {
   const [categories, setCategories] = useState<CoreFaqCategory[]>([]);
   const [includeArchived, setIncludeArchived] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -990,27 +767,40 @@ const CategoryManagerDialog: React.FC<{
     null,
   );
   const [busy, setBusy] = useState(false);
+  const mutating = useRef(false);
+  const reloadSeq = useRef(0);
+  const dialogFocus = useDialogFocus();
+  const archiveFocus = useRef<HTMLButtonElement | null>(null);
 
   const reload = React.useCallback(async () => {
+    const seq = ++reloadSeq.current;
     setLoading(true);
     setError("");
     try {
-      setCategories(
-        await service.listFaqCategories(projectId, { includeArchived }),
-      );
+      const result = await service.listFaqCategories(projectId, {
+        includeArchived,
+      });
+      if (seq === reloadSeq.current) setCategories(result);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "加载分类失败");
+      if (seq === reloadSeq.current) {
+        setCategories([]);
+        setError(e instanceof Error ? e.message : "加载分类失败");
+      }
     } finally {
-      setLoading(false);
+      if (seq === reloadSeq.current) setLoading(false);
     }
   }, [includeArchived, projectId, service]);
 
   useEffect(() => {
     void reload();
+    return () => {
+      reloadSeq.current++;
+    };
   }, [reload]);
 
   const create = async () => {
-    if (!newName.trim() || creating) return;
+    if (!writable || !newName.trim() || mutating.current) return;
+    mutating.current = true;
     setCreating(true);
     setError("");
     try {
@@ -1025,12 +815,14 @@ const CategoryManagerDialog: React.FC<{
     } catch (e) {
       setError(e instanceof Error ? e.message : "创建失败");
     } finally {
+      mutating.current = false;
       setCreating(false);
     }
   };
 
   const rename = async (categoryId: string) => {
-    if (!editName.trim() || busy) return;
+    if (!writable || !editName.trim() || mutating.current) return;
+    mutating.current = true;
     setBusy(true);
     setError("");
     try {
@@ -1048,12 +840,14 @@ const CategoryManagerDialog: React.FC<{
     } catch (e) {
       setError(e instanceof Error ? e.message : "重命名失败");
     } finally {
+      mutating.current = false;
       setBusy(false);
     }
   };
 
   const reorder = async (categoryId: string, sortOrder: number) => {
-    if (busy) return;
+    if (!writable || mutating.current) return;
+    mutating.current = true;
     setBusy(true);
     setError("");
     try {
@@ -1064,12 +858,14 @@ const CategoryManagerDialog: React.FC<{
     } catch (e) {
       setError(e instanceof Error ? e.message : "排序失败");
     } finally {
+      mutating.current = false;
       setBusy(false);
     }
   };
 
   const archive = async () => {
-    if (!archiveTarget || busy) return;
+    if (!writable || !archiveTarget || mutating.current) return;
+    mutating.current = true;
     setBusy(true);
     setError("");
     try {
@@ -1090,6 +886,7 @@ const CategoryManagerDialog: React.FC<{
             : "归档失败",
       );
     } finally {
+      mutating.current = false;
       setBusy(false);
     }
   };
@@ -1098,227 +895,220 @@ const CategoryManagerDialog: React.FC<{
   const displayed = sortCategoriesForDisplay(active);
 
   return (
-    <OverlayDialog
-      label="FAQ 分类管理"
-      onClose={onClose}
-      panelClassName="w-full max-w-lg max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !mutating.current) onClose();
+      }}
     >
-      <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
-        <h3 className="font-semibold text-slate-800 text-sm">FAQ 分类管理</h3>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-slate-400 hover:text-slate-600"
-          aria-label="关闭分类管理"
-        >
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
-      </div>
-      <div className="p-4 space-y-3 overflow-y-auto">
-        <p className="text-[10px] text-slate-400 leading-relaxed">
-          分类是 Project 组织元数据：0..N 普通关联、无
-          Primary、不控制权限、不是空间/站点导航。
-          展示顺序按排序提示值；列表接口按 categoryId
-          升序返回，排序由客户端呈现。
-        </p>
-        {/* 创建 */}
-        <div className="flex gap-2">
-          <input
-            type="text"
-            aria-label="新分类名称"
-            value={newName}
-            maxLength={200}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void create();
+      <DialogContent
+        {...dialogFocus}
+        className="max-h-[90dvh] overflow-y-auto"
+        showCloseButton={!busy && !creating}
+      >
+        <DialogHeader>
+          <DialogTitle>FAQ 分类管理</DialogTitle>
+          <DialogDescription>
+            分类用于组织与筛选，每条 FAQ 可以归入多个普通分类。
+          </DialogDescription>
+        </DialogHeader>
+        {writable && (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void create();
             }}
-            placeholder="新分类名称（1..200 字，项目内唯一）"
-            className="flex-1 h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
-          />
-          <button
-            type="button"
-            disabled={!newName.trim() || creating}
-            onClick={() => void create()}
-            className="h-8 px-3 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold disabled:opacity-40"
           >
-            创建
-          </button>
-        </div>
-        {error && (
-          <div
-            role="alert"
-            className="text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-3 py-2 text-xs"
-          >
-            {error}
-          </div>
+            <FormField id="faq-category-name" label="新分类名称" required>
+              {(control) => (
+                <Input
+                  {...control}
+                  required
+                  value={newName}
+                  maxLength={200}
+                  disabled={creating || busy}
+                  onChange={(event) => setNewName(event.target.value)}
+                />
+              )}
+            </FormField>
+            <FormActions
+              saving={creating}
+              submitDisabled={busy || !newName.trim()}
+              submitLabel="创建"
+              borderless
+            />
+          </form>
         )}
+        {error && !archiveTarget && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div tabIndex={-1} id="faq-category-list-heading">
+          <h3 className="font-semibold">活动分类</h3>
+        </div>
         {loading ? (
-          <div className="text-xs text-slate-400 text-center py-6">
-            正在加载分类…
-          </div>
+          <AsyncState
+            state="loading"
+            variant="compact"
+            loadingLabel="正在加载分类…"
+          />
         ) : (
-          <ul className="space-y-1.5" aria-label="分类列表">
+          <ul className="space-y-2" aria-label="分类列表">
             {displayed.map((category) => (
               <li
                 key={category.categoryId}
-                className="flex items-center gap-2 border border-slate-200 rounded-md px-2.5 py-1.5"
+                className="flex flex-wrap items-center gap-2 rounded-md border p-2"
               >
-                {editingId === category.categoryId ? (
+                {editingId === category.categoryId && writable ? (
                   <>
-                    <input
-                      type="text"
+                    <Input
                       aria-label="重命名分类"
+                      className="flex-1 min-w-24"
                       value={editName}
                       maxLength={200}
-                      onChange={(e) => setEditName(e.target.value)}
-                      className="flex-1 h-7 px-2 border border-slate-200 rounded-md outline-none focus:border-brand-600"
+                      disabled={busy}
+                      onChange={(event) => setEditName(event.target.value)}
                     />
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
                       disabled={busy || !editName.trim()}
                       onClick={() => void rename(category.categoryId)}
-                      className="h-7 px-2 rounded bg-brand-600 text-white text-[11px] disabled:opacity-40"
                     >
                       保存
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
                       onClick={() => setEditingId(null)}
-                      className="h-7 px-2 text-slate-500 text-[11px]"
                     >
                       取消
-                    </button>
+                    </Button>
                   </>
                 ) : (
                   <>
-                    <div className="flex-1">
-                      <span className="text-xs font-medium text-slate-800">
-                        {category.name}
-                      </span>
-                    </div>
-                    <label className="flex items-center gap-1 text-[10px] text-slate-400">
-                      排序提示
-                      <input
-                        type="number"
-                        aria-label={`排序提示 ${category.name}`}
-                        defaultValue={category.sortOrder}
-                        min={0}
-                        max={2147483647}
-                        className="w-16 h-6 px-1 border border-slate-200 rounded outline-none focus:border-brand-600 text-[11px]"
-                        onBlur={(e) => {
-                          const value = Number(e.target.value);
-                          if (
-                            Number.isInteger(value) &&
-                            value >= 0 &&
-                            value <= 2147483647 &&
-                            value !== category.sortOrder
-                          ) {
-                            void reorder(category.categoryId, value);
-                          } else {
-                            e.target.value = String(category.sortOrder);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter")
-                            (e.target as HTMLInputElement).blur();
-                        }}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingId(category.categoryId);
-                        setEditName(category.name);
-                      }}
-                      className="h-7 px-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px]"
-                    >
-                      重命名
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setArchiveTarget(category)}
-                      className="h-7 px-2 rounded border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[11px]"
-                    >
-                      归档
-                    </button>
+                    <span className="min-w-24 flex-1 [overflow-wrap:anywhere]">
+                      {category.name}
+                    </span>
+                    {writable && (
+                      <>
+                        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                          排序提示
+                          <Input
+                            type="number"
+                            aria-label={`排序提示 ${category.name}`}
+                            className="w-20"
+                            key={category.sortOrder}
+                            disabled={busy || creating}
+                            defaultValue={category.sortOrder}
+                            min={0}
+                            max={2147483647}
+                            onBlur={(event) => {
+                              const value = event.target.valueAsNumber;
+                              if (
+                                Number.isInteger(value) &&
+                                value >= 0 &&
+                                value <= 2147483647 &&
+                                value !== category.sortOrder
+                              ) {
+                                void reorder(category.categoryId, value);
+                              } else
+                                event.target.value = String(category.sortOrder);
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter")
+                                event.currentTarget.blur();
+                            }}
+                          />
+                        </label>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy || creating}
+                          onClick={() => {
+                            setEditingId(category.categoryId);
+                            setEditName(category.name);
+                          }}
+                        >
+                          重命名
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy || creating}
+                          onClick={(event) => {
+                            archiveFocus.current = event.currentTarget;
+                            setError("");
+                            setArchiveTarget(category);
+                          }}
+                        >
+                          归档
+                        </Button>
+                      </>
+                    )}
                   </>
                 )}
               </li>
             ))}
-            {displayed.length === 0 && (
-              <li className="text-xs text-slate-400 italic text-center py-4">
-                尚无活动分类
-              </li>
+            {!displayed.length && (
+              <li className="text-sm text-muted-foreground">尚无活动分类</li>
             )}
           </ul>
         )}
-        {/* 已归档（只读终态） */}
         {includeArchived && archived.length > 0 && (
-          <div className="pt-1">
-            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-              已归档（只读，不可恢复）
-            </div>
-            <ul className="space-y-1" aria-label="已归档分类">
+          <Section title="已归档分类" headingLevel="h3">
+            <ul className="space-y-2">
               {archived.map((category) => (
                 <li
                   key={category.categoryId}
-                  className="flex items-center justify-between border border-slate-100 rounded-md px-2.5 py-1.5 bg-slate-50"
+                  className="flex flex-wrap items-center justify-between gap-2"
                 >
-                  <span className="text-xs text-slate-500 line-through">
+                  <span className="[overflow-wrap:anywhere]">
                     {category.name}
                   </span>
-                  <span className="text-[10px] text-slate-400">已归档</span>
+                  <StatusBadge>已归档</StatusBadge>
                 </li>
               ))}
             </ul>
-          </div>
+          </Section>
         )}
-        <label className="flex items-center gap-2 text-[11px] text-slate-500">
-          <input
-            type="checkbox"
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
             checked={includeArchived}
-            onChange={(e) => setIncludeArchived(e.target.checked)}
+            onCheckedChange={(checked) => setIncludeArchived(checked === true)}
           />
           显示已归档分类
         </label>
-      </div>
-      {/* 归档确认：明确说明解除全部 FAQ 关联 */}
-      {archiveTarget && (
-        <OverlayDialog
-          label="归档分类确认"
-          onClose={() => setArchiveTarget(null)}
-        >
-          <div className="px-5 py-3.5 border-b border-slate-100">
-            <h3 className="font-semibold text-slate-800 text-sm">
-              归档分类「{archiveTarget.name}」（单向操作）
-            </h3>
-          </div>
-          <div className="p-5 text-xs text-slate-600 space-y-3">
-            <p className="text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-3 py-2">
-              归档将在同一事务内解除该分类的<strong>全部 FAQ 关联</strong>
-              （FAQ 内容与修订不变，仅解除组织关系）；已归档分类只读，V1
-              无恢复或删除。
-            </p>
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setArchiveTarget(null)}
-                className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void archive()}
-                className="h-8 px-3.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-40"
-              >
-                确认归档并解除关联
-              </button>
-            </div>
-          </div>
-        </OverlayDialog>
-      )}
-    </OverlayDialog>
+        <ConfirmAction
+          open={!!archiveTarget}
+          onOpenChange={(open) => {
+            if (!open) setArchiveTarget(null);
+          }}
+          title={`归档分类「${archiveTarget?.name ?? ""}」`}
+          description="归档将在同一事务内解除该分类的全部 FAQ 关联。FAQ 内容与修订保留，归档的分类只读。"
+          confirmLabel="确认归档并解除关联"
+          confirming={busy}
+          onConfirm={archive}
+          details={
+            error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )
+          }
+          onCloseAutoFocus={(event) => {
+            const target = archiveFocus.current?.isConnected
+              ? archiveFocus.current
+              : document.getElementById("faq-category-list-heading");
+            if (target) {
+              event.preventDefault();
+              target.focus();
+            }
+          }}
+        />
+      </DialogContent>
+    </Dialog>
   );
 };

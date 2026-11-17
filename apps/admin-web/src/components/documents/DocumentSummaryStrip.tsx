@@ -1,4 +1,5 @@
 import React from "react";
+import { Section } from "../patterns/index.ts";
 import type { DocumentSummaryCounts } from "../../types.ts";
 
 interface DocumentSummaryStripProps {
@@ -17,7 +18,10 @@ export const DocumentSummaryStrip: React.FC<DocumentSummaryStripProps> = ({
   ];
 
   return (
-    <div className="console-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <Section
+      ariaLabel="文档编校统计"
+      contentClassName="flex flex-wrap items-center justify-between gap-3"
+    >
       <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
         {entries.map(({ key, label, value }) => (
           <div
@@ -37,6 +41,6 @@ export const DocumentSummaryStrip: React.FC<DocumentSummaryStripProps> = ({
       <p className="console-muted text-xs">
         文档状态反映编校阶段；发布状态由发布站点独立管理
       </p>
-    </div>
+    </Section>
   );
 };

@@ -6,9 +6,25 @@ import {
   type DocumentCreationContext,
   type DocumentService,
 } from "../../services/documentService.ts";
-import { Icon } from "../common/Icon.tsx";
-import { UiSelect } from "../common/Select.tsx";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui";
+import { ConfirmAction, FormActions, FormField } from "../patterns/index.ts";
+import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import {
   audienceOptions,
   localePattern,
@@ -54,19 +70,18 @@ export function CreateDocumentModal({
   const context = current?.context;
   const locale = editedLocale ?? context?.locale ?? "";
   const audience = editedAudience ?? context?.audience;
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const dirty =
+    title !== "" ||
+    editedLocale !== undefined ||
+    editedAudience !== undefined ||
+    selectedColIds.length > 0;
   const requestClose = () => {
     if (submittingRef.current) return;
-    if (
-      (title ||
-        editedLocale !== undefined ||
-        editedAudience ||
-        selectedColIds.length) &&
-      !window.confirm("放弃尚未创建的文档？")
-    )
-      return;
-    onClose();
+    if (dirty) setDiscardOpen(true);
+    else onClose();
   };
-  const overlayRef = useDialogAccessibility({ onClose: requestClose });
+  const dialogFocus = useDialogFocus(titleInput);
 
   useEffect(() => {
     if (!spaceId) return;
@@ -118,10 +133,10 @@ export function CreateDocumentModal({
     if (selectedColIds.includes(id)) {
       const next = selectedColIds.filter((item) => item !== id);
       setSelectedColIds(next);
-      if (primaryColId === id) setPrimaryColId(next[0] ?? null);
+      if (primaryColId === id) setPrimaryColId(null);
     } else {
       setSelectedColIds([...selectedColIds, id]);
-      if (!primaryColId) setPrimaryColId(id);
+      if (selectedColIds.length === 0) setPrimaryColId(id);
     }
   };
 
@@ -179,90 +194,76 @@ export function CreateDocumentModal({
   };
 
   return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-document-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) requestClose();
+      }}
     >
-      <form
-        onSubmit={submit}
-        className="console-panel flex w-full max-w-lg max-h-[90dvh] flex-col overflow-hidden shadow-2xl"
+      <DialogContent
+        {...dialogFocus}
+        showCloseButton={!submitting}
+        className="max-h-[90dvh] overflow-y-auto"
+        onInteractOutside={(event) => {
+          if (dirty || submitting) event.preventDefault();
+        }}
       >
-        <header className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--console-line)]">
-          <h2 id="create-document-title" className="font-semibold">
-            新建知识文档
-          </h2>
-          <button
-            type="button"
-            aria-label="关闭"
-            className="console-button"
-            onClick={requestClose}
-            disabled={submitting}
-          >
-            <Icon name="close" size={16} />
-          </button>
-        </header>
-        <div className="overflow-y-auto p-5 space-y-4">
+        <DialogHeader>
+          <DialogTitle>新建知识文档</DialogTitle>
+          <DialogDescription>选择所属空间和初始属性。</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4">
           {error && (
-            <p role="alert" className="text-sm text-rose-700">
-              {error}
-            </p>
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
-          <div>
-            <label
-              htmlFor="doc-space-select"
-              className="block text-xs font-medium mb-1"
-            >
-              所属知识空间
-            </label>
-            <UiSelect
-              id="doc-space-select"
-              value={spaceId}
-              onChange={changeSpace}
-              sizeVariant="md"
-              disabled={submitting || spaces.length === 0}
-              placeholder="暂无可创建文档的空间"
-              options={spaces.map(({ id, name }) => ({
-                value: id,
-                label: name,
-              }))}
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="doc-title-input"
-              className="block text-xs font-medium mb-1"
-            >
-              文档标题
-            </label>
-            <input
-              id="doc-title-input"
-              ref={titleInput}
-              autoFocus
-              required
-              className="console-input w-full text-sm"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              disabled={submitting}
-            />
-          </div>
+          <FormField id="doc-space-select" label="所属知识空间" required>
+            {(control) => (
+              <Select
+                value={spaceId}
+                onValueChange={changeSpace}
+                disabled={submitting || spaces.length === 0}
+              >
+                <SelectTrigger {...control} className="w-full">
+                  <SelectValue placeholder="暂无可创建文档的空间" />
+                </SelectTrigger>
+                <SelectContent>
+                  {spaces.map(({ id, name }) => (
+                    <SelectItem key={id} value={id}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormField id="doc-title-input" label="文档标题" required>
+            {(control) => (
+              <Input
+                {...control}
+                ref={titleInput}
+                required
+                value={title}
+                disabled={submitting}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            )}
+          </FormField>
           {spaceId && !current && (
-            <p className="console-muted text-sm" role="status">
+            <p className="text-sm text-muted-foreground" role="status">
               正在读取空间默认值与集合…
             </p>
           )}
           {(current?.error || refreshNeeded) && (
             <div className="space-y-2">
               {current?.error && (
-                <p role="alert" className="text-sm text-rose-700">
-                  {current.error}
-                </p>
+                <Alert variant="destructive">
+                  <AlertDescription>{current.error}</AlertDescription>
+                </Alert>
               )}
-              <button
-                type="button"
-                className="console-button"
+              <Button
+                variant="outline"
                 onClick={() => {
                   setLoad(undefined);
                   setRefreshNeeded(false);
@@ -271,65 +272,67 @@ export function CreateDocumentModal({
                 }}
               >
                 重试读取空间
-              </button>
+              </Button>
             </div>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="doc-locale-select"
-                className="block text-xs font-medium mb-1"
-              >
-                首选语言
-              </label>
-              <input
-                id="doc-locale-select"
-                className="console-input w-full text-sm"
-                required
-                pattern={localePattern}
-                disabled={!context || submitting || refreshNeeded}
-                value={locale}
-                list="doc-locale-suggestions"
-                onChange={(event) => setEditedLocale(event.target.value)}
-              />
-              <datalist id="doc-locale-suggestions">
-                <option value="zh-CN" />
-                <option value="en-US" />
-              </datalist>
-            </div>
-            <div>
-              <label
-                htmlFor="doc-audience-select"
-                className="block text-xs font-medium mb-1"
-              >
-                受众分类
-              </label>
-              <UiSelect
-                id="doc-audience-select"
-                sizeVariant="md"
-                value={audience ?? ""}
-                disabled={!context || submitting || refreshNeeded}
-                onChange={(value) =>
-                  setEditedAudience(value as CreateDocumentInput["audience"])
-                }
-                options={audienceOptions.map((option) => ({
-                  ...option,
-                  value: option.value.toLowerCase(),
-                }))}
-              />
-            </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField id="doc-locale-select" label="首选语言" required>
+              {(control) => (
+                <Input
+                  {...control}
+                  required
+                  pattern={localePattern}
+                  disabled={!context || submitting || refreshNeeded}
+                  value={locale}
+                  list="doc-locale-suggestions"
+                  onChange={(event) => setEditedLocale(event.target.value)}
+                />
+              )}
+            </FormField>
+            <datalist id="doc-locale-suggestions">
+              <option value="zh-CN" />
+              <option value="en-US" />
+            </datalist>
+            <FormField id="doc-audience-select" label="受众分类" required>
+              {(control) => (
+                <Select
+                  value={audience ?? ""}
+                  disabled={!context || submitting || refreshNeeded}
+                  onValueChange={(value) =>
+                    setEditedAudience(value as CreateDocumentInput["audience"])
+                  }
+                >
+                  <SelectTrigger {...control} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {audienceOptions.map((option) => (
+                      <SelectItem
+                        key={option.value}
+                        value={option.value.toLowerCase()}
+                      >
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
           </div>
           {context && (
             <fieldset className="space-y-2" disabled={submitting}>
-              <legend className="text-xs font-medium mb-1">
-                集合归属（可选）
-              </legend>
-              {context.collections.length === 0 ? (
-                <p className="console-muted text-xs">
+              <legend className="text-sm font-medium">集合归属（可选）</legend>
+              {!context.collections.length ? (
+                <p className="text-xs text-muted-foreground">
                   当前空间暂无集合，文档将位于空间根节点。
                 </p>
               ) : (
-                <div className="max-h-36 overflow-y-auto rounded-lg border border-[var(--console-line)] p-2">
+                <div
+                  className="max-h-36 overflow-y-auto rounded-lg border p-2"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="可选集合"
+                >
                   {context.collections.map((item) => {
                     const checked = selectedColIds.includes(item.id);
                     const primary = primaryColId === item.id;
@@ -339,22 +342,25 @@ export function CreateDocumentModal({
                         className="flex flex-wrap items-center justify-between gap-2 p-1"
                       >
                         <label className="flex items-center gap-2 text-sm">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={checked}
-                            onChange={() => toggleCollection(item.id)}
+                            disabled={submitting}
+                            onCheckedChange={() => toggleCollection(item.id)}
                           />
                           {item.name}
                         </label>
                         {checked && (
-                          <button
+                          <Button
                             type="button"
-                            className="console-button text-xs"
+                            variant="outline"
+                            size="sm"
                             aria-pressed={primary}
-                            onClick={() => setPrimaryColId(item.id)}
+                            onClick={() =>
+                              setPrimaryColId(primary ? null : item.id)
+                            }
                           >
-                            {primary ? "主集合" : "设为主集合"}
-                          </button>
+                            {primary ? "取消主集合" : "设为主集合"}
+                          </Button>
                         )}
                       </div>
                     );
@@ -363,25 +369,29 @@ export function CreateDocumentModal({
               )}
             </fieldset>
           )}
-        </div>
-        <footer className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--console-line)]">
-          <button
-            type="button"
-            className="console-button"
-            disabled={submitting}
-            onClick={requestClose}
-          >
-            取消
-          </button>
-          <button
-            type="submit"
-            className="console-button console-button-primary"
-            disabled={!context || submitting || refreshNeeded}
-          >
-            {submitting ? "创建中…" : "创建文档"}
-          </button>
-        </footer>
-      </form>
-    </div>
+          <FormActions
+            saving={submitting}
+            submitLabel="创建文档"
+            submitDisabled={!context || refreshNeeded}
+            cancelLabel="取消"
+            onCancel={requestClose}
+          />
+        </form>
+      </DialogContent>
+      <ConfirmAction
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title="放弃尚未创建的文档？"
+        description="关闭后将丢弃此次输入。"
+        confirmLabel="放弃"
+        onConfirm={onClose}
+        onCloseAutoFocus={(event) => {
+          if (titleInput.current?.isConnected) {
+            event.preventDefault();
+            titleInput.current.focus();
+          }
+        }}
+      />
+    </Dialog>
   );
 }

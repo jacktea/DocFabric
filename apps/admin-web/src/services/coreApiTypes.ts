@@ -88,6 +88,7 @@ export interface CoreVariantSummary {
 }
 
 export interface CoreDocument {
+  spaceLifecycle?: CoreSpaceIdentity["lifecycle"];
   documentId: string;
   projectId: string;
   spaceId: string;

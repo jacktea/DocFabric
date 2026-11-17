@@ -1,5 +1,21 @@
-import React from "react";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import { useRef, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui";
+import { ConfirmAction, FormActions, FormField } from "../patterns/index.ts";
+import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import type { CoreCreateSnippet } from "../../services/snippetService.ts";
 
 const DEFAULT_BODY: CoreCreateSnippet["body"] = {
@@ -20,105 +36,133 @@ const DEFAULT_BODY: CoreCreateSnippet["body"] = {
   ],
 };
 
-export const CreateSnippetModal: React.FC<{
-  isOpen: boolean;
+export function CreateSnippetModal({
+  onClose,
+  onCreate,
+}: {
   onClose: () => void;
-  onCreate: (input: CoreCreateSnippet) => Promise<void> | void;
-}> = ({ isOpen, onClose, onCreate }) => {
-  // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
-  const overlayRef = useDialogAccessibility({ onClose, active: isOpen });
+  onCreate: (input: CoreCreateSnippet, key: string) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [locale, setLocale] = useState("zh-CN");
+  const [busy, setBusy] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [error, setError] = useState("");
+  const nameInput = useRef<HTMLInputElement>(null);
+  const dialogFocus = useDialogFocus(nameInput);
+  const submitting = useRef(false);
+  const previous = useRef<{ body: string; key: string }>(null);
 
-  if (!isOpen) return null;
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const name = (form.get("name") as string).trim();
-    const locale = form.get("locale") as string;
-    if (!name) return;
-    void onCreate({ name, locale, body: structuredClone(DEFAULT_BODY) });
+  const dirty = Boolean(name || locale !== "zh-CN");
+  const requestClose = () => {
+    if (submitting.current) return;
+    if (dirty) setDiscardOpen(true);
+    else onClose();
+  };
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!name.trim() || submitting.current) return;
+    const input = {
+      name: name.trim(),
+      locale,
+      body: structuredClone(DEFAULT_BODY),
+    };
+    const body = JSON.stringify(input);
+    if (previous.current?.body !== body)
+      previous.current = { body, key: crypto.randomUUID() };
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await onCreate(input, previous.current.key);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "创建失败");
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
 
   return (
-    <div
-      ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="新建复用内容"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) requestClose();
+      }}
     >
-      <div className="w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-            <span className="material-symbols-outlined text-brand-600">
-              token
-            </span>
-            新建复用内容
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600"
-            aria-label="关闭新建复用内容"
+      <DialogContent
+        {...dialogFocus}
+        showCloseButton={!busy}
+        className="max-h-[90dvh] overflow-y-auto"
+        onInteractOutside={(event) => {
+          if (dirty || busy) event.preventDefault();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>新建复用内容</DialogTitle>
+          <DialogDescription>创建初始语言的 KDoc 工作副本。</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4">
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <FormField id="create-snippet-name" label="复用内容名称" required>
+            {(control) => (
+              <Input
+                {...control}
+                ref={nameInput}
+                required
+                value={name}
+                disabled={busy}
+                placeholder="例如：企业安全与合规提示"
+                onChange={(event) => setName(event.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            id="create-snippet-locale"
+            label="初始语言"
+            required
+            description="每个语言拥有独立工作副本与批准指针。"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
-        </div>
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
-          <div>
-            <label className="block text-slate-700 font-medium mb-1">
-              复用内容名称 *
-            </label>
-            <input
-              name="name"
-              type="text"
-              required
-              placeholder="例如：企业安全与合规提示"
-              className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600"
-            />
-          </div>
-          <div>
-            <label className="block text-slate-700 font-medium mb-1">
-              初始语言（首个 Locale）*
-            </label>
-            <select
-              name="locale"
-              defaultValue="zh-CN"
-              aria-label="初始语言"
-              className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
-            >
-              <option value="zh-CN">简体中文 (zh-CN)</option>
-              <option value="en-US">English (en-US)</option>
-            </select>
-            <p className="text-[10px] text-slate-400 mt-1">
-              每个语言拥有独立工作副本与批准指针；其余语言后续在此编辑器中扩展。
-            </p>
-          </div>
-          <div>
-            <label className="block text-slate-700 font-medium mb-1">
-              初始正文
-            </label>
-            <div className="border border-slate-200 rounded-md p-2.5 text-slate-500 bg-slate-50 leading-relaxed">
-              将以一段正文说明作为 KDoc 初始工作副本；进入编辑器后可插入
-              Callout、代码块等知识块。
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
-            >
-              取消
-            </button>
-            <button
-              type="submit"
-              className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-medium shadow-sm"
-            >
-              创建并进入编辑器
-            </button>
-          </div>
+            {(control) => (
+              <Select value={locale} onValueChange={setLocale} disabled={busy}>
+                <SelectTrigger {...control} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
+                  <SelectItem value="en-US">English (en-US)</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
+          <FormActions
+            saving={busy}
+            submitDisabled={!name.trim()}
+            submitLabel="创建并进入编辑器"
+            cancelLabel="取消"
+            onCancel={requestClose}
+          />
         </form>
-      </div>
-    </div>
+      </DialogContent>
+      <ConfirmAction
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title="放弃此次输入？"
+        description="关闭后将丢弃尚未提交的内容。"
+        confirmLabel="放弃"
+        onConfirm={onClose}
+        onCloseAutoFocus={(event) => {
+          if (nameInput.current?.isConnected) {
+            event.preventDefault();
+            nameInput.current.focus();
+          }
+        }}
+      />
+    </Dialog>
   );
-};
+}

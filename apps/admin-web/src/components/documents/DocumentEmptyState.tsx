@@ -1,69 +1,50 @@
-import React from "react";
-import {
-  ViewEmptyState,
-  ViewErrorState,
-  ViewNoResults,
-  ViewSkeleton,
-} from "../common/ListStates.tsx";
+import { AsyncState } from "../patterns/index.ts";
+import type { ViewError } from "../common/listStates.ts";
 
-interface DocumentEmptyStateProps {
-  type: "loading" | "error" | "initial_empty" | "no_results";
-  errorMessage?: string;
-  onRetry?: () => void;
-  onResetFilters?: () => void;
-  onCreateDocument?: () => void;
-}
-
-/**
- * 文档管理四态（P2-T013 起内部委托共享状态组件，原型 C；
- * 对外 props 与各互斥分支保持不变）。
- */
-export const DocumentEmptyState: React.FC<DocumentEmptyStateProps> = ({
-  type,
-  errorMessage,
+export function DocumentEmptyState({
+  loading,
+  error,
+  filtered,
   onRetry,
   onResetFilters,
   onCreateDocument,
-}) => {
-  if (type === "loading") {
-    return <ViewSkeleton variant="compact" label="正在加载文档…" />;
-  }
-
-  if (type === "error") {
+}: {
+  loading: boolean;
+  error: ViewError | null;
+  filtered: boolean;
+  onRetry: () => void;
+  onResetFilters: () => void;
+  onCreateDocument?: () => void;
+}) {
+  if (loading)
+    return <AsyncState state="loading" loadingLabel="正在加载文档…" />;
+  if (error)
     return (
-      <ViewErrorState
-        error={{
-          message: errorMessage || "服务响应异常，请检查网络连接或权限后重试。",
-          err: undefined,
-        }}
+      <AsyncState
+        state="error"
+        error={error}
         title="加载文档列表失败"
-        onRetry={onRetry}
+        primaryAction={{ label: "重试加载", onClick: onRetry }}
       />
     );
-  }
-
-  if (type === "no_results") {
+  if (filtered)
     return (
-      <ViewNoResults
+      <AsyncState
+        state="no-results"
         title="未找到匹配的文档"
-        hint="调整搜索词或重置筛选条件后再试"
-        onReset={onResetFilters}
-        resetLabel="重置全部筛选"
+        primaryAction={{ label: "重置全部筛选", onClick: onResetFilters }}
       />
     );
-  }
-
-  // initial_empty
   return (
-    <ViewEmptyState
+    <AsyncState
+      state="empty"
       icon="article"
       title="暂无知识文档"
-      hint={onCreateDocument ? "在知识空间中创建第一篇文档" : undefined}
-      primary={
+      primaryAction={
         onCreateDocument
           ? { label: "新建第一篇文档", onClick: onCreateDocument }
           : undefined
       }
     />
   );
-};
+}

@@ -1,4 +1,6 @@
 import React from "react";
+import { Button } from "@docfabric/ui";
+import { StatusBadge } from "../patterns/index.ts";
 import type { SavedViewType } from "../../types.ts";
 
 interface DocumentSavedViewsProps {
@@ -38,7 +40,9 @@ export const DocumentSavedViews: React.FC<DocumentSavedViewsProps> = ({
       {views.map(({ id, label, count }) => {
         const unavailable = unavailableViews.includes(id);
         return (
-          <button
+          <Button
+            size="sm"
+            variant={activeView === id ? "default" : "outline"}
             key={id}
             type="button"
             disabled={unavailable}
@@ -47,15 +51,14 @@ export const DocumentSavedViews: React.FC<DocumentSavedViewsProps> = ({
             }
             aria-pressed={activeView === id}
             onClick={() => onSelectView(id)}
-            className="console-button aria-pressed:border-brand-200 aria-pressed:bg-[var(--console-selected)] aria-pressed:text-brand-800"
           >
             <span>{label}</span>
             {unavailable ? (
-              <span className="console-count">未开放</span>
+              <StatusBadge>未开放</StatusBadge>
             ) : count != null ? (
-              <span className="console-count">{count}</span>
+              <StatusBadge>{count}</StatusBadge>
             ) : null}
-          </button>
+          </Button>
         );
       })}
     </div>

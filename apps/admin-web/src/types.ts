@@ -167,6 +167,8 @@ export interface DocumentVariantItem {
 }
 
 export interface DocumentItem {
+  authorization?: { canEdit: boolean; canReview: boolean };
+  spaceLifecycle?: SpaceItem["lifecycle"];
   id: string;
   projectId: string;
   spaceId: string;

@@ -20,13 +20,19 @@ import { DocumentTable } from "./DocumentTable.tsx";
 import { DocumentBulkActionBar } from "./DocumentBulkActionBar.tsx";
 import { DocumentEmptyState } from "./DocumentEmptyState.tsx";
 import { CreateDocumentModal } from "./CreateDocumentModal.tsx";
-import { Icon } from "../common/Icon.tsx";
-import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import {
-  viewErrorFrom,
-  viewErrorKind,
-  type ViewError,
-} from "../common/listStates.ts";
+  Alert,
+  AlertDescription,
+  Button,
+  ConsoleIcon,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui";
+import { ListPage, PaginationBar, Section } from "../patterns/index.ts";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 
 interface DocumentManagementViewProps {
@@ -52,8 +58,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
         : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [service, demoMode],
   );
-  const [docService, setDocService] = useState<DocumentService>(baseService);
-  useEffect(() => setDocService(baseService), [baseService]);
+  const docService = baseService;
 
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [spaces, setSpaces] = useState<SpaceItem[]>([]);
@@ -69,9 +74,8 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ViewError | null>(null);
-  const [loaded, setLoaded] = useState(false);
   // 乱序响应守卫：筛选切换或重连并发时，迟到的旧响应不得覆盖新状态。
-  const loadSeq = React.useRef(0);
+  const listRequest = React.useRef<AbortController | null>(null);
 
   // 筛选与视图状态
   const [filters, setFilters] = useState<DocumentFilterParams>({
@@ -107,45 +111,53 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
 
   // 加载文档列表、知识空间与适用版本选项（真实模式读取正式契约）
   const load = useCallback(async () => {
-    const seq = ++loadSeq.current;
+    listRequest.current?.abort();
+    const controller = new AbortController();
+    listRequest.current = controller;
     setLoading(true);
     setError(null);
     try {
       const [result, spaceList, versionList] = await Promise.all([
-        docService.listDocuments(currentProject.id, filters),
+        docService.listDocuments(currentProject.id, filters, controller.signal),
         docService.listSpaces(currentProject.id),
         docService.listVersions(currentProject.id),
       ]);
-      if (seq !== loadSeq.current) return;
+      if (controller.signal.aborted) return;
       setDocuments(result.documents);
       setSummary(result.summary);
       setSpaces(spaceList);
       setVersions(versionList);
-      setLoaded(true);
-      setSelectedDocIds(new Set()); // 清理跨筛选选择
     } catch (err) {
-      if (seq !== loadSeq.current) return;
+      if (controller.signal.aborted) return;
+      setDocuments([]);
+      setSpaces([]);
       setError(viewErrorFrom(err));
     } finally {
-      if (seq === loadSeq.current) setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   }, [docService, currentProject.id, filters]);
 
   useEffect(() => {
     void load();
+    return () => listRequest.current?.abort();
   }, [load]);
 
   // 当 spaceId 变化时，联动加载该空间的集合（集合筛选依赖空间，ADR-014）
   useEffect(() => {
+    let active = true;
+    setCollections([]);
     if (filters.spaceId && filters.spaceId !== "all") {
-      docService
+      void docService
         .listCollections(filters.spaceId)
-        .then((cols) => setCollections(cols))
-        .catch(() => setCollections([]));
-    } else {
-      setCollections([]);
+        .then((cols) => {
+          if (active) setCollections(cols);
+        })
+        .catch(() => {});
     }
-  }, [filters.spaceId, docService]);
+    return () => {
+      active = false;
+    };
+  }, [filters.spaceId, currentProject.id, docService]);
 
   // 快捷视图统计指标（"我的文档"判定与"长期草稿"口径由服务按契约能力提供）
   const savedViewCounts = useMemo(() => {
@@ -167,13 +179,35 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
     ? []
     : ["recent", "stale_draft"];
 
+  const resetPage = () => {
+    setCurrentPage(1);
+    setSelectedDocIds(new Set());
+  };
+  const filtered = Object.values(filters).some(
+    (value) => value && value !== "all",
+  );
+  const canMutate = (doc: DocumentItem) =>
+    currentProject.status === "active" &&
+    doc.editorialState !== "archived" &&
+    (doc.spaceLifecycle ??
+      spaces.find((space) => space.id === doc.spaceId)?.lifecycle) !==
+      "archived";
+  const canEdit = (doc: DocumentItem) =>
+    canMutate(doc) && (docService.demo || doc.authorization?.canEdit === true);
+  const canReview = (doc: DocumentItem) =>
+    canMutate(doc) &&
+    (docService.demo || doc.authorization?.canReview === true);
+  const totalPages = Math.max(1, Math.ceil(documents.length / pageSize));
+  const page = Math.min(totalPages, currentPage);
+  const pageDocuments = documents.slice((page - 1) * pageSize, page * pageSize);
+
   // 筛选器变更处理器
   const handleFilterChange = (newFilters: Partial<DocumentFilterParams>) => {
     setFilters((prev) => ({
       ...prev,
       ...newFilters,
     }));
-    setCurrentPage(1);
+    resetPage();
   };
 
   // 重置筛选
@@ -189,7 +223,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       owner: "all",
       view: "all",
     });
-    setCurrentPage(1);
+    resetPage();
   };
 
   // 切换快捷视图
@@ -198,7 +232,7 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
       ...prev,
       view,
     }));
-    setCurrentPage(1);
+    resetPage();
   };
 
   // 选择行
@@ -217,256 +251,167 @@ export const DocumentManagementView: React.FC<DocumentManagementViewProps> = ({
   // 全选/取消全选
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedDocIds(new Set(documents.map((d) => d.id)));
+      setSelectedDocIds(
+        new Set(pageDocuments.filter(canEdit).map((d) => d.id)),
+      );
     } else {
       setSelectedDocIds(new Set());
     }
   };
 
   // 打开编辑器：fixture 模式保留演示编辑器开关，真实模式走正式 HttpEditorService
-  const openDocument = (doc: DocumentItem, extra = "") => {
+  const openDocument = (doc: DocumentItem, review = false) => {
+    const displayedLocale =
+      doc.variants.find(
+        (variant) => variant.locale === currentProject.defaultLocale,
+      )?.locale ??
+      doc.locales[0] ??
+      "zh-CN";
+    const extra = review
+      ? `&mode=review${doc.reviewRevision != null ? `&revision=${doc.reviewRevision}` : ""}`
+      : "";
     const demoParam = docService.demo ? "&demo=editor" : "";
-    window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(doc.locales[0] ?? "zh-CN")}${demoParam}${extra}`;
+    window.location.hash = `/project/${currentProject.id}/documents?documentId=${encodeURIComponent(doc.id)}&locale=${encodeURIComponent(displayedLocale)}${demoParam}${extra}`;
   };
 
-  // 成功新建文档后的回调
-  const handleDocumentCreated = (newDoc: DocumentItem) => {
-    setDocuments((prev) => [newDoc, ...prev]);
-    setSummary((prev) => ({
-      ...prev,
-      total: prev.total + 1,
-      draft: prev.draft + 1,
-    }));
-  };
-
-  // 批量操作处理 (安全操作示例)
-  const handleBulkChangeOwner = () => {
-    alert(`批量修改 ${selectedDocIds.size} 篇文档的负责人`);
-  };
-
-  const handleBulkChangeAudience = () => {
-    alert(`批量修改 ${selectedDocIds.size} 篇文档的受众范围`);
-  };
-
-  const handleBulkArchive = () => {
-    if (
-      confirm(
-        `确定将选中的 ${selectedDocIds.size} 篇文档移入归档吗？归档后文档将冻结编辑并从活跃检索中排除。`,
-      )
-    ) {
-      setDocuments((prev) =>
-        prev.map((d) =>
-          selectedDocIds.has(d.id)
-            ? { ...d, editorialState: "archived", revisionText: "已归档" }
-            : d,
-        ),
-      );
-      setSelectedDocIds(new Set());
-    }
-  };
-
-  if (loading && !loaded) {
-    return <ViewSkeleton label="正在加载文档管理列表" />;
-  }
-
-  if (error && (!loaded || viewErrorKind(error.err) !== "generic")) {
-    return (
-      <div className="flex-1 flex flex-col bg-slate-50/50">
-        <ViewErrorState
-          error={error}
-          title="无法打开文档管理"
-          onRetry={() => void load()}
-          secondary={
-            docService.demo
-              ? undefined
-              : {
-                  label: "重新登录",
-                  onClick: () => (window.location.hash = "#/login"),
-                }
-          }
-        />
-      </div>
-    );
-  }
+  const openCreate = () => setCreateModalOpen(true);
 
   return (
-    <main className="console-page console-management flex-1 flex flex-col min-w-0 overflow-y-auto">
-      <div className="console-container space-y-4">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="console-page-title">文档</h1>
-            <p className="console-muted text-[13px] mt-1">
-              查看和管理 {currentProject.name} 各知识空间的文档
-            </p>
-          </div>
-
-          {/* Header Actions */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => alert("导入文档功能待后续接入")}
-              className="console-button"
-            >
-              <Icon name="file_upload" size={16} className="text-slate-500" />
-              <span>导入文档</span>
-            </button>
-
-            {canCreate && (
-              <button
-                type="button"
-                onClick={() => setCreateModalOpen(true)}
-                className="console-button console-button-primary"
-              >
-                <Icon name="add" size={16} />
-                <span>新建文档</span>
-              </button>
+    <ListPage
+      header={{
+        title: "文档",
+        description: `查看和管理 ${currentProject.name} 各知识空间的文档`,
+        actions: (
+          <>
+            <Button variant="outline" disabled title="文档导入暂未开放">
+              <ConsoleIcon name="file_upload" size={16} />
+              导入文档
+            </Button>
+            {canCreate && !error && (
+              <Button onClick={openCreate}>
+                <ConsoleIcon name="add" size={16} />
+                新建文档
+              </Button>
             )}
-          </div>
-        </div>
-
-        {/* 1. 单行编校态势指标条 */}
-        <DocumentSummaryStrip summary={summary} />
-
-        {/* 2. 视图快捷筛选胶囊 */}
-        <DocumentSavedViews
-          activeView={filters.view ?? "all"}
-          onSelectView={handleSelectView}
-          counts={savedViewCounts}
-          unavailableViews={unavailableViews}
-        />
-
-        {/* 3. 搜索与级联筛选工具栏 */}
-        <DocumentToolbar
-          spaces={spaces}
-          collections={collections}
-          filters={filters}
-          onFilterChange={handleFilterChange}
-          onResetFilters={handleResetFilters}
-          versionOptions={docService.demo ? undefined : versions}
-          ownerDirectory={docService.capabilities.ownerDirectory}
-        />
-
-        {/* 4. 高密度企业级文档表格与状态矩阵 */}
-        <div className="console-panel overflow-hidden">
-          {/* 批量操作条 */}
-          <DocumentBulkActionBar
-            selectedCount={selectedDocIds.size}
-            onClearSelection={() => setSelectedDocIds(new Set())}
-            onChangeOwner={handleBulkChangeOwner}
-            onChangeAudience={handleBulkChangeAudience}
-            onArchive={handleBulkArchive}
-          />
-
-          {/* 状态机判断与渲染 */}
-          {loading ? (
-            <DocumentEmptyState type="loading" />
-          ) : error ? (
-            <DocumentEmptyState
-              type="error"
-              errorMessage={error.message}
-              onRetry={() => void load()}
+          </>
+        ),
+      }}
+      banners={
+        currentProject.status === "archived" ? (
+          <Alert>
+            <AlertDescription>项目已归档，只读。</AlertDescription>
+          </Alert>
+        ) : undefined
+      }
+      summary={!error && <DocumentSummaryStrip summary={summary} />}
+      toolbar={
+        !error && (
+          <>
+            <DocumentSavedViews
+              activeView={filters.view ?? "all"}
+              onSelectView={handleSelectView}
+              counts={savedViewCounts}
+              unavailableViews={unavailableViews}
             />
-          ) : summary.total === 0 ? (
-            <DocumentEmptyState
-              type="initial_empty"
-              onCreateDocument={
-                canCreate ? () => setCreateModalOpen(true) : undefined
-              }
-            />
-          ) : documents.length === 0 ? (
-            <DocumentEmptyState
-              type="no_results"
+            <DocumentToolbar
+              spaces={spaces}
+              collections={collections}
+              filters={filters}
+              onFilterChange={handleFilterChange}
               onResetFilters={handleResetFilters}
+              versionOptions={docService.demo ? undefined : versions}
+              ownerDirectory={docService.capabilities.ownerDirectory}
             />
-          ) : (
+          </>
+        )
+      }
+    >
+      <Section ariaLabel="文档列表" variant="flush">
+        {!error && currentProject.status === "active" && (
+          <DocumentBulkActionBar
+            key={JSON.stringify(filters)}
+            documents={documents.filter(
+              (doc) => selectedDocIds.has(doc.id) && canEdit(doc),
+            )}
+            supported={!docService.demo}
+            onClearSelection={() => setSelectedDocIds(new Set())}
+            onSettled={(failedIds) => {
+              setSelectedDocIds(new Set(failedIds));
+              void load();
+            }}
+          />
+        )}
+        {loading || error || documents.length === 0 ? (
+          <DocumentEmptyState
+            loading={loading}
+            error={error}
+            filtered={filtered}
+            onRetry={() => void load()}
+            onResetFilters={handleResetFilters}
+            onCreateDocument={canCreate ? openCreate : undefined}
+          />
+        ) : (
+          <>
             <DocumentTable
-              documents={documents}
+              documents={pageDocuments}
               selectedDocIds={selectedDocIds}
               onToggleSelect={handleToggleSelect}
               onSelectAll={handleSelectAll}
               onOpenDocument={openDocument}
-              onEditDocument={openDocument}
-              onSubmitReview={openDocument}
-              onReviewNow={(doc) => {
-                const targetRev = doc.reviewRevision;
-                const revParam =
-                  targetRev !== null && targetRev !== undefined
-                    ? `&revision=${targetRev}`
-                    : "";
-                openDocument(doc, `&mode=review${revParam}`);
+              canEdit={canEdit}
+              canReview={canReview}
+            />
+            <PaginationBar
+              itemCount={pageDocuments.length}
+              total={documents.length}
+              pageNumber={page}
+              pageSize={pageSize}
+              prevDisabled={page <= 1}
+              nextDisabled={page >= totalPages}
+              onPrev={() => {
+                setSelectedDocIds(new Set());
+                setCurrentPage(page - 1);
               }}
-              onCreateNewDraft={(doc) =>
-                alert(`基于当前已批准版本创建新草稿: ${doc.title}`)
+              onNext={() => {
+                setSelectedDocIds(new Set());
+                setCurrentPage(page + 1);
+              }}
+              extra={
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(value) => {
+                    setPageSize(Number(value));
+                    resetPage();
+                  }}
+                >
+                  <SelectTrigger size="sm" aria-label="每页文档数">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[20, 50, 100].map((size) => (
+                      <SelectItem key={size} value={String(size)}>
+                        {size} 条/页
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               }
             />
-          )}
-
-          {/* 底部紧凑分页栏 */}
-          {!loading && !error && documents.length > 0 && (
-            <div className="border-t border-slate-200 px-4 py-3 bg-[var(--console-sidebar)] flex flex-wrap items-center justify-between text-xs text-slate-500 gap-3 font-medium tabular-nums">
-              <div className="flex items-center gap-3">
-                <span>
-                  显示 1–{documents.length} / 共{" "}
-                  <strong className="text-slate-700 font-semibold">
-                    {summary.total}
-                  </strong>{" "}
-                  篇文档
-                </span>
-                <div className="flex items-center gap-1.5 pl-3 border-l border-slate-200">
-                  <span>每页:</span>
-                  <select
-                    value={pageSize}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                    aria-label="每页文档数"
-                    className="console-input min-h-8 px-2"
-                  >
-                    <option value={50}>50 条</option>
-                    <option value={20}>20 条</option>
-                    <option value={100}>100 条</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* 页码按钮 */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="console-button min-h-7 px-2.5 text-xs"
-                >
-                  上一页
-                </button>
-                <button
-                  type="button"
-                  className="min-w-7 h-7 px-2 rounded-lg bg-[var(--console-accent)] text-[var(--console-on-accent)] font-medium flex items-center justify-center text-xs tabular-nums"
-                >
-                  1
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  className="console-button min-h-7 px-2.5 text-xs"
-                >
-                  下一页
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 新建文档弹窗 */}
-      {createModalOpen && currentProject.status === "active" && (
+          </>
+        )}
+      </Section>
+      {createModalOpen && canCreate && !error && (
         <CreateDocumentModal
           projectId={currentProject.id}
           spaces={writableSpaces}
           onClose={() => setCreateModalOpen(false)}
-          onSuccess={handleDocumentCreated}
+          onSuccess={() => {
+            resetPage();
+            void load();
+          }}
           service={docService}
         />
       )}
-    </main>
+    </ListPage>
   );
 };

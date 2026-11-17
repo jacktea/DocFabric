@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from "@docfabric/ui";
 import { useEffect, useMemo } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { kdocToTiptap, type TiptapDocument } from "@docfabric/kdoc-tiptap";
@@ -58,12 +59,9 @@ export const SnippetBodyPreview: React.FC<{
   }, [editor]);
   if (!content.ok)
     return (
-      <div
-        role="alert"
-        className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-md p-2"
-      >
-        {content.message}
-      </div>
+      <Alert variant="destructive">
+        <AlertDescription>{content.message}</AlertDescription>
+      </Alert>
     );
   if (!editor) return null;
   return (

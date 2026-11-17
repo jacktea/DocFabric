@@ -35,6 +35,10 @@ export interface DataTableProps<T> {
   columns: readonly DataTableColumn<T>[];
   rows: readonly T[];
   getRowKey: (row: T) => string;
+  getRowProps?: (row: T) => React.ComponentProps<typeof TableRow> & {
+    "data-testid"?: string;
+    "data-state"?: string;
+  };
   ariaLabel: string;
   caption?: React.ReactNode;
   minWidthClassName?: string;
@@ -63,6 +67,7 @@ export function DataTable<T>({
   columns,
   rows,
   getRowKey,
+  getRowProps,
   ariaLabel,
   caption,
   minWidthClassName = "min-w-[560px]",
@@ -206,7 +211,7 @@ export function DataTable<T>({
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={getRowKey(row)}>
+              <TableRow key={getRowKey(row)} {...getRowProps?.(row)}>
                 {columns.map((column) => (
                   <TableCell
                     key={column.id}
