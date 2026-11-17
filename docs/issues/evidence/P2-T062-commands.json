@@ -1,0 +1,111 @@
+{
+  "issue": "P2-T062",
+  "timezone": "UTC timestamps generated at write time; local execution Asia/Shanghai",
+  "date": "2026-11-18",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline_commit": "b0cca9d7f51b724dfeceb49526b30ab35d94e862",
+  "candidate_commit": "01a623fec7e3e2cc6a08d0363e9707d19b329154",
+  "verification_tier": "Tier 1 (admin-ui-acceptance-matrix 分层验证策略) + 本模块 Chromium 真实 Core 联合回归",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "go": "1.25.5 (PATH ~/.go/go1.25.5/bin + GOTOOLCHAIN=local)",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "playwright": "1.65.1",
+    "chromium": "159.0.8154.6",
+    "axe": "@axe-core/playwright 4.14.0",
+    "migrations": 48
+  },
+  "environment": {
+    "os": "darwin 27.0.0 arm64",
+    "acceptance_stack": "disposable docker PostgreSQL (manifest digest) + scripts/object-storage.mjs RustFS + Meilisearch (compose digest) + repository-built Core; console served same-origin from apps/admin-web/dist with /api proxy; no Worker needed (no asset preview jobs in scope)"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm format",
+      "exit_code": 0,
+      "result": "全仓格式化；同时把 P2-T061 遗留的两个脚本（asset-folders-core.mjs、p2-t061-acceptance.mjs）规范化为 Prettier 形态（纯换行）。",
+      "evidence": "logs/P2-T062-tier1-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint",
+      "exit_code": 0,
+      "result": "Prettier check、tsc --noEmit、check-ui-boundaries.mjs（新增 9 个迁移文件登记）全部通过。",
+      "evidence": "logs/P2-T062-tier1-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web test",
+      "exit_code": 0,
+      "result": "@docfabric/ui 8/8；admin-web 495/495（含 api-definition-management/api-definition-deletion/api-contract/console-theme 既有断言）。",
+      "evidence": "logs/P2-T062-tier1-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "result": "Vite 8.3.8 生产构建；index JS 705.61 kB / gzip 195.54 kB（与 T058–T061 持平）。",
+      "evidence": "logs/P2-T062-tier1-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build（最终候选 dist 重建）",
+      "exit_code": 0,
+      "result": "验收前重建 dist，确保联合回归运行在最终候选构建上。",
+      "evidence": "logs/P2-T062-final-build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/p2-t062-acceptance.mjs",
+      "exit_code": 0,
+      "result": "一次性 PostgreSQL(48 迁移)/RustFS/Meilisearch/Core + 真实 console dist（Chromium 159.0.8154.6）联合回归：33 组 PASS（真实登录、空态、创建+深链、服务端游标列表、过滤/搜索、409 保留输入、Esc 焦点归还、有效/告警/阻塞/无效四态导入、精确修订切换与存储摘要差异、安全 security:[] 与 root OR、安全方案 flows、循环折叠与 3.1 null 药丸、搜索空态恢复、强 ETag 保存与 412 保留输入、归档冻结、删除 204/409 边界、viewer 只读、掩码 404（本组织不存在 + 跨组织）、契约错误重试、加载骨架、axe 六状态 0 违规、pine→midnight 换肤与 1440/390 零溢出、修订 sha256 不可变 + publications 零写入、pageerror 0）。",
+      "evidence": "logs/P2-T062-acceptance-final.log; logs/P2-T062/acceptance/pass-lines.json"
+    }
+  ],
+  "acceptance_iterations": {
+    "summary": "联合回归脚本共迭代 35 轮（logs/P2-T062-acceptance-run1..35.log）：修复脚本自身断言/定位与时序（种子顺序、If-Match 需引用 GET 的 ETag 头、AlertDialog role=alertdialog、viewer must_change_password 时序、空态双按钮 strict、Radix 修订切换提交等待、页级加载骨架 aria-label 定位、midnight 需 reload 重读主题），并落两处组件级可访问性修正（可滚动容器 tabIndex、徽标计数对比度）与一处数据模型 null 药丸补充；run35 与最终确认运行均在最终候选上 33/33 PASS。",
+    "component_fixes_from_axe": [
+      "ApiDefinitionRevisionsTab: 原始文档 <pre>、诊断表、修订列表补 tabIndex/aria-label/焦点环",
+      "ImportRevisionDialog: 导入步骤滚动区补 tabIndex/aria-label",
+      "ApiDefinitionDetailView/ApiDefinitionManagementView: 适用版本列表补 tabIndex/焦点环",
+      "ApiContractOperationsTab/SchemasTab/SecurityTab: 参数/响应/属性/flows 表横滚容器补 tabIndex/焦点环；TypePill 导出复用",
+      "ApiDefinitionChips: ValidationChip 计数移除 opacity-80（4.41→≥4.5:1）"
+    ]
+  },
+  "script_adaptations": [
+    "本项新交付 scripts/p2-t062-acceptance.mjs（不假定已存在）；未改动任何既有浏览器/边界脚本的业务断言",
+    "pnpm format 仅规范化 scripts/asset-folders-core.mjs、scripts/p2-t061-acceptance.mjs 的链式换行（无业务变更，见 evidence §1 第 4 条）"
+  ],
+  "deferred_checks": [
+    "DEFERRED_TO_T066: pnpm peers check、唯一 react 审计、全清单清退审计、旧组件/兼容样式白名单检查、slate/warm 主题补扫",
+    "DEFERRED_TO_T067: detached worktree 冻结重装、完整根六项、db:smoke/db:constraints/core:integration、codegen:check、kdoc-render-consistency、U11 性能/Bundle 基线对照、WebKit/Firefox 代表链、1024/768 宽度、slate/warm 全量主题矩阵"
+  ],
+  "documented_limitations": [
+    "嵌套弹层非本模块主链路：导入对话框内无嵌套 Portal 组合，仅以 axe 弹层扫描覆盖",
+    "未覆盖 U02 slate/warm 全量主题与 U06 Firefox/WebKit（环境受限且按分层策略推迟）；未覆盖 1024/768 宽度",
+    "既有 V1 readiness 缺口（Portal siteId 静态标识、素材目录原件请求）不在本项范围，按原登记继续跟踪",
+    "管理搜索/发布/编辑器模块脚本未重跑（非本模块，分层策略允许）"
+  ],
+  "review": {
+    "status": "Review → self_review_passed",
+    "scope_check": "迁移范围 = components/api 9 文件 + 边界清单登记 + 专项验收脚本 + inventory；无越权重构（编辑器/发布/渲染端/服务层零改动）",
+    "diff_review": "git show 01a623f 逐文件复核：语义文案逐字保留（含阻塞/无效修订/负责人元数据/发布锁定说明），props 契约与 WorkspaceSlot/深链/apiTab 兼容，console-theme 测试 pattern-shell 断言满足",
+    "evidence_review": "Tier 1 与联合回归均在最终候选构建（重建 dist + 最终格式化脚本）上 exit 0；早期迭代失败均如实记录于 run*.log",
+    "independent": "否——单独自审，非独立审查（同一执行者复核）"
+  },
+  "self_review": {
+    "result": "self_review_passed",
+    "checks": [
+      "依赖复核：P2-T056 Done(3ebe44e)、P6-EXIT Done、P2-EXIT Done 均满足；registry 与实际 HEAD 一致后认领",
+      "产品语义：精确 DefinitionRevision 不可变、导入四态、Schema 循环/引用校验、安全只读呈现、Owner/Team 非授权、删除/归档 409/204、精确修订阅读无编辑状态——全部有运行断言",
+      "权限与掩码：四角色中 viewer 真实登录实测只读；跨组织 404 掩码 API+UI 双观测；administrator/editor/reviewer 写路径由 apiDefinitionWritable 角色判定与 core:integration 历史覆盖",
+      "边界：迁移文件无旧 shim/直连 Radix 依赖（check-ui-boundaries 通过）；无依赖漂移（package.json/锁文件零改动）；服务端游标/排序未被客户端替代",
+      "证据：cwd/命令/退出码/版本/候选 SHA 齐全；失败迭代未掩盖；deferred 项显式标注而非伪 PASS"
+    ],
+    "independent": "否——单独自审，非独立审查"
+  }
+}

@@ -2435,10 +2435,13 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "API 定义管理与契约阅读迁移",
-      "status": "Planned",
+      "status": "Done",
+      "review": "self_review_passed",
       "specification": "execution",
       "depends_on": ["P2-T056", "P6-EXIT"],
-      "owner": null,
+      "owner": "ZCode (GLM 5.3 Flash)",
+      "baseline": "codex/admin-ui-shadcn@b0cca9d7f51b724dfeceb49526b30ab35d94e862",
+      "candidate": "01a623fec7e3e2cc6a08d0363e9707d19b329154",
       "path": "phase-2/P2-T062.md"
     },
     {
