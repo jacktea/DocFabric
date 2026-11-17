@@ -1,10 +1,16 @@
-import type { ReactNode } from "react";
-import { useDialogAccessibility } from "./dialogA11y.ts";
+import { useEffect, useRef, type ReactNode } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@docfabric/ui/components/dialog";
 
 /**
- * 手写浮层的共享模态包装（P2-T013，原型 D2）：
- * 遮罩 + role="dialog" 面板，内建焦点移入/Tab 循环/Esc 关闭/遮罩点击关闭/
- * 关闭后焦点恢复。头部与表单结构由调用方保持原样，不做视觉重设计。
+ * @deprecated Legacy OverlayDialog compatibility adapter (P2-T055).
+ * Backed by `@docfabric/ui` Radix Dialog (`unpositioned` overlay-flex layout)
+ * so existing callers keep exact `panelClassName`/`overlayClassName` contracts
+ * while inheriting Radix Portal, DismissableLayer stacking, and focus trap.
+ * Scheduled for migration across P2-T057..P2-T065 and removal in P2-T066.
  */
 export function OverlayDialog({
   label,
@@ -19,23 +25,59 @@ export function OverlayDialog({
   overlayClassName?: string;
   children: ReactNode;
 }) {
-  const overlayRef = useDialogAccessibility({ onClose });
+  // Capture trigger before React autoFocus commits inside children.
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const capturedRef = useRef(false);
+  if (typeof document !== "undefined" && !capturedRef.current) {
+    restoreRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    capturedRef.current = true;
+  }
+
+  useEffect(() => {
+    return () => {
+      const target = restoreRef.current;
+      if (target && target.isConnected !== false) {
+        queueMicrotask(() => {
+          if (
+            target.isConnected !== false &&
+            (!document.activeElement ||
+              document.activeElement === document.body)
+          ) {
+            target.focus({ preventScroll: true });
+          }
+        });
+      }
+    };
+  }, []);
+
   return (
-    <div
-      className={overlayClassName}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
       }}
     >
-      <div
-        ref={overlayRef}
-        role="dialog"
-        aria-modal="true"
+      <DialogContent
+        unpositioned
+        showCloseButton={false}
+        overlayClassName={`console-palette ${overlayClassName}`}
+        className={`console-palette ${panelClassName}`}
         aria-label={label}
-        className={panelClassName}
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          const target = restoreRef.current;
+          if (target && target.isConnected !== false) {
+            event.preventDefault();
+            target.focus({ preventScroll: true });
+          }
+        }}
       >
+        <DialogTitle className="sr-only">{label}</DialogTitle>
         {children}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

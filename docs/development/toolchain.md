@@ -12,17 +12,19 @@ P0-T015 新增 `pnpm worker:smoke` 与 `0004_outbox_worker.sql`（forward migrat
 
 ## 版本来源与安装
 
-| 工具                         | 固定版本         | 唯一版本来源                                 |
-| ---------------------------- | ---------------- | -------------------------------------------- |
-| Go                           | 1.25.5           | 根 `.go-version`                             |
-| Node                         | 24.12.0          | 根 `.node-version`                           |
-| pnpm                         | 12.21.0          | 根 `package.json#packageManager`             |
-| TypeScript                   | 5.9.3            | 根 `package.json#devDependencies.typescript` |
-| Prettier / Node 类型         | 3.10.1 / 24.19.2 | 根 `package.json#devDependencies`            |
-| Playwright                   | 1.65.1           | 根 `package.json#devDependencies.playwright` |
-| Ajv（KDoc/Publication 结构） | 8.17.1           | 根 `package.json#devDependencies.ajv`        |
-| @apidevtools/swagger-parser  | 13.1.0           | 根 `package.json#devDependencies`            |
-| @types/js-yaml               | 4.0.9            | 根 `package.json#devDependencies`            |
+| 工具                         | 固定版本         | 唯一版本来源                                           |
+| ---------------------------- | ---------------- | ------------------------------------------------------ |
+| Go                           | 1.25.5           | 根 `.go-version`                                       |
+| Node                         | 24.12.0          | 根 `.node-version`                                     |
+| pnpm                         | 12.21.0          | 根 `package.json#packageManager`                       |
+| TypeScript                   | 5.9.3            | 根 `package.json#devDependencies.typescript`           |
+| Prettier / Node 类型         | 3.10.1 / 24.19.2 | 根 `package.json#devDependencies`                      |
+| Playwright                   | 1.65.1           | 根 `package.json#devDependencies.playwright`           |
+| @axe-core/playwright         | 4.14.0           | 根 `package.json#devDependencies.@axe-core/playwright` |
+| shadcn CLI                   | 4.23.0           | 根 `package.json#devDependencies.shadcn`               |
+| Ajv（KDoc/Publication 结构） | 8.17.1           | 根 `package.json#devDependencies.ajv`                  |
+| @apidevtools/swagger-parser  | 13.1.0           | 根 `package.json#devDependencies`                      |
+| @types/js-yaml               | 4.0.9            | 根 `package.json#devDependencies`                      |
 
 P2-T053（2026-11-17）已将前端工具链与验证依赖统一升级并锁定：`pnpm` 12.21.0、`Prettier` 3.10.1（及 `prettier-plugin-astro` 1.1.2）、`Playwright` 1.65.1、`@types/node` 24.19.2、`React/ReactDOM` 19.3.1（`@types/react` / `@types/react-dom` 19.3.0）、`Vite` 8.3.8、`@vitejs/plugin-react` 6.3.0、`Tiptap` 家族 3.34.0、`material-symbols` 0.49.0。P2-T054（2026-11-17）随后将管理端样式构建迁移至 `tailwindcss@4.3.5` 与 `@tailwindcss/vite@4.3.5`（CSS-first tokens + `@source`），移除 `postcss` 与 `autoprefixer`。按用户确认，Node 保持 **24.12.0**（满足所有已安装与后续待引入前端包的 `engines.node` 要求）；按 [ADR-051](../adr/ADR-051-admin-ui-system.md) 暂停升级 `TypeScript` 7.0.2，保留 5.x 最新稳定版 **5.9.3**（因 `openapi-typescript@7.13.0` 运行期直接依赖 TS 5 JS AST API 且 `astro@5.4.2` 传递依赖声明 `^5.0.0` peer）。`pnpm` 12 通过 [pnpm-workspace.yaml](../../pnpm-workspace.yaml) `allowBuilds` 显式审计放行 `esbuild` 与 `sharp` 构建脚本。新增开发依赖继续使用精确版本，传递依赖由 `pnpm-lock.yaml` 固定。`engines.node` 仅声明支持的主版本范围（`>=24 <25`），精确版本由 `.node-version` 与根命令检查。Go module/workspace 的 `go 1.25.0` 是语言/最低版本要求，不是运行时安装版本；根命令使用 `GOTOOLCHAIN=local`，不隐式下载升级。
 
@@ -75,7 +77,7 @@ CI 定义在 [.github/workflows/ci.yml](../../.github/workflows/ci.yml)，`push`
 
 退出码：0 = 本次适用检查通过；1 = 配置/工具/覆盖缺失或检查失败（子命令非零原样传播）；2 = 本次无适用对象，未验证。外层 pnpm 可能将子命令非零规范化，执行证据同时记录根进程与底层码。不能把退出 2 当作测试/构建/契约通过；未来 CI 对不适用的阶段处理必须明确，不能 `|| true`。
 
-格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页、API/KDoc/Publication 合同及实际子包；Publication 包内 SVG/TXT 不可变资源不交给格式工具，真实字节由 fixture 检查校验摘要。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查覆盖工具脚本与 core-client 子包，没有向未来 React/Astro 模块强加构建配置。
+格式范围为根 package/workspace/lockfile/tsconfig/Prettier 配置、`scripts/` 工具代码、本页、API/KDoc/Publication 合同及实际子包（含 P2-T055 新增共享组件包 `packages/ui`，`@docfabric/ui`，其 `lint`/`format`/`test`/`build` 均接入根命令调度，且 `pnpm-workspace.yaml` 记录了经 P2-T055 核验并显式豁免 24 小时冷窗期的 `lucide-react@1.74.0`）；Publication 包内 SVG/TXT 不可变资源不交给格式工具，真实字节由 fixture 检查校验摘要。历史设计导出 HTML、原型、规划文档不批量格式化；TypeScript 检查覆盖工具脚本与 core-client 子包，没有向未来 React/Astro 模块强加构建配置。
 
 ## 跨端兼容验证（P0-T021）
 

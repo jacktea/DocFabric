@@ -2387,12 +2387,13 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "shadcn 共享组件包与语义主题",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P2-T054"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen XHigh)",
+      "baseline": "codex/admin-ui-shadcn@47da583c3b9d279f16f516a3ff08b8afb03f7b47",
       "path": "phase-2/P2-T055.md"
     },
     {

@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.1.0",
+    "@axe-core/playwright": "4.14.0",
     "@types/js-yaml": "4.0.9",
     "@types/node": "24.19.2",
     "ajv": "8.17.1",
@@ -31,6 +32,7 @@
     "openapi-typescript": "7.13.0",
     "playwright": "1.65.1",
     "prettier": "3.10.1",
+    "shadcn": "4.23.0",
     "typescript": "5.9.3"
   }
 }

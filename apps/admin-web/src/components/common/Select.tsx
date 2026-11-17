@@ -1,26 +1,41 @@
 import * as React from "react";
-import * as SelectPrimitive from "@radix-ui/react-select";
-import { Icon } from "./Icon.tsx";
+import {
+  Select as UiBaseSelect,
+  SelectContent as UiBaseSelectContent,
+  SelectGroup as UiBaseSelectGroup,
+  SelectItem as UiBaseSelectItem,
+  SelectLabel as UiBaseSelectLabel,
+  SelectSeparator as UiBaseSelectSeparator,
+  SelectTrigger as UiBaseSelectTrigger,
+  SelectValue as UiBaseSelectValue,
+} from "@docfabric/ui/components/select";
 
+/**
+ * @deprecated Legacy Select compatibility adapter (P2-T055).
+ * Delegates directly to `@docfabric/ui` Radix Select without direct Radix imports.
+ * Scheduled for retirement across P2-T057..P2-T065 and removal in P2-T066.
+ */
 const EMPTY_VALUE_SENTINEL = "__EMPTY_SELECT_VALUE__";
 
-export const Select = SelectPrimitive.Root;
-export const SelectGroup = SelectPrimitive.Group;
-export const SelectValue = SelectPrimitive.Value;
+export const Select = UiBaseSelect;
+export const SelectGroup = UiBaseSelectGroup;
+export const SelectValue = UiBaseSelectValue;
 
-export interface SelectTriggerProps extends React.ComponentPropsWithoutRef<
-  typeof SelectPrimitive.Trigger
+export interface SelectTriggerProps extends Omit<
+  React.ComponentPropsWithoutRef<typeof UiBaseSelectTrigger>,
+  "size"
 > {
   sizeVariant?: "sm" | "md";
 }
 
 export const SelectTrigger = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Trigger>,
+  React.ElementRef<typeof UiBaseSelectTrigger>,
   SelectTriggerProps
 >(({ className = "", children, sizeVariant = "sm", ...props }, ref) => (
-  <SelectPrimitive.Trigger
+  <UiBaseSelectTrigger
     ref={ref}
-    className={`console-input flex w-full items-center justify-between gap-2 text-slate-800 transition-colors ${
+    size={sizeVariant === "sm" ? "sm" : "default"}
+    className={`console-input w-full ${
       sizeVariant === "sm"
         ? "min-h-8 px-2 py-1 text-xs"
         : "min-h-9 px-3 py-1 text-[13px]"
@@ -28,87 +43,61 @@ export const SelectTrigger = React.forwardRef<
     {...props}
   >
     <div className="flex-1 truncate text-left">{children}</div>
-    <SelectPrimitive.Icon asChild>
-      <Icon name="expand_more" size={16} className="console-muted shrink-0" />
-    </SelectPrimitive.Icon>
-  </SelectPrimitive.Trigger>
+  </UiBaseSelectTrigger>
 ));
-SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
+SelectTrigger.displayName = "LegacyCompatSelectTrigger";
 
 export const SelectContent = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
+  React.ElementRef<typeof UiBaseSelectContent>,
+  React.ComponentPropsWithoutRef<typeof UiBaseSelectContent>
 >(({ className = "", children, position = "popper", ...props }, ref) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      ref={ref}
-      className={`console-palette console-panel relative z-50 min-w-[8rem] max-h-80 overflow-y-auto p-1 text-slate-700 shadow-lg ${
-        position === "popper"
-          ? "data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1"
-          : ""
-      } ${className}`}
-      position={position}
-      {...props}
-    >
-      <SelectPrimitive.Viewport
-        className={
-          position === "popper"
-            ? "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
-            : ""
-        }
-      >
-        {children}
-      </SelectPrimitive.Viewport>
-    </SelectPrimitive.Content>
-  </SelectPrimitive.Portal>
+  <UiBaseSelectContent
+    ref={ref}
+    position={position}
+    className={`console-palette console-panel max-h-80 p-1 ${className}`}
+    {...props}
+  >
+    {children}
+  </UiBaseSelectContent>
 ));
-SelectContent.displayName = SelectPrimitive.Content.displayName;
+SelectContent.displayName = "LegacyCompatSelectContent";
 
 export const SelectLabel = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
+  React.ElementRef<typeof UiBaseSelectLabel>,
+  React.ComponentPropsWithoutRef<typeof UiBaseSelectLabel>
 >(({ className = "", ...props }, ref) => (
-  <SelectPrimitive.Label
+  <UiBaseSelectLabel
     ref={ref}
     className={`console-muted px-2 py-1 text-xs font-medium ${className}`}
     {...props}
   />
 ));
-SelectLabel.displayName = SelectPrimitive.Label.displayName;
+SelectLabel.displayName = "LegacyCompatSelectLabel";
 
 export const SelectItem = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
+  React.ElementRef<typeof UiBaseSelectItem>,
+  React.ComponentPropsWithoutRef<typeof UiBaseSelectItem>
 >(({ className = "", children, ...props }, ref) => (
-  <SelectPrimitive.Item
+  <UiBaseSelectItem
     ref={ref}
-    className={`relative flex w-full cursor-pointer select-none items-center min-h-8 rounded-md pl-2 pr-8 text-[13px] text-slate-700 outline-none hover:bg-[var(--console-hover)] focus:bg-[var(--console-selected)] focus:text-brand-900 data-[disabled]:pointer-events-none data-[disabled]:opacity-40 transition-colors ${className}`}
+    className={`min-h-8 rounded-md text-[13px] ${className}`}
     {...props}
   >
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-    <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
-      <SelectPrimitive.ItemIndicator>
-        <Icon name="check" size={14} className="text-brand-600" />
-      </SelectPrimitive.ItemIndicator>
-    </span>
-  </SelectPrimitive.Item>
+    {children}
+  </UiBaseSelectItem>
 ));
-SelectItem.displayName = SelectPrimitive.Item.displayName;
+SelectItem.displayName = "LegacyCompatSelectItem";
 
 export const SelectSeparator = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
+  React.ElementRef<typeof UiBaseSelectSeparator>,
+  React.ComponentPropsWithoutRef<typeof UiBaseSelectSeparator>
 >(({ className = "", ...props }, ref) => (
-  <SelectPrimitive.Separator
-    ref={ref}
-    className={`-mx-1 my-1 h-px bg-slate-100 ${className}`}
-    {...props}
-  />
+  <UiBaseSelectSeparator ref={ref} className={className} {...props} />
 ));
-SelectSeparator.displayName = SelectPrimitive.Separator.displayName;
+SelectSeparator.displayName = "LegacyCompatSelectSeparator";
 
 /**
- * 开箱即用的通用 Select 组件，包装 Radix UI Select，支持空值友好映射与传统 select API 习惯。
+ * 开箱即用的通用 Select 兼容包装（过渡期保留，P2-T066 清退）。
  */
 export interface UiSelectOption {
   value: string;

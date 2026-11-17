@@ -1,0 +1,126 @@
+/* Shared semantic design tokens for @docfabric/ui and console chrome.
+ *
+ * Scoped cleanly via `--console-*` and semantic UI tokens so `.kdoc-body`
+ * (`--kdoc-*` / `--reader-*` / `--preview-*`) and Site ThemePreview remain
+ * completely isolated.
+ */
+:root {
+  --console-surface-channels: 255 255 255;
+  --console-canvas-channels: 244 246 244;
+  --console-sidebar-channels: 234 239 236;
+  --console-hover-channels: 238 242 239;
+  --console-line-channels: 219 226 221;
+  --console-control-line-channels: 189 204 195;
+  --console-ink-channels: 26 40 33;
+  --console-secondary-channels: 57 75 65;
+  --console-muted-channels: 81 100 89;
+  --console-accent-channels: 26 94 72;
+  --console-accent-strong-channels: 18 72 54;
+  --console-on-accent-channels: 255 255 255;
+  --console-selected-channels: 225 239 231;
+  --console-selection-line-channels: 185 215 198;
+
+  --console-surface: rgb(var(--console-surface-channels));
+  --console-canvas: rgb(var(--console-canvas-channels));
+  --console-sidebar: rgb(var(--console-sidebar-channels));
+  --console-hover: rgb(var(--console-hover-channels));
+  --console-line: rgb(var(--console-line-channels));
+  --console-control-line: rgb(var(--console-control-line-channels));
+  --console-ink: rgb(var(--console-ink-channels));
+  --console-secondary: rgb(var(--console-secondary-channels));
+  --console-muted: rgb(var(--console-muted-channels));
+  --console-accent: rgb(var(--console-accent-channels));
+  --console-accent-strong: rgb(var(--console-accent-strong-channels));
+  --console-on-accent: rgb(var(--console-on-accent-channels));
+  --console-selected: rgb(var(--console-selected-channels));
+  --console-selection-line: rgb(var(--console-selection-line-channels));
+  --console-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --console-surface-rgb: var(--console-surface-channels);
+  --console-canvas-rgb: var(--console-canvas-channels);
+  --console-hover-rgb: var(--console-hover-channels);
+  --console-line-rgb: var(--console-line-channels);
+  --console-control-line-rgb: var(--console-control-line-channels);
+  --console-ink-rgb: var(--console-ink-channels);
+  --console-secondary-rgb: var(--console-secondary-channels);
+  --console-muted-rgb: var(--console-muted-channels);
+  --console-accent-rgb: var(--console-accent-channels);
+  --console-accent-strong-rgb: var(--console-accent-strong-channels);
+  --console-selected-rgb: var(--console-selected-channels);
+  --console-selection-line-rgb: var(--console-selection-line-channels);
+
+  /* Shadcn & DocFabric semantic UI surface tokens */
+  --radius: 0.5rem;
+  --background: var(--console-canvas);
+  --foreground: var(--console-ink);
+  --surface: var(--console-surface);
+  --surface-foreground: var(--console-ink);
+  --card: var(--console-surface);
+  --card-foreground: var(--console-ink);
+  --popover: var(--console-surface);
+  --popover-foreground: var(--console-ink);
+  --primary: var(--console-accent);
+  --primary-foreground: var(--console-on-accent);
+  --primary-hover: var(--console-accent-strong);
+  --secondary: var(--console-hover);
+  --secondary-foreground: var(--console-secondary);
+  --muted: var(--console-sidebar);
+  --muted-foreground: var(--console-muted);
+  --accent: var(--console-selected);
+  --accent-foreground: var(--console-ink);
+  --border: var(--console-line);
+  --input: var(--console-control-line);
+  --ring: var(--console-accent);
+
+  /* Status tokens (WCAG AA >= 4.5:1 on light themes) */
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-surface: #fef2f2;
+  --destructive-surface-foreground: #991b1b;
+  --destructive-border: #fecaca;
+
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --success-surface: #ecfdf5;
+  --success-surface-foreground: #065f46;
+  --success-border: #a7f3d0;
+
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --warning-surface: #fffbeb;
+  --warning-surface-foreground: #92400e;
+  --warning-border: #fde68a;
+
+  --info: #1d4ed8;
+  --info-foreground: #ffffff;
+  --info-surface: #eff6ff;
+  --info-surface-foreground: #1e40af;
+  --info-border: #bfdbfe;
+}
+
+:root[data-console-appearance="dark"],
+[data-console-appearance="dark"] {
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-surface: #36171a;
+  --destructive-surface-foreground: #fecaca;
+  --destructive-border: #7f1d1d;
+
+  --success: #34d399;
+  --success-foreground: #071c10;
+  --success-surface: #132b20;
+  --success-surface-foreground: #86efac;
+  --success-border: #166534;
+
+  --warning: #f59e0b;
+  --warning-foreground: #1c1404;
+  --warning-surface: #2e220d;
+  --warning-surface-foreground: #fde68a;
+  --warning-border: #92400e;
+
+  --info: #38bdf8;
+  --info-foreground: #082032;
+  --info-surface: #112636;
+  --info-surface-foreground: #bae6fd;
+  --info-border: #1e40af;
+}

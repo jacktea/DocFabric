@@ -34,6 +34,11 @@ const forbidden = [
       /import\s+type\s*[^;]*\b(EditorService|AssetService|SnippetService)\b/,
     why: "engine must not depend on concrete host services",
   },
+  {
+    pattern:
+      /from\s+["'](?:radix-ui(?:\/[^"']*)?|@radix-ui\/[^"']+|@base-ui\/[^"']+)["']/,
+    why: "editor chrome must consume Radix primitives through @docfabric/ui",
+  },
 ];
 
 test("engine sources stay inside the package boundary", () => {

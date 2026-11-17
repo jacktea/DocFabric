@@ -1,4 +1,6 @@
 import React, {
+  Suspense,
+  lazy,
   useState,
   useEffect,
   useCallback,
@@ -33,10 +35,17 @@ import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
 import { LoginPage } from "./components/auth/LoginPage.tsx";
 import { ForcePasswordChange } from "./components/auth/ForcePasswordChange.tsx";
 import { AuthProvider, useAuth } from "./auth/AuthProvider.tsx";
+import { Toaster } from "@docfabric/ui/components/sonner";
 import { ThemeProvider } from "./theme/ThemeProvider.tsx";
 import { initializeConsoleTheme } from "./theme/consoleThemes.ts";
 
 initializeConsoleTheme();
+
+const UiShowcasePage = lazy(() =>
+  import("./components/dev/UiShowcasePage.tsx").then((mod) => ({
+    default: mod.UiShowcasePage,
+  })),
+);
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "./services/http.ts";
 import {
   FixtureOrganizationMemberService,
@@ -116,6 +125,7 @@ export const App: React.FC = () => (
     <AuthProvider>
       <AuthGate />
     </AuthProvider>
+    <Toaster />
   </ThemeProvider>
 );
 
@@ -211,6 +221,10 @@ const AppRoot: React.FC = () => {
     const [path, query] = window.location.hash.replace(/^#\/?/, "").split("?");
     return organizationNav(path, new URLSearchParams(query).get("orgNav"));
   });
+  const [isUiShowcaseRoute, setIsUiShowcaseRoute] = useState(
+    () =>
+      window.location.hash.replace(/^#\/?/, "").split("?")[0] === "ui-showcase",
+  );
   const [initialSwitcherOpen, setInitialSwitcherOpen] = useState(false);
   const [initialSearchTerm, setInitialSearchTerm] = useState("");
   const [initialCreateModalOpen, setInitialCreateModalOpen] = useState(false);
@@ -354,6 +368,7 @@ const AppRoot: React.FC = () => {
       const rawHash = window.location.hash.replace(/^#\/?/, "");
       const [path, queryString] = rawHash.split("?");
       const searchParams = new URLSearchParams(queryString || "");
+      setIsUiShowcaseRoute(path === "ui-showcase");
 
       setInitialSwitcherOpen(searchParams.get("switcher") === "open");
       setInitialCreateModalOpen(searchParams.get("create") === "open");
@@ -518,6 +533,24 @@ const AppRoot: React.FC = () => {
   const orgFilteredShell = shellProjects.filter(
     (project) => project.orgId === shellOrg.id,
   );
+
+  if (isUiShowcaseRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-background text-sm text-muted-foreground">
+            正在加载组件展示…
+          </div>
+        }
+      >
+        <UiShowcasePage
+          onBack={() => {
+            window.location.hash = `#/org${demo ? "?demo=fixture" : ""}`;
+          }}
+        />
+      </Suspense>
+    );
+  }
 
   if (activeScope === "org") {
     const sidebarProps = {

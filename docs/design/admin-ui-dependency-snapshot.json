@@ -379,6 +379,17 @@
         "prettier": "^3.5.3"
       },
       "prerelease": false
+    },
+    {
+      "name": "happy-dom",
+      "version": "21.0.4",
+      "published_at": "2026-10-20T18:05:53.295Z",
+      "source": "https://registry.npmjs.org/happy-dom",
+      "engines": {
+        "node": ">=20.0.0"
+      },
+      "peerDependencies": {},
+      "prerelease": false
     }
   ],
   "node": {

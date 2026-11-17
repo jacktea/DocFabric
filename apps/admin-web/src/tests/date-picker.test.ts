@@ -78,16 +78,26 @@ test("datePickerModel: resolveCalendarYearBounds expands around selected and bou
   assert.equal(expanded.endMonth.getFullYear(), 2042);
 });
 
-test("UiDatePicker replaces native date inputs in AnalyticsDashboardView and DocumentEditor using unified console tokens", () => {
+test("UiDatePicker delegates to @docfabric/ui DatePicker and replaces native date inputs without direct Radix imports", () => {
   const pickerSource = fs.readFileSync(
     path.resolve(__dirname, "../components/common/DatePicker.tsx"),
     "utf8",
   );
-  assert.match(pickerSource, /@radix-ui\/react-popover/);
-  assert.match(pickerSource, /react-day-picker/);
-  assert.match(pickerSource, /console-palette console-panel/);
-  assert.match(pickerSource, /console-input/);
+  assert.match(pickerSource, /@docfabric\/ui\/components\/date-picker/);
+  assert.doesNotMatch(pickerSource, /@radix-ui\//);
   assert.doesNotMatch(pickerSource, /\bindigo-\d+/);
+
+  const uiDatePickerSource = fs.readFileSync(
+    path.resolve(
+      __dirname,
+      "../../../../packages/ui/src/components/date-picker.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(uiDatePickerSource, /\.\/popover\.tsx/);
+  assert.match(uiDatePickerSource, /\.\/calendar\.tsx/);
+  assert.match(uiDatePickerSource, /react-day-picker/);
+  assert.match(uiDatePickerSource, /bg-surface|border-input/);
 
   for (const relPath of [
     "../components/analytics/AnalyticsDashboardView.tsx",

@@ -83,3 +83,16 @@
   - 移除 `apps/admin-web/package.json` 中的 `postcss` (`8.5.3`) 与 `autoprefixer` (`10.4.20`)；
   - 删除 `apps/admin-web/tailwind.config.js` 与 `apps/admin-web/postcss.config.js`；生产链路仅保留 `@tailwindcss/vite` 单一版本编译。
 - **最低浏览器支持交集**：按 Vite 8.3.8（`Chrome/Edge >= 111`、`Firefox >= 114`、`Safari/iOS Safari >= 16.4`）与 Tailwind CSS 4.3.5（`Chrome >= 111`、`Safari >= 16.4`、`Firefox >= 128`）取交集，收口为 `Chrome >= 111`、`Edge >= 111`、`Firefox >= 128`、`Safari >= 16.4`、`iOS Safari >= 16.4`（同步写入 [toolchain.md](../development/toolchain.md)）。
+
+## P2-T055 实施冻结结果（2026-11-17）
+
+- **共享组件包（`packages/ui`，`@docfabric/ui`）精确安装并验证**：
+  - 根 `package.json#devDependencies`：`shadcn` `4.23.0`（MIT）、`@axe-core/playwright` `4.14.0`（MPL-2.0）。
+  - `packages/ui` 运行依赖：`radix-ui` `1.8.1`（MIT）、`class-variance-authority` `0.7.1`（Apache-2.0）、`clsx` `2.1.1`（MIT）、`tailwind-merge` `3.7.0`（MIT）、`tw-animate-css` `1.4.0`（MIT）、`lucide-react` `1.74.0`（ISC，发布于 `2026-11-17T06:12:51.800Z`，已在 `pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 显式豁免）、`sonner` `2.0.8`（MIT）、`react-day-picker` `10.0.2`（MIT）。
+  - `packages/ui` `peerDependencies`：`react` `>=19.3.1 <20`、`react-dom` `>=19.3.1 <20`（实测工作区仅存在唯一 `react@19.3.1` / `react-dom@19.3.1`，`@docfabric/ui` 与 `apps/admin-web`、`packages/kdoc-editor` 解析同一实例）。
+  - `packages/ui` `devDependencies`：`happy-dom` `21.0.4`（MIT，`engines.node >=20.0.0`，用于 Node 24.12.0 原生 `node --test` 真实 DOM / Portal / Keyboard 交互单测；`jsdom@31.0.1` 因要求 `node >=24.15.0` 不适用当前 `.node-version` `24.12.0` 而放弃）。
+- **单一 Radix 原语收口与冲突剔除**：
+  - `apps/admin-web/package.json` 已移除 `@radix-ui/react-popover`、`@radix-ui/react-select` 与 `react-day-picker`，统一改为依赖 `@docfabric/ui`（`workspace:*`）。
+  - `shadcn@4.23.0` 上游 `new-york-v4/combobox.json` 依赖 `@base-ui/react`，违背单一 Radix base 冻结规则；本仓 `@docfabric/ui` `Combobox` 改用已冻结的 Radix `Popover` + `Input` + `ScrollArea` 原生组合实现，不引入 `@base-ui/react` 或 `@radix-ui/react-*` 散装重复依赖。
+  - `apps/admin-web` 与 `packages/kdoc-editor` 已配置 lint 边界检查（[check-ui-boundaries.mjs](../../apps/admin-web/scripts/check-ui-boundaries.mjs) 与 [boundary.test.ts](../../packages/kdoc-editor/tests/boundary.test.ts)），禁止消费代码直接导入 `radix-ui`、`@radix-ui/*` 或 `@base-ui/*`。
+- **上游 Registry 溯源**：28 项已获取的 `https://ui.shadcn.com/r/styles/new-york-v4/<item>.json` 与 3 项本地组合实现（`combobox` / `date-picker` / `icon`）的逐文件 SHA-256、CLI 版本、获取时间、上游提交 `e62c9435fff729a175f38983dee73b2cb4f6a069`、许可证（MIT）与本地定制说明已记录在 [packages/ui/UPSTREAM-PROVENANCE.json](../../packages/ui/UPSTREAM-PROVENANCE.json)。

@@ -1,9 +1,14 @@
 @import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "@docfabric/ui/styles/tokens.css";
+
+@custom-variant dark (&:where([data-console-appearance="dark"], [data-console-appearance="dark"] *));
+
 @source "../index.html";
 @source "./**/*.{ts,tsx}";
 @source not "./tests";
 @source "../../../packages/kdoc-editor/src/**/*.{ts,tsx}";
-/* Pre-wired for P2-T055 shared @docfabric/ui package; safe if directory is absent until T055. */
+/* Shared @docfabric/ui package source coverage (P2-T055). */
 @source "../../../packages/ui/src/**/*.{ts,tsx}";
 
 @theme inline {
@@ -12,7 +17,55 @@
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-surface: rgb(var(--console-surface-rgb, 255 255 255));
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-destructive-surface-foreground: var(--destructive-surface-foreground);
+  --color-destructive-border: var(--destructive-border);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-surface: var(--success-surface);
+  --color-success-surface-foreground: var(--success-surface-foreground);
+  --color-success-border: var(--success-border);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-surface-foreground: var(--warning-surface-foreground);
+  --color-warning-border: var(--warning-border);
+
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-surface: var(--info-surface);
+  --color-info-surface-foreground: var(--info-surface-foreground);
+  --color-info-border: var(--info-border);
 
   --color-brand-50: rgb(var(--console-selected-rgb, 238 242 255));
   --color-brand-100: rgb(var(--console-selected-rgb, 224 231 255));
@@ -82,54 +135,8 @@
     "opsz" 20;
 }
 
-/* Console surfaces. KDoc and publication themes own their content styles. */
-:root {
-  --console-surface-channels: 255 255 255;
-  --console-canvas-channels: 244 246 244;
-  --console-sidebar-channels: 234 239 236;
-  --console-hover-channels: 238 242 239;
-  --console-line-channels: 219 226 221;
-  --console-control-line-channels: 189 204 195;
-  --console-ink-channels: 26 40 33;
-  --console-secondary-channels: 57 75 65;
-  --console-muted-channels: 81 100 89;
-  --console-accent-channels: 26 94 72;
-  --console-accent-strong-channels: 18 72 54;
-  --console-on-accent-channels: 255 255 255;
-  --console-selected-channels: 225 239 231;
-  --console-selection-line-channels: 185 215 198;
-
-  --console-surface: rgb(var(--console-surface-channels));
-  --console-canvas: rgb(var(--console-canvas-channels));
-  --console-sidebar: rgb(var(--console-sidebar-channels));
-  --console-hover: rgb(var(--console-hover-channels));
-  --console-line: rgb(var(--console-line-channels));
-  --console-control-line: rgb(var(--console-control-line-channels));
-  --console-ink: rgb(var(--console-ink-channels));
-  --console-secondary: rgb(var(--console-secondary-channels));
-  --console-muted: rgb(var(--console-muted-channels));
-  --console-accent: rgb(var(--console-accent-channels));
-  --console-accent-strong: rgb(var(--console-accent-strong-channels));
-  --console-on-accent: rgb(var(--console-on-accent-channels));
-  --console-selected: rgb(var(--console-selected-channels));
-  --console-selection-line: rgb(var(--console-selection-line-channels));
-  --console-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --console-surface-rgb: var(--console-surface-channels);
-  --console-canvas-rgb: var(--console-canvas-channels);
-  --console-hover-rgb: var(--console-hover-channels);
-  --console-line-rgb: var(--console-line-channels);
-  --console-control-line-rgb: var(--console-control-line-channels);
-  --console-ink-rgb: var(--console-ink-channels);
-  --console-secondary-rgb: var(--console-secondary-channels);
-  --console-muted-rgb: var(--console-muted-channels);
-  --console-accent-rgb: var(--console-accent-channels);
-  --console-accent-strong-rgb: var(--console-accent-strong-channels);
-  --console-selected-rgb: var(--console-selected-channels);
-  --console-selection-line-rgb: var(--console-selection-line-channels);
-}
-
-/* Scoped channels support opacity modifiers on existing Tailwind utilities. */
+/* Console surface channels live in @docfabric/ui/styles/tokens.css.
+ * Scoped channels below preserve opacity modifiers on existing Tailwind utilities. */
 :where(.console-palette, .console-page, .console-management, .console-sidebar) {
   --console-surface-rgb: var(--console-surface-channels);
   --console-canvas-rgb: var(--console-canvas-channels);

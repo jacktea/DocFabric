@@ -153,16 +153,20 @@
     {
       "path": "apps/admin-web/src/components/common/DatePicker.tsx",
       "issue": "P2-T055",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "7d9f47ff9e5b4664877a119cc4efe4d1c265c378154933fac0d56ba5f8fb69f1",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Compat shim delegating to @docfabric/ui DatePicker (Popover + Calendar zhCN) with zero direct Radix/react-day-picker imports in admin-web; scheduled for caller cleanup & removal in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/common/Icon.tsx",
       "issue": "P2-T055",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "0005cafbd83dc7043548aa6a8c929d50082bfb802b15766337249794b7433bf3",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Compat shim re-exporting ConsoleIcon (lucide-react 1.74.0 mapping) from @docfabric/ui."
     },
     {
       "path": "apps/admin-web/src/components/common/ListStates.tsx",
@@ -174,16 +178,20 @@
     {
       "path": "apps/admin-web/src/components/common/OverlayDialog.tsx",
       "issue": "P2-T055",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "7744b9901722065efc44c2cb6326148a55dc954c4e6165d36286f1758b6b0613",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Compat shim delegating to @docfabric/ui Dialog (unpositioned overlay mode) with focus capture/restoration & Portal stack; remove in P2-T066 after modal migrations."
     },
     {
       "path": "apps/admin-web/src/components/common/Select.tsx",
       "issue": "P2-T055",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "4cbf741c6989faaab6cdf77b22efc07e00be2e78fc378189a99e5d9f635269a7",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Compat shim delegating to @docfabric/ui Select (empty sentinel encoding) with zero direct Radix imports in admin-web; remove in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/documents/CreateDocumentModal.tsx",
@@ -707,9 +715,11 @@
     {
       "path": "apps/admin-web/src/theme/ThemeProvider.tsx",
       "issue": "P2-T055",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "34196c826ad3d65f0c41915db93284ff83dfde34e6c211ceac6595f907cefdc3",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Re-exports ThemeProvider / useTheme from @docfabric/ui/theme preserving pine/slate/warm/midnight + system persistence and semantic CSS tokens."
     },
     {
       "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",
@@ -823,5 +833,31 @@
       "../../../packages/ui/src/**/*.{ts,tsx}"
     ],
     "note": "CSS build & compatibility migration completed in P2-T054; component migrations remain Planned for P2-T055..T066."
+  },
+  "p2_t055_ui_foundation": {
+    "date": "2026-11-17",
+    "package": "@docfabric/ui (packages/ui)",
+    "shadcn_cli": "4.23.0",
+    "style": "new-york",
+    "icon_library": "lucide",
+    "radix_package": "radix-ui@1.8.1",
+    "artifacts_added": [
+      "packages/ui/** (27 UI modules, theme tokens/provider, upstream provenance, boundary check, interactive tests)",
+      "apps/admin-web/components.json",
+      "apps/admin-web/scripts/check-ui-boundaries.mjs",
+      "apps/admin-web/src/components/common/datePickerModel.ts (compat delegating to @docfabric/ui)",
+      "apps/admin-web/src/theme/consoleThemes.ts (compat re-export from @docfabric/ui/theme)",
+      "apps/admin-web/src/components/dev/UiShowcasePage.tsx (#/ui-showcase)"
+    ],
+    "compat_shims_scheduled_for_p2_t066_removal": [
+      "apps/admin-web/src/components/common/Select.tsx",
+      "apps/admin-web/src/components/common/OverlayDialog.tsx",
+      "apps/admin-web/src/components/common/DatePicker.tsx",
+      "apps/admin-web/src/components/common/datePickerModel.ts",
+      "apps/admin-web/src/components/common/Icon.tsx",
+      "apps/admin-web/src/theme/consoleThemes.ts",
+      "apps/admin-web/src/theme/ThemeProvider.tsx"
+    ],
+    "note": "P2-T055 shared component package, 4-theme semantic tokens, showcase route, and legacy shims completed; business page migrations remain Planned for P2-T056..T066."
   }
 }
