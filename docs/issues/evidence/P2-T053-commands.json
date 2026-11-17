@@ -1,0 +1,171 @@
+{
+  "issue": "P2-T053",
+  "title": "最新稳定前端工具链与依赖基线",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline": "bc1dc3e9a57c63b3617199cb45be5648a21edd87",
+  "main_origin": "3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "candidate": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "environment": {
+    "os": "macOS arm64",
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "GOTOOLCHAIN": "local",
+    "CI": "true"
+  },
+  "decisions": {
+    "node_24_retained": "24.12.0 retained per user confirmation; satisfies all upgraded and planned frontend package engines (max required >=22.19.0 / >=22.12.0).",
+    "typescript_7_paused": "typescript@7.0.2 paused at 5.9.3 per ADR-051 and user confirmation: openapi-typescript@7.13.0 crashes at runtime (TypeError: Cannot read properties of undefined (reading 'createKeywordTypeNode')) and pnpm peers check reports 3 unmet peer typescript errors.",
+    "pnpm_allow_builds": "esbuild and sharp explicitly allowed in pnpm-workspace.yaml allowBuilds for astro@5.4.2 transitive dependencies."
+  },
+  "performance_comparison": {
+    "pre_upgrade_baseline": {
+      "commit": "bc1dc3e9a57c63b3617199cb45be5648a21edd87",
+      "node": "24.12.0",
+      "vite": "6.2.0",
+      "react": "19.0.0",
+      "tiptap": "3.32.0",
+      "admin_build_seconds": 2.78,
+      "total_js_raw_bytes": 2623923,
+      "total_js_gzip_bytes": 687791,
+      "total_css_raw_bytes": 151644,
+      "total_css_gzip_bytes": 27377,
+      "medians_5_runs_ms": {
+        "hubLoadMs": 87.1,
+        "docsListLoadMs": 21.95,
+        "docsFilterMs": 55.55,
+        "editorLoadMs": 790.21,
+        "editorTypeMs": 75.6
+      }
+    },
+    "post_upgrade": {
+      "commit": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+      "node": "24.12.0",
+      "vite": "8.3.8",
+      "react": "19.3.1",
+      "tiptap": "3.34.0",
+      "admin_build_seconds": 1.44,
+      "total_js_raw_bytes": 2644563,
+      "total_js_gzip_bytes": 674872,
+      "total_css_raw_bytes": 147972,
+      "total_css_gzip_bytes": 27027,
+      "medians_5_runs_ms": {
+        "hubLoadMs": 85.02,
+        "docsListLoadMs": 23.62,
+        "docsFilterMs": 56.42,
+        "editorLoadMs": 786.93,
+        "editorTypeMs": 74.54
+      }
+    },
+    "deltas": {
+      "total_js_gzip_pct": -1.88,
+      "total_css_gzip_pct": -1.28,
+      "within_spec_thresholds": true
+    }
+  },
+  "commands": [
+    {
+      "id": "pre-upgrade-build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "candidate": "bc1dc3e9a57c63b3617199cb45be5648a21edd87",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" pnpm build",
+      "exit_code": 0,
+      "summary": "Pre-upgrade build succeeded (admin-web Vite 6.2.0 in 2.78s)"
+    },
+    {
+      "id": "pre-upgrade-perf",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "candidate": "bc1dc3e9a57c63b3617199cb45be5648a21edd87",
+      "command": "node .../scratch/perf-baseline.mjs",
+      "exit_code": 0,
+      "summary": "1 warmup + 5 samples on built dist: totalJsGzip=687791, totalCssGzip=27377, hub=87.10ms, editor=790.21ms, 0 pageerror"
+    },
+    {
+      "id": "ts7-probe-install-and-codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm peers check && node -e 'import(\"./scripts/api-codegen.mjs\").then(m => m.generate(\"check\"))'",
+      "exit_code": 1,
+      "summary": "Recorded blocker: openapi-typescript@7.13.0 crashes with TypeError (ts.factory undefined) under typescript@7.0.2; 3 unmet peer typescript errors."
+    },
+    {
+      "id": "pnpm-install-and-peers-check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm install && pnpm peers check",
+      "exit_code": 0,
+      "summary": "pnpm 12.21.0 installed cleanly with allowBuilds (esbuild, sharp); No peer dependency issues found."
+    },
+    {
+      "id": "root-six-checks-working-tree",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "All six root checks passed on upgraded toolchain (Go 1.25.5, Node 24.12.0, pnpm 12.21.0, TS 5.9.3)."
+    },
+    {
+      "id": "post-upgrade-perf",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node .../scratch/perf-baseline.mjs",
+      "exit_code": 0,
+      "summary": "1 warmup + 5 samples on upgraded built dist: totalJsGzip=674872 (-1.88%), totalCssGzip=27027 (-1.28%), hub=85.02ms, editor=786.93ms, 0 pageerror"
+    },
+    {
+      "id": "browser-and-real-core-smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node .../scratch/P2-T053-smoke.mjs",
+      "exit_code": 0,
+      "summary": "Verified admin dist DatePicker/Editor TOC/Undo-Redo, Astro site-renderer dist, and disposable Postgres 17.2 + RustFS + Core save/submit/approve/site draft preview + Analytics DatePicker."
+    },
+    {
+      "id": "workspace-package-tests",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "for pkg in packages/kdoc-renderer packages/kdoc-tiptap packages/kdoc-editor apps/site-renderer apps/admin-web; do pnpm --dir \"$pkg\" test; done",
+      "exit_code": 0,
+      "summary": "kdoc-renderer 19/19, kdoc-tiptap 117/117, kdoc-editor 59/59, site-renderer 62/62, admin-web 478/478."
+    },
+    {
+      "id": "clean-worktree-ci-checks",
+      "cwd": "/tmp/docfabric-p2-t053.WmPvZW/ci-checks",
+      "candidate": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+      "command": "CI=true GOTOOLCHAIN=local pnpm install --frozen-lockfile && pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "local_log_sha256": "fa0b23f72473e2c07a04ae439b5a45245594963ea8fff4dae02d50148336be48",
+      "summary": "Clean checkout full CI checks sequence passed: root 87, admin 478, site-renderer 62, kdoc-editor 59, kdoc-renderer 19, kdoc-tiptap 117, core-client, Go tests, OpenAPI 0.66.0/175 ops, 48 migrations."
+    },
+    {
+      "id": "clean-worktree-first-test",
+      "cwd": "/tmp/docfabric-p2-t053.WmPvZW/first-test",
+      "candidate": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+      "command": "CI=true GOTOOLCHAIN=local pnpm install --frozen-lockfile && pnpm test",
+      "exit_code": 0,
+      "local_log_sha256": "56cfbd5767798ae362969e8a979417f83a1925d61e4d3d1c7ad129ae9396aaf8",
+      "summary": "Clean checkout with zero pre-existing dist passed direct pnpm test (prerequisite packages auto-built via pnpm recursive graph)."
+    },
+    {
+      "id": "clean-worktree-first-build",
+      "cwd": "/tmp/docfabric-p2-t053.WmPvZW/first-build",
+      "candidate": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+      "command": "CI=true GOTOOLCHAIN=local pnpm install --frozen-lockfile && pnpm build",
+      "exit_code": 0,
+      "local_log_sha256": "69d30488d009e6c61c5ea59609d8263af4bfd0e6582eedf06efd43936845776a",
+      "summary": "Clean checkout passed direct pnpm build; verified all package dist JS/d.ts and both app dist/index.html."
+    },
+    {
+      "id": "db-smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "candidate": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exit_code": 0,
+      "summary": "Disposable PostgreSQL 17.2: 48 ordered migrations, 127 tables, replay and drift rejection passed."
+    },
+    {
+      "id": "server-smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "candidate": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+      "command": "pnpm server:smoke",
+      "exit_code": 0,
+      "summary": "Disposable PostgreSQL 17.2 + RustFS + Go server binary: /healthz, /readyz, 401 gate, SIGTERM exit 0, 0 leaked connections."
+    }
+  ]
+}

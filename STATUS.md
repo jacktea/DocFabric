@@ -1,3 +1,7 @@
+## 2026-11-17 P2-T053 最新稳定前端工具链与依赖基线
+
+[P2-T053](docs/issues/phase-2/P2-T053.md) **Done / self_review_passed（单独自审，非独立审查）**，本地实现候选 `40ef4b5`。完成前端工具链与验证依赖升级锁定：`pnpm@12.21.0`（`allowBuilds` 显式放行 `esbuild`/`sharp`）、`react`/`react-dom@19.3.1`、`@types/react*` `19.3.0`、`@types/node@24.19.2`、`vite@8.3.8`、`@vitejs/plugin-react@6.3.0`、`@tiptap/*@3.34.0`、`prettier@3.10.1`、`prettier-plugin-astro@1.1.2`、`playwright@1.65.1`、`material-symbols@0.49.0`。按用户确认 Node 保持 `24.12.0`（满足全部包的 `engines.node`）；按 [ADR-051](docs/adr/ADR-051-admin-ui-system.md#p2-t053-实施基线修订2026-11-17) 暂停 `typescript@7.0.2` 并固定 `5.9.3`（实测 `openapi-typescript@7.13.0` 运行期调用 TS 5 JS AST API 崩溃且 `pnpm peers check` 报 3 处 `unmet peer typescript`）。`pnpm peers check` 零问题；三份独立干净 worktree（`ci-checks`、`first-test`、`first-build`）、`db:smoke`、`server:smoke`、子包单测（root 87 / admin 478 / site-renderer 62 / kdoc-editor 59 / kdoc-renderer 19 / kdoc-tiptap 117 / Go）、DatePicker/TOC/Undo-Redo 与真实 Core 保存/提审/批准/草稿预览 smoke 均通过，构建 JS/CSS gzip 略减、Vite 构建提速 ~48% 且交互中位数无退化。仅本地提交，未 push/merge/deploy；既有 V1 readiness 问题不因升级结案。下一候选仅 [P2-T054 交接](docs/issues/handoffs/P2-T054-next-session.md)。[证据](docs/issues/evidence/P2-T053.md) · [命令台账](docs/issues/evidence/P2-T053-commands.json)
+
 ## 2026-11-17 管理端 shadcn/ui 改造规划
 
 原 `codex/phase-7-internal-knowledge-access@f02fb41` 经锁文件纯格式及 codegen 摘要修复后，已快进合入并推送 `main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093`（65 个提交，含本次维护提交）。远端 SHA 已核对。新本地分支 `codex/admin-ui-shadcn` 从此创建。合并前根六项均退出 0；本轮未重跑真实数据库/浏览器全验收，不代表 V1 发布就绪。
