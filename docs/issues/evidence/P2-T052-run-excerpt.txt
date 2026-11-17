@@ -89,3 +89,20 @@ scripts/kdoc-render-consistency.mjs(622,20): error TS2345: Argument of type '{ l
 
 [prettier] exit 0
 All matched files use Prettier code style!
+
+[review-joint] exit 0
+PASS P2-T052: both settings journeys and archive preserve one live Active Publication and its pinned content
+=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===
+
+[review-core] exit 0
+    --- PASS: TestAnalyticsEventsIntegration/search_aggregation_and_retention_boundary (0.02s)
+PASS: 105 live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.
+PASS: 3354 actual HTTP responses (3227 predecessor + 127 joint) validated against formal OpenAPI schemas and headers; all 175 operations covered; 114 from the P3-T014 publishing joint acceptance suite; 66 from the P4-T008 first-document closed-loop search-joint suite.
+PASS: 5 Organization profile events with immutable paired audit rows satisfy the formal Organization-scoped schemas.
+PASS: 1395 live Core events and paired audits validate against formal V1 schemas; all 41 source kinds and 60 mutation operations covered; envelope columns and exact immutable Revision/Asset/Snippet sources match.
+
+[capture-review] exit 0
+PASS U01/U02 browser offline retry, pending submission lock, live 401/403/404/409/412/422, Esc, Tab/Shift-Tab, focus restoration, default theme contrast and 1440/1024/768/390 widths
+PASS U02: 1440/1024/768/390, linked labels, keyboard modal trap/restoration, AX alerts, primary contrast 7.67:1
+PASS P2-T052: both settings journeys and archive preserve one live Active Publication and its pinned content
+=== ALL REAL SEARCH QUERY INTEGRATION SCENARIOS PASSED ===

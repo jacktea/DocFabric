@@ -47,4 +47,4 @@
 
 ## 空间与组织设置增补（2026-11-16）
 
-[完整字段、状态与 S01–S05/O01–O03/U01–U02](space-organization-settings-spec.md)。空间创建/设置覆盖合法字段、默认值继承、冲突、归档和负责人非授权；组织设置覆盖独立路由、只读/编辑、组织切换隔离、名称刷新。均待真实服务与浏览器验证，由 P2-T050～T052、P7-T010～T011 承接。
+[完整字段、状态与 S01–S05/O01–O03/U01–U02](space-organization-settings-spec.md)。空间创建/设置覆盖合法字段、默认值继承、冲突、归档和负责人非授权；组织设置覆盖独立路由、只读/编辑、组织切换隔离、名称刷新。2026-11-17，P2-T052 使用真实 Core、PostgreSQL、Worker 和 Chromium 复验，S01–S05、O01–O03、U01–U02 均通过，单独自审 Done。角色隔离、强 ETag 与持久化、归档拒写和发布边界均有运行证据。两条设置旅程和两次归档的五个观测点返回同一 Active Publication、build 和固定内容摘要。键盘、错误播报及 1440/1024/768/390px 的结论覆盖本机 Chromium。 [联合验收及限制](../issues/evidence/P2-T052.md) · [实际对照](../issues/evidence/P2-T052-observations.json)

@@ -3,7 +3,7 @@
   "date": "2026-11-17",
   "branch": "codex/phase-7-internal-knowledge-access",
   "baseline": "4b4f8d9838c9376ffde2e3410a10760b65f6f943",
-  "candidate": null,
+  "candidate": "03452226362850718b8a7226264cb0b9aa607a47",
   "toolchain": {
     "go_path_prefix": "/Users/xiaogang/sdk/go1.25.5/bin",
     "go": "1.25.5",
@@ -266,6 +266,73 @@
       "local_log": "/tmp/docfabric-p2-t052/midnight-repro.log",
       "started_utc": "2026-11-17T01:18:33Z",
       "finished_utc": "2026-11-17T01:19:08Z"
+    },
+    {
+      "id": "review-joint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "03452226362850718b8a7226264cb0b9aa607a47",
+      "command": "node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "exit_code": 0,
+      "result": "Separate same-executor review reran both journeys on the committed Review candidate.",
+      "local_log": "/tmp/docfabric-p2-t052/review-joint.log",
+      "started_utc": "2026-11-17T01:21:53Z",
+      "finished_utc": "2026-11-17T01:22:22Z"
+    },
+    {
+      "id": "review-core",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "03452226362850718b8a7226264cb0b9aa607a47",
+      "command": "pnpm core:integration",
+      "exit_code": 0,
+      "result": "Normal full Core runner passed again on the Review candidate, including the Analytics UTC boundary child test.",
+      "local_log": "/tmp/docfabric-p2-t052/review-core.log",
+      "started_utc": "2026-11-17T01:21:53Z",
+      "finished_utc": "2026-11-17T01:23:10Z"
+    },
+    {
+      "id": "review-tsc",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "03452226362850718b8a7226264cb0b9aa607a47",
+      "command": "pnpm exec tsc --noEmit",
+      "exit_code": 2,
+      "result": "Review candidate tsc output matches baseline byte for byte.",
+      "local_log": "/tmp/docfabric-p2-t052/review-tsc.log",
+      "started_utc": "2026-11-17T01:21:53Z",
+      "finished_utc": "2026-11-17T01:21:56Z"
+    },
+    {
+      "id": "review-lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "03452226362850718b8a7226264cb0b9aa607a47",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "result": "Review candidate reports only the same baseline pnpm-lock.yaml Prettier warning.",
+      "local_log": "/tmp/docfabric-p2-t052/review-lint.log",
+      "started_utc": "2026-11-17T01:21:53Z",
+      "finished_utc": "2026-11-17T01:21:57Z"
+    },
+    {
+      "id": "review-prettier",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "03452226362850718b8a7226264cb0b9aa607a47",
+      "command": "pnpm exec prettier --check scripts/admin-search-query-core.mjs scripts/space-settings-browser.mjs scripts/organization-settings-browser.mjs scripts/settings-joint-core.mjs docs/issues/evidence/P2-T052-commands.json docs/issues/evidence/P2-T052-observations.json",
+      "exit_code": 0,
+      "result": "Targeted formatting checks on the four acceptance scripts and two evidence JSON files passed.",
+      "local_log": "/tmp/docfabric-p2-t052/review-prettier.log",
+      "started_utc": "2026-11-17T01:21:53Z",
+      "finished_utc": "2026-11-17T01:21:53Z"
+    },
+    {
+      "id": "capture-review",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head_at_run": "03452226362850718b8a7226264cb0b9aa607a47",
+      "command": "env DOCFABRIC_SPACE_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/review-screenshots DOCFABRIC_ORGANIZATION_SETTINGS_SCREENSHOTS=/tmp/docfabric-p2-t052/review-screenshots node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "exit_code": 0,
+      "result": "Joint rerun after waiting two animation frames for Space screenshot capture; working diff to the Review candidate was limited to this screenshot timing adjustment.",
+      "local_log": "/tmp/docfabric-p2-t052/capture-review.log",
+      "started_utc": "2026-11-17T01:23:26Z",
+      "finished_utc": "2026-11-17T01:23:52Z"
     }
-  ]
+  ],
+  "capture_review_script_sha256": "9e607ecb2d03b4ccc5c544caac272d169fcf2bbd8c092f9059803978e5329cd9"
 }

@@ -191,6 +191,12 @@ export async function verifySpaceSettingsBrowser(options) {
   async function capture(page, file) {
     if (!screenshots) return;
     fs.mkdirSync(screenshots, { recursive: true });
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
     await page.screenshot({
       path: path.join(screenshots, file + ".png"),
       animations: "disabled",

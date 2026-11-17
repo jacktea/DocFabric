@@ -1,3 +1,7 @@
+## 2026-11-17 P2-T052 空间与组织设置联合验收
+
+[P2-T052](docs/issues/phase-2/P2-T052.md) **Done / self_review_passed（自审）**，本地 Review 候选 `0345222`。真实 Core、PostgreSQL、Worker 与 Chromium 通过 S01–S05、O01–O03、U01–U02。组织与 Project 四角色权限、设置写入的持久化和强 ETag 均实测。两次设置写入及 Space／Project 归档的五个观测点指向同一 Active Publication 与 build。正常全量 Core 集成通过，Analytics 23:44 UTC 诊断复现测试失败，根 lint 与额外根 TypeScript 的基线失败仍存在。本次结论覆盖设置联合验收。 [证据](docs/issues/evidence/P2-T052.md) · [命令台账](docs/issues/evidence/P2-T052-commands.json) · [下一会话提示词](docs/issues/handoffs/V1-release-readiness-next-session.md)
+
 ## 2026-11-17 P7-T011 组织设置页面与导航闭环
 
 [P7-T011](docs/issues/phase-7/P7-T011.md) **Done / self_review_passed（自审）**，本地实施候选 `2c201d4`。独立 `#/org/settings` 接通真实组织资料、条件写、会话与组织名刷新及四个管理入口，组织切换经项目中心。O01–O03/U01–U02 通过真实 Core/PostgreSQL 与 Chromium 验收。根 lint、根 TypeScript 和全量 Core 的 Analytics 日界失败见[证据](docs/issues/evidence/P7-T011.md)及[台账](docs/issues/evidence/P7-T011-commands.json)。[P2-T052 下一会话提示词](docs/issues/handoffs/P2-T052-next-session.md)。
