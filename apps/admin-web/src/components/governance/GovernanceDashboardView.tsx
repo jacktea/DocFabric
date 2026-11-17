@@ -177,8 +177,7 @@ function GovernanceRow(props: {
   ownerName: string;
   expanded: boolean;
   health:
-    | { loading: boolean; value?: DocumentHealth; error?: ViewError }
-    | undefined;
+    { loading: boolean; value?: DocumentHealth; error?: ViewError } | undefined;
   onToggle: () => void;
   onRetryHealth: () => void;
   onOpen: (locale: string, extra?: { blockId?: string }) => void;

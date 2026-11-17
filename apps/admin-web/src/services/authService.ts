@@ -2,10 +2,7 @@ import { DEFAULT_API_BASE_URL, apiFetch } from "./http.ts";
 
 export type AuthMethod = "oidc" | "password";
 export type OrganizationRole =
-  | "administrator"
-  | "editor"
-  | "reviewer"
-  | "viewer";
+  "administrator" | "editor" | "reviewer" | "viewer";
 
 export interface AuthSession {
   principalId: string;

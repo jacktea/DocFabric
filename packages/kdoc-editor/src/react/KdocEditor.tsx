@@ -1796,8 +1796,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         ? "Start writing, or type “/” to insert content…"
         : defaultEmptyHint);
     const bodyStyle = { "--kdoc-empty-hint": JSON.stringify(hint) } as
-      | CSSProperties
-      | undefined;
+      CSSProperties | undefined;
 
     return (
       <div className={className} ref={setRootNode} data-kdoc-editor="">
@@ -1992,8 +1991,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       : undefined;
                     const current =
                       (editor.getAttributes("snippetRef").revision as
-                        | number
-                        | undefined) ?? 1;
+                        number | undefined) ?? 1;
                     if (approved && approved.length > 0)
                       return (
                         <label className="text-slate-600 ml-1">

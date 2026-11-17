@@ -2697,10 +2697,7 @@ export interface components {
     CrossSiteNavigationProblem: {
       /** @enum {string} */
       code:
-        | "UNAUTHENTICATED"
-        | "FORBIDDEN"
-        | "NOT_FOUND"
-        | "SERVICE_UNAVAILABLE";
+        "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "SERVICE_UNAVAILABLE";
       traceId: string;
     };
     PublicationRollback: {
@@ -3512,8 +3509,7 @@ export interface components {
     };
     /** @description Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here. */
     EditorialKDoc:
-      | components["schemas"]["KDoc"]
-      | components["schemas"]["KDocV2"];
+      components["schemas"]["KDoc"] | components["schemas"]["KDocV2"];
     /** @description Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy. */
     WorkingCopy: {
       documentId: components["schemas"]["Id"];
@@ -3732,11 +3728,7 @@ export interface components {
     };
     /** @enum {string} */
     AssetPreviewState:
-      | "pending"
-      | "retrying"
-      | "ready"
-      | "unavailable"
-      | "failed";
+      "pending" | "retrying" | "ready" | "unavailable" | "failed";
     /** @enum {string} */
     AssetPreviewIssue:
       | "unsupportedSvg"
@@ -5145,8 +5137,7 @@ export interface components {
       applicableProductVersionIds: components["schemas"]["ProductVersionIds"];
       revisionCount: number;
       latestRevision:
-        | components["schemas"]["ApiDefinitionLatestRevision"]
-        | null;
+        components["schemas"]["ApiDefinitionLatestRevision"] | null;
       ownerUserId: components["schemas"]["NullableId"];
       ownerTeamId: components["schemas"]["NullableId"];
       authorization: components["schemas"]["AuthorizationContext"];
@@ -5298,8 +5289,7 @@ export interface components {
       responses: components["schemas"]["ApiContractResponse"][];
       /** @description Null means the operation omitted security and inherits the root. An empty array is an explicit "no authentication" override. */
       security:
-        | components["schemas"]["ApiContractSecurityRequirement"][]
-        | null;
+        components["schemas"]["ApiContractSecurityRequirement"][] | null;
       /** @description True when the operation declared security itself. */
       securityExplicit: boolean;
     };

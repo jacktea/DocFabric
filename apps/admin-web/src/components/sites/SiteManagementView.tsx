@@ -178,17 +178,17 @@ export function SiteManagementView({
   const frozen = context?.project.lifecycle === "archived";
   const canEdit = Boolean(
     selected &&
-      !frozen &&
-      (administrator ||
-        selected.value.ownerUserId ===
-          context?.project.authorization.principalId),
+    !frozen &&
+    (administrator ||
+      selected.value.ownerUserId ===
+        context?.project.authorization.principalId),
   );
   const conflict =
     (error as (Error & { status?: number }) | null)?.status === 412;
   const dirty = Boolean(
     selected &&
-      draft &&
-      JSON.stringify(selected.value.draft) !== JSON.stringify(draft),
+    draft &&
+    JSON.stringify(selected.value.draft) !== JSON.stringify(draft),
   );
   if (loading) return <ViewSkeleton label="正在加载发布站点…" />;
   if (!context)

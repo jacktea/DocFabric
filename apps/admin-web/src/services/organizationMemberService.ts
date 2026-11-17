@@ -89,9 +89,7 @@ export interface FixtureOrganizationMemberOptions {
  * the same server-side authority checks: a non-administrator cannot mutate,
  * and the last Organization administrator cannot be demoted or removed.
  */
-export class FixtureOrganizationMemberService
-  implements OrganizationMemberService
-{
+export class FixtureOrganizationMemberService implements OrganizationMemberService {
   readonly demo = true;
   private organizationId: string;
   private members: Map<string, CoreOrganizationMember>;
@@ -349,9 +347,7 @@ export function describeOrganizationMemberProblem(
   }
 }
 
-export class HttpOrganizationMemberService
-  implements OrganizationMemberService
-{
+export class HttpOrganizationMemberService implements OrganizationMemberService {
   readonly demo = false;
   private readonly baseUrl: string;
   private readonly getHeaders: () => Record<string, string>;

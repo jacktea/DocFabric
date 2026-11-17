@@ -66,11 +66,7 @@ const STEP_LABELS: Record<OnboardingStepId, string> = {
 };
 
 export type OnboardingStepStatus =
-  | "done"
-  | "partial"
-  | "pending"
-  | "skipped"
-  | "unverifiable";
+  "done" | "partial" | "pending" | "skipped" | "unverifiable";
 
 export interface OnboardingStep {
   id: OnboardingStepId;

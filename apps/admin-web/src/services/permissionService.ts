@@ -950,12 +950,10 @@ export class FixturePermissionService implements PermissionService {
     if (input.mode !== undefined) {
       if (kind === "space") {
         this.spaces.get(query.spaceId ?? "")!.mode = input.mode as
-          | "inherit"
-          | "restricted";
+          "inherit" | "restricted";
       } else if (kind === "document") {
         this.documents.get(query.documentId ?? "")!.mode = input.mode as
-          | "inherit"
-          | "custom";
+          "inherit" | "custom";
       }
     }
     // Every grant/mode mutation invalidates list snapshots (revoke/regrant

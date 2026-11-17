@@ -7,14 +7,14 @@
       "path": "apps/admin-web/src/App.tsx",
       "issue": "P2-T057",
       "status": "Planned",
-      "baseline_sha256": "857b298c4544f9e3c809c56c61d6967a9b5d32b81ff5feaf731e1bf8127c7d9a",
+      "baseline_sha256": "ceb5debcac516757321aedc1e16a8528f7ea1490d1aef7c9792c7b0fa9989866",
       "evidence": null
     },
     {
       "path": "apps/admin-web/src/auth/AuthProvider.tsx",
       "issue": "P2-T057",
       "status": "Planned",
-      "baseline_sha256": "ce10d7673dcf59b4988eae4a2da75c85b9de9f7f995bc176d58846c66b84cbcd",
+      "baseline_sha256": "dba610b7744fb055b5d7a73d98c3c3774229b8c95d1009321a95dced1152494c",
       "evidence": null
     },
     {
@@ -105,7 +105,7 @@
       "path": "apps/admin-web/src/components/assets/AssetManagementView.tsx",
       "issue": "P2-T061",
       "status": "Planned",
-      "baseline_sha256": "48bc9d44c6be8fc1ca1043afec3b63b1b7226477a850d2f00be4211de3eebb81",
+      "baseline_sha256": "e269f6bd491ad2fcd274ae5d160e6695625ff3e583a96e4d8855e5c2d8e0c970",
       "evidence": null
     },
     {
@@ -119,7 +119,7 @@
       "path": "apps/admin-web/src/components/assets/AssetPreview.tsx",
       "issue": "P2-T061",
       "status": "Planned",
-      "baseline_sha256": "2e82ec1aa956254e19efdca11844973fbae36c9cced7fade79a5a823d3c595c0",
+      "baseline_sha256": "e86e536982bbe0f6323497ba439f154b4ec1a0a1d65f206e56bde6afc17af86f",
       "evidence": null
     },
     {
@@ -147,7 +147,7 @@
       "path": "apps/admin-web/src/components/common/ConsoleLayout.tsx",
       "issue": "P2-T056",
       "status": "Planned",
-      "baseline_sha256": "bef6a03184924bca95c8030078b692333bf2cf526b81039bc043ef5eb593d226",
+      "baseline_sha256": "eb180c45893030b9c4834275a731ce8352f86d43525f86a890d68d2aaed958cf",
       "evidence": null
     },
     {
@@ -182,7 +182,7 @@
       "path": "apps/admin-web/src/components/common/Select.tsx",
       "issue": "P2-T055",
       "status": "Planned",
-      "baseline_sha256": "7b256c3a00c2b67e6bb6f5add5a9aeb4bcf76bd6df534dd445811999d16ac0ff",
+      "baseline_sha256": "4cbf741c6989faaab6cdf77b22efc07e00be2e78fc378189a99e5d9f635269a7",
       "evidence": null
     },
     {
@@ -308,7 +308,7 @@
       "path": "apps/admin-web/src/components/faqs/FaqEditorView.tsx",
       "issue": "P2-T064",
       "status": "Planned",
-      "baseline_sha256": "e04c98be3239acef5c6a13b066b7484bd9f674f9d4c7e14fd679e6bdc7542f22",
+      "baseline_sha256": "a890ce6633a60dedd8b4b70b308d16b4d6a1b24f5ff66d2dfd2882f57cda471a",
       "evidence": null
     },
     {
@@ -322,7 +322,7 @@
       "path": "apps/admin-web/src/components/governance/GovernanceDashboardView.tsx",
       "issue": "P2-T060",
       "status": "Planned",
-      "baseline_sha256": "388e2e3a2b90acdbe36b40dc19cb986b7845bf878b40eeb24d86377909b4c2af",
+      "baseline_sha256": "4da14e47bc74d4ed4c082504840c21a3a6802fb087196e96f06c82b745bd3941",
       "evidence": null
     },
     {
@@ -546,7 +546,7 @@
       "path": "apps/admin-web/src/components/sites/SiteManagementView.tsx",
       "issue": "P2-T063",
       "status": "Planned",
-      "baseline_sha256": "d11fce4805d0fa7c2af6426443343fe47ea8716daf4bb730aa8673a56aabfed8",
+      "baseline_sha256": "f6ffcd4a7e07b08bbe14556632a962e52405e5c97a5388b92633b6f2cd678148",
       "evidence": null
     },
     {
@@ -714,7 +714,7 @@
       "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",
       "issue": "P2-T064",
       "status": "Planned",
-      "baseline_sha256": "d3fc81613a845845b0da68ac2f3aac621637335bb1780a9d8fad56369d1cfa21",
+      "baseline_sha256": "e6d658d50bde1cb94c2896f6a6c675494debe14a3e45105c07d22fb9832f5f4c",
       "evidence": null
     },
     {
@@ -763,7 +763,7 @@
       "path": "packages/kdoc-editor/src/react/chrome/IconButton.tsx",
       "issue": "P2-T064",
       "status": "Planned",
-      "baseline_sha256": "d376c7e494ae648f5c9cacf8622c0da38661b2852c39eed0c9ca8227ab91f6c5",
+      "baseline_sha256": "65733270c19ac5cc1c733c2a1b26ce934d85709e6ba58f6720a06363fa231aa0",
       "evidence": null
     },
     {
@@ -808,5 +808,6 @@
       "baseline_sha256": "8aab68673ad5ea840bf2e8024a28fc6ea2dec400a52169194677b307be8a0872",
       "evidence": null
     }
-  ]
+  ],
+  "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned)."
 }

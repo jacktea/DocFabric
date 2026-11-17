@@ -74,10 +74,7 @@ export interface CoreMembership {
 }
 
 export type CoreEditorialState =
-  | "draft"
-  | "in_review"
-  | "approved"
-  | "archived";
+  "draft" | "in_review" | "approved" | "archived";
 
 export interface CoreVariantSummary {
   locale: string;

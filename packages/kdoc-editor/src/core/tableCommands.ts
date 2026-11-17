@@ -107,8 +107,7 @@ const wrap =
     fn: (
       state: EditorState,
       dispatch?:
-        | ((tr: import("@tiptap/pm/state").Transaction) => void)
-        | undefined,
+        ((tr: import("@tiptap/pm/state").Transaction) => void) | undefined,
     ) => boolean,
   ): EditorCommand =>
   (editor) =>
@@ -196,7 +195,7 @@ const expandRectToWholeCells = (
   rect: { left: number; top: number; right: number; bottom: number },
 ): { left: number; top: number; right: number; bottom: number } => {
   const next = { ...rect };
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false;
     for (let row = next.top; row < next.bottom; row++)
       for (let col = next.left; col < next.right; col++) {

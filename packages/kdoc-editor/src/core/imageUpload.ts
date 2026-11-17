@@ -23,8 +23,7 @@ export const imageFilesOf = (files: ArrayLike<File>): File[] =>
   Array.from(files).filter(isImageFile);
 
 export type UploadValidation =
-  | { ok: true }
-  | { ok: false; reason: "empty" | "too-large" | "non-image" };
+  { ok: true } | { ok: false; reason: "empty" | "too-large" | "non-image" };
 
 /** 先校验后上传（air-editor checkFile 语义）：超限/非图片在占位前拒绝。 */
 export function validateUploadFile(file: File): UploadValidation {

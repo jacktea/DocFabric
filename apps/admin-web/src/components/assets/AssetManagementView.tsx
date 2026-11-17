@@ -114,11 +114,7 @@ type UploadSubmission =
   | { folderId: string | null; defaultAltText: string };
 
 type UploadQueueStatus =
-  | "pending"
-  | "reading"
-  | "uploading"
-  | "completed"
-  | "failed";
+  "pending" | "reading" | "uploading" | "completed" | "failed";
 
 /** 批量上传的逐文件记录；retry 复用同一 idempotencyKey，不重复创建。 */
 interface UploadQueueItem {

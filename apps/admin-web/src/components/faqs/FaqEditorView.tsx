@@ -100,8 +100,7 @@ const FAQ_INSERT_KINDS = [
 ] as const;
 
 type ParsedFaqAnswer =
-  | { ok: true; value: TiptapDocument }
-  | { ok: false; message: string };
+  { ok: true; value: TiptapDocument } | { ok: false; message: string };
 
 /** Adapter boundary: fail closed on unknown/invalid KDoc instead of rendering guesses. */
 function faqAnswerToTiptap(answer: FaqAnswer): TiptapDocument {

@@ -313,8 +313,7 @@ const AppRoot: React.FC = () => {
   useEffect(() => {
     const parseHash = (event?: HashChangeEvent) => {
       const entry = window.history.state?.docfabricHashEntry as
-        | number
-        | undefined;
+        number | undefined;
       const approved = allowedOrganizationHref.current === window.location.hash;
       if (event) allowedOrganizationHref.current = "";
       if (

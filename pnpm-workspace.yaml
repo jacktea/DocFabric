@@ -3,3 +3,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Audited build scripts for pnpm 12 (required by astro/vite@6 transitive deps).
+allowBuilds:
+  esbuild: true
+  sharp: true

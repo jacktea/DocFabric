@@ -19,11 +19,7 @@ import { PASSWORD_CHANGE_EVENT, UNAUTHORIZED_EVENT } from "../services/http.ts";
 import type { OperatorUser, Organization } from "../types.ts";
 
 export type AuthStatus =
-  | "loading"
-  | "anonymous"
-  | "authenticated"
-  | "must_change"
-  | "error";
+  "loading" | "anonymous" | "authenticated" | "must_change" | "error";
 
 export const ORG_ROLE_LABELS: Record<OrganizationRole, string> = {
   administrator: "组织管理员",

@@ -10,8 +10,7 @@ import type {
 
 export type ApiDefinitionLifecycleFilter = "all" | "active" | "archived";
 export type ApiDefinitionValidationFilter =
-  | "all"
-  | ApiDefinitionValidationState;
+  "all" | ApiDefinitionValidationState;
 
 export interface ApiDefinitionFilters {
   query: string;

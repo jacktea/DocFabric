@@ -577,9 +577,9 @@ export function primaryResponse(
 export function responseHasBody(response: ApiContractResponse | null): boolean {
   return Boolean(
     response &&
-      response.status !== "204" &&
-      response.contentTypes.includes("application/json") &&
-      response.schema.type !== "unknown",
+    response.status !== "204" &&
+    response.contentTypes.includes("application/json") &&
+    response.schema.type !== "unknown",
   );
 }
 

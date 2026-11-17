@@ -1208,11 +1208,7 @@ function fixtureCursorToken(scope: string, offset: number): string {
 export type FixtureApiDefinitionRole =
   CoreApiDefinition["authorization"]["role"];
 export type FixtureApiDefinitionScenario =
-  | ""
-  | "auth"
-  | "forbidden"
-  | "empty"
-  | "conflict";
+  "" | "auth" | "forbidden" | "empty" | "conflict";
 
 export interface FixtureApiDefinitionOptions {
   /** Demo-only role switch so the read-only degradation can be exercised. */

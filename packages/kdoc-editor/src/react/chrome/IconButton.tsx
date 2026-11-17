@@ -1,8 +1,10 @@
 import type { ButtonHTMLAttributes } from "react";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 
-export interface IconButtonProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "title"> {
+export interface IconButtonProps extends Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "children" | "title"
+> {
   icon: EditorIconName;
   /** 无障碍名称，同时作为默认 tooltip。 */
   label: string;

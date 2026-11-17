@@ -53,12 +53,7 @@ export function previewBytes(
 }
 
 export type PreviewPlaceholderReason =
-  | "pending"
-  | "failed"
-  | "pdf"
-  | "vector"
-  | "unsupported"
-  | "unknown";
+  "pending" | "failed" | "pdf" | "vector" | "unsupported" | "unknown";
 
 export interface PreviewDescriptor {
   /** preview：可请求衍生预览；placeholder：直接呈现可辨识占位。 */

@@ -1287,9 +1287,8 @@ try {
     `SELECT (SELECT draft::text FROM sites WHERE id='${site.siteId}')||'|'||
             (SELECT coalesce(current_publication_id,'none') FROM sites WHERE id='${site.siteId}')`,
   );
-  const { createPublicationValidator } = await import(
-    "./publication-contract.mjs"
-  );
+  const { createPublicationValidator } =
+    await import("./publication-contract.mjs");
   await page.getByRole("button", { name: "发布", exact: true }).click();
   await page.getByText("生成不激活", { exact: false }).waitFor();
   await page.getByText("尚无快照", { exact: false }).waitFor();

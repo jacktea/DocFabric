@@ -14,9 +14,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 const isEmptyParagraph = (
   node:
-    | { type: { name: string }; content: { size: number } }
-    | null
-    | undefined,
+    { type: { name: string }; content: { size: number } } | null | undefined,
 ): boolean =>
   Boolean(node && node.type.name === "paragraph" && node.content.size === 0);
 

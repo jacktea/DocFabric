@@ -55,5 +55,21 @@
 - [shadcn Vite 安装](https://ui.shadcn.com/docs/installation/vite)、[Monorepo](https://ui.shadcn.com/docs/monorepo)、[主题](https://ui.shadcn.com/docs/theming)。
 - [Tailwind 升级指南](https://tailwindcss.com/docs/upgrade-guide)：CSS-first、Vite 插件、Preflight 与 utility 变化。
 - [Vite 8 迁移指南](https://vite.dev/guide/migration)：构建工具与浏览器目标变化；从 Vite 6 起还需逐代阅读。
-- [Node 官方发布表](https://nodejs.org/en/about/previous-releases)：26.13.1 Latest LTS。
+- [Node 官方发布表](https://nodejs.org/en/about/previous-releases)：26.13.1 Latest LTS；24.12.0 为 Node 24 LTS。
 - 每个 npm 包的原始版本地址见 JSON，不以搜索摘要或记忆代替精确版本来源。
+
+## P2-T053 实施冻结结果（2026-11-17）
+
+- **Node 维持 `24.12.0`**（用户确认）：满足全部升级后与 T054/T055 待引入包的 `engines.node`（最高要求 `>=22.19.0` / `>=22.12.0`）；`@types/node` 对齐 Node 24 最新稳定版 **`24.19.2`**。
+- **TypeScript 暂停升级 `7.0.2`、固定 `5.9.3`**（按 [ADR-051](../adr/ADR-051-admin-ui-system.md#p2-t053-实施基线修订2026-11-17) 并经用户确认）：`typescript@7.0.2` 移除 JS Programmatic API（`"main": null`），实测 `openapi-typescript@7.13.0`（已是 `latest`）运行期崩溃 `TypeError: Cannot read properties of undefined (reading 'createKeywordTypeNode')` 且 `pnpm peers check` 报 3 处 `unmet peer typescript`（根 `openapi-typescript@7.13.0` 与 `apps/site-renderer` 下 `zod-to-ts@1.2.0`/`tsconfck@3.1.6`）。保留 `5.9.3` 后 `pnpm peers check` 零冲突。
+- **本批（P2-T053）已锁定并安装验证通过的最新稳定版本**：
+  - `pnpm`: `12.21.0`（MIT；`pnpm-workspace.yaml` `allowBuilds` 显式放行 `esbuild`、`sharp`）
+  - `react` / `react-dom`: `19.3.1`（MIT），`@types/react` / `@types/react-dom`: `19.3.0`（MIT）
+  - `vite`: `8.3.8`（MIT），`@vitejs/plugin-react`: `6.3.0`（MIT）
+  - `@tiptap/core` / `@tiptap/pm` / `@tiptap/react`: `3.34.0`（MIT）
+  - `prettier`: `3.10.1`（MIT），`prettier-plugin-astro`: `1.1.2`（MIT）
+  - `playwright`: `1.65.1`（Apache-2.0）
+  - `material-symbols`: `0.49.0`（Apache-2.0）
+  - 已为最新未改动：`@radix-ui/react-popover` (`1.3.1`)、`@radix-ui/react-select` (`2.4.1`)、`react-day-picker` (`10.0.2`)、`@fontsource/inter` (`5.3.0`)、`@apidevtools/swagger-parser` (`13.1.0`)、`@types/js-yaml` (`4.0.9`)、`json-schema-to-ts` (`3.1.1`)、`openapi-typescript` (`7.13.0`)、`openapi-fetch` (`0.17.0`)。
+  - 合同/框架边界未升级：`ajv` (`8.17.1`)、`astro` (`5.4.2`)、`@astrojs/node` (`9.0.0`)。
+  - 留待 T054/T055：`tailwindcss` (`3.4.17` → `4.3.5`)、`@tailwindcss/vite` (`4.3.5`)、`postcss` / `autoprefixer` 清退、`shadcn` (`4.23.0`) 及共享 UI 组件包依赖。

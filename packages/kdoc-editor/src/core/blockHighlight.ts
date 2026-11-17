@@ -24,8 +24,7 @@ export const blockHighlightPlugin = () =>
       init: (): BlockHighlightState => ({ blockId: null }),
       apply(tr, value): BlockHighlightState {
         const next = tr.getMeta(blockHighlightKey) as
-          | BlockHighlightState
-          | undefined;
+          BlockHighlightState | undefined;
         return next ?? value;
       },
     },

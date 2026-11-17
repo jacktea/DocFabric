@@ -6,12 +6,7 @@ import { nodeSpecs } from "./generated/nodes.ts";
 import { nodeSpecsV2 } from "./generated/nodes-v2.ts";
 
 export type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | Json[]
-  | { [key: string]: Json };
+  null | boolean | number | string | Json[] | { [key: string]: Json };
 export type KDocNodeType = keyof typeof nodeSpecs | keyof typeof nodeSpecsV2;
 /** Closed V1 mark set; `link` requires href, `textStyle` carries the closed
  * color/fontSize pair, and `highlight` may carry an optional closed
@@ -79,8 +74,7 @@ export interface AdapterIssue {
   message: string;
 }
 export type AdapterResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; issues: AdapterIssue[] };
+  { ok: true; value: T } | { ok: false; issues: AdapterIssue[] };
 
 type Obj = Record<string, Json>;
 const record = (v: Json): v is Obj =>

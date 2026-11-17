@@ -26,3 +26,13 @@
 ## Acceptance and rollback
 
 [U01–U12](../design/admin-ui-acceptance-matrix.md) 与 T067 共同决定本活动退出；不得替代 V1 发布批准。每项本地提交可独立审计；代码回退按依赖顺序 revert，依赖/锁文件/生成清单同步回退，不修改持久化内容或历史 Publication。新分支不自动合并或部署。
+
+## P2-T053 实施基线修订（2026-11-17）
+
+1. **Node 维持 `24.12.0`**：经核对官方 `engines.node`，全部升级与后续待引入前端包最高要求为 `>=22.19.0`（`@apidevtools/swagger-parser@13.1.0`）与 `^20.19.0 || >=22.12.0`（`vite@8.3.8`、`@vitejs/plugin-react@6.3.0`）；用户确认保留本机 nvm 管理的 Node `24.12.0`，`@types/node` 升级至 Node 24 最新稳定版 `24.19.2`。
+2. **暂停 `typescript@7.0.2` 升级、保留 `5.9.3`**：实测 `typescript@7.0.2`（Go 原生重写版，`"main": null`，移除 JS Programmatic API）导致：
+   - `scripts/api-codegen.mjs` 使用的官方最新稳定版 `openapi-typescript@7.13.0` 在运行期调用 `ts.factory.createKeywordTypeNode` 直接抛出 `TypeError`，使 `pnpm codegen` / `codegen:check` / `validate-contracts` 不可用；
+   - `pnpm peers check` 报 3 处 `unmet peer typescript`（根 `.` 的 `openapi-typescript@7.13.0` 要求 `^5.x`；`apps/site-renderer` 因保持 `astro@5.4.2` 传递依赖 `zod-to-ts@1.2.0` 要求 `^4.9.4 || ^5.0.2`、`tsconfck@3.1.6` 要求 `^5.0.0`）；
+   - `pnpm lint` 的根 `tsc --project tsconfig.json` 在 `openapi-typescript/dist/index.d.mts` 报 `TS2694`。
+   依本 ADR「不静默降级、不绕过 peer 检查、不保留第二套 TS」约束并经用户确认，暂停 TypeScript 7 升级、固定在 5.x 最新稳定版 `5.9.3`；其余前端工具链（`pnpm@12.21.0`、`react/react-dom@19.3.1`、`@types/react*@19.3.0`、`vite@8.3.8`、`@vitejs/plugin-react@6.3.0`、`@tiptap/*@3.34.0`、`prettier@3.10.1`、`prettier-plugin-astro@1.1.2`、`playwright@1.65.1`、`material-symbols@0.49.0`）全部升级并锁定。
+3. **`pnpm` 12 构建脚本审计**：`pnpm@12.21.0` 默认拦截未声明的依赖构建脚本；在 `pnpm-workspace.yaml` 通过 `allowBuilds` 显式放行 `astro@5.4.2` 传递依赖 `esbuild` 与 `sharp`。

@@ -28,17 +28,17 @@
   "dependencies": {
     "@docfabric/kdoc-renderer": "workspace:*",
     "@docfabric/kdoc-tiptap": "workspace:*",
-    "@tiptap/core": "3.32.0",
-    "@tiptap/pm": "3.32.0",
-    "@tiptap/react": "3.32.0",
-    "react": "19.0.0",
-    "react-dom": "19.0.0"
+    "@tiptap/core": "3.34.0",
+    "@tiptap/pm": "3.34.0",
+    "@tiptap/react": "3.34.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/node": "24.10.1",
-    "@types/react": "19.0.10",
-    "@types/react-dom": "19.0.4",
-    "prettier": "3.6.2",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.10.1",
     "typescript": "5.9.3"
   }
 }

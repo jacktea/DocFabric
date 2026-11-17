@@ -17,11 +17,7 @@ import {
 } from "./assetPreview.ts";
 
 export type AssetPreviewStateKind =
-  | "loading"
-  | "image"
-  | "placeholder"
-  | "rejected"
-  | "error";
+  "loading" | "image" | "placeholder" | "rejected" | "error";
 
 interface AssetPreviewState {
   kind: AssetPreviewStateKind;
@@ -101,8 +97,8 @@ function useDerivedPreview(input: {
               ? "image/svg+xml"
               : content.mediaType,
           }))
-        : loadRef.current!(sharedSignal).then(
-            (response) => previewBytes(response)!,
+        : loadRef.current!(sharedSignal).then((response) =>
+            previewBytes(response)!,
           );
     store.load(key, fetchBytes, signal).then(
       () => {

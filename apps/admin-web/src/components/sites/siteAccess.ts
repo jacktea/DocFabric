@@ -49,11 +49,7 @@ export const AUDIENCE_LABELS: Record<string, string> = {
 };
 
 export type RiskStateKind =
-  | "restricted"
-  | "no-exposure"
-  | "unconfirmed"
-  | "stale"
-  | "confirmed";
+  "restricted" | "no-exposure" | "unconfirmed" | "stale" | "confirmed";
 
 export type RiskState = {
   kind: RiskStateKind;

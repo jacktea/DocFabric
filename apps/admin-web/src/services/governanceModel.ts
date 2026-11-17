@@ -15,15 +15,9 @@ export type CoreGovernanceDocument =
   components["schemas"]["GovernanceDocument"];
 export type GovernanceSort = components["schemas"]["GovernanceSort"];
 export type GovernanceIssueType =
-  | "needs_review"
-  | "expired"
-  | "broken"
-  | "unassigned";
+  "needs_review" | "expired" | "broken" | "unassigned";
 export type GovernanceEditorialState =
-  | "draft"
-  | "in_review"
-  | "approved"
-  | "archived";
+  "draft" | "in_review" | "approved" | "archived";
 
 export interface GovernanceQuery {
   issueType?: GovernanceIssueType[];

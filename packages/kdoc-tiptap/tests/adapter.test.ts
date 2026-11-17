@@ -13,9 +13,8 @@ import { nodeSpecs } from "../src/generated/nodes.ts";
 // the adapter itself is a V1+V2 reader since P3-T019.
 import validateV1 from "../src/generated/validator.js";
 import validateV2 from "../src/generated/validator-v2.js";
-const { createKDocValidator } = await import(
-  "../../../scripts/kdoc-validator.mjs"
-);
+const { createKDocValidator } =
+  await import("../../../scripts/kdoc-validator.mjs");
 const fixtures = new URL("../../kdoc-schema/fixtures/", import.meta.url);
 const read = (name: string) =>
   JSON.parse(readFileSync(new URL(name, fixtures), "utf8"));

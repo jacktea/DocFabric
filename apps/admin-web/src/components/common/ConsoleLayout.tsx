@@ -2,12 +2,7 @@ import React from "react";
 import { Icon } from "./Icon.tsx";
 
 export type ConsoleStatusTone =
-  | "neutral"
-  | "accent"
-  | "success"
-  | "warning"
-  | "danger"
-  | "info";
+  "neutral" | "accent" | "success" | "warning" | "danger" | "info";
 
 const STATUS_TONE_CLASSES: Record<ConsoleStatusTone, string> = {
   neutral:

@@ -37,8 +37,7 @@ export class HttpSearchService implements SearchService {
   constructor(
     baseUrl: string,
     headers:
-      | Record<string, string>
-      | (() => Record<string, string>) = () => ({}),
+      Record<string, string> | (() => Record<string, string>) = () => ({}),
   ) {
     this.baseUrl = baseUrl;
     this.headers = typeof headers === "function" ? headers : () => headers;

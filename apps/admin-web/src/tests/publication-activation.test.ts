@@ -73,9 +73,8 @@ test("stale activation is actionable and retains the server rejection code", asy
 });
 
 test("frozen comparison detects same-count content changes and ignores object key order", async () => {
-  const { activationChanges } = await import(
-    "../components/sites/siteActivation.ts"
-  );
+  const { activationChanges } =
+    await import("../components/sites/siteActivation.ts");
   const { readFileSync } = await import("node:fs");
   const matrix = JSON.parse(
     readFileSync(

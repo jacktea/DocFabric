@@ -12,18 +12,21 @@ P0-T015 新增 `pnpm worker:smoke` 与 `0004_outbox_worker.sql`（forward migrat
 
 ## 版本来源与安装
 
-| 工具                         | 固定版本        | 唯一版本来源                                 |
-| ---------------------------- | --------------- | -------------------------------------------- |
-| Go                           | 1.25.5          | 根 `.go-version`                             |
-| Node                         | 24.12.0         | 根 `.node-version`                           |
-| pnpm                         | 10.27.0         | 根 `package.json#packageManager`             |
-| TypeScript                   | 5.9.3           | 根 `package.json#devDependencies.typescript` |
-| Prettier / Node 类型         | 3.6.2 / 24.10.1 | 根 `package.json#devDependencies`            |
-| Ajv（KDoc/Publication 结构） | 8.17.1          | 根 `package.json#devDependencies.ajv`        |
-| @apidevtools/swagger-parser  | 13.1.0          | 根 `package.json#devDependencies`            |
-| @types/js-yaml               | 4.0.9           | 根 `package.json#devDependencies`            |
+| 工具                         | 固定版本         | 唯一版本来源                                 |
+| ---------------------------- | ---------------- | -------------------------------------------- |
+| Go                           | 1.25.5           | 根 `.go-version`                             |
+| Node                         | 24.12.0          | 根 `.node-version`                           |
+| pnpm                         | 12.21.0          | 根 `package.json#packageManager`             |
+| TypeScript                   | 5.9.3            | 根 `package.json#devDependencies.typescript` |
+| Prettier / Node 类型         | 3.10.1 / 24.19.2 | 根 `package.json#devDependencies`            |
+| Playwright                   | 1.65.1           | 根 `package.json#devDependencies.playwright` |
+| Ajv（KDoc/Publication 结构） | 8.17.1           | 根 `package.json#devDependencies.ajv`        |
+| @apidevtools/swagger-parser  | 13.1.0           | 根 `package.json#devDependencies`            |
+| @types/js-yaml               | 4.0.9            | 根 `package.json#devDependencies`            |
 
-保留 P0-T001 已用运行时，不追逐 latest。新增开发依赖使用精确版本，传递依赖由 `pnpm-lock.yaml` 固定。Node 24 满足 pnpm 10.27.0 的 Node >=18.12 要求；TypeScript/Prettier 均支持此运行时，实际安装与根检查另见执行证据。`engines.node` 仅声明支持的主版本范围，精确版本由 `.node-version` 与根命令检查。Go module/workspace 的 `go 1.25.0` 是语言/最低版本要求，不是运行时安装版本；根命令使用 `GOTOOLCHAIN=local`，不隐式下载升级。
+P2-T053（2026-11-17）已将前端工具链与验证依赖统一升级并锁定：`pnpm` 12.21.0、`Prettier` 3.10.1（及 `prettier-plugin-astro` 1.1.2）、`Playwright` 1.65.1、`@types/node` 24.19.2、`React/ReactDOM` 19.3.1（`@types/react` / `@types/react-dom` 19.3.0）、`Vite` 8.3.8、`@vitejs/plugin-react` 6.3.0、`Tiptap` 家族 3.34.0、`material-symbols` 0.49.0。按用户确认，Node 保持 **24.12.0**（满足所有已安装与后续待引入前端包的 `engines.node` 要求）；按 [ADR-051](../adr/ADR-051-admin-ui-system.md) 暂停升级 `TypeScript` 7.0.2，保留 5.x 最新稳定版 **5.9.3**（因 `openapi-typescript@7.13.0` 运行期直接依赖 TS 5 JS AST API 且 `astro@5.4.2` 传递依赖声明 `^5.0.0` peer）。`pnpm` 12 通过 [pnpm-workspace.yaml](../../pnpm-workspace.yaml) `allowBuilds` 显式审计放行 `esbuild` 与 `sharp` 构建脚本。新增开发依赖继续使用精确版本，传递依赖由 `pnpm-lock.yaml` 固定。`engines.node` 仅声明支持的主版本范围（`>=24 <25`），精确版本由 `.node-version` 与根命令检查。Go module/workspace 的 `go 1.25.0` 是语言/最低版本要求，不是运行时安装版本；根命令使用 `GOTOOLCHAIN=local`，不隐式下载升级。
+
+管理端最低浏览器支持范围（P2-T053 依据 Vite 8.3.8 默认 `build.target: "baseline-widely-available"` 写入）：`Chrome >= 111`、`Edge >= 111`、`Firefox >= 114`、`Safari >= 16.4`、`iOS Safari >= 16.4`（后续 P2-T054 引入 Tailwind 4 时将再按两者交集核对）。
 
 安装方式：从 [Go 官方下载](https://go.dev/dl/) 安装 `.go-version` 指定的系统/架构版本；从 [Node 官方历史发行版](https://nodejs.org/download/release/) 安装 `.node-version` 指定版本。也可用支持这些文件的本地版本管理器读取同一来源。安装后在仓库根目录运行：
 

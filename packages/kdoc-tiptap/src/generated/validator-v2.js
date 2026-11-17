@@ -1237,13 +1237,11 @@ function validate26(
           errors++;
         }
         for (const key1 of Object.keys(data1)) {
-          if (
-            !(
-              key1 === "occurrenceId" ||
-              key1 === "documentId" ||
-              key1 === "blockId"
-            )
-          ) {
+          if (!(
+            key1 === "occurrenceId" ||
+            key1 === "documentId" ||
+            key1 === "blockId"
+          )) {
             const err6 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -1570,14 +1568,12 @@ function validate27(
           errors++;
         }
         for (const key1 of Object.keys(data1)) {
-          if (
-            !(
-              key1 === "occurrenceId" ||
-              key1 === "documentId" ||
-              key1 === "blockId" ||
-              key1 === "siteId"
-            )
-          ) {
+          if (!(
+            key1 === "occurrenceId" ||
+            key1 === "documentId" ||
+            key1 === "blockId" ||
+            key1 === "siteId"
+          )) {
             const err7 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -2259,14 +2255,12 @@ function validate25(
               }
               if (data6.opacity !== undefined && func0.call(data6, "opacity")) {
                 let data8 = data6.opacity;
-                if (
-                  !(
-                    typeof data8 == "number" &&
-                    !(data8 % 1) &&
-                    !isNaN(data8) &&
-                    isFinite(data8)
-                  )
-                ) {
+                if (!(
+                  typeof data8 == "number" &&
+                  !(data8 % 1) &&
+                  !isNaN(data8) &&
+                  isFinite(data8)
+                )) {
                   const err26 = {
                     instancePath: instancePath + "/attrs/opacity",
                     schemaPath:
@@ -2677,14 +2671,12 @@ function validate25(
                 func0.call(data13, "fontSize")
               ) {
                 let data15 = data13.fontSize;
-                if (
-                  !(
-                    typeof data15 == "number" &&
-                    !(data15 % 1) &&
-                    !isNaN(data15) &&
-                    isFinite(data15)
-                  )
-                ) {
+                if (!(
+                  typeof data15 == "number" &&
+                  !(data15 % 1) &&
+                  !isNaN(data15) &&
+                  isFinite(data15)
+                )) {
                   const err48 = {
                     instancePath: instancePath + "/attrs/fontSize",
                     schemaPath:
@@ -3498,14 +3490,12 @@ function validate22(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err4 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -3612,14 +3602,12 @@ function validate22(
         }
         if (data2.level !== undefined && func0.call(data2, "level")) {
           let data3 = data2.level;
-          if (
-            !(
-              typeof data3 == "number" &&
-              !(data3 % 1) &&
-              !isNaN(data3) &&
-              isFinite(data3)
-            )
-          ) {
+          if (!(
+            typeof data3 == "number" &&
+            !(data3 % 1) &&
+            !isNaN(data3) &&
+            isFinite(data3)
+          )) {
             const err10 = {
               instancePath: instancePath + "/attrs/level",
               schemaPath: "#/properties/attrs/properties/level/type",
@@ -3669,14 +3657,12 @@ function validate22(
         }
         if (data2.align !== undefined && func0.call(data2, "align")) {
           let data4 = data2.align;
-          if (
-            !(
-              data4 === "left" ||
-              data4 === "center" ||
-              data4 === "right" ||
-              data4 === "justify"
-            )
-          ) {
+          if (!(
+            data4 === "left" ||
+            data4 === "center" ||
+            data4 === "right" ||
+            data4 === "justify"
+          )) {
             const err13 = {
               instancePath: instancePath + "/attrs/align",
               schemaPath: "#/properties/attrs/properties/align/enum",
@@ -3696,14 +3682,12 @@ function validate22(
         }
         if (data2.indent !== undefined && func0.call(data2, "indent")) {
           let data5 = data2.indent;
-          if (
-            !(
-              typeof data5 == "number" &&
-              !(data5 % 1) &&
-              !isNaN(data5) &&
-              isFinite(data5)
-            )
-          ) {
+          if (!(
+            typeof data5 == "number" &&
+            !(data5 % 1) &&
+            !isNaN(data5) &&
+            isFinite(data5)
+          )) {
             const err14 = {
               instancePath: instancePath + "/attrs/indent",
               schemaPath: "#/properties/attrs/properties/indent/type",
@@ -3927,14 +3911,12 @@ function validate35(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err3 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -4026,14 +4008,12 @@ function validate35(
         }
         if (data2.align !== undefined && func0.call(data2, "align")) {
           let data3 = data2.align;
-          if (
-            !(
-              data3 === "left" ||
-              data3 === "center" ||
-              data3 === "right" ||
-              data3 === "justify"
-            )
-          ) {
+          if (!(
+            data3 === "left" ||
+            data3 === "center" ||
+            data3 === "right" ||
+            data3 === "justify"
+          )) {
             const err8 = {
               instancePath: instancePath + "/attrs/align",
               schemaPath: "#/properties/attrs/properties/align/enum",
@@ -4053,14 +4033,12 @@ function validate35(
         }
         if (data2.indent !== undefined && func0.call(data2, "indent")) {
           let data4 = data2.indent;
-          if (
-            !(
-              typeof data4 == "number" &&
-              !(data4 % 1) &&
-              !isNaN(data4) &&
-              isFinite(data4)
-            )
-          ) {
+          if (!(
+            typeof data4 == "number" &&
+            !(data4 % 1) &&
+            !isNaN(data4) &&
+            isFinite(data4)
+          )) {
             const err9 = {
               instancePath: instancePath + "/attrs/indent",
               schemaPath: "#/properties/attrs/properties/indent/type",
@@ -4534,14 +4512,12 @@ function validate38(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err4 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -5556,14 +5532,12 @@ function validate43(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err4 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -5670,14 +5644,12 @@ function validate43(
         }
         if (data2.start !== undefined && func0.call(data2, "start")) {
           let data3 = data2.start;
-          if (
-            !(
-              typeof data3 == "number" &&
-              !(data3 % 1) &&
-              !isNaN(data3) &&
-              isFinite(data3)
-            )
-          ) {
+          if (!(
+            typeof data3 == "number" &&
+            !(data3 % 1) &&
+            !isNaN(data3) &&
+            isFinite(data3)
+          )) {
             const err10 = {
               instancePath: instancePath + "/attrs/start",
               schemaPath: "#/properties/attrs/properties/start/type",
@@ -5927,14 +5899,12 @@ function validate46(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err4 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -6550,15 +6520,13 @@ function validate48(
           errors++;
         }
         for (const key1 of Object.keys(data2)) {
-          if (
-            !(
-              key1 === "assetId" ||
-              key1 === "altText" ||
-              key1 === "width" ||
-              key1 === "height" ||
-              key1 === "align"
-            )
-          ) {
+          if (!(
+            key1 === "assetId" ||
+            key1 === "altText" ||
+            key1 === "width" ||
+            key1 === "height" ||
+            key1 === "align"
+          )) {
             const err8 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -6630,14 +6598,12 @@ function validate48(
         }
         if (data2.width !== undefined && func0.call(data2, "width")) {
           let data5 = data2.width;
-          if (
-            !(
-              typeof data5 == "number" &&
-              !(data5 % 1) &&
-              !isNaN(data5) &&
-              isFinite(data5)
-            )
-          ) {
+          if (!(
+            typeof data5 == "number" &&
+            !(data5 % 1) &&
+            !isNaN(data5) &&
+            isFinite(data5)
+          )) {
             const err12 = {
               instancePath: instancePath + "/attrs/width",
               schemaPath: "#/properties/attrs/properties/width/type",
@@ -6687,14 +6653,12 @@ function validate48(
         }
         if (data2.height !== undefined && func0.call(data2, "height")) {
           let data6 = data2.height;
-          if (
-            !(
-              typeof data6 == "number" &&
-              !(data6 % 1) &&
-              !isNaN(data6) &&
-              isFinite(data6)
-            )
-          ) {
+          if (!(
+            typeof data6 == "number" &&
+            !(data6 % 1) &&
+            !isNaN(data6) &&
+            isFinite(data6)
+          )) {
             const err15 = {
               instancePath: instancePath + "/attrs/height",
               schemaPath: "#/properties/attrs/properties/height/type",
@@ -7258,14 +7222,12 @@ function validate52(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err3 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -7357,14 +7319,12 @@ function validate52(
         }
         if (data2.colspan !== undefined && func0.call(data2, "colspan")) {
           let data3 = data2.colspan;
-          if (
-            !(
-              typeof data3 == "number" &&
-              !(data3 % 1) &&
-              !isNaN(data3) &&
-              isFinite(data3)
-            )
-          ) {
+          if (!(
+            typeof data3 == "number" &&
+            !(data3 % 1) &&
+            !isNaN(data3) &&
+            isFinite(data3)
+          )) {
             const err8 = {
               instancePath: instancePath + "/attrs/colspan",
               schemaPath: "#/properties/attrs/properties/colspan/type",
@@ -7414,14 +7374,12 @@ function validate52(
         }
         if (data2.rowspan !== undefined && func0.call(data2, "rowspan")) {
           let data4 = data2.rowspan;
-          if (
-            !(
-              typeof data4 == "number" &&
-              !(data4 % 1) &&
-              !isNaN(data4) &&
-              isFinite(data4)
-            )
-          ) {
+          if (!(
+            typeof data4 == "number" &&
+            !(data4 % 1) &&
+            !isNaN(data4) &&
+            isFinite(data4)
+          )) {
             const err11 = {
               instancePath: instancePath + "/attrs/rowspan",
               schemaPath: "#/properties/attrs/properties/rowspan/type",
@@ -7490,14 +7448,12 @@ function validate52(
             const len0 = data5.length;
             for (let i0 = 0; i0 < len0; i0++) {
               let data6 = data5[i0];
-              if (
-                !(
-                  typeof data6 == "number" &&
-                  !(data6 % 1) &&
-                  !isNaN(data6) &&
-                  isFinite(data6)
-                )
-              ) {
+              if (!(
+                typeof data6 == "number" &&
+                !(data6 % 1) &&
+                !isNaN(data6) &&
+                isFinite(data6)
+              )) {
                 const err15 = {
                   instancePath: instancePath + "/attrs/colwidth/" + i0,
                   schemaPath:
@@ -7607,14 +7563,12 @@ function validate52(
           func0.call(data2, "backgroundOpacity")
         ) {
           let data8 = data2.backgroundOpacity;
-          if (
-            !(
-              typeof data8 == "number" &&
-              !(data8 % 1) &&
-              !isNaN(data8) &&
-              isFinite(data8)
-            )
-          ) {
+          if (!(
+            typeof data8 == "number" &&
+            !(data8 % 1) &&
+            !isNaN(data8) &&
+            isFinite(data8)
+          )) {
             const err21 = {
               instancePath: instancePath + "/attrs/backgroundOpacity",
               schemaPath:
@@ -7670,14 +7624,12 @@ function validate52(
           func0.call(data2, "borderStyle")
         ) {
           let data9 = data2.borderStyle;
-          if (
-            !(
-              data9 === "none" ||
-              data9 === "solid" ||
-              data9 === "dashed" ||
-              data9 === "dotted"
-            )
-          ) {
+          if (!(
+            data9 === "none" ||
+            data9 === "solid" ||
+            data9 === "dashed" ||
+            data9 === "dotted"
+          )) {
             const err24 = {
               instancePath: instancePath + "/attrs/borderStyle",
               schemaPath: "#/properties/attrs/properties/borderStyle/enum",
@@ -7701,14 +7653,12 @@ function validate52(
           func0.call(data2, "borderWidth")
         ) {
           let data10 = data2.borderWidth;
-          if (
-            !(
-              typeof data10 == "number" &&
-              !(data10 % 1) &&
-              !isNaN(data10) &&
-              isFinite(data10)
-            )
-          ) {
+          if (!(
+            typeof data10 == "number" &&
+            !(data10 % 1) &&
+            !isNaN(data10) &&
+            isFinite(data10)
+          )) {
             const err25 = {
               instancePath: instancePath + "/attrs/borderWidth",
               schemaPath: "#/properties/attrs/properties/borderWidth/type",
@@ -7798,14 +7748,12 @@ function validate52(
           func0.call(data2, "borderOpacity")
         ) {
           let data12 = data2.borderOpacity;
-          if (
-            !(
-              typeof data12 == "number" &&
-              !(data12 % 1) &&
-              !isNaN(data12) &&
-              isFinite(data12)
-            )
-          ) {
+          if (!(
+            typeof data12 == "number" &&
+            !(data12 % 1) &&
+            !isNaN(data12) &&
+            isFinite(data12)
+          )) {
             const err30 = {
               instancePath: instancePath + "/attrs/borderOpacity",
               schemaPath: "#/properties/attrs/properties/borderOpacity/type",
@@ -8081,14 +8029,12 @@ function validate54(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err3 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -8180,14 +8126,12 @@ function validate54(
         }
         if (data2.colspan !== undefined && func0.call(data2, "colspan")) {
           let data3 = data2.colspan;
-          if (
-            !(
-              typeof data3 == "number" &&
-              !(data3 % 1) &&
-              !isNaN(data3) &&
-              isFinite(data3)
-            )
-          ) {
+          if (!(
+            typeof data3 == "number" &&
+            !(data3 % 1) &&
+            !isNaN(data3) &&
+            isFinite(data3)
+          )) {
             const err8 = {
               instancePath: instancePath + "/attrs/colspan",
               schemaPath: "#/properties/attrs/properties/colspan/type",
@@ -8237,14 +8181,12 @@ function validate54(
         }
         if (data2.rowspan !== undefined && func0.call(data2, "rowspan")) {
           let data4 = data2.rowspan;
-          if (
-            !(
-              typeof data4 == "number" &&
-              !(data4 % 1) &&
-              !isNaN(data4) &&
-              isFinite(data4)
-            )
-          ) {
+          if (!(
+            typeof data4 == "number" &&
+            !(data4 % 1) &&
+            !isNaN(data4) &&
+            isFinite(data4)
+          )) {
             const err11 = {
               instancePath: instancePath + "/attrs/rowspan",
               schemaPath: "#/properties/attrs/properties/rowspan/type",
@@ -8313,14 +8255,12 @@ function validate54(
             const len0 = data5.length;
             for (let i0 = 0; i0 < len0; i0++) {
               let data6 = data5[i0];
-              if (
-                !(
-                  typeof data6 == "number" &&
-                  !(data6 % 1) &&
-                  !isNaN(data6) &&
-                  isFinite(data6)
-                )
-              ) {
+              if (!(
+                typeof data6 == "number" &&
+                !(data6 % 1) &&
+                !isNaN(data6) &&
+                isFinite(data6)
+              )) {
                 const err15 = {
                   instancePath: instancePath + "/attrs/colwidth/" + i0,
                   schemaPath:
@@ -8430,14 +8370,12 @@ function validate54(
           func0.call(data2, "backgroundOpacity")
         ) {
           let data8 = data2.backgroundOpacity;
-          if (
-            !(
-              typeof data8 == "number" &&
-              !(data8 % 1) &&
-              !isNaN(data8) &&
-              isFinite(data8)
-            )
-          ) {
+          if (!(
+            typeof data8 == "number" &&
+            !(data8 % 1) &&
+            !isNaN(data8) &&
+            isFinite(data8)
+          )) {
             const err21 = {
               instancePath: instancePath + "/attrs/backgroundOpacity",
               schemaPath:
@@ -8493,14 +8431,12 @@ function validate54(
           func0.call(data2, "borderStyle")
         ) {
           let data9 = data2.borderStyle;
-          if (
-            !(
-              data9 === "none" ||
-              data9 === "solid" ||
-              data9 === "dashed" ||
-              data9 === "dotted"
-            )
-          ) {
+          if (!(
+            data9 === "none" ||
+            data9 === "solid" ||
+            data9 === "dashed" ||
+            data9 === "dotted"
+          )) {
             const err24 = {
               instancePath: instancePath + "/attrs/borderStyle",
               schemaPath: "#/properties/attrs/properties/borderStyle/enum",
@@ -8524,14 +8460,12 @@ function validate54(
           func0.call(data2, "borderWidth")
         ) {
           let data10 = data2.borderWidth;
-          if (
-            !(
-              typeof data10 == "number" &&
-              !(data10 % 1) &&
-              !isNaN(data10) &&
-              isFinite(data10)
-            )
-          ) {
+          if (!(
+            typeof data10 == "number" &&
+            !(data10 % 1) &&
+            !isNaN(data10) &&
+            isFinite(data10)
+          )) {
             const err25 = {
               instancePath: instancePath + "/attrs/borderWidth",
               schemaPath: "#/properties/attrs/properties/borderWidth/type",
@@ -8621,14 +8555,12 @@ function validate54(
           func0.call(data2, "borderOpacity")
         ) {
           let data12 = data2.borderOpacity;
-          if (
-            !(
-              typeof data12 == "number" &&
-              !(data12 % 1) &&
-              !isNaN(data12) &&
-              isFinite(data12)
-            )
-          ) {
+          if (!(
+            typeof data12 == "number" &&
+            !(data12 % 1) &&
+            !isNaN(data12) &&
+            isFinite(data12)
+          )) {
             const err30 = {
               instancePath: instancePath + "/attrs/borderOpacity",
               schemaPath: "#/properties/attrs/properties/borderOpacity/type",
@@ -9110,14 +9042,12 @@ function validate50(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err3 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -9191,14 +9121,12 @@ function validate50(
       let data2 = data.attrs;
       if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
         for (const key1 of Object.keys(data2)) {
-          if (
-            !(
-              key1 === "borderStyle" ||
-              key1 === "borderWidth" ||
-              key1 === "borderColor" ||
-              key1 === "borderOpacity"
-            )
-          ) {
+          if (!(
+            key1 === "borderStyle" ||
+            key1 === "borderWidth" ||
+            key1 === "borderColor" ||
+            key1 === "borderOpacity"
+          )) {
             const err7 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -9219,14 +9147,12 @@ function validate50(
           func0.call(data2, "borderStyle")
         ) {
           let data3 = data2.borderStyle;
-          if (
-            !(
-              data3 === "none" ||
-              data3 === "solid" ||
-              data3 === "dashed" ||
-              data3 === "dotted"
-            )
-          ) {
+          if (!(
+            data3 === "none" ||
+            data3 === "solid" ||
+            data3 === "dashed" ||
+            data3 === "dotted"
+          )) {
             const err8 = {
               instancePath: instancePath + "/attrs/borderStyle",
               schemaPath: "#/properties/attrs/properties/borderStyle/enum",
@@ -9250,14 +9176,12 @@ function validate50(
           func0.call(data2, "borderWidth")
         ) {
           let data4 = data2.borderWidth;
-          if (
-            !(
-              typeof data4 == "number" &&
-              !(data4 % 1) &&
-              !isNaN(data4) &&
-              isFinite(data4)
-            )
-          ) {
+          if (!(
+            typeof data4 == "number" &&
+            !(data4 % 1) &&
+            !isNaN(data4) &&
+            isFinite(data4)
+          )) {
             const err9 = {
               instancePath: instancePath + "/attrs/borderWidth",
               schemaPath: "#/properties/attrs/properties/borderWidth/type",
@@ -9347,14 +9271,12 @@ function validate50(
           func0.call(data2, "borderOpacity")
         ) {
           let data6 = data2.borderOpacity;
-          if (
-            !(
-              typeof data6 == "number" &&
-              !(data6 % 1) &&
-              !isNaN(data6) &&
-              isFinite(data6)
-            )
-          ) {
+          if (!(
+            typeof data6 == "number" &&
+            !(data6 % 1) &&
+            !isNaN(data6) &&
+            isFinite(data6)
+          )) {
             const err14 = {
               instancePath: instancePath + "/attrs/borderOpacity",
               schemaPath: "#/properties/attrs/properties/borderOpacity/type",
@@ -9592,14 +9514,12 @@ function validate57(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err4 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -9706,14 +9626,12 @@ function validate57(
         }
         if (data2.kind !== undefined && func0.call(data2, "kind")) {
           let data3 = data2.kind;
-          if (
-            !(
-              data3 === "info" ||
-              data3 === "tip" ||
-              data3 === "warning" ||
-              data3 === "danger"
-            )
-          ) {
+          if (!(
+            data3 === "info" ||
+            data3 === "tip" ||
+            data3 === "warning" ||
+            data3 === "danger"
+          )) {
             const err10 = {
               instancePath: instancePath + "/attrs/kind",
               schemaPath: "#/properties/attrs/properties/kind/enum",
@@ -10371,14 +10289,12 @@ function validate62(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err4 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -10916,14 +10832,12 @@ function validate64(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "type" ||
-          key0 === "id" ||
-          key0 === "attrs" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "type" ||
+        key0 === "id" ||
+        key0 === "attrs" ||
+        key0 === "content"
+      )) {
         const err4 = {
           instancePath,
           schemaPath: "#/additionalProperties",
@@ -11402,14 +11316,12 @@ function validate65(
         }
         if (data2.revision !== undefined && func0.call(data2, "revision")) {
           let data4 = data2.revision;
-          if (
-            !(
-              typeof data4 == "number" &&
-              !(data4 % 1) &&
-              !isNaN(data4) &&
-              isFinite(data4)
-            )
-          ) {
+          if (!(
+            typeof data4 == "number" &&
+            !(data4 % 1) &&
+            !isNaN(data4) &&
+            isFinite(data4)
+          )) {
             const err12 = {
               instancePath: instancePath + "/attrs/revision",
               schemaPath: "#/properties/attrs/properties/revision/type",
@@ -12831,14 +12743,12 @@ function validate69(
           errors++;
         }
         for (const key1 of Object.keys(data2)) {
-          if (
-            !(
-              key1 === "documentId" ||
-              key1 === "blockId" ||
-              key1 === "siteId" ||
-              key1 === "label"
-            )
-          ) {
+          if (!(
+            key1 === "documentId" ||
+            key1 === "blockId" ||
+            key1 === "siteId" ||
+            key1 === "label"
+          )) {
             const err10 = {
               instancePath: instancePath + "/attrs",
               schemaPath: "#/properties/attrs/additionalProperties",
@@ -13570,14 +13480,12 @@ function validate20(
       errors++;
     }
     for (const key0 of Object.keys(data)) {
-      if (
-        !(
-          key0 === "schema" ||
-          key0 === "version" ||
-          key0 === "type" ||
-          key0 === "content"
-        )
-      ) {
+      if (!(
+        key0 === "schema" ||
+        key0 === "version" ||
+        key0 === "type" ||
+        key0 === "content"
+      )) {
         const err4 = {
           instancePath,
           schemaPath: "#/additionalProperties",

@@ -58,11 +58,7 @@ export interface OperatorUser {
 }
 
 export type ProjectNavSection =
-  | "overview"
-  | "content"
-  | "knowledge"
-  | "operations"
-  | "management";
+  "overview" | "content" | "knowledge" | "operations" | "management";
 
 export interface ProjectNavItem {
   id: string;
@@ -196,11 +192,7 @@ export interface DocumentItem {
 }
 
 export type SavedViewType =
-  | "all"
-  | "my"
-  | "pending_review"
-  | "recent"
-  | "stale_draft";
+  "all" | "my" | "pending_review" | "recent" | "stale_draft";
 
 export interface DocumentFilterParams {
   search?: string;

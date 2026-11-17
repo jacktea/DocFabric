@@ -4,12 +4,7 @@
 // Keeping these local avoids a runtime dependency on the Tiptap adapter.
 
 export type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | Json[]
-  | { [key: string]: Json };
+  null | boolean | number | string | Json[] | { [key: string]: Json };
 
 export interface KDocMark {
   type: string;

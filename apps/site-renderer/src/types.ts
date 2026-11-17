@@ -263,12 +263,7 @@ export interface ApiContractSecurityFlow {
 export interface ApiContractSecurityScheme {
   name: string;
   type:
-    | "http"
-    | "apiKey"
-    | "oauth2"
-    | "openIdConnect"
-    | "mutualTLS"
-    | "unknown";
+    "http" | "apiKey" | "oauth2" | "openIdConnect" | "mutualTLS" | "unknown";
   description: string | null;
   deprecated: boolean;
   scheme: string | null;

@@ -17,9 +17,9 @@
     "astro": "5.4.2"
   },
   "devDependencies": {
-    "@types/node": "24.10.1",
-    "prettier": "3.6.2",
-    "prettier-plugin-astro": "1.1.1",
+    "@types/node": "24.19.2",
+    "prettier": "3.10.1",
+    "prettier-plugin-astro": "1.1.2",
     "typescript": "5.9.3"
   }
 }

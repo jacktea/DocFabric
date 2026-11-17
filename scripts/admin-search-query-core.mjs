@@ -1401,9 +1401,8 @@ try {
       faqAnswer: kdoc("Settings FAQ", "This approved answer is pinned."),
     });
   } else if (verifyOrganizationSettings) {
-    const { verifyOrganizationSettingsBrowser } = await import(
-      "./organization-settings-browser.mjs"
-    );
+    const { verifyOrganizationSettingsBrowser } =
+      await import("./organization-settings-browser.mjs");
     await verifyOrganizationSettingsBrowser({
       base,
       projectId,
@@ -1417,9 +1416,8 @@ try {
         op(method, route, admin.bearerToken, body, headers),
     });
   } else if (verifySpaceSettings) {
-    const { verifySpaceSettingsBrowser } = await import(
-      "./space-settings-browser.mjs"
-    );
+    const { verifySpaceSettingsBrowser } =
+      await import("./space-settings-browser.mjs");
     await verifySpaceSettingsBrowser({
       base,
       projectId,
@@ -1435,9 +1433,8 @@ try {
     });
   }
   if (verifyPublicationLinks) {
-    const { verifyPublicationReferences } = await import(
-      "./publication-references-browser.mjs"
-    );
+    const { verifyPublicationReferences } =
+      await import("./publication-references-browser.mjs");
     await verifyPublicationReferences({
       base,
       projectId,
@@ -1455,9 +1452,8 @@ try {
     });
   }
   if (verifyReferences) {
-    const { verifyDocumentReferences } = await import(
-      "./admin-document-references-browser.mjs"
-    );
+    const { verifyDocumentReferences } =
+      await import("./admin-document-references-browser.mjs");
     await verifyDocumentReferences({
       base,
       projectId,
@@ -1473,9 +1469,8 @@ try {
     });
   }
   if (verifyBrowser) {
-    const { verifyAdminSearchNavigation } = await import(
-      "./admin-search-navigation-browser.mjs"
-    );
+    const { verifyAdminSearchNavigation } =
+      await import("./admin-search-navigation-browser.mjs");
     /** @param {string} method @param {string} route @param {unknown} body @param {Record<string,string>} [headers] @param {number} [status] */
     const checked = async (method, route, body, headers = {}, status = 201) => {
       const response = await op(

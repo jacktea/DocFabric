@@ -12,7 +12,7 @@ React + TypeScript + Vite 管理端应用骨架，由 [P0-T016](../../docs/issue
 
 Core API 的 Bearer 令牌仍用于第三方集成和可信自动化，但控制台不再保存或传递它。生产入口必须将同源 `/api/v1` 反代至 Core（cookie 依赖同源）；本地开发使用 Vite 代理，若 Core 使用 HTTP 需设置 `DOCFABRIC_SESSION_COOKIE_SECURE=false`，并为写请求配置 `DOCFABRIC_CONSOLE_ORIGINS=http://127.0.0.1:5173,http://localhost:5173`。`?demo=fixture` 仍是显式离线夹具模式。
 
-编辑器使用 Tiptap 3.32.0 与 `@docfabric/kdoc-tiptap`，草稿保存只写 WorkingCopy。提审先创建 Revision，再提交精确目标；中途失败保留幂等键与目标。Properties 已提供受众/适用版本、同 Space 集合归属与 Primary、合法引用编辑。追加 Locale 变体仍因正式契约缺口受控暂停；修订审阅与差异归 P2-T008。Snippet/Asset 节点保留精确引用，当前显示引用卡，不解析外部资源。历史窗口显示最近 100 条修订。
+编辑器使用 Tiptap 3.34.0 与 `@docfabric/kdoc-tiptap`，草稿保存只写 WorkingCopy。提审先创建 Revision，再提交精确目标；中途失败保留幂等键与目标。Properties 已提供受众/适用版本、同 Space 集合归属与 Primary、合法引用编辑。追加 Locale 变体仍因正式契约缺口受控暂停；修订审阅与差异归 P2-T008。Snippet/Asset 节点保留精确引用，当前显示引用卡，不解析外部资源。历史窗口显示最近 100 条修订。
 
 P2-T007：1200ms 自动保存，单请求串行并保护保存期间的新输入。断网、409/412 或网络错误暂停自动保存；重连后明确提示核对。未保存 KDoc 缓存在浏览器 localStorage，按服务地址、Organization、Project、当前账号、Document 和 Locale 隔离，各页面独立 writer/generation；不保存 Bearer 凭证。重新进入需先成功加载授权文档，再明确选择恢复或二次确认丢弃。浏览器禁用存储、缓存损坏或容量不足会明示，输入继续保留在页面中。
 
@@ -82,18 +82,20 @@ pnpm --dir apps/admin-web test
 
 所有直接依赖均精确固定于 `package.json`，传递依赖由根 `pnpm-lock.yaml` 锁定：
 
-- `react`: `19.0.0`
-- `react-dom`: `19.0.0`
-- `vite`: `6.2.0`
-- `@vitejs/plugin-react`: `4.3.4`
+- `react`: `19.3.1`
+- `react-dom`: `19.3.1`
+- `vite`: `8.3.8`
+- `@vitejs/plugin-react`: `6.3.0`
 - `typescript`: `5.9.3`
 - `tailwindcss`: `3.4.17`
 - `postcss`: `8.5.3`
 - `autoprefixer`: `10.4.20`
-- `prettier`: `3.6.2`
-- `@types/react`: `19.0.10`
-- `@types/react-dom`: `19.0.4`
-- `@types/node`: `24.10.1`
+- `prettier`: `3.10.1`
+- `@types/react`: `19.3.0`
+- `@types/react-dom`: `19.3.0`
+- `@types/node`: `24.19.2`
+- `@tiptap/core` / `@tiptap/pm` / `@tiptap/react`: `3.34.0`
+- `material-symbols`: `0.49.0`
 
 ## P3-T001 — Site 管理（2026-10-23）
 

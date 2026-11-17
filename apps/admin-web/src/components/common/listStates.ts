@@ -67,11 +67,7 @@ export function viewErrorFrom(err: unknown): ViewError {
 
 /** 视图当前应呈现的互斥状态（加载 > 错误 > 筛选无结果 > 首次空 > 数据）。 */
 export type ViewStateKind =
-  | "loading"
-  | "error"
-  | "no_results"
-  | "initial_empty"
-  | "data";
+  "loading" | "error" | "no_results" | "initial_empty" | "data";
 
 export function viewStateKind(input: {
   loading: boolean;

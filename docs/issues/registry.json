@@ -2350,7 +2350,7 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "最新稳定前端工具链与依赖基线",
-      "status": "Planned",
+      "status": "In Progress",
       "specification": "execution",
       "depends_on": [
         "P2-EXIT",
@@ -2360,7 +2360,8 @@
         "P2-T052",
         "P3-T019"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "baseline": "codex/admin-ui-shadcn@bc1dc3e9a57c63b3617199cb45be5648a21edd87",
       "path": "phase-2/P2-T053.md"
     },
     {

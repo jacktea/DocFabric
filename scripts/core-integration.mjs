@@ -364,9 +364,8 @@ try {
   // checks incl. embedded KDoc) judges every real generated manifest that the
   // SitePublications suite fetches over live HTTP.
   const { checkResponseSemantics } = await import("./api-protocol.mjs");
-  const { createPublicationValidator } = await import(
-    "./publication-contract.mjs"
-  );
+  const { createPublicationValidator } =
+    await import("./publication-contract.mjs");
   const publication = createPublicationValidator();
   let validatedManifests = 0;
   let captures = 0;
