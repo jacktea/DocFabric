@@ -36,65 +36,74 @@
     {
       "path": "apps/admin-web/src/components/api/ApiContractOperationsTab.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "ea699a04f2ac9c7cecd165fc0bd894e49c99454f2e2f69b42456bef1c9bba2fd",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Migrated to patterns (AsyncState no-results, StatusBadge method/deprecated badges) and @docfabric/ui Input with semantic tokens; tag/search filter semantics, grouped operations list and effective-security explanation unchanged."
     },
     {
       "path": "apps/admin-web/src/components/api/ApiContractReader.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "88f70620e58751f1585ab895bae619875445992c6461e078ecaa697d2f519fd7",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Migrated to patterns (AsyncState/SelectControl/StatusBadge) and @docfabric/ui Alert for unresolved references; exact-revision switch refetch, Cache-Control-agnostic read-only contract and no-TryIt stance unchanged."
     },
     {
       "path": "apps/admin-web/src/components/api/ApiContractSchemasTab.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "21e1d6e7b625d844cff2ff425db15b2836202f98ea7fc6e0c67f856b5970756e",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Migrated to patterns (AsyncState/StatusBadge) and @docfabric/ui Input; category filters, cycle-collapsed property table, ref jump and inbound/outbound reference panels unchanged."
     },
     {
       "path": "apps/admin-web/src/components/api/ApiContractSecurityTab.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e7c574f7c94c5f0be094608529d4e209c608fd4f7accd11415fa72b49ae77583",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Migrated to patterns StatusBadge; scheme list/detail, OAuth2 flows table, root security OR semantics and combination rules unchanged."
     },
     {
       "path": "apps/admin-web/src/components/api/ApiDefinitionChips.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "4a42aa266ae8fb6ce15145f0860f89e065776398ec8d13736512563b9c2fe2a6",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Validation/Lifecycle chips rebuilt on patterns StatusBadge (tone mapping valid→success, warning→warning, invalid→danger); StatsLine/StatsDeltaLine keep stored-summary counts only."
     },
     {
       "path": "apps/admin-web/src/components/api/ApiDefinitionDetailView.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "c2721b12f514ea43b3a6a7f84a0024718211aaed3e3843c68d338014611bcc5a",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Migrated to patterns DetailPage (DetailHeader/DetailTabs) plus Section/FormField/FormActions/ConfirmAction and @docfabric/ui Dialog/Alert/Input/Textarea/Checkbox; exact-revision immutability, ETag conditional save, 412 conflict reload, archive/delete 409 semantics, owner metadata-only and import-not-publish copy unchanged."
     },
     {
       "path": "apps/admin-web/src/components/api/ApiDefinitionManagementView.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "7b06af739e351c07720f815ec4d9e3e8d6887353eebe07f9ac8b0e07782fa2bb",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Migrated to patterns ListPage/FilterToolbar/DataTable/DropdownMenu/ConfirmAction and @docfabric/ui Dialog form; server cursor list, loaded-only counts, slug validation, delete-blocked reasons and masked 404 handling unchanged; legacy menuId/window listeners replaced by Radix menu."
     },
     {
       "path": "apps/admin-web/src/components/api/ApiDefinitionRevisionsTab.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "03bbaf360101e360708dc25941d8e97b601721224572fb36baea6a1f3ab15244",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Migrated to patterns Section/AsyncState and @docfabric/ui Select for base revision; stored-summary diffs, summary/detail consistency guard, invalid-revision retention copy and raw document disclosure unchanged."
     },
     {
       "path": "apps/admin-web/src/components/api/ImportRevisionDialog.tsx",
       "issue": "P2-T062",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "dbed2668f9e5acf34a0570384972fdf8e421169cc0c587d88aa6389a0e0919b5",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T062.md",
+      "p2_t062_note": "Migrated to @docfabric/ui Dialog + patterns OverlayFocusRestorer; file/paste sources (native file input whitelist), preflight two-step, blocking/invalid three-state messaging, diagnostics table with line/column, idempotent import key and cancel-writes-nothing contract unchanged."
     },
     {
       "path": "apps/admin-web/src/components/assets/AssetCleanupControl.tsx",

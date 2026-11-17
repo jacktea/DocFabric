@@ -3,7 +3,6 @@ import type {
   ApiContractSchema,
   ApiDefinitionContract,
 } from "../../services/apiContractTypes.ts";
-import { ViewNoResults } from "../common/ListStates.tsx";
 import {
   type SchemaCategory,
   constraintLabels,
@@ -13,6 +12,9 @@ import {
   schemaUsage,
   typeLabel,
 } from "./apiContract.ts";
+import { AsyncState, StatusBadge } from "../patterns/index.ts";
+import { Input } from "@docfabric/ui";
+import { TypePill } from "./ApiContractOperationsTab.tsx";
 
 const CATEGORY_LABELS: { key: SchemaCategory; label: string }[] = [
   { key: "all", label: "全部" },
@@ -71,23 +73,23 @@ export function ApiContractSchemasTab({
   };
 
   return (
-    <div className="console-panel flex-1 min-w-0 flex flex-col overflow-hidden lg:flex-row">
-      <aside className="lg:w-72 shrink-0 border-b lg:border-b-0 lg:border-r border-[var(--console-line)] bg-[var(--console-canvas)] p-4 space-y-3">
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface lg:flex-row">
+      <aside className="shrink-0 space-y-3 border-b border-border bg-muted/30 p-4 lg:w-72 lg:border-b-0 lg:border-r">
         <label
-          className="block text-xs font-medium text-[var(--console-muted)]"
+          className="block text-xs font-medium text-muted-foreground"
           htmlFor="contract-schema-search"
         >
           搜索数据模型
         </label>
-        <input
+        <Input
           id="contract-schema-search"
+          size="sm"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
             setSelectedName(null);
           }}
           placeholder="模型名、描述或属性"
-          className="w-full h-8 rounded-lg border border-[var(--console-line)] bg-white px-2 text-xs text-[var(--console-secondary)] placeholder:text-[var(--console-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--console-accent)]/30"
         />
         <div className="flex flex-wrap gap-1.5">
           {CATEGORY_LABELS.map((entry) => (
@@ -99,10 +101,10 @@ export function ApiContractSchemasTab({
                 setCategory(entry.key);
                 setSelectedName(null);
               }}
-              className={`rounded-lg border px-2 py-1.5 text-[11px] transition-colors ${
+              className={`rounded-lg border px-2 py-1.5 text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 category === entry.key
-                  ? "bg-brand-600 text-white border-brand-600"
-                  : "bg-white text-[var(--console-muted)] border-[var(--console-line)] hover:bg-[var(--console-sidebar)]"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-background text-muted-foreground hover:bg-muted/60"
               }`}
             >
               {entry.label}（{categoryCounts[entry.key]}）
@@ -110,13 +112,17 @@ export function ApiContractSchemasTab({
           ))}
         </div>
         {visible.length === 0 ? (
-          <ViewNoResults
+          <AsyncState
+            state="no-results"
             title="没有匹配的模型"
-            hint="请调整搜索关键字或模型分类。"
-            onReset={() => {
-              setQuery("");
-              setCategory("all");
-              setSelectedName(null);
+            description="请调整搜索关键字或模型分类。"
+            primaryAction={{
+              label: "清除筛选条件",
+              onClick: () => {
+                setQuery("");
+                setCategory("all");
+                setSelectedName(null);
+              },
             }}
           />
         ) : (
@@ -129,28 +135,34 @@ export function ApiContractSchemasTab({
                   aria-current={
                     active?.name === schema.name ? "true" : undefined
                   }
-                  className={`w-full text-left rounded-lg border px-2.5 py-2 transition-colors ${
+                  className={`w-full rounded-lg border px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     active?.name === schema.name
-                      ? "border-brand-200 bg-brand-50/70"
-                      : "border-transparent hover:bg-white"
+                      ? "border-primary/30 bg-accent"
+                      : "border-transparent hover:bg-muted/60"
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-xs font-medium text-[var(--console-secondary)]">
+                    <span className="truncate text-xs font-medium text-secondary-foreground">
                       {schema.name}
                     </span>
                     {schema.cycle && (
-                      <span className="shrink-0 rounded-full border border-[var(--console-selection-line)] bg-[var(--console-selected)] px-1.5 py-0.5 text-[10px] text-[var(--console-accent)]">
+                      <StatusBadge
+                        tone="accent"
+                        className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px]"
+                      >
                         循环
-                      </span>
+                      </StatusBadge>
                     )}
                     {schema.deprecated && (
-                      <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">
+                      <StatusBadge
+                        tone="warning"
+                        className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px]"
+                      >
                         已弃用
-                      </span>
+                      </StatusBadge>
                     )}
                   </span>
-                  <span className="block truncate text-[11px] text-[var(--console-muted)]">
+                  <span className="block truncate text-[11px] text-muted-foreground">
                     {schema.type} · {schema.properties.length} 个属性
                   </span>
                 </button>
@@ -159,7 +171,7 @@ export function ApiContractSchemasTab({
           </ul>
         )}
       </aside>
-      <div className="flex-1 min-w-0 p-5 bg-[var(--console-canvas)]">
+      <div className="min-w-0 flex-1 p-5">
         {active ? (
           <SchemaDetail
             contract={contract}
@@ -167,7 +179,7 @@ export function ApiContractSchemasTab({
             onSelectRef={selectRef}
           />
         ) : (
-          <p className="text-xs text-[var(--console-muted)]">
+          <p className="text-xs text-muted-foreground">
             选择左侧数据模型查看属性与引用。
           </p>
         )}
@@ -191,34 +203,37 @@ function SchemaDetail({
     <article className="space-y-5">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-[var(--console-ink)]">
+          <h3 className="text-sm font-semibold text-foreground">
             {schema.name}
           </h3>
-          <span className="rounded-full border border-[var(--console-line)] bg-white px-2 py-0.5 text-[10px] text-[var(--console-muted)]">
+          <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
             {schema.type}
           </span>
-          <span className="rounded-full border border-[var(--console-line)] bg-white px-2 py-0.5 text-[10px] text-[var(--console-muted)]">
+          <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
             JSON Schema 2020-12
           </span>
-          <span className="rounded-full border border-[var(--console-line)] bg-white px-2 py-0.5 text-[10px] text-[var(--console-muted)]">
+          <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
             OpenAPI {contract.openapiVersion}
           </span>
-          <span className="rounded-full border border-[var(--console-line)] bg-[var(--console-sidebar)] px-2 py-0.5 text-[10px] text-[var(--console-muted)]">
+          <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
             只读契约快照
           </span>
           {schema.deprecated && (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] text-amber-700">
+            <StatusBadge
+              tone="warning"
+              className="rounded-full px-2 py-0.5 text-[10px]"
+            >
               已弃用
-            </span>
+            </StatusBadge>
           )}
         </div>
         {schema.description && (
-          <p className="text-xs text-[var(--console-muted)] leading-relaxed">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             {schema.description}
           </p>
         )}
         {schema.cycle && (
-          <p className="text-[11px] text-[var(--console-accent)] bg-[var(--console-selected)] border border-[var(--console-selection-line)] rounded-lg px-3 py-2">
+          <p className="rounded-lg border border-primary/30 bg-accent px-3 py-2 text-[11px] text-primary">
             该模型存在循环引用：引用闭环在属性表中折叠显示，不会无限展开。
           </p>
         )}
@@ -227,37 +242,37 @@ function SchemaDetail({
       <section aria-labelledby="schema-properties">
         <h4
           id="schema-properties"
-          className="text-xs font-semibold text-[var(--console-muted)] mb-2"
+          className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           属性（{schema.properties.length}）
         </h4>
         {schema.properties.length === 0 ? (
-          <p className="text-[11px] text-[var(--console-muted)]">
+          <p className="text-[11px] text-muted-foreground">
             该模型未声明属性。
           </p>
         ) : (
-          <div className="overflow-x-auto console-panel">
+          <div
+            tabIndex={0}
+            className="overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+          >
             <table className="min-w-full text-xs">
-              <thead className="bg-[var(--console-sidebar)] text-[var(--console-muted)]">
+              <thead className="bg-muted/60 text-muted-foreground">
                 <tr>
-                  <th className="text-left font-medium px-3 py-2">属性名</th>
-                  <th className="text-left font-medium px-3 py-2">类型</th>
-                  <th className="text-left font-medium px-3 py-2">约束条件</th>
-                  <th className="text-left font-medium px-3 py-2">描述说明</th>
+                  <th className="px-3 py-2 text-left font-medium">属性名</th>
+                  <th className="px-3 py-2 text-left font-medium">类型</th>
+                  <th className="px-3 py-2 text-left font-medium">约束条件</th>
+                  <th className="px-3 py-2 text-left font-medium">描述说明</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border align-top">
                 {schema.properties.map((property) => (
-                  <tr
-                    key={property.name}
-                    className="border-t border-[var(--console-line)] align-top"
-                  >
+                  <tr key={property.name}>
                     <td className="px-3 py-2">
-                      <span className="font-medium text-[var(--console-secondary)]">
+                      <span className="font-medium text-secondary-foreground">
                         {property.name}
                       </span>
                       {property.required && (
-                        <span className="ml-1 text-rose-500" title="必填">
+                        <span className="ml-1 text-destructive" title="必填">
                           *
                         </span>
                       )}
@@ -267,30 +282,39 @@ function SchemaDetail({
                         <button
                           type="button"
                           onClick={() => onSelectRef(property.ref as string)}
-                          className="font-mono text-[11px] text-brand-700 underline decoration-dotted underline-offset-2"
+                          className="font-mono text-[11px] text-primary underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {typeLabel(property)}
+                          {property.nullable && (
+                            <span className="ml-1 rounded border border-primary/30 bg-accent px-1 text-[10px] text-primary">
+                              null
+                            </span>
+                          )}
                         </button>
                       ) : (
-                        <span className="font-mono text-[11px] text-[var(--console-secondary)]">
-                          {typeLabel(property)}
-                        </span>
+                        <TypePill
+                          type={typeLabel(property)}
+                          nullable={property.nullable}
+                        />
                       )}
                       {property.cycle && (
-                        <span className="ml-1 inline-flex rounded-full border border-[var(--console-selection-line)] bg-[var(--console-selected)] px-1.5 py-0.5 text-[10px] text-[var(--console-accent)]">
+                        <StatusBadge
+                          tone="accent"
+                          className="ml-1 rounded-full px-1.5 py-0.5 text-[10px]"
+                        >
                           循环引用已折叠
-                        </span>
+                        </StatusBadge>
                       )}
                     </td>
                     <td className="px-3 py-2">
                       {constraintLabels(property).length === 0 ? (
-                        <span className="text-[var(--console-muted)]">—</span>
+                        <span className="text-muted-foreground">—</span>
                       ) : (
                         <span className="flex flex-wrap gap-1">
                           {constraintLabels(property).map((label) => (
                             <span
                               key={label}
-                              className="rounded-md border border-[var(--console-line)] bg-[var(--console-canvas)] px-1.5 py-0.5 text-[10px] text-[var(--console-muted)]"
+                              className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground"
                             >
                               {label}
                             </span>
@@ -298,7 +322,7 @@ function SchemaDetail({
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-[var(--console-muted)]">
+                    <td className="px-3 py-2 text-muted-foreground">
                       {property.description ?? "—"}
                     </td>
                   </tr>
@@ -315,7 +339,7 @@ function SchemaDetail({
         <section aria-labelledby="schema-composition" className="space-y-1">
           <h4
             id="schema-composition"
-            className="text-xs font-semibold text-[var(--console-muted)]"
+            className="text-xs font-semibold text-muted-foreground"
           >
             组合模型
           </h4>
@@ -332,12 +356,12 @@ function SchemaDetail({
       )}
 
       <section className="grid gap-3 md:grid-cols-2">
-        <div className="console-panel p-3">
-          <h4 className="text-xs font-semibold text-[var(--console-muted)] mb-1">
+        <div className="rounded-xl border border-border p-3">
+          <h4 className="mb-1 text-xs font-semibold text-muted-foreground">
             引用此模型的接口（{operations.length}）
           </h4>
           {operations.length === 0 ? (
-            <p className="text-[11px] text-[var(--console-muted)]">
+            <p className="text-[11px] text-muted-foreground">
               没有接口引用该模型。
             </p>
           ) : (
@@ -345,7 +369,7 @@ function SchemaDetail({
               {operations.map((operation) => (
                 <li
                   key={`${operation.method} ${operation.path}`}
-                  className="text-[11px] text-[var(--console-muted)]"
+                  className="text-[11px] text-muted-foreground"
                 >
                   {operation.method} {operation.path}
                 </li>
@@ -353,17 +377,17 @@ function SchemaDetail({
             </ul>
           )}
         </div>
-        <div className="console-panel p-3">
-          <h4 className="text-xs font-semibold text-[var(--console-muted)] mb-1">
+        <div className="rounded-xl border border-border p-3">
+          <h4 className="mb-1 text-xs font-semibold text-muted-foreground">
             跨模型引用
           </h4>
-          <p className="text-[11px] text-[var(--console-muted)]">
+          <p className="text-[11px] text-muted-foreground">
             Inbound：
             {references.inbound.length === 0
               ? "无"
               : references.inbound.join("、")}
           </p>
-          <p className="text-[11px] text-[var(--console-muted)] mt-1">
+          <p className="mt-1 text-[11px] text-muted-foreground">
             Outbound：
             {references.outbound.length === 0
               ? "无"
@@ -377,9 +401,8 @@ function SchemaDetail({
 
 function CompositionRow({ label, refs }: { label: string; refs: string[] }) {
   return (
-    <p className="text-[11px] text-[var(--console-muted)]">
-      <span className="font-mono text-[var(--console-muted)]">{label}</span>：
-      {refs.join("、")}
+    <p className="text-[11px] text-muted-foreground">
+      <span className="font-mono">{label}</span>：{refs.join("、")}
     </p>
   );
 }

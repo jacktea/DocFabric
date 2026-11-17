@@ -3,7 +3,6 @@ import type {
   ApiContractOperation,
   ApiDefinitionContract,
 } from "../../services/apiContractTypes.ts";
-import { ViewNoResults } from "../common/ListStates.tsx";
 import {
   effectiveSecurity,
   filterOperations,
@@ -12,26 +11,25 @@ import {
   securityLabel,
   typeLabel,
 } from "./apiContract.ts";
+import { AsyncState, StatusBadge, type StatusTone } from "../patterns/index.ts";
+import { Input } from "@docfabric/ui";
 
-const METHOD_STYLES: Record<string, string> = {
-  GET: "bg-[var(--console-selected)] text-[var(--console-accent)] border-[var(--console-selection-line)]",
-  POST: "bg-[var(--console-selected)] text-[var(--console-accent)] border-[var(--console-selection-line)]",
-  PUT: "bg-amber-50 text-amber-700 border-amber-200",
-  PATCH:
-    "bg-[var(--console-selected)] text-[var(--console-accent)] border-[var(--console-selection-line)]",
-  DELETE: "bg-rose-50 text-rose-700 border-rose-200",
+const METHOD_TONES: Record<string, StatusTone> = {
+  GET: "accent",
+  POST: "accent",
+  PUT: "warning",
+  PATCH: "accent",
+  DELETE: "danger",
 };
 
 export function MethodBadge({ method }: { method: string }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${
-        METHOD_STYLES[method] ??
-        "bg-[var(--console-sidebar)] text-[var(--console-muted)] border-[var(--console-line)]"
-      }`}
+    <StatusBadge
+      tone={METHOD_TONES[method] ?? "neutral"}
+      className="rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide"
     >
       {method}
-    </span>
+    </StatusBadge>
   );
 }
 
@@ -56,83 +54,73 @@ export function ApiContractOperationsTab({
     null;
 
   return (
-    <div className="console-panel flex-1 min-w-0 flex flex-col overflow-hidden xl:flex-row">
-      <aside className="xl:w-56 shrink-0 border-b xl:border-b-0 xl:border-r border-[var(--console-line)] bg-[var(--console-canvas)] p-4 space-y-3">
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface xl:flex-row">
+      <aside className="space-y-3 border-b border-border bg-muted/30 p-4 xl:w-56 xl:border-b-0 xl:border-r">
         <label
-          className="block text-xs font-medium text-[var(--console-muted)]"
+          className="block text-xs font-medium text-muted-foreground"
           htmlFor="contract-operation-search"
         >
           搜索接口
         </label>
-        <input
+        <Input
           id="contract-operation-search"
+          size="sm"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
             setSelectedId(null);
           }}
           placeholder="路径、方法、operationId 或摘要"
-          className="w-full h-8 rounded-lg border border-[var(--console-line)] bg-white px-2 text-xs text-[var(--console-secondary)] placeholder:text-[var(--console-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--console-accent)]/30"
         />
         <div>
-          <p className="text-xs font-medium text-[var(--console-muted)] mb-2">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
             按 Tag 过滤
           </p>
-          <div className="flex flex-wrap xl:flex-col gap-1.5">
-            <button
-              type="button"
+          <div className="flex flex-wrap gap-1.5 xl:flex-col">
+            <TagFilterButton
+              active={tag === ""}
+              label={`全部接口（${contract.operations.length}）`}
               onClick={() => {
                 setTag("");
                 setSelectedId(null);
               }}
-              aria-pressed={tag === ""}
-              className={`text-left rounded-lg px-2 py-1.5 text-[11px] border transition-colors ${
-                tag === ""
-                  ? "bg-brand-600 text-white border-brand-600"
-                  : "bg-white text-[var(--console-muted)] border-[var(--console-line)] hover:bg-[var(--console-sidebar)]"
-              }`}
-            >
-              全部接口（{contract.operations.length}）
-            </button>
+            />
             {contract.tags.map((entry) => (
-              <button
+              <TagFilterButton
                 key={entry.name}
-                type="button"
+                active={tag === entry.name}
+                label={`${entry.name}（${entry.operationCount}）`}
                 onClick={() => {
                   setTag(entry.name);
                   setSelectedId(null);
                 }}
-                aria-pressed={tag === entry.name}
-                className={`text-left rounded-lg px-2 py-1.5 text-[11px] border transition-colors ${
-                  tag === entry.name
-                    ? "bg-brand-600 text-white border-brand-600"
-                    : "bg-white text-[var(--console-muted)] border-[var(--console-line)] hover:bg-[var(--console-sidebar)]"
-                }`}
-              >
-                {entry.name}（{entry.operationCount}）
-              </button>
+              />
             ))}
           </div>
         </div>
       </aside>
-      <div className="xl:w-80 shrink-0 border-b xl:border-b-0 xl:border-r border-[var(--console-line)] bg-white">
+      <div className="shrink-0 border-b border-border xl:w-80 xl:border-b-0 xl:border-r">
         {visible.length === 0 ? (
           <div className="p-6">
-            <ViewNoResults
+            <AsyncState
+              state="no-results"
               title="没有匹配的接口"
-              hint="请调整搜索关键字或 Tag 过滤条件。"
-              onReset={() => {
-                setQuery("");
-                setTag("");
-                setSelectedId(null);
+              description="请调整搜索关键字或 Tag 过滤条件。"
+              primaryAction={{
+                label: "清除筛选条件",
+                onClick: () => {
+                  setQuery("");
+                  setTag("");
+                  setSelectedId(null);
+                },
               }}
             />
           </div>
         ) : (
-          <div className="divide-y divide-[var(--console-line)]">
+          <div className="divide-y divide-border">
             {groups.map((group) => (
               <section key={group.tag} className="py-3">
-                <h3 className="px-4 text-[11px] font-semibold uppercase tracking-wide text-[var(--console-muted)]">
+                <h3 className="px-4 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   {group.tag}
                 </h3>
                 <ul className="mt-1">
@@ -145,27 +133,28 @@ export function ApiContractOperationsTab({
                           type="button"
                           onClick={() => setSelectedId(key)}
                           aria-current={isActive ? "true" : undefined}
-                          className={`w-full text-left px-4 py-2 flex items-start gap-2 transition-colors ${
-                            isActive
-                              ? "bg-brand-50/70"
-                              : "hover:bg-[var(--console-hover)]"
+                          className={`flex w-full items-start gap-2 px-4 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                            isActive ? "bg-accent" : "hover:bg-muted/60"
                           }`}
                         >
                           <MethodBadge method={operation.method} />
                           <span className="min-w-0">
-                            <span className="block truncate text-xs font-medium text-[var(--console-secondary)]">
+                            <span className="block truncate text-xs font-medium text-secondary-foreground">
                               {operation.path}
                             </span>
-                            <span className="block truncate text-[11px] text-[var(--console-muted)]">
+                            <span className="block truncate text-[11px] text-muted-foreground">
                               {operation.summary ??
                                 operation.operationId ??
                                 "未命名操作"}
                             </span>
                           </span>
                           {operation.deprecated && (
-                            <span className="ml-auto shrink-0 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">
+                            <StatusBadge
+                              tone="warning"
+                              className="ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px]"
+                            >
                               已弃用
-                            </span>
+                            </StatusBadge>
                           )}
                         </button>
                       </li>
@@ -177,16 +166,41 @@ export function ApiContractOperationsTab({
           </div>
         )}
       </div>
-      <div className="flex-1 min-w-0 p-5 bg-[var(--console-canvas)]">
+      <div className="min-w-0 flex-1 p-5">
         {active ? (
           <OperationDetail contract={contract} operation={active} />
         ) : (
-          <p className="text-xs text-[var(--console-muted)]">
+          <p className="text-xs text-muted-foreground">
             选择左侧接口查看请求参数与响应。
           </p>
         )}
       </div>
     </div>
+  );
+}
+
+function TagFilterButton({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`rounded-lg border px-2 py-1.5 text-left text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-background text-muted-foreground hover:bg-muted/60"
+      }`}
+    >
+      {label}
+    </button>
   );
 }
 
@@ -203,24 +217,27 @@ function OperationDetail({
       <header className="space-y-2">
         <div className="flex items-center gap-2">
           <MethodBadge method={operation.method} />
-          <span className="text-sm font-semibold text-[var(--console-ink)] break-all">
+          <span className="text-sm font-semibold break-all text-foreground">
             {operation.path}
           </span>
           {operation.deprecated && (
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700">
+            <StatusBadge
+              tone="warning"
+              className="rounded-full px-2 py-0.5 text-[11px]"
+            >
               已弃用
-            </span>
+            </StatusBadge>
           )}
         </div>
-        <p className="text-sm text-[var(--console-secondary)]">
+        <p className="text-sm text-secondary-foreground">
           {operation.summary ?? "—"}
         </p>
         {operation.description && (
-          <p className="text-xs text-[var(--console-muted)] leading-relaxed">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             {operation.description}
           </p>
         )}
-        <p className="text-[11px] text-[var(--console-muted)]">
+        <p className="text-[11px] text-muted-foreground">
           operationId：{operation.operationId ?? "（未声明）"} · 安全：
           {securityLabel(operation, contract.security)}
         </p>
@@ -229,36 +246,36 @@ function OperationDetail({
       <section aria-labelledby="operation-parameters">
         <h4
           id="operation-parameters"
-          className="text-xs font-semibold text-[var(--console-muted)] mb-2"
+          className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           请求参数（{operation.parameters.length}）
         </h4>
         {operation.parameters.length === 0 ? (
-          <p className="text-[11px] text-[var(--console-muted)]">
+          <p className="text-[11px] text-muted-foreground">
             该操作未声明参数。
           </p>
         ) : (
-          <div className="overflow-x-auto console-panel">
+          <div
+            tabIndex={0}
+            className="overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+          >
             <table className="min-w-full text-xs">
-              <thead className="bg-[var(--console-sidebar)] text-[var(--console-muted)]">
+              <thead className="bg-muted/60 text-muted-foreground">
                 <tr>
-                  <th className="text-left font-medium px-3 py-2">名称</th>
-                  <th className="text-left font-medium px-3 py-2">位置</th>
-                  <th className="text-left font-medium px-3 py-2">类型</th>
-                  <th className="text-left font-medium px-3 py-2">必填</th>
-                  <th className="text-left font-medium px-3 py-2">说明</th>
+                  <th className="px-3 py-2 text-left font-medium">名称</th>
+                  <th className="px-3 py-2 text-left font-medium">位置</th>
+                  <th className="px-3 py-2 text-left font-medium">类型</th>
+                  <th className="px-3 py-2 text-left font-medium">必填</th>
+                  <th className="px-3 py-2 text-left font-medium">说明</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border">
                 {operation.parameters.map((parameter) => (
-                  <tr
-                    key={`${parameter.in}-${parameter.name}`}
-                    className="border-t border-[var(--console-line)]"
-                  >
-                    <td className="px-3 py-2 font-medium text-[var(--console-secondary)]">
+                  <tr key={`${parameter.in}-${parameter.name}`}>
+                    <td className="px-3 py-2 font-medium text-secondary-foreground">
                       {parameter.name}
                     </td>
-                    <td className="px-3 py-2 text-[var(--console-muted)]">
+                    <td className="px-3 py-2 text-muted-foreground">
                       {parameter.in}
                     </td>
                     <td className="px-3 py-2">
@@ -267,10 +284,10 @@ function OperationDetail({
                         nullable={parameter.schema.nullable}
                       />
                     </td>
-                    <td className="px-3 py-2 text-[var(--console-muted)]">
+                    <td className="px-3 py-2 text-muted-foreground">
                       {parameter.required ? "是" : "否"}
                     </td>
-                    <td className="px-3 py-2 text-[var(--console-muted)]">
+                    <td className="px-3 py-2 text-muted-foreground">
                       {parameter.description ?? "—"}
                     </td>
                   </tr>
@@ -284,22 +301,20 @@ function OperationDetail({
       <section aria-labelledby="operation-request-body">
         <h4
           id="operation-request-body"
-          className="text-xs font-semibold text-[var(--console-muted)] mb-2"
+          className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           请求体
         </h4>
         {!operation.requestBody ? (
-          <p className="text-[11px] text-[var(--console-muted)]">
-            该操作无请求体。
-          </p>
+          <p className="text-[11px] text-muted-foreground">该操作无请求体。</p>
         ) : (
-          <div className="console-panel p-3 text-xs text-[var(--console-muted)] space-y-1">
+          <div className="space-y-1 rounded-xl border border-border p-3 text-xs text-muted-foreground">
             <p>
               {operation.requestBody.required ? "必填" : "可选"} ·{" "}
               {operation.requestBody.contentTypes.join(", ") ||
                 "未声明 Content-Type"}
             </p>
-            <p className="text-[var(--console-muted)]">
+            <p>
               Schema：
               <TypePill
                 type={typeLabel(operation.requestBody.schema)}
@@ -307,7 +322,7 @@ function OperationDetail({
               />
             </p>
             {operation.requestBody.description && (
-              <p className="text-[11px] text-[var(--console-muted)]">
+              <p className="text-[11px] text-muted-foreground">
                 {operation.requestBody.description}
               </p>
             )}
@@ -318,40 +333,40 @@ function OperationDetail({
       <section aria-labelledby="operation-responses">
         <h4
           id="operation-responses"
-          className="text-xs font-semibold text-[var(--console-muted)] mb-2"
+          className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           响应（{operation.responses.length}）
         </h4>
         {operation.responses.length === 0 ? (
-          <p className="text-[11px] text-[var(--console-muted)]">
+          <p className="text-[11px] text-muted-foreground">
             该操作未声明响应。
           </p>
         ) : (
-          <div className="overflow-x-auto console-panel">
+          <div
+            tabIndex={0}
+            className="overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+          >
             <table className="min-w-full text-xs">
-              <thead className="bg-[var(--console-sidebar)] text-[var(--console-muted)]">
+              <thead className="bg-muted/60 text-muted-foreground">
                 <tr>
-                  <th className="text-left font-medium px-3 py-2">状态</th>
-                  <th className="text-left font-medium px-3 py-2">说明</th>
-                  <th className="text-left font-medium px-3 py-2">
+                  <th className="px-3 py-2 text-left font-medium">状态</th>
+                  <th className="px-3 py-2 text-left font-medium">说明</th>
+                  <th className="px-3 py-2 text-left font-medium">
                     Content-Type
                   </th>
-                  <th className="text-left font-medium px-3 py-2">Schema</th>
+                  <th className="px-3 py-2 text-left font-medium">Schema</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border">
                 {operation.responses.map((response) => (
-                  <tr
-                    key={response.status}
-                    className="border-t border-[var(--console-line)]"
-                  >
-                    <td className="px-3 py-2 font-mono text-[var(--console-secondary)]">
+                  <tr key={response.status}>
+                    <td className="px-3 py-2 font-mono text-secondary-foreground">
                       {response.status}
                     </td>
-                    <td className="px-3 py-2 text-[var(--console-muted)]">
+                    <td className="px-3 py-2 text-muted-foreground">
                       {response.description ?? "—"}
                     </td>
-                    <td className="px-3 py-2 text-[var(--console-muted)]">
+                    <td className="px-3 py-2 text-muted-foreground">
                       {response.contentTypes.join(", ") || "—"}
                     </td>
                     <td className="px-3 py-2">
@@ -371,11 +386,11 @@ function OperationDetail({
       <section aria-labelledby="operation-security">
         <h4
           id="operation-security"
-          className="text-xs font-semibold text-[var(--console-muted)] mb-2"
+          className="mb-2 text-xs font-semibold text-muted-foreground"
         >
           安全要求
         </h4>
-        <div className="console-panel p-3 text-xs text-[var(--console-muted)]">
+        <div className="rounded-xl border border-border p-3 text-xs text-muted-foreground">
           {effective.requirements.length === 0 ? (
             <p>
               {effective.source === "operation"
@@ -386,15 +401,13 @@ function OperationDetail({
             <ul className="space-y-1">
               {effective.requirements.map((requirement, index) => (
                 <li key={index} className="flex items-start gap-2">
-                  <span className="text-[var(--console-muted)]">
-                    {index + 1}.
-                  </span>
+                  <span>{index + 1}.</span>
                   <span>{requirementLabel(requirement)}</span>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-[11px] text-[var(--console-muted)]">
+          <p className="mt-2 text-[11px] text-muted-foreground">
             {effective.source === "operation"
               ? "来源：操作显式声明（覆盖 root）。"
               : "来源：操作未声明 security，继承 root。"}
@@ -405,14 +418,21 @@ function OperationDetail({
   );
 }
 
-function TypePill({ type, nullable }: { type: string; nullable: boolean }) {
+/** Shared 3.1 nullability pill: the normalized model never emits "null" as a type name. */
+export function TypePill({
+  type,
+  nullable,
+}: {
+  type: string;
+  nullable: boolean;
+}) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
-      <span className="font-mono text-[11px] text-[var(--console-secondary)]">
+      <span className="font-mono text-[11px] text-secondary-foreground">
         {type}
       </span>
       {nullable && (
-        <span className="text-[10px] text-[var(--console-accent)] bg-[var(--console-selected)] border border-[var(--console-selection-line)] rounded px-1">
+        <span className="rounded border border-primary/30 bg-accent px-1 text-[10px] text-primary">
           null
         </span>
       )}

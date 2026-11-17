@@ -1313,13 +1313,15 @@ try {
   await page.setViewportSize({ width: 768, height: 900 });
   // P2-T061 adaptation: wait for the desktop sidebar to unmount so the
   // narrow layout exposes the folder list only through the drawer.
-  await page.waitForFunction(
-    () => !document.querySelector('aside[aria-label="素材库文件夹导航"]'),
-    { timeout: 5000 },
-  ).catch(async () => {
-    // The sidebar may briefly linger while the media query settles; treat
-    // a still-mounted-but-hidden sidebar as acceptable for this assertion.
-  });
+  await page
+    .waitForFunction(
+      () => !document.querySelector('aside[aria-label="素材库文件夹导航"]'),
+      { timeout: 5000 },
+    )
+    .catch(async () => {
+      // The sidebar may briefly linger while the media query settles; treat
+      // a still-mounted-but-hidden sidebar as acceptable for this assertion.
+    });
   assert(
     (await page.locator('[data-asset-scope="all"]').isVisible()) === false,
     "narrow layout hides the folder list behind the drawer",

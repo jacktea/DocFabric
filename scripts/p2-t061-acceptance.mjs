@@ -319,10 +319,9 @@ try {
   });
   processes.push(worker);
   let workerError = "";
-  const workerLog = fs.createWriteStream(
-    path.join(evidenceDir, "worker.log"),
-    { flags: "w" },
-  );
+  const workerLog = fs.createWriteStream(path.join(evidenceDir, "worker.log"), {
+    flags: "w",
+  });
   worker.stdout.on("data", (chunk) => workerLog.write(chunk));
   worker.stderr.on("data", (chunk) => {
     workerError += chunk;
@@ -340,9 +339,7 @@ try {
     const response = await fetch(coreBase + pathname, {
       method,
       headers: { ...bearer, "Idempotency-Key": randomUUID() },
-      ...(body === undefined
-        ? {}
-        : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await response.text();
     assert.equal(
@@ -407,9 +404,12 @@ try {
   const seedSpace = await call(`/projects/${projectId}/spaces`, {
     name: "Acceptance Space",
   });
-  const seedCollection = await call(`/spaces/${seedSpace.spaceId}/collections`, {
-    name: "Primary",
-  });
+  const seedCollection = await call(
+    `/spaces/${seedSpace.spaceId}/collections`,
+    {
+      name: "Primary",
+    },
+  );
   const seedDocument = await call(`/spaces/${seedSpace.spaceId}/documents`, {
     locale: "zh-CN",
     title: "P2-T061 嵌套弹层验收文档",
@@ -436,19 +436,22 @@ try {
   });
   // 一半 SVG 入文件夹，另一半留在未分组：切换目录时目标页与来源页共享
   // 同名素材子集，最容易复现 r2 观察到的迟滞原件请求。
-  const moveResponse = await fetch(`${coreBase}/projects/${projectId}/assets/move`, {
-    method: "POST",
-    headers: { ...bearer, "Idempotency-Key": randomUUID() },
-    body: JSON.stringify({
-      folderId: folder.assetFolderId,
-      items: svgIds.slice(0, 4).map((assetId) => ({
-        assetId,
-        metadataVersion: query(
-          `SELECT metadata_version FROM assets WHERE id='${assetId}'`,
-        ),
-      })),
-    }),
-  });
+  const moveResponse = await fetch(
+    `${coreBase}/projects/${projectId}/assets/move`,
+    {
+      method: "POST",
+      headers: { ...bearer, "Idempotency-Key": randomUUID() },
+      body: JSON.stringify({
+        folderId: folder.assetFolderId,
+        items: svgIds.slice(0, 4).map((assetId) => ({
+          assetId,
+          metadataVersion: query(
+            `SELECT metadata_version FROM assets WHERE id='${assetId}'`,
+          ),
+        })),
+      }),
+    },
+  );
   assert.equal(moveResponse.status, 200, "seed move into folder");
   await until(
     () =>
@@ -724,7 +727,9 @@ try {
   const historyDialog = page.getByRole("dialog", { name: "版本历史" });
   await historyDialog.waitFor();
   await axeZero("version history dialog");
-  await historyDialog.getByRole("button", { name: "关闭", exact: true }).click();
+  await historyDialog
+    .getByRole("button", { name: "关闭", exact: true })
+    .click();
   markPass("PASS: axe zero violations — version history dialog");
 
   await page
@@ -953,7 +958,10 @@ try {
   await page.locator('[data-asset-scope="all"]').waitFor();
   await axeZero("midnight/390 folder drawer");
   await page.keyboard.press("Escape");
-  await page.locator('[data-asset-card], [data-asset-scope="all"]').first().waitFor();
+  await page
+    .locator('[data-asset-card], [data-asset-scope="all"]')
+    .first()
+    .waitFor();
   markPass("PASS: midnight/390 — folder Sheet opens, axe zero, no overflow");
 
   await page.setViewportSize({ width: 1440, height: 1000 });
