@@ -1,0 +1,177 @@
+[prepare-diagnostics] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ python3 ../prepare-diagnostics.py
+exit=2 UTC=2026-11-17T03:17:38.492628+00:00..2026-11-17T03:17:38.719220+00:00
+    1 /opt/homebrew/Cellar/python@3.13/3.13.2/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python: can't open file '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/../prepare-diagnostics.py': [Errno 2] No such file or directory
+
+[prepare-diagnostics-retry] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ python3 ../prepare-diagnostics.py
+exit=0 UTC=2026-11-17T03:18:04.175290+00:00..2026-11-17T03:18:04.528769+00:00
+    1 2344: backend/internal/server/zzzzzzzzzzzzzz_analytics_events_integration_test.go -> analytics-2344.go
+    2 0016: backend/internal/server/zzzzzzzzzzzzzz_analytics_events_integration_test.go -> analytics-0016.go
+    3 scripts/.p8-r2-portal-diagnostic.mjs
+    4 scripts/.p8-r2-assets-diagnostic.mjs
+    5 logs/P8-EXIT/reader-remote.mjs
+
+[traceability] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ python3 ../check-traceability.py
+exit=0 UTC=2026-11-17T03:19:41.392534+00:00..2026-11-17T03:19:41.752442+00:00
+    1 template site-settings e41b45ff97e440a9b20b53388aa851a3 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T001.md, evidence/P3-T012.md
+    2 template site-management fcd50070ba2c493ea4804779461d702d => evidence/logs/P8-T006/core-integration.log, evidence/P3-T001.md
+    3 template documents 1bfebb39ecba44d7bc775b4dd6c84205 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T041.md
+    4 template space-content 1677ec2b21ab4fd4b0f515b45758fb12 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T004.md
+    5 template site-history 2525022b538e46b8a9df2f23623f71f3 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/publication-chromium.log
+    6 template document-editor 2a1a373c9e1b44b6a5c595b7ebe21bdc => evidence/logs/P8-T006/core-integration.log, evidence/P2-T005.md, evidence/P2-T043.md
+    7 template space-overview 55434780443a4991890f936bc704e50c => evidence/logs/P8-T006/core-integration.log, evidence/P2-T004.md
+    8 template site-theme 10b42562c1a24b8dbde7d8efa92b3d7d => evidence/logs/P8-T006/core-integration.log, evidence/P3-T004.md
+    9 template space-permissions 1f3ef54bcad747e49515014e99126178 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T012.md, evidence/P7-EXIT-r2.md
+   10 template shell 56ee1707da574ef894916e0c41cb9e51 => evidence/logs/P8-T006/search-chromium.log, evidence/P2-T002.md, evidence/P2-T041.md
+   11 template organization-switcher 5dd46fc9aeaf4c1b8296a782163f52b4 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T002.md, evidence/P2-T041.md
+   12 template site-navigation 86c772520df9411da6105aced3355644 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T003.md
+   13 template project-switcher 31cf40a88063478583b8063f78d5694c => evidence/logs/P8-T006/core-integration.log, evidence/P2-T002.md, evidence/P2-T041.md
+   14 template api-operations 6496c78b77f64de781896dbbc65c1672 => evidence/P6-T004.md, evidence/P2-T045.md, evidence/logs/P8-T006/core-integration.log
+   15 template api-security e101194ac1294f9bb7e9a525681c3dcf => evidence/P6-T004.md, evidence/P2-T045.md, evidence/logs/P8-T006/core-integration.log
+   16 template snippet-editor ede9c4384b9646c786fbd4deb1dfd8a9 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T010.md, evidence/P2-T043.md
+   17 template assets f5f6ecadf7ca4b28b1e19c302a8c1a86 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/asset-chromium.log
+   18 template versions f02bdc8ccb33426b8de9c424de5f7339 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T011.md
+   19 template snippets 63686ade1939488ba596880a439ccb65 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T010.md
+   20 template analytics c8dd944262a444de981417010176c182 => evidence/P8-T006.md#治理与分析联调, evidence/P8-T005.md
+   21 template members 0b523ac9fb0c4e389336e37402f5789f => evidence/logs/P8-T006/core-integration.log, evidence/P7-T008.md, evidence/P7-EXIT-r2.md
+   22 template organization e9d2f35c73af40ad81a8810966f4438a => evidence/logs/P8-T006/core-integration.log, evidence/P7-EXIT-r2.md
+   23 template project-settings 8c2535dcecfb4c51a60002373fcbfb38 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T011.md
+   24 template publication 18c7f9d1a4f6471e8536625f93d3e645 => evidence/logs/P8-T006/publication-chromium.log, evidence/logs/P8-T006/core-integration.log
+   25 template rollback 0edd79c1ad1e4d6d9cea13475392bf4c => evidence/logs/P8-T006/publication-chromium.log, evidence/logs/P8-T006/core-integration.log, evidence/P3-T009.md
+   26 template site-overview e13de79e2ab144019f624893444e5325 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T001.md
+   27 template site-access b66cb4a5efe4468491a2f325956e1247 => evidence/logs/P8-T006/core-integration.log, evidence/P7-EXIT-r2.md
+   28 template space-management 5381cb407acd4f02b3c9dacdaa087597 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T004.md
+   29 template project-hub 40d2538ce25d448aa1792a7798d11432 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T041.md
+   30 template faq-management ada5d4798422499096023a1174c57049 => evidence/logs/P8-T006/core-integration.log, evidence/P5-EXIT.md, evidence/logs/P8-T006/search-chromium.log
+   31 template faq-editor 40155919caa34f0285b7c49a3212501d => evidence/P5-EXIT.md, evidence/logs/P8-T006/core-integration.log
+   32 template api-overview 33fdcd0a6b354a5a99cd40169e3b8a08 => evidence/P2-T045.md, evidence/P6-T003.md, evidence/logs/P8-T006/core-integration.log
+   33 template reader-article 556b55bfc8d04c4eb12c7f54b39b5832 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T045.md, evidence/P8-T004.md
+   34 template reader-faq 49c986deee8e4cf38618b3d296a18fe9 => evidence/logs/P8-T006/core-integration.log, evidence/P5-EXIT.md
+   35 template reader-home d43385ccb5774de59345cc64c14655fc => evidence/logs/P8-T006/core-integration.log, evidence/P3-T010.md, evidence/P5-EXIT.md
+   36 template api-schemas 3bb9df5263284834a0210234c0a17e28 => evidence/P6-T004.md, evidence/P2-T045.md
+   37 template api-revisions af237d437d9c4e8eab235e17cafc5371 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T045.md, evidence/P6-EXIT.md
+   38 template api-settings cf08eb88ee664609b5e4f7f599868ea5 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T045.md
+   39 template governance eaa393f4f38e4888bb7c00324eda484a => evidence/P8-T006.md#治理与分析联调, evidence/logs/P8-T006/core-integration.log
+   40 template project-search ce18655b44aa48dd935183fc8eae0953 => evidence/logs/P8-T006/search-chromium.log, evidence/logs/P8-T006/core-integration.log
+   41 template site-sources 6ce728d26c1242fc898d47a1f6b9d9c9 => evidence/logs/P8-T006/core-integration.log, evidence/P5-EXIT.md, evidence/P6-EXIT.md
+   42 template project-overview 48767a8c08654052b7a7f1d3e6bee3e4 => evidence/logs/P8-T006/search-chromium.log, evidence/P2-T014.md, evidence/P2-T041.md, evidence/P8-T003.md
+   43 template preview 1d98e9d9bf7848bab6433741fedcdd0c => evidence/logs/P8-T006/core-integration.log, evidence/P3-T007.md
+   44 template reader-search 814def0976a1498d853548dcf39cbefb => evidence/logs/P8-T006/core-integration.log, evidence/P6-EXIT.md, evidence/P5-EXIT.md, evidence/P2-T045.md
+   45 template developer 8285f62a855f4c1991be8e483614854b => evidence/logs/P8-T006/core-integration.log, evidence/P6-T006.md, evidence/P2-T045.md
+   46 template internal 90647191150d44a895c72d854d15d2e9 => evidence/logs/P8-T006/core-integration.log, evidence/P7-EXIT-r2.md
+   47 template api-management a44b3ca3da2b470d8d19ba12cbac5ab9 => evidence/logs/P8-T006/core-integration.log, evidence/P6-T003.md, evidence/P2-T045.md
+   48 template revision-review 8dc9c4d65ee340aaa13d9ce165f2ce5e => evidence/logs/P8-T006/publication-chromium.log, evidence/logs/P8-T006/core-integration.log
+   49 template editor-conflict b6e1151d2e204b74982b204d931d1f32 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T007.md, evidence/P2-T043.md
+   50 template onboarding 6ad8222f26f5413492df49823e9312d4 => evidence/P3-T013.md, evidence/logs/P8-T006/core-integration.log
+   51 template space-settings fe3eb236c4dc46f6b843ff5a5cc600ff => evidence/logs/P8-T006/core-integration.log, evidence/P2-T004.md
+   52 template responsive 6e31a1ecf5be41b091a4796604065458 => evidence/P8-T006.md#治理与分析联调, evidence/logs/P8-T006/publication-chromium.log, evidence/P2-T013.md
+   53 rule 1 => evidence/logs/P8-T006/core-integration.log, evidence/P2-T010.md
+   54 rule 2 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/asset-chromium.log
+   55 rule 3 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/publication-chromium.log, evidence/P7-EXIT-r2.md
+   56 rule 4 => evidence/logs/P8-T006/core-integration.log, evidence/P7-EXIT-r2.md
+   57 rule 5 => evidence/logs/P8-T006/core-integration.log, evidence/P5-EXIT.md
+   58 rule 6 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/publication-chromium.log
+   59 rule 7 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T012.md
+   60 rule 8 => evidence/logs/P8-T006/core-integration.log, evidence/P3-T014.md
+   61 rule 9 => evidence/logs/P8-T006/core-integration.log, evidence/logs/P8-T006/search-chromium.log
+   62 rule 10 => evidence/P8-T006.md#治理与分析联调, evidence/P8-T004.md
+   63 PASS: 52 unique approved template IDs and 10 numbered frozen rules have readable evidence files.
+
+[governance-breadcrumb] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ tesseract ../artifacts/core/P8-T006-governance-390.png stdout 2>/dev/null | rg -i -n governance
+exit=1 UTC=2026-11-17T03:20:26.459186+00:00..2026-11-17T03:20:26.835991+00:00
+(no output)
+
+[governance-breadcrumb-truncated] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ tesseract ../artifacts/core/P8-T006-governance-390.png stdout -l eng+chi_sim 2>/dev/null | rg -i -n "governan|内容治理"
+exit=1 UTC=2026-11-17T03:20:46.605110+00:00..2026-11-17T03:20:47.430640+00:00
+(no output)
+
+[prepare-legacy-browser] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ python3 ../prepare-legacy-browser.py
+exit=0 UTC=2026-11-17T03:21:30.772366+00:00..2026-11-17T03:21:31.024298+00:00
+(no output)
+
+[asset-observe-syntax] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build
+$ node --check scripts/.p8-r2-assets-observe.mjs
+exit=0 UTC=2026-11-17T03:24:56.277577+00:00..2026-11-17T03:24:56.301916+00:00
+(no output)
+
+[baseline-dependencies] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ python3 /private/tmp/docfabric-v1-r2.qysFqxjC/check-baseline.py
+exit=0 UTC=2026-11-17T03:28:34.534972+00:00..2026-11-17T03:28:35.127415+00:00
+    1 branch=codex/phase-7-internal-knowledge-access candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e
+    2 Index empty before staging the reassessment.
+    3 P5-EXIT = Done / self_review_passed
+    4 P6-EXIT = Done / self_review_passed
+    5 P7-EXIT = Done / self_review_passed
+    6 P8-EXIT = Done / self_review_passed
+    7 P8-T001 = Done / self_review_passed
+    8 P8-T002 = Done / self_review_passed
+    9 P8-T003 = Done / self_review_passed
+   10 P8-T004 = Done / self_review_passed
+   11 P8-T005 = Done / self_review_passed
+   12 P8-T006 = Done / self_review_passed
+   13 P3-T019 = Done / self_review_passed
+   14 P3-T018 = Done / self_review_passed
+   15 P2-T052 = Done / self_review_passed
+   16 P2-T051 = Done / self_review_passed
+   17 P7-T011 = Done / self_review_passed
+   18 P6-T006 = Done / self_review_passed
+   19 ancestor bfb5be655c89c332584119f1539391f94976a191
+   20 ancestor 5511229691b379df139da74ccf5385f6b8aa3bd5
+   21 ancestor 1a9ec5b94feb78b373bdb8e44c39ff98601572b0
+   22 ancestor 2462ffd47ad1224e646a385044b51e1b57018368
+   23 ancestor fdd941bb20530bad8b3d493370bacb89498baaff
+   24 ancestor f447e33a0555950b0a4feba21d393fd59452ae74
+   25 ancestor 46e04963d537231eed0b3fb40916f8fb48bed5cc
+   26 ancestor 00da7b8d966c233741f255d2910ec04e30766af4
+   27 ancestor 03452226362850718b8a7226264cb0b9aa607a47
+   28 ancestor 3a644e8a6d29431dd7162282d632c9c728d1a04e
+   29 Only P8-EXIT.release_readiness differs in the registry. Historical P8-EXIT metadata stays byte-for-byte in the base report.
+   30 Opening tracked hunks and all three unrelated untracked paths retained.
+
+[worktree-scope] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ python3 /private/tmp/docfabric-v1-r2.qysFqxjC/check-worktrees.py
+exit=0 UTC=2026-11-17T03:31:12.900904+00:00..2026-11-17T03:31:13.238264+00:00
+    1 candidate tracked changes: 22 temporary untracked harnesses: 8
+    2 archived generated replay output docs/issues/evidence/P5-T005-core-report.json 31bee8cd08906ce1bdd7ab7c913fb9146f85e7ba394b0f138d6ad43a9b5008a1
+    3 archived generated replay output docs/issues/evidence/screenshots/P3-T019-picker-1440.png 2421feb42ef03a323cf61792806295c78b5e7385818c47e820b0c3fed5185126
+    4 archived generated replay output docs/issues/evidence/screenshots/P3-T019-picker-390.png 62d7d60008cc48182368d200c373722835f847f7d3ea32f959b4f6ce477a5d91
+    5 archived generated replay output docs/issues/evidence/screenshots/P3-T019-reader-target.png e048319899c711b548e64af4d8abe6e31c23d2ef13d5ca341940b638dc492b26
+    6 archived generated replay output docs/issues/evidence/screenshots/P5-T005-faq-detail.png 296ccccfb2150dde130908faad9fe47a82f315edaed88fa8c103d93ef4c3d97b
+    7 archived generated replay output docs/issues/evidence/screenshots/P5-T005-faq-fallback.png b5d596bc4dd2168cedc705c9de6924c88ab81b1c93b60f1582a84cf3dacea3d0
+    8 archived generated replay output docs/issues/evidence/screenshots/P5-T005-faq-filter-guides.png f807d248f14ade1f91f3c105251925f7d54db000e98be3a71936f9ed7e0ab869
+    9 archived generated replay output docs/issues/evidence/screenshots/P5-T005-faq-home.png cbf9b265cf6fdc4998f97b3f326273802dc3cbdfb8fe5860d4ea47e639611b40
+   10 archived generated replay output docs/issues/evidence/screenshots/P5-T005-faq-index.png 5f539bae39069157028c9dccec4bf56097b583b876e9155e3a539b793daf5bb8
+   11 archived generated replay output docs/issues/evidence/screenshots/P5-T005-faq-mobile.png 6ad3f2a685fad5ee3708ed85326baa4f147a74938871c5460897fe8f34bf64c0
+   12 archived generated replay output docs/issues/evidence/screenshots/P5-T005-search-faq-mobile.png 5ae9f7e0f47fa12f24790f39dc0d2bce88a18adcc0470959079525a25ec41b1b
+   13 archived generated replay output docs/issues/evidence/screenshots/P5-T005-search-faq.png 7e4550b99213ac1e51ef7f179d612291f11b666c0a554adfe1f157082168e43c
+   14 archived generated replay output docs/issues/evidence/screenshots/P6-T006-api-catalog-1440.png 925457099e44e34b0d3850ce2d7dcdf4bf926f3919b899d75a3a96e3abb3482c
+   15 archived generated replay output docs/issues/evidence/screenshots/P6-T006-api-detail-1024.png 1053d3d92eb86f95151bce28cc55440a6f960e939dae04e00b676689442874e2
+   16 archived generated replay output docs/issues/evidence/screenshots/P6-T006-api-detail-1440.png fae04bb5501542574e1653b535fc60e7c3a001ab731d3190860fd7e4e9eb76b2
+   17 archived generated replay output docs/issues/evidence/screenshots/P6-T006-api-detail-375.png 479c94ad7ec709c8bf60e6aa12bcb1bc20c697bf76edebfaea1113e88c73aece
+   18 archived generated replay output docs/issues/evidence/screenshots/P6-T006-api-detail-768.png fdbba14cdf1281240d8f5bba301db4e157f39de0f3a781f22570903907ab52f7
+   19 archived generated replay output docs/issues/evidence/screenshots/P6-T006-api-detail-pinned-revision.png 204e80e1c5190c6a2e24d707e24bf82e99edf4f4a1bf21822c52d84cac5d75c7
+   20 archived generated replay output docs/issues/evidence/screenshots/P6-T006-api-empty-1440.png 36e73e4454355f637f60ce0c8c1aa56fd044d0d6e179796f0e5b1cf351669f82
+   21 archived generated replay output docs/issues/evidence/screenshots/P7-T006-private-401-390.png 401a4c270f3caec348b8eb3b20de06ee71676667ef6fc94e27220c11afc0d412
+   22 archived generated replay output docs/issues/evidence/screenshots/P7-T006-private-search.png 81eb62f0348ccd5ae6b1e242bd497038c943789df6078b104154921eb17995c0
+   23 archived generated replay output docs/issues/evidence/screenshots/P8-T004-reader-feedback-selected.png be567c404fdabcfa45d63603eb2d0389d4a14b2042a045c5afb1930fa0f77651
+   24 isolated diagnostic copy docs/issues/evidence/.p8-r2-publication-denial.mjs
+   25 isolated diagnostic copy docs/issues/evidence/.p8-r2-publication-direct.mjs
+   26 isolated diagnostic copy docs/issues/evidence/.p8-r2-publication-hub.mjs
+   27 isolated diagnostic copy docs/issues/evidence/.p8-r2-publication-observe.mjs
+   28 isolated diagnostic copy scripts/.p8-r2-admin-search-browser.mjs
+   29 isolated diagnostic copy scripts/.p8-r2-admin-search-runner.mjs
+   30 isolated diagnostic copy scripts/.p8-r2-assets-diagnostic.mjs
+   31 isolated diagnostic copy scripts/.p8-r2-portal-diagnostic.mjs
+   32 clean-build tracked changes: 0 temporary untracked harnesses: 1
+   33 isolated diagnostic copy scripts/.p8-r2-assets-observe.mjs
+   34 PASS: both detached candidates kept all tracked source, contract, migration and toolchain bytes.
+
+[worktree-cleanup] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git worktree remove --force '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate' && git worktree remove --force '/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build' && git worktree list
+exit=0 UTC=2026-11-17T03:31:40.888362+00:00..2026-11-17T03:31:44.039841+00:00
+    1 /Users/xiaogang/github/jacktea/DocFabric 3a644e8 [codex/phase-7-internal-knowledge-access]

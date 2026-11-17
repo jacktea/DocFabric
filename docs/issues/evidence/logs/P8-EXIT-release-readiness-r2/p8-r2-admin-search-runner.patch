@@ -1,0 +1,5 @@
+--- scripts/admin-search-query-core.mjs
++++ .p8-r2-admin-search-runner.mjs
+@@ -1477 +1477 @@
+-      "./admin-search-navigation-browser.mjs"
++      "./.p8-r2-admin-search-browser.mjs"

@@ -1,0 +1,683 @@
+[ci-checkout] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ git status --short --branch && git rev-parse HEAD && git diff --exit-code HEAD && test ! -d node_modules
+exit=0 UTC=2026-11-17T03:16:52.129874+00:00..2026-11-17T03:16:52.175813+00:00
+    1 ## HEAD (no branch)
+    2 3a644e8a6d29431dd7162282d632c9c728d1a04e
+
+[ci-install] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm install --frozen-lockfile
+exit=0 UTC=2026-11-17T03:16:52.176240+00:00..2026-11-17T03:16:53.576408+00:00
+    1 Scope: all 7 workspace projects
+    2 Lockfile is up to date, resolution step is skipped
+    3 Progress: resolved 1, reused 0, downloaded 0, added 0
+    4 Packages: +519
+    5 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    6
+    7    ╭──────────────────────────────────────────╮
+    8    │                                          │
+    9    │   Update available! 10.27.0 → 12.21.0.   │
+   10    │   Changelog: https://pnpm.io/v/12.21.0   │
+   11    │     To update, run: pnpm add -g pnpm     │
+   12    │                                          │
+   13    ╰──────────────────────────────────────────╯
+   14
+   15 Progress: resolved 519, reused 519, downloaded 0, added 513
+   16 Progress: resolved 519, reused 519, downloaded 0, added 519, done
+   17
+   18 devDependencies:
+   19 + @apidevtools/swagger-parser 13.1.0
+   20 + @types/js-yaml 4.0.9
+   21 + @types/node 24.10.1
+   22 + ajv 8.17.1
+   23 + json-schema-to-ts 3.1.1
+   24 + openapi-typescript 7.13.0
+   25 + playwright 1.64.1
+   26 + prettier 3.6.2
+   27 + typescript 5.9.3
+   28
+   29 ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+   30 │                                                                              │
+   31 │   Ignored build scripts: esbuild@0.25.12, sharp@0.33.5.                      │
+   32 │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+   33 │   to run scripts.                                                            │
+   34 │                                                                              │
+   35 ╰──────────────────────────────────────────────────────────────────────────────╯
+   36 Done in 1.3s using pnpm v10.27.0
+
+[ci-toolchain] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm toolchain:check
+exit=0 UTC=2026-11-17T03:16:53.576749+00:00..2026-11-17T03:16:54.201123+00:00
+    1
+    2 > @docfabric/workspace@ toolchain:check /private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+    3 > node scripts/toolchain.mjs versions
+    4
+    5 Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+
+[ci-lint] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm lint
+exit=1 UTC=2026-11-17T03:16:54.201444+00:00..2026-11-17T03:16:58.368080+00:00
+    7 Checking formatting...
+    8 [warn] pnpm-lock.yaml
+    9 [warn] Code style issues found in the above file. Run Prettier with --write to fix.
+   10  ELIFECYCLE  Command failed with exit code 1.
+
+[ci-test] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm test
+exit=1 UTC=2026-11-17T03:16:58.368387+00:00..2026-11-17T03:17:36.616997+00:00
+  111 ℹ tests 86
+  113 ℹ pass 86
+  114 ℹ fail 0
+  119 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web run test (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  153     throw new ERR_MODULE_NOT_FOUND(
+  156 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/components/assets/assetPreview.ts
+  167   code: 'ERR_MODULE_NOT_FOUND',
+  174     throw new ERR_MODULE_NOT_FOUND(
+  177 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/components/assets/assetPreview.ts
+  188   code: 'ERR_MODULE_NOT_FOUND',
+  200     throw new ERR_MODULE_NOT_FOUND(
+  203 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/attachment-card.test.ts
+  214   code: 'ERR_MODULE_NOT_FOUND',
+  226     throw new ERR_MODULE_NOT_FOUND(
+  229 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/block-insert.test.ts
+  240   code: 'ERR_MODULE_NOT_FOUND',
+  247     throw new ERR_MODULE_NOT_FOUND(
+  250 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/block-transform.test.ts
+  261   code: 'ERR_MODULE_NOT_FOUND',
+  268     throw new ERR_MODULE_NOT_FOUND(
+  271 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/border.test.ts
+  282   code: 'ERR_MODULE_NOT_FOUND',
+  289     throw new ERR_MODULE_NOT_FOUND(
+  292 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/bubble-context.test.ts
+  303   code: 'ERR_MODULE_NOT_FOUND',
+  310     throw new ERR_MODULE_NOT_FOUND(
+  313 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/callout-kind.test.ts
+  324   code: 'ERR_MODULE_NOT_FOUND',
+  331     throw new ERR_MODULE_NOT_FOUND(
+  334 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/color-picker.test.ts
+  345   code: 'ERR_MODULE_NOT_FOUND',
+  361     throw new ERR_MODULE_NOT_FOUND(
+  364 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/editor/editorSession.ts
+  375   code: 'ERR_MODULE_NOT_FOUND',
+  382     throw new ERR_MODULE_NOT_FOUND(
+  385 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/editor/editorSession.ts
+  396   code: 'ERR_MODULE_NOT_FOUND',
+  418     throw new ERR_MODULE_NOT_FOUND(
+  421 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/editor/editorSession.ts
+  432   code: 'ERR_MODULE_NOT_FOUND',
+  439     throw new ERR_MODULE_NOT_FOUND(
+  442 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/drag-reorder.test.ts
+  453   code: 'ERR_MODULE_NOT_FOUND',
+  460     throw new ERR_MODULE_NOT_FOUND(
+  463 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/faq-management.test.ts
+  474   code: 'ERR_MODULE_NOT_FOUND',
+  493     throw new ERR_MODULE_NOT_FOUND(
+  496 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/image-display.test.ts
+  507   code: 'ERR_MODULE_NOT_FOUND',
+  514     throw new ERR_MODULE_NOT_FOUND(
+  517 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/image-resize.test.ts
+  528   code: 'ERR_MODULE_NOT_FOUND',
+  535     throw new ERR_MODULE_NOT_FOUND(
+  538 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/image-upload.test.ts
+  549   code: 'ERR_MODULE_NOT_FOUND',
+  556     throw new ERR_MODULE_NOT_FOUND(
+  559 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/insert-anchor.test.ts
+  570   code: 'ERR_MODULE_NOT_FOUND',
+  577     throw new ERR_MODULE_NOT_FOUND(
+  580 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/kdoc-render-parity.test.ts
+  591   code: 'ERR_MODULE_NOT_FOUND',
+  690     throw new ERR_MODULE_NOT_FOUND(
+  693 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/editor/editorSession.ts
+  704   code: 'ERR_MODULE_NOT_FOUND',
+  743     throw new ERR_MODULE_NOT_FOUND(
+  746 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-editor/dist/core/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/slash-menu.test.ts
+  757   code: 'ERR_MODULE_NOT_FOUND',
+  792     throw new ERR_MODULE_NOT_FOUND(
+  795 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/table-commands.test.ts
+  806   code: 'ERR_MODULE_NOT_FOUND',
+  813     throw new ERR_MODULE_NOT_FOUND(
+  816 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/table-display.test.ts
+  827   code: 'ERR_MODULE_NOT_FOUND',
+  834     throw new ERR_MODULE_NOT_FOUND(
+  837 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/table-text-format.test.ts
+  848   code: 'ERR_MODULE_NOT_FOUND',
+  855     throw new ERR_MODULE_NOT_FOUND(
+  858 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/task-list.test.ts
+  869   code: 'ERR_MODULE_NOT_FOUND',
+  876     throw new ERR_MODULE_NOT_FOUND(
+  879 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/node_modules/@docfabric/kdoc-tiptap/dist/index.js' imported from /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web/src/tests/text-format.test.ts
+  890   code: 'ERR_MODULE_NOT_FOUND',
+  896 ℹ tests 252
+  898 ℹ pass 226
+  899 ℹ fail 26
+ 1010  ELIFECYCLE  Test failed. See above for more details.
+ 1011  ELIFECYCLE  Test failed. See above for more details.
+
+[build-clean-checkout] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build
+$ git status --short --branch && git rev-parse HEAD && git diff --exit-code HEAD && test ! -d node_modules
+exit=0 UTC=2026-11-17T03:17:00.572756+00:00..2026-11-17T03:17:00.656139+00:00
+    1 ## HEAD (no branch)
+    2 3a644e8a6d29431dd7162282d632c9c728d1a04e
+
+[build-clean-install] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build
+$ pnpm install --frozen-lockfile
+exit=0 UTC=2026-11-17T03:17:00.656493+00:00..2026-11-17T03:17:02.864244+00:00
+    1 Scope: all 7 workspace projects
+    2 Lockfile is up to date, resolution step is skipped
+    3 Progress: resolved 1, reused 0, downloaded 0, added 0
+    4 Packages: +519
+    5 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    6 Progress: resolved 519, reused 519, downloaded 0, added 314
+    7 Progress: resolved 519, reused 519, downloaded 0, added 519, done
+    8
+    9 devDependencies:
+   10 + @apidevtools/swagger-parser 13.1.0
+   11 + @types/js-yaml 4.0.9
+   12 + @types/node 24.10.1
+   13 + ajv 8.17.1
+   14 + json-schema-to-ts 3.1.1
+   15 + openapi-typescript 7.13.0
+   16 + playwright 1.64.1
+   17 + prettier 3.6.2
+   18 + typescript 5.9.3
+   19
+   20 ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+   21 │                                                                              │
+   22 │   Ignored build scripts: esbuild@0.25.12, sharp@0.33.5.                      │
+   23 │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+   24 │   to run scripts.                                                            │
+   25 │                                                                              │
+   26 ╰──────────────────────────────────────────────────────────────────────────────╯
+   27 Done in 2.1s using pnpm v10.27.0
+
+[build-clean-build] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build
+$ pnpm build
+exit=2 UTC=2026-11-17T03:17:02.864869+00:00..2026-11-17T03:17:09.667946+00:00
+    6 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/clean-build/apps/admin-web run build (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build)
+  227 src/components/assets/assetPreview.ts(14,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  228 src/components/assets/assetPreview.ts(30,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  229 src/components/editor/CrossSiteDocumentTargetPicker.tsx(2,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  230 src/components/editor/CrossSiteDocumentTargetPicker.tsx(3,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  232 src/components/editor/DocumentEditor.tsx(16,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  233 src/components/editor/DocumentEditor.tsx(26,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  234 src/components/editor/DocumentEditor.tsx(31,8): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  235 src/components/editor/DocumentEditor.tsx(36,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  255 src/components/editor/DocumentReferencePicker.tsx(2,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  256 src/components/editor/DocumentReferencePicker.tsx(3,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  260 src/components/editor/DraftComparison.tsx(3,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  261 src/components/editor/DraftComparison.tsx(5,44): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  262 src/components/editor/EditorProperties.tsx(2,28): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  263 src/components/editor/RevisionReview.tsx(40,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  264 src/components/editor/RevisionReview.tsx(41,36): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  276 src/components/editor/useCrossSiteDocumentLinks.tsx(2,38): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  277 src/components/editor/useCrossSiteDocumentLinks.tsx(3,51): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  281 src/components/editor/useInlineDocumentLinks.tsx(2,38): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  282 src/components/editor/useInlineDocumentLinks.tsx(3,42): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  286 src/components/faqs/CreateFaqModal.tsx(3,28): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  287 src/components/faqs/FaqEditorView.tsx(22,8): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  288 src/components/faqs/FaqEditorView.tsx(29,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  289 src/components/faqs/FaqEditorView.tsx(34,8): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  290 src/components/faqs/FaqEditorView.tsx(35,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  334 src/components/sites/PreviewReader.tsx(8,8): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  351 src/components/sites/PublicationReferenceDiagnostics.tsx(2,32): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  360 src/components/sites/siteNavigation.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  368 src/components/sites/sitePreview.ts(1,35): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  372 src/components/sites/siteSources.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  381 src/components/sites/siteTheme.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  385 src/components/snippets/SnippetBodyPreview.tsx(3,51): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  386 src/components/snippets/SnippetBodyPreview.tsx(8,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  388 src/components/snippets/SnippetEditorView.tsx(13,28): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  389 src/components/snippets/SnippetEditorView.tsx(20,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  390 src/components/snippets/SnippetEditorView.tsx(24,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  399 src/components/versions/VersionManagementView.tsx(5,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  400 src/editor/documentReference.ts(1,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  403 src/editor/draftRecovery.ts(1,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  424 src/editor/editorSession.ts(6,8): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  430 src/editor/previewHost.ts(3,38): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  437 src/fixtures/editorFixture.ts(16,35): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  440 src/services/adminAssetUpload.ts(1,40): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  441 src/services/adminAssetUpload.ts(4,34): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  445 src/services/analyticsService.ts(1,45): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  446 src/services/apiContractTypes.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  447 src/services/apiDefinitionService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  448 src/services/apiTokenService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  449 src/services/assetService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  507 src/services/coreApiTypes.ts(8,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  509 src/services/editorService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  513 src/services/faqService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  518 src/services/governanceModel.ts(10,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  520 src/services/identityService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  522 src/services/onboardingService.ts(11,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  525 src/services/organizationMemberService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  526 src/services/organizationProfileService.ts(1,51): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  528 src/services/overviewService.ts(16,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  529 src/services/permissionService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  535 src/services/projectAdminService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  536 src/services/searchService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  537 src/services/siteService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  540 src/services/snippetService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  541 src/services/snippetService.ts(2,35): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  542 src/services/spaceService.ts(15,45): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  543 src/services/teamService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  679 src/tests/attachment-card.test.ts(12,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  680 src/tests/block-insert.test.ts(8,40): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  681 src/tests/block-insert.test.ts(9,33): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  682 src/tests/block-transform.test.ts(15,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  683 src/tests/block-transform.test.ts(20,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  684 src/tests/block-transform.test.ts(21,46): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  685 src/tests/block-transform.test.ts(25,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  686 src/tests/block-transform.test.ts(31,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  698 src/tests/border.test.ts(15,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  788 src/tests/table-display.test.ts(31,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  789 src/tests/table-display.test.ts(40,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  796 src/tests/table-text-format.test.ts(13,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  797 src/tests/table-text-format.test.ts(18,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  798 src/tests/table-text-format.test.ts(24,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  799 src/tests/table-text-format.test.ts(28,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  800 src/tests/task-list.test.ts(11,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  801 src/tests/task-list.test.ts(12,40): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  802 src/tests/task-list.test.ts(13,45): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  803 src/tests/task-list.test.ts(14,32): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  808 src/tests/text-format.test.ts(12,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  809 src/tests/text-format.test.ts(16,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  810 src/tests/text-format.test.ts(24,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  813  ELIFECYCLE  Command failed with exit code 2.
+  814  ELIFECYCLE  Command failed with exit code 2.
+
+[build-clean-tsc] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build
+$ pnpm exec tsc --project tsconfig.json
+exit=2 UTC=2026-11-17T03:17:09.668428+00:00..2026-11-17T03:17:12.238903+00:00
+    1 scripts/kdoc-render-consistency.mjs(521,32): error TS7006: Parameter 'label' implicitly has an 'any' type.
+    2 scripts/kdoc-render-consistency.mjs(527,20): error TS7006: Parameter 'sel' implicitly has an 'any' type.
+    3 scripts/kdoc-render-consistency.mjs(528,20): error TS7006: Parameter 'a' implicitly has an 'any' type.
+    4 scripts/kdoc-render-consistency.mjs(528,23): error TS7006: Parameter 'b' implicitly has an 'any' type.
+    5 scripts/kdoc-render-consistency.mjs(553,21): error TS7006: Parameter 'actual' implicitly has an 'any' type.
+    6 scripts/kdoc-render-consistency.mjs(553,29): error TS7006: Parameter 'expected' implicitly has an 'any' type.
+    7 scripts/kdoc-render-consistency.mjs(553,39): error TS7006: Parameter 'name' implicitly has an 'any' type.
+    8 scripts/kdoc-render-consistency.mjs(613,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+    9   Types of property 'differences' are incompatible.
+   10     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   11       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+   12 scripts/kdoc-render-consistency.mjs(617,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+   13   Types of property 'differences' are incompatible.
+   14     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   15       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+   16 scripts/kdoc-render-consistency.mjs(622,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+   17   Types of property 'differences' are incompatible.
+   18     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   19       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+
+[ci-build] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm build
+exit=2 UTC=2026-11-17T03:17:36.617338+00:00..2026-11-17T03:17:42.777413+00:00
+    6 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web run build (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  227 src/components/assets/assetPreview.ts(14,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  228 src/components/assets/assetPreview.ts(30,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  229 src/components/editor/CrossSiteDocumentTargetPicker.tsx(2,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  230 src/components/editor/CrossSiteDocumentTargetPicker.tsx(3,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  232 src/components/editor/DocumentEditor.tsx(16,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  233 src/components/editor/DocumentEditor.tsx(26,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  234 src/components/editor/DocumentEditor.tsx(31,8): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  235 src/components/editor/DocumentEditor.tsx(36,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  255 src/components/editor/DocumentReferencePicker.tsx(2,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  256 src/components/editor/DocumentReferencePicker.tsx(3,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  260 src/components/editor/DraftComparison.tsx(3,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  261 src/components/editor/DraftComparison.tsx(5,44): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  262 src/components/editor/EditorProperties.tsx(2,28): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  263 src/components/editor/RevisionReview.tsx(40,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  264 src/components/editor/RevisionReview.tsx(41,36): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  276 src/components/editor/useCrossSiteDocumentLinks.tsx(2,38): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  277 src/components/editor/useCrossSiteDocumentLinks.tsx(3,51): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  281 src/components/editor/useInlineDocumentLinks.tsx(2,38): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  282 src/components/editor/useInlineDocumentLinks.tsx(3,42): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  286 src/components/faqs/CreateFaqModal.tsx(3,28): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  287 src/components/faqs/FaqEditorView.tsx(22,8): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  288 src/components/faqs/FaqEditorView.tsx(29,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  289 src/components/faqs/FaqEditorView.tsx(34,8): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  290 src/components/faqs/FaqEditorView.tsx(35,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  334 src/components/sites/PreviewReader.tsx(8,8): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  351 src/components/sites/PublicationReferenceDiagnostics.tsx(2,32): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  360 src/components/sites/siteNavigation.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  368 src/components/sites/sitePreview.ts(1,35): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  372 src/components/sites/siteSources.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  381 src/components/sites/siteTheme.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  385 src/components/snippets/SnippetBodyPreview.tsx(3,51): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  386 src/components/snippets/SnippetBodyPreview.tsx(8,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  388 src/components/snippets/SnippetEditorView.tsx(13,28): error TS2307: Cannot find module '@docfabric/kdoc-editor' or its corresponding type declarations.
+  389 src/components/snippets/SnippetEditorView.tsx(20,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  390 src/components/snippets/SnippetEditorView.tsx(24,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  399 src/components/versions/VersionManagementView.tsx(5,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/react' or its corresponding type declarations.
+  400 src/editor/documentReference.ts(1,31): error TS2307: Cannot find module '@docfabric/kdoc-renderer' or its corresponding type declarations.
+  403 src/editor/draftRecovery.ts(1,30): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  424 src/editor/editorSession.ts(6,8): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  430 src/editor/previewHost.ts(3,38): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  437 src/fixtures/editorFixture.ts(16,35): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  440 src/services/adminAssetUpload.ts(1,40): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  441 src/services/adminAssetUpload.ts(4,34): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  445 src/services/analyticsService.ts(1,45): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  446 src/services/apiContractTypes.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  447 src/services/apiDefinitionService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  448 src/services/apiTokenService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  449 src/services/assetService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  507 src/services/coreApiTypes.ts(8,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  509 src/services/editorService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  513 src/services/faqService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  518 src/services/governanceModel.ts(10,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  520 src/services/identityService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  522 src/services/onboardingService.ts(11,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  525 src/services/organizationMemberService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  526 src/services/organizationProfileService.ts(1,51): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  528 src/services/overviewService.ts(16,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  529 src/services/permissionService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  535 src/services/projectAdminService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  536 src/services/searchService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  537 src/services/siteService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  540 src/services/snippetService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  541 src/services/snippetService.ts(2,35): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  542 src/services/spaceService.ts(15,45): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  543 src/services/teamService.ts(1,33): error TS2307: Cannot find module '@docfabric/core-client' or its corresponding type declarations.
+  679 src/tests/attachment-card.test.ts(12,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  680 src/tests/block-insert.test.ts(8,40): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  681 src/tests/block-insert.test.ts(9,33): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  682 src/tests/block-transform.test.ts(15,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  683 src/tests/block-transform.test.ts(20,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  684 src/tests/block-transform.test.ts(21,46): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  685 src/tests/block-transform.test.ts(25,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  686 src/tests/block-transform.test.ts(31,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  698 src/tests/border.test.ts(15,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  788 src/tests/table-display.test.ts(31,30): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  789 src/tests/table-display.test.ts(40,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  796 src/tests/table-text-format.test.ts(13,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  797 src/tests/table-text-format.test.ts(18,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  798 src/tests/table-text-format.test.ts(24,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  799 src/tests/table-text-format.test.ts(28,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  800 src/tests/task-list.test.ts(11,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  801 src/tests/task-list.test.ts(12,40): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  802 src/tests/task-list.test.ts(13,45): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  803 src/tests/task-list.test.ts(14,32): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  808 src/tests/text-format.test.ts(12,44): error TS2307: Cannot find module '@docfabric/kdoc-tiptap' or its corresponding type declarations.
+  809 src/tests/text-format.test.ts(16,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  810 src/tests/text-format.test.ts(24,8): error TS2307: Cannot find module '@docfabric/kdoc-editor/core' or its corresponding type declarations.
+  813  ELIFECYCLE  Command failed with exit code 2.
+  814  ELIFECYCLE  Command failed with exit code 2.
+
+[asset-workspace-packages] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build
+$ pnpm -r --filter "./packages/*" run build
+exit=0 UTC=2026-11-17T03:17:38.492628+00:00..2026-11-17T03:17:41.150698+00:00
+    1 Scope: 4 of 7 workspace projects
+    2 packages/core-client build$ tsc
+    3 packages/kdoc-renderer build$ tsc
+    4 packages/kdoc-tiptap build$ tsc
+    5 packages/kdoc-renderer build: Done
+    6 packages/core-client build: Done
+    7 packages/kdoc-tiptap build: Done
+    8 packages/kdoc-editor build$ tsc
+    9 packages/kdoc-editor build: Done
+
+[ci-validate-contracts] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm validate-contracts
+exit=0 UTC=2026-11-17T03:17:42.777721+00:00..2026-11-17T03:18:22.654870+00:00
+    5 Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+  121 Core Events V1 and Organization profile: event/audit schemas and fixtures valid.
+  139 ℹ tests 3
+  141 ℹ pass 3
+  142 ℹ fail 0
+  151   "operations": 175,
+  152   "cases": 559,
+ 2392     "cases": 1238,
+ 7527 Codegen check: 0.66.0, 175 operations, Go interface / TS paths / manifest reproducible
+
+[ci-codegen-check] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm codegen:check
+exit=0 UTC=2026-11-17T03:18:22.655462+00:00..2026-11-17T03:18:23.965431+00:00
+    1
+    2 > @docfabric/workspace@ codegen:check /private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+    3 > node scripts/api-codegen.mjs check
+    4
+    5 Codegen check: 0.66.0, 175 operations, Go interface / TS paths / manifest reproducible
+
+[lockfile-format] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm exec prettier --check pnpm-lock.yaml
+exit=1 UTC=2026-11-17T03:18:23.965767+00:00..2026-11-17T03:18:24.362123+00:00
+    1 Checking formatting...
+    2 [warn] pnpm-lock.yaml
+    3 [warn] Code style issues found in the above file. Run Prettier with --write to fix.
+
+[tsc-before-packages] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm exec tsc --project tsconfig.json
+exit=2 UTC=2026-11-17T03:18:24.362587+00:00..2026-11-17T03:18:27.797297+00:00
+    1 scripts/kdoc-render-consistency.mjs(521,32): error TS7006: Parameter 'label' implicitly has an 'any' type.
+    2 scripts/kdoc-render-consistency.mjs(527,20): error TS7006: Parameter 'sel' implicitly has an 'any' type.
+    3 scripts/kdoc-render-consistency.mjs(528,20): error TS7006: Parameter 'a' implicitly has an 'any' type.
+    4 scripts/kdoc-render-consistency.mjs(528,23): error TS7006: Parameter 'b' implicitly has an 'any' type.
+    5 scripts/kdoc-render-consistency.mjs(553,21): error TS7006: Parameter 'actual' implicitly has an 'any' type.
+    6 scripts/kdoc-render-consistency.mjs(553,29): error TS7006: Parameter 'expected' implicitly has an 'any' type.
+    7 scripts/kdoc-render-consistency.mjs(553,39): error TS7006: Parameter 'name' implicitly has an 'any' type.
+    8 scripts/kdoc-render-consistency.mjs(613,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+    9   Types of property 'differences' are incompatible.
+   10     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   11       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+   12 scripts/kdoc-render-consistency.mjs(617,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+   13   Types of property 'differences' are incompatible.
+   14     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   15       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+   16 scripts/kdoc-render-consistency.mjs(622,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+   17   Types of property 'differences' are incompatible.
+   18     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   19       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+
+[workspace-packages] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm -r --filter "./packages/*" run build
+exit=0 UTC=2026-11-17T03:18:27.797643+00:00..2026-11-17T03:18:30.857770+00:00
+    1 Scope: 4 of 7 workspace projects
+    2 packages/core-client build$ tsc
+    3 packages/kdoc-renderer build$ tsc
+    4 packages/kdoc-tiptap build$ tsc
+    5 packages/kdoc-renderer build: Done
+    6 packages/core-client build: Done
+    7 packages/kdoc-tiptap build: Done
+    8 packages/kdoc-editor build$ tsc
+    9 packages/kdoc-editor build: Done
+
+[tsc-after-packages] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm exec tsc --project tsconfig.json
+exit=2 UTC=2026-11-17T03:18:30.858105+00:00..2026-11-17T03:18:33.480595+00:00
+    1 scripts/kdoc-render-consistency.mjs(521,32): error TS7006: Parameter 'label' implicitly has an 'any' type.
+    2 scripts/kdoc-render-consistency.mjs(527,20): error TS7006: Parameter 'sel' implicitly has an 'any' type.
+    3 scripts/kdoc-render-consistency.mjs(528,20): error TS7006: Parameter 'a' implicitly has an 'any' type.
+    4 scripts/kdoc-render-consistency.mjs(528,23): error TS7006: Parameter 'b' implicitly has an 'any' type.
+    5 scripts/kdoc-render-consistency.mjs(553,21): error TS7006: Parameter 'actual' implicitly has an 'any' type.
+    6 scripts/kdoc-render-consistency.mjs(553,29): error TS7006: Parameter 'expected' implicitly has an 'any' type.
+    7 scripts/kdoc-render-consistency.mjs(553,39): error TS7006: Parameter 'name' implicitly has an 'any' type.
+    8 scripts/kdoc-render-consistency.mjs(613,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+    9   Types of property 'differences' are incompatible.
+   10     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   11       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+   12 scripts/kdoc-render-consistency.mjs(617,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+   13   Types of property 'differences' are incompatible.
+   14     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   15       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+   16 scripts/kdoc-render-consistency.mjs(622,20): error TS2345: Argument of type '{ label: string; differences: { message: string; }[]; metrics: { flowGap: number; beforeTable: number; afterTable: number; beforeImgNoCap: number; afterImgNoCap: number; beforeImgCap: number; afterImgCap: number; baselineStrut: number; cellGap: number; cellLastMarginBottom: string; } | undefined; }' is not assignable to parameter of type '{ label: string; differences: ({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]; }'.
+   17   Types of property 'differences' are incompatible.
+   18     Type '{ message: string; }[]' is not assignable to type '({ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; })[]'.
+   19       Type '{ message: string; }' is not assignable to type '{ selector: string; property: string; left: boolean; right: boolean; } | { selector: string; property: string; left: string; right: string; }'.
+
+[postbuild-test] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm test
+exit=0 UTC=2026-11-17T03:18:33.480971+00:00..2026-11-17T03:19:34.214052+00:00
+    6 RUN node --test /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/api-codegen.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/api-protocol.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/contract-compatibility.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/core-events-contract.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/cross-site-publication.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/db-migrate.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/faq-payload-contract.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/kdoc-contract.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/kdoc-migration.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/kdoc-validator.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/openapi-contract.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/publication-contract.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/publication-fixture.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/search-projection-contract.test.mjs /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/scripts/toolchain.test.mjs (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  100 RUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-7vEEf6)
+  101 RUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-7vEEf6/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-7vEEf6)
+  111 ℹ tests 86
+  113 ℹ pass 86
+  114 ℹ fail 0
+  119 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web run test (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  594 ℹ tests 470
+  596 ℹ pass 470
+  597 ℹ fail 0
+  602 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/site-renderer run test (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  669 ℹ tests 62
+  671 ℹ pass 62
+  672 ℹ fail 0
+  677 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/packages/core-client run test (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  682 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/packages/kdoc-editor run test (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  742 ℹ tests 55
+  744 ℹ pass 55
+  745 ℹ fail 0
+  750 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/packages/kdoc-renderer run test (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  774 ℹ tests 19
+  776 ℹ pass 19
+  777 ℹ fail 0
+  782 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/packages/kdoc-tiptap run test (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  904 ℹ tests 117
+  906 ℹ pass 117
+  907 ℹ fail 0
+  912 RUN go test ./... (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/backend)
+  924 ok  	github.com/jacktea/DocFabric/backend/internal/analytics	0.312s
+  926 ok  	github.com/jacktea/DocFabric/backend/internal/assetpreview/renderer	0.685s
+  928 ok  	github.com/jacktea/DocFabric/backend/internal/core	0.436s
+  930 ok  	github.com/jacktea/DocFabric/backend/internal/kdoc	0.425s
+  931 ok  	github.com/jacktea/DocFabric/backend/internal/openapiimport	0.300s
+  933 ok  	github.com/jacktea/DocFabric/backend/internal/publicationcontract	0.234s
+  934 ok  	github.com/jacktea/DocFabric/backend/internal/search	0.335s
+  935 ok  	github.com/jacktea/DocFabric/backend/internal/server	0.474s
+  936 ok  	github.com/jacktea/DocFabric/backend/internal/storage	0.411s
+  937 ok  	github.com/jacktea/DocFabric/backend/internal/worker	0.465s
+
+[asset-console-build] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build
+$ pnpm --dir apps/admin-web build
+exit=0 UTC=2026-11-17T03:18:57.924070+00:00..2026-11-17T03:19:09.346503+00:00
+    1
+    2 > @docfabric/admin-web@0.0.0 build /private/tmp/docfabric-v1-r2.qysFqxjC/clean-build/apps/admin-web
+    3 > tsc && vite build
+    4
+    5 vite v6.2.0 building for production...
+    6 transforming...
+    7 ✓ 360 modules transformed.
+    8 rendering chunks...
+    9 computing gzip size...
+   10 dist/index.html                                               0.54 kB │ gzip:   0.34 kB
+   11 dist/assets/inter-vietnamese-400-normal-DMkecbls.woff2        4.97 kB
+   12 dist/assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2        5.10 kB
+   13 dist/assets/inter-vietnamese-700-normal-DlLaEgI2.woff2        5.10 kB
+   14 dist/assets/inter-vietnamese-500-normal-DOriooB6.woff2        5.11 kB
+   15 dist/assets/inter-greek-ext-400-normal-DGGRlc-M.woff2         5.26 kB
+   16 dist/assets/inter-greek-ext-500-normal-C4iEst2y.woff2         5.43 kB
+   17 dist/assets/inter-greek-ext-600-normal-DRtmH8MT.woff2         5.43 kB
+   18 dist/assets/inter-greek-ext-700-normal-qfdV9bQt.woff2         5.44 kB
+   19 dist/assets/inter-vietnamese-400-normal-Bbgyi5SW.woff         6.50 kB
+   20 dist/assets/inter-vietnamese-500-normal-mJboJaSs.woff         6.60 kB
+   21 dist/assets/inter-vietnamese-700-normal-BZaoP0fm.woff         6.63 kB
+   22 dist/assets/inter-vietnamese-600-normal-BuLX-rYi.woff         6.64 kB
+   23 dist/assets/inter-greek-ext-400-normal-KugGGMne.woff          7.06 kB
+   24 dist/assets/inter-greek-ext-500-normal-2j5mBUwD.woff          7.19 kB
+   25 dist/assets/inter-greek-ext-600-normal-B8X0CLgF.woff          7.21 kB
+   26 dist/assets/inter-greek-ext-700-normal-BoQ6DsYi.woff          7.22 kB
+   27 dist/assets/inter-cyrillic-400-normal-obahsSVq.woff2          7.71 kB
+   28 dist/assets/inter-greek-400-normal-B4URO6DV.woff2             7.78 kB
+   29 dist/assets/inter-cyrillic-500-normal-BasfLYem.woff2          7.90 kB
+   30 dist/assets/inter-cyrillic-700-normal-CjBOestx.woff2          7.90 kB
+   31 dist/assets/inter-greek-500-normal-BIZE56-Y.woff2             7.92 kB
+   32 dist/assets/inter-greek-700-normal-C3JjAnD8.woff2             7.92 kB
+   33 dist/assets/inter-greek-600-normal-plRanbMR.woff2             7.94 kB
+   34 dist/assets/inter-cyrillic-600-normal-CWCymEST.woff2          7.97 kB
+   35 dist/assets/inter-cyrillic-400-normal-HOLc17fK.woff           9.78 kB
+   36 dist/assets/inter-cyrillic-700-normal-DrXBdSj3.woff           9.91 kB
+   37 dist/assets/inter-greek-400-normal-q2sYcFCs.woff              9.92 kB
+   38 dist/assets/inter-cyrillic-600-normal-4D_pXhcN.woff           9.94 kB
+   39 dist/assets/inter-cyrillic-500-normal-CxZf_p3X.woff           9.94 kB
+   40 dist/assets/inter-greek-500-normal-Xzm54t5V.woff              9.98 kB
+   41 dist/assets/inter-greek-700-normal-BUv2fZ6O.woff              9.98 kB
+   42 dist/assets/inter-greek-600-normal-BZpKdvQh.woff             10.03 kB
+   43 dist/assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2     10.23 kB
+   44 dist/assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2     10.43 kB
+   45 dist/assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2     10.48 kB
+   46 dist/assets/inter-cyrillic-ext-700-normal-BjwYoWNd.woff2     10.50 kB
+   47 dist/assets/inter-cyrillic-ext-400-normal-DQukG94-.woff      13.34 kB
+   48 dist/assets/inter-cyrillic-ext-700-normal-LO58E6JB.woff      13.41 kB
+   49 dist/assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff      13.45 kB
+   50 dist/assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff      13.46 kB
+   51 dist/assets/inter-latin-400-normal-C38fXH4l.woff2            23.66 kB
+   52 dist/assets/inter-latin-500-normal-Cerq10X2.woff2            24.27 kB
+   53 dist/assets/inter-latin-700-normal-Yt3aPRUw.woff2            24.36 kB
+   54 dist/assets/inter-latin-600-normal-LgqL8muc.woff2            24.45 kB
+   55 dist/assets/inter-latin-400-normal-CyCys3Eg.woff             30.70 kB
+   56 dist/assets/inter-latin-600-normal-CiBQ2DWP.woff             31.26 kB
+   57 dist/assets/inter-latin-500-normal-BL9OpVg8.woff             31.28 kB
+   58 dist/assets/inter-latin-700-normal-BLAVimhd.woff             31.32 kB
+   59 dist/assets/inter-latin-ext-400-normal-C1nco2VV.woff2        35.00 kB
+   60 dist/assets/inter-latin-ext-500-normal-CV4jyFjo.woff2        36.02 kB
+   61 dist/assets/inter-latin-ext-700-normal-Ca8adRJv.woff2        36.24 kB
+   62 dist/assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2        36.26 kB
+   63 dist/assets/inter-latin-ext-400-normal-77YHD8bZ.woff         47.56 kB
+   64 dist/assets/inter-latin-ext-500-normal-BxGbmqWO.woff         48.49 kB
+   65 dist/assets/inter-latin-ext-700-normal-TidjK2hL.woff         48.63 kB
+   66 dist/assets/inter-latin-ext-600-normal-CIVaiw4L.woff         48.67 kB
+   67 dist/assets/material-symbols-outlined-CP_JrVKe.woff2      4,012.00 kB
+   68 dist/assets/SiteManagementView-CrT3EPyu.css                  13.22 kB │ gzip:   2.97 kB
+   69 dist/assets/styles-CF4T7-6k.css                              35.14 kB │ gzip:   7.30 kB
+   70 dist/assets/index-BJ_4ew0W.css                               98.51 kB │ gzip:  16.56 kB
+   71 dist/assets/blockLink-gnOSlAmd.js                             0.35 kB │ gzip:   0.24 kB
+   72 dist/assets/ApiDefinitionChips-D5ymTrWX.js                    4.75 kB │ gzip:   2.19 kB
+   73 dist/assets/governanceService-CpVTuLhB.js                     8.47 kB │ gzip:   3.50 kB
+   74 dist/assets/projectAdminService-CRoS1fai.js                   8.77 kB │ gzip:   3.31 kB
+   75 dist/assets/AnalyticsDashboardView-DgCXNk0p.js               10.74 kB │ gzip:   4.36 kB
+   76 dist/assets/ProjectSearchView-CPCdZa8y.js                    11.60 kB │ gzip:   4.10 kB
+   77 dist/assets/ProjectSettingsView-Dmzm-Oa_.js                  13.68 kB │ gzip:   4.88 kB
+   78 dist/assets/VersionManagementView-CtokcajD.js                15.73 kB │ gzip:   5.79 kB
+   79 dist/assets/useInlineDocumentLinks-BB1HDl0r.js               15.79 kB │ gzip:   5.84 kB
+   80 dist/assets/ApiDefinitionManagementView-zUOxGPWr.js          15.90 kB │ gzip:   5.61 kB
+   81 dist/assets/AssetPickerModal-CxBOT2TM.js                     16.96 kB │ gzip:   6.31 kB
+   82 dist/assets/SnippetEditorView-5oRCFkhq.js                    17.86 kB │ gzip:   6.39 kB
+   83 dist/assets/GovernanceDashboardView-7B0SHIjD.js              18.15 kB │ gzip:   6.43 kB
+   84 dist/assets/index-CUXUuRfi.js                                19.78 kB │ gzip:   6.56 kB
+   85 dist/assets/SnippetManagementView-BRi9nDfL.js                23.01 kB │ gzip:   7.63 kB
+   86 dist/assets/MembersPermissionsView-7bqEBQFK.js               23.48 kB │ gzip:   8.08 kB
+   87 dist/assets/FaqManagementView-B8E0oqmC.js                    27.39 kB │ gzip:   8.74 kB
+   88 dist/assets/apiDefinitionService-7qNU-VQE.js                 32.70 kB │ gzip:  10.03 kB
+   89 dist/assets/FaqEditorView-C_NtmydU.js                        35.03 kB │ gzip:  10.95 kB
+   90 dist/assets/ProjectOverviewView-BOv8pzSe.js                  35.36 kB │ gzip:  11.52 kB
+   91 dist/assets/ApiDefinitionDetailView-BQftQBU8.js              78.86 kB │ gzip:  19.51 kB
+   92 dist/assets/DocumentEditor-7Hht62As.js                      113.76 kB │ gzip:  33.93 kB
+   93 dist/assets/KdocEditor-B2JBJSKL.js                          129.20 kB │ gzip:  35.50 kB
+   94 dist/assets/SiteManagementView-DGiPTLeq.js                  140.86 kB │ gzip:  41.70 kB
+   95 dist/assets/styles-DEnOflB_.js                              348.35 kB │ gzip:  24.88 kB
+   96 dist/assets/index-Chh6hLe-.js                             1,254.89 kB │ gzip: 381.61 kB
+   97
+   98 (!) Some chunks are larger than 500 kB after minification. Consider:
+   99 - Using dynamic import() to code-split the application
+  100 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+  101 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+  102 ✓ built in 2.98s
+
+[postbuild-build] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm build
+exit=0 UTC=2026-11-17T03:19:34.214641+00:00..2026-11-17T03:19:54.482736+00:00
+    6 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web run build (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  103 ✓ built in 2.63s
+  109 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/site-renderer run build (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  123 11:19:48 [vite] ✓ built in 470ms
+  135 11:19:48 [vite] ✓ built in 28ms
+  154 11:19:48 [build] 10 page(s) built in 570ms
+  156 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/packages/core-client run build (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  161 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/packages/kdoc-editor run build (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  166 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/packages/kdoc-renderer run build (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  171 RUN pnpm --dir /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/packages/kdoc-tiptap run build (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate)
+  176 RUN go build ./... (cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/backend)
+
+[admin-lint] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate
+$ pnpm --dir apps/admin-web lint
+exit=1 UTC=2026-11-17T03:19:54.483402+00:00..2026-11-17T03:19:57.652235+00:00
+    1
+    2 > @docfabric/admin-web@0.0.0 lint /private/tmp/docfabric-v1-r2.qysFqxjC/candidate/apps/admin-web
+    3 > prettier --check "package.json" "tsconfig.json" "tsconfig.node.json" "vite.config.ts" "tailwind.config.js" "postcss.config.js" "index.html" "src/**/*.{ts,tsx,css}" && tsc --noEmit
+    4
+    5 Checking formatting...
+    6 [warn] src/components/editor/DocumentEditor.tsx
+    7 [warn] src/services/editorService.ts
+    8 [warn] Code style issues found in 2 files. Run Prettier with --write to fix.
+    9  ELIFECYCLE  Command failed with exit code 1.
+
+[go-vet] candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e cwd=/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/backend
+$ go vet ./...
+exit=0 UTC=2026-11-17T03:19:57.652960+00:00..2026-11-17T03:19:58.483159+00:00
+(no output)

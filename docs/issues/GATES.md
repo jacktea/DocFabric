@@ -176,3 +176,4 @@ Phase 8 — Governance & Analytics
 - Evidence paths / limitations: [逐项判定和缺口](evidence/P8-EXIT.md)、[52 模板与 10 条规则追溯](TRACEABILITY.md)。
 - Gate review: **Done / self_review_passed（自审）**。先登记 Review，后复核三项标准、报告、证据、失败项和暂存差异。三项均 Pass，本地 Phase 8 退出。
 - 2026-11-15 V1 发布准备复核：候选 `fdd941bb20530bad8b3d493370bacb89498baaff`，**Done / self_review_passed（自审）**，判定为 **V1 未就绪**。 [复核证据](evidence/P8-EXIT-release-readiness.md) · [命令台账](evidence/P8-EXIT-release-commands.json)
+- 2026-11-17 V1 发布就绪复判 r2：Owner Codex，候选 `3a644e8a6d29431dd7162282d632c9c728d1a04e`，已从 Review 完成单独自审，**Done / self_review_passed**，判定 **V1 未就绪**。 [复判报告](evidence/P8-EXIT-release-readiness-r2.md) · [命令台账](evidence/P8-EXIT-release-r2-commands.json)

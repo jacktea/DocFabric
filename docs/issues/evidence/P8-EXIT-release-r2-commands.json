@@ -1,0 +1,1102 @@
+{
+  "gate": "P8-EXIT",
+  "scope": "V1 release readiness reassessment r2",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+  "owner": "Codex",
+  "date": "2026-11-17",
+  "timezone": "Asia/Shanghai",
+  "toolchainPathPrefix": "/Users/xiaogang/.go/go1.25.5/bin",
+  "log_format": "Committed excerpts retain original line numbers. SHA-256 identifies the raw logs kept under the temporary audit directory.",
+  "commands": [
+    {
+      "id": "ci-checkout",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "git status --short --branch && git rev-parse HEAD && git diff --exit-code HEAD && test ! -d node_modules",
+      "started_utc": "2026-11-17T03:16:52.129874+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/ci-checkout.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:16:52.175813+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        1,
+        5
+      ],
+      "local_log_sha256": "8e552ede16bc23def539c51d70d9a1e752922911d98fe17578d5bcd4bd3200bd"
+    },
+    {
+      "id": "ci-install",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm install --frozen-lockfile",
+      "started_utc": "2026-11-17T03:16:52.176240+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/ci-install.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:16:53.576408+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        7,
+        45
+      ],
+      "local_log_sha256": "98eead66f272941d9a565c16805990d124ec06de5065ab37ccd2e9bc16a549a4"
+    },
+    {
+      "id": "ci-toolchain",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm toolchain:check",
+      "started_utc": "2026-11-17T03:16:53.576749+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/ci-toolchain.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:16:54.201123+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        47,
+        54
+      ],
+      "local_log_sha256": "97c5fee7cab5a8ca193642deaa9baebf9e34b0e332be4a59e1166bb2cd081419"
+    },
+    {
+      "id": "ci-lint",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm lint",
+      "started_utc": "2026-11-17T03:16:54.201444+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/ci-lint.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:16:58.368080+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        56,
+        62
+      ],
+      "local_log_sha256": "32192f039d6a86babb418e213cdf411b4f13221b5b9b0e1efd3a77eb97cf817b",
+      "result": "实际 checks job 此处停止。后续根命令按同顺序独立诊断。"
+    },
+    {
+      "id": "ci-test",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm test",
+      "started_utc": "2026-11-17T03:16:58.368387+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/ci-test.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:17:36.616997+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        64,
+        153
+      ],
+      "local_log_sha256": "4209c004f3061fa51ef7590d912a819929dc4cbc273dcd6b28d72c464a11b029",
+      "result": "冻结安装后未预构建包。管理端 26 项失败，缺少 workspace dist。"
+    },
+    {
+      "id": "build-clean-checkout",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "git status --short --branch && git rev-parse HEAD && git diff --exit-code HEAD && test ! -d node_modules",
+      "started_utc": "2026-11-17T03:17:00.572756+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/build-clean-checkout.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:17:00.656139+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        155,
+        159
+      ],
+      "local_log_sha256": "8e552ede16bc23def539c51d70d9a1e752922911d98fe17578d5bcd4bd3200bd"
+    },
+    {
+      "id": "build-clean-install",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "pnpm install --frozen-lockfile",
+      "started_utc": "2026-11-17T03:17:00.656493+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/build-clean-install.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:17:02.864244+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        161,
+        190
+      ],
+      "local_log_sha256": "720e0cdd31e1a620171490df37936f765f1f95dbf77066dee6a9169107df0d02"
+    },
+    {
+      "id": "build-clean-build",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "pnpm build",
+      "started_utc": "2026-11-17T03:17:02.864869+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/build-clean-build.log",
+      "exit_code": 2,
+      "finished_utc": "2026-11-17T03:17:09.667946+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        192,
+        284
+      ],
+      "local_log_sha256": "2fc6f25c59cdcb5d202e6e24adfd38521d6352c0be3a20cacef03bebf1d5cf95",
+      "result": "第二 detached worktree 冻结安装后的第一条 build。"
+    },
+    {
+      "id": "build-clean-tsc",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "started_utc": "2026-11-17T03:17:09.668428+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/build-clean-tsc.log",
+      "exit_code": 2,
+      "finished_utc": "2026-11-17T03:17:12.238903+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        286,
+        307
+      ],
+      "local_log_sha256": "e9b7e220b5b9e587bd7f4b781c61e0c5ab9764d37628b26c7439168d5fe5df19"
+    },
+    {
+      "id": "ci-build",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm build",
+      "started_utc": "2026-11-17T03:17:36.617338+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/ci-build.log",
+      "exit_code": 2,
+      "finished_utc": "2026-11-17T03:17:42.777413+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        309,
+        401
+      ],
+      "local_log_sha256": "06b958b912fd54b1d507be82ff0bff48c0d7247bbe5611633883040b012fd27e",
+      "result": "冻结安装及诊断 test 后仍缺工作区依赖声明。"
+    },
+    {
+      "id": "prepare-diagnostics",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "python3 ../prepare-diagnostics.py",
+      "started_utc": "2026-11-17T03:17:38.492628+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/prepare-diagnostics.log",
+      "exit_code": 2,
+      "finished_utc": "2026-11-17T03:17:38.719220+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        1,
+        4
+      ],
+      "local_log_sha256": "191943af7f9eb60d5de8d26c07309e554d47c638df370de12e3b8e501681d38e",
+      "result": "准备脚本尚未落到临时目录。后续重试成功。"
+    },
+    {
+      "id": "asset-workspace-packages",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "pnpm -r --filter \"./packages/*\" run build",
+      "started_utc": "2026-11-17T03:17:38.492628+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-workspace-packages.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:17:41.150698+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        403,
+        414
+      ],
+      "local_log_sha256": "395bd13de4a5a8424c12e3e9799cecc82abd9a776f32674f2b5aa57eca11870b"
+    },
+    {
+      "id": "asset-original-1",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/asset-1 node scripts/asset-viewer-core.mjs",
+      "started_utc": "2026-11-17T03:17:41.374418+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-original-1.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:18:11.400635+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        1,
+        9
+      ],
+      "local_log_sha256": "0bbba60d8ddeba21837b3d30bced1bbaaeadb3ef55bc2d5fbd549d2043461689",
+      "result": "只有包产物，控制台 HTML 尚未构建，登录页 404。未到目录断言。"
+    },
+    {
+      "id": "ci-validate-contracts",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm validate-contracts",
+      "started_utc": "2026-11-17T03:17:42.777721+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/ci-validate-contracts.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:18:22.654870+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        416,
+        427
+      ],
+      "local_log_sha256": "1d2d679568044a9448e1390ff9b6acccfe20d4aba7b38a07566e6292059f33cd"
+    },
+    {
+      "id": "prepare-diagnostics-retry",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "python3 ../prepare-diagnostics.py",
+      "started_utc": "2026-11-17T03:18:04.175290+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/prepare-diagnostics-retry.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:18:04.528769+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        6,
+        13
+      ],
+      "local_log_sha256": "1d0f22b10a09aad83f29e56229fbbab3a49c0e89b9ecc0c19d1c25f0601077f7",
+      "result": "生成两份时钟 overlay 和历史 Portal、素材 CDP、Reader 远程导出副本。"
+    },
+    {
+      "id": "asset-original-2",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/asset-2 node scripts/asset-viewer-core.mjs",
+      "started_utc": "2026-11-17T03:18:11.572312+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-original-2.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:18:53.298439+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        11,
+        19
+      ],
+      "local_log_sha256": "561615647f5ddcbfe8029d338126fcac89a987462356285f9e642f28a374185e",
+      "result": "控制台 HTML 尚未构建，登录页 404。未到目录断言。"
+    },
+    {
+      "id": "ci-codegen-check",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm codegen:check",
+      "started_utc": "2026-11-17T03:18:22.655462+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/ci-codegen-check.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:18:23.965431+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        429,
+        436
+      ],
+      "local_log_sha256": "809b5366dbfe64b6835b3aae2f0de3abedbfbaedd3a93577d26d99e547c2f689"
+    },
+    {
+      "id": "lockfile-format",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm exec prettier --check pnpm-lock.yaml",
+      "started_utc": "2026-11-17T03:18:23.965767+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/lockfile-format.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:18:24.362123+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        438,
+        443
+      ],
+      "local_log_sha256": "90a7f859af18711545e360dc77d12887875616bb59c715707d404ac685cad861"
+    },
+    {
+      "id": "tsc-before-packages",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "started_utc": "2026-11-17T03:18:24.362587+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/tsc-before-packages.log",
+      "exit_code": 2,
+      "finished_utc": "2026-11-17T03:18:27.797297+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        445,
+        466
+      ],
+      "local_log_sha256": "e9b7e220b5b9e587bd7f4b781c61e0c5ab9764d37628b26c7439168d5fe5df19",
+      "result": "根 checkJs 十处失败。"
+    },
+    {
+      "id": "workspace-packages",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm -r --filter \"./packages/*\" run build",
+      "started_utc": "2026-11-17T03:18:27.797643+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/workspace-packages.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:18:30.857770+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        468,
+        479
+      ],
+      "local_log_sha256": "395bd13de4a5a8424c12e3e9799cecc82abd9a776f32674f2b5aa57eca11870b"
+    },
+    {
+      "id": "tsc-after-packages",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm exec tsc --project tsconfig.json",
+      "started_utc": "2026-11-17T03:18:30.858105+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/tsc-after-packages.log",
+      "exit_code": 2,
+      "finished_utc": "2026-11-17T03:18:33.480595+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        481,
+        502
+      ],
+      "local_log_sha256": "e9b7e220b5b9e587bd7f4b781c61e0c5ab9764d37628b26c7439168d5fe5df19",
+      "result": "预构建 workspace 后，与此前十处 checkJs 输出完全相同。"
+    },
+    {
+      "id": "db-smoke",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm db:smoke",
+      "started_utc": "2026-11-17T03:18:31.903485+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/db-smoke.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:18:38.911500+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        21,
+        26
+      ],
+      "local_log_sha256": "e5dcdef40b97b8aa8352efcb022df6c58ae9e44cfa990b584035e99390f8a628"
+    },
+    {
+      "id": "postbuild-test",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm test",
+      "started_utc": "2026-11-17T03:18:33.480971+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/postbuild-test.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:19:34.214052+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        504,
+        544
+      ],
+      "local_log_sha256": "240608af6dbce95d86e4ed1377431fa7c0388438b4e68739ef89a953b4b3f626"
+    },
+    {
+      "id": "core-integration",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_ANALYTICS_SCREENSHOTS=\"/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/core\" DOCFABRIC_ANALYTICS_BROWSER=1 pnpm core:integration",
+      "started_utc": "2026-11-17T03:18:38.912032+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/core-integration.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:20:30.204580+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        28,
+        120
+      ],
+      "local_log_sha256": "e009d14806354e1c24b2348f895b8262f98f2fe6d9dee2bce826bddc0c735cd2",
+      "result": "原始生产代码及测试，49 套 Go 集成，3354 响应、175 操作、105 manifest、1398 Core 和 5 Organization 事件/审计，含治理/Analytics Chromium。"
+    },
+    {
+      "id": "asset-original-3",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/asset-3 node scripts/asset-viewer-core.mjs",
+      "started_utc": "2026-11-17T03:18:53.541587+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-original-3.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:20.948302+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        122,
+        165
+      ],
+      "local_log_sha256": "b117d612b296543fce7a8d7733e0609d9c485d9a61eb9974f0e130dfe6cd9869",
+      "result": "执行时控制台产物已可用，原版目录及其他 36 组通过。"
+    },
+    {
+      "id": "asset-console-build",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "pnpm --dir apps/admin-web build",
+      "started_utc": "2026-11-17T03:18:57.924070+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-console-build.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:19:09.346503+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        546,
+        650
+      ],
+      "local_log_sha256": "15c28b60f71a3430358783a9c62996204d35ccc2cd3a53d9f0034d29903f26c3"
+    },
+    {
+      "id": "asset-browser-1",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/asset-browser-1 node scripts/asset-viewer-core.mjs",
+      "started_utc": "2026-11-17T03:19:09.856999+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-browser-1.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:37.999019+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        167,
+        210
+      ],
+      "local_log_sha256": "0539939956d4803dc91125f8af61d6172f059e79c413d5024ed93ddeba9e4974",
+      "result": "原版 36 组通过，目录原件请求为零。"
+    },
+    {
+      "id": "postbuild-build",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm build",
+      "started_utc": "2026-11-17T03:19:34.214641+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/postbuild-build.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:19:54.482736+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        652,
+        665
+      ],
+      "local_log_sha256": "cdea7d0b943db8bf61210674f9ffe7bf68f4fd4ae01fe8e4ce080d52adc41755"
+    },
+    {
+      "id": "traceability",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "python3 ../check-traceability.py",
+      "started_utc": "2026-11-17T03:19:41.392534+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/traceability.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:19:41.752442+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        15,
+        80
+      ],
+      "local_log_sha256": "c076c10411b0e24ed2f11915224b7f919edb5b4d7d66fde5b096e361bde667c7"
+    },
+    {
+      "id": "admin-lint",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm --dir apps/admin-web lint",
+      "started_utc": "2026-11-17T03:19:54.483402+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/admin-lint.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:19:57.652235+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        667,
+        678
+      ],
+      "local_log_sha256": "c87ea688b32c7ac4afaddfe57a929e591f088502247dcaea13cde8f53aaf8e9b",
+      "result": "管理端两份源文件 Prettier 失败，包级 tsc 已由 build 通过。"
+    },
+    {
+      "id": "publication",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" DOCFABRIC_VISUAL_SCREENSHOTS=\"/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/publication\" node docs/issues/evidence/P2-T044-core.mjs",
+      "started_utc": "2026-11-17T03:19:56.164117+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/publication.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:20:18.419818+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        212,
+        230
+      ],
+      "local_log_sha256": "ba000be2a494bc9a481603cd2a49f5da775bc465a23cdb3025fe1483fb52af2f",
+      "result": "历史脚本未到审阅保护区域，浏览器等待超时。"
+    },
+    {
+      "id": "identity-restricted",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/identity-access-joint-core.mjs",
+      "started_utc": "2026-11-17T03:19:56.164127+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/identity-restricted.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:20:27.188742+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        232,
+        272
+      ],
+      "local_log_sha256": "e5c2715f7d6adb1163dec831af40c404d5ca346d26066f8d6f5a95a92d5e9e99"
+    },
+    {
+      "id": "go-vet",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate/backend",
+      "command": "go vet ./...",
+      "started_utc": "2026-11-17T03:19:57.652960+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/go-vet.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:19:58.483159+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/quality.log",
+      "evidence_lines": [
+        680,
+        683
+      ],
+      "local_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "admin-search",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/admin-search-query-core.mjs --browser",
+      "started_utc": "2026-11-17T03:20:18.420433+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/admin-search.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:20:33.904239+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        274,
+        344
+      ],
+      "local_log_sha256": "4d518c7c8836a243638193b0b2d9a1a9b9feae1a2c126cb55d188491d3907029",
+      "result": "真实 Core 撤权和隔离通过，浏览器宽松定位匹配两个输入框失败。"
+    },
+    {
+      "id": "governance-breadcrumb",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "tesseract ../artifacts/core/P8-T006-governance-390.png stdout 2>/dev/null | rg -i -n governance",
+      "started_utc": "2026-11-17T03:20:26.459186+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/governance-breadcrumb.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:20:26.835991+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        82,
+        85
+      ],
+      "local_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "OCR 未匹配完整的英文路由名，人工核对截图见报告。"
+    },
+    {
+      "id": "faq-publication",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/faq-publication-core.mjs",
+      "started_utc": "2026-11-17T03:20:27.189390+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/faq-publication.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:20:54.777194+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        346,
+        371
+      ],
+      "local_log_sha256": "68b60c7f7dbffe5a37a3b6f15a805402f1f5d7260d572bf9e7c64444b58483f5"
+    },
+    {
+      "id": "db-constraints",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm db:constraints",
+      "started_utc": "2026-11-17T03:20:30.205350+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/db-constraints.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:08.397410+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        373,
+        379
+      ],
+      "local_log_sha256": "0f9631845bc1331daf2052f1bd4138d103d6fac97df4ca9b2862ae9950343fcf"
+    },
+    {
+      "id": "utc-2344",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "env GOFLAGS=-overlay=/private/tmp/docfabric-v1-r2.qysFqxjC/analytics-2344.json pnpm core:integration",
+      "started_utc": "2026-11-17T03:20:32.440557+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/utc-2344.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:21:27.435329+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        381,
+        391
+      ],
+      "local_log_sha256": "c903ac5fee619c31a4e16b44431611e822fa570a67d7844b1aaa5d4d2ca658af",
+      "result": "仅固定 retention 子测试时钟。23:44 UTC，2026-08-19 聚合实际 2、断言 1。"
+    },
+    {
+      "id": "settings-joint",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "started_utc": "2026-11-17T03:20:33.904802+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/settings-joint.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:20:59.671952+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        393,
+        423
+      ],
+      "local_log_sha256": "3dd83cc90310c1e15307eb33ccb1fbe22145c30988269909056b31ee933db10b"
+    },
+    {
+      "id": "governance-breadcrumb-truncated",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "tesseract ../artifacts/core/P8-T006-governance-390.png stdout -l eng+chi_sim 2>/dev/null | rg -i -n \"governan|内容治理\"",
+      "started_utc": "2026-11-17T03:20:46.605110+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/governance-breadcrumb-truncated.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:20:47.430640+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        87,
+        90
+      ],
+      "local_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": "OCR 未匹配查找项，人工核对截图及路由标题回退逻辑。"
+    },
+    {
+      "id": "portal-original",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/developer-portal-core.mjs",
+      "started_utc": "2026-11-17T03:20:54.777955+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/portal-original.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:21:07.837261+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        425,
+        449
+      ],
+      "local_log_sha256": "8f9129917867b9c2681de3e362c8f589090d613277e766e5c80c7302bd2a119a",
+      "result": "主流程通过，静态 HTML 原始 siteId 断言失败。"
+    },
+    {
+      "id": "api-search",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "node scripts/api-search-core.mjs",
+      "started_utc": "2026-11-17T03:21:07.837864+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/api-search.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:32.099898+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        451,
+        468
+      ],
+      "local_log_sha256": "9e3b7e850bcb6f10049fdc5ccd269b5c714227e44d42817ec0d0074f2ba7c719"
+    },
+    {
+      "id": "server-smoke",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm server:smoke",
+      "started_utc": "2026-11-17T03:21:08.398030+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/server-smoke.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:19.296161+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        470,
+        495
+      ],
+      "local_log_sha256": "82e07c11d72116264f61bd1a347d87ee22e8ccdf005163ca1354384de498786d"
+    },
+    {
+      "id": "worker-smoke",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "pnpm worker:smoke",
+      "started_utc": "2026-11-17T03:21:19.296713+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/worker-smoke.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:36.680242+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        497,
+        518
+      ],
+      "local_log_sha256": "14a8b4edbb808bb1f8032b57caa4debd7572b6c7e2c8dc1244e57518488ce795"
+    },
+    {
+      "id": "utc-0016",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "env GOFLAGS=-overlay=/private/tmp/docfabric-v1-r2.qysFqxjC/analytics-0016.json pnpm core:integration",
+      "started_utc": "2026-11-17T03:21:27.846112+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/utc-0016.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:22:27.734922+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        520,
+        530
+      ],
+      "local_log_sha256": "31895cbcfc7357e3450e0c81fe0dd87a42091fcd10f37635cf27ad701eada9db",
+      "result": "仅固定 retention 子测试时钟。00:16 UTC，2026-08-18 聚合实际 2、断言 1。"
+    },
+    {
+      "id": "prepare-legacy-browser",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "python3 ../prepare-legacy-browser.py",
+      "started_utc": "2026-11-17T03:21:30.772366+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/prepare-legacy-browser.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:31.024298+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        92,
+        95
+      ],
+      "local_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "analytics-private-ui",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "node docs/issues/evidence/P8-T004-ui-check.mjs",
+      "started_utc": "2026-11-17T03:21:32.100272+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/analytics-private-ui.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:46.365407+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        532,
+        540
+      ],
+      "local_log_sha256": "6d97ecc68a8a0bb970162be95ec7eadbed96126a544bd7df810cd74d7e7aa64c"
+    },
+    {
+      "id": "analytics-retention",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "node docs/issues/evidence/P8-T004-retention-check.mjs",
+      "started_utc": "2026-11-17T03:21:36.680609+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/analytics-retention.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:21:43.679765+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        542,
+        551
+      ],
+      "local_log_sha256": "d44c0a56a1b614afed7522d2c90dbc9f0164ea1d0252e3a01b8e5c3a749108f9"
+    },
+    {
+      "id": "asset-browser-2",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/asset-browser-2 node scripts/asset-viewer-core.mjs",
+      "started_utc": "2026-11-17T03:21:38.371945+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-browser-2.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:24:00.193284+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        553,
+        594
+      ],
+      "local_log_sha256": "672be1992173611d2874ba1b03efa296f7eae34128436a3873d4d98ada0c74bc",
+      "result": "原版目录断言记录一次 /versions/1/content。"
+    },
+    {
+      "id": "publication-observe",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" DOCFABRIC_VISUAL_SCREENSHOTS=\"$PWD/../artifacts/publication-observe\" node docs/issues/evidence/.p8-r2-publication-observe.mjs",
+      "started_utc": "2026-11-17T03:21:40.324116+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/publication-observe.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:21:59.957429+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        596,
+        676
+      ],
+      "local_log_sha256": "c9aa04f6a5df47d9c1f82ccfb9aa1a4c9f0820746fd521afe640d00f321a62a3",
+      "result": "保留断言并加正文和路由记录，超时落到项目中心。"
+    },
+    {
+      "id": "analytics-public-ui",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "node logs/P8-EXIT/reader-remote.mjs",
+      "started_utc": "2026-11-17T03:21:46.818930+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/analytics-public-ui.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:22:03.514781+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        678,
+        687
+      ],
+      "local_log_sha256": "e3d3f8be8a6aa5ee56c2c37ef0e743eb4e1378b723372c1cfecfe1b8ada63637",
+      "result": "根据历史差异重建公开静态不同 origin 驱动脚本，读者 PV/UV、反馈及失败/键盘路径通过。"
+    },
+    {
+      "id": "admin-search-exact",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/.p8-r2-admin-search-runner.mjs --browser",
+      "started_utc": "2026-11-17T03:22:00.445910+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/admin-search-exact.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:22:22.389113+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        689,
+        752
+      ],
+      "local_log_sha256": "aa7bf525b0db11d8a0c24a3372cf4399b1d62f8a21f4e089353b7ef998092c48",
+      "result": "临时副本使用精确无障碍名称，完整旅程通过。"
+    },
+    {
+      "id": "portal-diagnostic",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" node scripts/.p8-r2-portal-diagnostic.mjs",
+      "started_utc": "2026-11-17T03:22:03.900197+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/portal-diagnostic.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:22:25.450448+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        754,
+        768
+      ],
+      "local_log_sha256": "ad4eb6d1ac07c318bfe1364beecd1cd705b139190daf0e862276bd5ba6825f3d",
+      "result": "确认六处 siteId 均在 Analytics 配置，隔离字符串后继续其他断言。"
+    },
+    {
+      "id": "cross-site-author",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "node scripts/cross-site-author-core.mjs",
+      "started_utc": "2026-11-17T03:22:25.894180+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/cross-site-author.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:23:04.974897+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        770,
+        779
+      ],
+      "local_log_sha256": "664d3afcbb12720517b6755c3a538a02c7b9e00e11adff6536ef2e11f02be0f7"
+    },
+    {
+      "id": "publication-hub",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" DOCFABRIC_VISUAL_SCREENSHOTS=\"$PWD/../artifacts/publication-hub\" node docs/issues/evidence/.p8-r2-publication-hub.mjs",
+      "started_utc": "2026-11-17T03:22:49.648999+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/publication-hub.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:22:50.032545+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        781,
+        801
+      ],
+      "local_log_sha256": "0cb2a500b7186f425b4fb4dee1861811f59b9f33ec969509a9c07b3af9743396",
+      "result": "与候选作者入口旅程重建控制台重叠，执行时 admin dist 暂不可用。"
+    },
+    {
+      "id": "cross-site-reader",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "node scripts/cross-site-reader-core.mjs",
+      "started_utc": "2026-11-17T03:23:04.975420+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/cross-site-reader.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:23:23.404185+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        803,
+        829
+      ],
+      "local_log_sha256": "88807c3096a54f4afbc41051d235019653da9be8072a24eec67d6b29c5e15fa2"
+    },
+    {
+      "id": "publication-hub-retry",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" DOCFABRIC_VISUAL_SCREENSHOTS=\"$PWD/../artifacts/publication-hub\" node docs/issues/evidence/.p8-r2-publication-hub.mjs",
+      "started_utc": "2026-11-17T03:23:09.247050+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/publication-hub-retry.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:23:29.428736+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        831,
+        948
+      ],
+      "local_log_sha256": "31ba1d0aa986dddb65f68ba10cefc0d289bf48747cb106c86dc01c1713076820",
+      "result": "进入项目中心的 Project 后，旧脚本仍落回项目总览。"
+    },
+    {
+      "id": "asset-browser-3",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/asset-browser-3 node scripts/asset-viewer-core.mjs",
+      "started_utc": "2026-11-17T03:24:00.514924+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-browser-3.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:25:52.673693+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        950,
+        993
+      ],
+      "local_log_sha256": "8867c7ece4af0186ca2e1e2b75cb8470d8e873818590e42e9a850ab543618000",
+      "result": "原版 36 组通过，目录原件请求为零。"
+    },
+    {
+      "id": "publication-direct",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" DOCFABRIC_VISUAL_SCREENSHOTS=\"$PWD/../artifacts/publication-direct\" node docs/issues/evidence/.p8-r2-publication-direct.mjs",
+      "started_utc": "2026-11-17T03:24:06.124637+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/publication-direct.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:24:24.203841+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        995,
+        1014
+      ],
+      "local_log_sha256": "a41098fd8acf6d05107f9b555d851ffde0d10484e0d5f716dca107998a2b5c63",
+      "result": "用真实全页入口访问准确修订，审阅、发布及回滚通过；非负责人全页 ID 断言失败。"
+    },
+    {
+      "id": "asset-observe-syntax",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "node --check scripts/.p8-r2-assets-observe.mjs",
+      "started_utc": "2026-11-17T03:24:56.277577+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-observe-syntax.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:24:56.301916+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        97,
+        100
+      ],
+      "local_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "publication-denial",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/candidate",
+      "command": "DOCFABRIC_OIDC_SECRET_KEY=\"$(openssl rand -hex 32)\" DOCFABRIC_VISUAL_SCREENSHOTS=\"$PWD/../artifacts/publication-denial\" node docs/issues/evidence/.p8-r2-publication-denial.mjs",
+      "started_utc": "2026-11-17T03:25:33.066776+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/publication-denial.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:25:51.032414+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        1016,
+        1036
+      ],
+      "local_log_sha256": "e5258ce44f770cd8737e20357175bc8223af66f7517c27be21906658d1cbcf48",
+      "result": "真实 getSite 200 含当前 ID，Publication 列表 403 无 ID，页面头部展示前者，原断言仍失败。"
+    },
+    {
+      "id": "asset-observe-1",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/asset-observe-1 node scripts/.p8-r2-assets-observe.mjs",
+      "started_utc": "2026-11-17T03:25:53.954481+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-observe-1.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:27:40.837679+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        1038,
+        1083
+      ],
+      "local_log_sha256": "4502794ac4f825b3a483ed2dea98f3511170f6673e0095db60d19c81d60894d5",
+      "result": "CDP 捕获批量 SVG 原件请求，发生在目录窗口之前。原始断言通过。"
+    },
+    {
+      "id": "asset-observe-2",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=/private/tmp/docfabric-v1-r2.qysFqxjC/artifacts/asset-observe-2 node scripts/.p8-r2-assets-observe.mjs",
+      "started_utc": "2026-11-17T03:27:41.016218+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/asset-observe-2.log",
+      "exit_code": 1,
+      "finished_utc": "2026-11-17T03:29:22.294657+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/integration.log",
+      "evidence_lines": [
+        1085,
+        1128
+      ],
+      "local_log_sha256": "5d8d5d48fb8deed1ff7071abe2b86a099730198c7949ee8c95fb04595baffda7",
+      "result": "保留断言重现。目标文件夹以外的 batch-svg.svg 在计量窗口内由 loadVector 发起原件读取。"
+    },
+    {
+      "id": "baseline-dependencies",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "python3 /private/tmp/docfabric-v1-r2.qysFqxjC/check-baseline.py",
+      "started_utc": "2026-11-17T03:28:34.534972+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/baseline-dependencies.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:28:35.127415+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        102,
+        134
+      ],
+      "local_log_sha256": "13a3df9590600e8ae2db471e55ffbc250274b2876c9a8aa0029aeab48549c97b"
+    },
+    {
+      "id": "worktree-scope",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "python3 /private/tmp/docfabric-v1-r2.qysFqxjC/check-worktrees.py",
+      "started_utc": "2026-11-17T03:31:12.900904+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/worktree-scope.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:31:13.238264+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        136,
+        172
+      ],
+      "local_log_sha256": "223e6a7206cf522d1919d6cf64e8a8ced8f0b13702a8dedccfa829dc4dc9a721"
+    },
+    {
+      "id": "worktree-cleanup",
+      "candidate": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git worktree remove --force '/private/tmp/docfabric-v1-r2.qysFqxjC/candidate' && git worktree remove --force '/private/tmp/docfabric-v1-r2.qysFqxjC/clean-build' && git worktree list",
+      "started_utc": "2026-11-17T03:31:40.888362+00:00",
+      "local_log": "/private/tmp/docfabric-v1-r2.qysFqxjC/runs/worktree-cleanup.log",
+      "exit_code": 0,
+      "finished_utc": "2026-11-17T03:31:44.039841+00:00",
+      "evidence": "logs/P8-EXIT-release-readiness-r2/audit.log",
+      "evidence_lines": [
+        174,
+        177
+      ],
+      "local_log_sha256": "1231579b588654ffae12bc2f43a02a9bc6e769aa57a9a12be62607c07b5e47bd"
+    }
+  ]
+}

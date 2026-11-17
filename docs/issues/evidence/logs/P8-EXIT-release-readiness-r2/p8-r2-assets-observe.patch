@@ -1,0 +1,32 @@
+--- scripts/asset-viewer-core.mjs
++++ .p8-r2-assets-observe.mjs
+@@ -2211,0 +2212,13 @@
++  const network = await context.newCDPSession(page);
++  await network.send("Network.enable");
++  let folderStage = "navigation";
++  const observedOriginals = [];
++  network.on("Network.requestWillBeSent", ({ request, initiator, type, documentURL, loaderId }) => {
++    if (contentPattern.test(request.url)) {
++      observedOriginals.push({
++        stage: folderStage, url: request.url, type, documentURL, loaderId,
++        initiator: initiator.type, initiatorURL: initiator.url,
++        frames: initiator.stack?.callFrames.slice(0, 8),
++      });
++    }
++  });
+@@ -2217,0 +2231 @@
++  folderStage = "folder-window";
+@@ -2220,0 +2235,13 @@
++  await network.detach();
++  for (const entry of observedOriginals) {
++    const [id] = assetIdsIn([entry.url]);
++    const inFolder = folderPage.items.find((item) => item.assetId === id);
++    const asset = inFolder ?? await fetch(`${coreBase}/assets/${id}`, { headers: bearer })
++      .then((response) => response.ok ? response.json() : null);
++    console.log("DIAGNOSTIC: near folder transition", JSON.stringify({
++      ...entry, inFolder: Boolean(inFolder), name: asset?.name,
++      mediaType: asset?.currentVersion?.mediaType,
++      counted: since(folderViewStart, contentPattern).includes(entry.url),
++    }));
++  }
++  console.log("DIAGNOSTIC: folder assert count", since(folderViewStart, contentPattern).length);

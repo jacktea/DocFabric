@@ -1,0 +1,37 @@
+--- docs/issues/evidence/P2-T044-core.mjs
++++ .p8-r2-publication-denial.mjs
+@@ -345,0 +346,2 @@
++    await page.getByRole("button", { name: "进入项目", exact: true }).click();
++    await page.waitForURL((url) => url.hash.startsWith("#/project/"));
+@@ -362,0 +365 @@
++  let reviewNavigation = 0;
+@@ -364,2 +367,4 @@
+-    await target.goto(reviewPath(revision, base));
+-    await target.reload();
++    const reviewURL = new URL(reviewPath(revision, base));
++    reviewURL.searchParams.set("reviewNavigation", String(++reviewNavigation));
++    await target.goto(reviewURL.href);
++    await target.waitForURL((url) => url.hash === reviewURL.hash);
+@@ -372 +377,8 @@
+-  await viewerPage.getByRole("region", { name: "隔离保护提示" }).waitFor();
++  try {
++    await viewerPage.getByRole("region", { name: "隔离保护提示" }).waitFor();
++  } catch (error) {
++    console.log("DIAGNOSTIC: review route", new URL(viewerPage.url()).hash);
++    console.log("DIAGNOSTIC: review body", await viewerPage.locator("body").innerText());
++    await shot(viewerPage, "review-timeout");
++    throw error;
++  }
+@@ -666,0 +679,12 @@
++  const editorSite = await call(editor.token, "GET", `/sites/${site.siteId}`);
++  const editorSiteDetail = await editorSite.json();
++  const editorList = await call(editor.token, "GET", `/sites/${site.siteId}/publications`);
++  const editorListText = await editorList.text();
++  console.log("DIAGNOSTIC: non-owner editor", JSON.stringify({
++    siteDetailStatus: editorSite.status,
++    siteDetailActiveId: editorSiteDetail.currentPublicationId,
++    publicationListStatus: editorList.status,
++    publicationListIncludesReleaseId: /pub_|bld_/.test(editorListText),
++    bodyReleaseLines: deniedText.split("\n").filter((line) => /pub_|bld_/.test(line)),
++  }));
++  await shot(deniedPage, "publication-denied-observed-1440");

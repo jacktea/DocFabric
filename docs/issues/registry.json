@@ -2501,10 +2501,11 @@
       "release_readiness": {
         "status": "Done",
         "owner": "Codex",
-        "baseline": "fdd941bb20530bad8b3d493370bacb89498baaff",
+        "baseline": "3a644e8a6d29431dd7162282d632c9c728d1a04e",
         "result": "not_ready",
         "review": "self_review_passed",
-        "evidence": "evidence/P8-EXIT-release-readiness.md"
+        "evidence": "evidence/P8-EXIT-release-readiness-r2.md",
+        "commands": "evidence/P8-EXIT-release-r2-commands.json"
       }
     }
   ]

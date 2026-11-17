@@ -1,0 +1,5 @@
+--- scripts/admin-search-navigation-browser.mjs
++++ .p8-r2-admin-search-browser.mjs
+@@ -123 +123 @@
+-    const input = page.getByRole("textbox", { name: "搜索关键词" });
++    const input = page.getByRole("textbox", { name: "搜索关键词", exact: true });

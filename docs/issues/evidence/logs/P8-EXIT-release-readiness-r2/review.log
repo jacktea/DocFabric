@@ -1,0 +1,10 @@
+Self-review 2026-11-17T11:33:42+08:00
+candidate=3a644e8a6d29431dd7162282d632c9c728d1a04e
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ python3 /private/tmp/docfabric-v1-r2.qysFqxjC/self-review.py
+exit=0
+PASS staged scope: only release assessment, evidence, status and handoff. Pre-existing hunks are outside the index.
+PASS dependency and status scope: P8 stage exit, other prerequisites, and prior evidence are preserved. Only nested V1 readiness status changes.
+PASS 66 unique command records: exit codes, exact candidate, CI order, paths, raw digests and committed excerpts.
+PASS report and state links resolve. Two detached worktrees removed, raw logs and selected evidence preserved.
+Manual review: root failures are hard release blockers. Deterministic Analytics overlays changed the test clock only. The Portal and console-denial checks preserve their original failures and distinguish authorized Site metadata from the rejected release list. The asset CDP run confirms a counted SVG fetch with the original assertion intact. Production, accessibility and fixture boundaries remain explicit.

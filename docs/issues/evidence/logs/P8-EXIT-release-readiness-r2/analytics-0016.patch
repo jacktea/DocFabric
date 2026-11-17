@@ -1,0 +1,5 @@
+--- backend/internal/server/zzzzzzzzzzzzzz_analytics_events_integration_test.go
++++ analytics-0016.go
+@@ -331 +331 @@
+-		now := time.Now().UTC()
++		now := time.Date(2026, time.November, 17, 0, 16, 0, 0, time.UTC)
