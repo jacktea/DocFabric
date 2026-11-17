@@ -916,6 +916,13 @@ try {
   );
 
   await go(page, "/settings", "项目设置");
+  const defaultLocale = (await get(project)).body.defaultLocale;
+  const localeControl = page.getByRole("combobox", {
+    name: "默认语言",
+    exact: true,
+  });
+  assert((await localeControl.innerText()).includes(defaultLocale));
+  console.log(`PASS stored Project default locale displayed: ${defaultLocale}`);
   await audit(page, "project-settings-pine-1440");
   await go(narrow, "/settings", "项目设置");
   await audit(narrow, "project-settings-midnight-390");

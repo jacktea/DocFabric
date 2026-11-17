@@ -182,6 +182,15 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
 
   if (!project || !form) return null;
 
+  const localeOptions = LOCALES.some(
+    (option) => option.value === project.defaultLocale,
+  )
+    ? LOCALES
+    : [
+        { value: project.defaultLocale, label: project.defaultLocale },
+        ...LOCALES,
+      ];
+
   const versionLabel = (id: string | null) => {
     if (!id) return "无默认版本";
     const v = versions.find((x) => x.versionId === id);
@@ -369,12 +378,11 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
                 </Label>
                 <SelectControl
                   id="settings-default-locale"
-
                   value={form.defaultLocale}
                   disabled={!writable}
                   onChange={(val) => setForm({ ...form, defaultLocale: val })}
                   className="w-full"
-                  options={LOCALES}
+                  options={localeOptions}
                 />
               </div>
             </div>
