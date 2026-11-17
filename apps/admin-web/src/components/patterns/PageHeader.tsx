@@ -1,0 +1,370 @@
+import * as React from "react";
+import { Button, ConsoleIcon } from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
+import { StatusBadge } from "./StatusBadge.tsx";
+
+export interface PageShellProps {
+  children: React.ReactNode;
+  /** Use `"main"` for standalone routes; `"div"` when embedded inside `#/ui-showcase` to avoid duplicate `<main>` landmarks. */
+  as?: "main" | "div";
+  scrollable?: boolean;
+  className?: string;
+  containerClassName?: string;
+}
+
+/**
+ * Canonical management page container (`1440px` max width, semantic theme surface).
+ */
+export const PageShell: React.FC<PageShellProps> = ({
+  children,
+  as = "main",
+  scrollable = true,
+  className,
+  containerClassName,
+}) => {
+  const RootTag = as;
+  return (
+    <RootTag
+      className={cn(
+        "console-page console-management flex-1 min-w-0 min-h-0",
+        scrollable ? "overflow-y-auto" : "flex flex-col overflow-hidden",
+        className,
+      )}
+    >
+      <div className={cn("console-container", containerClassName)}>
+        {children}
+      </div>
+    </RootTag>
+  );
+};
+
+export interface PageHeaderProps {
+  title: React.ReactNode;
+  headingRef?: React.Ref<HTMLHeadingElement>;
+  description?: React.ReactNode;
+  meta?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}
+
+/**
+ * Standard top header for List and Settings pages (`28px` title + meta + primary actions).
+ */
+export const PageHeader: React.FC<PageHeaderProps> = ({
+  title,
+  headingRef,
+  description,
+  meta,
+  actions,
+  className,
+}) => (
+  <header
+    className={cn(
+      "flex flex-wrap items-start justify-between gap-3",
+      className,
+    )}
+  >
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <h1
+          ref={headingRef}
+          tabIndex={headingRef ? -1 : undefined}
+          className="text-[28px] leading-9 font-semibold tracking-tight text-foreground break-words outline-none"
+        >
+          {title}
+        </h1>
+        {meta}
+      </div>
+      {description && (
+        <p className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground">
+          {description}
+        </p>
+      )}
+    </div>
+    {actions && (
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {actions}
+      </div>
+    )}
+  </header>
+);
+
+export interface DetailHeaderProps {
+  projectName: React.ReactNode;
+  parentLabel: React.ReactNode;
+  currentLabel: React.ReactNode;
+  onBack: () => void;
+  backLabel: string;
+  backDisabled?: boolean;
+  icon: string;
+  archived?: boolean;
+  title: React.ReactNode;
+  headingRef?: React.Ref<HTMLHeadingElement>;
+  badges?: React.ReactNode;
+  description?: React.ReactNode;
+  meta?: React.ReactNode;
+  actions?: React.ReactNode;
+}
+
+/**
+ * Secondary Detail page header with breadcrumb, entity icon tile, title, badges, and single-arrow back button.
+ */
+export const DetailHeader: React.FC<DetailHeaderProps> = ({
+  projectName,
+  parentLabel,
+  currentLabel,
+  onBack,
+  backLabel,
+  backDisabled = false,
+  icon,
+  archived = false,
+  title,
+  headingRef,
+  badges,
+  description,
+  meta,
+  actions,
+}) => (
+  <header className="space-y-3.5">
+    <nav
+      aria-label="面包屑导航"
+      className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+    >
+      <span className="font-medium text-secondary-foreground">
+        {projectName}
+      </span>
+      <span aria-hidden="true">/</span>
+      <Button
+        type="button"
+        variant="link"
+        size="xs"
+        disabled={backDisabled}
+        onClick={onBack}
+        className="h-auto p-0 text-xs font-medium text-secondary-foreground hover:text-primary"
+      >
+        {parentLabel}
+      </Button>
+      <span aria-hidden="true">/</span>
+      <span
+        aria-current="page"
+        className="max-w-[320px] truncate font-medium text-primary"
+      >
+        {currentLabel}
+      </span>
+    </nav>
+
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 items-start gap-3.5">
+        <div
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-xl border",
+            archived
+              ? "border-border bg-secondary text-muted-foreground"
+              : "border-primary/25 bg-accent text-primary",
+          )}
+        >
+          <ConsoleIcon name={icon} size={22} />
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-[28px] leading-9 font-semibold tracking-tight text-foreground break-words outline-none"
+            >
+              {title}
+            </h1>
+            {badges}
+          </div>
+          {description && (
+            <p className="mt-1 max-w-3xl text-[13px] leading-5 text-muted-foreground">
+              {description}
+            </p>
+          )}
+          {meta && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {meta}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {actions}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={backDisabled}
+          onClick={onBack}
+        >
+          <ConsoleIcon name="arrow_back" size={14} />
+          {backLabel}
+        </Button>
+      </div>
+    </div>
+  </header>
+);
+
+export interface DetailTabItem<T extends string = string> {
+  id: T;
+  label: string;
+  icon?: string;
+  count?: number;
+}
+
+export interface DetailTabsProps<T extends string = string> {
+  ariaLabel: string;
+  tabs: readonly DetailTabItem<T>[];
+  activeTab: T;
+  onChange: (tab: T) => void;
+}
+
+/**
+ * Horizontal navigation bar for Detail pages (`aria-current="page"` + optional count pill).
+ */
+export function DetailTabs<T extends string>({
+  ariaLabel,
+  tabs,
+  activeTab,
+  onChange,
+}: DetailTabsProps<T>) {
+  return (
+    <nav
+      aria-label={ariaLabel}
+      className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-4 py-1 text-xs font-medium shadow-xs"
+    >
+      {tabs.map((tab) => {
+        const active = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            aria-current={active ? "page" : undefined}
+            onClick={() => onChange(tab.id)}
+            className={cn(
+              "inline-flex items-center gap-1.5 border-b-2 px-1 py-2.5 whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              active
+                ? "border-primary font-semibold text-primary"
+                : "border-transparent text-muted-foreground hover:border-input hover:text-foreground",
+            )}
+          >
+            {tab.icon && <ConsoleIcon name={tab.icon} size={16} />}
+            <span>{tab.label}</span>
+            {tab.count !== undefined && (
+              <StatusBadge
+                tone={active ? "accent" : "neutral"}
+                className="px-1.5 py-0 font-mono text-[10px] leading-4"
+              >
+                {tab.count}
+              </StatusBadge>
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Page Composition 1: List Page (`PageHeader` + banners + `FilterToolbar` + list content + footer). */
+export interface ListPageProps {
+  header: PageHeaderProps;
+  banners?: React.ReactNode;
+  summary?: React.ReactNode;
+  toolbar?: React.ReactNode;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+  as?: "main" | "div";
+  className?: string;
+}
+
+export const ListPage: React.FC<ListPageProps> = ({
+  header,
+  banners,
+  summary,
+  toolbar,
+  footer,
+  children,
+  as = "main",
+  className,
+}) => (
+  <PageShell as={as} className={className}>
+    <PageHeader {...header} />
+    {banners}
+    {summary}
+    {toolbar}
+    {children}
+    {footer}
+  </PageShell>
+);
+
+/** Page Composition 2: Settings Page (`PageHeader` + banners + primary settings grid + optional side panel). */
+export interface SettingsPageProps {
+  header: PageHeaderProps;
+  banners?: React.ReactNode;
+  aside?: React.ReactNode;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+  as?: "main" | "div";
+  className?: string;
+}
+
+export const SettingsPage: React.FC<SettingsPageProps> = ({
+  header,
+  banners,
+  aside,
+  footer,
+  children,
+  as = "main",
+  className,
+}) => (
+  <PageShell as={as} className={className}>
+    <PageHeader {...header} />
+    {banners}
+    {aside ? (
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-5">{children}</div>
+        <div className="min-w-0 space-y-5">{aside}</div>
+      </div>
+    ) : (
+      <div className="min-w-0 space-y-5">{children}</div>
+    )}
+    {footer}
+  </PageShell>
+);
+
+/** Page Composition 3: Detail Page (`DetailHeader` + `DetailTabs` + tab body + optional inspector). */
+export interface DetailPageProps<T extends string = string> {
+  header: DetailHeaderProps;
+  tabs?: DetailTabsProps<T>;
+  banners?: React.ReactNode;
+  inspector?: React.ReactNode;
+  children: React.ReactNode;
+  as?: "main" | "div";
+  className?: string;
+}
+
+export function DetailPage<T extends string = string>({
+  header,
+  tabs,
+  banners,
+  inspector,
+  children,
+  as = "main",
+  className,
+}: DetailPageProps<T>) {
+  return (
+    <PageShell as={as} className={className}>
+      <DetailHeader {...header} />
+      {tabs && <DetailTabs {...tabs} />}
+      {banners}
+      {inspector ? (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_288px]">
+          <div className="min-w-0 space-y-5">{children}</div>
+          <aside className="min-w-0 space-y-4">{inspector}</aside>
+        </div>
+      ) : (
+        <div className="min-w-0 space-y-5">{children}</div>
+      )}
+    </PageShell>
+  );
+}

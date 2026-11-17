@@ -165,6 +165,11 @@ export function describeVersionProblem(
 // Service contract
 // --------------------------------------------------------------------------
 
+export interface ListVersionsOptions {
+  cursor?: string | null;
+  limit?: number;
+}
+
 export interface ProjectAdminService {
   readonly demo: boolean;
   getProject(projectId: string): Promise<Tagged<CoreProject>>;
@@ -177,7 +182,10 @@ export interface ProjectAdminService {
     projectId: string,
     idempotencyKey?: string,
   ): Promise<CoreProject>;
-  listVersions(projectId: string): Promise<{
+  listVersions(
+    projectId: string,
+    options?: ListVersionsOptions,
+  ): Promise<{
     items: CoreProjectVersion[];
     nextCursor: string | null;
   }>;
@@ -369,14 +377,36 @@ export class FixtureProjectAdminService implements ProjectAdminService {
     return structuredClone(this.project);
   }
 
-  async listVersions(_projectId: string): Promise<{
+  async listVersions(
+    _projectId: string,
+    options?: ListVersionsOptions,
+  ): Promise<{
     items: CoreProjectVersion[];
     nextCursor: string | null;
   }> {
     // Registry reads stay open for archived Projects and archived versions.
+    if (!options) {
+      return {
+        items: structuredClone(this.versions),
+        nextCursor: null,
+      };
+    }
+    const ordered = [...this.versions].sort((a, b) =>
+      a.versionId.localeCompare(b.versionId),
+    );
+    const limit = Math.max(1, options.limit ?? 20);
+    const startIdx = options.cursor
+      ? Math.max(
+          0,
+          ordered.findIndex((v) => v.versionId === options.cursor) + 1,
+        )
+      : 0;
+    const slice = ordered.slice(startIdx, startIdx + limit);
+    const hasMore = startIdx + limit < ordered.length;
+    const last = slice.at(-1);
     return {
-      items: structuredClone(this.versions),
-      nextCursor: null,
+      items: structuredClone(slice),
+      nextCursor: hasMore && last ? last.versionId : null,
     };
   }
 
@@ -569,10 +599,24 @@ export class HttpProjectAdminService implements ProjectAdminService {
     return data;
   }
 
-  async listVersions(projectId: string): Promise<{
+  async listVersions(
+    projectId: string,
+    options?: ListVersionsOptions,
+  ): Promise<{
     items: CoreProjectVersion[];
     nextCursor: string | null;
   }> {
+    if (options) {
+      const query = new URLSearchParams({
+        limit: String(options.limit ?? 20),
+      });
+      if (options.cursor) query.set("cursor", options.cursor);
+      const { data } = await this.request<{
+        items: CoreProjectVersion[];
+        nextCursor: string | null;
+      }>(`/projects/${projectId}/versions?${query.toString()}`);
+      return { items: data.items, nextCursor: data.nextCursor };
+    }
     const items: CoreProjectVersion[] = [];
     let cursor: string | null = null;
     do {

@@ -2403,12 +2403,13 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "管理端页面模式与表单列表样板",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P2-T055"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen XHigh)",
+      "baseline": "codex/admin-ui-shadcn@930071022a4964fec56055bbd2f14cd062cb1c03",
       "path": "phase-2/P2-T056.md"
     },
     {

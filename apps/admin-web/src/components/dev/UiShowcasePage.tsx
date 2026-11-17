@@ -121,6 +121,7 @@ import {
 import { UiDatePicker } from "../common/DatePicker.tsx";
 import { OverlayDialog } from "../common/OverlayDialog.tsx";
 import { UiSelect } from "../common/Select.tsx";
+import { ShowcasePatternsSection } from "./ShowcasePatternsSection.tsx";
 
 const COMBOBOX_OPTIONS: ComboboxOption[] = [
   {
@@ -1324,6 +1325,9 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
               </CardContent>
             </Card>
           </div>
+
+          {/* 9. Page Patterns & Real Business Samples (P2-T056) */}
+          <ShowcasePatternsSection />
         </main>
       </div>
     </TooltipProvider>

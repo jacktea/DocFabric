@@ -1,15 +1,34 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  Button,
+  ConsoleIcon,
+  Input,
+  Textarea,
+} from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import {
   OrganizationProfileError,
   organizationProfileService,
   type OrganizationProfileScope,
+  type OrganizationProfileService,
   type TaggedOrganizationProfile,
   type UpdateOrganizationProfile,
 } from "../../services/organizationProfileService.ts";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { Icon } from "../common/Icon.tsx";
 import { ORG_NAV_ITEMS } from "../../fixtures/mockData.ts";
+import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+import {
+  AsyncState,
+  ConfirmAction,
+  FormActions,
+  FormField,
+  Section,
+  SettingsPage,
+  StatusBadge,
+} from "../patterns/index.ts";
 
 type Draft = Required<UpdateOrganizationProfile>;
 type Field = keyof Draft;
@@ -51,42 +70,86 @@ function fieldsFrom(error: OrganizationProfileError): Partial<Draft> {
   return fields;
 }
 
+export interface OrganizationSettingsProps {
+  scope: OrganizationProfileScope | null;
+  href: (nav: string) => string;
+  navigate: (nav: string) => void;
+  registerLeave: (check: (() => boolean) | null) => void;
+  /** Optional injected service for showcase/unit testing; defaults to real Core service. */
+  service?: OrganizationProfileService;
+  /** Optional organization name refresh hook; defaults to `useAuth().refreshOrganizationNames`. */
+  onRefreshNames?: () => Promise<void>;
+  /** Embedded showcase mode prevents duplicate `<main>` landmarks and initial focus stealing. */
+  embedded?: boolean;
+}
+
+/**
+ * Organization profile settings view built with `SettingsPage`, `Section`,
+ * `FormField`, `FormActions`, `AsyncState`, and `ConfirmAction` patterns.
+ * Preserves strong `If-Match` conditional writes, dirty leave guard,
+ * 412/428/422 local input preservation, and confirmed reload semantics.
+ */
 export function OrganizationSettings({
   scope,
   href,
   navigate,
   registerLeave,
-}: {
-  scope: OrganizationProfileScope | null;
-  href: (nav: string) => string;
-  navigate: (nav: string) => void;
-  registerLeave: (check: (() => boolean) | null) => void;
-}) {
+  service = organizationProfileService,
+  onRefreshNames,
+  embedded = false,
+}: OrganizationSettingsProps) {
   const organizationId = scope?.organizationId;
   const principalId = scope?.principalId;
   const { refreshOrganizationNames } = useAuth();
+  const refreshNames = onRefreshNames ?? refreshOrganizationNames;
   const requestScope = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const descriptionInputRef = useRef<HTMLTextAreaElement>(null);
+  const reloadButtonRef = useRef<HTMLButtonElement>(null);
+  const reloadFocusPending = useRef(false);
+  const [reloadConfirm, setReloadConfirm] = useState(false);
+  const wasReloadConfirmRef = useRef(false);
+
+  useEffect(() => {
+    if (wasReloadConfirmRef.current && !reloadConfirm) {
+      if (reloadFocusPending.current) {
+        heading.current?.focus();
+      } else {
+        const btn = reloadButtonRef.current;
+        if (btn?.isConnected) {
+          btn.focus();
+          window.setTimeout(() => {
+            if (btn.isConnected && document.activeElement !== btn) {
+              btn.focus();
+            }
+          }, 0);
+        }
+      }
+    }
+    wasReloadConfirmRef.current = reloadConfirm;
+  }, [reloadConfirm]);
+
   const [basis, setBasis] = useState<TaggedOrganizationProfile | null>(null);
   const [draft, setDraft] = useState<Draft>(empty);
-  const [loading, setLoading] = useState(!!organizationId);
+  const [loading, setLoading] = useState(Boolean(organizationId));
   const [saving, setSaving] = useState(false);
   const writePending = useRef(false);
   const [saved, setSaved] = useState(false);
   const [revoked, setRevoked] = useState(false);
   const [error, setError] = useState("");
+  const [errorCause, setErrorCause] = useState<ViewError | null>(null);
   const [fields, setFields] = useState<Partial<Draft>>({});
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<TaggedOrganizationProfile | null>(null);
   const [readingLatest, setReadingLatest] = useState(false);
-  const [reloadConfirm, setReloadConfirm] = useState(false);
   const [syncFailed, setSyncFailed] = useState(false);
   const [clipboardMessage, setClipboardMessage] = useState("");
 
   const dirty =
-    !!basis &&
-    (draft.name !== basis.profile.name ||
-      draft.description !== basis.profile.description);
+    Boolean(basis) &&
+    (draft.name !== basis!.profile.name ||
+      draft.description !== basis!.profile.description);
   const canWrite =
     basis?.profile.authorization.role === "administrator" && !revoked;
 
@@ -98,19 +161,33 @@ export function OrganizationSettings({
     });
     setRevoked(false);
     setError("");
+    setErrorCause(null);
     setFields({});
     setConflict(false);
     setLatest(null);
   }
 
+  function focusInvalidField(invalidFields: Partial<Draft>) {
+    if (invalidFields.name) {
+      nameInputRef.current?.focus();
+    } else if (invalidFields.description) {
+      descriptionInputRef.current?.focus();
+    }
+  }
+
   async function load(verified: OrganizationProfileScope, signal: AbortSignal) {
     setLoading(true);
     setError("");
+    setErrorCause(null);
     try {
-      const result = await organizationProfileService.read(verified, signal);
+      const result = await service.read(verified, signal);
       if (!signal.aborted) install(result);
     } catch (failure) {
-      if (!signal.aborted) setError(errorMessage(failure));
+      if (!signal.aborted) {
+        const message = errorMessage(failure);
+        setError(message);
+        setErrorCause({ ...viewErrorFrom(failure), message });
+      }
     } finally {
       if (!signal.aborted) setLoading(false);
     }
@@ -121,10 +198,17 @@ export function OrganizationSettings({
     requestScope.current = controller;
     if (organizationId && principalId) {
       void load({ organizationId, principalId }, controller.signal);
+    } else {
+      setLoading(false);
+      setBasis(null);
+      setDraft(empty);
     }
-    heading.current?.focus({ preventScroll: true });
+    if (!embedded) {
+      heading.current?.focus({ preventScroll: true });
+    }
     return () => controller.abort();
-  }, [organizationId, principalId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [organizationId, principalId, service, embedded]);
 
   useEffect(() => {
     registerLeave(
@@ -136,20 +220,26 @@ export function OrganizationSettings({
   }, [dirty, registerLeave]);
 
   useEffect(() => {
-    if (!dirty && !saving) return;
+    if (embedded || (!dirty && !saving)) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = true;
     };
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [dirty, saving]);
+  }, [dirty, saving, embedded]);
 
   function handleFailure(failure: unknown) {
-    setError(errorMessage(failure));
+    const message = errorMessage(failure);
+    setError(message);
+    setErrorCause({ ...viewErrorFrom(failure), message });
     if (!(failure instanceof OrganizationProfileError)) return;
     if ([409, 412, 428].includes(failure.status)) setConflict(true);
-    if (failure.status === 422) setFields(fieldsFrom(failure));
+    if (failure.status === 422) {
+      const parsedFields = fieldsFrom(failure);
+      setFields(parsedFields);
+      focusInvalidField(parsedFields);
+    }
     if (failure.status === 403) setRevoked(true);
     if (failure.status === 401 || failure.status === 404) {
       setBasis(null);
@@ -160,7 +250,7 @@ export function OrganizationSettings({
 
   async function syncNames(signal: AbortSignal) {
     try {
-      await refreshOrganizationNames();
+      await refreshNames();
       if (!signal.aborted) setSyncFailed(false);
     } catch {
       if (!signal.aborted) setSyncFailed(true);
@@ -202,19 +292,16 @@ export function OrganizationSettings({
     setFields(invalid);
     if (Object.keys(invalid).length) {
       setError("请检查标出的字段。");
+      focusInvalidField(invalid);
       return;
     }
     writePending.current = true;
     setSaving(true);
     setError("");
+    setErrorCause(null);
     setSaved(false);
     try {
-      const result = await organizationProfileService.update(
-        scope,
-        basis.etag,
-        body,
-        signal,
-      );
+      const result = await service.update(scope, basis.etag, body, signal);
       if (signal.aborted) return;
       install(result);
       setSaved(true);
@@ -233,10 +320,11 @@ export function OrganizationSettings({
     setReadingLatest(true);
     setLatest(null);
     try {
-      const result = await organizationProfileService.read(scope, signal);
+      const result = await service.read(scope, signal);
       if (!signal.aborted) {
         setLatest(result);
         setError("");
+        setErrorCause(null);
         if (result.profile.authorization.role !== "administrator")
           setRevoked(true);
       }
@@ -263,310 +351,305 @@ export function OrganizationSettings({
   }
 
   return (
-    <main className="console-page flex-1 min-w-0 overflow-y-auto">
-      <div className="console-container">
-        <header className="space-y-1">
-          <h1 ref={heading} tabIndex={-1} className="console-page-title">
-            组织设置
-          </h1>
-          <p className="console-muted text-sm">维护组织基本资料</p>
-        </header>
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <section
-            aria-labelledby="org-profile-heading"
-            className="console-panel min-w-0 p-4 sm:p-5 space-y-4"
-          >
-            <h2 id="org-profile-heading" className="text-base font-semibold">
-              基本资料
-            </h2>
-            <div
-              role="alert"
-              className={
-                error
-                  ? "rounded-lg border border-[var(--console-line)] p-3 text-sm"
-                  : undefined
-              }
-            >
-              {error}
-            </div>
-            {!scope ? (
-              <p className="console-muted text-sm">
-                登录组织后可查看基本资料。
-              </p>
-            ) : loading ? (
-              <div role="status" className="space-y-3 text-sm console-muted">
-                <p>正在加载组织资料…</p>
-                <div
-                  aria-hidden="true"
-                  className="h-9 rounded-lg bg-[var(--console-hover)]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="h-20 rounded-lg bg-[var(--console-hover)]"
-                />
-              </div>
-            ) : !basis ? (
-              <button
-                type="button"
-                className="console-button"
-                onClick={() => {
-                  const signal = requestScope.current?.signal;
-                  if (signal) void load(scope, signal);
-                }}
-              >
-                重试
-              </button>
-            ) : (
-              <form
-                noValidate
-                onSubmit={(event) => void save(event)}
-                className="space-y-4"
-              >
-                {!canWrite && (
-                  <p className="console-muted text-sm">
-                    仅组织管理员可以编辑基本资料。
-                  </p>
-                )}
-                {(["name", "description"] as const).map((field) => {
-                  const id = `org-profile-${field}`;
-                  const props = {
-                    id,
-                    value: draft[field],
-                    readOnly: !canWrite || saving,
-                    className: "console-input w-full text-sm",
-                    "aria-invalid": !!fields[field],
-                    "aria-describedby": fields[field]
-                      ? `${id}-error`
-                      : undefined,
-                  };
-                  return (
-                    <div key={field} className="space-y-1">
-                      <label htmlFor={id} className="block text-sm font-medium">
-                        {fieldLabels[field]}
-                      </label>
-                      {field === "name" ? (
-                        <input
-                          {...props}
-                          required
-                          onChange={(event) => edit(field, event.target.value)}
-                        />
-                      ) : (
-                        <textarea
-                          {...props}
-                          rows={4}
-                          placeholder="未填写描述"
-                          onChange={(event) => edit(field, event.target.value)}
-                        />
-                      )}
-                      {fields[field] && (
-                        <p id={`${id}-error`} className="text-sm">
-                          {fields[field]}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-                <div className="space-y-1">
-                  <label
-                    htmlFor="org-profile-id"
-                    className="block text-sm font-medium"
-                  >
-                    组织 ID
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      id="org-profile-id"
-                      className="console-input min-w-0 w-full font-mono"
-                      value={basis.profile.organizationId}
-                      readOnly
-                    />
-                    <button
-                      type="button"
-                      className="console-button shrink-0"
-                      onClick={() => void copy(basis.profile.organizationId)}
-                    >
-                      复制 ID
-                    </button>
-                  </div>
-                </div>
-                {conflict && (
-                  <div className="space-y-3 border-t border-[var(--console-line)] pt-4">
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        className="console-button"
-                        onClick={() =>
-                          void copy(`${draft.name}\n${draft.description}`)
-                        }
-                      >
-                        复制本地值
-                      </button>
-                      <button
-                        type="button"
-                        className="console-button"
-                        disabled={readingLatest}
-                        onClick={() => void readLatest()}
-                      >
-                        {readingLatest ? "正在读取…" : "查看最新资料"}
-                      </button>
-                    </div>
-                    {latest && (
-                      <div className="space-y-3">
-                        <dl
-                          aria-label="最新组织资料"
-                          className="space-y-2 text-sm"
-                        >
-                          <div>
-                            <dt className="console-muted">最新名称</dt>
-                            <dd className="break-words">
-                              {latest.profile.name}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="console-muted">最新描述</dt>
-                            <dd className="whitespace-pre-wrap break-words">
-                              {latest.profile.description || "未填写"}
-                            </dd>
-                          </div>
-                        </dl>
-                        <button
-                          type="button"
-                          className="console-button"
-                          onClick={() => setReloadConfirm(true)}
-                        >
-                          重新载入最新资料
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-                <div role="status" className="text-sm console-muted">
-                  {saving
-                    ? "正在保存组织资料…"
-                    : saved
-                      ? "组织资料已保存。"
-                      : ""}
-                  {clipboardMessage && (
-                    <span className="block">{clipboardMessage}</span>
+    <SettingsPage
+      as={embedded ? "div" : "main"}
+      header={{
+        title: "组织设置",
+        headingRef: heading,
+        description: "维护组织基本资料",
+        meta: basis ? (
+          <StatusBadge tone={canWrite ? "accent" : "neutral"}>
+            {canWrite ? "组织管理员" : "只读查看"}
+          </StatusBadge>
+        ) : undefined,
+      }}
+      aside={
+        <Section id="org-management-heading" title="管理入口">
+          <ul className="space-y-1">
+            {ORG_NAV_ITEMS.filter(
+              ({ id }) => id !== "projects" && id !== "settings",
+            ).map(({ id, label, icon }) => (
+              <li key={id}>
+                <a
+                  href={href(id)}
+                  className={cn(
+                    "flex min-h-11 sm:min-h-9 w-full items-center justify-between gap-2 rounded-lg px-3 text-[13px] font-medium text-secondary-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
                   )}
-                </div>
-                {syncFailed && (
-                  <div className="space-y-2">
-                    <p role="alert" className="text-sm">
-                      暂时无法刷新组织名称。
-                    </p>
-                    <button
-                      type="button"
-                      className="console-button"
-                      onClick={() => {
-                        const signal = requestScope.current?.signal;
-                        if (signal) void syncNames(signal);
-                      }}
-                    >
-                      重试刷新名称
-                    </button>
-                  </div>
-                )}
-                {canWrite && (
-                  <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--console-line)] pt-4">
-                    <button
-                      type="button"
-                      className="console-button"
-                      disabled={!dirty || saving || conflict}
-                      onClick={() => install(basis)}
-                    >
-                      取消修改
-                    </button>
-                    <button
-                      type="submit"
-                      className="console-button console-button-primary"
-                      disabled={!dirty || saving || conflict}
-                    >
-                      保存修改
-                    </button>
-                  </div>
-                )}
-              </form>
-            )}
-          </section>
-          <section
-            aria-labelledby="org-management-heading"
-            className="console-panel space-y-3 p-4 sm:p-5"
+                  onClick={(event) => {
+                    if (
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    )
+                      return;
+                    event.preventDefault();
+                    navigate(id);
+                  }}
+                >
+                  <span className="flex items-center gap-2">
+                    <ConsoleIcon name={icon} size={16} />
+                    {id === "integrations" ? "身份集成" : label}
+                  </span>
+                  <ConsoleIcon
+                    name="chevron_right"
+                    size={16}
+                    className="text-muted-foreground"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      }
+    >
+      <Section id="org-profile-heading" title="基本资料">
+        {!scope ? (
+          <AsyncState
+            state="empty"
+            variant="compact"
+            icon="business"
+            title="未登录组织作用域"
+            description="登录组织后可查看基本资料。"
+          />
+        ) : loading ? (
+          <AsyncState
+            state="loading"
+            variant="compact"
+            loadingLabel="正在加载组织资料…"
+          />
+        ) : !basis ? (
+          <AsyncState
+            state="error"
+            variant="compact"
+            error={
+              errorCause ?? {
+                message: error || "无法完成请求，请检查连接后重试。",
+                err: null,
+              }
+            }
+            title="无法加载组织资料"
+            description={error || "无法完成请求，请检查连接后重试。"}
+            primaryAction={{
+              label: "重试",
+              onClick: () => {
+                const signal = requestScope.current?.signal;
+                if (signal) void load(scope, signal);
+              },
+            }}
+          />
+        ) : (
+          <form
+            noValidate
+            onSubmit={(event) => void save(event)}
+            className="space-y-4"
           >
-            <h2 id="org-management-heading" className="text-base font-semibold">
-              管理入口
-            </h2>
-            <ul className="space-y-1">
-              {ORG_NAV_ITEMS.filter(
-                ({ id }) => id !== "projects" && id !== "settings",
-              ).map(({ id, label, icon }) => (
-                <li key={id}>
-                  <a
-                    href={href(id)}
-                    className="console-nav-item"
-                    onClick={(event) => {
-                      if (
-                        event.metaKey ||
-                        event.ctrlKey ||
-                        event.shiftKey ||
-                        event.altKey
-                      )
-                        return;
-                      event.preventDefault();
-                      navigate(id);
+            {error && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            {!canWrite && (
+              <Alert variant="info" role="status">
+                <ConsoleIcon name="lock" size={16} />
+                <AlertDescription>
+                  仅组织管理员可以编辑基本资料。
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <FormField
+              id="org-profile-name"
+              label={fieldLabels.name}
+              required
+              error={fields.name}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={nameInputRef}
+                  value={draft.name}
+                  readOnly={!canWrite || saving}
+                  required
+                  onChange={(event) => edit("name", event.target.value)}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="org-profile-description"
+              label={fieldLabels.description}
+              error={fields.description}
+            >
+              {(controlProps) => (
+                <Textarea
+                  {...controlProps}
+                  ref={descriptionInputRef}
+                  rows={4}
+                  value={draft.description}
+                  readOnly={!canWrite || saving}
+                  placeholder="未填写描述"
+                  onChange={(event) => edit("description", event.target.value)}
+                />
+              )}
+            </FormField>
+
+            <FormField id="org-profile-id" label="组织 ID">
+              {(controlProps) => (
+                <div className="flex gap-2">
+                  <Input
+                    {...controlProps}
+                    className="font-mono"
+                    value={basis.profile.organizationId}
+                    readOnly
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() => void copy(basis.profile.organizationId)}
+                  >
+                    复制 ID
+                  </Button>
+                </div>
+              )}
+            </FormField>
+
+            {conflict && (
+              <div className="space-y-3 border-t border-border pt-4">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      void copy(`${draft.name}\n${draft.description}`)
+                    }
+                  >
+                    复制本地值
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    loading={readingLatest}
+                    loadingText="正在读取…"
+                    onClick={() => void readLatest()}
+                  >
+                    查看最新资料
+                  </Button>
+                </div>
+                {latest && (
+                  <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3.5">
+                    <dl
+                      aria-label="最新组织资料"
+                      className="space-y-2 text-[13px]"
+                    >
+                      <div>
+                        <dt className="text-xs font-medium text-muted-foreground">
+                          最新名称
+                        </dt>
+                        <dd className="mt-0.5 break-words text-foreground">
+                          {latest.profile.name}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-medium text-muted-foreground">
+                          最新描述
+                        </dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap break-words text-foreground">
+                          {latest.profile.description || "未填写"}
+                        </dd>
+                      </div>
+                    </dl>
+                    <Button
+                      ref={reloadButtonRef}
+                      type="button"
+                      variant="outline"
+                      onClick={() => setReloadConfirm(true)}
+                    >
+                      重新载入最新资料
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {syncFailed && (
+              <Alert variant="warning">
+                <ConsoleIcon name="warning" size={16} />
+                <AlertDescription>暂时无法刷新组织名称。</AlertDescription>
+                <AlertAction>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const signal = requestScope.current?.signal;
+                      if (signal) void syncNames(signal);
                     }}
                   >
-                    <span className="flex items-center gap-2">
-                      <Icon name={icon} size={16} />
-                      {id === "integrations" ? "身份集成" : label}
-                    </span>
-                    <Icon
-                      name="chevron_right"
-                      size={16}
-                      className="console-muted"
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </div>
-      {reloadConfirm && latest && (
-        <OverlayDialog
-          label="确认重新载入"
-          onClose={() => setReloadConfirm(false)}
-        >
-          <div className="p-5 space-y-4">
-            <h2 className="text-base font-semibold">重新载入最新资料？</h2>
-            <p className="console-muted text-sm">
-              重新载入会丢弃当前表单中的本地修改。
-            </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                className="console-button"
-                onClick={() => setReloadConfirm(false)}
-              >
-                保留本地修改
-              </button>
-              <button
-                type="button"
-                className="console-button console-button-primary"
-                onClick={() => {
-                  install(latest);
-                  setReloadConfirm(false);
-                  heading.current?.focus();
-                  const signal = requestScope.current?.signal;
-                  if (signal) void syncNames(signal);
-                }}
-              >
-                确认重新载入
-              </button>
-            </div>
-          </div>
-        </OverlayDialog>
-      )}
-    </main>
+                    重试刷新名称
+                  </Button>
+                </AlertAction>
+              </Alert>
+            )}
+
+            <FormActions
+              dirty={dirty}
+              saving={saving}
+              hideActions={!canWrite}
+              cancelLabel="取消修改"
+              submitLabel="保存修改"
+              cancelDisabled={!dirty || saving || conflict}
+              submitDisabled={!dirty || saving || conflict}
+              onCancel={() => install(basis)}
+              status={
+                saving || saved || clipboardMessage ? (
+                  <>
+                    {saving
+                      ? "正在保存组织资料…"
+                      : saved
+                        ? "组织资料已保存。"
+                        : null}
+                    {clipboardMessage && (
+                      <span className="block">{clipboardMessage}</span>
+                    )}
+                  </>
+                ) : undefined
+              }
+            />
+          </form>
+        )}
+      </Section>
+
+      <ConfirmAction
+        open={Boolean(latest && reloadConfirm)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setReloadConfirm(false);
+        }}
+        ariaLabel="确认重新载入"
+        title="重新载入最新资料？"
+        description="重新载入会丢弃当前表单中的本地修改。"
+        cancelLabel="保留本地修改"
+        confirmLabel="确认重新载入"
+        confirmVariant="destructive"
+        onConfirm={() => {
+          if (!latest) return;
+          reloadFocusPending.current = true;
+          install(latest);
+          setReloadConfirm(false);
+          const signal = requestScope.current?.signal;
+          if (signal) void syncNames(signal);
+        }}
+        onCloseAutoFocus={(event) => {
+          if (reloadFocusPending.current || !latest) {
+            reloadFocusPending.current = false;
+            event.preventDefault();
+            heading.current?.focus();
+          }
+        }}
+      />
+    </SettingsPage>
   );
 }

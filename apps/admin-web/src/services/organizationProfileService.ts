@@ -51,9 +51,22 @@ function tagged(
   return { profile: data, etag };
 }
 
+export interface OrganizationProfileService {
+  read(
+    scope: OrganizationProfileScope,
+    signal: AbortSignal,
+  ): Promise<TaggedOrganizationProfile>;
+  update(
+    scope: OrganizationProfileScope,
+    etag: string,
+    body: UpdateOrganizationProfile,
+    signal: AbortSignal,
+  ): Promise<TaggedOrganizationProfile>;
+}
+
 const route = "/organizations/{organizationId}";
 
-export const organizationProfileService = {
+export const organizationProfileService: OrganizationProfileService = {
   async read(scope: OrganizationProfileScope, signal: AbortSignal) {
     const { data, error, response } = await client.GET(route, {
       params: { path: { organizationId: scope.organizationId } },

@@ -146,9 +146,11 @@
     {
       "path": "apps/admin-web/src/components/common/ConsoleLayout.tsx",
       "issue": "P2-T056",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "eb180c45893030b9c4834275a731ce8352f86d43525f86a890d68d2aaed958cf",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t056_note": "Converged onto @/components/patterns (PageShell, PageHeader, DetailHeader, DetailTabs, Section) while keeping legacy symbols for P2-T057..P2-T065 callers until P2-T066 removal."
     },
     {
       "path": "apps/admin-web/src/components/common/DatePicker.tsx",
@@ -171,9 +173,11 @@
     {
       "path": "apps/admin-web/src/components/common/ListStates.tsx",
       "issue": "P2-T056",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "2a28540a362cc8362e8e7877744e8fad09a31aefcda370c9c84a962e81179f37",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t056_note": "Converged ViewSkeleton, ViewEmptyState, ViewErrorState, and TableLoadFooter onto patterns AsyncState & PaginationBar while keeping listStates.ts pure contracts and legacy exports until P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/common/OverlayDialog.tsx",
@@ -456,9 +460,10 @@
     {
       "path": "apps/admin-web/src/components/organizations/OrganizationSettings.tsx",
       "issue": "P2-T056",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "71c0639cd4d7965d8467b10d5ec872e49949f63571c6e8d38cf9e34e176dfa82",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "p2_t056_note": "Migrated to SettingsPage, Section, FormField, FormActions, AsyncState, StatusBadge, ConfirmAction, and @docfabric/ui Input/Textarea/Button/Alert with zero OverlayDialog/.console-* shims; preserves strong If-Match, 412/428/422 local input retention, dirty leave protection, confirmed reload, and Core/DB O01-O03/U01-U02."
     },
     {
       "path": "apps/admin-web/src/components/overview/ProjectOverviewView.tsx",
@@ -701,9 +706,10 @@
     {
       "path": "apps/admin-web/src/components/versions/VersionManagementView.tsx",
       "issue": "P2-T056",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "ed5e96830bdf9593f3f64b87b316d8f996eec099d8b83ebd0016d30a702575c7",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "p2_t056_note": "Migrated to ListPage, FilterToolbar, Section, DataTable, PaginationBar, StatusBadge, AsyncState, FormField, FormActions, and @docfabric/ui Sheet/Dialog/Select/Alert with zero EditorDialog/UiSelect/useDialogAccessibility/hardcoded colors; preserves 4-role matrix, server cursor pagination, duplicate 409 & conflict 412 input retention, one-way transitions, and default-version non-retroactive rule."
     },
     {
       "path": "apps/admin-web/src/main.tsx",
@@ -859,5 +865,32 @@
       "apps/admin-web/src/theme/ThemeProvider.tsx"
     ],
     "note": "P2-T055 shared component package, 4-theme semantic tokens, showcase route, and legacy shims completed; business page migrations remain Planned for P2-T056..T066."
+  },
+  "p2_t056_patterns_and_samples": {
+    "date": "2026-11-17",
+    "tanstack_react_table": "9.3.1",
+    "artifacts_added_or_extended": [
+      "apps/admin-web/src/components/patterns/PageHeader.tsx (PageShell, PageHeader, DetailHeader, DetailTabs, ListPage, SettingsPage, DetailPage)",
+      "apps/admin-web/src/components/patterns/Section.tsx",
+      "apps/admin-web/src/components/patterns/FilterToolbar.tsx",
+      "apps/admin-web/src/components/patterns/FormField.tsx",
+      "apps/admin-web/src/components/patterns/FormActions.tsx",
+      "apps/admin-web/src/components/patterns/AsyncState.tsx",
+      "apps/admin-web/src/components/patterns/StatusBadge.tsx",
+      "apps/admin-web/src/components/patterns/PaginationBar.tsx",
+      "apps/admin-web/src/components/patterns/patternHelpers.ts",
+      "apps/admin-web/src/components/patterns/ConfirmAction.tsx",
+      "apps/admin-web/src/components/patterns/DataTable.tsx",
+      "apps/admin-web/src/components/patterns/TanStackDataTable.tsx (opt-in separated @tanstack/react-table@9.3.1 server adapter)",
+      "apps/admin-web/src/components/patterns/index.ts",
+      "apps/admin-web/src/components/dev/ShowcasePatternsSection.tsx (Section 9 in #/ui-showcase)",
+      "apps/admin-web/src/tests/patterns.test.ts",
+      "scripts/version-management-browser.mjs (wired into scripts/settings-joint-core.mjs)"
+    ],
+    "compat_shims_updated_for_p2_t066_removal": [
+      "apps/admin-web/src/components/common/ConsoleLayout.tsx",
+      "apps/admin-web/src/components/common/ListStates.tsx"
+    ],
+    "note": "P2-T056 reusable page compositions, 9 core patterns, separated basic vs TanStack server-paginated tables, and two real business pattern samples (OrganizationSettings & VersionManagementView) completed; remaining business pages P2-T057..P2-T066 stay Planned."
   }
 }

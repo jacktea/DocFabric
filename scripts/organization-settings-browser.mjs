@@ -461,7 +461,7 @@ export async function verifyOrganizationSettingsBrowser(options) {
     assert.equal(await description.inputValue(), plainDescription);
     const reload = page.getByRole("button", { name: "重新载入最新资料" });
     await reload.click();
-    const confirm = page.getByRole("dialog", { name: "确认重新载入" });
+    const confirm = page.getByRole("alertdialog", { name: "确认重新载入" });
     const keep = confirm.getByRole("button", { name: "保留本地修改" });
     const discard = confirm.getByRole("button", { name: "确认重新载入" });
     assert(

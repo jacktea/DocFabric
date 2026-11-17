@@ -96,3 +96,11 @@
   - `shadcn@4.23.0` 上游 `new-york-v4/combobox.json` 依赖 `@base-ui/react`，违背单一 Radix base 冻结规则；本仓 `@docfabric/ui` `Combobox` 改用已冻结的 Radix `Popover` + `Input` + `ScrollArea` 原生组合实现，不引入 `@base-ui/react` 或 `@radix-ui/react-*` 散装重复依赖。
   - `apps/admin-web` 与 `packages/kdoc-editor` 已配置 lint 边界检查（[check-ui-boundaries.mjs](../../apps/admin-web/scripts/check-ui-boundaries.mjs) 与 [boundary.test.ts](../../packages/kdoc-editor/tests/boundary.test.ts)），禁止消费代码直接导入 `radix-ui`、`@radix-ui/*` 或 `@base-ui/*`。
 - **上游 Registry 溯源**：28 项已获取的 `https://ui.shadcn.com/r/styles/new-york-v4/<item>.json` 与 3 项本地组合实现（`combobox` / `date-picker` / `icon`）的逐文件 SHA-256、CLI 版本、获取时间、上游提交 `e62c9435fff729a175f38983dee73b2cb4f6a069`、许可证（MIT）与本地定制说明已记录在 [packages/ui/UPSTREAM-PROVENANCE.json](../../packages/ui/UPSTREAM-PROVENANCE.json)。
+
+## P2-T056 实施冻结结果（2026-11-17）
+
+- **可选复杂表格适配器依赖精确安装并隔离验证**：
+  - `apps/admin-web/package.json#dependencies` 安装 `@tanstack/react-table`: **`9.3.1`**（MIT；传递核心 `@tanstack/table-core@9.3.1` MIT；`engines.node >=20`、`peerDependencies.react >=18`，在工作区仅解析唯一 `react@19.3.1`）。
+  - **严格服务端分页与隔离边界**：`@tanstack/react-table` 仅由 [TanStackDataTable.tsx](../../apps/admin-web/src/components/patterns/TanStackDataTable.tsx) 导入使用（v9 `useTable` + `tableFeatures({ rowPaginationFeature, rowSortingFeature, rowSelectionFeature })`，强制 `manualPagination: true` 与 `manualSorting: true`，严禁任何客户端分页/排序/过滤 row model），且未从 [patterns/index.ts](../../apps/admin-web/src/components/patterns/index.ts) 重导出；基础列表（如 `VersionManagementView`）保持使用轻量 [DataTable.tsx](../../apps/admin-web/src/components/patterns/DataTable.tsx)，实现构建产物与依赖完全分离（`VersionManagementView-*.js` 不包含 `@tanstack/react-table`）。
+  - [check-ui-boundaries.mjs](../../apps/admin-web/scripts/check-ui-boundaries.mjs) 在 `lint`/`test` 期强制禁止除 `TanStackDataTable.tsx` 外的任何业务/模式文件导入 `@tanstack/react-table`，并全仓禁止导入任何客户端排序/分页/过滤 row model。
+- **锁文件、Peer 与 Codegen 零漂移**：安装后执行 `pnpm peers check`（`No peer dependency issues found`）、Prettier 格式化 `pnpm-lock.yaml`、`pnpm codegen && pnpm codegen:check`，`tools/codegen/manifest.json` 仅更新 `package.json`/`pnpm-lock.yaml` 摘要，OpenAPI `0.66.0` / `175` operations 与全部 Go/TS 契约生成物零语义漂移。

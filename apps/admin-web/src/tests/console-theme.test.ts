@@ -150,19 +150,30 @@ test("project management views share unified console layout contract and have no
     "../components/search/ProjectSearchView.tsx",
   ];
 
+  const pageHeaderSrc = fs.readFileSync(
+    path.resolve(__dirname, "../components/patterns/PageHeader.tsx"),
+    "utf8",
+  );
+  assert.match(pageHeaderSrc, /console-page console-management/);
+  assert.match(pageHeaderSrc, /console-container/);
+
   for (const relPath of projectMenuFiles) {
     const absPath = path.resolve(__dirname, relPath);
     const source = fs.readFileSync(absPath, "utf8");
-    assert.match(
-      source,
-      /console-management|console-page/,
-      `${relPath} must use console-management / console-page scope`,
-    );
-    assert.match(
-      source,
-      /console-container/,
-      `${relPath} must use console-container width & padding alignment`,
-    );
+    const usesPatternShell =
+      /\b(?:ListPage|SettingsPage|DetailPage|PageShell)\b/.test(source);
+    if (!usesPatternShell) {
+      assert.match(
+        source,
+        /console-management|console-page/,
+        `${relPath} must use console-management / console-page scope`,
+      );
+      assert.match(
+        source,
+        /console-container/,
+        `${relPath} must use console-container width & padding alignment`,
+      );
+    }
     assert.doesNotMatch(
       source,
       /\bindigo-\d+/,

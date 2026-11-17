@@ -1,5 +1,10 @@
-import { Icon } from "./Icon.tsx";
-import { viewErrorCopy, type ViewError } from "./listStates.ts";
+import { AsyncState } from "../patterns/AsyncState.tsx";
+import type { ViewError } from "./listStates.ts";
+
+/**
+ * @deprecated Legacy list-state compatibility adapter (P2-T056 -> P2-T066).
+ * Delegates directly to `components/patterns/AsyncState.tsx`.
+ */
 
 /**
  * 加载骨架（原型 C 状态 3）。page 为整页骨架，compact 为区块居中指示。
@@ -12,33 +17,7 @@ export function ViewSkeleton({
   label: string;
   variant?: "page" | "compact";
 }) {
-  if (variant === "compact") {
-    return (
-      <div
-        className="console-palette flex-1 flex items-center justify-center p-10"
-        role="status"
-        aria-label={label}
-      >
-        <div className="flex items-center gap-2 text-sm text-slate-500">
-          <span className="h-4 w-4 rounded-full border-2 border-slate-300 border-t-brand-600 motion-safe:animate-spin" />
-          {label}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div
-      className="console-palette flex-1 min-w-0 p-6 sm:p-8"
-      role="status"
-      aria-label={label}
-    >
-      <div className="space-y-4 max-w-5xl">
-        <div className="h-8 w-64 max-w-full bg-slate-200 rounded" />
-        <div className="h-4 w-96 max-w-full bg-slate-100 rounded" />
-        <div className="h-40 bg-slate-100 rounded-xl" />
-      </div>
-    </div>
-  );
+  return <AsyncState state="loading" variant={variant} loadingLabel={label} />;
 }
 
 export interface ViewErrorStateProps {
@@ -63,57 +42,17 @@ export function ViewErrorState({
   retryLabel = "重试加载",
   secondary,
 }: ViewErrorStateProps) {
-  const copy = viewErrorCopy(error.err);
   return (
-    <div className="console-palette flex-1 min-w-0 p-6 sm:p-8" role="alert">
-      <div className="max-w-5xl">
-        <div className="flex items-start gap-3">
-          <span
-            className={`h-10 w-10 shrink-0 rounded-lg flex items-center justify-center border ${
-              copy.kind === "generic"
-                ? "bg-rose-50 border-rose-200 text-rose-600"
-                : "bg-slate-100 border-slate-200 text-slate-500"
-            }`}
-          >
-            <Icon
-              name={copy.kind === "auth_required" ? "lock" : "error"}
-              size={20}
-            />
-          </span>
-          <div>
-            <h1 className="text-lg font-semibold text-slate-800">
-              {copy.kind === "generic" ? title : copy.title}
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">{error.message}</p>
-            {copy.note && (
-              <p className="console-muted text-[13px] mt-1 leading-relaxed">
-                {copy.note}
-              </p>
-            )}
-            {(onRetry || secondary) && (
-              <div className="flex flex-wrap gap-2 mt-4">
-                {onRetry && (
-                  <button
-                    className="console-button console-button-primary"
-                    onClick={onRetry}
-                  >
-                    {retryLabel}
-                  </button>
-                )}
-                {secondary && (
-                  <button
-                    className="console-button"
-                    onClick={secondary.onClick}
-                  >
-                    {secondary.label}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <AsyncState
+      state="error"
+      variant="page"
+      error={error}
+      title={title}
+      primaryAction={
+        onRetry ? { label: retryLabel, onClick: onRetry } : undefined
+      }
+      secondaryAction={secondary}
+    />
   );
 }
 
@@ -130,25 +69,14 @@ export function ViewEmptyState({
   primary?: { label: string; onClick: () => void };
 }) {
   return (
-    <div className="p-6 sm:p-12 text-center" role="status">
-      <div className="mx-auto w-10 h-10 rounded-lg bg-[var(--console-hover)] flex items-center justify-center console-muted mb-3">
-        <Icon name={icon} size={22} />
-      </div>
-      <p className="text-sm font-medium text-slate-600">{title}</p>
-      {hint && (
-        <p className="console-muted text-[13px] mt-1 max-w-md mx-auto leading-relaxed">
-          {hint}
-        </p>
-      )}
-      {primary && (
-        <button
-          className="console-button console-button-primary mt-4"
-          onClick={primary.onClick}
-        >
-          {primary.label}
-        </button>
-      )}
-    </div>
+    <AsyncState
+      state="empty"
+      variant="compact"
+      icon={icon}
+      title={title}
+      description={hint}
+      primaryAction={primary}
+    />
   );
 }
 
@@ -165,17 +93,14 @@ export function ViewNoResults({
   resetLabel?: string;
 }) {
   return (
-    <div className="p-6 sm:p-12 text-center" role="status">
-      <div className="mx-auto w-10 h-10 rounded-lg bg-[var(--console-hover)] flex items-center justify-center console-muted mb-3">
-        <Icon name="search_off" size={22} />
-      </div>
-      <p className="text-sm font-medium text-slate-600">{title}</p>
-      {hint && <p className="console-muted text-[13px] mt-1">{hint}</p>}
-      {onReset && (
-        <button className="console-button mt-4" onClick={onReset}>
-          {resetLabel}
-        </button>
-      )}
-    </div>
+    <AsyncState
+      state="no-results"
+      variant="compact"
+      title={title}
+      description={hint}
+      primaryAction={
+        onReset ? { label: resetLabel, onClick: onReset } : undefined
+      }
+    />
   );
 }
