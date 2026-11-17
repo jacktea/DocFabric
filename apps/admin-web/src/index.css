@@ -1,6 +1,68 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "./**/*.{ts,tsx}";
+@source not "./tests";
+@source "../../../packages/kdoc-editor/src/**/*.{ts,tsx}";
+/* Pre-wired for P2-T055 shared @docfabric/ui package; safe if directory is absent until T055. */
+@source "../../../packages/ui/src/**/*.{ts,tsx}";
+
+@theme inline {
+  --font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-surface: rgb(var(--console-surface-rgb, 255 255 255));
+
+  --color-brand-50: rgb(var(--console-selected-rgb, 238 242 255));
+  --color-brand-100: rgb(var(--console-selected-rgb, 224 231 255));
+  --color-brand-200: rgb(var(--console-selection-line-rgb, 199 210 254));
+  --color-brand-300: rgb(var(--console-selection-line-rgb, 165 180 252));
+  --color-brand-400: rgb(var(--console-accent-rgb, 129 140 248));
+  --color-brand-500: rgb(var(--console-accent-rgb, 99 102 241));
+  --color-brand-600: rgb(var(--console-accent-rgb, 79 70 229));
+  --color-brand-700: rgb(var(--console-accent-strong-rgb, 67 56 202));
+  --color-brand-800: rgb(var(--console-accent-strong-rgb, 55 48 163));
+  --color-brand-900: rgb(var(--console-accent-strong-rgb, 49 46 129));
+
+  --color-indigo-50: rgb(var(--console-selected-rgb, 238 242 255));
+  --color-indigo-100: rgb(var(--console-selected-rgb, 224 231 255));
+  --color-indigo-200: rgb(var(--console-selection-line-rgb, 199 210 254));
+  --color-indigo-300: rgb(var(--console-selection-line-rgb, 165 180 252));
+  --color-indigo-400: rgb(var(--console-accent-rgb, 129 140 248));
+  --color-indigo-500: rgb(var(--console-accent-rgb, 99 102 241));
+  --color-indigo-600: rgb(var(--console-accent-rgb, 79 70 229));
+  --color-indigo-700: rgb(var(--console-accent-strong-rgb, 67 56 202));
+  --color-indigo-800: rgb(var(--console-accent-strong-rgb, 55 48 163));
+  --color-indigo-900: rgb(var(--console-accent-strong-rgb, 49 46 129));
+
+  --color-slate-50: rgb(var(--console-canvas-rgb, 248 250 252));
+  --color-slate-100: rgb(var(--console-hover-rgb, 241 245 249));
+  --color-slate-200: rgb(var(--console-line-rgb, 226 232 240));
+  --color-slate-300: rgb(var(--console-control-line-rgb, 203 213 225));
+  --color-slate-400: rgb(var(--console-muted-rgb, 148 163 184));
+  --color-slate-500: rgb(var(--console-muted-rgb, 100 116 139));
+  --color-slate-600: rgb(var(--console-secondary-rgb, 71 85 105));
+  --color-slate-700: rgb(var(--console-secondary-rgb, 51 65 85));
+  --color-slate-800: rgb(var(--console-ink-rgb, 30 41 59));
+  --color-slate-900: rgb(var(--console-ink-rgb, 15 23 42));
+  --color-slate-950: rgb(var(--console-ink-rgb, 2 6 23));
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--console-line, var(--color-gray-200, currentColor));
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 .material-symbols-outlined {
   font-variation-settings:

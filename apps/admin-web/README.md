@@ -87,9 +87,8 @@ pnpm --dir apps/admin-web test
 - `vite`: `8.3.8`
 - `@vitejs/plugin-react`: `6.3.0`
 - `typescript`: `5.9.3`
-- `tailwindcss`: `3.4.17`
-- `postcss`: `8.5.3`
-- `autoprefixer`: `10.4.20`
+- `tailwindcss`: `4.3.5`
+- `@tailwindcss/vite`: `4.3.5`
 - `prettier`: `3.10.1`
 - `@types/react`: `19.3.0`
 - `@types/react-dom`: `19.3.0`

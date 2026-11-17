@@ -72,4 +72,14 @@
   - `material-symbols`: `0.49.0`（Apache-2.0）
   - 已为最新未改动：`@radix-ui/react-popover` (`1.3.1`)、`@radix-ui/react-select` (`2.4.1`)、`react-day-picker` (`10.0.2`)、`@fontsource/inter` (`5.3.0`)、`@apidevtools/swagger-parser` (`13.1.0`)、`@types/js-yaml` (`4.0.9`)、`json-schema-to-ts` (`3.1.1`)、`openapi-typescript` (`7.13.0`)、`openapi-fetch` (`0.17.0`)。
   - 合同/框架边界未升级：`ajv` (`8.17.1`)、`astro` (`5.4.2`)、`@astrojs/node` (`9.0.0`)。
-  - 留待 T054/T055：`tailwindcss` (`3.4.17` → `4.3.5`)、`@tailwindcss/vite` (`4.3.5`)、`postcss` / `autoprefixer` 清退、`shadcn` (`4.23.0`) 及共享 UI 组件包依赖。
+  - 留待 T055：`shadcn` (`4.23.0`) 及共享 UI 组件包依赖。
+
+## P2-T054 实施冻结结果（2026-11-17）
+
+- **Tailwind CSS 4 精确锁定并验证通过**：
+  - `tailwindcss`: `3.4.17` → **`4.3.5`**（MIT，npm `latest`；2026-11-06 发布）
+  - `@tailwindcss/vite`: **`4.3.5`**（MIT，npm `latest`；peer `vite: ^5.2.0 || ^6 || ^7 || ^8`，与 `vite@8.3.8` 完全匹配）
+- **已移除的 Tailwind 3 / PostCSS 依赖与配置**：
+  - 移除 `apps/admin-web/package.json` 中的 `postcss` (`8.5.3`) 与 `autoprefixer` (`10.4.20`)；
+  - 删除 `apps/admin-web/tailwind.config.js` 与 `apps/admin-web/postcss.config.js`；生产链路仅保留 `@tailwindcss/vite` 单一版本编译。
+- **最低浏览器支持交集**：按 Vite 8.3.8（`Chrome/Edge >= 111`、`Firefox >= 114`、`Safari/iOS Safari >= 16.4`）与 Tailwind CSS 4.3.5（`Chrome >= 111`、`Safari >= 16.4`、`Firefox >= 128`）取交集，收口为 `Chrome >= 111`、`Edge >= 111`、`Firefox >= 128`、`Safari >= 16.4`、`iOS Safari >= 16.4`（同步写入 [toolchain.md](../development/toolchain.md)）。

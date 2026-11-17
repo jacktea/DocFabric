@@ -392,8 +392,9 @@
       "path": "apps/admin-web/src/components/layout/ProjectSidebar.tsx",
       "issue": "P2-T057",
       "status": "Planned",
-      "baseline_sha256": "ca1e322e717edad15a1671f834c380a5d22e04d7e284aabf45f76f3394ecee64",
-      "evidence": null
+      "baseline_sha256": "7a4b5c70a5575920314baab551a150a83a267d5df0fb8792568ccd06da4a06a1",
+      "evidence": null,
+      "p2_t054_note": "Tailwind v4 important suffix (!justify-start -> justify-start!); component migration remains Planned in P2-T057"
     },
     {
       "path": "apps/admin-web/src/components/layout/ProjectSwitcherPopover.tsx",
@@ -809,5 +810,18 @@
       "evidence": null
     }
   ],
-  "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned)."
+  "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",
+  "p2_t054_css_audit": {
+    "date": "2026-11-17",
+    "tailwind_version": "4.3.5",
+    "vite_plugin_version": "4.3.5",
+    "source_directives": [
+      "../index.html",
+      "./**/*.{ts,tsx}",
+      "!./tests",
+      "../../../packages/kdoc-editor/src/**/*.{ts,tsx}",
+      "../../../packages/ui/src/**/*.{ts,tsx}"
+    ],
+    "note": "CSS build & compatibility migration completed in P2-T054; component migrations remain Planned for P2-T055..T066."
+  }
 }

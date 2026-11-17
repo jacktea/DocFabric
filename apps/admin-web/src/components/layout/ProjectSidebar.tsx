@@ -176,7 +176,7 @@ export const ProjectSidebar: React.FC<ProjectSidebarProps> = ({
       <div className="p-3 border-t border-[var(--console-line)]">
         <a
           href="javascript:void(0)"
-          className="console-nav-item !justify-start"
+          className="console-nav-item justify-start!"
         >
           <Icon name="help_center" size={18} className="text-slate-400" />
           <span>帮助与文档</span>
