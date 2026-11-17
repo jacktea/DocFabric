@@ -1,4 +1,29 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui";
 import type { Organization } from "../../types.ts";
 import {
   FixtureOrganizationMemberService,
@@ -12,12 +37,20 @@ import {
   type OrganizationApiToken,
 } from "../../services/apiTokenService.ts";
 import {
-  ViewEmptyState,
-  ViewErrorState,
-  ViewSkeleton,
-} from "../common/ListStates.tsx";
-import { UiSelect } from "../common/Select.tsx";
-import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+  errorStatus,
+  viewErrorFrom,
+  type ViewError,
+} from "../common/listStates.ts";
+import {
+  AsyncState,
+  ConfirmAction,
+  DataTable,
+  FormField,
+  ListPage,
+  Section,
+  StatusBadge,
+  type DataTableColumn,
+} from "../patterns/index.ts";
 
 /**
  * Organization-scoped API tokens for third-party Bearer integrations
@@ -46,6 +79,7 @@ export const ApiTokensView: React.FC<{
   const [error, setError] = useState<ViewError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [rawToken, setRawToken] = useState<string | null>(null);
+
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [owner, setOwner] = useState("");
@@ -53,40 +87,73 @@ export const ApiTokensView: React.FC<{
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [revokeTarget, setRevokeTarget] = useState<OrganizationApiToken | null>(
+    null,
+  );
+  const [revoking, setRevoking] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+
+  const loadSeqRef = useRef(0);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const createOpenerRef = useRef<HTMLElement | null>(null);
+  const revokeOpenerRef = useRef<HTMLElement | null>(null);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     try {
       const page = await tokenService.list(organizationId);
-      setTokens(page.items);
+      if (seq !== loadSeqRef.current) return;
       const roster = await memberService.listMembers(
         organizationId,
         undefined,
         100,
       );
+      if (seq !== loadSeqRef.current) return;
+      setTokens(page.items);
       setMembers(roster.items);
-      if (!owner) {
-        setOwner(
-          roster.items.find((member) => member.role === "viewer")?.userId ??
+      setOwner(
+        (current) =>
+          current ||
+          (roster.items.find((member) => member.role === "viewer")?.userId ??
             roster.items[0]?.userId ??
-            "",
-        );
-      }
+            ""),
+      );
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
+      setTokens([]);
+      setMembers([]);
+      setRawToken(null);
       setError(viewErrorFrom(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, [tokenService, memberService, organizationId, owner]);
+  }, [tokenService, memberService, organizationId]);
 
   useEffect(() => {
+    setTokens([]);
+    setMembers([]);
+    setRawToken(null);
+    setNotice(null);
+    setCreateOpen(false);
+    setFormError(null);
+    setOwner("");
+    setRevokeTarget(null);
+    setRevokeError(null);
     void load();
-    // owner is only a default selection; avoid reloading when it changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenService, memberService, organizationId]);
+  }, [load]);
+
+  const openCreateDialog = (trigger?: HTMLElement | null) => {
+    createOpenerRef.current =
+      trigger ?? (document.activeElement as HTMLElement | null);
+    setFormError(null);
+    setCreateOpen(true);
+  };
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy || !name.trim() || !owner) return;
     setBusy(true);
     setFormError(null);
     try {
@@ -101,32 +168,50 @@ export const ApiTokensView: React.FC<{
       setName("");
       setNotice("API 令牌已签发；原始值只显示一次，请立即复制。");
     } catch (err) {
-      setFormError((err as Error).message);
+      const status = errorStatus(err);
+      if (status === 401 || status === 404) {
+        setCreateOpen(false);
+        setTokens([]);
+        setMembers([]);
+        setRawToken(null);
+        setError(viewErrorFrom(err));
+      } else {
+        setFormError((err as Error).message);
+      }
     } finally {
       setBusy(false);
     }
   };
 
-  const revoke = async (token: OrganizationApiToken) => {
-    if (
-      !window.confirm(
-        `撤销令牌「${token.name}」？使用该令牌的第三方集成会立即收到 401。`,
-      )
-    ) {
-      return;
-    }
+  const confirmRevoke = async () => {
+    if (!revokeTarget || revoking) return;
+    const target = revokeTarget;
+    setRevoking(true);
+    setRevokeError(null);
     try {
-      await tokenService.revoke(organizationId, token.tokenId);
+      await tokenService.revoke(organizationId, target.tokenId);
       setTokens((current) =>
         current.map((item) =>
-          item.tokenId === token.tokenId
+          item.tokenId === target.tokenId
             ? { ...item, revokedAt: new Date().toISOString() }
             : item,
         ),
       );
-      setNotice(`已撤销「${token.name}」。`);
+      setRevokeTarget(null);
+      setNotice(`已撤销「${target.name}」。`);
     } catch (err) {
-      setNotice((err as Error).message);
+      const status = errorStatus(err);
+      if (status === 401 || status === 404) {
+        setRevokeTarget(null);
+        setTokens([]);
+        setMembers([]);
+        setRawToken(null);
+        setError(viewErrorFrom(err));
+      } else {
+        setRevokeError((err as Error).message);
+      }
+    } finally {
+      setRevoking(false);
     }
   };
 
@@ -140,195 +225,363 @@ export const ApiTokensView: React.FC<{
     }
   };
 
-  if (loading) return <ViewSkeleton label="正在加载 API 令牌" />;
+  const columns = useMemo<readonly DataTableColumn<OrganizationApiToken>[]>(
+    () => [
+      {
+        id: "name",
+        header: "令牌名称",
+        cell: (token) => (
+          <span className="font-medium text-foreground">{token.name}</span>
+        ),
+      },
+      {
+        id: "status",
+        header: "状态",
+        cell: (token) => {
+          const isRevoked = Boolean(token.revokedAt);
+          return (
+            <StatusBadge
+              tone={isRevoked ? "neutral" : "success"}
+              dot={!isRevoked}
+            >
+              {isRevoked ? "已撤销" : "有效"}
+            </StatusBadge>
+          );
+        },
+      },
+      {
+        id: "prefix",
+        header: "前缀",
+        cell: (token) => (
+          <code className="font-mono text-xs text-muted-foreground">
+            {token.prefix}…
+          </code>
+        ),
+      },
+      {
+        id: "owner",
+        header: "所有者",
+        cell: (token) => (
+          <span className="text-foreground">{token.userDisplayName}</span>
+        ),
+      },
+      {
+        id: "expiresAt",
+        header: "到期时间",
+        cell: (token) => (
+          <span className="text-muted-foreground">
+            {new Date(token.expiresAt).toLocaleDateString()}
+          </span>
+        ),
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cellClassName: "whitespace-nowrap",
+        cell: (token) =>
+          token.revokedAt ? (
+            <span className="text-xs text-muted-foreground">—</span>
+          ) : (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              className="border-destructive-border text-destructive-surface-foreground hover:bg-destructive-surface"
+              onClick={(event) => {
+                revokeOpenerRef.current = event.currentTarget;
+                setRevokeError(null);
+                setRevokeTarget(token);
+              }}
+            >
+              撤销
+            </Button>
+          ),
+      },
+    ],
+    [],
+  );
+
+  if (loading) {
+    return (
+      <AsyncState
+        state="loading"
+        variant="page"
+        loadingLabel="正在加载 API 令牌"
+      />
+    );
+  }
+
   if (error) {
     return (
-      <ViewErrorState
+      <AsyncState
+        state="error"
+        variant="page"
         error={error}
         title="无法加载 API 令牌"
-        onRetry={() => void load()}
+        primaryAction={{ label: "重试加载", onClick: () => void load() }}
       />
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
-      <div className="px-6 py-4 bg-white border-b border-slate-200 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-800">API 令牌</h1>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            供第三方集成使用 Bearer
-            令牌；令牌只在本组织范围内生效，权限等同所选成员在当前组织的角色。控制台本身使用登录会话，不使用这些令牌。
-          </p>
-        </div>
-        <button
-          type="button"
-          className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"
-          onClick={() => {
-            setCreateOpen(true);
-            setFormError(null);
+    <>
+      <ListPage
+        as="main"
+        header={{
+          title: "API 令牌",
+          meta: <StatusBadge tone="neutral">共 {tokens.length} 个</StatusBadge>,
+          description:
+            "供第三方集成使用 Bearer 令牌；令牌只在本组织范围内生效，权限等同所选成员在当前组织的角色。控制台本身使用登录会话，不使用这些令牌。",
+          actions: (
+            <Button
+              type="button"
+              onClick={(event) => openCreateDialog(event.currentTarget)}
+            >
+              <ConsoleIcon name="add" size={16} />
+              签发令牌
+            </Button>
+          ),
+        }}
+        banners={
+          (notice || rawToken) && (
+            <div className="space-y-3">
+              {notice && (
+                <Alert variant="success" role="status">
+                  <ConsoleIcon name="check_circle" size={16} />
+                  <AlertDescription>{notice}</AlertDescription>
+                </Alert>
+              )}
+
+              {rawToken && (
+                <Alert
+                  variant="warning"
+                  role="status"
+                  data-testid="api-token-onetime-secret"
+                >
+                  <ConsoleIcon name="key" size={16} />
+                  <AlertTitle>原始令牌只显示一次</AlertTitle>
+                  <AlertDescription className="w-full space-y-2.5">
+                    <p>请立即复制并妥善保存。关闭后将无法再次查看完整令牌。</p>
+                    <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+                      <code className="flex-1 rounded-lg border border-warning-border bg-surface px-3 py-2 font-mono text-xs break-all text-foreground">
+                        {rawToken}
+                      </code>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => void copy()}
+                        >
+                          复制
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setRawToken(null)}
+                        >
+                          我已保存
+                        </Button>
+                      </div>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )
+        }
+      >
+        <Section title="已签发令牌" variant="flush">
+          <DataTable
+            ariaLabel="组织 API 令牌列表"
+            columns={columns}
+            rows={tokens}
+            getRowKey={(token) => token.tokenId}
+            emptyTitle="还没有 API 令牌"
+            emptyDescription="签发后原始令牌只显示一次；控制台登录不使用 API 令牌。"
+            emptyAction={{
+              label: "签发令牌",
+              onClick: () => openCreateDialog(),
+            }}
+          />
+        </Section>
+      </ListPage>
+
+      <Dialog
+        open={createOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && busy) return;
+          setCreateOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-lg"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            nameInputRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            const opener = createOpenerRef.current;
+            createOpenerRef.current = null;
+            if (opener?.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
+          onEscapeKeyDown={(event) => {
+            if (busy) event.preventDefault();
           }}
         >
-          签发令牌
-        </button>
-      </div>
+          <DialogHeader>
+            <DialogTitle>签发组织 API 令牌</DialogTitle>
+            <DialogDescription>
+              令牌权限等同所选组织成员在当前组织的角色，原始值仅在签发后显示一次。
+            </DialogDescription>
+          </DialogHeader>
 
-      {notice && (
-        <div
-          role="status"
-          className="px-6 py-2 bg-emerald-50 text-emerald-800 text-xs border-b border-emerald-200"
-        >
-          {notice}
-        </div>
-      )}
+          <form onSubmit={(event) => void create(event)} className="space-y-4">
+            {formError && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{formError}</AlertDescription>
+              </Alert>
+            )}
 
-      {rawToken && (
-        <div className="px-6 py-3 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 space-y-2">
-          <div className="font-semibold">原始令牌只显示一次</div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <code className="flex-1 break-all bg-white border border-amber-200 rounded-lg px-3 py-2 font-mono">
-              {rawToken}
-            </code>
-            <button
-              type="button"
-              onClick={() => void copy()}
-              className="px-3 py-2 rounded-lg bg-amber-600 text-white font-semibold"
-            >
-              复制
-            </button>
-            <button
-              type="button"
-              onClick={() => setRawToken(null)}
-              className="px-3 py-2 rounded-lg border border-amber-300 text-amber-800"
-            >
-              我已保存
-            </button>
-          </div>
-        </div>
-      )}
-
-      {createOpen && (
-        <form
-          onSubmit={(event) => void create(event)}
-          className="px-6 py-4 bg-white border-b border-slate-200 flex flex-col gap-3 sm:flex-row sm:items-end"
-        >
-          <label className="flex flex-col gap-1 text-xs text-slate-600">
-            名称
-            <input
+            <FormField
+              id="api-token-name"
+              label="名称"
               required
-              maxLength={120}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="例如：文档同步机器人"
-              className="w-full sm:w-56 px-2.5 py-2 rounded-lg border border-slate-200 text-xs"
-              autoFocus
-            />
-          </label>
-          <div className="flex flex-col gap-1 text-xs text-slate-600">
-            <span>所属成员</span>
-            <div className="w-full sm:w-56">
-              <UiSelect
-                value={owner}
-                onChange={(val) => setOwner(val)}
-                options={members.map((member) => ({
-                  value: member.userId,
-                  label: `${member.displayName}（${member.role}）`,
-                }))}
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-1 text-xs text-slate-600">
-            <span>有效期</span>
-            <div className="w-full sm:w-32">
-              <UiSelect
-                value={String(days)}
-                onChange={(val) => setDays(Number(val))}
-                options={[
-                  { value: "30", label: "30 天" },
-                  { value: "90", label: "90 天" },
-                  { value: "180", label: "180 天" },
-                  { value: "365", label: "365 天" },
-                ]}
-              />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={busy || !name.trim() || !owner}
-              className="px-3 py-2 rounded-lg bg-brand-600 text-white text-xs font-semibold disabled:opacity-50"
+              disabled={busy}
             >
-              {busy ? "正在签发…" : "签发"}
-            </button>
-            <button
-              type="button"
-              className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700"
-              onClick={() => setCreateOpen(false)}
-            >
-              取消
-            </button>
-          </div>
-          {formError && (
-            <p role="alert" className="text-xs text-rose-700">
-              {formError}
-            </p>
-          )}
-        </form>
-      )}
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={nameInputRef}
+                  required
+                  maxLength={120}
+                  value={name}
+                  disabled={busy}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="例如：文档同步机器人"
+                />
+              )}
+            </FormField>
 
-      <div className="flex-1 overflow-y-auto p-6">
-        {tokens.length === 0 ? (
-          <ViewEmptyState
-            icon="lock"
-            title="还没有 API 令牌"
-            hint="签发后原始令牌只显示一次；控制台登录不使用 API 令牌。"
-            primary={{ label: "签发令牌", onClick: () => setCreateOpen(true) }}
-          />
-        ) : (
-          <ul className="space-y-2">
-            {tokens.map((token) => {
-              const revoked = Boolean(token.revokedAt);
-              return (
-                <li
-                  key={token.tokenId}
-                  className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-slate-800">
-                        {token.name}
-                      </span>
-                      <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full border ${
-                          revoked
-                            ? "bg-slate-100 text-slate-600 border-slate-200"
-                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        }`}
-                      >
-                        {revoked ? "已撤销" : "有效"}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-1">
-                      前缀 <code className="font-mono">{token.prefix}…</code> ·
-                      所有者 {token.userDisplayName} · 到期{" "}
-                      {new Date(token.expiresAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                  {!revoked && (
-                    <button
-                      type="button"
-                      className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-xs font-medium text-rose-700"
-                      onClick={() => void revoke(token)}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                id="api-token-owner"
+                label="所属成员"
+                required
+                disabled={busy}
+              >
+                {(controlProps) => (
+                  <Select
+                    value={owner || undefined}
+                    onValueChange={setOwner}
+                    disabled={busy || members.length === 0}
+                  >
+                    <SelectTrigger
+                      id={controlProps.id}
+                      aria-required={controlProps["aria-required"]}
+                      className="w-full"
                     >
-                      撤销
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </div>
+                      <SelectValue placeholder="选择组织成员…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {members.map((member) => (
+                        <SelectItem key={member.userId} value={member.userId}>
+                          {member.displayName}（{member.role}）
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+
+              <FormField
+                id="api-token-days"
+                label="有效期"
+                required
+                disabled={busy}
+              >
+                {(controlProps) => (
+                  <Select
+                    value={String(days)}
+                    onValueChange={(val) => setDays(Number(val))}
+                    disabled={busy}
+                  >
+                    <SelectTrigger
+                      id={controlProps.id}
+                      aria-required={controlProps["aria-required"]}
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="30">30 天</SelectItem>
+                      <SelectItem value="90">90 天</SelectItem>
+                      <SelectItem value="180">180 天</SelectItem>
+                      <SelectItem value="365">365 天</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+            </div>
+
+            <DialogFooter className="border-t border-border pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => setCreateOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="submit"
+                loading={busy}
+                loadingText="正在签发…"
+                disabled={busy || !name.trim() || !owner}
+              >
+                签发
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmAction
+        open={Boolean(revokeTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !revoking) {
+            setRevokeTarget(null);
+            setRevokeError(null);
+          }
+        }}
+        title={revokeTarget ? `撤销令牌「${revokeTarget.name}」？` : "撤销令牌"}
+        description="使用该令牌的第三方集成会立即收到 401，且无法恢复。"
+        details={
+          revokeError ? (
+            <Alert variant="destructive">
+              <ConsoleIcon name="error" size={16} />
+              <AlertDescription>{revokeError}</AlertDescription>
+            </Alert>
+          ) : undefined
+        }
+        confirmLabel="确认撤销"
+        confirmVariant="destructive"
+        confirming={revoking}
+        onConfirm={() => void confirmRevoke()}
+        onCloseAutoFocus={(event) => {
+          const opener = revokeOpenerRef.current;
+          revokeOpenerRef.current = null;
+          if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
+      />
+    </>
   );
 };

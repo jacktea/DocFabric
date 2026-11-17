@@ -1,4 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Checkbox,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Textarea,
+} from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization, Project } from "../../types.ts";
 import {
   FixtureTeamService,
@@ -10,6 +27,19 @@ import {
   type TeamService,
 } from "../../services/teamService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import {
+  errorStatus,
+  viewErrorFrom,
+  type ViewError,
+} from "../common/listStates.ts";
+import {
+  AsyncState,
+  FormActions,
+  FormField,
+  ListPage,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
 
 interface TeamsHubProps {
   currentOrg: Organization;
@@ -33,7 +63,7 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
 
   const [teams, setTeams] = useState<CoreTeamSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewError | null>(null);
   const [members, setMembers] = useState<CoreProjectMember[]>([]);
   const [memberError, setMemberError] = useState<string | null>(null);
 
@@ -42,7 +72,8 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
     value: CoreTeam;
     etag: string;
   } | null>(null);
-  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<ViewError | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -52,21 +83,33 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
   const [createOpen, setCreateOpen] = useState(false);
   const [createName, setCreateName] = useState("");
   const [createDescription, setCreateDescription] = useState("");
+  const [createError, setCreateError] = useState<string | null>(null);
 
-  const loadTeams = async () => {
+  const loadSeqRef = useRef(0);
+  const detailSeqRef = useRef(0);
+  const createNameInputRef = useRef<HTMLInputElement>(null);
+  const createOpenerRef = useRef<HTMLElement | null>(null);
+
+  const loadTeams = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     try {
       const page = await service.listTeams(organizationId, { limit: 100 });
+      if (seq !== loadSeqRef.current) return;
       setTeams(page.items);
     } catch (err) {
-      setError((err as Error).message);
+      if (seq !== loadSeqRef.current) return;
+      setTeams([]);
+      setSelected(null);
+      setDetail(null);
+      setError(viewErrorFrom(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
-  };
+  }, [organizationId, service]);
 
-  const loadMembers = async () => {
+  const loadMembers = useCallback(async () => {
     setMemberError(null);
     try {
       const projectIds = projects.length
@@ -78,9 +121,11 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
         ),
       );
       const merged = new Map<string, CoreProjectMember>();
-      for (const page of results)
-        for (const member of page.items)
+      for (const page of results) {
+        for (const member of page.items) {
           if (!merged.has(member.userId)) merged.set(member.userId, member);
+        }
+      }
       setMembers(
         [...merged.values()].sort((a, b) =>
           a.displayName.localeCompare(b.displayName),
@@ -90,32 +135,59 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
       setMembers([]);
       setMemberError((err as Error).message);
     }
-  };
+  }, [projects, service]);
 
   useEffect(() => {
+    setTeams([]);
+    setMembers([]);
+    setSelected(null);
+    setDetail(null);
+    setDetailError(null);
+    setNotice(null);
+    setCreateOpen(false);
+    setCreateError(null);
     void loadTeams();
     void loadMembers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [organizationId, service]);
+  }, [loadTeams, loadMembers]);
 
   const openTeam = async (teamId: string) => {
+    const seq = ++detailSeqRef.current;
     setSelected(teamId);
     setDetail(null);
+    setDetailLoading(true);
     setDetailError(null);
     setNotice(null);
     try {
       const tagged = await service.getTeam(teamId);
+      if (seq !== detailSeqRef.current) return;
       setDetail(tagged);
       setName(tagged.value.name);
       setDescription(tagged.value.description);
       setSelectedMembers(tagged.value.members.map((m) => m.userId));
     } catch (err) {
-      setDetailError((err as Error).message);
+      if (seq !== detailSeqRef.current) return;
+      if (errorStatus(err) === 401) {
+        setTeams([]);
+        setSelected(null);
+        setDetail(null);
+        setError(viewErrorFrom(err));
+      } else {
+        setDetailError(viewErrorFrom(err));
+      }
+    } finally {
+      if (seq === detailSeqRef.current) setDetailLoading(false);
     }
   };
 
+  const resetDetailDraft = (tagged: { value: CoreTeam; etag: string }) => {
+    setName(tagged.value.name);
+    setDescription(tagged.value.description);
+    setSelectedMembers(tagged.value.members.map((m) => m.userId));
+    setDetailError(null);
+  };
+
   const saveTeam = async () => {
-    if (!detail) return;
+    if (!detail || saving) return;
     setSaving(true);
     setNotice(null);
     setDetailError(null);
@@ -149,19 +221,36 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
       setNotice("团队与成员已保存（PUT + If-Match）。");
       await loadTeams();
     } catch (err) {
-      setDetailError((err as Error).message);
+      if (errorStatus(err) === 401) {
+        setTeams([]);
+        setSelected(null);
+        setDetail(null);
+        setError(viewErrorFrom(err));
+      } else {
+        setDetailError(viewErrorFrom(err));
+      }
     } finally {
       setSaving(false);
     }
   };
 
-  const createTeam = async () => {
+  const openCreateDialog = (trigger?: HTMLElement | null) => {
+    createOpenerRef.current =
+      trigger ?? (document.activeElement as HTMLElement | null);
+    setCreateError(null);
+    setCreateOpen(true);
+  };
+
+  const createTeam = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
     if (!createName.trim()) {
-      setDetailError("团队名称不能为空（422 前置校验）。");
+      setCreateError("团队名称不能为空（422 前置校验）。");
+      createNameInputRef.current?.focus();
       return;
     }
     setSaving(true);
-    setDetailError(null);
+    setCreateError(null);
     try {
       const tagged = await service.createTeam(
         organizationId,
@@ -179,266 +268,429 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
       await loadTeams();
       await openTeam(tagged.value.teamId);
     } catch (err) {
-      setDetailError((err as Error).message);
+      if (errorStatus(err) === 401) {
+        setCreateOpen(false);
+        setTeams([]);
+        setSelected(null);
+        setDetail(null);
+        setError(viewErrorFrom(err));
+      } else {
+        setCreateError((err as Error).message);
+      }
     } finally {
       setSaving(false);
     }
   };
 
   const detailValue = detail?.value ?? null;
+  const detailDirty = Boolean(
+    detailValue &&
+    (name.trim() !== detailValue.name ||
+      description !== detailValue.description ||
+      JSON.stringify([...detailValue.members.map((m) => m.userId)].sort()) !==
+        JSON.stringify([...selectedMembers].sort())),
+  );
+
   const candidates = useMemo<CoreProjectMember[]>(() => {
     const merged = new Map<string, CoreProjectMember>();
     for (const member of members) merged.set(member.userId, member);
-    for (const member of detailValue?.members ?? [])
-      if (!merged.has(member.userId))
+    for (const member of detailValue?.members ?? []) {
+      if (!merged.has(member.userId)) {
         merged.set(member.userId, {
           userId: member.userId,
           displayName: member.displayName,
           role: "viewer",
           sources: [],
         });
+      }
+    }
     return [...merged.values()].sort((a, b) =>
       a.displayName.localeCompare(b.displayName),
     );
   }, [members, detailValue]);
 
+  if (loading && teams.length === 0) {
+    return (
+      <AsyncState state="loading" variant="page" loadingLabel="正在加载团队" />
+    );
+  }
+
+  if (error && teams.length === 0) {
+    return (
+      <AsyncState
+        state="error"
+        variant="page"
+        error={error}
+        title="无法加载团队"
+        primaryAction={{ label: "重试加载", onClick: () => void loadTeams() }}
+      />
+    );
+  }
+
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
-      <div className="px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-800">团队</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            团队是组织级身份，可在项目中作为独立授权来源；不是第五种默认角色，也不形成文档
-            ACL。
-          </p>
-        </div>
-        <button
-          type="button"
-          className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"
-          onClick={() => setCreateOpen(true)}
-        >
-          新建团队
-        </button>
-      </div>
-
-      {notice && (
-        <div
-          role="status"
-          className="px-6 py-2 bg-emerald-50 text-emerald-800 text-xs border-b border-emerald-200"
-        >
-          {notice}
-        </div>
-      )}
-
-      <div className="flex-1 flex overflow-hidden">
-        <div className="w-1/2 min-w-[320px] border-r border-slate-200 bg-white overflow-y-auto">
-          {loading ? (
-            <p className="p-6 text-xs text-slate-500">正在加载团队…</p>
-          ) : error ? (
-            <div className="p-6 text-xs text-rose-700" role="alert">
-              {error}
-              <button
-                type="button"
-                className="ml-2 underline"
-                onClick={() => void loadTeams()}
-              >
-                重试
-              </button>
-            </div>
-          ) : teams.length === 0 ? (
-            <p className="p-6 text-xs text-slate-500">
-              该组织还没有团队。团队创建后可在项目成员页授予项目/空间角色。
-            </p>
-          ) : (
-            <ul>
-              {teams.map((team) => (
-                <li key={team.teamId}>
-                  <button
-                    type="button"
-                    onClick={() => void openTeam(team.teamId)}
-                    className={`w-full text-left px-4 py-3 border-b border-slate-100 hover:bg-slate-50 ${
-                      selected === team.teamId ? "bg-brand-50" : ""
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-slate-800">
-                        {team.name}
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        {team.memberCount} 人
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
-                      {team.description || "无描述"}
-                    </p>
-                    <p className="text-[10px] text-slate-400 mt-1 font-mono">
-                      {team.teamId}
-                    </p>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-6">
-          {!selected ? (
-            <p className="text-xs text-slate-500">
-              选择左侧团队查看成员与属性；成员只允许来自当前组织，移除团队授权不会删除直接授权。
-            </p>
-          ) : detailError && !detail ? (
-            <div role="alert" className="text-xs text-rose-700">
-              {detailError}
-            </div>
-          ) : detailValue ? (
-            <div className="space-y-5 max-w-2xl">
-              <div>
-                <label className="text-[11px] text-slate-500">团队名称</label>
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] text-slate-500">描述</label>
-                <textarea
-                  value={description}
-                  rows={2}
-                  onChange={(event) => setDescription(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                />
-              </div>
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-slate-500">
-                    成员（{selectedMembers.length}）
-                  </span>
-                  {memberError && (
-                    <span className="text-[10px] text-rose-600">
-                      成员目录不可用：{memberError}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-2 rounded-lg border border-slate-200 divide-y divide-slate-100 max-h-64 overflow-y-auto">
-                  {candidates.length === 0 ? (
-                    <p className="p-3 text-[11px] text-slate-400">
-                      没有可添加的组织成员；候选名册来自当前组织可见项目的成员。
-                    </p>
-                  ) : (
-                    candidates.map((member) => (
-                      <label
-                        key={member.userId}
-                        className="flex items-center gap-2 px-3 py-2 text-xs text-slate-700"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedMembers.includes(member.userId)}
-                          onChange={(event) =>
-                            setSelectedMembers((current) =>
-                              event.target.checked
-                                ? [...new Set([...current, member.userId])]
-                                : current.filter((id) => id !== member.userId),
-                            )
-                          }
-                        />
-                        {member.displayName}
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          {member.userId}
-                        </span>
-                        {member.sources.some((s) => s.kind === "team") && (
-                          <span className="text-[10px] text-brand-600">
-                            已通过团队继承
-                          </span>
+    <>
+      <ListPage
+        as="main"
+        header={{
+          title: "团队",
+          meta: <StatusBadge tone="neutral">共 {teams.length} 个</StatusBadge>,
+          description:
+            "团队是组织级身份，可在项目中作为独立授权来源；不是第五种默认角色，也不形成文档 ACL。",
+          actions: (
+            <Button
+              type="button"
+              onClick={(event) => openCreateDialog(event.currentTarget)}
+            >
+              <ConsoleIcon name="add" size={16} />
+              新建团队
+            </Button>
+          ),
+        }}
+        banners={
+          notice ? (
+            <Alert variant="success" role="status">
+              <ConsoleIcon name="check_circle" size={16} />
+              <AlertDescription>{notice}</AlertDescription>
+            </Alert>
+          ) : undefined
+        }
+      >
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <Section title="团队列表" variant="flush">
+            {teams.length === 0 ? (
+              <AsyncState
+                state="empty"
+                variant="compact"
+                icon="groups"
+                title="该组织还没有团队"
+                description="团队创建后可在项目成员页授予项目/空间角色。"
+                primaryAction={{
+                  label: "新建团队",
+                  onClick: () => openCreateDialog(),
+                }}
+              />
+            ) : (
+              <ul className="divide-y divide-border">
+                {teams.map((team) => {
+                  const isSelected = selected === team.teamId;
+                  return (
+                    <li key={team.teamId}>
+                      <button
+                        type="button"
+                        aria-current={isSelected ? "true" : undefined}
+                        onClick={() => void openTeam(team.teamId)}
+                        className={cn(
+                          "w-full px-4 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                          isSelected
+                            ? "bg-accent text-accent-foreground"
+                            : "hover:bg-secondary/60",
                         )}
-                      </label>
-                    ))
-                  )}
-                </div>
-                <p className="text-[10px] text-slate-400 mt-1">
-                  移除成员会触发服务端“最后管理员保护”：若项目仅靠团队维持管理员，操作返回
-                  409 LAST_ADMINISTRATOR 而不是静默降权。
-                </p>
-              </div>
-              {detailError && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800"
-                >
-                  {detailError}
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void saveTeam()}
-                  className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold"
-                >
-                  保存团队
-                </button>
-                <span className="text-[10px] text-slate-400">
-                  写操作使用 If-Match ETag；团队 ID 与组织归属不可变。
-                </span>
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-slate-500">正在加载团队详情…</p>
-          )}
-        </div>
-      </div>
-
-      {createOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-xl w-[420px] p-5">
-            <h2 className="text-sm font-semibold text-slate-800">新建团队</h2>
-            <p className="text-[11px] text-slate-500 mt-1">
-              团队名称在同一组织内唯一；创建后可添加组织成员。
-            </p>
-            {detailError && (
-              <div role="alert" className="mt-3 text-[11px] text-rose-700">
-                {detailError}
-              </div>
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={cn(
+                              "truncate text-sm font-medium",
+                              isSelected
+                                ? "text-accent-foreground"
+                                : "text-foreground",
+                            )}
+                          >
+                            {team.name}
+                          </span>
+                          <StatusBadge tone={isSelected ? "accent" : "neutral"}>
+                            {team.memberCount} 人
+                          </StatusBadge>
+                        </div>
+                        <p
+                          className={cn(
+                            "mt-1 line-clamp-2 text-xs",
+                            isSelected
+                              ? "text-accent-foreground/90"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {team.description || "无描述"}
+                        </p>
+                        <p
+                          className={cn(
+                            "mt-1 truncate font-mono text-[11px]",
+                            isSelected
+                              ? "text-accent-foreground/85"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {team.teamId}
+                        </p>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-            <div className="mt-4 space-y-3">
-              <div>
-                <label className="text-[11px] text-slate-500">名称</label>
-                <input
+          </Section>
+
+          <Section
+            title={detailValue ? detailValue.name : "团队详情"}
+            description={
+              detailValue
+                ? "写操作使用 If-Match ETag；团队 ID 与组织归属不可变。"
+                : undefined
+            }
+          >
+            {!selected ? (
+              <AsyncState
+                state="empty"
+                variant="compact"
+                icon="group"
+                title="请选择左侧团队"
+                description="选择左侧团队查看成员与属性；成员只允许来自当前组织，移除团队授权不会删除直接授权。"
+              />
+            ) : detailLoading ? (
+              <AsyncState
+                state="loading"
+                variant="compact"
+                loadingLabel="正在加载团队详情…"
+              />
+            ) : detailError && !detail ? (
+              <AsyncState
+                state="error"
+                variant="compact"
+                error={detailError}
+                title="无法加载团队详情"
+                primaryAction={{
+                  label: "重试",
+                  onClick: () => void openTeam(selected),
+                }}
+              />
+            ) : detailValue ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void saveTeam();
+                }}
+                className="space-y-4"
+              >
+                <FormField
+                  id="team-detail-name"
+                  label="团队名称"
+                  required
+                  disabled={saving}
+                >
+                  {(controlProps) => (
+                    <Input
+                      {...controlProps}
+                      value={name}
+                      disabled={saving}
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                  )}
+                </FormField>
+
+                <FormField
+                  id="team-detail-description"
+                  label="描述"
+                  disabled={saving}
+                >
+                  {(controlProps) => (
+                    <Textarea
+                      {...controlProps}
+                      rows={2}
+                      value={description}
+                      disabled={saving}
+                      onChange={(event) => setDescription(event.target.value)}
+                    />
+                  )}
+                </FormField>
+
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label className="text-[13px] font-medium">
+                      成员（{selectedMembers.length}）
+                    </Label>
+                    {memberError && (
+                      <span className="text-xs text-destructive-surface-foreground">
+                        成员目录不可用：{memberError}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-surface">
+                    {candidates.length === 0 ? (
+                      <p className="p-3 text-xs text-muted-foreground">
+                        没有可添加的组织成员；候选名册来自当前组织可见项目的成员。
+                      </p>
+                    ) : (
+                      candidates.map((member) => {
+                        const checkboxId = `team-member-${member.userId}`;
+                        const checked = selectedMembers.includes(member.userId);
+                        return (
+                          <div
+                            key={member.userId}
+                            className="flex items-center gap-2.5 px-3 py-2"
+                          >
+                            <Checkbox
+                              id={checkboxId}
+                              checked={checked}
+                              disabled={saving}
+                              onCheckedChange={(nextChecked) =>
+                                setSelectedMembers((current) =>
+                                  nextChecked === true
+                                    ? [...new Set([...current, member.userId])]
+                                    : current.filter(
+                                        (id) => id !== member.userId,
+                                      ),
+                                )
+                              }
+                            />
+                            <Label
+                              htmlFor={checkboxId}
+                              className="flex flex-1 cursor-pointer flex-wrap items-center gap-2 text-xs font-normal text-foreground"
+                            >
+                              <span className="font-medium">
+                                {member.displayName}
+                              </span>
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                {member.userId}
+                              </span>
+                              {member.sources.some(
+                                (s) => s.kind === "team",
+                              ) && (
+                                <StatusBadge tone="info">
+                                  已通过团队继承
+                                </StatusBadge>
+                              )}
+                            </Label>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    移除成员会触发服务端“最后管理员保护”：若项目仅靠团队维持管理员，操作返回
+                    409 LAST_ADMINISTRATOR 而不是静默降权。
+                  </p>
+                </div>
+
+                {detailError && (
+                  <Alert variant="destructive">
+                    <ConsoleIcon name="error" size={16} />
+                    <AlertDescription>{detailError.message}</AlertDescription>
+                  </Alert>
+                )}
+
+                <FormActions
+                  dirty={detailDirty}
+                  saving={saving}
+                  submitLabel="保存团队"
+                  cancelLabel="重置"
+                  submitDisabled={saving}
+                  cancelDisabled={!detailDirty || saving}
+                  onCancel={() => resetDetailDraft(detail!)}
+                />
+              </form>
+            ) : null}
+          </Section>
+        </div>
+      </ListPage>
+
+      <Dialog
+        open={createOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && saving) return;
+          setCreateOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            createNameInputRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            const opener = createOpenerRef.current;
+            createOpenerRef.current = null;
+            if (opener?.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
+          onEscapeKeyDown={(event) => {
+            if (saving) event.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>新建团队</DialogTitle>
+            <DialogDescription>
+              团队名称在同一组织内唯一；创建后可添加组织成员。
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={(event) => void createTeam(event)}
+            className="space-y-4"
+          >
+            {createError && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{createError}</AlertDescription>
+              </Alert>
+            )}
+
+            <FormField
+              id="create-team-name"
+              label="名称"
+              required
+              disabled={saving}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={createNameInputRef}
                   value={createName}
+                  disabled={saving}
                   onChange={(event) => setCreateName(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                  placeholder="例如：平台工程团队"
                 />
-              </div>
-              <div>
-                <label className="text-[11px] text-slate-500">描述</label>
-                <textarea
-                  value={createDescription}
+              )}
+            </FormField>
+
+            <FormField
+              id="create-team-description"
+              label="描述"
+              disabled={saving}
+            >
+              {(controlProps) => (
+                <Textarea
+                  {...controlProps}
                   rows={2}
+                  value={createDescription}
+                  disabled={saving}
                   onChange={(event) => setCreateDescription(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
                 />
-              </div>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
+              )}
+            </FormField>
+
+            <DialogFooter className="border-t border-border pt-3">
+              <Button
                 type="button"
-                className="px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                variant="outline"
+                disabled={saving}
                 onClick={() => setCreateOpen(false)}
               >
                 取消
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                type="submit"
+                loading={saving}
+                loadingText="创建中…"
                 disabled={saving}
-                onClick={() => void createTeam()}
-                className="px-3 py-2 rounded-lg bg-brand-600 text-white text-xs font-semibold disabled:opacity-50"
               >
                 创建
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };

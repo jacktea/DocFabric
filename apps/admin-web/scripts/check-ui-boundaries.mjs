@@ -65,7 +65,12 @@ const migratedPatternFiles = new Set([
   "src/components/search/HighlightText.tsx",
   "src/components/search/ProjectQuickSearch.tsx",
   "src/components/search/ProjectSearchView.tsx",
+  "src/components/identity/ApiTokensView.tsx",
+  "src/components/identity/IdentityIntegration.tsx",
+  "src/components/members/MembersPermissionsView.tsx",
+  "src/components/organizations/OrganizationMembersView.tsx",
   "src/components/organizations/OrganizationSettings.tsx",
+  "src/components/teams/TeamsHub.tsx",
   "src/components/versions/VersionManagementView.tsx",
   "src/components/dev/ShowcasePatternsSection.tsx",
 ]);

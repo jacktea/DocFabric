@@ -1,16 +1,42 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui";
 import type { Organization } from "../../types.ts";
 import {
-  ViewEmptyState,
-  ViewErrorState,
-  ViewSkeleton,
-} from "../common/ListStates.tsx";
-import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
+  errorStatus,
+  viewErrorFrom,
+  type ViewError,
+} from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { organizationRoleLabel } from "../../auth/AuthProvider.tsx";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { UiSelect } from "../common/Select.tsx";
-
 import {
   MATRIX_ROLES,
   type PermissionRole,
@@ -23,12 +49,23 @@ import {
   type CoreOrganizationMember,
   type OrganizationMemberService,
 } from "../../services/organizationMemberService.ts";
+import {
+  AsyncState,
+  ConfirmAction,
+  DataTable,
+  FormField,
+  ListPage,
+  Section,
+  StatusBadge,
+  type DataTableColumn,
+  type StatusTone,
+} from "../patterns/index.ts";
 
-const ROLE_CHIP: Record<PermissionRole, string> = {
-  administrator: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  reviewer: "bg-amber-50 text-amber-700 border-amber-200",
-  editor: "bg-blue-50 text-blue-700 border-blue-200",
-  viewer: "bg-slate-100 text-slate-600 border-slate-200",
+const ROLE_TONE: Record<PermissionRole, StatusTone> = {
+  administrator: "success",
+  reviewer: "warning",
+  editor: "info",
+  viewer: "neutral",
 };
 
 interface OrganizationMembersViewProps {
@@ -56,6 +93,7 @@ export const OrganizationMembersView: React.FC<
   const [members, setMembers] = useState<CoreOrganizationMember[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<ViewError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -92,6 +130,21 @@ export const OrganizationMembersView: React.FC<
     null,
   );
 
+  const [removeTarget, setRemoveTarget] =
+    useState<CoreOrganizationMember | null>(null);
+  const [disableTarget, setDisableTarget] =
+    useState<CoreOrganizationMember | null>(null);
+
+  const loadSeqRef = useRef(0);
+  const addOpenerRef = useRef<HTMLElement | null>(null);
+  const addFirstInputRef = useRef<HTMLInputElement>(null);
+  const profileOpenerRef = useRef<HTMLElement | null>(null);
+  const profileNameInputRef = useRef<HTMLInputElement>(null);
+  const resetOpenerRef = useRef<HTMLElement | null>(null);
+  const resetInputRef = useRef<HTMLInputElement>(null);
+  const confirmOpenerRef = useRef<HTMLElement | null>(null);
+  const menuTriggersRef = useRef<Record<string, HTMLButtonElement | null>>({});
+
   const flashNotice = useCallback((message: string) => {
     setNotice(message);
     window.setTimeout(
@@ -100,9 +153,26 @@ export const OrganizationMembersView: React.FC<
     );
   }, []);
 
+  const clearPrivateState = useCallback(() => {
+    setMembers([]);
+    setNextCursor(null);
+    setEditing(null);
+    setAddOpen(false);
+    setProfileEdit(null);
+    setResetTarget(null);
+    setTemporaryPassword(null);
+    setRemoveTarget(null);
+    setDisableTarget(null);
+  }, []);
+
   const load = useCallback(
     async (appendCursor?: string) => {
-      setLoading(!appendCursor);
+      const seq = ++loadSeqRef.current;
+      if (appendCursor) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
       setError(null);
       try {
         const page = await activeService.listMembers(
@@ -110,23 +180,53 @@ export const OrganizationMembersView: React.FC<
           appendCursor,
           100,
         );
+        if (seq !== loadSeqRef.current) return;
         setMembers((cur) =>
           appendCursor ? [...cur, ...page.items] : page.items,
         );
         setNextCursor(page.nextCursor ?? null);
       } catch (err) {
-        if (!appendCursor) setMembers([]);
+        if (seq !== loadSeqRef.current) return;
+        if (
+          !appendCursor ||
+          errorStatus(err) === 401 ||
+          errorStatus(err) === 404
+        ) {
+          clearPrivateState();
+        }
         setError(viewErrorFrom(err));
       } finally {
-        setLoading(false);
+        if (seq === loadSeqRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [activeService, organizationId],
+    [activeService, organizationId, clearPrivateState],
   );
 
   useEffect(() => {
+    clearPrivateState();
+    setNotice(null);
+    setRowError(null);
+    setAddError(null);
+    setProfileError(null);
+    setResetError(null);
     void load();
-  }, [load]);
+  }, [load, clearPrivateState]);
+
+  const handleMutationFailure = useCallback(
+    (err: unknown, setLocalError: (msg: string) => void) => {
+      const status = errorStatus(err);
+      if (status === 401 || status === 404) {
+        clearPrivateState();
+        setError(viewErrorFrom(err));
+      } else {
+        setLocalError((err as Error).message);
+      }
+    },
+    [clearPrivateState],
+  );
 
   const beginEdit = (member: CoreOrganizationMember) => {
     setEditing(member.userId);
@@ -135,6 +235,7 @@ export const OrganizationMembersView: React.FC<
   };
 
   const saveRole = async (member: CoreOrganizationMember) => {
+    if (rowBusy) return;
     if (editRole === member.role) {
       setEditing(null);
       return;
@@ -158,29 +259,60 @@ export const OrganizationMembersView: React.FC<
         `已将 ${member.displayName} 的组织角色改为「${organizationRoleLabel(editRole)}」（服务器已确认）。组织角色只影响企业后台准入，不产生项目权限。`,
       );
     } catch (err) {
-      setRowError((err as Error).message);
+      handleMutationFailure(err, setRowError);
     } finally {
       setRowBusy(false);
     }
   };
 
-  const removeMember = async (member: CoreOrganizationMember) => {
-    if (
-      !window.confirm(
-        `移除组织成员 ${member.displayName}？这会同时撤销其在组织内的项目、空间与文档直接授权；团队继承来源仍由团队名册决定。`,
-      )
-    )
-      return;
+  const confirmRemoveMember = async () => {
+    if (!removeTarget || rowBusy) return;
+    const member = removeTarget;
     setRowBusy(true);
     setRowError(null);
     try {
       await activeService.removeMember(organizationId, member.userId);
       setMembers((cur) => cur.filter((item) => item.userId !== member.userId));
+      setRemoveTarget(null);
       flashNotice(
         `已移除 ${member.displayName} 的组织成员资格；直接授权已由服务器同步撤销。`,
       );
     } catch (err) {
-      setRowError((err as Error).message);
+      setRemoveTarget(null);
+      handleMutationFailure(err, setRowError);
+    } finally {
+      setRowBusy(false);
+    }
+  };
+
+  const toggleStatusDirect = async (
+    member: CoreOrganizationMember,
+    next: "active" | "disabled",
+  ) => {
+    if (rowBusy) return;
+    setRowBusy(true);
+    setRowError(null);
+    try {
+      const tagged = await activeService.updateMember(
+        organizationId,
+        member.userId,
+        { status: next },
+        member.etag,
+      );
+      setMembers((cur) =>
+        cur.map((item) =>
+          item.userId === tagged.value.userId ? tagged.value : item,
+        ),
+      );
+      setDisableTarget(null);
+      flashNotice(
+        next === "disabled"
+          ? `已停用 ${member.displayName}；其会话与 API 令牌已撤销。`
+          : `已启用 ${member.displayName}。`,
+      );
+    } catch (err) {
+      setDisableTarget(null);
+      handleMutationFailure(err, setRowError);
     } finally {
       setRowBusy(false);
     }
@@ -188,6 +320,7 @@ export const OrganizationMembersView: React.FC<
 
   const addMember = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (addBusy) return;
     setAddBusy(true);
     setAddError(null);
     try {
@@ -217,22 +350,49 @@ export const OrganizationMembersView: React.FC<
           : `已将 ${tagged.value.displayName} 加入组织（角色「${organizationRoleLabel(tagged.value.role)}」）。这是对已有身份的准入授予，不会发送邀请。`,
       );
     } catch (err) {
-      setAddError((err as Error).message);
+      handleMutationFailure(err, setAddError);
     } finally {
       setAddBusy(false);
     }
   };
 
   const openProfile = (member: CoreOrganizationMember) => {
-    setProfileEdit(member);
-    setProfileName(member.displayName);
-    setProfileEmail(member.email ?? "");
-    setProfileError(null);
+    profileOpenerRef.current = menuTriggersRef.current[member.userId] ?? null;
+    window.setTimeout(() => {
+      setProfileEdit(member);
+      setProfileName(member.displayName);
+      setProfileEmail(member.email ?? "");
+      setProfileError(null);
+    }, 0);
+  };
+
+  const openReset = (member: CoreOrganizationMember) => {
+    resetOpenerRef.current = menuTriggersRef.current[member.userId] ?? null;
+    window.setTimeout(() => {
+      setResetTarget(member);
+      setResetPassword("");
+      setResetError(null);
+      setTemporaryPassword(null);
+    }, 0);
+  };
+
+  const openDisableConfirm = (member: CoreOrganizationMember) => {
+    confirmOpenerRef.current = menuTriggersRef.current[member.userId] ?? null;
+    window.setTimeout(() => {
+      setDisableTarget(member);
+    }, 0);
+  };
+
+  const openRemoveConfirm = (member: CoreOrganizationMember) => {
+    confirmOpenerRef.current = menuTriggersRef.current[member.userId] ?? null;
+    window.setTimeout(() => {
+      setRemoveTarget(member);
+    }, 0);
   };
 
   const saveProfile = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!profileEdit) return;
+    if (!profileEdit || rowBusy) return;
     setRowBusy(true);
     setProfileError(null);
     try {
@@ -253,43 +413,7 @@ export const OrganizationMembersView: React.FC<
       setProfileEdit(null);
       flashNotice(`已更新 ${tagged.value.displayName} 的账号资料。`);
     } catch (err) {
-      setProfileError((err as Error).message);
-    } finally {
-      setRowBusy(false);
-    }
-  };
-
-  const toggleStatus = async (member: CoreOrganizationMember) => {
-    const next = member.status === "disabled" ? "active" : "disabled";
-    if (
-      next === "disabled" &&
-      !window.confirm(
-        `停用 ${member.displayName}？现有会话与 API 令牌会立即失效。`,
-      )
-    ) {
-      return;
-    }
-    setRowBusy(true);
-    setRowError(null);
-    try {
-      const tagged = await activeService.updateMember(
-        organizationId,
-        member.userId,
-        { status: next },
-        member.etag,
-      );
-      setMembers((cur) =>
-        cur.map((item) =>
-          item.userId === tagged.value.userId ? tagged.value : item,
-        ),
-      );
-      flashNotice(
-        next === "disabled"
-          ? `已停用 ${member.displayName}；其会话与 API 令牌已撤销。`
-          : `已启用 ${member.displayName}。`,
-      );
-    } catch (err) {
-      setRowError((err as Error).message);
+      handleMutationFailure(err, setProfileError);
     } finally {
       setRowBusy(false);
     }
@@ -297,7 +421,7 @@ export const OrganizationMembersView: React.FC<
 
   const submitReset = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!resetTarget) return;
+    if (!resetTarget || rowBusy) return;
     setRowBusy(true);
     setResetError(null);
     try {
@@ -317,199 +441,561 @@ export const OrganizationMembersView: React.FC<
         ),
       );
     } catch (err) {
-      setResetError((err as Error).message);
+      handleMutationFailure(err, setResetError);
     } finally {
       setRowBusy(false);
     }
   };
 
+  const copyTemporaryPassword = async () => {
+    if (!temporaryPassword) return;
+    try {
+      await navigator.clipboard.writeText(temporaryPassword);
+      flashNotice("临时密码已复制到剪贴板。");
+    } catch {
+      flashNotice("复制失败；请手动选择临时密码。");
+    }
+  };
+
   const administrators = members.filter((m) => m.role === "administrator");
 
+  const columns = useMemo<readonly DataTableColumn<CoreOrganizationMember>[]>(
+    () => [
+      {
+        id: "member",
+        header: "成员",
+        cell: (member) => (
+          <div className="min-w-0">
+            <div className="font-medium text-foreground">
+              {member.displayName}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {member.email ?? "未设置邮箱"}
+            </div>
+            <div className="font-mono text-[11px] text-muted-foreground">
+              {member.userId}
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: "role",
+        header: "组织角色",
+        cell: (member) =>
+          editing === member.userId ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-32">
+                <Select
+                  value={editRole}
+                  onValueChange={(val) => setEditRole(val as PermissionRole)}
+                  disabled={rowBusy}
+                >
+                  <SelectTrigger
+                    aria-label={`设置 ${member.displayName} 的组织角色`}
+                    size="sm"
+                    className="w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MATRIX_ROLES.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {organizationRoleLabel(role)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                type="button"
+                size="xs"
+                loading={rowBusy}
+                loadingText="保存中…"
+                disabled={rowBusy}
+                onClick={() => void saveRole(member)}
+              >
+                保存
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={rowBusy}
+                onClick={() => setEditing(null)}
+              >
+                取消
+              </Button>
+            </div>
+          ) : (
+            <StatusBadge tone={ROLE_TONE[member.role]}>
+              {organizationRoleLabel(member.role)}（{member.role}）
+            </StatusBadge>
+          ),
+      },
+      {
+        id: "status",
+        header: "状态标记",
+        cell: (member) => {
+          const hasFlags =
+            member.status === "disabled" ||
+            member.mustChangePassword ||
+            member.lastAdministrator;
+          if (!hasFlags) {
+            return <span className="text-xs text-muted-foreground">正常</span>;
+          }
+          return (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {member.status === "disabled" && (
+                <StatusBadge tone="neutral">已停用</StatusBadge>
+              )}
+              {member.mustChangePassword && (
+                <StatusBadge tone="warning">待改密</StatusBadge>
+              )}
+              {member.lastAdministrator && (
+                <StatusBadge tone="warning">最后管理员</StatusBadge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "操作",
+        align: "right",
+        cellClassName: "whitespace-nowrap",
+        cell: (member) =>
+          editing === member.userId ? null : (
+            <div className="inline-flex items-center justify-end gap-1.5">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={rowBusy}
+                onClick={() => beginEdit(member)}
+              >
+                变更角色
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    ref={(el) => {
+                      menuTriggersRef.current[member.userId] = el;
+                    }}
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    disabled={rowBusy}
+                    aria-label={`更多操作：${member.displayName}`}
+                  >
+                    <ConsoleIcon name="more_horiz" size={16} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => openProfile(member)}>
+                    <ConsoleIcon name="edit" size={14} />
+                    编辑资料
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openReset(member)}>
+                    <ConsoleIcon name="key" size={14} />
+                    重置密码
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      if (member.status === "disabled") {
+                        void toggleStatusDirect(member, "active");
+                      } else {
+                        openDisableConfirm(member);
+                      }
+                    }}
+                  >
+                    <ConsoleIcon
+                      name={member.status === "disabled" ? "check" : "block"}
+                      size={14}
+                    />
+                    {member.status === "disabled" ? "启用" : "停用"}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => openRemoveConfirm(member)}
+                  >
+                    <ConsoleIcon name="delete" size={14} />
+                    移除
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [editing, editRole, rowBusy],
+  );
+
   if (loading && members.length === 0) {
-    return <ViewSkeleton label="正在加载组织成员" />;
+    return (
+      <AsyncState
+        state="loading"
+        variant="page"
+        loadingLabel="正在加载组织成员"
+      />
+    );
   }
 
   if (error && members.length === 0) {
     return (
-      <ViewErrorState
+      <AsyncState
+        state="error"
+        variant="page"
         error={error}
         title="无法加载组织成员"
-        onRetry={() => void load()}
-        secondary={
+        primaryAction={{ label: "重试", onClick: () => void load() }}
+        secondaryAction={
           demoMode
             ? undefined
             : {
                 label: "重新登录",
-                onClick: () => (window.location.hash = "#/login"),
+                onClick: () => {
+                  window.location.hash = "#/login";
+                },
               }
         }
       />
     );
   }
 
+  const openAddDialog = (trigger?: HTMLElement | null) => {
+    addOpenerRef.current =
+      trigger ?? (document.activeElement as HTMLElement | null);
+    setAddError(null);
+    setAddOpen(true);
+  };
+
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
-      <div className="px-6 py-4 bg-white border-b border-slate-200 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-800">成员</h1>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            组织角色只决定企业后台准入（管理员 / 审核 / 编辑 /
-            只读），不代表项目角色；项目、空间与文档权限在对应作用域单独授予。
-            Collection 不形成 ACL。
-          </p>
-        </div>
-        <button
-          type="button"
-          className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
-          onClick={() => {
-            setAddOpen(true);
-            setAddError(null);
-          }}
-          disabled={addBusy}
-        >
-          添加成员
-        </button>
-      </div>
+    <>
+      <ListPage
+        as="main"
+        header={{
+          title: "成员",
+          meta: (
+            <StatusBadge tone="neutral">
+              共 {members.length}
+              {nextCursor ? "+" : ""} 人
+            </StatusBadge>
+          ),
+          description:
+            "组织角色只决定企业后台准入（管理员 / 审核 / 编辑 / 只读），不代表项目角色；项目、空间与文档权限在对应作用域单独授予。Collection 不形成 ACL。",
+          actions: (
+            <Button
+              type="button"
+              disabled={addBusy}
+              onClick={(event) => openAddDialog(event.currentTarget)}
+            >
+              <ConsoleIcon name="person_add" size={16} />
+              添加成员
+            </Button>
+          ),
+        }}
+        banners={
+          (notice ||
+            (error && members.length > 0) ||
+            rowError ||
+            administrators.length === 1) && (
+            <div className="space-y-3">
+              {notice && (
+                <Alert variant="success" role="status">
+                  <ConsoleIcon name="check_circle" size={16} />
+                  <AlertDescription>{notice}</AlertDescription>
+                </Alert>
+              )}
 
-      {notice && (
-        <div
-          role="status"
-          className="px-6 py-2 bg-emerald-50 text-emerald-800 text-xs border-b border-emerald-200"
-        >
-          {notice}
-        </div>
-      )}
-
-      {error && members.length > 0 && (
-        <div
-          role="alert"
-          className="px-6 py-2 bg-rose-50 text-rose-800 text-xs border-b border-rose-200"
-        >
-          {error.message}
-          <button
-            type="button"
-            className="ml-2 underline"
-            onClick={() => void load()}
-          >
-            重试
-          </button>
-        </div>
-      )}
-
-      {rowError && (
-        <div
-          role="alert"
-          className="px-6 py-2 bg-rose-50 text-rose-800 text-xs border-b border-rose-200"
-        >
-          {rowError}
-        </div>
-      )}
-
-      {addOpen && (
-        <form
-          onSubmit={(event) => void addMember(event)}
-          className="px-6 py-4 bg-white border-b border-slate-200 space-y-3"
-        >
-          <div className="flex gap-2">
-            {(["create", "admit"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setAddMode(mode)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
-                  addMode === mode
-                    ? "bg-brand-50 border-brand-300 text-brand-700"
-                    : "bg-white border-slate-200 text-slate-600"
-                }`}
-              >
-                {mode === "create" ? "创建新账号" : "添加已有身份"}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            {addMode === "create" ? (
-              <>
-                <label className="flex flex-col gap-1 text-xs text-slate-600">
-                  邮箱
-                  <input
-                    required
-                    type="email"
-                    value={addEmail}
-                    onChange={(event) => setAddEmail(event.target.value)}
-                    placeholder="member@example.com"
-                    className="w-full sm:w-56 px-2.5 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
-                    autoFocus
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-slate-600">
-                  姓名
-                  <input
-                    required
-                    value={addDisplayName}
-                    onChange={(event) => setAddDisplayName(event.target.value)}
-                    placeholder="成员姓名"
-                    className="w-full sm:w-44 px-2.5 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-slate-600">
-                  初始密码
-                  <div className="flex gap-1">
-                    <input
-                      required
-                      type="text"
-                      value={addPassword}
-                      onChange={(event) => setAddPassword(event.target.value)}
-                      minLength={12}
-                      placeholder="至少 12 个字符"
-                      className="w-full sm:w-48 px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-mono outline-none focus:ring-2 focus:ring-brand-500"
-                    />
-                    <button
+              {error && members.length > 0 && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription className="flex flex-wrap items-center gap-2">
+                    <span>{error.message}</span>
+                    <Button
                       type="button"
-                      className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] text-slate-600"
-                      onClick={() => {
-                        const bytes = new Uint8Array(18);
-                        crypto.getRandomValues(bytes);
-                        setAddPassword(
-                          Array.from(bytes, (byte) =>
-                            byte.toString(36).padStart(2, "0"),
-                          ).join(""),
-                        );
-                      }}
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void load()}
                     >
-                      生成
-                    </button>
-                  </div>
-                </label>
-              </>
-            ) : (
-              <label className="flex flex-col gap-1 text-xs text-slate-600">
-                身份 ID
-                <input
-                  required
-                  value={addUserId}
-                  onChange={(event) => setAddUserId(event.target.value)}
-                  placeholder="必须是已存在的身份（如 user-2）"
-                  className="w-full sm:w-64 px-2.5 py-2 rounded-lg border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-brand-500"
-                  autoFocus
-                />
-              </label>
-            )}
-            <div className="flex flex-col gap-1 text-xs text-slate-600">
-              <span>组织角色</span>
-              <div className="w-full sm:w-48">
-                <UiSelect
-                  value={addRole}
-                  onChange={(val) => setAddRole(val as PermissionRole)}
-                  options={MATRIX_ROLES.map((role) => ({
-                    value: role,
-                    label: `${organizationRoleLabel(role)}（${role}）`,
-                  }))}
-                />
-              </div>
+                      重试
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {rowError && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{rowError}</AlertDescription>
+                </Alert>
+              )}
+
+              {administrators.length === 1 && (
+                <Alert variant="warning" role="status">
+                  <ConsoleIcon name="shield" size={16} />
+                  <AlertDescription>
+                    当前仅有 1
+                    名组织管理员；服务端会拒绝其降级或移除。请先任命其他管理员再变更。
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
-            <div className="flex gap-2">
-              <button
+          )
+        }
+        footer={
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {LAST_ORGANIZATION_ADMINISTRATOR}
+          </p>
+        }
+      >
+        <Section title="组织成员名册" variant="flush">
+          <DataTable
+            ariaLabel="组织成员名册"
+            columns={columns}
+            rows={members}
+            getRowKey={(member) => member.userId}
+            emptyTitle="该组织还没有成员"
+            emptyDescription={NO_INVITATION_NOTE}
+            emptyAction={{
+              label: "添加已有身份",
+              onClick: () => {
+                setAddMode("admit");
+                openAddDialog();
+              },
+            }}
+            pagination={
+              nextCursor
+                ? {
+                    itemCount: members.length,
+                    total: null,
+                    maskedTotalHint: "按游标顺序增量加载",
+                    nextLabel: "加载更多",
+                    nextDisabled: loadingMore,
+                    loading: loadingMore,
+                    onNext: () => void load(nextCursor),
+                  }
+                : null
+            }
+          />
+        </Section>
+      </ListPage>
+
+      <Dialog
+        open={addOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && addBusy) return;
+          setAddOpen(nextOpen);
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-lg"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            addFirstInputRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            const opener = addOpenerRef.current;
+            addOpenerRef.current = null;
+            if (opener?.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
+          onEscapeKeyDown={(event) => {
+            if (addBusy) event.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>添加组织成员</DialogTitle>
+            <DialogDescription>
+              {addMode === "create"
+                ? "创建本地账号并加入组织；初始密码请通过安全渠道交付，首次登录必须修改。"
+                : NO_INVITATION_NOTE}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form
+            onSubmit={(event) => void addMember(event)}
+            className="space-y-4"
+          >
+            <div className="flex flex-wrap gap-2">
+              {(["create", "admit"] as const).map((mode) => (
+                <Button
+                  key={mode}
+                  type="button"
+                  size="sm"
+                  variant={addMode === mode ? "default" : "outline"}
+                  disabled={addBusy}
+                  onClick={() => {
+                    setAddMode(mode);
+                    setAddError(null);
+                  }}
+                >
+                  {mode === "create" ? "创建新账号" : "添加已有身份"}
+                </Button>
+              ))}
+            </div>
+
+            {addError && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{addError}</AlertDescription>
+              </Alert>
+            )}
+
+            {addMode === "create" ? (
+              <div className="space-y-3">
+                <FormField
+                  id="org-add-email"
+                  label="邮箱"
+                  required
+                  disabled={addBusy}
+                >
+                  {(controlProps) => (
+                    <Input
+                      {...controlProps}
+                      ref={addFirstInputRef}
+                      required
+                      type="email"
+                      value={addEmail}
+                      disabled={addBusy}
+                      onChange={(event) => setAddEmail(event.target.value)}
+                      placeholder="member@example.com"
+                    />
+                  )}
+                </FormField>
+
+                <FormField
+                  id="org-add-display-name"
+                  label="姓名"
+                  required
+                  disabled={addBusy}
+                >
+                  {(controlProps) => (
+                    <Input
+                      {...controlProps}
+                      required
+                      value={addDisplayName}
+                      disabled={addBusy}
+                      onChange={(event) =>
+                        setAddDisplayName(event.target.value)
+                      }
+                      placeholder="成员姓名"
+                    />
+                  )}
+                </FormField>
+
+                <FormField
+                  id="org-add-password"
+                  label="初始密码"
+                  required
+                  description="至少 12 个字符；只在此处输入或生成一次，本版本不发送邮件。"
+                  disabled={addBusy}
+                >
+                  {(controlProps) => (
+                    <div className="flex gap-2">
+                      <Input
+                        {...controlProps}
+                        required
+                        type="text"
+                        value={addPassword}
+                        disabled={addBusy}
+                        onChange={(event) => setAddPassword(event.target.value)}
+                        minLength={12}
+                        placeholder="至少 12 个字符"
+                        className="font-mono"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={addBusy}
+                        className="shrink-0"
+                        onClick={() => {
+                          const bytes = new Uint8Array(18);
+                          crypto.getRandomValues(bytes);
+                          setAddPassword(
+                            Array.from(bytes, (byte) =>
+                              byte.toString(36).padStart(2, "0"),
+                            ).join(""),
+                          );
+                        }}
+                      >
+                        生成
+                      </Button>
+                    </div>
+                  )}
+                </FormField>
+              </div>
+            ) : (
+              <FormField
+                id="org-add-user-id"
+                label="身份 ID"
+                required
+                disabled={addBusy}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    ref={addFirstInputRef}
+                    required
+                    value={addUserId}
+                    disabled={addBusy}
+                    onChange={(event) => setAddUserId(event.target.value)}
+                    placeholder="必须是已存在的身份（如 user-2）"
+                  />
+                )}
+              </FormField>
+            )}
+
+            <FormField
+              id="org-add-role"
+              label="组织角色"
+              required
+              disabled={addBusy}
+            >
+              {(controlProps) => (
+                <Select
+                  value={addRole}
+                  onValueChange={(val) => setAddRole(val as PermissionRole)}
+                  disabled={addBusy}
+                >
+                  <SelectTrigger
+                    id={controlProps.id}
+                    aria-required={controlProps["aria-required"]}
+                    className="w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MATRIX_ROLES.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {organizationRoleLabel(role)}（{role}）
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+
+            <DialogFooter className="border-t border-border pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={addBusy}
+                onClick={() => {
+                  setAddOpen(false);
+                  setAddError(null);
+                }}
+              >
+                取消
+              </Button>
+              <Button
                 type="submit"
+                loading={addBusy}
+                loadingText="正在保存…"
                 disabled={
                   addBusy ||
                   (addMode === "create"
@@ -518,310 +1004,282 @@ export const OrganizationMembersView: React.FC<
                       addPassword.length < 12
                     : !addUserId.trim())
                 }
-                className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
               >
-                {addBusy
-                  ? "正在保存…"
-                  : addMode === "create"
-                    ? "创建并加入"
-                    : "添加"}
-              </button>
-              <button
-                type="button"
-                className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                onClick={() => {
-                  setAddOpen(false);
-                  setAddError(null);
-                }}
-              >
-                取消
-              </button>
-            </div>
-          </div>
-          <p className="text-[11px] text-slate-400 leading-relaxed">
-            {addMode === "create"
-              ? "初始密码只在此处输入/生成一次；请通过安全渠道交付，成员首次登录必须修改。本版本不发送邮件。"
-              : NO_INVITATION_NOTE}
-          </p>
-          {addError && (
-            <p role="alert" className="text-xs text-rose-700 mt-2">
-              {addError}
-            </p>
-          )}
-        </form>
-      )}
+                {addMode === "create" ? "创建并加入" : "添加"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      <div className="flex-1 overflow-y-auto">
-        {members.length === 0 ? (
-          <ViewEmptyState
-            icon="person_add"
-            title="该组织还没有成员"
-            hint={NO_INVITATION_NOTE}
-            primary={{
-              label: "添加已有身份",
-              onClick: () => {
-                setAddOpen(true);
-                setAddError(null);
-              },
-            }}
-          />
-        ) : (
-          <div className="p-6 space-y-3">
-            {administrators.length === 1 && (
-              <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
-                当前仅有 1
-                名组织管理员；服务端会拒绝其降级或移除。请先任命其他管理员再变更。
-              </p>
-            )}
-            <ul className="space-y-2">
-              {members.map((member) => {
-                const isEditing = editing === member.userId;
-                return (
-                  <li
-                    key={member.userId}
-                    className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium text-slate-800 truncate">
-                          {member.displayName}
-                        </span>
-                        <span
-                          className={`text-[11px] px-2 py-0.5 rounded-full border ${ROLE_CHIP[member.role]}`}
-                        >
-                          {organizationRoleLabel(member.role)}（{member.role}）
-                        </span>
-                        {member.status === "disabled" && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full border bg-slate-100 text-slate-600 border-slate-300">
-                            已停用
-                          </span>
-                        )}
-                        {member.mustChangePassword && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
-                            待改密
-                          </span>
-                        )}
-                        {member.lastAdministrator && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
-                            最后管理员
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-1 truncate">
-                        {member.email ?? "未设置邮箱"}
-                      </p>
-                      <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate">
-                        {member.userId}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {isEditing ? (
-                        <>
-                          <div className="w-28">
-                            <UiSelect
-                              value={editRole}
-                              onChange={(val) =>
-                                setEditRole(val as PermissionRole)
-                              }
-                              aria-label={`设置 ${member.displayName} 的组织角色`}
-                              options={MATRIX_ROLES.map((role) => ({
-                                value: role,
-                                label: organizationRoleLabel(role),
-                              }))}
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            disabled={rowBusy}
-                            className="px-2.5 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
-                            onClick={() => void saveRole(member)}
-                          >
-                            {rowBusy ? "保存中…" : "保存"}
-                          </button>
-                          <button
-                            type="button"
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                            onClick={() => setEditing(null)}
-                          >
-                            取消
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                            onClick={() => openProfile(member)}
-                          >
-                            编辑资料
-                          </button>
-                          <button
-                            type="button"
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                            onClick={() => {
-                              setResetTarget(member);
-                              setResetPassword("");
-                              setResetError(null);
-                              setTemporaryPassword(null);
-                            }}
-                          >
-                            重置密码
-                          </button>
-                          <button
-                            type="button"
-                            disabled={rowBusy}
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
-                            onClick={() => void toggleStatus(member)}
-                          >
-                            {member.status === "disabled" ? "启用" : "停用"}
-                          </button>
-                          <button
-                            type="button"
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                            onClick={() => beginEdit(member)}
-                          >
-                            变更角色
-                          </button>
-                          <button
-                            type="button"
-                            disabled={rowBusy}
-                            title={
-                              member.lastAdministrator
-                                ? LAST_ORGANIZATION_ADMINISTRATOR
-                                : undefined
-                            }
-                            className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-xs font-medium text-rose-700 outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-50"
-                            onClick={() => void removeMember(member)}
-                          >
-                            移除
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            {nextCursor && (
-              <div className="pt-2 text-center">
-                <button
-                  type="button"
-                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                  onClick={() => void load(nextCursor)}
-                >
-                  加载更多
-                </button>
-              </div>
-            )}
-            <p className="text-[11px] text-slate-400 leading-relaxed pt-2">
-              {LAST_ORGANIZATION_ADMINISTRATOR}
-            </p>
-          </div>
-        )}
-      </div>
-
-      {profileEdit && (
-        <OverlayDialog
-          label="编辑账号资料"
-          onClose={() => setProfileEdit(null)}
+      <Dialog
+        open={Boolean(profileEdit)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && rowBusy) return;
+          if (!nextOpen) setProfileEdit(null);
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            profileNameInputRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            const opener = profileOpenerRef.current;
+            profileOpenerRef.current = null;
+            if (opener?.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
+          onEscapeKeyDown={(event) => {
+            if (rowBusy) event.preventDefault();
+          }}
         >
+          <DialogHeader>
+            <DialogTitle>编辑账号资料</DialogTitle>
+            <DialogDescription>
+              仅当该账号只属于当前组织时，组织管理员才能修改资料。
+            </DialogDescription>
+          </DialogHeader>
+
           <form
-            className="p-5 space-y-3"
+            className="space-y-4"
             onSubmit={(event) => void saveProfile(event)}
           >
-            <h3 className="text-sm font-semibold text-slate-800">
-              编辑账号资料
-            </h3>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              仅当该账号只属于当前组织时，组织管理员才能修改资料。
-            </p>
-            <label className="block text-xs text-slate-600">
-              姓名
-              <input
-                required
-                value={profileName}
-                onChange={(event) => setProfileName(event.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-              />
-            </label>
-            <label className="block text-xs text-slate-600">
-              邮箱
-              <input
-                type="email"
-                value={profileEmail}
-                onChange={(event) => setProfileEmail(event.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-              />
-            </label>
             {profileError && (
-              <div
-                role="alert"
-                className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
-              >
-                {profileError}
-              </div>
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{profileError}</AlertDescription>
+              </Alert>
             )}
-            <button
-              type="submit"
-              disabled={rowBusy}
-              className="w-full px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold disabled:opacity-60"
-            >
-              {rowBusy ? "正在保存…" : "保存"}
-            </button>
-          </form>
-        </OverlayDialog>
-      )}
 
-      {resetTarget && (
-        <OverlayDialog
-          label="重置成员密码"
-          onClose={() => setResetTarget(null)}
+            <FormField
+              id="org-profile-edit-name"
+              label="姓名"
+              required
+              disabled={rowBusy}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={profileNameInputRef}
+                  required
+                  value={profileName}
+                  disabled={rowBusy}
+                  onChange={(event) => setProfileName(event.target.value)}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="org-profile-edit-email"
+              label="邮箱"
+              disabled={rowBusy}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  type="email"
+                  value={profileEmail}
+                  disabled={rowBusy}
+                  onChange={(event) => setProfileEmail(event.target.value)}
+                />
+              )}
+            </FormField>
+
+            <DialogFooter className="border-t border-border pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={rowBusy}
+                onClick={() => setProfileEdit(null)}
+              >
+                取消
+              </Button>
+              <Button
+                type="submit"
+                loading={rowBusy}
+                loadingText="正在保存…"
+                disabled={rowBusy}
+              >
+                保存
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(resetTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && rowBusy) return;
+          if (!nextOpen) {
+            setResetTarget(null);
+            setTemporaryPassword(null);
+          }
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            resetInputRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            const opener = resetOpenerRef.current;
+            resetOpenerRef.current = null;
+            if (opener?.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
+          onEscapeKeyDown={(event) => {
+            if (rowBusy) event.preventDefault();
+          }}
         >
+          <DialogHeader>
+            <DialogTitle>
+              {resetTarget
+                ? `重置 ${resetTarget.displayName} 的密码`
+                : "重置成员密码"}
+            </DialogTitle>
+            <DialogDescription>
+              重置会撤销该账号全部会话并强制下次登录修改密码。留空则由服务器生成临时密码，只显示一次。
+            </DialogDescription>
+          </DialogHeader>
+
           <form
-            className="p-5 space-y-3"
+            className="space-y-4"
             onSubmit={(event) => void submitReset(event)}
           >
-            <h3 className="text-sm font-semibold text-slate-800">
-              重置 {resetTarget.displayName} 的密码
-            </h3>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              重置会撤销该账号全部会话并强制下次登录修改密码。留空则由服务器生成临时密码，只显示一次。
-            </p>
-            <label className="block text-xs text-slate-600">
-              临时密码（可选）
-              <input
-                type="text"
-                value={resetPassword}
-                onChange={(event) => setResetPassword(event.target.value)}
-                minLength={resetPassword ? 12 : undefined}
-                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
-                placeholder="留空自动生成"
-              />
-            </label>
-            {temporaryPassword && (
-              <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-                临时密码：
-                <code className="font-mono break-all">{temporaryPassword}</code>
-              </div>
-            )}
-            {resetError && (
-              <div
-                role="alert"
-                className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
-              >
-                {resetError}
-              </div>
-            )}
-            <button
-              type="submit"
+            <FormField
+              id="org-reset-temp-password"
+              label="临时密码（可选）"
               disabled={rowBusy}
-              className="w-full px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold disabled:opacity-60"
             >
-              {rowBusy ? "正在重置…" : "重置密码"}
-            </button>
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={resetInputRef}
+                  type="text"
+                  value={resetPassword}
+                  disabled={rowBusy}
+                  onChange={(event) => setResetPassword(event.target.value)}
+                  minLength={resetPassword ? 12 : undefined}
+                  className="font-mono"
+                  placeholder="留空自动生成"
+                />
+              )}
+            </FormField>
+
+            {temporaryPassword && (
+              <Alert variant="success" role="status">
+                <ConsoleIcon name="key" size={16} />
+                <AlertTitle>临时密码只显示一次</AlertTitle>
+                <AlertDescription className="w-full space-y-2">
+                  <div className="flex w-full items-center gap-2">
+                    <code className="flex-1 rounded-md border border-success-border bg-surface px-2.5 py-1.5 font-mono text-xs break-all text-foreground">
+                      {temporaryPassword}
+                    </code>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void copyTemporaryPassword()}
+                    >
+                      复制
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {resetError && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{resetError}</AlertDescription>
+              </Alert>
+            )}
+
+            <DialogFooter className="border-t border-border pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={rowBusy}
+                onClick={() => {
+                  setResetTarget(null);
+                  setTemporaryPassword(null);
+                }}
+              >
+                关闭
+              </Button>
+              <Button
+                type="submit"
+                loading={rowBusy}
+                loadingText="正在重置…"
+                disabled={rowBusy}
+              >
+                重置密码
+              </Button>
+            </DialogFooter>
           </form>
-        </OverlayDialog>
-      )}
-    </div>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmAction
+        open={Boolean(disableTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !rowBusy) setDisableTarget(null);
+        }}
+        title={
+          disableTarget
+            ? `停用成员「${disableTarget.displayName}」？`
+            : "停用成员"
+        }
+        description="现有会话与 API 令牌会立即失效。"
+        confirmLabel="确认停用"
+        confirmVariant="destructive"
+        confirming={rowBusy}
+        onConfirm={() => {
+          if (!disableTarget) return;
+          return toggleStatusDirect(disableTarget, "disabled");
+        }}
+        onCloseAutoFocus={(event) => {
+          const opener = confirmOpenerRef.current;
+          confirmOpenerRef.current = null;
+          if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
+      />
+
+      <ConfirmAction
+        open={Boolean(removeTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !rowBusy) setRemoveTarget(null);
+        }}
+        title={
+          removeTarget
+            ? `移除组织成员「${removeTarget.displayName}」？`
+            : "移除组织成员"
+        }
+        description="这会同时撤销其在组织内的项目、空间与文档直接授权；团队继承来源仍由团队名册决定。"
+        confirmLabel="确认移除"
+        confirmVariant="destructive"
+        confirming={rowBusy}
+        onConfirm={() => void confirmRemoveMember()}
+        onCloseAutoFocus={(event) => {
+          const opener = confirmOpenerRef.current;
+          confirmOpenerRef.current = null;
+          if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
+      />
+    </>
   );
 };

@@ -298,8 +298,8 @@ test("TopBar removes dead notification/help buttons and duplicate theme switcher
   );
   assert.match(membersPerms, /当前\{scopeTitle\}访问模式（可选）/);
   assert.doesNotMatch(membersPerms, /<datalist\b/);
-  assert.match(membersPerms, /<UiSelect[\s\S]{0,120}id="perm-grant-user"/);
-  assert.match(membersPerms, /<UiSelect[\s\S]{0,120}id="perm-grant-team"/);
+  assert.match(membersPerms, /<SelectTrigger[\s\S]{0,120}id="perm-grant-user"/);
+  assert.match(membersPerms, /<SelectTrigger[\s\S]{0,120}id="perm-grant-team"/);
 
   const analyticsView = fs.readFileSync(
     path.resolve(

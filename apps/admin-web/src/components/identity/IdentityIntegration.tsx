@@ -1,4 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Checkbox,
+  ConsoleIcon,
+  Input,
+  Label,
+  Textarea,
+} from "@docfabric/ui";
 import type { Organization } from "../../types.ts";
 import type { Tagged } from "../../services/editorService.ts";
 import {
@@ -10,6 +20,19 @@ import {
   type IdentityService,
 } from "../../services/identityService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import {
+  errorStatus,
+  viewErrorFrom,
+  type ViewError,
+} from "../common/listStates.ts";
+import {
+  AsyncState,
+  ConfirmAction,
+  FormField,
+  Section,
+  SettingsPage,
+  StatusBadge,
+} from "../patterns/index.ts";
 
 interface IdentityIntegrationProps {
   currentOrg: Organization;
@@ -72,6 +95,7 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   );
   const [form, setForm] = useState<FormState>(emptyForm);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<ViewError | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -82,20 +106,33 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
   const [bindSubject, setBindSubject] = useState("");
   const [binding, setBinding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [unbindTarget, setUnbindTarget] = useState<CoreIdentityAccount | null>(
+    null,
+  );
+  const [unbinding, setUnbinding] = useState(false);
 
-  const load = async () => {
+  const loadSeqRef = useRef(0);
+  const deleteOpenerRef = useRef<HTMLElement | null>(null);
+  const unbindOpenerRef = useRef<HTMLElement | null>(null);
+
+  const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
+    setLoadError(null);
     setError(null);
     setAccountsError(null);
     try {
       const tagged = await service.getProvider(organizationId);
+      if (seq !== loadSeqRef.current) return;
       setProvider(tagged);
       setForm(tagged ? formFrom(tagged.value) : emptyForm());
       if (tagged) {
         try {
           const page = await service.listAccounts(organizationId);
+          if (seq !== loadSeqRef.current) return;
           setAccounts(page.items);
         } catch (err) {
+          if (seq !== loadSeqRef.current) return;
           setAccounts([]);
           setAccountsError((err as Error).message);
         }
@@ -103,21 +140,33 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
         setAccounts([]);
       }
     } catch (err) {
-      setError((err as Error).message);
+      if (seq !== loadSeqRef.current) return;
+      setProvider(null);
+      setAccounts([]);
+      setLoadError(viewErrorFrom(err));
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
-  };
+  }, [organizationId, service]);
 
   useEffect(() => {
+    setProvider(null);
+    setAccounts([]);
+    setForm(emptyForm());
+    setLoadError(null);
+    setError(null);
+    setNotice(null);
+    setAccountsError(null);
+    setConfirmDelete(false);
+    setUnbindTarget(null);
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [organizationId, service]);
+  }, [load]);
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
   const save = async () => {
+    if (saving) return;
     setSaving(true);
     setNotice(null);
     setError(null);
@@ -129,12 +178,14 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
         allowedReturnUrls: splitUrls(form.allowedReturnUrls),
         enabled: form.enabled,
       };
-      if (form.clientSecret.trim())
+      if (form.clientSecret.trim()) {
         input.clientSecret = form.clientSecret.trim();
+      }
       if (!provider && !input.clientSecret) {
         setError("首次配置必须填写客户端 secret；保存后不会再回显。");
         return;
       }
+      const hadProvider = Boolean(provider);
       const tagged = await service.saveProvider(
         organizationId,
         input,
@@ -143,23 +194,29 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
       setProvider(tagged);
       setForm(formFrom(tagged.value));
       setNotice(
-        provider
+        hadProvider
           ? "身份提供方已更新（PUT + If-Match）；secret 保持加密存储。"
           : "身份提供方已创建（PUT + If-None-Match: *）。",
       );
-      if (provider) {
+      if (hadProvider) {
         const page = await service.listAccounts(organizationId);
         setAccounts(page.items);
       }
     } catch (err) {
-      setError((err as Error).message);
+      if (errorStatus(err) === 401) {
+        setProvider(null);
+        setAccounts([]);
+        setLoadError(viewErrorFrom(err));
+      } else {
+        setError((err as Error).message);
+      }
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async () => {
-    if (!provider) return;
+    if (!provider || saving) return;
     setSaving(true);
     setError(null);
     try {
@@ -170,13 +227,23 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
       setConfirmDelete(false);
       setNotice("身份提供方已删除；绑定与登录会话随之失效。");
     } catch (err) {
-      setError((err as Error).message);
+      if (errorStatus(err) === 401) {
+        setConfirmDelete(false);
+        setProvider(null);
+        setAccounts([]);
+        setLoadError(viewErrorFrom(err));
+      } else {
+        setConfirmDelete(false);
+        setError((err as Error).message);
+      }
     } finally {
       setSaving(false);
     }
   };
 
-  const bind = async () => {
+  const bind = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (binding) return;
     if (!bindUserId.trim() || !bindSubject.trim()) {
       setAccountsError("请填写组织成员 user ID 与 OIDC subject。");
       return;
@@ -198,124 +265,300 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
       setBindSubject("");
       setNotice("账号已绑定；该成员可用既有角色与继承授权登录。");
     } catch (err) {
-      setAccountsError((err as Error).message);
+      if (errorStatus(err) === 401) {
+        setProvider(null);
+        setAccounts([]);
+        setLoadError(viewErrorFrom(err));
+      } else {
+        setAccountsError((err as Error).message);
+      }
     } finally {
       setBinding(false);
     }
   };
 
-  const unbind = async (userId: string) => {
+  const confirmUnbind = async () => {
+    if (!unbindTarget || unbinding) return;
+    const target = unbindTarget;
+    setUnbinding(true);
     setAccountsError(null);
     setNotice(null);
     try {
-      await service.unbindAccount(organizationId, userId);
+      await service.unbindAccount(organizationId, target.userId);
       setAccounts((current) =>
-        current.filter((entry) => entry.userId !== userId),
+        current.filter((entry) => entry.userId !== target.userId),
       );
+      setUnbindTarget(null);
       setNotice("绑定已移除；该成员的下一次 SSO 登录会被拒绝。");
     } catch (err) {
-      setAccountsError((err as Error).message);
+      if (errorStatus(err) === 401) {
+        setUnbindTarget(null);
+        setProvider(null);
+        setAccounts([]);
+        setLoadError(viewErrorFrom(err));
+      } else {
+        setUnbindTarget(null);
+        setAccountsError((err as Error).message);
+      }
+    } finally {
+      setUnbinding(false);
     }
   };
 
+  if (loading) {
+    return (
+      <AsyncState
+        state="loading"
+        variant="page"
+        loadingLabel="正在加载身份配置…"
+      />
+    );
+  }
+
+  if (loadError) {
+    return (
+      <AsyncState
+        state="error"
+        variant="page"
+        error={loadError}
+        title="无法加载身份集成"
+        primaryAction={{ label: "重试加载", onClick: () => void load() }}
+      />
+    );
+  }
+
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
-      <div className="px-6 py-4 bg-white border-b border-slate-200">
-        <h1 className="text-lg font-semibold text-slate-800">身份集成</h1>
-        <p className="text-xs text-slate-500 mt-1">
-          每个组织最多一个 OIDC
-          身份提供方；登录只复用既有组织成员身份，不创建账号、不授予
-          Project，也不改变 P7-T001 的角色与继承模型。
-        </p>
-      </div>
+    <>
+      <SettingsPage
+        as="main"
+        header={{
+          title: "身份集成",
+          meta: (
+            <StatusBadge
+              tone={
+                provider ? (form.enabled ? "success" : "warning") : "neutral"
+              }
+              dot={Boolean(provider)}
+            >
+              {!provider ? "未配置" : form.enabled ? "已启用" : "已停用"}
+            </StatusBadge>
+          ),
+          description:
+            "每个组织最多一个 OIDC 身份提供方；登录只复用既有组织成员身份，不创建账号、不授予 Project，也不改变 P7-T001 的角色与继承模型。",
+        }}
+        banners={
+          (notice || error) && (
+            <div className="space-y-3">
+              {notice && (
+                <Alert variant="success" role="status">
+                  <ConsoleIcon name="check_circle" size={16} />
+                  <AlertDescription>{notice}</AlertDescription>
+                </Alert>
+              )}
+              {error && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )
+        }
+        aside={
+          <Section
+            id="identity-bindings-heading"
+            title="账号绑定"
+            description="只允许绑定当前组织已有的成员；未绑定账号登录返回 403 ACCOUNT_NOT_LINKED，非成员返回 403 ORGANIZATION_ACCESS_DENIED。"
+          >
+            {!provider ? (
+              <AsyncState
+                state="empty"
+                variant="compact"
+                icon="link_off"
+                title="尚未配置身份提供方"
+                description="先创建身份提供方，之后才能绑定组织成员。"
+              />
+            ) : (
+              <div className="space-y-4">
+                {accountsError && (
+                  <Alert variant="destructive">
+                    <ConsoleIcon name="error" size={16} />
+                    <AlertDescription>{accountsError}</AlertDescription>
+                  </Alert>
+                )}
 
-      {notice && (
-        <div
-          role="status"
-          className="px-6 py-2 bg-emerald-50 text-emerald-800 text-xs border-b border-emerald-200"
-        >
-          {notice}
-        </div>
-      )}
-      {error && (
-        <div
-          role="alert"
-          className="px-6 py-2 bg-rose-50 text-rose-800 text-xs border-b border-rose-200"
-        >
-          {error}
-        </div>
-      )}
+                <div className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-surface">
+                  {accounts.length === 0 ? (
+                    <AsyncState
+                      state="empty"
+                      variant="compact"
+                      icon="person_add"
+                      title="还没有绑定账号"
+                      description="在下方输入成员 user ID 与 IdP subject。"
+                    />
+                  ) : (
+                    accounts.map((account) => (
+                      <div
+                        key={account.userId}
+                        className="flex items-center justify-between gap-3 px-3 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-foreground">
+                            {account.displayName}
+                            <span className="ml-1.5 font-mono text-[10px] font-normal text-muted-foreground">
+                              {account.userId}
+                            </span>
+                          </p>
+                          <p className="truncate font-mono text-[11px] text-muted-foreground">
+                            {account.subject}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          disabled={unbinding}
+                          className="shrink-0 hover:border-destructive-border hover:bg-destructive-surface hover:text-destructive-surface-foreground"
+                          onClick={(event) => {
+                            unbindOpenerRef.current = event.currentTarget;
+                            setUnbindTarget(account);
+                          }}
+                        >
+                          解绑
+                        </Button>
+                      </div>
+                    ))
+                  )}
+                </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
-        {loading ? (
-          <p className="text-xs text-slate-500">正在加载身份配置…</p>
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] items-start max-w-6xl">
-            <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-slate-800">
-                  身份提供方
-                </h2>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full ${
-                    provider
-                      ? form.enabled
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-amber-50 text-amber-700"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
+                <form
+                  onSubmit={(event) => void bind(event)}
+                  className="space-y-3 border-t border-border pt-3"
                 >
-                  {!provider ? "未配置" : form.enabled ? "已启用" : "已停用"}
-                </span>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    <FormField
+                      id="identity-bind-user"
+                      label="成员 user ID"
+                      disabled={binding}
+                    >
+                      {(controlProps) => (
+                        <Input
+                          {...controlProps}
+                          value={bindUserId}
+                          disabled={binding}
+                          onChange={(event) =>
+                            setBindUserId(event.target.value)
+                          }
+                          placeholder="user-editor-1"
+                        />
+                      )}
+                    </FormField>
+
+                    <FormField
+                      id="identity-bind-subject"
+                      label="IdP subject"
+                      disabled={binding}
+                    >
+                      {(controlProps) => (
+                        <Input
+                          {...controlProps}
+                          value={bindSubject}
+                          disabled={binding}
+                          onChange={(event) =>
+                            setBindSubject(event.target.value)
+                          }
+                        />
+                      )}
+                    </FormField>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    loading={binding}
+                    loadingText="绑定中…"
+                    disabled={binding}
+                  >
+                    绑定账号
+                  </Button>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    不做 JIT 自动建账号，也不做 directory
+                    sync；绑定必须由组织管理员显式完成。
+                  </p>
+                </form>
               </div>
-
-              <div>
-                <label
-                  htmlFor="identity-issuer"
-                  className="text-[11px] text-slate-500"
-                >
-                  Issuer
-                </label>
-                <input
-                  id="identity-issuer"
+            )}
+          </Section>
+        }
+      >
+        <Section
+          id="identity-provider-heading"
+          title="身份提供方"
+          actions={
+            <StatusBadge
+              tone={
+                provider ? (form.enabled ? "success" : "warning") : "neutral"
+              }
+            >
+              {!provider ? "未配置" : form.enabled ? "已启用" : "已停用"}
+            </StatusBadge>
+          }
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+            className="space-y-4"
+          >
+            <FormField
+              id="identity-issuer"
+              label="Issuer"
+              required
+              description="必须是绝对 HTTPS URL；discovery、JWKS 与 ID Token 的 iss 均以它为准。"
+              disabled={saving}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
                   value={form.issuer}
+                  disabled={saving}
                   onChange={(event) => update("issuer", event.target.value)}
                   placeholder="https://idp.example.com"
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
-                  必须是绝对 HTTPS URL；discovery、JWKS 与 ID Token 的 iss
-                  均以它为准。
-                </p>
-              </div>
+              )}
+            </FormField>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="identity-client-id"
-                    className="text-[11px] text-slate-500"
-                  >
-                    Client ID
-                  </label>
-                  <input
-                    id="identity-client-id"
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                id="identity-client-id"
+                label="Client ID"
+                required
+                disabled={saving}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
                     value={form.clientId}
+                    disabled={saving}
                     onChange={(event) => update("clientId", event.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
-                </div>
-                <div>
-                  <label
-                    htmlFor="identity-client-secret"
-                    className="text-[11px] text-slate-500"
-                  >
-                    Client secret
-                  </label>
-                  <input
-                    id="identity-client-secret"
+                )}
+              </FormField>
+
+              <FormField
+                id="identity-client-secret"
+                label="Client secret"
+                required={!provider}
+                disabled={saving}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
                     type="password"
                     autoComplete="new-password"
                     value={form.clientSecret}
+                    disabled={saving}
                     onChange={(event) =>
                       update("clientSecret", event.target.value)
                     }
@@ -324,216 +567,148 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
                         ? "已加密存储；留空表示保持不变"
                         : "首次配置必填"
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
-                </div>
-              </div>
+                )}
+              </FormField>
+            </div>
 
-              <div>
-                <label
-                  htmlFor="identity-callback"
-                  className="text-[11px] text-slate-500"
-                >
-                  回调地址（Callback URL）
-                </label>
-                <input
-                  id="identity-callback"
+            <FormField
+              id="identity-callback"
+              label="回调地址（Callback URL）"
+              required
+              description="需与 IdP 注册值完全一致；服务端只用已保存配置发起和校验回调。"
+              disabled={saving}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
                   value={form.callbackUrl}
+                  disabled={saving}
                   onChange={(event) =>
                     update("callbackUrl", event.target.value)
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
-                  需与 IdP 注册值完全一致；服务端只用已保存配置发起和校验回调。
-                </p>
-              </div>
+              )}
+            </FormField>
 
-              <div>
-                <label
-                  htmlFor="identity-return-urls"
-                  className="text-[11px] text-slate-500"
-                >
-                  允许的登录后返回地址（每行一个，显式白名单）
-                </label>
-                <textarea
-                  id="identity-return-urls"
+            <FormField
+              id="identity-return-urls"
+              label="允许的登录后返回地址（每行一个，显式白名单）"
+              description="不在白名单的 returnTo 会在发起登录时返回 400 REDIRECT_URI_NOT_ALLOWED；不接受前缀或 Host 推导。"
+              disabled={saving}
+            >
+              {(controlProps) => (
+                <Textarea
+                  {...controlProps}
                   rows={3}
                   value={form.allowedReturnUrls}
+                  disabled={saving}
                   onChange={(event) =>
                     update("allowedReturnUrls", event.target.value)
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="font-mono"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
-                  不在白名单的 returnTo 会在发起登录时返回 400
-                  REDIRECT_URI_NOT_ALLOWED；不接受前缀或 Host 推导。
-                </p>
-              </div>
+              )}
+            </FormField>
 
-              <label className="flex items-center gap-2 text-xs text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={form.enabled}
-                  onChange={(event) => update("enabled", event.target.checked)}
-                />
+            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/35 px-3 py-2.5">
+              <Checkbox
+                id="identity-enabled"
+                checked={form.enabled}
+                disabled={saving}
+                onCheckedChange={(checked) =>
+                  update("enabled", checked === true)
+                }
+                className="mt-0.5"
+              />
+              <Label
+                htmlFor="identity-enabled"
+                className="cursor-pointer text-xs leading-relaxed font-normal text-foreground"
+              >
                 启用该身份提供方（停用后登录返回 409
                 IDENTITY_PROVIDER_DISABLED）
-              </label>
+              </Label>
+            </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+              <Button
+                type="submit"
+                loading={saving}
+                loadingText={provider ? "保存中…" : "创建中…"}
+                disabled={saving}
+              >
+                {provider ? "保存配置" : "创建配置"}
+              </Button>
+              {provider && (
+                <Button
                   type="button"
+                  variant="outline"
                   disabled={saving}
-                  onClick={() => void save()}
-                  className="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="border-destructive-border text-destructive-surface-foreground hover:bg-destructive-surface"
+                  onClick={(event) => {
+                    deleteOpenerRef.current = event.currentTarget;
+                    setConfirmDelete(true);
+                  }}
                 >
-                  {provider ? "保存配置" : "创建配置"}
-                </button>
-                {provider && !confirmDelete && (
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => setConfirmDelete(true)}
-                    className="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-rose-400"
-                  >
-                    删除配置
-                  </button>
-                )}
-                {confirmDelete && (
-                  <span className="flex items-center gap-2 text-[11px] text-rose-700">
-                    删除会撤销该组织的全部 SSO 会话。
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => void remove()}
-                      className="px-2 py-1 rounded bg-rose-600 text-white font-semibold disabled:opacity-50"
-                    >
-                      确认删除
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="px-2 py-1 rounded border border-slate-200 text-slate-600"
-                    >
-                      取消
-                    </button>
-                  </span>
-                )}
-              </div>
-              <p className="text-[10px] text-slate-400">
-                写操作使用条件请求：创建发 If-None-Match: *，更新与删除发
-                If-Match；并发冲突返回 412，缺少前置条件返回 428。secret
-                只在写入时传输，任何读取接口只返回 hasClientSecret。
-              </p>
-            </section>
-
-            <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-800">
-                  账号绑定
-                </h2>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  只允许绑定当前组织已有的成员；未绑定账号登录返回 403
-                  ACCOUNT_NOT_LINKED，非成员返回 403
-                  ORGANIZATION_ACCESS_DENIED。
-                </p>
-              </div>
-
-              {!provider ? (
-                <p className="text-xs text-slate-500">
-                  先创建身份提供方，之后才能绑定组织成员。
-                </p>
-              ) : (
-                <>
-                  {accountsError && (
-                    <div role="alert" className="text-[11px] text-rose-700">
-                      {accountsError}
-                    </div>
-                  )}
-                  <div className="rounded-lg border border-slate-200 divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                    {accounts.length === 0 ? (
-                      <p className="p-3 text-[11px] text-slate-400">
-                        还没有绑定账号；在下方输入成员 user ID 与 IdP subject。
-                      </p>
-                    ) : (
-                      accounts.map((account) => (
-                        <div
-                          key={account.userId}
-                          className="flex items-center justify-between gap-3 px-3 py-2"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs text-slate-800 truncate">
-                              {account.displayName}
-                              <span className="ml-1 text-[10px] text-slate-400 font-mono">
-                                {account.userId}
-                              </span>
-                            </p>
-                            <p className="text-[10px] text-slate-500 font-mono truncate">
-                              {account.subject}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void unbind(account.userId)}
-                            className="px-2 py-1 rounded border border-slate-200 text-[11px] text-slate-600 hover:border-rose-300 hover:text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400"
-                          >
-                            解绑
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="identity-bind-user"
-                        className="text-[11px] text-slate-500"
-                      >
-                        成员 user ID
-                      </label>
-                      <input
-                        id="identity-bind-user"
-                        value={bindUserId}
-                        onChange={(event) => setBindUserId(event.target.value)}
-                        placeholder="user-editor-1"
-                        className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="identity-bind-subject"
-                        className="text-[11px] text-slate-500"
-                      >
-                        IdP subject
-                      </label>
-                      <input
-                        id="identity-bind-subject"
-                        value={bindSubject}
-                        onChange={(event) => setBindSubject(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
-                      />
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={binding}
-                    onClick={() => void bind()}
-                    className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-slate-500"
-                  >
-                    绑定账号
-                  </button>
-                  <p className="text-[10px] text-slate-400">
-                    不做 JIT 自动建账号，也不做 directory
-                    sync；绑定必须由组织管理员显式完成。
-                  </p>
-                </>
+                  删除配置
+                </Button>
               )}
-            </section>
-          </div>
-        )}
-      </div>
-    </div>
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              写操作使用条件请求：创建发 If-None-Match: *，更新与删除发
+              If-Match；并发冲突返回 412，缺少前置条件返回 428。secret
+              只在写入时传输，任何读取接口只返回 hasClientSecret。
+            </p>
+          </form>
+        </Section>
+      </SettingsPage>
+
+      <ConfirmAction
+        open={confirmDelete}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !saving) setConfirmDelete(false);
+        }}
+        title="删除身份提供方配置？"
+        description="删除会撤销该组织的全部 SSO 会话，且已加密存储的客户端密钥无法恢复。"
+        confirmLabel="确认删除"
+        confirmVariant="destructive"
+        confirming={saving}
+        onConfirm={() => void remove()}
+        onCloseAutoFocus={(event) => {
+          const opener = deleteOpenerRef.current;
+          deleteOpenerRef.current = null;
+          if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
+      />
+
+      <ConfirmAction
+        open={Boolean(unbindTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !unbinding) setUnbindTarget(null);
+        }}
+        title={
+          unbindTarget
+            ? `解绑成员「${unbindTarget.displayName}」？`
+            : "解绑 SSO 账号"
+        }
+        description="解绑后该成员的下一次 SSO 登录会被拒绝（ACCOUNT_NOT_LINKED），但不移除其组织成员身份。"
+        confirmLabel="确认解绑"
+        confirmVariant="destructive"
+        confirming={unbinding}
+        onConfirm={() => void confirmUnbind()}
+        onCloseAutoFocus={(event) => {
+          const opener = unbindOpenerRef.current;
+          unbindOpenerRef.current = null;
+          if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
+      />
+    </>
   );
 };
