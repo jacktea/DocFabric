@@ -1,0 +1,106 @@
+$ tsc && vite build
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 3431 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                               0.94 kB │ gzip:   0.44 kB
+dist/assets/inter-vietnamese-400-normal-DMkecbls.woff2        4.97 kB
+dist/assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2        5.10 kB
+dist/assets/inter-vietnamese-700-normal-DlLaEgI2.woff2        5.10 kB
+dist/assets/inter-vietnamese-500-normal-DOriooB6.woff2        5.11 kB
+dist/assets/inter-greek-ext-400-normal-DGGRlc-M.woff2         5.26 kB
+dist/assets/inter-greek-ext-500-normal-C4iEst2y.woff2         5.42 kB
+dist/assets/inter-greek-ext-600-normal-DRtmH8MT.woff2         5.43 kB
+dist/assets/inter-greek-ext-700-normal-qfdV9bQt.woff2         5.44 kB
+dist/assets/inter-vietnamese-400-normal-Bbgyi5SW.woff         6.50 kB
+dist/assets/inter-vietnamese-500-normal-mJboJaSs.woff         6.59 kB
+dist/assets/inter-vietnamese-700-normal-BZaoP0fm.woff         6.63 kB
+dist/assets/inter-vietnamese-600-normal-BuLX-rYi.woff         6.64 kB
+dist/assets/inter-greek-ext-400-normal-KugGGMne.woff          7.06 kB
+dist/assets/inter-greek-ext-500-normal-2j5mBUwD.woff          7.19 kB
+dist/assets/inter-greek-ext-600-normal-B8X0CLgF.woff          7.21 kB
+dist/assets/inter-greek-ext-700-normal-BoQ6DsYi.woff          7.21 kB
+dist/assets/inter-cyrillic-400-normal-obahsSVq.woff2          7.71 kB
+dist/assets/inter-greek-400-normal-B4URO6DV.woff2             7.77 kB
+dist/assets/inter-cyrillic-500-normal-BasfLYem.woff2          7.90 kB
+dist/assets/inter-cyrillic-700-normal-CjBOestx.woff2          7.90 kB
+dist/assets/inter-greek-500-normal-BIZE56-Y.woff2             7.92 kB
+dist/assets/inter-greek-700-normal-C3JjAnD8.woff2             7.92 kB
+dist/assets/inter-greek-600-normal-plRanbMR.woff2             7.94 kB
+dist/assets/inter-cyrillic-600-normal-CWCymEST.woff2          7.97 kB
+dist/assets/inter-cyrillic-400-normal-HOLc17fK.woff           9.78 kB
+dist/assets/inter-cyrillic-700-normal-DrXBdSj3.woff           9.91 kB
+dist/assets/inter-greek-400-normal-q2sYcFCs.woff              9.92 kB
+dist/assets/inter-cyrillic-600-normal-4D_pXhcN.woff           9.93 kB
+dist/assets/inter-cyrillic-500-normal-CxZf_p3X.woff           9.94 kB
+dist/assets/inter-greek-500-normal-Xzm54t5V.woff              9.98 kB
+dist/assets/inter-greek-700-normal-BUv2fZ6O.woff              9.98 kB
+dist/assets/inter-greek-600-normal-BZpKdvQh.woff             10.03 kB
+dist/assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2     10.23 kB
+dist/assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2     10.43 kB
+dist/assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2     10.48 kB
+dist/assets/inter-cyrillic-ext-700-normal-BjwYoWNd.woff2     10.49 kB
+dist/assets/inter-cyrillic-ext-400-normal-DQukG94-.woff      13.33 kB
+dist/assets/inter-cyrillic-ext-700-normal-LO58E6JB.woff      13.40 kB
+dist/assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff      13.45 kB
+dist/assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff      13.46 kB
+dist/assets/inter-latin-400-normal-C38fXH4l.woff2            23.66 kB
+dist/assets/inter-latin-500-normal-Cerq10X2.woff2            24.27 kB
+dist/assets/inter-latin-700-normal-Yt3aPRUw.woff2            24.35 kB
+dist/assets/inter-latin-600-normal-LgqL8muc.woff2            24.45 kB
+dist/assets/inter-latin-400-normal-CyCys3Eg.woff             30.69 kB
+dist/assets/inter-latin-600-normal-CiBQ2DWP.woff             31.26 kB
+dist/assets/inter-latin-500-normal-BL9OpVg8.woff             31.28 kB
+dist/assets/inter-latin-700-normal-BLAVimhd.woff             31.32 kB
+dist/assets/inter-latin-ext-400-normal-C1nco2VV.woff2        35.00 kB
+dist/assets/inter-latin-ext-500-normal-CV4jyFjo.woff2        36.02 kB
+dist/assets/inter-latin-ext-700-normal-Ca8adRJv.woff2        36.24 kB
+dist/assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2        36.26 kB
+dist/assets/inter-latin-ext-400-normal-77YHD8bZ.woff         47.56 kB
+dist/assets/inter-latin-ext-500-normal-BxGbmqWO.woff         48.49 kB
+dist/assets/inter-latin-ext-700-normal-TidjK2hL.woff         48.63 kB
+dist/assets/inter-latin-ext-600-normal-CIVaiw4L.woff         48.66 kB
+dist/assets/material-symbols-outlined-D_27-b_z.woff2      4,025.76 kB
+dist/assets/styles-DpT87Bo4.css                              13.10 kB │ gzip:   2.92 kB
+dist/assets/styles-DPpWFUUq.css                              37.69 kB │ gzip:   7.69 kB
+dist/assets/index-Cyd-mshl.css                              155.53 kB │ gzip:  25.32 kB
+dist/assets/DatePicker-CrwS8-aw.js                            0.17 kB │ gzip:   0.15 kB
+dist/assets/blockLink-C92g02cQ.js                             0.33 kB │ gzip:   0.23 kB
+dist/assets/with-selector-D0VY0UHr.js                         1.63 kB │ gzip:   0.72 kB
+dist/assets/ApiDefinitionChips-C3WS1ftH.js                    5.04 kB │ gzip:   2.16 kB
+dist/assets/governanceService-Cznku_Uz.js                     8.69 kB │ gzip:   3.33 kB
+dist/assets/projectAdminService-CRfHk_lj.js                   9.47 kB │ gzip:   3.32 kB
+dist/assets/ProjectSearchView-K_XuyCcS.js                     9.86 kB │ gzip:   3.67 kB
+dist/assets/AnalyticsDashboardView-BpVrvoeD.js               11.96 kB │ gzip:   4.49 kB
+dist/assets/ProjectSettingsView-CxU8Nwuz.js                  13.32 kB │ gzip:   4.54 kB
+dist/assets/AssetPickerModal-BULo2AU2.js                     14.98 kB │ gzip:   5.02 kB
+dist/assets/mockData-CcdIoyoU.js                             16.52 kB │ gzip:   4.46 kB
+dist/assets/VersionManagementView-BcZuefni.js                16.76 kB │ gzip:   6.54 kB
+dist/assets/SnippetManagementView-4jKA_imT.js                17.55 kB │ gzip:   6.66 kB
+dist/assets/ApiDefinitionManagementView-BXy_Emjg.js          17.89 kB │ gzip:   5.72 kB
+dist/assets/FaqManagementView-jt1v6tL0.js                    19.18 kB │ gzip:   7.07 kB
+dist/assets/GovernanceDashboardView-Crin1me3.js              19.61 kB │ gzip:   6.28 kB
+dist/assets/SnippetEditorView-V9SAVXta.js                    20.21 kB │ gzip:   6.36 kB
+dist/assets/MembersPermissionsView-DDCmF_px.js               27.22 kB │ gzip:   8.28 kB
+dist/assets/dialogA11y-BiZI4jSh.js                           31.48 kB │ gzip:  10.35 kB
+dist/assets/apiDefinitionService-Fl_aYiKD.js                 34.11 kB │ gzip:   9.78 kB
+dist/assets/ProjectOverviewView-BBqid1l1.js                  37.40 kB │ gzip:  11.00 kB
+dist/assets/FaqEditorView-Dq1iNnRs.js                        39.79 kB │ gzip:  10.86 kB
+dist/assets/ApiDefinitionDetailView-qM68aIId.js              86.82 kB │ gzip:  19.03 kB
+dist/assets/UiShowcasePage-fS53Uywm.js                       88.77 kB │ gzip:  26.87 kB
+dist/assets/DocumentEditor-D6neVxu2.js                      123.25 kB │ gzip:  32.90 kB
+dist/assets/useInlineDocumentLinks-CNVITrtz.js              142.75 kB │ gzip:  37.15 kB
+dist/assets/AsyncState-iSLdXQjq.js                          154.86 kB │ gzip:  41.00 kB
+dist/assets/SiteManagementView-Ctv_gmaU.js                  158.29 kB │ gzip:  40.16 kB
+dist/assets/listStates-C8WuOPe5.js                          255.04 kB │ gzip:  81.65 kB
+dist/assets/styles-Vz9-hNBU.js                              367.51 kB │ gzip:  30.51 kB
+dist/assets/core-BXdrkk3b.js                                434.00 kB │ gzip: 133.67 kB
+dist/assets/index-CuzVaYAU.js                               719.36 kB │ gzip: 198.62 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 334ms

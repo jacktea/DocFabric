@@ -22,16 +22,16 @@
     {
       "path": "apps/admin-web/src/components/analytics/AnalyticsDashboardView.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "9f82f76f46da0b62b1df97496a1aa741f68bc9bd7d57c82863e4500901edc633",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/analytics/AnalyticsTrend.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "34eb7e6435b4cdd8dac954e792a2f3109648994e0c9b5a45f96408e8325ad70c",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/api/ApiContractOperationsTab.tsx",
@@ -345,9 +345,9 @@
     {
       "path": "apps/admin-web/src/components/governance/GovernanceDashboardView.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "4da14e47bc74d4ed4c082504840c21a3a6802fb087196e96f06c82b745bd3941",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/hub/CreateProjectModal.tsx",
@@ -497,9 +497,9 @@
     {
       "path": "apps/admin-web/src/components/overview/ProjectOverviewView.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "4a9aad5b9e691b989d9ca2c27b762aed4208e5d9f0acc7e122d8353ab4dc518a",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/search/HighlightText.tsx",
@@ -526,11 +526,18 @@
       "p2_t057_note": "Migrated onto patterns ListPage, FilterToolbar, AsyncState, StatusBadge, PaginationBar, and @docfabric/ui Card/Button/ConsoleIcon with AbortController + sequence guard against stale responses."
     },
     {
+      "path": "apps/admin-web/src/components/patterns/SelectControl.tsx",
+      "issue": "P2-T060",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/P2-T060.md"
+    },
+    {
       "path": "apps/admin-web/src/components/settings/ProjectSettingsView.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "613b32d2693cb5ec2c1977dd56743ffb6522c58bb4ff1a0348675e1e8feb4844",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/shell/ProjectAppShell.tsx",
@@ -663,72 +670,72 @@
     {
       "path": "apps/admin-web/src/components/spaces/AddDocumentMembershipModal.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "7fcb9a5f9c71b30c60f0a454bf8fe45e7bfa85e9e172980cf772c4601feb8146",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/ArchiveSpaceModal.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "b1c9136c24466b14ab19dbf654b82edb3e99c346935f43fe92bc1dbd56a28d53",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/CreateSpaceModal.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "8e352f2ed9ae34a74996bf3401d6ee6554a067313e14af1d1b9b1617e2717f8e",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceContentStructureTab.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "c9880d9c573bc191238ff6dddd0a7017f2784e0766b755db819207f0e00555df",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceDetailView.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "486dedcf65871f0d81389b5927c0e12880dfc218ce8b6696394767eaebe56320",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceListView.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "7b52b90c0f28cfb1f2b60c8cdb0c5a5bcd9f026940649edbe47efab2b4c01e74",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceMetadataFields.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "4de621c8919d34f93405ce23c96b8fe7311020b38cd7ea114aa7a159dcfaadd6",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceOverviewTab.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "a26b46056eccde290b815dfe36defff41c7722c1bf6ad4ae85bb82c78e3191f2",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpacePermissionsTab.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "6d4d0b93a77755b8700fd8f82c0341e38a0f97bdb447f8c84debb0ebf2f01d83",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceSettingsTab.tsx",
       "issue": "P2-T060",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "35169bc94a4dc823e44abf83ba5f1abfa717d571e493f7cf33aef981e4ba8878",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/teams/TeamsHub.tsx",
@@ -968,5 +975,18 @@
       "services/coreApiTypes.ts, services/documentService.ts, types.ts (有效授权、Space 生命周期与文档读取取消)"
     ],
     "note": "Document、FAQ、Snippet 列表/创建与分类、预览迁移，编辑器与审阅仍归 T064/T065。Document 批量改负责人用正式治理 ETag，批量受众和文档归档待正式能力。"
+  },
+  "p2_t060_space_project_operations": {
+    "date": "2026-11-17",
+    "status": "Done",
+    "candidate": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+    "evidence": "docs/issues/evidence/P2-T060.md",
+    "adjacent_adapters": [
+      "apps/admin-web/src/App.tsx、components/shell/WorkspaceSlot.tsx（已解析项目上下文和挂载隔离）",
+      "components/patterns/ConfirmAction.tsx（受控 AlertDialog 打开焦点）",
+      "packages/ui/src/components/date-picker.tsx（按钮 ARIA 属性修正）",
+      "scripts/space-settings-browser.mjs（T059 AlertDialog 与实测焦点定位）"
+    ],
+    "note": "Space、Project 设置/总览、治理、Analytics 迁移。沿用 T056 版本页和正式发布/权限契约。"
   }
 }

@@ -1,3 +1,7 @@
+## 2026-11-17 P2-T060 空间项目设置治理与分析迁移
+
+[P2-T060](docs/issues/phase-2/P2-T060.md) **Done / self_review_passed（自审，非独立审查）**，本地候选 `ef6de2c`。Space 管理及四标签、Project 设置与总览、治理详情及 Analytics 迁移至共享 UI，沿用 T056 版本页。真实 Core/PostgreSQL/Chromium 复验条件写与冲突、Collection 同 Space 与可空 Primary、治理过滤与 Analytics 掩码拒绝、UTC 日期筛选及两级归档。七次读回的 Active Publication、build、manifest 与制品摘要一致。Tier 1 四项工程检查退出 0，13 个代表场景 axe 零违规，pine / 1440px 与 midnight / 390px 无外层横向溢出。保留 UTC 日界历史缺口与 V1 就绪跟踪，按 T066/T067 推迟全局检查。仅本地提交。[证据](docs/issues/evidence/P2-T060.md) · [命令台账](docs/issues/evidence/P2-T060-commands.json) · [下一候选 P2-T061](docs/issues/handoffs/P2-T061-next-session.md)
+
 ## 2026-11-17 P2-T059 文档 FAQ 与复用内容列表迁移
 
 [P2-T059](docs/issues/phase-2/P2-T059.md) **Done / self_review_passed（自审，非独立审查）**，本地实现候选 `56ee0f6`。Document、FAQ、Snippet 列表、筛选、分页和创建对话框迁移到 `@docfabric/ui` 与共享页面模式。真实 Core/PostgreSQL/Chromium 通过三类创建幂等重试、失序响应、项目切换、四角色、Space/Project 归档只读、FAQ 分类与检索分页、Snippet 精确修订预览及批量修改负责人部分失败（`409 ARCHIVED`）。文档批量受众及归档受契约缺口限制，入口明确不可用。Tier 1 格式、两包 lint/test（8/8、495/495）、管理端构建和 Chromium/axe 验收通过，pine / 1440px 与 midnight / 390px 抽检无外层横向溢出。全局项登记 `DEFERRED_TO_T066` / `DEFERRED_TO_T067`，既有 V1 readiness 缺口仍开放。仅本地提交。[证据](docs/issues/evidence/P2-T059.md) · [命令台账](docs/issues/evidence/P2-T059-commands.json) · [下一候选 P2-T060](docs/issues/handoffs/P2-T060-next-session.md)

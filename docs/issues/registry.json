@@ -2406,10 +2406,14 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "空间项目设置治理与分析迁移",
-      "status": "Planned",
+      "status": "Done",
+      "review": "self_review_passed",
       "specification": "execution",
       "depends_on": ["P2-T056", "P2-T052", "P8-EXIT"],
-      "owner": null,
+      "owner": "Codex",
+      "baseline": "codex/admin-ui-shadcn@9e605fb76ecba81bb6d5c37af48f8efca08628cd",
+      "candidate": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+      "evidence": "evidence/P2-T060.md",
       "path": "phase-2/P2-T060.md"
     },
     {

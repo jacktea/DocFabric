@@ -1,0 +1,270 @@
+{
+  "issue": "P2-T060",
+  "timezone": "Asia/Shanghai",
+  "date": "2026-11-17",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline_commit": "9e605fb76ecba81bb6d5c37af48f8efca08628cd",
+  "candidate_commit": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+  "verification_tier": 1,
+  "toolchain": {
+    "platform": "macOS arm64",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "go": "1.25.5",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "tailwind_vite": "4.3.5",
+    "radix_ui": "1.8.1",
+    "react_day_picker": "10.0.2",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "chrome_settings": "157.0.8103.79",
+    "chromium": "159.0.8154.6",
+    "docker": "29.4.0",
+    "postgres": "17.2",
+    "postgres_image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3",
+    "migrations": 48,
+    "meilisearch": "1.55.0 (deploy/compose.yaml)",
+    "rustfs": "1.0.3 (deploy/compose.yaml)",
+    "openapi": "0.66.0"
+  },
+  "environment": {
+    "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin",
+    "GOTOOLCHAIN": "local"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm format",
+      "exit_code": 0,
+      "started_at_utc": "2026-11-17T14:11:36Z",
+      "ended_at_utc": "2026-11-17T14:11:44Z",
+      "candidate_commit": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+      "result": "根格式化完成。",
+      "evidence": "logs/P2-T060/format-excerpt.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint",
+      "exit_code": 0,
+      "started_at_utc": "2026-11-17T14:11:44Z",
+      "ended_at_utc": "2026-11-17T14:11:55Z",
+      "candidate_commit": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+      "result": "两包 Prettier、tsc 与 UI 消费边界通过。",
+      "evidence": "logs/P2-T060/lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web test",
+      "exit_code": 0,
+      "started_at_utc": "2026-11-17T14:11:55Z",
+      "ended_at_utc": "2026-11-17T14:11:59Z",
+      "candidate_commit": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+      "result": "8/8 UI，495/495 Admin Web。UI test 先构建 dist，后续 Admin Web 生产构建消费候选共享包。",
+      "evidence": "logs/P2-T060/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "started_at_utc": "2026-11-17T14:11:59Z",
+      "ended_at_utc": "2026-11-17T14:12:06Z",
+      "candidate_commit": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+      "result": "生产构建通过。Vite 提示大于 500 kB chunk。",
+      "evidence": "logs/P2-T060/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/final node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 0,
+      "started_at_utc": "2026-11-17T14:12:06Z",
+      "ended_at_utc": "2026-11-17T14:12:48Z",
+      "candidate_commit": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+      "result": "一次性真实 PostgreSQL/Core/Worker/Meilisearch/RustFS/Chromium 链路，通过设置、Collection、治理和分析读数/权限、归档/制品对照、焦点与 axe。",
+      "evidence": "logs/P2-T060/browser.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --check 9e605fb76ecba81bb6d5c37af48f8efca08628cd..HEAD",
+      "exit_code": 0,
+      "started_at_utc": "2026-11-17T14:12:48Z",
+      "ended_at_utc": "2026-11-17T14:12:48Z",
+      "candidate_commit": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+      "result": "实现候选无空白差异诊断。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --exit-code HEAD -- apps packages scripts docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 0,
+      "started_at_utc": "2026-11-17T14:12:48Z",
+      "ended_at_utc": "2026-11-17T14:12:48Z",
+      "candidate_commit": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
+      "result": "实跑后实现及验收脚本与候选字节一致。"
+    }
+  ],
+  "earlier_candidate": {
+    "sha": "99051e95e067d5842490a993777d05eb752fa34e",
+    "commands": "同本表正式命令，退出码和 UTC 起止时间见台账。",
+    "evidence": "logs/P2-T060/candidate-99051e9-exits.tsv",
+    "result": "全通过。视觉复核发现已存合法默认语言 de-DE 显示为空，修正并新增真实断言后重新冻结。"
+  },
+  "development_browser_attempts": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 1,
+      "command": "node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "Document 正文实际内联在 manifest.body，首版脚本错误查找 resource。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 2,
+      "command": "node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "沿用设置脚本原先监听原生 confirm，T059 改为 AlertDialog 后更新实际断言。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 3,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev03 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "axe 检出 midnight 空间选中行对比度不足，调整所选背景。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 4,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev04 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "早于 Radix 关闭动画结束检查焦点，改为等待确实归还。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 5,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev05 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "权限页按钮引号导致错误定位，改用角色及可访问名称。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 6,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev06 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "axe 检出权限说明半透明及状态色对比度不足，改用语义表面令牌。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 7,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev07 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "空间列表测试需等真实表格完成，进入错误时补充 DOM 观测。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 8,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev08 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "结构页有两个同名标题，定位限定一级标题。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 9,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev09 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "空间列表等真实表格触发 400，诊断请求路径。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 10,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev10 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "正式环境复现截断 Project ID 的请求，记录错误正文。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 11,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev11 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "锁定深链接挂载前的空 Project ID，并核对正式 Document membership 响应形状。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 12,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev12 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "实跑发现表单未勾选 Primary 时旧交互仍自动指定，补齐可空语义。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 13,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev13 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "Analytics 非直接授权返回同形 404，依据正式边界改正断言。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 14,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev14 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "Analytics 日期按钮不合法的 aria-required 和可访问名不含日期由 axe 捕获。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 15,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev15 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 1,
+      "result": "Admin Web 读取共享包 dist，需先更新 UI 构建。标签内容已校正。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "attempt": 16,
+      "command": "DOCFABRIC_T060_EVIDENCE_DIR=/tmp/docfabric-t060-results/dev16 node docs/issues/evidence/P2-T060-browser.mjs",
+      "exit_code": 0,
+      "result": "更新 UI dist 后跑通完整开发旅程。"
+    }
+  ],
+  "development_excerpt": "logs/P2-T060/development-excerpt.log",
+  "development_checks": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web exec tsc --noEmit",
+      "exit_code": 1,
+      "result": "逐步迁移阶段发现 JSX 配对及未使用导入，正式 lint 修正通过。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web test",
+      "exit_code": 1,
+      "result": "历史字符串断言仍要求旧 ListStates 包装，更新为同等加载/错误/空态复用断言，保留禁止伪发布数据约束。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui build",
+      "exit_code": 0,
+      "result": "重新生成 DatePicker dist，配合开发验证第 16 次。"
+    }
+  ],
+  "deferred_checks": {
+    "DEFERRED_TO_T066": [
+      "完整根六项、peers、React 唯一性、全清单和旧控件清退。"
+    ],
+    "DEFERRED_TO_T067": [
+      "干净 detached worktree 冻结重装、Go/Core/契约/codegen/KDoc 全量回归、WebKit/Firefox、额外主题与宽度、真实读屏器、联合性能及无关模块脚本。"
+    ]
+  },
+  "documented_limitations": [
+    "已登记既有 90 天保留期 UTC 日界断言；本轮未改后端测试与聚合。",
+    "O01–O03 的组织资料旅程沿用 T052/T056 证据。",
+    "V1 生产发布就绪缺口仍沿用 r2 跟踪。"
+  ],
+  "review": "self_review_passed（先登记 Review，再由同一执行者单独自审，非独立审查）",
+  "reviewed_at": "2026-11-17T22:17:05+08:00",
+  "self_review": {
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "command": "python3 /tmp/docfabric-t060-results/self_review.py",
+    "exit_code": 0,
+    "evidence": "logs/P2-T060/self-review.log"
+  }
+}

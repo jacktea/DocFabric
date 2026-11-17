@@ -1,0 +1,4 @@
+Scope: 25 implementation/evidence-script paths. Packages, contracts, versions page, backend, KDoc, renderer and root runner protected.
+Dependencies: Done evidence and ancestry confirmed. T060 observed Review; T061 still Planned. V1 readiness r2 remains not_ready.
+Evidence: 7 commands exit 0; 13 axe/overflow passes and 16 PNGs; 7 identical Active Publication/build/manifest/body/PostgreSQL/artifact checkpoints.
+Workspace: all 13 preexisting patches retained, including the T060 validation hunk.

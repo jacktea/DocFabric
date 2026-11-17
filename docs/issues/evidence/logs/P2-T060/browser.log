@@ -1,0 +1,35 @@
+P2-T060 real Core/PostgreSQL/Chromium verify: cwd=/Users/xiaogang/github/jacktea/DocFabric
+PostgreSQL 17.2 (Debian 17.2-1.pgdg120+1); migrations=48
+ACTIVE before {"siteId":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","buildId":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","publicationId":"pub_FBK4zaqjrdvYhjs9nhJqHicWB6lkI8i49lPlDKqRous","manifestSha256":"2c0bcd4845f73aee4e490fd0b538bf8bfcfca3cb845b172495df028b031ffd8b","payloadSha256":"f9ab0a1dcd508b7e179e539e9b87d7afada9d195eea5141c5a616863e601d0e5","artifact":{"sha256":"52b8d42625bb292357f585dbdd62ee05b1532e97acf1e9b66336f8bed152331d","byteSize":1893},"activation":{"site_id":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","build_id":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","metadata_version":"c9cQkFfoHkzgz830xraJIP8Bz4WcTJc9etG1t6XCmYg"}}
+ACTIVE after-governance {"siteId":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","buildId":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","publicationId":"pub_FBK4zaqjrdvYhjs9nhJqHicWB6lkI8i49lPlDKqRous","manifestSha256":"2c0bcd4845f73aee4e490fd0b538bf8bfcfca3cb845b172495df028b031ffd8b","payloadSha256":"f9ab0a1dcd508b7e179e539e9b87d7afada9d195eea5141c5a616863e601d0e5","artifact":{"sha256":"52b8d42625bb292357f585dbdd62ee05b1532e97acf1e9b66336f8bed152331d","byteSize":1893},"activation":{"site_id":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","build_id":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","metadata_version":"c9cQkFfoHkzgz830xraJIP8Bz4WcTJc9etG1t6XCmYg"}}
+ANALYTICS UTC {"utcDay":"2026-11-17","totals":{"helpfulRate":1,"helpfulVotes":1,"pageViews":2,"searches":1,"totalVotes":1,"visitorDays":1,"zeroResultRate":1,"zeroResults":1}}
+P2-T051 browser Chromium 157.0.8103.79
+PASS S01 browser full metadata, real slug error, lost response and exact replay, refreshed list
+PASS S02/S03/S05 browser stale If-Match, explicit compare/reload, unavailable exact candidate, original document rows
+PASS S05 browser Space save with existing approved content, active reader manifest and exact artifact receipt
+PASS S04 browser document list header and empty state, Space overview, structure, onboarding, project defaults, edited fields, delayed old Space and Collection scope
+PASS U01/U02 browser offline retry, pending submission lock, live 401/403/404/409/412/422, Esc, Tab/Shift-Tab, focus restoration, default theme contrast and 1440/1024/768/390 widths
+ACTIVE after-space-settings {"siteId":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","buildId":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","publicationId":"pub_FBK4zaqjrdvYhjs9nhJqHicWB6lkI8i49lPlDKqRous","manifestSha256":"2c0bcd4845f73aee4e490fd0b538bf8bfcfca3cb845b172495df028b031ffd8b","payloadSha256":"f9ab0a1dcd508b7e179e539e9b87d7afada9d195eea5141c5a616863e601d0e5","artifact":{"sha256":"52b8d42625bb292357f585dbdd62ee05b1532e97acf1e9b66336f8bed152331d","byteSize":1893},"activation":{"site_id":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","build_id":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","metadata_version":"c9cQkFfoHkzgz830xraJIP8Bz4WcTJc9etG1t6XCmYg"}}
+P2-T060 Chromium 159.0.8154.6
+PASS axe/overflow overview-pine-1440 (pine)
+PASS axe/overflow overview-midnight-390 (midnight)
+PASS axe/overflow spaces-pine-1440 (pine)
+PASS axe/overflow spaces-midnight-390 (midnight)
+PASS axe/overflow space-permissions-pine-1440 (pine)
+PASS axe/overflow space-settings-midnight-390 (midnight)
+PASS axe/overflow space-create-pine-1440 (pine)
+ACTIVE after-collection {"siteId":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","buildId":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","publicationId":"pub_FBK4zaqjrdvYhjs9nhJqHicWB6lkI8i49lPlDKqRous","manifestSha256":"2c0bcd4845f73aee4e490fd0b538bf8bfcfca3cb845b172495df028b031ffd8b","payloadSha256":"f9ab0a1dcd508b7e179e539e9b87d7afada9d195eea5141c5a616863e601d0e5","artifact":{"sha256":"52b8d42625bb292357f585dbdd62ee05b1532e97acf1e9b66336f8bed152331d","byteSize":1893},"activation":{"site_id":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","build_id":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","metadata_version":"c9cQkFfoHkzgz830xraJIP8Bz4WcTJc9etG1t6XCmYg"}}
+PASS Collection: actual Chromium membership, optional/one Primary, cross-Space rejection, exact Document and Active Publication preserved
+PASS axe/overflow governance-pine-1440 (pine)
+PASS axe/overflow governance-midnight-390 (midnight)
+ANALYTICS browser timezone=Pacific/Kiritimati; browser day=2026-11-18; report day=2026-11-17
+PASS axe/overflow analytics-pine-1440 (pine)
+PASS axe/overflow analytics-midnight-390 (midnight)
+PASS Analytics: direct authority, denied/anonymous/masked, UTC date pick/filter, timezone, exact real PV/UV/feedback, zero denominator, retry focus, empty Site
+PASS stored Project default locale displayed: de-DE
+PASS axe/overflow project-settings-pine-1440 (pine)
+PASS axe/overflow project-settings-midnight-390 (midnight)
+ACTIVE after-project-settings {"siteId":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","buildId":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","publicationId":"pub_FBK4zaqjrdvYhjs9nhJqHicWB6lkI8i49lPlDKqRous","manifestSha256":"2c0bcd4845f73aee4e490fd0b538bf8bfcfca3cb845b172495df028b031ffd8b","payloadSha256":"f9ab0a1dcd508b7e179e539e9b87d7afada9d195eea5141c5a616863e601d0e5","artifact":{"sha256":"52b8d42625bb292357f585dbdd62ee05b1532e97acf1e9b66336f8bed152331d","byteSize":1893},"activation":{"site_id":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","build_id":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","metadata_version":"c9cQkFfoHkzgz830xraJIP8Bz4WcTJc9etG1t6XCmYg"}}
+ACTIVE after-space-archive {"siteId":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","buildId":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","publicationId":"pub_FBK4zaqjrdvYhjs9nhJqHicWB6lkI8i49lPlDKqRous","manifestSha256":"2c0bcd4845f73aee4e490fd0b538bf8bfcfca3cb845b172495df028b031ffd8b","payloadSha256":"f9ab0a1dcd508b7e179e539e9b87d7afada9d195eea5141c5a616863e601d0e5","artifact":{"sha256":"52b8d42625bb292357f585dbdd62ee05b1532e97acf1e9b66336f8bed152331d","byteSize":1893},"activation":{"site_id":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","build_id":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","metadata_version":"c9cQkFfoHkzgz830xraJIP8Bz4WcTJc9etG1t6XCmYg"}}
+ACTIVE after-project-archive {"siteId":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","buildId":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","publicationId":"pub_FBK4zaqjrdvYhjs9nhJqHicWB6lkI8i49lPlDKqRous","manifestSha256":"2c0bcd4845f73aee4e490fd0b538bf8bfcfca3cb845b172495df028b031ffd8b","payloadSha256":"f9ab0a1dcd508b7e179e539e9b87d7afada9d195eea5141c5a616863e601d0e5","artifact":{"sha256":"52b8d42625bb292357f585dbdd62ee05b1532e97acf1e9b66336f8bed152331d","byteSize":1893},"activation":{"site_id":"site_Kqk2GIVw_cevqWX0lVrGHyzVjQtIFaqgLtLWiBF79qM","build_id":"bld_h39yjrxHpbmIPqWee-wvvyLJcrz8FN_OS__KJm0komo","metadata_version":"c9cQkFfoHkzgz830xraJIP8Bz4WcTJc9etG1t6XCmYg"}}
+PASS project settings 412/focus/retry; project version navigation; Project/Space archive refusal and exact live publication ahead/after

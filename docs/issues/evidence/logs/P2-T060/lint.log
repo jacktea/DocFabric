@@ -1,0 +1,8 @@
+$ prettier --check package.json tsconfig.json components.json src tests scripts README.md UPSTREAM-PROVENANCE.json && tsc --noEmit && node ./scripts/check-ui-package-boundary.mjs
+Checking formatting...
+All matched files use Prettier code style!
+@docfabric/ui boundary check passed.
+$ prettier --check "package.json" "tsconfig.json" "tsconfig.node.json" "components.json" "vite.config.ts" "index.html" "src/**/*.{ts,tsx,css}" "scripts/*.mjs" && tsc --noEmit && node ./scripts/check-ui-boundaries.mjs
+Checking formatting...
+All matched files use Prettier code style!
+admin-web UI boundary check passed.

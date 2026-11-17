@@ -1,0 +1,42 @@
+browser-dev-01.log
+TypeError: Cannot read properties of undefined (reading 'path')
+browser-dev-02.log
+locator.evaluate: Timeout 10000ms exceeded.
+browser-dev-03.log
+AssertionError [ERR_ASSERTION]: spaces-midnight-390 axe violations: [
+browser-dev-04.log
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+browser-dev-05.log
+locator.waitFor: Timeout 10000ms exceeded.
+browser-dev-06.log
+AssertionError [ERR_ASSERTION]: space-permissions-pine-1440 axe violations: [
+browser-dev-07.log
+locator.waitFor: Timeout 10000ms exceeded.
+browser-dev-08.log
+locator.waitFor: Error: strict mode violation: getByRole('heading', { name: 'Serving Space', exact: true }) resolved to 2 elements:
+browser-dev-09.log
+locator.waitFor: Timeout 10000ms exceeded.
+browser-dev-10.log
+Space list failure 知识空间
+locator.waitFor: Timeout 10000ms exceeded.
+browser-dev-11.log
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/governance?limit=1 {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_yNsNsnp9xSlbV8D2vzJ3X5f_ZziIU4xaAGVFDZP388A","type":"urn:docfabric:problem:malformed-request"}
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/governance?limit=1 {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_G105dbxAluO2tdgHwWkFklfyfP15aqX0IWqAwaOXHh0","type":"urn:docfabric:problem:malformed-request"}
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/governance?limit=1 {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_aAClG-B_c62CIUGBVkRpkDoAUnUrbskzzH7j7A4nOLo","type":"urn:docfabric:problem:malformed-request"}
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/spaces?limit=100 {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_qbykNVOeCYXUJp0P4YPtke9yf9MUYxBKSv5BfA_-fvs","type":"urn:docfabric:problem:malformed-request"}
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/spaces?limit=100 {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_BrGcDiwKAkE0UQIynlE81C6U_ZYduw3POomIkQbikWU","type":"urn:docfabric:problem:malformed-request"}
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/permissions?spaceId=s_birRhwZ5lwqq-WojBNxBz4jWlqlNVFwZrqHFu02J5EI {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_dSDLhR66_vjoJUGD9TfiGfeslHU_rSlVuWdV2moCjcA","type":"urn:docfabric:problem:malformed-request"}
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/permissions?spaceId=s_birRhwZ5lwqq-WojBNxBz4jWlqlNVFwZrqHFu02J5EI {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_8kinw3kVFi5ESHOT7vfBVnVDP7PJHkCoPuXloJyDJTM","type":"urn:docfabric:problem:malformed-request"}
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/spaces?limit=100 {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_qiZJAvfK0AumUCgWuNkuk1RFpO_MlD3ZEHCuStOoXZ8","type":"urn:docfabric:problem:malformed-request"}
+HTTP 400 GET http://127.0.0.1:55868/api/v1/projects/permissions?spaceId=s_birRhwZ5lwqq-WojBNxBz4jWlqlNVFwZrqHFu02J5EI {"code":"MALFORMED_REQUEST","status":400,"title":"Malformed request","traceId":"t_ohT7aeGQDuvphKIKjzTgKfD3OyLh3hPkYL0ReO9YxSw","type":"urn:docfabric:problem:malformed-request"}
+TypeError: Cannot read properties of undefined (reading 'includes')
+browser-dev-12.log
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+browser-dev-13.log
+AssertionError [ERR_ASSERTION]: editor Analytics refusal: {"code":"NOT_FOUND","status":404,"title":"Resource unavailable","traceId":"t_hBJCQ8L9uZdDgQKhWSn4KNPKNQWRmC-EUAUi9K4Ued8","type":"urn:docfabric:problem:not-found"}
+browser-dev-14.log
+AssertionError [ERR_ASSERTION]: analytics-pine-1440 axe violations: [
+browser-dev-15.log
+AssertionError [ERR_ASSERTION]: analytics-pine-1440 axe violations: [
+browser-dev-16.log
+PASS project settings 412/focus/retry; project version navigation; Project/Space archive refusal and exact live publication ahead/after
