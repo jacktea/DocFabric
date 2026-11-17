@@ -1,0 +1,162 @@
+{
+  "issue": "P2-T055",
+  "title": "shadcn 共享组件包与语义主题",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline": "47da583c3b9d279f16f516a3ff08b8afb03f7b47",
+  "main_origin": "3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "p2_t054_candidate": "073b01bb3f0dea6f58780598f5acf24b73eee637",
+  "candidate": "7c5871f4724c9243482765eda300eb67f4f57aa6",
+  "owner": "Antigravity (Gemini 4 Hydrogen XHigh)",
+  "environment": {
+    "os": "macOS arm64",
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "tailwindcss": "4.3.5",
+    "tailwindcss_vite": "4.3.5",
+    "shadcn": "4.23.0",
+    "radix_ui": "1.8.1",
+    "lucide_react": "1.74.0",
+    "sonner": "2.0.8",
+    "react_day_picker": "10.0.2",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "happy_dom": "21.0.4",
+    "chromium": "159.0.8154.6",
+    "webkit": "27.2",
+    "GOTOOLCHAIN": "local",
+    "CI": "true"
+  },
+  "bundle_metrics": {
+    "p2_t053_baseline": {
+      "commit": "40ef4b5e8da15bd3df44997fd827597e7b39bf55",
+      "total_js_raw_bytes": 2644563,
+      "total_js_gzip_bytes": 674872,
+      "total_css_raw_bytes": 147972,
+      "total_css_gzip_bytes": 27027
+    },
+    "p2_t054": {
+      "commit": "073b01bb3f0dea6f58780598f5acf24b73eee637",
+      "total_js_raw_bytes": 2644563,
+      "total_js_gzip_bytes": 676769,
+      "total_css_raw_bytes": 171610,
+      "total_css_gzip_bytes": 29997
+    },
+    "p2_t055": {
+      "commit": "7c5871f4724c9243482765eda300eb67f4f57aa6",
+      "vite_build_ms": 351,
+      "total_js_raw_bytes": 2873245,
+      "total_js_gzip_bytes": 738347,
+      "total_css_raw_bytes": 214952,
+      "total_css_gzip_bytes": 36705,
+      "breakdown_css": [
+        {
+          "asset": "index-*.css",
+          "raw_bytes": 164146,
+          "gzip_bytes": 26110
+        },
+        {
+          "asset": "styles-*.css (kdoc-editor)",
+          "raw_bytes": 37699,
+          "gzip_bytes": 7674
+        },
+        {
+          "asset": "styles-*.css (kdoc-renderer)",
+          "raw_bytes": 13107,
+          "gzip_bytes": 2921
+        }
+      ],
+      "lazy_showcase_chunk_gzip_bytes": 32767,
+      "notes": "JS gzip +9.41% vs P2-T053 (+9.10% vs P2-T054), within 10% threshold (includes lazy UiShowcasePage chunk & @docfabric/ui Radix/DatePicker chunks). Total CSS gzip +35.81% vs P2-T053 due to @docfabric/ui/styles/tokens.css, tw-animate-css utilities, showcase classes, and standalone kdoc-renderer styles.css chunk for offline KDoc isolation check while legacy .console-* CSS remains until P2-T066 cleanup."
+    }
+  },
+  "commands": [
+    {
+      "id": "npm-registry-verify",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "npm view <pkg> dist-tags version license engines peerDependencies time --json",
+      "exit_code": 0,
+      "summary": "Verified latest stable versions: shadcn@4.23.0 (MIT), radix-ui@1.8.1 (MIT), class-variance-authority@0.7.1 (Apache-2.0), clsx@2.1.1 (MIT), tailwind-merge@3.7.0 (MIT), tw-animate-css@1.4.0 (MIT), lucide-react@1.74.0 (ISC), react-day-picker@10.0.2 (MIT), sonner@2.0.8 (MIT), @axe-core/playwright@4.14.0 (MPL-2.0), happy-dom@21.0.4 (MIT, node >=20.0.0; jsdom@31.0.1 excluded because it requires node ^24.15.0)."
+    },
+    {
+      "id": "pnpm-install-and-peers-check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm install && pnpm peers check",
+      "exit_code": 0,
+      "summary": "Installed @docfabric/ui deps, root devDeps (shadcn@4.23.0, @axe-core/playwright@4.14.0), removed @radix-ui/react-popover, @radix-ui/react-select & react-day-picker from apps/admin-web; added minimumReleaseAgeExclude for lucide-react@1.74.0 in pnpm-workspace.yaml; No peer dependency issues found."
+    },
+    {
+      "id": "shadcn-cli-info",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec shadcn info -c packages/ui --json && pnpm exec shadcn info -c apps/admin-web --json",
+      "exit_code": 0,
+      "summary": "Confirmed shadcn@4.23.0 reads style=new-york, iconLibrary=lucide, rsc=false, Tailwind 4 CSS variables, and shared @docfabric/ui aliases."
+    },
+    {
+      "id": "single-react-instance-check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "ls -d node_modules/.pnpm/react@* node_modules/.pnpm/react-dom@* && node -e \"createRequire('react') across admin-web, packages/ui, packages/kdoc-editor\"",
+      "exit_code": 0,
+      "summary": "Only react@19.3.1 and react-dom@19.3.1_react@19.3.1 exist in pnpm store; admin-web, @docfabric/ui, and @docfabric/kdoc-editor resolve identical react/index.js."
+    },
+    {
+      "id": "packages-ui-unit-and-boundary",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir packages/ui run format && pnpm --dir packages/ui run lint && pnpm --dir packages/ui run test",
+      "exit_code": 0,
+      "summary": "Boundary check passed (zero admin-web/Core/KDoc/renderer imports; react/dom strictly peerDependencies); happy-dom interactive + theme + provenance unit tests 8/8 pass."
+    },
+    {
+      "id": "kdoc-render-consistency",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/kdoc-render-consistency.mjs",
+      "exit_code": 0,
+      "summary": "9/9 PASS (edit-vs-preview, edit-vs-revision, extra-edit-vs-preview, preview-vs-reader, block-rhythm); P2-T034 tracked files restored afterward."
+    },
+    {
+      "id": "browser-ui-and-axe-verify",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node .../scratch/browser-ui-verify.mjs",
+      "exit_code": 0,
+      "summary": "Chromium 159.0.8154.6 & WebKit 27.2 passed all showcase & smoke checks: @axe-core/playwright 0 violations across pine/slate/warm/midnight + nested Dialog/AlertDialog (Chromium); computed semantic CSS vars + midnight Sonner toast inheritance + .kdoc-body/Site Theme Preview isolation; system dark/light switch & reload persistence; DatePicker zhCN clear/Delete/Today/focus return; Dialog+Select/Combobox/AlertDialog nested Esc stack & focus return; compat OverlayDialog nested Esc focus return; 1440/1024/768/390px 0 horizontal overflow & 0 wrapped Badges; offline demo Hub/Documents/Editor smoke 0 errors. Firefox headless reported NOT_VERIFIED_SANDBOX_BLOCKED."
+    },
+    {
+      "id": "browser-firefox-probe",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "playwright firefox.launch({ headless: true }) inside .../scratch/browser-ui-verify.mjs",
+      "exit_code": 1,
+      "status": "NOT_VERIFIED_SANDBOX_BLOCKED",
+      "summary": "Playwright Firefox Nightly (/Users/xiaogang/Library/Caches/ms-playwright/firefox-1572/firefox/Nightly.app/Contents/MacOS/firefox) fails inside macOS sandbox with 'Could not find profile folder.' (recorded as unverified)."
+    },
+    {
+      "id": "lockfile-prettier-and-codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm exec prettier --write pnpm-lock.yaml && pnpm codegen && pnpm codegen:check && git diff --stat -- api backend packages/core-client tools/codegen",
+      "exit_code": 0,
+      "summary": "Updated only tools/codegen/manifest.json SHA-256 entries for package.json & pnpm-lock.yaml; zero byte/semantic drift in Go or TS contracts (175 OpenAPI operations)."
+    },
+    {
+      "id": "root-checks-working-tree",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" CI=true GOTOOLCHAIN=local pnpm peers check && pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "Peers check and all 6 root checks passed after dependency and doc updates."
+    },
+    {
+      "id": "clean-worktree-ci-checks",
+      "cwd": "/tmp/docfabric-p2-t055-verify",
+      "candidate": "7c5871f4724c9243482765eda300eb67f4f57aa6",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" CI=true GOTOOLCHAIN=local pnpm install --frozen-lockfile && pnpm peers check && pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "Clean detached worktree CI run on candidate 7c5871f passed: root 87/87, admin-web 484/484, site-renderer 62/62, core-client 3/3 (tsc+contract), kdoc-editor 59/59, kdoc-renderer 19/19, kdoc-tiptap 117/117, @docfabric/ui 8/8, Go 10 test packages ok, unique react@19.3.1, OpenAPI 0.66.0/175 ops."
+    },
+    {
+      "id": "standalone-vite-build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web run build",
+      "exit_code": 0,
+      "summary": "admin-web tsc + Vite production build completed in 351ms (index-*.css 164.14 kB / 26.19 kB gzip, total CSS 214,952 B / 36,705 B gzip, total JS 2,873,245 B / 738,347 B gzip)."
+    }
+  ]
+}

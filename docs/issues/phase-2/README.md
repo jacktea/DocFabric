@@ -177,4 +177,4 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T066 — 旧组件清退与一致性约束](P2-T066.md)
 - [P2-T067 — 管理端改造联合验收与退出评审](P2-T067.md)
 
-下一候选仅为 [P2-T055](../handoffs/P2-T055-next-session.md)。
+下一候选仅为 [P2-T056](../handoffs/P2-T056-next-session.md)。
