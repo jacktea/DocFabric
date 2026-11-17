@@ -1,0 +1,116 @@
+{
+  "issue": "P2-T061",
+  "timezone": "Asia/Shanghai",
+  "date": "2026-11-17/18",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline_commit": "1f6cbd9d7ba341ee5d8ebc46d4689a54b2151b55",
+  "candidate_commit": "50823b8c3e9cb2e061c5a283cf7f483846f2f528",
+  "verification_tier": 1,
+  "toolchain": {
+    "platform": "macOS arm64",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "go": "1.25.5",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "tailwind_vite": "4.3.5",
+    "radix_ui": "1.8.1",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "chromium": "159.0.8154.6",
+    "docker": "29.4.0",
+    "postgres": "17.2",
+    "migrations": 48,
+    "meilisearch": "1.55.0 (deploy/compose.yaml)",
+    "rustfs": "1.0.3 (deploy/compose.yaml)",
+    "openapi": "0.66.0"
+  },
+  "environment": {
+    "PATH_prefix": "/Users/xiaogang/.go/go1.25.5/bin",
+    "GOTOOLCHAIN": "local"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm format",
+      "exit_code": 0,
+      "result": "全仓格式化（Prettier + gofmt）。",
+      "evidence": "logs/P2-T061/"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint",
+      "exit_code": 0,
+      "result": "Prettier、tsc --noEmit、check-ui-boundaries.mjs（含新增 5 个素材迁移文件与直连 Radix 禁令）通过。",
+      "evidence": "logs/P2-T061/lint.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web test",
+      "exit_code": 0,
+      "result": "@docfabric/ui 8/8、admin-web 495/495。",
+      "evidence": "logs/P2-T061/test.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "result": "Vite 8.3.8 生产构建；index JS 705.73 kB / gzip 195.58 kB，CSS 157.37 kB / gzip 25.53 kB；>500 kB chunk 提示与 T058–T060 登记一致。",
+      "evidence": "logs/P2-T061/build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-folders-core.mjs（DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T061/folders）",
+      "exit_code": 0,
+      "result": "最终构建 26 组 PASS：文件夹创建/重名/重命名 412/非空删除 409、整页原子移动、跨页回移、移动保持 ID/字节/AltText/manifest、跨目录搜索、768px 抽屉、390px 键盘移动与上传目标、live upload/delete 并发 5 轮、viewer/归档管理员只读。",
+      "evidence": "logs/P2-T061/asset-folders-core.log; logs/P2-T061/folders/"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-library-core.mjs（DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T061/library）",
+      "exit_code": 0,
+      "result": "最终构建 44 组 PASS：管理页/选择器/查询网络断言、失败重试、空态、键盘、项目切换、局外人不可见、检查器精确版本、替换 v2、版本历史、上传、清理入口、文档/FAQ 选择器、撤权取消缩略图请求。",
+      "evidence": "logs/P2-T061/asset-library-core.log; logs/P2-T061/library/"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-viewer-core.mjs（DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T061/viewer）",
+      "exit_code": 0,
+      "result": "最终构建 36 组 PASS：2,400 素材首屏 1 查询/仅可视缩略图/0 原件、列表零请求、翻页/防抖/失序防护、键盘选中、768px 检查器抽屉、局外人 404、精确版本替换/历史/下载、严格上传 422、文档/FAQ 选择器、全屏查看器缩放/Esc 焦点归还/并发替换保持版本。",
+      "evidence": "logs/P2-T061/asset-viewer-core.log; logs/P2-T061/viewer/"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/asset-publication-joint-core.mjs（DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T061/joint）",
+      "exit_code": 0,
+      "result": "最终构建 4 组 PASS：首次发布锁定 v1、替换后二次发布锁定 v2、回滚复用首个制品逐字节恢复、清理保护（被引用保留、未引用三端点 404 与 RustFS 三键 200→404）。",
+      "evidence": "logs/P2-T061/asset-publication-joint-core.log; logs/P2-T061/joint/"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/p2-t061-acceptance.mjs（DOCFABRIC_P2T061_EVIDENCE_DIR=logs/P2-T061/acceptance）",
+      "exit_code": 0,
+      "result": "本项专项验收 21 组 PASS：首屏 waterfall（1 查询/5 可视缩略图/0 原件/34 请求）、列表零请求、8 状态 axe 0 违规、异步上传关闭重开、blob 释放（created 20→21, live 9→8）、快速切换取消（15 个在途缩略图 abort）、原件请求复现（10 轮切换 4 条 /content 全部属于目标页，迟滞 0）、嵌套 Esc 链、pine/midnight token、390/1440 无溢出、pageerror 0。",
+      "evidence": "logs/P2-T061/p2-t061-acceptance.log; logs/P2-T061/acceptance/{waterfall.json,original-repro.json,worker.log}"
+    }
+  ],
+  "script_adaptations": [
+    "scripts/asset-folders-core.mjs：桌面侧栏与窄屏 Sheet 互斥渲染后的 resize 收敛等待（aside 挂载且 sheet-content 卸载；窄屏反之）；抽屉初始焦点为 Radix passive effect，改为 waitForFunction 轮询后再断言。业务断言未变。",
+    "scripts/asset-library-core.mjs：4 处编辑器插入交互改用 openInsertMenu（与 asset-viewer-core.mjs 同契约；块把手按空/非空块命名 插入内容块/块菜单，上一次 library 通过早于该编辑器行为变化）。业务断言未变。",
+    "scripts/p2-t061-acceptance.mjs：本项新增。axe 扫描在弹层进场动画结束后执行，选择器/查看器限定弹层本体（背景编辑器页属 P2-T064，其对比度观察记录于证据 §8）；上传延迟路由仅延迟首次；卡片定位经包装层。"
+  ],
+  "deferred_checks": [
+    "DEFERRED_TO_T066：旧组件/兼容样式全量清退与静态完整门禁（完整根六项、pnpm peers check、唯一 React 审计、全清单审计）。",
+    "DEFERRED_TO_T067：干净 detached worktree 冻结安装、全量根六项、db:smoke/db:constraints/core:integration、跨浏览器矩阵（WebKit/Firefox）、四主题×四宽度全量、U11 性能/Bundle 五次采样基线对比、屏幕阅读器与真实触屏。"
+  ],
+  "documented_limitations": [
+    "背景编辑器页两处对比度观察（附件卡「移除」红字 4.24:1、编辑器内相关底色）属 P2-T064 范围，本轮在整页扫描中记录、未修改编辑器代码。",
+    "素材卡为可聚焦容器（tabIndex+Enter/Space）而非 role=button：可读文本完整、勾选与打开详情均有可访问控件路径；卡片容器本身的按钮角色语义未暴露给读屏，登记为本项已知取舍，最终清退与联合验收（T066/T067）复核。",
+    "既有 V1 readiness 缺口（Analytics UTC 日界、Portal 公开制品标识）继续按 P8-EXIT r2 跟踪。"
+  ],
+  "review": "Review / self_review_pending → 单独自审通过（非独立审查）",
+  "self_review": "逐项核对 Issue 四条验收、改动范围（assets 5+1 文件、icon 别名、OverlayFocusRestorer、边界清单、三脚本适配+一项新增）、六个关键 handler 与查询/防抖/游标逻辑 diff 一致、四条真实旅程与专项验收在最终构建全部通过、DEFERRED 登记齐全。"
+}

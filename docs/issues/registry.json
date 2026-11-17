@@ -2421,10 +2421,13 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "素材库预览上传与选择器迁移",
-      "status": "Planned",
+      "status": "Done",
+      "review": "self_review_passed",
       "specification": "execution",
       "depends_on": ["P2-T056", "P2-T040"],
-      "owner": null,
+      "owner": "ZCode (GLM 5.3 Flash)",
+      "baseline": "codex/admin-ui-shadcn@1f6cbd9d7ba341ee5d8ebc46d4689a54b2151b55",
+      "candidate": "50823b8c3e9cb2e061c5a283cf7f483846f2f528",
       "path": "phase-2/P2-T061.md"
     },
     {
