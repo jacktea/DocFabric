@@ -41,7 +41,7 @@ const tanstackImportPattern =
 const clientRowModelPattern =
   /\b(?:createSortedRowModel|createPaginatedRowModel|createFilteredRowModel|getSortedRowModel|getPaginationRowModel|getFilteredRowModel)\b/;
 const legacyShimImportPattern =
-  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes)|@docfabric\/kdoc-editor(?=["']))/;
+  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes)|@docfabric\/kdoc-editor(?:\/react)?(?=["']))/;
 
 const migratedPatternFiles = new Set([
   "src/App.tsx",

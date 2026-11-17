@@ -2391,10 +2391,14 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "文档 FAQ 与复用内容列表迁移",
-      "status": "Planned",
+      "status": "Done",
+      "review": "self_review_passed",
       "specification": "execution",
       "depends_on": ["P2-T056", "P5-EXIT"],
-      "owner": null,
+      "owner": "Codex",
+      "baseline": "codex/admin-ui-shadcn@aaf7558a44f96913e7704d21b58876259f6fe120",
+      "candidate": "56ee0f6ae295c4eaa80d7597adc7f1f0c1d9db6a",
+      "evidence": "evidence/P2-T059.md",
       "path": "phase-2/P2-T059.md"
     },
     {

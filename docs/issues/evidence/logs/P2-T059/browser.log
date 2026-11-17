@@ -1,0 +1,13 @@
+P2-T059 real Core/PostgreSQL/Chromium verify: cwd=/Users/xiaogang/github/jacktea/DocFabric
+admin-search-rebuild airplm: written=75 deleted=0
+PASS: real Core writes and fixture setup; 21 documents, 51 FAQs, 7 Snippets plus controls
+Chromium 159.0.8154.6
+PASS: three list paginations and create dialogs Tab/Shift+Tab/Esc focus
+PASS: Document creation and nullable primary, view/filter race, batch one success + Batch failure · HTTP 409 · ARCHIVED
+PASS: FAQ real search offset paging and category archive, exact Snippet revision preview
+PASS: FAQ and Snippet real idempotent retry after lost response, retained inputs, classification and conjunctive filters
+PASS: switching projects while all three old list responses are in flight
+PASS: administrator/editor/reviewer/viewer UI and masked unauthorized Project/Space
+PASS: three dense tables and zero axe violations in pine/1440 and midnight/390
+PASS: empty project states plus transport failure and real retry in each list
+PASS: archived project lists remain visible, writes absent; zero pageerror

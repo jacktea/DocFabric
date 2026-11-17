@@ -204,58 +204,58 @@
     {
       "path": "apps/admin-web/src/components/documents/CreateDocumentModal.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e81e554b89f56e0c60c4755ae1c683555e26d62e4f609b79009bf9b9823db88a",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentBulkActionBar.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "bfe25a799dd38d9a38584ed20897e0a6473de3812352ff2db90ce408036cdc66",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentEmptyState.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "9a1b7409f0c2cf8163739fb4f39bbe4753d83f1543bf945ccd156b2c4b8c1504",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentManagementView.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "f0dc924e81061417743ed7054f92eeecfa5867860d38c47453b02c04ef1de35d",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentSavedViews.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "1187d1ce5ea8686dc84f53e35168e1b7f014aac0316c4c33be953e052540a12c",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentSummaryStrip.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "317840f8280352a476cb38029a6cf87ffc979904f5629f30c4c7e0ce51e3e3d6",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentTable.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "67ff53fc95d6ec9b3b3c57f79d894744489c864e63ec1cd93878c6243faea5ff",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/documents/DocumentToolbar.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "76f52bef1732d2eb30cb261c3f9592d650b8c203f426184354230c727c780780",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/editor/CrossSiteDocumentTargetPicker.tsx",
@@ -316,9 +316,9 @@
     {
       "path": "apps/admin-web/src/components/faqs/CreateFaqModal.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e00e975f4e21165c476528181ec75e2b7bad2659e142ac3d99998dfa185bf111",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/faqs/FaqEditorView.tsx",
@@ -330,9 +330,17 @@
     {
       "path": "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "74af5de536ee451a5fa0c0486660f98ac10f4a0461e2f7bc09d1f58213696159",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/faqs/faqList.ts",
+      "issue": "P2-T059",
+      "status": "Done",
+      "baseline_sha256": "92dca0a188736947cca4dc3be97a4998fd00c86effd4681621ed8feff8618af6",
+      "evidence": "docs/issues/evidence/P2-T059.md",
+      "p2_t059_note": "纯列表投影与分类辅助逻辑沿用原实现，纳入边界审计。"
     },
     {
       "path": "apps/admin-web/src/components/governance/GovernanceDashboardView.tsx",
@@ -627,16 +635,16 @@
     {
       "path": "apps/admin-web/src/components/snippets/CreateSnippetModal.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "152fb4db9acf92cd1fe26b05f67ea44e81e1aadc81e5c21fc04b9e11515c4153",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/snippets/SnippetBodyPreview.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "b50744cb6347b0e2ef1ad2c3d7960b7033761e9e0b571ef886f626a8f1dd4eea",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/snippets/SnippetEditorView.tsx",
@@ -648,9 +656,9 @@
     {
       "path": "apps/admin-web/src/components/snippets/SnippetManagementView.tsx",
       "issue": "P2-T059",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "5012721c9a660a23909a3b24429254b712f1522865e8d17116ebf4f9dd4e1a96",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/AddDocumentMembershipModal.tsx",
@@ -945,5 +953,20 @@
       "apps/admin-web/index.html (switched html/body from overflow-hidden to overflow-clip so Radix Select portals cannot programmatically scroll documentElement out of console-shell)"
     ],
     "note": "Migrated OrganizationMembersView, TeamsHub, IdentityIntegration, ApiTokensView, and MembersPermissionsView onto @docfabric/ui and @/components/patterns; kept OrganizationSettings (P2-T056) untouched and regressed via Chromium/Core under Tier 1 verification policy; P2-T059..P2-T066 remain Planned."
+  },
+  "p2_t059_content_lists": {
+    "date": "2026-11-17",
+    "status": "Done",
+    "candidate": "56ee0f6ae295c4eaa80d7597adc7f1f0c1d9db6a",
+    "evidence": "docs/issues/evidence/P2-T059.md",
+    "boundary_guard": "apps/admin-web/scripts/check-ui-boundaries.mjs",
+    "adjacent_adapters": [
+      "components/patterns/DataTable.tsx (行标识与选中样式)",
+      "components/patterns/ConfirmAction.tsx (确认禁用)",
+      "components/patterns/useDialogFocus.ts (受控弹层焦点归还)",
+      "components/shell/WorkspaceSlot.tsx (项目切换隔离)",
+      "services/coreApiTypes.ts, services/documentService.ts, types.ts (有效授权、Space 生命周期与文档读取取消)"
+    ],
+    "note": "Document、FAQ、Snippet 列表/创建与分类、预览迁移，编辑器与审阅仍归 T064/T065。Document 批量改负责人用正式治理 ETag，批量受众和文档归档待正式能力。"
   }
 }

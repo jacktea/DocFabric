@@ -1,0 +1,104 @@
+{
+  "issue": "P2-T059",
+  "date": "2026-11-17",
+  "timezone": "Asia/Shanghai",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline_commit": "aaf7558a44f96913e7704d21b58876259f6fe120",
+  "candidate_commit": "56ee0f6ae295c4eaa80d7597adc7f1f0c1d9db6a",
+  "verification_tier": 1,
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "go": "1.25.5",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "tailwindcss_vite": "4.3.5",
+    "shadcn": "4.23.0",
+    "radix_ui": "1.8.1",
+    "lucide_react": "1.74.0",
+    "sonner": "2.0.8",
+    "react_day_picker": "10.0.2",
+    "tanstack_react_table": "9.3.1",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "chromium": "159.0.8154.6",
+    "postgres_image": "postgres@sha256:3267c505060a0052e5aa6e5175a7b41ab6b04da2f8c4540fc6e98a37210aa2d3"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint",
+      "exit_code": 1,
+      "result": "开发中首次 lint 捕获未格式化文件，第二次捕获 DataTable.tsx 排版，最终复验通过。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web exec tsc --noEmit",
+      "exit_code": 1,
+      "result": "开发中发现 CoreDocument 生命周期适配类型、Snippet nullable revision 与未用变量，修正后正式 lint 通过。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm format",
+      "exit_code": 0,
+      "result": "使用固定 Go 运行根格式化，未引入范围外修改。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint",
+      "exit_code": 0,
+      "result": "两个包 Prettier、tsc --noEmit 和 UI 边界均通过。收口时收紧 KDoc 编辑器 React 导入限制后复跑同一命令，退出 0。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web test",
+      "exit_code": 0,
+      "result": "@docfabric/ui 8/8，@docfabric/admin-web 495/495。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "result": "Vite 8.3.8 生产构建成功，存在 >500 kB chunk 提示。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node docs/issues/evidence/P2-T059-browser.mjs",
+      "exit_code": 1,
+      "result": "开发复跑分别发现分类 HTTP 方法、datalist 定位、归档后 hash 仅导航、分类回读字段、动画期间 axe 采样和 Playwright 路由过早释放。修正后最终整链通过。"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node docs/issues/evidence/P2-T059-browser.mjs",
+      "exit_code": 0,
+      "result": "一次性真实 PostgreSQL/Core/Meilisearch/RustFS/Chromium 全流程，三类列表与创建、幂等、分页、部分失败、权限、竞态、归档、axe 与响应式通过。",
+      "log": "docs/issues/evidence/logs/P2-T059/browser.log",
+      "screenshots": "docs/issues/evidence/screenshots/P2-T059"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git diff --check aaf7558a44f96913e7704d21b58876259f6fe120..56ee0f6ae295c4eaa80d7597adc7f1f0c1d9db6a && node apps/admin-web/scripts/check-ui-boundaries.mjs",
+      "exit_code": 0,
+      "result": "候选空白检查与静态边界通过。"
+    }
+  ],
+  "deferred_checks": {
+    "DEFERRED_TO_T066": [
+      "清退旧组件/兼容 CSS 和全清单审计",
+      "完整根六项、pnpm peers check 与 React 唯一性审计"
+    ],
+    "DEFERRED_TO_T067": [
+      "detached worktree 干净冻结重装",
+      "全量 Go vet/test/build、Core 集成、validate-contracts、codegen:check、kdoc-render-consistency.mjs",
+      "WebKit 代表链、Firefox 环境和跨浏览器矩阵、slate/warm 与 1024px/768px、U11 性能及非本模块脚本"
+    ]
+  },
+  "unverified_or_excluded": [
+    "Document 批量受众/归档未建立正式批量写入语义，部分失败使用正式治理接口验证。",
+    "编辑器内部冲突/审阅、真实读屏器及生产发布未在本项验证。",
+    "V1 readiness 既有缺口继续跟踪。"
+  ],
+  "review": "self_review_passed（由同一执行者在 Review 后自审，非独立审查）"
+}
