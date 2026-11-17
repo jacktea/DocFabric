@@ -1,0 +1,717 @@
+{
+  "issue": "P8-T007",
+  "baseline": "52eb142cc53258e0972c21771c3b970842408616",
+  "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+  "owner": "Codex",
+  "branch": "codex/phase-7-internal-knowledge-access",
+  "environment": {
+    "CI": "true",
+    "GOTOOLCHAIN": "local",
+    "go_path_prefix": "/Users/xiaogang/.go/go1.25.5/bin"
+  },
+  "log_format": "Numbered selections from full local logs. Long lines may be shortened in the selections; full log SHA-256 and path are recorded here.",
+  "commands": [
+    {
+      "id": "ci-checks-worktree-add",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git worktree add --detach /private/tmp/docfabric-p8-t007.oddte7dI/ci-checks 853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "started_utc": "2026-11-17T03:47:14.873230+00:00",
+      "finished_utc": "2026-11-17T03:47:16.010915+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-worktree-add.log",
+      "local_log_sha256": "08dd420ccf2b6920d75db69d4c1382675cf2ad412fbf946f39a56f8a072311f0",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        1,
+        24
+      ]
+    },
+    {
+      "id": "ci-checks-clean-checkout",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "bash -c 'git status --short --branch && git rev-parse HEAD && test -z \"$(git status --porcelain --ignored)\" && test ! -e node_modules'",
+      "started_utc": "2026-11-17T03:47:16.011170+00:00",
+      "finished_utc": "2026-11-17T03:47:16.098060+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-clean-checkout.log",
+      "local_log_sha256": "5d7337fb64c23ae0ee9c10d10ce03f0b0688a7f6922a7327228d48e921da2b05",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        26,
+        31
+      ]
+    },
+    {
+      "id": "ci-checks-frozen-install",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "pnpm install --frozen-lockfile",
+      "started_utc": "2026-11-17T03:47:16.098348+00:00",
+      "finished_utc": "2026-11-17T03:47:20.108211+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-frozen-install.log",
+      "local_log_sha256": "c63a44b6e19ad0133a4faa158a984098c7e81e00185ba0419d7057aa16458e18",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        33,
+        65
+      ]
+    },
+    {
+      "id": "ci-checks-no-dist",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e \"$directory/dist\" || exit 1; done && echo \"No workspace dist directories after frozen install\"'",
+      "started_utc": "2026-11-17T03:47:20.108395+00:00",
+      "finished_utc": "2026-11-17T03:47:20.139893+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-no-dist.log",
+      "local_log_sha256": "aad026cd664fa81bfb4b8c59986e0628ea71a2da7dd5f6b3b7fe0e5791c06def",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        67,
+        71
+      ]
+    },
+    {
+      "id": "ci-checks-toolchain-check",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "pnpm toolchain:check",
+      "started_utc": "2026-11-17T03:47:20.140045+00:00",
+      "finished_utc": "2026-11-17T03:47:20.775782+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-toolchain-check.log",
+      "local_log_sha256": "d23f2c161c0cc1c9ccd08be450a870ba4bf71134b367ab0cc1982e3244175c75",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        73,
+        81
+      ]
+    },
+    {
+      "id": "ci-checks-lint",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "pnpm lint",
+      "started_utc": "2026-11-17T03:47:20.776042+00:00",
+      "finished_utc": "2026-11-17T03:47:57.076929+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-lint.log",
+      "local_log_sha256": "0ede798675db9eedbcea0ec34efd49c80e56074f4ab1ea08b87bac93cde5fe33",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        83,
+        141
+      ]
+    },
+    {
+      "id": "ci-checks-test",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "pnpm test",
+      "started_utc": "2026-11-17T03:47:57.077217+00:00",
+      "finished_utc": "2026-11-17T03:48:53.756276+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-test.log",
+      "local_log_sha256": "b763adaef614eac8a8e6e1b5069f02dad47e910d05226ad4e3661ae03b7e4ebc",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        143,
+        244
+      ]
+    },
+    {
+      "id": "ci-checks-build",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "pnpm build",
+      "started_utc": "2026-11-17T03:48:53.756482+00:00",
+      "finished_utc": "2026-11-17T03:49:06.499248+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-build.log",
+      "local_log_sha256": "2bc2cb54d2ba7c56babb0c201cd2f4b961ac65e79c7fe072d2dff1b73fffe028",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        246,
+        273
+      ]
+    },
+    {
+      "id": "ci-checks-validate-contracts",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "pnpm validate-contracts",
+      "started_utc": "2026-11-17T03:49:06.499526+00:00",
+      "finished_utc": "2026-11-17T03:49:43.132417+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-validate-contracts.log",
+      "local_log_sha256": "f1e6b4d735f1fcde4581cff7ef94ca80078b6609a282be07caf6c0a3522935f6",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        275,
+        420
+      ]
+    },
+    {
+      "id": "ci-checks-codegen-check",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "pnpm codegen:check",
+      "started_utc": "2026-11-17T03:49:43.132659+00:00",
+      "finished_utc": "2026-11-17T03:49:44.332490+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-codegen-check.log",
+      "local_log_sha256": "c096bfb491a4bd00cf38d1599a76440e9846a437552bbde62ecaf6c7d512eb01",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        422,
+        430
+      ]
+    },
+    {
+      "id": "ci-checks-lock-admin-audit",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "node -e '\nconst assert = require(\"node:assert/strict\");\nconst fs = require(\"node:fs\");\nconst {execFileSync} = require(\"node:child_process\");\nconst prettier = require(\"prettier\");\nconst yaml = require(\"./node_modules/.pnpm/js-yaml@4.3.2/node_modules/js-yaml\");\nconst baseline = process.argv[1];\nconst before = file => execFileSync(\"git\", [\"show\", baseline + \":\" + file], {encoding:\"utf8\"});\nconst after = file => fs.readFileSync(file, \"utf8\");\n\n(async () => {\n  const lock = \"pnpm-lock.yaml\";\n  const oldLock = yaml.load(before(lock));\n  const newLock = yaml.load(after(lock));\n  assert.deepStrictEqual(newLock, oldLock);\n  console.log(\"Parsed lockfile equal:\", Object.keys(newLock.importers).length, \"importers,\", Object.keys(newLock.packages).length, \"packages,\", Object.keys(newLock.snapshots).length, \"snapshots\");\n  for (const file of process.argv.slice(2)) {\n    const options = await prettier.resolveConfig(file);\n    assert.equal(after(file), await prettier.format(before(file), {...options, filepath: file}));\n    console.log(\"Exact pinned Prettier output:\", file);\n  }\n})().catch(error => {console.error(error); process.exitCode = 1;});\n' 52eb142cc53258e0972c21771c3b970842408616 apps/admin-web/src/components/editor/DocumentEditor.tsx apps/admin-web/src/services/editorService.ts packages/kdoc-editor/src/core/kdocRefNodeViews.ts packages/kdoc-tiptap/src/index.ts",
+      "started_utc": "2026-11-17T03:49:44.332656+00:00",
+      "finished_utc": "2026-11-17T03:49:44.623773+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-lock-admin-audit.log",
+      "local_log_sha256": "dc3943396556b7798d49604426ec4b47c08def71350f67d37bfeea16a6cf89d3",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        432,
+        440
+      ]
+    },
+    {
+      "id": "ci-checks-tracked-clean",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/ci-checks",
+      "command": "bash -c 'git diff --exit-code HEAD && test -z \"$(git status --porcelain)\" && git status --short --branch'",
+      "started_utc": "2026-11-17T03:49:44.623940+00:00",
+      "finished_utc": "2026-11-17T03:49:44.692230+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/ci-checks-tracked-clean.log",
+      "local_log_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        442,
+        446
+      ]
+    },
+    {
+      "id": "first-test-worktree-add",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git worktree add --detach /private/tmp/docfabric-p8-t007.oddte7dI/first-test 853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "started_utc": "2026-11-17T03:47:14.873443+00:00",
+      "finished_utc": "2026-11-17T03:47:16.010969+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-test-worktree-add.log",
+      "local_log_sha256": "08dd420ccf2b6920d75db69d4c1382675cf2ad412fbf946f39a56f8a072311f0",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        448,
+        471
+      ]
+    },
+    {
+      "id": "first-test-clean-checkout",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-test",
+      "command": "bash -c 'git status --short --branch && git rev-parse HEAD && test -z \"$(git status --porcelain --ignored)\" && test ! -e node_modules'",
+      "started_utc": "2026-11-17T03:47:16.011250+00:00",
+      "finished_utc": "2026-11-17T03:47:16.098005+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-test-clean-checkout.log",
+      "local_log_sha256": "5d7337fb64c23ae0ee9c10d10ce03f0b0688a7f6922a7327228d48e921da2b05",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        473,
+        478
+      ]
+    },
+    {
+      "id": "first-test-frozen-install",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-test",
+      "command": "pnpm install --frozen-lockfile",
+      "started_utc": "2026-11-17T03:47:16.098297+00:00",
+      "finished_utc": "2026-11-17T03:47:20.069156+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-test-frozen-install.log",
+      "local_log_sha256": "88492ff6e13e9bfe07ab52b1e99afdcf3e7c04219d04deaa6f312038365b8a28",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        480,
+        512
+      ]
+    },
+    {
+      "id": "first-test-no-dist",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-test",
+      "command": "bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e \"$directory/dist\" || exit 1; done && echo \"No workspace dist directories after frozen install\"'",
+      "started_utc": "2026-11-17T03:47:20.069387+00:00",
+      "finished_utc": "2026-11-17T03:47:20.102742+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-test-no-dist.log",
+      "local_log_sha256": "aad026cd664fa81bfb4b8c59986e0628ea71a2da7dd5f6b3b7fe0e5791c06def",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        514,
+        518
+      ]
+    },
+    {
+      "id": "first-test-test",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-test",
+      "command": "pnpm test",
+      "started_utc": "2026-11-17T03:47:20.102886+00:00",
+      "finished_utc": "2026-11-17T03:48:26.870835+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-test-test.log",
+      "local_log_sha256": "77afc991fbbe8e0f4a5cd73091ab2393c56cb32e5825bfa8fb602491c167829b",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        520,
+        621
+      ]
+    },
+    {
+      "id": "first-test-tracked-clean",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-test",
+      "command": "bash -c 'git diff --exit-code HEAD && test -z \"$(git status --porcelain)\" && git status --short --branch'",
+      "started_utc": "2026-11-17T03:48:26.871132+00:00",
+      "finished_utc": "2026-11-17T03:48:26.945668+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-test-tracked-clean.log",
+      "local_log_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        623,
+        627
+      ]
+    },
+    {
+      "id": "first-build-worktree-add",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git worktree add --detach /private/tmp/docfabric-p8-t007.oddte7dI/first-build 853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "started_utc": "2026-11-17T03:47:14.873496+00:00",
+      "finished_utc": "2026-11-17T03:47:16.013536+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-build-worktree-add.log",
+      "local_log_sha256": "c5e595ea8266f52e38a42c14b826ff4b48717e3218362a7e9c19fc702fae8728",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        629,
+        652
+      ]
+    },
+    {
+      "id": "first-build-clean-checkout",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-build",
+      "command": "bash -c 'git status --short --branch && git rev-parse HEAD && test -z \"$(git status --porcelain --ignored)\" && test ! -e node_modules'",
+      "started_utc": "2026-11-17T03:47:16.013685+00:00",
+      "finished_utc": "2026-11-17T03:47:16.098050+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-build-clean-checkout.log",
+      "local_log_sha256": "5d7337fb64c23ae0ee9c10d10ce03f0b0688a7f6922a7327228d48e921da2b05",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        654,
+        659
+      ]
+    },
+    {
+      "id": "first-build-frozen-install",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-build",
+      "command": "pnpm install --frozen-lockfile",
+      "started_utc": "2026-11-17T03:47:16.098227+00:00",
+      "finished_utc": "2026-11-17T03:47:20.108479+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-build-frozen-install.log",
+      "local_log_sha256": "f0080d087c5d4bcdc981a14bb89abe93fb5700a86be2f4fc5370492a8310e59a",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        661,
+        693
+      ]
+    },
+    {
+      "id": "first-build-no-dist",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-build",
+      "command": "bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e \"$directory/dist\" || exit 1; done && echo \"No workspace dist directories after frozen install\"'",
+      "started_utc": "2026-11-17T03:47:20.109565+00:00",
+      "finished_utc": "2026-11-17T03:47:20.139983+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-build-no-dist.log",
+      "local_log_sha256": "aad026cd664fa81bfb4b8c59986e0628ea71a2da7dd5f6b3b7fe0e5791c06def",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        695,
+        699
+      ]
+    },
+    {
+      "id": "first-build-build",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-build",
+      "command": "pnpm build",
+      "started_utc": "2026-11-17T03:47:20.140112+00:00",
+      "finished_utc": "2026-11-17T03:47:43.620203+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-build-build.log",
+      "local_log_sha256": "4869ad87ffe726b9131277e5a8eea547da52ebea993b994086533ede7fa9f727",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        701,
+        728
+      ]
+    },
+    {
+      "id": "first-build-tracked-clean",
+      "candidate": "853e72d5afc912b090bbd76f211566db4f9fd3e9",
+      "cwd": "/private/tmp/docfabric-p8-t007.oddte7dI/first-build",
+      "command": "bash -c 'git diff --exit-code HEAD && test -z \"$(git status --porcelain)\" && git status --short --branch'",
+      "started_utc": "2026-11-17T03:47:43.620668+00:00",
+      "finished_utc": "2026-11-17T03:47:43.694121+00:00",
+      "exit_code": 0,
+      "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/runs/first-build-tracked-clean.log",
+      "local_log_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841",
+      "evidence": "logs/P8-T007/checks.log",
+      "evidence_lines": [
+        730,
+        734
+      ]
+    }
+  ],
+  "platform": "macOS arm64",
+  "first_attempt": {
+    "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+    "commands": [
+      {
+        "id": "ci-checks-worktree-add",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "git worktree add --detach /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks 736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "started_utc": "2026-11-17T03:44:40.865646+00:00",
+        "finished_utc": "2026-11-17T03:44:42.179226+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/ci-checks-worktree-add.log",
+        "local_log_sha256": "51eacea058d0d8713ae15c849b2c2d9024c15fa43530df84f3d00910b5e34858",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          1,
+          36
+        ]
+      },
+      {
+        "id": "ci-checks-clean-checkout",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks",
+        "command": "bash -c 'git status --short --branch && git rev-parse HEAD && test -z \"$(git status --porcelain --ignored)\" && test ! -e node_modules'",
+        "started_utc": "2026-11-17T03:44:42.179353+00:00",
+        "finished_utc": "2026-11-17T03:44:42.384349+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/ci-checks-clean-checkout.log",
+        "local_log_sha256": "5687f1a1a3d1d1cbbd815b6f6f9c9f6210470b1d5456769315f48860de6063d2",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          38,
+          43
+        ]
+      },
+      {
+        "id": "ci-checks-frozen-install",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks",
+        "command": "pnpm install --frozen-lockfile",
+        "started_utc": "2026-11-17T03:44:42.384704+00:00",
+        "finished_utc": "2026-11-17T03:44:46.620706+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/ci-checks-frozen-install.log",
+        "local_log_sha256": "487fa109d86c1f0d6b9223ec36daa79beeb69c252750d3e0e71f6d4d7a4c2175",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          45,
+          77
+        ]
+      },
+      {
+        "id": "ci-checks-no-dist",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks",
+        "command": "bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e \"$directory/dist\" || exit 1; done && echo \"No workspace dist directories after frozen install\"'",
+        "started_utc": "2026-11-17T03:44:46.620865+00:00",
+        "finished_utc": "2026-11-17T03:44:46.717433+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/ci-checks-no-dist.log",
+        "local_log_sha256": "aad026cd664fa81bfb4b8c59986e0628ea71a2da7dd5f6b3b7fe0e5791c06def",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          79,
+          83
+        ]
+      },
+      {
+        "id": "ci-checks-toolchain-check",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks",
+        "command": "pnpm toolchain:check",
+        "started_utc": "2026-11-17T03:44:46.717575+00:00",
+        "finished_utc": "2026-11-17T03:44:47.421698+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/ci-checks-toolchain-check.log",
+        "local_log_sha256": "a20ea828f3315fd7eade1526d73ca3045a4e04e8b9ce829ed5dddcb1ff53c555",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          85,
+          93
+        ]
+      },
+      {
+        "id": "ci-checks-lint",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks",
+        "command": "pnpm lint",
+        "started_utc": "2026-11-17T03:44:47.421984+00:00",
+        "finished_utc": "2026-11-17T03:45:19.857550+00:00",
+        "exit_code": 1,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/ci-checks-lint.log",
+        "local_log_sha256": "1fa272f1d5f7119e96b440e1226c3013759c17f7354afa981723f1529df7a99f",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          95,
+          143
+        ]
+      },
+      {
+        "id": "first-test-worktree-add",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "git worktree add --detach /private/tmp/docfabric-p8-t007.Sig28kQ5/first-test 736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "started_utc": "2026-11-17T03:44:40.865902+00:00",
+        "finished_utc": "2026-11-17T03:44:42.175024+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-test-worktree-add.log",
+        "local_log_sha256": "51eacea058d0d8713ae15c849b2c2d9024c15fa43530df84f3d00910b5e34858",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          145,
+          180
+        ]
+      },
+      {
+        "id": "first-test-clean-checkout",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test",
+        "command": "bash -c 'git status --short --branch && git rev-parse HEAD && test -z \"$(git status --porcelain --ignored)\" && test ! -e node_modules'",
+        "started_utc": "2026-11-17T03:44:42.175288+00:00",
+        "finished_utc": "2026-11-17T03:44:42.384417+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-test-clean-checkout.log",
+        "local_log_sha256": "5687f1a1a3d1d1cbbd815b6f6f9c9f6210470b1d5456769315f48860de6063d2",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          182,
+          187
+        ]
+      },
+      {
+        "id": "first-test-frozen-install",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test",
+        "command": "pnpm install --frozen-lockfile",
+        "started_utc": "2026-11-17T03:44:42.384746+00:00",
+        "finished_utc": "2026-11-17T03:44:46.619341+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-test-frozen-install.log",
+        "local_log_sha256": "2b6f2a2e98b146440dd279881c66555ee1f8ad734c405e21658170a2e256aa2f",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          189,
+          221
+        ]
+      },
+      {
+        "id": "first-test-no-dist",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test",
+        "command": "bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e \"$directory/dist\" || exit 1; done && echo \"No workspace dist directories after frozen install\"'",
+        "started_utc": "2026-11-17T03:44:46.619486+00:00",
+        "finished_utc": "2026-11-17T03:44:46.717329+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-test-no-dist.log",
+        "local_log_sha256": "aad026cd664fa81bfb4b8c59986e0628ea71a2da7dd5f6b3b7fe0e5791c06def",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          223,
+          227
+        ]
+      },
+      {
+        "id": "first-test-test",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test",
+        "command": "pnpm test",
+        "started_utc": "2026-11-17T03:44:46.717502+00:00",
+        "finished_utc": "2026-11-17T03:45:40.236169+00:00",
+        "exit_code": 1,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-test-test.log",
+        "local_log_sha256": "58efabc5aeb1da52e56ce72055377dac2e4a8205325c7877ca985ba770b2c4cc",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          229,
+          271
+        ]
+      },
+      {
+        "id": "first-build-worktree-add",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "git worktree add --detach /private/tmp/docfabric-p8-t007.Sig28kQ5/first-build 736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "started_utc": "2026-11-17T03:44:40.866033+00:00",
+        "finished_utc": "2026-11-17T03:44:42.175163+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-build-worktree-add.log",
+        "local_log_sha256": "51eacea058d0d8713ae15c849b2c2d9024c15fa43530df84f3d00910b5e34858",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          273,
+          308
+        ]
+      },
+      {
+        "id": "first-build-clean-checkout",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build",
+        "command": "bash -c 'git status --short --branch && git rev-parse HEAD && test -z \"$(git status --porcelain --ignored)\" && test ! -e node_modules'",
+        "started_utc": "2026-11-17T03:44:42.175414+00:00",
+        "finished_utc": "2026-11-17T03:44:42.384398+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-build-clean-checkout.log",
+        "local_log_sha256": "5687f1a1a3d1d1cbbd815b6f6f9c9f6210470b1d5456769315f48860de6063d2",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          310,
+          315
+        ]
+      },
+      {
+        "id": "first-build-frozen-install",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build",
+        "command": "pnpm install --frozen-lockfile",
+        "started_utc": "2026-11-17T03:44:42.384595+00:00",
+        "finished_utc": "2026-11-17T03:44:46.526341+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-build-frozen-install.log",
+        "local_log_sha256": "2086881a5dc7884e11da02514be675980e0dd8d3809cdebe213f8b26fcf0f6f2",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          317,
+          349
+        ]
+      },
+      {
+        "id": "first-build-no-dist",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build",
+        "command": "bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e \"$directory/dist\" || exit 1; done && echo \"No workspace dist directories after frozen install\"'",
+        "started_utc": "2026-11-17T03:44:46.526561+00:00",
+        "finished_utc": "2026-11-17T03:44:46.629621+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-build-no-dist.log",
+        "local_log_sha256": "aad026cd664fa81bfb4b8c59986e0628ea71a2da7dd5f6b3b7fe0e5791c06def",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          351,
+          355
+        ]
+      },
+      {
+        "id": "first-build-build",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build",
+        "command": "pnpm build",
+        "started_utc": "2026-11-17T03:44:46.629757+00:00",
+        "finished_utc": "2026-11-17T03:45:13.096763+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-build-build.log",
+        "local_log_sha256": "a8fb6321bb0fdca1c21c873beaa4975d4f02468f87f811a88822e5816dac6913",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          357,
+          384
+        ]
+      },
+      {
+        "id": "first-build-tracked-clean",
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build",
+        "command": "bash -c 'git diff --exit-code HEAD && test -z \"$(git status --porcelain)\" && git status --short --branch'",
+        "started_utc": "2026-11-17T03:45:13.100753+00:00",
+        "finished_utc": "2026-11-17T03:45:13.314498+00:00",
+        "exit_code": 0,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/runs/first-build-tracked-clean.log",
+        "local_log_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          386,
+          390
+        ]
+      },
+      {
+        "id": "all-workspace-lint-triage",
+        "cwd": "/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks",
+        "command": "pnpm -r --no-bail run lint",
+        "exit_code": 1,
+        "candidate": "736a6cc27ef3628a13df0f4a28842ffdaa904211",
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/workspace-lint-all.log",
+        "local_log_sha256": "1f3f452738f2687a9f57b411e0fe6f482e1a519d4a9c5ac999907125958d6ae4",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          392,
+          434
+        ]
+      },
+      {
+        "id": "codegen-refresh-lockfile-hash",
+        "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+        "command": "pnpm codegen",
+        "exit_code": 0,
+        "candidate": null,
+        "local_log": "/private/tmp/docfabric-p8-t007.Sig28kQ5/codegen-refresh.log",
+        "local_log_sha256": "e4969d040b47cca12c18f7be29349ca9bcc344e3200d34251cc374e5848d1039",
+        "evidence": "logs/P8-T007/first-attempt.log",
+        "evidence_lines": [
+          436,
+          444
+        ]
+      }
+    ]
+  },
+  "self_review": {
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "command": "GIT_INDEX_FILE=/private/tmp/docfabric-p8-t007.oddte7dI/review-index python3 /private/tmp/docfabric-p8-t007.oddte7dI/review.py",
+    "exit_code": 0,
+    "local_log": "/private/tmp/docfabric-p8-t007.oddte7dI/review-command.log",
+    "local_log_sha256": "1ab4440ae604d9bd7b60046111e52969a793ea7c668a4bf6daac1a54247fd616",
+    "evidence": "logs/P8-T007/review.log",
+    "evidence_lines": [
+      1,
+      15
+    ]
+  }
+}

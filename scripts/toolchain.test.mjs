@@ -256,13 +256,47 @@ test("workspace source without manifest and packages missing checks fail closed"
     JSON.stringify({ name: "test", scripts: { build: "real build" } }),
   );
   assert.throws(() => plan(root, "lint"), /Missing lint script/);
-  assert.equal(plan(root, "build").steps[0].cmd, "pnpm");
-  assert.deepEqual(plan(root, "build").steps[0].args, [
-    "--dir",
-    join(root, "apps/admin-web"),
-    "run",
-    "build",
-  ]);
+  assert.deepEqual(plan(root, "build").steps[0], {
+    cmd: "pnpm",
+    args: [
+      "-r",
+      "--filter",
+      "./apps/*",
+      "--filter",
+      "./packages/*",
+      "run",
+      "build",
+    ],
+    cwd: root,
+  });
+});
+
+test("root lint and test schedule recursive dependency builds before consumers", (t) => {
+  const { root, put } = fixture(t);
+  put("scripts/check.test.mjs", "// fixture discovery only");
+  put(
+    "apps/admin-web/package.json",
+    JSON.stringify({ name: "test", scripts: { lint: "lint", test: "test" } }),
+  );
+  for (const action of ["lint", "test"]) {
+    const { steps } = plan(root, action);
+    const consumer = steps.findIndex((step) => step.args[0] === "--dir");
+    const prerequisite = steps.findIndex((step) => step.args[0] === "-r");
+    assert.ok(prerequisite >= 0 && prerequisite < consumer);
+    assert.deepEqual(steps[prerequisite], {
+      cmd: "pnpm",
+      args: [
+        "-r",
+        "--filter",
+        "{./apps/*}^...",
+        "--filter",
+        "{./packages/*}^...",
+        "run",
+        "build",
+      ],
+      cwd: root,
+    });
+  }
 });
 
 test("CI workflow stays inside the root lint/format scope", (t) => {

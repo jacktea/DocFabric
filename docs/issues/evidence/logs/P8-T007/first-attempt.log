@@ -1,0 +1,444 @@
+[ci-checks-worktree-add] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git worktree add --detach /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks 736a6cc27ef3628a13df0f4a28842ffdaa904211
+exit=0
+    1: Preparing worktree (detached HEAD 736a6cc)
+    2: Updating files:  72% (2284/3136)
+    3: Updating files:  73% (2290/3136)
+    4: Updating files:  74% (2321/3136)
+    5: Updating files:  75% (2352/3136)
+    6: Updating files:  76% (2384/3136)
+    7: Updating files:  77% (2415/3136)
+    8: Updating files:  78% (2447/3136)
+    9: Updating files:  79% (2478/3136)
+   10: Updating files:  80% (2509/3136)
+   11: Updating files:  81% (2541/3136)
+   12: Updating files:  82% (2572/3136)
+   13: Updating files:  83% (2603/3136)
+   14: Updating files:  84% (2635/3136)
+   15: Updating files:  85% (2666/3136)
+   16: Updating files:  86% (2697/3136)
+   17: Updating files:  87% (2729/3136)
+   18: Updating files:  88% (2760/3136)
+   19: Updating files:  89% (2792/3136)
+   20: Updating files:  90% (2823/3136)
+   21: Updating files:  91% (2854/3136)
+   22: Updating files:  92% (2886/3136)
+   23: Updating files:  93% (2917/3136)
+   24: Updating files:  94% (2948/3136)
+   25: Updating files:  95% (2980/3136)
+   26: Updating files:  96% (3011/3136)
+   27: Updating files:  97% (3042/3136)
+   28: Updating files:  98% (3074/3136)
+   29: Updating files:  99% (3105/3136)
+   30: Updating files: 100% (3136/3136)
+   31: Updating files: 100% (3136/3136), done.
+   32: HEAD is now at 736a6cc test: freeze P8-T007 clean CI candidate
+
+[ci-checks-clean-checkout] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks
+$ bash -c 'git status --short --branch && git rev-parse HEAD && test -z "$(git status --porcelain --ignored)" && test ! -e node_modules'
+exit=0
+    1: ## HEAD (no branch)
+    2: 736a6cc27ef3628a13df0f4a28842ffdaa904211
+
+[ci-checks-frozen-install] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks
+$ pnpm install --frozen-lockfile
+exit=0
+    1: Scope: all 7 workspace projects
+    2: Lockfile is up to date, resolution step is skipped
+    3: Progress: resolved 1, reused 0, downloaded 0, added 0
+    4: Packages: +519
+    5: ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    6: Progress: resolved 519, reused 519, downloaded 0, added 62
+    7: Progress: resolved 519, reused 519, downloaded 0, added 257
+    8: Progress: resolved 519, reused 519, downloaded 0, added 437
+    9: Progress: resolved 519, reused 519, downloaded 0, added 519, done
+   10:
+   11: devDependencies:
+   12: + @apidevtools/swagger-parser 13.1.0
+   13: + @types/js-yaml 4.0.9
+   14: + @types/node 24.10.1
+   15: + ajv 8.17.1
+   16: + json-schema-to-ts 3.1.1
+   17: + openapi-typescript 7.13.0
+   18: + playwright 1.64.1
+   19: + prettier 3.6.2
+   20: + typescript 5.9.3
+   21:
+   22: ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+   23: │                                                                              │
+   24: │   Ignored build scripts: esbuild@0.25.12, sharp@0.33.5.                      │
+   25: │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+   26: │   to run scripts.                                                            │
+   27: │                                                                              │
+   28: ╰──────────────────────────────────────────────────────────────────────────────╯
+   29: Done in 4.2s using pnpm v10.27.0
+
+[ci-checks-no-dist] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks
+$ bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e "$directory/dist" || exit 1; done && echo "No workspace dist directories after frozen install"'
+exit=0
+    1: No workspace dist directories after frozen install
+
+[ci-checks-toolchain-check] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks
+$ pnpm toolchain:check
+exit=0
+    1:
+    2: > @docfabric/workspace@ toolchain:check /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks
+    3: > node scripts/toolchain.mjs versions
+    4:
+    5: Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+
+[ci-checks-lint] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks
+$ pnpm lint
+exit=1
+    1:
+    2: > @docfabric/workspace@ lint /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks
+    3: > node scripts/toolchain.mjs lint
+    4:
+    5: Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+    6: RUN pnpm exec prettier --check package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.json .prettierrc.json .github/workflows/ci.yml docs/development/toolchain.md backend/migrations/manifest.json backend/migrations/README.md api/events/audit.schema.json api/events/change.schema.json api/events/fixtures.json api/events/organization-profile-audit.schema.json api/events/organization-profile-change. …
+    7: Checking formatting...
+    8: All matched files use Prettier code style!
+    9: RUN pnpm exec tsc --project tsconfig.json (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks)
+   10: RUN go work edit -json (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks)
+   20: RUN go list -m -json (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks)
+   28: RUN pnpm -r --filter {./apps/*}^... --filter {./packages/*}^... run build (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks)
+   29: Scope: 4 of 7 workspace projects
+   30: packages/core-client build$ tsc
+   31: packages/kdoc-renderer build$ tsc
+   32: packages/kdoc-tiptap build$ tsc
+   33: packages/kdoc-renderer build: Done
+   34: packages/core-client build: Done
+   35: packages/kdoc-tiptap build: Done
+   36: packages/kdoc-editor build$ tsc
+   37: packages/kdoc-editor build: Done
+   38: RUN pnpm --dir /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/apps/admin-web run lint (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks)
+   40: > @docfabric/admin-web@0.0.0 lint /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/apps/admin-web
+   41: > prettier --check "package.json" "tsconfig.json" "tsconfig.node.json" "vite.config.ts" "tailwind.config.js" "postcss.config.js" "index.html" "src/**/*.{ts,tsx,css}" && tsc --noEmit
+   43: Checking formatting...
+   44: All matched files use Prettier code style!
+   45: RUN pnpm --dir /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/apps/site-renderer run lint (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks)
+   47: > @docfabric/site-renderer@0.0.0 lint /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/apps/site-renderer
+   48: > prettier --plugin=prettier-plugin-astro --check "package.json" "tsconfig.json" "astro.config.mjs" "README.md" "src/**/*.{ts,astro,css}" && tsc --noEmit
+   50: Checking formatting...
+   51: All matched files use Prettier code style!
+   52: RUN pnpm --dir /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/packages/core-client run lint (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks)
+   54: > @docfabric/core-client@0.0.0 lint /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/packages/core-client
+   55: > prettier --check package.json tsconfig.json src && tsc --noEmit
+   57: Checking formatting...
+   58: All matched files use Prettier code style!
+   59: RUN pnpm --dir /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/packages/kdoc-editor run lint (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks)
+   61: > @docfabric/kdoc-editor@0.0.0 lint /private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/packages/kdoc-editor
+   62: > prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit
+   63:
+   64: Checking formatting...
+   65:  ELIFECYCLE  Command failed with exit code 1.
+   66: [warn] src/core/kdocRefNodeViews.ts
+   67: [warn] Code style issues found in the above file. Run Prettier with --write to fix.
+   68:  ELIFECYCLE  Command failed with exit code 1.
+
+[first-test-worktree-add] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git worktree add --detach /private/tmp/docfabric-p8-t007.Sig28kQ5/first-test 736a6cc27ef3628a13df0f4a28842ffdaa904211
+exit=0
+    1: Preparing worktree (detached HEAD 736a6cc)
+    2: Updating files:  72% (2284/3136)
+    3: Updating files:  73% (2290/3136)
+    4: Updating files:  74% (2321/3136)
+    5: Updating files:  75% (2352/3136)
+    6: Updating files:  76% (2384/3136)
+    7: Updating files:  77% (2415/3136)
+    8: Updating files:  78% (2447/3136)
+    9: Updating files:  79% (2478/3136)
+   10: Updating files:  80% (2509/3136)
+   11: Updating files:  81% (2541/3136)
+   12: Updating files:  82% (2572/3136)
+   13: Updating files:  83% (2603/3136)
+   14: Updating files:  84% (2635/3136)
+   15: Updating files:  85% (2666/3136)
+   16: Updating files:  86% (2697/3136)
+   17: Updating files:  87% (2729/3136)
+   18: Updating files:  88% (2760/3136)
+   19: Updating files:  89% (2792/3136)
+   20: Updating files:  90% (2823/3136)
+   21: Updating files:  91% (2854/3136)
+   22: Updating files:  92% (2886/3136)
+   23: Updating files:  93% (2917/3136)
+   24: Updating files:  94% (2948/3136)
+   25: Updating files:  95% (2980/3136)
+   26: Updating files:  96% (3011/3136)
+   27: Updating files:  97% (3042/3136)
+   28: Updating files:  98% (3074/3136)
+   29: Updating files:  99% (3105/3136)
+   30: Updating files: 100% (3136/3136)
+   31: Updating files: 100% (3136/3136), done.
+   32: HEAD is now at 736a6cc test: freeze P8-T007 clean CI candidate
+
+[first-test-clean-checkout] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test
+$ bash -c 'git status --short --branch && git rev-parse HEAD && test -z "$(git status --porcelain --ignored)" && test ! -e node_modules'
+exit=0
+    1: ## HEAD (no branch)
+    2: 736a6cc27ef3628a13df0f4a28842ffdaa904211
+
+[first-test-frozen-install] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test
+$ pnpm install --frozen-lockfile
+exit=0
+    1: Scope: all 7 workspace projects
+    2: Lockfile is up to date, resolution step is skipped
+    3: Progress: resolved 1, reused 0, downloaded 0, added 0
+    4: Packages: +519
+    5: ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    6: Progress: resolved 519, reused 519, downloaded 0, added 90
+    7: Progress: resolved 519, reused 519, downloaded 0, added 252
+    8: Progress: resolved 519, reused 519, downloaded 0, added 432
+    9: Progress: resolved 519, reused 519, downloaded 0, added 519, done
+   10:
+   11: devDependencies:
+   12: + @apidevtools/swagger-parser 13.1.0
+   13: + @types/js-yaml 4.0.9
+   14: + @types/node 24.10.1
+   15: + ajv 8.17.1
+   16: + json-schema-to-ts 3.1.1
+   17: + openapi-typescript 7.13.0
+   18: + playwright 1.64.1
+   19: + prettier 3.6.2
+   20: + typescript 5.9.3
+   21:
+   22: ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+   23: │                                                                              │
+   24: │   Ignored build scripts: esbuild@0.25.12, sharp@0.33.5.                      │
+   25: │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+   26: │   to run scripts.                                                            │
+   27: │                                                                              │
+   28: ╰──────────────────────────────────────────────────────────────────────────────╯
+   29: Done in 4.1s using pnpm v10.27.0
+
+[first-test-no-dist] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test
+$ bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e "$directory/dist" || exit 1; done && echo "No workspace dist directories after frozen install"'
+exit=0
+    1: No workspace dist directories after frozen install
+
+[first-test-test] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test
+$ pnpm test
+exit=1
+    1:
+    2: > @docfabric/workspace@ test /private/tmp/docfabric-p8-t007.Sig28kQ5/first-test
+    3: > node scripts/toolchain.mjs test
+    4:
+    5: Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+    6: RUN pnpm -r --filter {./apps/*}^... --filter {./packages/*}^... run build (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-test)
+    7: Scope: 4 of 7 workspace projects
+    8: packages/core-client build$ tsc
+    9: packages/kdoc-renderer build$ tsc
+   10: packages/kdoc-tiptap build$ tsc
+   11: packages/kdoc-renderer build: Done
+   12: packages/core-client build: Done
+   13: packages/kdoc-tiptap build: Done
+   14: packages/kdoc-editor build$ tsc
+   15: packages/kdoc-editor build: Done
+   16: RUN node --test /private/tmp/docfabric-p8-t007.Sig28kQ5/first-test/scripts/api-codegen.test.mjs /private/tmp/docfabric-p8-t007.Sig28kQ5/first-test/scripts/api-protocol.test.mjs /private/tmp/docfabric-p8-t007.Sig28kQ5/first-test/scripts/contract-compatibility.test.mjs /private/tmp/docfabric-p8-t007.Sig28kQ5/first-test/scripts/core-events-contract.test.mjs /private/tmp/docfabric-p8-t007.Sig28kQ5/fir …
+   26: Publication KDoc: 69 TS/Go validation + migration comparisons
+   42: KDoc valid.json: expected valid, confirmed
+   43: KDoc invalid.json: expected invalid, confirmed
+   44: KDoc V1: strict 2020-12 schema compiled; minimal examples checked.
+   53: KDoc migration V1: 23 shared cases, exact TS/Go agreement; inputs preserved.
+   72: Publication valid: valid
+   73: Publication fallback: valid
+   74: Publication invalid: invalid
+   75: Publication invalid-reference: invalid
+   76: Publication document-link bindings: 8 shared cases × Document/Snippet
+  109: RUN /Users/xiaogang/.nvm/versions/node/v24.12.0/bin/node -e process.exit(7) (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-0UP5uR)
+  110: RUN /var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-0UP5uR/missing-executable  (cwd=/var/folders/v7/9kl5xvkd7dg0b1t9m49hnz2m0000gn/T/docfabric-toolchain-0UP5uR)
+  115: ✔ root lint and test schedule recursive dependency builds before consumers (2.311458ms)
+  121: ℹ tests 87
+  123: ℹ pass 86
+  124: ℹ fail 1
+  126: ℹ skipped 0
+  157:     actual: '{\n  "inputVersion": "0.66.0",\n  "openapi": "3.1.0",\n  "generators": {\n    "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",\n    "typescript": "openapi-typescript@7.13.0",\n    "client": "openapi-fetch@0.17.0"\n  },\n  "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",\n  "inputs": {\n …
+  158:     expected: '{\n  "inputVersion": "0.66.0",\n  "openapi": "3.1.0",\n  "generators": {\n    "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",\n    "typescript": "openapi-typescript@7.13.0",\n    "client": "openapi-fetch@0.17.0"\n  },\n  "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",\n  "inputs": { …
+  159:     operator: 'strictEqual',
+  160:     diff: 'simple'
+  161:   }
+  162:  ELIFECYCLE  Test failed. See above for more details.
+
+[first-build-worktree-add] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ git worktree add --detach /private/tmp/docfabric-p8-t007.Sig28kQ5/first-build 736a6cc27ef3628a13df0f4a28842ffdaa904211
+exit=0
+    1: Preparing worktree (detached HEAD 736a6cc)
+    2: Updating files:  72% (2284/3136)
+    3: Updating files:  73% (2290/3136)
+    4: Updating files:  74% (2321/3136)
+    5: Updating files:  75% (2352/3136)
+    6: Updating files:  76% (2384/3136)
+    7: Updating files:  77% (2415/3136)
+    8: Updating files:  78% (2447/3136)
+    9: Updating files:  79% (2478/3136)
+   10: Updating files:  80% (2509/3136)
+   11: Updating files:  81% (2541/3136)
+   12: Updating files:  82% (2572/3136)
+   13: Updating files:  83% (2603/3136)
+   14: Updating files:  84% (2635/3136)
+   15: Updating files:  85% (2666/3136)
+   16: Updating files:  86% (2697/3136)
+   17: Updating files:  87% (2729/3136)
+   18: Updating files:  88% (2760/3136)
+   19: Updating files:  89% (2792/3136)
+   20: Updating files:  90% (2823/3136)
+   21: Updating files:  91% (2854/3136)
+   22: Updating files:  92% (2886/3136)
+   23: Updating files:  93% (2917/3136)
+   24: Updating files:  94% (2948/3136)
+   25: Updating files:  95% (2980/3136)
+   26: Updating files:  96% (3011/3136)
+   27: Updating files:  97% (3042/3136)
+   28: Updating files:  98% (3074/3136)
+   29: Updating files:  99% (3105/3136)
+   30: Updating files: 100% (3136/3136)
+   31: Updating files: 100% (3136/3136), done.
+   32: HEAD is now at 736a6cc test: freeze P8-T007 clean CI candidate
+
+[first-build-clean-checkout] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build
+$ bash -c 'git status --short --branch && git rev-parse HEAD && test -z "$(git status --porcelain --ignored)" && test ! -e node_modules'
+exit=0
+    1: ## HEAD (no branch)
+    2: 736a6cc27ef3628a13df0f4a28842ffdaa904211
+
+[first-build-frozen-install] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build
+$ pnpm install --frozen-lockfile
+exit=0
+    1: Scope: all 7 workspace projects
+    2: Lockfile is up to date, resolution step is skipped
+    3: Progress: resolved 1, reused 0, downloaded 0, added 0
+    4: Packages: +519
+    5: ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    6: Progress: resolved 519, reused 519, downloaded 0, added 70
+    7: Progress: resolved 519, reused 519, downloaded 0, added 292
+    8: Progress: resolved 519, reused 519, downloaded 0, added 452
+    9: Progress: resolved 519, reused 519, downloaded 0, added 519, done
+   10:
+   11: devDependencies:
+   12: + @apidevtools/swagger-parser 13.1.0
+   13: + @types/js-yaml 4.0.9
+   14: + @types/node 24.10.1
+   15: + ajv 8.17.1
+   16: + json-schema-to-ts 3.1.1
+   17: + openapi-typescript 7.13.0
+   18: + playwright 1.64.1
+   19: + prettier 3.6.2
+   20: + typescript 5.9.3
+   21:
+   22: ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+   23: │                                                                              │
+   24: │   Ignored build scripts: esbuild@0.25.12, sharp@0.33.5.                      │
+   25: │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+   26: │   to run scripts.                                                            │
+   27: │                                                                              │
+   28: ╰──────────────────────────────────────────────────────────────────────────────╯
+   29: Done in 4.1s using pnpm v10.27.0
+
+[first-build-no-dist] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build
+$ bash -c 'git diff --exit-code HEAD && for directory in apps/* packages/*; do test ! -e "$directory/dist" || exit 1; done && echo "No workspace dist directories after frozen install"'
+exit=0
+    1: No workspace dist directories after frozen install
+
+[first-build-build] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build
+$ pnpm build
+exit=0
+    1:
+    2: > @docfabric/workspace@ build /private/tmp/docfabric-p8-t007.Sig28kQ5/first-build
+    3: > node scripts/toolchain.mjs build
+    4:
+    5: Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@10.27.0; TypeScript 5.9.3
+    6: RUN pnpm -r --filter ./apps/* --filter ./packages/* run build (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build)
+    7: Scope: 6 of 7 workspace projects
+    8: packages/core-client build$ tsc
+    9: packages/kdoc-renderer build$ tsc
+   10: packages/kdoc-tiptap build$ tsc
+   11: packages/kdoc-renderer build: Done
+   12: packages/core-client build: Done
+   13: packages/kdoc-tiptap build: Done
+   14: apps/site-renderer build$ astro build
+   15: packages/kdoc-editor build$ tsc
+   16: packages/kdoc-editor build: Done
+   56: apps/site-renderer build: Done
+   57: apps/admin-web build$ tsc && vite build
+  151: apps/admin-web build: (!) Some chunks are larger than 500 kB after minification. Consider:
+  152: apps/admin-web build: - Using dynamic import() to code-split the application
+  153: apps/admin-web build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+  154: apps/admin-web build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+  155: apps/admin-web build: Done
+  156: RUN go build ./... (cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build/backend)
+
+[first-build-tracked-clean] candidate=736a6cc27ef3628a13df0f4a28842ffdaa904211
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/first-build
+$ bash -c 'git diff --exit-code HEAD && test -z "$(git status --porcelain)" && git status --short --branch'
+exit=0
+    1: ## HEAD (no branch)
+
+[all-workspace-lint-triage]
+cwd=/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks
+$ pnpm -r --no-bail run lint
+exit=1
+Scope: 6 of 7 workspace projects
+packages/core-client lint$ prettier --check package.json tsconfig.json src && tsc --noEmit
+packages/kdoc-renderer lint$ prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit
+packages/kdoc-tiptap lint$ prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit && node ../../scripts/kdoc-tiptap-codegen.mjs check
+packages/core-client lint: Checking formatting...
+packages/kdoc-renderer lint: Checking formatting...
+packages/kdoc-tiptap lint: Checking formatting...
+packages/kdoc-renderer lint: All matched files use Prettier code style!
+packages/core-client lint: All matched files use Prettier code style!
+packages/kdoc-tiptap lint: [warn] src/index.ts
+packages/kdoc-tiptap lint: [warn] Code style issues found in the above file. Run Prettier with --write to fix.
+packages/kdoc-tiptap lint: Failed
+packages/kdoc-renderer lint: Done
+packages/core-client lint: Done
+apps/site-renderer lint$ prettier --plugin=prettier-plugin-astro --check "package.json" "tsconfig.json" "astro.config.mjs" "README.md" "src/**/*.{ts,astro,css}" && tsc --noEmit
+packages/kdoc-editor lint$ prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit
+packages/kdoc-editor lint: Checking formatting...
+apps/site-renderer lint: Checking formatting...
+packages/kdoc-editor lint: [warn] src/core/kdocRefNodeViews.ts
+apps/site-renderer lint: All matched files use Prettier code style!
+packages/kdoc-editor lint: [warn] Code style issues found in the above file. Run Prettier with --write to fix.
+packages/kdoc-editor lint: Failed
+apps/site-renderer lint: Done
+apps/admin-web lint$ prettier --check "package.json" "tsconfig.json" "tsconfig.node.json" "vite.config.ts" "tailwind.config.js" "postcss.config.js" "index.html" "src/**/*.{ts,tsx,css}" && tsc --noEmit
+apps/admin-web lint: Checking formatting...
+apps/admin-web lint: All matched files use Prettier code style!
+apps/admin-web lint: Done
+ ERR_PNPM_RECURSIVE_FAIL
+
+
+Summary: 2 fails, 4 passes
+
+/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/packages/kdoc-tiptap:
+ ERROR  @docfabric/kdoc-tiptap@0.0.0 lint: `prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit && node ../../scripts/kdoc-tiptap-codegen.mjs check`
+Exit status 1
+
+/private/tmp/docfabric-p8-t007.Sig28kQ5/ci-checks/packages/kdoc-editor:
+ ERROR  @docfabric/kdoc-editor@0.0.0 lint: `prettier --check package.json tsconfig.json src tests README.md && tsc --noEmit`
+Exit status 1
+
+[codegen-refresh-lockfile-hash]
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ pnpm codegen
+exit=0
+
+> @docfabric/workspace@ codegen /Users/xiaogang/github/jacktea/DocFabric
+> node scripts/api-codegen.mjs write
+
+Codegen write: 0.66.0, 175 operations, Go interface / TS paths / manifest reproducible

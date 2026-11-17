@@ -825,7 +825,10 @@ function EditorWorkspace({
     },
   );
   const insertKindsForEditor = crossSite.enabled
-    ? [...documentInsertKinds, ["crossSiteDocumentRef", "跨站点文档引用"] as const]
+    ? [
+        ...documentInsertKinds,
+        ["crossSiteDocumentRef", "跨站点文档引用"] as const,
+      ]
     : documentInsertKinds;
   const resolveReference = async (
     documentId: string,
@@ -957,8 +960,7 @@ function EditorWorkspace({
           });
       },
       remove(referenceId) {
-        if (!disabled)
-          kdocRef.current?.changeCrossSiteDocumentRef(referenceId);
+        if (!disabled) kdocRef.current?.changeCrossSiteDocumentRef(referenceId);
       },
     },
   };

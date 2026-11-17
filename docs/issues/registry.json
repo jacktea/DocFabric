@@ -304,7 +304,7 @@
       "id": "P8-E02",
       "phase": 8,
       "title": "Analytics & V1 Evidence",
-      "issue_ids": ["P8-T004", "P8-T005", "P8-T006"],
+      "issue_ids": ["P8-T004", "P8-T005", "P8-T006", "P8-T007"],
       "path": "phase-8/README.md#p8-e02"
     },
     {
@@ -2077,6 +2077,20 @@
       "review": "self_review_passed",
       "evidence": "evidence/P8-T006.md",
       "path": "phase-8/P8-T006.md"
+    },
+    {
+      "id": "P8-T007",
+      "phase": 8,
+      "epic": "P8-E02",
+      "title": "V1 发布阻塞：恢复干净 CI 与根检查",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": ["P8-EXIT", "P2-T052"],
+      "owner": "Codex",
+      "baseline": "codex/phase-7-internal-knowledge-access@52eb142cc53258e0972c21771c3b970842408616",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T007.md",
+      "path": "phase-8/P8-T007.md"
     },
     {
       "id": "P2-T047",

@@ -180,19 +180,18 @@ function validateKDoc(
     : validate;
   if (!check(value)) {
     return (check.errors ?? []).map((error) => {
-        let path = error.instancePath;
-        const prop =
-          error.params.additionalProperty ??
-          error.params.missingProperty ??
-          (error.keyword === "discriminator" ? error.params.tag : undefined);
-        if (prop !== undefined) path += "/" + escape(prop);
-        return issue(
-          locate(path),
-          "schema",
-          error.message ?? "Invalid KDoc structure",
-        );
-      },
-    );
+      let path = error.instancePath;
+      const prop =
+        error.params.additionalProperty ??
+        error.params.missingProperty ??
+        (error.keyword === "discriminator" ? error.params.tag : undefined);
+      if (prop !== undefined) path += "/" + escape(prop);
+      return issue(
+        locate(path),
+        "schema",
+        error.message ?? "Invalid KDoc structure",
+      );
+    });
   }
   const seen = new Set<string>();
   const issues: AdapterIssue[] = [];

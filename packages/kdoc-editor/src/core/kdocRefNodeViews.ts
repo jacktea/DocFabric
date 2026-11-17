@@ -314,7 +314,8 @@ export class CrossSiteDocumentRefNodeView {
     badge.textContent = "跨站点文档";
     this.label = document.createElement("span");
     this.label.className = "kdoc-ref-title";
-    this.label.textContent = attrString(this.node.attrs, "label") || "跨站点文档";
+    this.label.textContent =
+      attrString(this.node.attrs, "label") || "跨站点文档";
     this.dom.append(badge, this.label);
     if (managed) {
       const actions = document.createElement("div");

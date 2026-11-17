@@ -1,3 +1,7 @@
+## 2026-11-17 P8-T007 恢复干净 CI 与根检查
+
+[P8-T007](docs/issues/phase-8/P8-T007.md) **Done / self_review_passed（自审）**。锁文件和编辑器格式、根 checkJs、工作区产物顺序已修复。固定工具链从三份干净 checkout 验证 CI `checks` 顺序及独立首次 test、build，全部退出 0。V1 发布判定仍以复判为准。 [证据](docs/issues/evidence/P8-T007.md) · [命令台账](docs/issues/evidence/P8-T007-commands.json) · [Analytics UTC 日界交接](docs/issues/handoffs/V1-analytics-utc-retention-next-session.md)
+
 ## 2026-11-17 P8-EXIT V1 发布就绪复判 r2
 
 候选 `3a644e8a6d29431dd7162282d632c9c728d1a04e` **V1 未就绪**，发布复判 **Done / self_review_passed（自审）**。冻结安装后的根 lint、TypeScript、测试与构建失败。Analytics UTC 日界、Portal 公开标识与素材目录原件请求均复现，已记录恢复条件和运行边界。三项 P8-EXIT 本地退出历史判定保留。 [复判报告](docs/issues/evidence/P8-EXIT-release-readiness-r2.md) · [命令台账](docs/issues/evidence/P8-EXIT-release-r2-commands.json) · [后续授权提示词](docs/issues/handoffs/V1-ci-readiness-remediation-next-session.md)

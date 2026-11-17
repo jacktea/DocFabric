@@ -1,0 +1,15 @@
+cwd=/Users/xiaogang/github/jacktea/DocFabric
+$ GIT_INDEX_FILE=/private/tmp/docfabric-p8-t007.oddte7dI/review-index python3 /private/tmp/docfabric-p8-t007.oddte7dI/review.py
+exit=0
+Staged paths match issue scope; product/toolchain bytes equal tested candidate 853e72d5afc912b090bbd76f211566db4f9fd3e9
+Review status, owner, full baseline, existing issues and prerequisite records verified
+All three frozen-install sequences, no-dist guards, log hashes and repository evidence ranges verified
+Codegen manifest differs only in the exact lockfile byte hash
+Built exported JS and declaration targets: @docfabric/core-client
+Built exported JS and declaration targets: @docfabric/kdoc-editor
+Built exported JS and declaration targets: @docfabric/kdoc-renderer
+Built exported JS and declaration targets: @docfabric/kdoc-tiptap
+Built application dist: admin-web
+Built application dist: site-renderer
+Pre-existing tracked patch and all three untracked files match the opening SHA-256 records
+P8-T007 self-review passed

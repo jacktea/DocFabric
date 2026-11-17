@@ -5,8 +5,7 @@ type Schemas = components["schemas"];
 export type ReferenceDocument = Schemas["Document"];
 export type ReferenceDocumentPage = Schemas["DocumentList"];
 export type ReferenceSpace = Pick<Schemas["Space"], "spaceId" | "name">;
-export type CrossSiteDocumentTarget =
-  Schemas["CrossSiteDocumentTargetChoice"];
+export type CrossSiteDocumentTarget = Schemas["CrossSiteDocumentTargetChoice"];
 export type CrossSiteDocumentTargetPage =
   Schemas["CrossSiteDocumentTargetPage"];
 export type WorkingCopy = Schemas["WorkingCopy"];

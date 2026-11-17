@@ -282,15 +282,7 @@ export function plan(root, action) {
       add("go", ["list", "-m", "-json"]);
     }
   }
-  if (action === "test") {
-    const tests = files(join(root, "scripts")).filter((p) =>
-      p.endsWith(".test.mjs"),
-    );
-    if (!tests.length)
-      throw new Error("Toolchain regression tests are missing");
-    add("node", ["--test", ...tests]);
-  }
-  for (const directory of packages) {
+  const workspacePackages = packages.filter((directory) => {
     const manifest = join(directory, "package.json");
     if (!existsSync(manifest)) {
       const source = files(directory).filter((p) =>
@@ -300,13 +292,48 @@ export function plan(root, action) {
         throw new Error(
           `Source without workspace package.json: ${relative(root, directory)}`,
         );
-      continue;
+      return false;
     }
     if (!json(manifest).scripts?.[action])
       throw new Error(
         `Missing ${action} script: ${relative(root, manifest)}; add real coverage in the owning issue.`,
       );
-    add("pnpm", ["--dir", directory, "run", action]);
+    return true;
+  });
+  if (workspacePackages.length && (action === "lint" || action === "test")) {
+    // Workspace imports resolve to built JS and declarations. Build only the
+    // prerequisites, using pnpm's dependency graph for the recursive order.
+    add("pnpm", [
+      "-r",
+      "--filter",
+      "{./apps/*}^...",
+      "--filter",
+      "{./packages/*}^...",
+      "run",
+      "build",
+    ]);
+  }
+  if (action === "test") {
+    const tests = files(join(root, "scripts")).filter((p) =>
+      p.endsWith(".test.mjs"),
+    );
+    if (!tests.length)
+      throw new Error("Toolchain regression tests are missing");
+    add("node", ["--test", ...tests]);
+  }
+  if (action === "build" && workspacePackages.length) {
+    add("pnpm", [
+      "-r",
+      "--filter",
+      "./apps/*",
+      "--filter",
+      "./packages/*",
+      "run",
+      "build",
+    ]);
+  } else {
+    for (const directory of workspacePackages)
+      add("pnpm", ["--dir", directory, "run", action]);
   }
   const goFiles = files(join(root, "backend")).filter((p) => p.endsWith(".go"));
   if (goFiles.length) {

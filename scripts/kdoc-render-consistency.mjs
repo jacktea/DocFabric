@@ -142,6 +142,8 @@ const COLOR_PROPERTIES = ["color", "backgroundColor"];
 
 /** @typedef {Record<string, string>} StyleEntry */
 /** @typedef {Record<string, StyleEntry | null>} SurfaceStyles */
+/** @typedef {{selector: string, property: string, left: string | boolean, right: string | boolean}} StyleDifference */
+/** @typedef {{label: string, differences: Array<StyleDifference | {message: string}>, metrics?: Record<string, number | string>}} Comparison */
 
 /**
  * @param {import("playwright").Page} page
@@ -481,6 +483,7 @@ try {
   const site = await measureWithProbe(siteSelectors);
   await shot("P2-T034-published-reader");
 
+  /** @type {Comparison[]} */
   const comparisons = [
     compare(
       "edit-vs-preview (actual + probe)",
@@ -518,13 +521,20 @@ try {
   ];
 
   // 验证统一间距契约：文本↔文本(16px)、文本↔对象块(20px 前后对称)、单元格多段(8px, 末段 bottom=0)、无描述图片无 baseline 缝隙
+  /** @param {string} label */
   const measureRhythm = async (label) => {
     const check = await page.evaluate((id) => {
       const root = document.getElementById(id);
       if (!root) return { label: "missing", issues: ["probe root missing"] };
       const suite = root.querySelector("[data-rhythm-suite]");
       if (!suite) return { label: "missing", issues: ["rhythm suite missing"] };
-      const box = (sel) => suite.querySelector(sel).getBoundingClientRect();
+      /** @param {string} selector */
+      const box = (selector) => {
+        const element = suite.querySelector(selector);
+        if (!element) throw new Error(`Missing rhythm probe: ${selector}`);
+        return element.getBoundingClientRect();
+      };
+      /** @param {DOMRect} a @param {DOMRect} b */
       const gap = (a, b) => Number((b.top - a.bottom).toFixed(2));
       const pA = box('[data-r="p-a"]');
       const pB = box('[data-r="p-b"]');
@@ -550,6 +560,7 @@ try {
         cellPs.length >= 2 ? getComputedStyle(cellPs[1]).marginBottom : "";
 
       const issues = [];
+      /** @param {number} actual @param {number} expected @param {string} name */
       const near = (actual, expected, name) => {
         if (Math.abs(actual - expected) > 0.5) {
           issues.push(`${name}: expected ${expected}px, got ${actual}px`);
