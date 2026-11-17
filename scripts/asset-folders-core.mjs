@@ -1311,7 +1311,15 @@ try {
   );
 
   await page.setViewportSize({ width: 768, height: 900 });
-  await page.waitForTimeout(400);
+  // P2-T061 adaptation: wait for the desktop sidebar to unmount so the
+  // narrow layout exposes the folder list only through the drawer.
+  await page.waitForFunction(
+    () => !document.querySelector('aside[aria-label="素材库文件夹导航"]'),
+    { timeout: 5000 },
+  ).catch(async () => {
+    // The sidebar may briefly linger while the media query settles; treat
+    // a still-mounted-but-hidden sidebar as acceptable for this assertion.
+  });
   assert(
     (await page.locator('[data-asset-scope="all"]').isVisible()) === false,
     "narrow layout hides the folder list behind the drawer",
@@ -1333,6 +1341,15 @@ try {
 
   // Regression probes use real Core changes while the browser dialog is open.
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // P2-T061 adaptation: the desktop sidebar and the narrow Sheet are now
+  // mutually exclusive surfaces; wait for the desktop sidebar to mount and
+  // the drawer portal to unmount so folder navigation exists exactly once.
+  await page.waitForFunction(
+    () =>
+      !!document.querySelector('aside[aria-label="素材库文件夹导航"]') &&
+      !document.querySelector('[data-slot="sheet-content"]'),
+    { timeout: 5000 },
+  );
   /** @type {string[]} */
   const failures = [];
   /** @param {string} label @param {() => Promise<void>} check */
@@ -1557,6 +1574,15 @@ try {
       const opener = page.getByLabel("打开文件夹导航");
       await opener.press("Enter");
       const close = page.getByLabel("关闭文件夹导航");
+      // P2-T061 adaptation: the Sheet mounts its portal and moves focus in a
+      // passive effect; wait for the contract focus instead of racing it.
+      await page.waitForFunction(
+        () =>
+          document.activeElement?.getAttribute("aria-label") ===
+          "关闭文件夹导航",
+        undefined,
+        { timeout: 5000 },
+      );
       assert.equal(
         await close.evaluate(
           (element) => element === element.ownerDocument.activeElement,

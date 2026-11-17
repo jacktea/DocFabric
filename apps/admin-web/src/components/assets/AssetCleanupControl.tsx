@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { Button, Dialog, DialogContent } from "@docfabric/ui";
+import { OverlayFocusRestorer } from "../patterns/index.ts";
 import type {
   AssetCleanupAction,
   AssetCleanupJob,
   HttpAssetService,
 } from "../../services/assetService.ts";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
 
 const jobLabels: Record<AssetCleanupJob["state"], string> = {
   scanning: "正在扫描项目素材",
@@ -25,10 +26,6 @@ const candidateLabels: Record<
   skipped: "已跳过",
   failed: "回收失败",
 };
-
-const button =
-  "min-h-8 rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
-const primary = `${button} border-brand-600 text-brand-700`;
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "清理请求失败，请重试。";
@@ -159,9 +156,10 @@ export function AssetCleanupControl({
     !job || job.state === "completed" || job.state === "cancelled";
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={button}
+        variant="outline"
+        size="sm"
         onClick={() => {
           setPage([]);
           setError("");
@@ -170,186 +168,205 @@ export function AssetCleanupControl({
         }}
       >
         清理未使用素材
-      </button>
+      </Button>
       {open && (
-        <OverlayDialog
-          label="清理未使用素材"
-          onClose={close}
-          panelClassName="w-full max-w-xl max-h-[85dvh] overflow-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl"
+        <Dialog
+          open
+          onOpenChange={(next) => {
+            if (!next) close();
+          }}
         >
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-lg font-semibold text-slate-900">
-              清理未使用素材
-            </h2>
-            <button type="button" className={button} onClick={close}>
-              关闭
-            </button>
-          </div>
-          {archived && (
-            <p className="mt-3 text-sm text-slate-600">
-              项目已归档，可以查看已有清理记录。
-            </p>
-          )}
-          {error && (
-            <div
-              className="mt-3 flex flex-wrap items-center gap-2 text-sm text-rose-700"
-              role="alert"
-            >
-              {error}
-              <button
-                type="button"
-                className={button}
-                disabled={busy}
-                onClick={() => {
-                  if (startKey.current) start();
-                  else {
-                    setPage([]);
-                    void request(() => service.latestCleanup(projectId));
-                  }
-                }}
-              >
-                重试请求
-              </button>
-            </div>
-          )}
-          <div
-            className="mt-3 text-sm text-slate-700"
-            role="status"
-            aria-live="polite"
+          <DialogContent
+            aria-label="清理未使用素材"
+            showCloseButton={false}
+            className="max-w-xl max-h-[85dvh] overflow-auto p-5"
+            onEscapeKeyDown={(event) => {
+              if (busy) event.preventDefault();
+            }}
           >
-            {!loaded && !error && <p>正在读取清理任务…</p>}
-            {loaded && !job && <p>扫描项目中未被服务端保存内容引用的素材。</p>}
-            {job && (
-              <>
-                <p className="font-medium">
-                  {empty ? "没有可清理的素材" : jobLabels[job.state]}
-                </p>
-                <p className="mt-1">
-                  已扫描 {job.scannedCount} 项
-                  {job.state !== "scanning" &&
-                    `，候选 ${job.candidateCount} 项`}
-                </p>
-                {(job.state === "running" ||
-                  retired > 0 ||
-                  job.skippedCount > 0) && (
-                  <p className="mt-1">
-                    已清理 {job.deletedCount} 项，已跳过 {job.skippedCount}{" "}
-                    项，失败 {job.failedCount} 项
-                  </p>
-                )}
-              </>
+            <OverlayFocusRestorer />
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-lg font-semibold text-foreground">
+                清理未使用素材
+              </h2>
+              <Button type="button" variant="outline" size="sm" onClick={close}>
+                关闭
+              </Button>
+            </div>
+            {archived && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                项目已归档，可以查看已有清理记录。
+              </p>
             )}
-          </div>
-          {job && job.candidates.length > 0 && (
-            <ul className="mt-3 max-h-56 overflow-auto divide-y divide-slate-100 rounded-md border border-slate-200">
-              {job.candidates.map((candidate) => (
-                <li
-                  key={candidate.assetId}
-                  className="flex justify-between gap-3 px-3 py-2 text-sm"
-                >
-                  <span className="min-w-0 break-all">{candidate.name}</span>
-                  <span className="shrink-0 text-xs text-slate-600">
-                    {candidateLabels[candidate.state]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {job && (page.length > 0 || job.nextAfter) && (
-            <nav aria-label="清理候选分页" className="mt-2 flex gap-2">
-              <button
-                type="button"
-                className={button}
-                disabled={busy || page.length === 0}
-                onClick={() => changePage(page.slice(0, -1))}
+            {error && (
+              <div
+                className="mt-3 flex flex-wrap items-center gap-2 text-sm text-destructive"
+                role="alert"
               >
-                上一页
-              </button>
-              <button
-                type="button"
-                className={button}
-                disabled={busy || !job.nextAfter}
-                onClick={() =>
-                  job.nextAfter && changePage([...page, job.nextAfter])
-                }
-              >
-                下一页
-              </button>
-            </nav>
-          )}
-          {confirming && (
-            <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
-              确认后，系统会复核这 {job?.candidateCount}{" "}
-              项候选，永久删除仍无引用的素材及其全部版本和源文件。仅保存在浏览器中的草稿及外部直接链接可能需要重选素材。
-            </p>
-          )}
-          {loaded && (!archived || job?.state === "failed") && (
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
-              {startAvailable && (
-                <button
+                {error}
+                <Button
                   type="button"
-                  className={primary}
+                  variant="outline"
+                  size="sm"
                   disabled={busy}
-                  onClick={start}
+                  onClick={() => {
+                    if (startKey.current) start();
+                    else {
+                      setPage([]);
+                      void request(() => service.latestCleanup(projectId));
+                    }
+                  }}
                 >
-                  开始扫描
-                </button>
+                  重试请求
+                </Button>
+              </div>
+            )}
+            <div
+              className="mt-3 text-sm text-muted-foreground"
+              role="status"
+              aria-live="polite"
+            >
+              {!loaded && !error && <p>正在读取清理任务…</p>}
+              {loaded && !job && (
+                <p>扫描项目中未被服务端保存内容引用的素材。</p>
               )}
-              {(job?.state === "scanning" ||
-                job?.state === "awaiting_confirmation") &&
-                !confirming && (
-                  <button
-                    type="button"
-                    className={button}
-                    disabled={busy}
-                    onClick={() => act("cancel")}
-                  >
-                    放弃本次扫描
-                  </button>
-                )}
-              {job?.state === "awaiting_confirmation" &&
-                (confirming ? (
-                  <>
-                    <button
-                      ref={cancelConfirmation}
-                      type="button"
-                      className={button}
-                      onClick={() => setConfirming(false)}
-                    >
-                      取消确认
-                    </button>
-                    <button
-                      type="button"
-                      className="min-h-8 rounded-md bg-rose-700 px-3 py-1 text-xs font-medium text-white hover:bg-rose-800 disabled:opacity-50"
-                      disabled={busy}
-                      onClick={() => act("confirm")}
-                    >
-                      确认永久清理
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    className={primary}
-                    disabled={busy}
-                    onClick={() => setConfirming(true)}
-                  >
-                    查看永久清理说明
-                  </button>
-                ))}
-              {job?.state === "failed" && (
-                <button
-                  type="button"
-                  className={primary}
-                  disabled={busy}
-                  onClick={() => act("retry")}
-                >
-                  重试回收
-                </button>
+              {job && (
+                <>
+                  <p className="font-medium text-foreground">
+                    {empty ? "没有可清理的素材" : jobLabels[job.state]}
+                  </p>
+                  <p className="mt-1">
+                    已扫描 {job.scannedCount} 项
+                    {job.state !== "scanning" &&
+                      `，候选 ${job.candidateCount} 项`}
+                  </p>
+                  {(job.state === "running" ||
+                    retired > 0 ||
+                    job.skippedCount > 0) && (
+                    <p className="mt-1">
+                      已清理 {job.deletedCount} 项，已跳过 {job.skippedCount}{" "}
+                      项，失败 {job.failedCount} 项
+                    </p>
+                  )}
+                </>
               )}
             </div>
-          )}
-        </OverlayDialog>
+            {job && job.candidates.length > 0 && (
+              <ul className="mt-3 max-h-56 overflow-auto divide-y divide-border rounded-md border border-border">
+                {job.candidates.map((candidate) => (
+                  <li
+                    key={candidate.assetId}
+                    className="flex justify-between gap-3 px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0 break-all">{candidate.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {candidateLabels[candidate.state]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {job && (page.length > 0 || job.nextAfter) && (
+              <nav aria-label="清理候选分页" className="mt-2 flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy || page.length === 0}
+                  onClick={() => changePage(page.slice(0, -1))}
+                >
+                  上一页
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy || !job.nextAfter}
+                  onClick={() =>
+                    job.nextAfter && changePage([...page, job.nextAfter])
+                  }
+                >
+                  下一页
+                </Button>
+              </nav>
+            )}
+            {confirming && (
+              <p className="mt-4 rounded-md bg-warning-surface p-3 text-sm text-warning-surface-foreground">
+                确认后，系统会复核这 {job?.candidateCount}{" "}
+                项候选，永久删除仍无引用的素材及其全部版本和源文件。仅保存在浏览器中的草稿及外部直接链接可能需要重选素材。
+              </p>
+            )}
+            {loaded && (!archived || job?.state === "failed") && (
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                {startAvailable && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={busy}
+                    onClick={start}
+                  >
+                    开始扫描
+                  </Button>
+                )}
+                {(job?.state === "scanning" ||
+                  job?.state === "awaiting_confirmation") &&
+                  !confirming && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => act("cancel")}
+                    >
+                      放弃本次扫描
+                    </Button>
+                  )}
+                {job?.state === "awaiting_confirmation" &&
+                  (confirming ? (
+                    <>
+                      <Button
+                        ref={cancelConfirmation}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setConfirming(false)}
+                      >
+                        取消确认
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => act("confirm")}
+                      >
+                        确认永久清理
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setConfirming(true)}
+                    >
+                      查看永久清理说明
+                    </Button>
+                  ))}
+                {job?.state === "failed" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => act("retry")}
+                  >
+                    重试回收
+                  </Button>
+                )}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       )}
     </>
   );

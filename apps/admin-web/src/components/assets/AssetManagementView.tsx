@@ -1,4 +1,18 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import {
+  Button,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  Input,
+  Progress,
+  Sheet,
+  SheetContent,
+  Table,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@docfabric/ui";
 import type { Project } from "../../types.ts";
 import type {
   AssetCitation,
@@ -21,10 +35,6 @@ import {
   uploadFailureMessage,
   type AdminMediaType,
 } from "../../services/adminAssetUpload.ts";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
-import { UiSelect } from "../common/Select.tsx";
-import { Icon } from "../common/Icon.tsx";
 
 import { AssetCleanupControl } from "./AssetCleanupControl.tsx";
 import { AssetPreview, LazyAssetPreview } from "./AssetPreview.tsx";
@@ -37,11 +47,11 @@ import {
 } from "./assetPreview.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
-  ViewEmptyState,
-  ViewErrorState,
-  ViewNoResults,
-  ViewSkeleton,
-} from "../common/ListStates.tsx";
+  AsyncState,
+  OverlayFocusRestorer,
+  PaginationBar,
+} from "../patterns/index.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
   errorStatus,
   viewErrorFrom,
@@ -238,13 +248,17 @@ const ProjectAssetLibrary: React.FC<
   const [ungroupedCount, setUngroupedCount] = useState(0);
   const [folderError, setFolderError] = useState<ViewError | null>(null);
   const [foldersOpen, setFoldersOpen] = useState(false);
-  const folderNavRef = useDialogAccessibility({
-    active: foldersOpen,
-    onClose: () => setFoldersOpen(false),
-  });
+  // 桌面侧栏与窄屏 Sheet 互斥渲染（同一份 folderNav 内容），保证
+  // data-asset-scope / data-asset-folder 在任一视口只有一份 DOM。
+  const [desktopNav, setDesktopNav] = useState(
+    () =>
+      typeof window === "undefined" ||
+      window.matchMedia("(min-width: 1024px)").matches,
+  );
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px)");
     const resize = () => {
+      setDesktopNav(desktop.matches);
       if (desktop.matches) setFoldersOpen(false);
     };
     desktop.addEventListener("change", resize);
@@ -308,10 +322,65 @@ const ProjectAssetLibrary: React.FC<
   }, []);
   const closeInspector = () => setInspectorOpen(false);
   const drawerOpen = !showInlineInspector && inspectorOpen && !!selectedAsset;
-  const inspectorRef = useDialogAccessibility({
-    active: drawerOpen,
-    onClose: closeInspector,
-  });
+  const asideRef = useRef<HTMLElement | null>(null);
+  /** 窄屏文件夹抽屉的首个控件：打开时接收初始焦点。 */
+  const folderSheetCloseRef = useRef<HTMLButtonElement | null>(null);
+  // 窄屏详情抽屉（无 Portal 的固定 aside）：Esc 关闭、Tab 焦点圈定在抽屉内，
+  // 关闭后归还打开前焦点（与共享浮层栈语义一致；桌面内联面板不受影响）。
+  const drawerOpenerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const active = document.activeElement;
+    drawerOpenerRef.current =
+      active instanceof HTMLElement && !asideRef.current?.contains(active)
+        ? active
+        : null;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      closeInspector();
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const host = asideRef.current;
+      if (!host) return;
+      const focusables = Array.from(
+        host.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter(
+        (el) =>
+          !el.closest('[aria-hidden="true"]') &&
+          el.getAttribute("aria-hidden") !== "true" &&
+          el.offsetParent !== null,
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables.at(-1)!;
+      const current = document.activeElement;
+      if (event.shiftKey && (current === first || !host.contains(current))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && current === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!host.contains(current)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("keyup", onKeyUp, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("keyup", onKeyUp, true);
+      const opener = drawerOpenerRef.current;
+      drawerOpenerRef.current = null;
+      if (opener?.isConnected && opener !== document.body) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, [drawerOpen]);
   const [citations, setCitations] = useState<AssetCitation[]>([]);
   const [citationCounts, setCitationCounts] = useState<Record<string, number>>(
     {},
@@ -1315,206 +1384,230 @@ const ProjectAssetLibrary: React.FC<
       ADMIN_IMAGE_TYPES.some((type) => type === displayedVersion?.mediaType));
   const replaceAllowedMediaTypes = replaceMediaTypes(currentVersion);
 
-  return (
-    <div className="console-page console-management flex flex-1 h-full overflow-hidden">
-      {/* 一级文件夹导航（P2-T039）：系统视图 + 项目内平级文件夹。 */}
-      {foldersOpen && (
-        <div
-          aria-hidden="true"
-          className="lg:hidden fixed inset-0 z-40 bg-slate-900/40"
-          onClick={() => setFoldersOpen(false)}
-        />
-      )}
-      <div
-        ref={folderNavRef}
-        role={foldersOpen ? "dialog" : "complementary"}
-        aria-modal={foldersOpen || undefined}
-        aria-label="素材库文件夹导航"
-        className={`${
-          foldersOpen ? "flex" : "hidden"
-        } lg:flex flex-col w-52 flex-shrink-0 bg-[var(--console-sidebar)] border-r border-slate-200 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-64 max-lg:shadow-2xl`}
-      >
-        <div className="h-11 px-3 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
-          <span className="text-xs font-semibold text-slate-700">素材导航</span>
+  /** 文件夹导航内容：桌面侧栏与窄屏 Sheet 共用同一份列表。 */
+  const folderNav = (
+    <div className="flex-1 overflow-y-auto p-2 text-xs space-y-0.5">
+      {[
+        { kind: "all" as const, label: "全部素材", count: undefined },
+        { kind: "recent" as const, label: "最近添加", count: undefined },
+        {
+          kind: "ungrouped" as const,
+          label: "未分组",
+          count: ungroupedCount,
+        },
+      ].map((view) => {
+        const active = scope.kind === view.kind;
+        return (
+          <button
+            key={view.kind}
+            type="button"
+            data-asset-scope={view.kind}
+            aria-current={active ? "page" : undefined}
+            onClick={() => {
+              navigateScope(
+                view.kind === "all"
+                  ? { kind: "all" }
+                  : view.kind === "recent"
+                    ? { kind: "recent" }
+                    : { kind: "ungrouped" },
+              );
+            }}
+            className={`flex min-h-8 w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left transition-colors cursor-pointer ${
+              active
+                ? "bg-accent text-accent-foreground font-semibold"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            <span className="flex items-center gap-1.5 min-w-0">
+              <ConsoleIcon
+                name={
+                  view.kind === "all"
+                    ? "perm_media"
+                    : view.kind === "recent"
+                      ? "schedule"
+                      : "inbox"
+                }
+                size={15}
+              />
+              <span className="truncate">{view.label}</span>
+            </span>
+            {view.count !== undefined && (
+              <span className="text-[10px] text-muted-foreground font-mono">
+                {view.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+
+      <div className="mt-3 mb-1 px-2 flex items-center justify-between">
+        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+          文件夹（平级）
+        </span>
+        {canOrganize && (
           <button
             type="button"
-            className="lg:hidden text-slate-400 hover:text-slate-700 p-1"
-            aria-label="关闭文件夹导航"
-            onClick={() => setFoldersOpen(false)}
+            onClick={openFolderCreate}
+            className="text-muted-foreground hover:text-primary p-0.5 rounded cursor-pointer"
+            aria-label="新建文件夹"
+            title="新建文件夹"
           >
-            <span className="material-symbols-outlined text-[16px]">close</span>
+            <ConsoleIcon name="create_new_folder" size={16} />
           </button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-2 text-xs space-y-0.5">
-          {[
-            { kind: "all" as const, label: "全部素材", count: undefined },
-            { kind: "recent" as const, label: "最近添加", count: undefined },
-            {
-              kind: "ungrouped" as const,
-              label: "未分组",
-              count: ungroupedCount,
-            },
-          ].map((view) => {
-            const active = scope.kind === view.kind;
-            return (
+        )}
+      </div>
+
+      {folderError ? (
+        <p className="px-2 py-1 text-[11px] text-destructive" role="alert">
+          文件夹读取失败，可稍后重试。
+        </p>
+      ) : folders.length === 0 ? (
+        <p className="px-2 py-1 text-[11px] text-muted-foreground">
+          暂无文件夹；上传后可在这里整理。
+        </p>
+      ) : (
+        folders.map((folder) => {
+          const active =
+            scope.kind === "folder" && scope.folderId === folder.assetFolderId;
+          return (
+            <div
+              key={folder.assetFolderId}
+              className={`group rounded-md flex items-center ${
+                active ? "bg-accent" : "hover:bg-secondary"
+              }`}
+            >
               <button
-                key={view.kind}
                 type="button"
-                data-asset-scope={view.kind}
+                data-asset-folder={folder.assetFolderId}
                 aria-current={active ? "page" : undefined}
+                title={folder.name}
                 onClick={() => {
-                  navigateScope(
-                    view.kind === "all"
-                      ? { kind: "all" }
-                      : view.kind === "recent"
-                        ? { kind: "recent" }
-                        : { kind: "ungrouped" },
-                  );
+                  navigateScope({
+                    kind: "folder",
+                    folderId: folder.assetFolderId,
+                  });
                 }}
-                className={`w-full h-8 px-2 rounded-md flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                className={`flex-1 min-w-0 h-8 pl-2 rounded-md flex items-center justify-between gap-1 text-left cursor-pointer ${
                   active
-                    ? "bg-brand-50 text-brand-700 font-semibold"
-                    : "text-slate-600 hover:bg-slate-50"
+                    ? "text-accent-foreground font-semibold"
+                    : "text-muted-foreground"
                 }`}
               >
                 <span className="flex items-center gap-1.5 min-w-0">
-                  <span className="material-symbols-outlined text-[15px]">
-                    {view.kind === "all"
-                      ? "perm_media"
-                      : view.kind === "recent"
-                        ? "schedule"
-                        : "inbox"}
-                  </span>
-                  <span className="truncate">{view.label}</span>
+                  <ConsoleIcon name="folder" size={15} />
+                  <span className="truncate">{folder.name}</span>
                 </span>
-                {view.count !== undefined && (
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    {view.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-
-          <div className="mt-3 mb-1 px-2 flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-              文件夹（平级）
-            </span>
-            {canOrganize && (
-              <button
-                type="button"
-                onClick={openFolderCreate}
-                className="text-slate-400 hover:text-brand-600 p-0.5 rounded cursor-pointer"
-                aria-label="新建文件夹"
-                title="新建文件夹"
-              >
-                <span className="material-symbols-outlined text-[16px]">
-                  create_new_folder
+                <span className="text-[10px] text-muted-foreground font-mono">
+                  {folder.assetCount}
                 </span>
               </button>
-            )}
-          </div>
-
-          {folderError ? (
-            <p className="px-2 py-1 text-[11px] text-rose-600" role="alert">
-              文件夹读取失败，可稍后重试。
-            </p>
-          ) : folders.length === 0 ? (
-            <p className="px-2 py-1 text-[11px] text-slate-400">
-              暂无文件夹；上传后可在这里整理。
-            </p>
-          ) : (
-            folders.map((folder) => {
-              const active =
-                scope.kind === "folder" &&
-                scope.folderId === folder.assetFolderId;
-              return (
-                <div
-                  key={folder.assetFolderId}
-                  className={`group rounded-md flex items-center ${
-                    active ? "bg-brand-50" : "hover:bg-slate-50"
-                  }`}
-                >
+              {canOrganize && (
+                <>
                   <button
                     type="button"
-                    data-asset-folder={folder.assetFolderId}
-                    aria-current={active ? "page" : undefined}
-                    title={folder.name}
-                    onClick={() => {
-                      navigateScope({
-                        kind: "folder",
-                        folderId: folder.assetFolderId,
-                      });
-                    }}
-                    className={`flex-1 min-w-0 h-8 pl-2 rounded-md flex items-center justify-between gap-1 text-left cursor-pointer ${
-                      active ? "text-brand-700 font-semibold" : "text-slate-600"
-                    }`}
+                    aria-label={`重命名文件夹 ${folder.name}`}
+                    title="重命名"
+                    onClick={() => void openFolderRename(folder)}
+                    className="p-1 text-muted-foreground/60 hover:text-primary focus:text-primary cursor-pointer"
                   >
-                    <span className="flex items-center gap-1.5 min-w-0">
-                      <span className="material-symbols-outlined text-[15px]">
-                        folder
-                      </span>
-                      <span className="truncate">{folder.name}</span>
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      {folder.assetCount}
-                    </span>
+                    <ConsoleIcon name="edit" size={14} />
                   </button>
-                  {canOrganize && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label={`重命名文件夹 ${folder.name}`}
-                        title="重命名"
-                        onClick={() => void openFolderRename(folder)}
-                        className="p-1 text-slate-300 hover:text-brand-600 focus:text-brand-600 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">
-                          edit
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`删除文件夹 ${folder.name}`}
-                        title="删除空文件夹"
-                        onClick={() => openFolderDelete(folder)}
-                        className="p-1 pr-1.5 text-slate-300 hover:text-rose-600 focus:text-rose-600 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">
-                          delete
-                        </span>
-                      </button>
-                    </>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
+                  <button
+                    type="button"
+                    aria-label={`删除文件夹 ${folder.name}`}
+                    title="删除空文件夹"
+                    onClick={() => openFolderDelete(folder)}
+                    className="p-1 pr-1.5 text-muted-foreground/60 hover:text-destructive focus:text-destructive cursor-pointer"
+                  >
+                    <ConsoleIcon name="delete" size={14} />
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+
+  return (
+    <div className="console-page console-management flex flex-1 h-full overflow-hidden">
+      {/* 一级文件夹导航（P2-T039）：系统视图 + 项目内平级文件夹。
+          桌面侧栏与窄屏 Sheet 按 matchMedia 互斥渲染，属性只在活动表面存在。 */}
+      {desktopNav && (
+        <aside
+          aria-label="素材库文件夹导航"
+          className="console-sidebar flex flex-col w-52 flex-shrink-0 border-r"
+        >
+          <div className="h-11 px-3 border-b border-border flex items-center justify-between flex-shrink-0">
+            <span className="text-xs font-semibold text-foreground">
+              素材导航
+            </span>
+          </div>
+          {folderNav}
+        </aside>
+      )}
+      {/* 窄屏文件夹抽屉：Radix Sheet 负责焦点陷阱、Esc 与滚动锁。
+          受控 open 关闭即卸载 Portal，Radix onCloseAutoFocus 不会执行：
+          OverlayFocusRestorer 在挂载时捕获打开者、卸载时归还焦点。 */}
+      <Sheet
+        open={foldersOpen}
+        onOpenChange={(open) => {
+          if (!open) setFoldersOpen(false);
+        }}
+      >
+        <SheetContent
+          side="left"
+          aria-label="素材库文件夹导航"
+          showCloseButton={false}
+          className="w-64 gap-0 p-0"
+          // 旧 dialogA11y 契约：打开时初始焦点落在首个控件（关闭按钮）。
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            folderSheetCloseRef.current?.focus();
+          }}
+        >
+          <OverlayFocusRestorer />
+          <div className="h-11 px-3 border-b border-border flex items-center justify-between flex-shrink-0">
+            <span className="text-xs font-semibold text-foreground">
+              素材导航
+            </span>
+            <button
+              ref={folderSheetCloseRef}
+              type="button"
+              className="text-muted-foreground hover:text-foreground p-1"
+              aria-label="关闭文件夹导航"
+              onClick={() => setFoldersOpen(false)}
+            >
+              <ConsoleIcon name="close" size={16} />
+            </button>
+          </div>
+          {folderNav}
+        </SheetContent>
+      </Sheet>
 
       {/* Center Main Canvas */}
-      <main className="flex-1 flex flex-col bg-[var(--console-canvas)] overflow-hidden min-w-0 border-r border-slate-200">
+      <main className="flex-1 flex flex-col bg-[var(--console-canvas)] overflow-hidden min-w-0 border-r border-border">
         {/* Sub-header & Action Controls */}
-        <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6 border-b border-[var(--console-line)] flex-shrink-0 bg-[var(--console-surface)]">
+        <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6 border-b border-border flex-shrink-0 bg-[var(--console-surface)]">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-2 flex-wrap">
                 <h1 className="console-page-title break-words">素材库</h1>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={() => setFoldersOpen(true)}
-                  className="lg:hidden h-6 px-2 rounded border border-slate-200 text-[11px] text-slate-600 flex items-center gap-1 cursor-pointer"
+                  className="lg:hidden"
                   aria-label="打开文件夹导航"
                 >
-                  <span className="material-symbols-outlined text-[14px]">
-                    folder_open
-                  </span>
+                  <ConsoleIcon name="folder_open" size={14} />
                   文件夹
-                </button>
+                </Button>
                 <span
                   data-asset-location-breadcrumb
-                  className="text-xs text-slate-600"
+                  className="text-xs text-muted-foreground"
                 >
                   {scope.kind === "all"
                     ? "全部素材"
@@ -1553,19 +1646,10 @@ const ProjectAssetLibrary: React.FC<
                   />
                 )}
               {canOrganize && (
-                <button
-                  type="button"
-                  onClick={openUpload}
-                  className="console-button console-button-primary"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="material-symbols-outlined text-[16px]"
-                  >
-                    upload
-                  </span>
+                <Button type="button" size="sm" onClick={openUpload}>
+                  <ConsoleIcon name="upload" size={16} />
                   <span>上传素材</span>
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -1573,12 +1657,14 @@ const ProjectAssetLibrary: React.FC<
           {/* Filter & Search Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <div className="relative min-w-40 flex-1 max-w-md">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
-                search
-              </span>
-              <input
+              <ConsoleIcon
+                name="search"
+                size={16}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
                 type="text"
-                className="console-input w-full pl-8"
+                className="w-full pl-8"
                 placeholder="搜索素材名称或默认替代文字（服务端筛选）..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -1589,7 +1675,7 @@ const ProjectAssetLibrary: React.FC<
             <div className="flex items-center gap-2 flex-wrap">
               {scope.kind === "folder" && (
                 <div className="w-32">
-                  <UiSelect
+                  <SelectControl
                     aria-label="搜索范围"
                     value={projectSearch ? "project" : "folder"}
                     onChange={(value) => setProjectSearch(value === "project")}
@@ -1601,7 +1687,7 @@ const ProjectAssetLibrary: React.FC<
                 </div>
               )}
               <div className="w-44">
-                <UiSelect
+                <SelectControl
                   aria-label="素材类型过滤"
                   value={typeFilter}
                   onChange={(val) => setTypeFilter(val as AssetTypeFilter)}
@@ -1619,12 +1705,12 @@ const ProjectAssetLibrary: React.FC<
               </div>
 
               {recentView ? (
-                <span className="h-8 px-2.5 rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-500 flex items-center">
+                <span className="min-h-8 px-2.5 rounded-md border border-border bg-secondary text-xs text-muted-foreground flex items-center">
                   按最近添加
                 </span>
               ) : (
                 <div className="w-36">
-                  <UiSelect
+                  <SelectControl
                     aria-label="排序方式"
                     value={sortBy}
                     onChange={(val) => setSortBy(val as AssetSort)}
@@ -1637,35 +1723,33 @@ const ProjectAssetLibrary: React.FC<
                 </div>
               )}
 
-              <div className="flex items-center border border-slate-200 rounded-md p-0.5 bg-slate-100 ml-1">
+              <div className="flex items-center border border-border rounded-md p-0.5 bg-secondary ml-1">
                 <button
                   type="button"
                   onClick={() => setViewMode("grid")}
-                  className={`h-6 px-2 rounded text-xs flex items-center gap-1 ${
+                  aria-pressed={viewMode === "grid"}
+                  className={`h-6 px-2 rounded text-xs flex items-center gap-1 cursor-pointer ${
                     viewMode === "grid"
-                      ? "bg-white text-brand-700 font-semibold shadow-xs"
-                      : "text-slate-500 hover:text-slate-900"
+                      ? "bg-card text-primary font-semibold shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                   aria-label="网格视图"
                 >
-                  <span className="material-symbols-outlined text-[15px]">
-                    grid_view
-                  </span>
+                  <ConsoleIcon name="grid_view" size={15} />
                   <span>网格</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("list")}
-                  className={`h-6 px-2 rounded text-xs flex items-center gap-1 ${
+                  aria-pressed={viewMode === "list"}
+                  className={`h-6 px-2 rounded text-xs flex items-center gap-1 cursor-pointer ${
                     viewMode === "list"
-                      ? "bg-white text-brand-700 font-semibold shadow-xs"
-                      : "text-slate-500 hover:text-slate-900"
+                      ? "bg-card text-primary font-semibold shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                   aria-label="列表视图"
                 >
-                  <span className="material-symbols-outlined text-[15px]">
-                    format_list_bulleted
-                  </span>
+                  <ConsoleIcon name="format_list_bulleted" size={15} />
                   <span>列表</span>
                 </button>
               </div>
@@ -1675,33 +1759,32 @@ const ProjectAssetLibrary: React.FC<
           {canOrganize && selectedIds.size > 0 && (
             <div
               data-asset-selection-bar
-              className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs"
+              className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-accent px-3 py-1.5 text-xs"
             >
-              <span className="text-brand-900">
+              <span className="text-accent-foreground">
                 已选 <strong>{selectedIds.size}</strong> 项
-                <span className="text-brand-500/80 ml-1">
+                <span className="opacity-75 ml-1">
                   （首版仅限当前页；换页或改条件会清除勾选）
                 </span>
               </span>
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
+                  size="xs"
                   onClick={openMoveDialog}
                   disabled={loading || !!error || moveSelectionChanged}
-                  className="h-7 px-3 rounded bg-brand-600 hover:bg-brand-700 text-white font-medium flex items-center gap-1 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[15px]">
-                    drive_file_move
-                  </span>
+                  <ConsoleIcon name="drive_file_move" size={15} />
                   移动到…
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={() => setSelectedIds(new Set())}
-                  className="h-7 px-2 rounded border border-brand-200 text-brand-700 hover:bg-white cursor-pointer"
                 >
                   清除选择
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -1711,35 +1794,40 @@ const ProjectAssetLibrary: React.FC<
         {actionError && (
           <div
             role="alert"
-            className="mx-6 mt-3 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center justify-between"
+            className="mx-6 mt-3 p-3 bg-destructive-surface border border-destructive-border rounded-lg text-destructive-surface-foreground text-xs flex items-center justify-between"
           >
             <span>{actionError.message}</span>
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="xs"
+              className="h-auto p-0 text-destructive"
               onClick={() => setActionError(null)}
-              className="text-rose-600 hover:text-rose-900"
             >
               关闭
-            </button>
+            </Button>
           </div>
         )}
         {feedbackMsg && (
-          <div className="mx-6 mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center justify-between">
+          <div className="mx-6 mt-3 p-3 bg-success-surface border border-success-border rounded-lg text-success-surface-foreground text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-emerald-600">
-                check_circle
-              </span>
+              <ConsoleIcon
+                name="check_circle"
+                size={18}
+                className="text-success"
+              />
               <span>{feedbackMsg}</span>
             </div>
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="xs"
+              className="h-auto p-0 text-success"
+              aria-label="关闭提示"
               onClick={() => setFeedbackMsg(null)}
-              className="text-emerald-600 hover:text-emerald-900"
             >
-              <span className="material-symbols-outlined text-[16px]">
-                close
-              </span>
-            </button>
+              <ConsoleIcon name="close" size={16} />
+            </Button>
           </div>
         )}
 
@@ -1747,51 +1835,73 @@ const ProjectAssetLibrary: React.FC<
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           {/* Asset Grid / List Mode — one page of summaries, no per-row fetch */}
           {loading ? (
-            <ViewSkeleton variant="compact" label="正在加载素材资源…" />
+            <AsyncState
+              state="loading"
+              variant="page"
+              loadingLabel="正在加载素材资源…"
+            />
           ) : error ? (
-            <ViewErrorState
+            <AsyncState
+              state="error"
+              variant="page"
               error={error}
               title="载入素材库遇到错误"
-              onRetry={() => setReloadToken((token) => token + 1)}
-              secondary={{
+              primaryAction={{
+                label: "重试",
+                onClick: () => setReloadToken((token) => token + 1),
+              }}
+              secondaryAction={{
                 label: "重新登录",
                 onClick: () => (window.location.hash = "#/login"),
               }}
             />
           ) : items.length === 0 ? (
             search.trim() || typeFilter !== "all" ? (
-              <ViewNoResults
+              <AsyncState
+                state="no-results"
+                variant="page"
                 title="素材库暂无匹配内容"
-                hint="没有素材符合当前搜索与筛选条件"
-                onReset={() => {
-                  setSearchInput("");
-                  setSearch("");
-                  setTypeFilter("all");
+                description="没有素材符合当前搜索与筛选条件"
+                primaryAction={{
+                  label: "清除筛选条件",
+                  onClick: () => {
+                    setSearchInput("");
+                    setSearch("");
+                    setTypeFilter("all");
+                  },
                 }}
               />
             ) : scope.kind === "folder" ? (
-              <ViewEmptyState
+              <AsyncState
+                state="empty"
+                variant="page"
                 icon="folder_open"
                 title="该文件夹暂无素材"
-                hint="上传时选择此文件夹，或从其他视图勾选素材后「移动到…」到这里。"
+                description="上传时选择此文件夹，或从其他视图勾选素材后「移动到…」到这里。"
               />
             ) : scope.kind === "ungrouped" ? (
-              <ViewEmptyState
+              <AsyncState
+                state="empty"
+                variant="page"
                 icon="inbox"
                 title="没有未分组素材"
-                hint="当前项目所有素材都已归入文件夹。"
+                description="当前项目所有素材都已归入文件夹。"
               />
             ) : scope.kind === "recent" ? (
-              <ViewEmptyState
+              <AsyncState
+                state="empty"
+                variant="page"
                 icon="schedule"
                 title="还没有可显示的素材"
-                hint="点击上方“+ 上传素材”添加素材；最近添加按首次上传时间排列。"
+                description="点击上方“+ 上传素材”添加素材；最近添加按首次上传时间排列。"
               />
             ) : (
-              <ViewEmptyState
+              <AsyncState
+                state="empty"
+                variant="page"
                 icon="perm_media"
                 title="素材库暂无内容"
-                hint="点击上方“+ 上传素材”添加新的媒体或架构图"
+                description="点击上方“+ 上传素材”添加新的媒体或架构图"
               />
             )
           ) : viewMode === "grid" ? (
@@ -1812,10 +1922,7 @@ const ProjectAssetLibrary: React.FC<
                 return (
                   <div
                     key={item.assetId}
-                    role="button"
                     tabIndex={0}
-                    aria-label={`打开素材详情：${item.name}`}
-                    aria-pressed={isSelected}
                     data-asset-card={item.assetId}
                     data-asset-card-selected={isSelected ? "true" : "false"}
                     onClick={() => {
@@ -1829,15 +1936,21 @@ const ProjectAssetLibrary: React.FC<
                       setSelectedAsset(item);
                       setInspectorOpen(true);
                     }}
-                    className={`group relative bg-white rounded-lg overflow-hidden transition-colors cursor-pointer ${
+                    className={`group relative bg-card rounded-lg overflow-hidden transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-2 border-brand-600 shadow-md ring-2 ring-brand-500/20"
-                        : "border border-slate-200 hover:border-slate-300 hover:shadow-sm"
+                        ? "border-2 border-primary shadow-md ring-2 ring-primary/20"
+                        : "border border-border hover:border-muted-foreground/40 hover:shadow-sm"
                     }`}
                   >
+                    {/* 卡片是可聚焦容器（tabIndex+Enter/Space 激活）而非
+                        role=button：可聚焦后代（勾选框/位置链接）处于
+                        交互角色内部会触发 axe nested-interactive；脚本
+                        契约（data-asset-card 属性、focus、Enter、后代
+                        查询）与旧 DOM 一致。内容层 pointer-events-none
+                        让点击穿透到容器，交互后代自行恢复命中。 */}
                     {/* Top badging & batch-selection checkbox */}
                     <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between pointer-events-none">
-                      <span className="h-5 px-1.5 bg-white/90 backdrop-blur-xs border border-slate-200/80 text-slate-700 rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
+                      <span className="h-5 px-1.5 bg-card/90 backdrop-blur-xs border border-border/80 text-foreground rounded text-[10px] font-semibold tracking-wide flex items-center shadow-xs">
                         v{version.version}
                       </span>
                       {canOrganize && (
@@ -1854,14 +1967,14 @@ const ProjectAssetLibrary: React.FC<
                           {isChecked ? (
                             <span
                               aria-hidden="true"
-                              className="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-1"
+                              className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1"
                             >
-                              <Icon name="check" size={13} />
+                              <ConsoleIcon name="check" size={13} />
                             </span>
                           ) : (
                             <span
                               aria-hidden="true"
-                              className={`w-5 h-5 rounded-full border border-slate-300 bg-white/70 transition-opacity flex items-center justify-center shadow-xs peer-focus-visible:opacity-100 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-1 ${
+                              className={`w-5 h-5 rounded-full border border-border bg-card/70 transition-opacity flex items-center justify-center shadow-xs peer-focus-visible:opacity-100 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 ${
                                 selectedIds.size > 0
                                   ? "opacity-100"
                                   : "opacity-0 group-hover:opacity-100 max-md:opacity-100"
@@ -1873,7 +1986,7 @@ const ProjectAssetLibrary: React.FC<
                     </div>
 
                     {/* Thumbnail — 进入可视区才请求该精确版本的 thumbnail */}
-                    <div className="h-36 w-full bg-slate-50 border-b border-slate-100 flex items-center justify-center overflow-hidden relative">
+                    <div className="h-36 w-full bg-secondary/40 border-b border-border/60 flex items-center justify-center overflow-hidden relative pointer-events-none">
                       <LazyAssetPreview
                         assetId={item.assetId}
                         version={version.version}
@@ -1896,16 +2009,16 @@ const ProjectAssetLibrary: React.FC<
                           )
                         }
                         imageClassName="w-full h-full object-contain"
-                        iconClassName="text-slate-400"
+                        iconClassName="text-muted-foreground"
                         iconSize={36}
                       />
                     </div>
 
                     {/* Card Body */}
-                    <div className="p-3">
+                    <div className="p-3 pointer-events-none">
                       <div className="flex items-start justify-between gap-1 mb-1">
                         <h3
-                          className="text-xs font-semibold text-slate-800 truncate"
+                          className="text-xs font-semibold text-foreground truncate"
                           title={item.name}
                         >
                           {item.name}
@@ -1915,12 +2028,10 @@ const ProjectAssetLibrary: React.FC<
                         <div className="flex items-center gap-1 mb-1.5 min-w-0">
                           <span
                             data-asset-location={item.assetId}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] min-w-0"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[10px] min-w-0"
                             title={`所在位置：${item.folderName ?? "未分组"}`}
                           >
-                            <span className="material-symbols-outlined text-[12px]">
-                              folder
-                            </span>
+                            <ConsoleIcon name="folder" size={12} />
                             <span className="truncate">
                               {item.folderName ?? "未分组"}
                             </span>
@@ -1935,7 +2046,7 @@ const ProjectAssetLibrary: React.FC<
                                   folderId: item.folderId!,
                                 });
                               }}
-                              className="text-[10px] text-brand-600 hover:underline cursor-pointer shrink-0"
+                              className="text-[10px] text-primary hover:underline cursor-pointer shrink-0 pointer-events-auto"
                             >
                               打开所在位置
                             </button>
@@ -1947,25 +2058,25 @@ const ProjectAssetLibrary: React.FC<
                           {meaningfulTags.map((tag) => (
                             <span
                               key={tag}
-                              className="px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded text-[10px]"
+                              className="px-1.5 bg-secondary text-muted-foreground rounded text-[10px]"
                             >
                               {tag}
                             </span>
                           ))}
                         </div>
                       )}
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+                      <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground">
                         <span className="font-mono flex items-center gap-1.5">
-                          <span className="text-slate-600 font-medium">
+                          <span className="text-foreground font-medium">
                             {ext}
                           </span>
-                          <span className="text-slate-300">·</span>
+                          <span>·</span>
                           <span>{sizeText}</span>
-                          <span className="text-slate-300">·</span>
+                          <span>·</span>
                           <span>{dimensions}</span>
                         </span>
                         {capabilities.citations && citCount > 0 ? (
-                          <span className="font-medium text-brand-600">
+                          <span className="font-medium text-primary">
                             引用 {citCount}
                           </span>
                         ) : null}
@@ -1977,32 +2088,34 @@ const ProjectAssetLibrary: React.FC<
             </div>
           ) : (
             /* Asset List Mode — metadata only：不发任何预览/原件请求 */
-            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div className="bg-card border border-border rounded-lg overflow-hidden">
               <div
                 className="console-management-table"
                 role="region"
                 aria-label="素材表格"
                 tabIndex={0}
               >
-                <table className="w-full min-w-[680px] text-xs text-left">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium">
-                    <tr>
+                <Table className="min-w-[680px] text-xs">
+                  <TableHeader className="bg-secondary/40 border-b border-border text-muted-foreground font-medium">
+                    <TableRow>
                       {canOrganize && (
-                        <th className="py-2.5 px-2 w-8">
+                        <TableHead className="py-2.5 px-2 w-8">
                           <span className="sr-only">选择</span>
-                        </th>
+                        </TableHead>
                       )}
-                      <th className="py-2.5 px-3">名称与版本</th>
+                      <TableHead className="py-2.5 px-3">名称与版本</TableHead>
                       {showLocation && (
-                        <th className="py-2.5 px-3">所在位置</th>
+                        <TableHead className="py-2.5 px-3">所在位置</TableHead>
                       )}
-                      <th className="py-2.5 px-3">格式与大小</th>
-                      <th className="py-2.5 px-3">默认 AltText</th>
-                      <th className="py-2.5 px-3">引用位置</th>
-                      <th className="py-2.5 px-3">更新时间</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                      <TableHead className="py-2.5 px-3">格式与大小</TableHead>
+                      <TableHead className="py-2.5 px-3">
+                        默认 AltText
+                      </TableHead>
+                      <TableHead className="py-2.5 px-3">引用位置</TableHead>
+                      <TableHead className="py-2.5 px-3">更新时间</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <tbody className="divide-y divide-border/60">
                     {items.map((item) => {
                       const isSelected =
                         item.assetId === selectedAsset?.assetId;
@@ -2016,10 +2129,6 @@ const ProjectAssetLibrary: React.FC<
                       return (
                         <tr
                           key={item.assetId}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`打开素材详情：${item.name}`}
-                          aria-pressed={isSelected}
                           data-asset-row={item.assetId}
                           data-asset-row-selected={
                             isSelected ? "true" : "false"
@@ -2028,16 +2137,8 @@ const ProjectAssetLibrary: React.FC<
                             setSelectedAsset(item);
                             setInspectorOpen(true);
                           }}
-                          onKeyDown={(event) => {
-                            if (event.key !== "Enter" && event.key !== " ")
-                              return;
-                            if (event.target !== event.currentTarget) return;
-                            event.preventDefault();
-                            setSelectedAsset(item);
-                            setInspectorOpen(true);
-                          }}
-                          className={`hover:bg-slate-50 cursor-pointer ${
-                            isSelected ? "bg-brand-50/60" : ""
+                          className={`hover:bg-secondary/40 cursor-pointer border-b border-border/40 last:border-b-0 ${
+                            isSelected ? "bg-accent/60" : ""
                           }`}
                         >
                           {canOrganize && (
@@ -2049,24 +2150,39 @@ const ProjectAssetLibrary: React.FC<
                                 onClick={(event) => event.stopPropagation()}
                                 aria-label={`选择素材 ${item.name}`}
                                 data-asset-select={item.assetId}
-                                className="h-4 w-4 rounded border-slate-300 text-brand-600 cursor-pointer"
+                                className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
                               />
                             </td>
                           )}
                           <td className="py-2.5 px-3">
-                            <div className="flex items-center gap-2">
-                              <Icon
+                            {/* 打开详情是真实按钮（data-asset-row 契约）；
+                                行本身不再承载 role=button，避免可聚焦后代
+                                嵌套（axe nested-interactive）。 */}
+                            {/* 键盘/读屏打开详情的真实按钮；行点击为鼠标
+                                便捷路径（tr 不带交互角色，避免可聚焦后代
+                                嵌套）。 */}
+                            <button
+                              type="button"
+                              aria-label={`打开素材详情：${item.name}`}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setSelectedAsset(item);
+                                setInspectorOpen(true);
+                              }}
+                              className="flex items-center gap-2 text-left cursor-pointer rounded focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <ConsoleIcon
                                 name={typeIcon}
                                 size={14}
-                                className="text-slate-400"
+                                className="text-muted-foreground"
                               />
-                              <span className="font-mono px-1 bg-slate-100 text-slate-700 rounded text-[10px]">
+                              <span className="font-mono px-1 bg-secondary text-foreground rounded text-[10px]">
                                 v{version.version}
                               </span>
-                              <span className="font-medium text-slate-800">
+                              <span className="font-medium text-foreground">
                                 {item.name}
                               </span>
-                            </div>
+                            </button>
                           </td>
                           {showLocation && (
                             <td className="py-2.5 px-3">
@@ -2081,44 +2197,40 @@ const ProjectAssetLibrary: React.FC<
                                       folderId: item.folderId!,
                                     });
                                   }}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] hover:underline cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[10px] hover:underline cursor-pointer"
                                   title="打开所在位置"
                                 >
-                                  <span className="material-symbols-outlined text-[12px]">
-                                    folder
-                                  </span>
+                                  <ConsoleIcon name="folder" size={12} />
                                   {item.folderName ?? "未分组"}
                                 </button>
                               ) : (
                                 <span
                                   data-asset-location={item.assetId}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px]"
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-secondary text-muted-foreground text-[10px]"
                                 >
-                                  <span className="material-symbols-outlined text-[12px]">
-                                    folder
-                                  </span>
+                                  <ConsoleIcon name="folder" size={12} />
                                   未分组
                                 </span>
                               )}
                             </td>
                           )}
-                          <td className="py-2.5 px-3 font-mono text-slate-500 text-[11px]">
+                          <td className="py-2.5 px-3 font-mono text-muted-foreground text-[11px]">
                             {version.mediaType} ·{" "}
                             {formatByteSize(version.byteSize)}
-                            <span className="text-slate-400">
+                            <span className="opacity-70">
                               {" "}
                               · {describeSourceDimensions(version.image)}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600 italic truncate max-w-xs">
+                          <td className="py-2.5 px-3 text-muted-foreground italic truncate max-w-xs">
                             {item.defaultAltText || "—"}
                           </td>
                           <td className="py-2.5 px-3">
                             <span
                               className={`font-medium ${
                                 (citationCounts[item.assetId] ?? 0) > 0
-                                  ? "text-brand-600"
-                                  : "text-slate-400"
+                                  ? "text-primary"
+                                  : "text-muted-foreground/70"
                               }`}
                             >
                               {!capabilities.citations
@@ -2128,89 +2240,64 @@ const ProjectAssetLibrary: React.FC<
                                   : "未引用"}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-slate-400 text-[11px]">
+                          <td className="py-2.5 px-3 text-muted-foreground text-[11px]">
                             {new Date(version.createdAt).toLocaleDateString()}
                           </td>
                         </tr>
                       );
                     })}
                   </tbody>
-                </table>
+                </Table>
               </div>
             </div>
           )}
 
           {/* Cursor pagination: 上一页复用已记录游标；服务端无同范围总数 */}
-          <div className="flex items-center justify-between pt-3 pb-1 border-t border-slate-200 text-xs">
-            <div className="text-slate-500 text-[11px]">
-              {pageLabel} · 本页{" "}
-              <span className="font-medium text-slate-800">{items.length}</span>{" "}
-              项 · 每页 {PAGE_SIZE} 项
-              <span className="text-slate-400">
-                （服务端未提供同范围总数，仅按游标翻页）
+          <PaginationBar
+            summary={
+              <span>
+                {pageLabel} · 本页{" "}
+                <span className="font-medium text-foreground">
+                  {items.length}
+                </span>{" "}
+                项 · 每页 {PAGE_SIZE} 项
+                <span className="text-muted-foreground/70">
+                  （服务端未提供同范围总数，仅按游标翻页）
+                </span>
               </span>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handlePreviousPage}
-                disabled={pageIndex === 0 || loading}
-                className="h-7 px-2 border border-slate-200 rounded text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed bg-white flex items-center gap-0.5"
-              >
-                <span className="material-symbols-outlined text-[14px]">
-                  chevron_left
-                </span>
-                上一页
-              </button>
-              <button
-                type="button"
-                onClick={handleNextPage}
-                disabled={!nextCursor || loading}
-                className="h-7 px-2 border border-slate-200 rounded text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed bg-white flex items-center gap-0.5"
-              >
-                下一页
-                <span className="material-symbols-outlined text-[14px]">
-                  chevron_right
-                </span>
-              </button>
-            </div>
-          </div>
+            }
+            onPrev={handlePreviousPage}
+            onNext={handleNextPage}
+            prevDisabled={pageIndex === 0 || loading}
+            nextDisabled={!nextCursor || loading}
+            loading={loading}
+            className="border-border"
+          />
         </div>
       </main>
 
       {/* RIGHT INSPECTOR PANEL (288px / w-72, aligned with other inspector views) */}
-      {drawerOpen && (
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 z-40 bg-slate-900/40"
-          onClick={closeInspector}
-        />
-      )}
       {inspectorOpen && selectedAsset && (
         <aside
-          ref={inspectorRef}
+          ref={asideRef}
           role={drawerOpen ? "dialog" : "complementary"}
           aria-modal={drawerOpen || undefined}
-          className="console-inspector max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:shadow-xl h-full flex flex-col z-20"
           aria-label="素材详情面板"
+          className="console-inspector max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:shadow-xl h-full flex flex-col z-20"
         >
           {/* Inspector Header */}
-          <div className="h-11 px-4 border-b border-[var(--console-line)] flex items-center justify-between bg-[var(--console-canvas)] shrink-0">
-            <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px] text-brand-600">
-                info
-              </span>
+          <div className="h-11 px-4 border-b border-border flex items-center justify-between bg-[var(--console-canvas)] shrink-0">
+            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <ConsoleIcon name="info" size={16} className="text-primary" />
               素材详情与引用快照
             </span>
             <button
               type="button"
               onClick={closeInspector}
-              className="text-slate-400 hover:text-slate-700 p-1 rounded"
+              className="text-muted-foreground hover:text-foreground p-1 rounded"
               aria-label="关闭面板"
             >
-              <span className="material-symbols-outlined text-[16px]">
-                close
-              </span>
+              <ConsoleIcon name="close" size={16} />
             </button>
           </div>
 
@@ -2218,8 +2305,8 @@ const ProjectAssetLibrary: React.FC<
           <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
             {/* Preview — 精确当前版本的衍生大图（P2-T038）：只在
                 previewState=ready 时读 large，远端字节不外泄原件。 */}
-            <div className="relative rounded-lg border border-slate-200 overflow-hidden bg-slate-50 group">
-              <div className="w-full h-44 flex items-center justify-center text-slate-400">
+            <div className="relative rounded-lg border border-border overflow-hidden bg-secondary/40 group">
+              <div className="w-full h-44 flex items-center justify-center text-muted-foreground">
                 <AssetPreview
                   key={`${selectedAsset.assetId}:${selectedVersion}`}
                   assetId={selectedAsset.assetId}
@@ -2244,14 +2331,14 @@ const ProjectAssetLibrary: React.FC<
                     )
                   }
                   imageClassName="w-full h-full object-contain"
-                  iconClassName="text-slate-400"
+                  iconClassName="text-muted-foreground"
                   iconSize={54}
                 />
               </div>
-              <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-slate-900/60 backdrop-blur-xs text-white rounded text-[10px] font-mono shadow-xs">
+              <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-slate-900/85 backdrop-blur-xs text-white rounded text-[10px] font-mono shadow-xs">
                 {describeSourceDimensions(imageInfo)}
               </span>
-              <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-brand-600 text-white rounded text-[10px] font-semibold shadow-xs">
+              <span className="absolute top-2 left-2 px-1.5 py-0.5 bg-primary text-primary-foreground rounded text-[10px] font-semibold shadow-xs">
                 {viewingHistorical
                   ? `查看: v${selectedVersion} · 历史版本`
                   : `当前: v${selectedVersion}`}
@@ -2277,11 +2364,9 @@ const ProjectAssetLibrary: React.FC<
                   }
                   data-asset-viewer-trigger={selectedAsset.assetId}
                   aria-label="查看大图"
-                  className="absolute bottom-2 left-2 h-7 px-2 rounded bg-white/90 hover:bg-white text-slate-800 text-[11px] font-medium shadow-xs flex items-center gap-1 cursor-pointer"
+                  className="absolute bottom-2 left-2 h-7 px-2 rounded bg-card/90 hover:bg-card text-foreground text-[11px] font-medium shadow-xs flex items-center gap-1 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[14px]">
-                    open_in_full
-                  </span>
+                  <ConsoleIcon name="open_in_full" size={14} />
                   查看大图
                 </button>
               )}
@@ -2290,73 +2375,81 @@ const ProjectAssetLibrary: React.FC<
             {/* Metadata Specification Table */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   元数据属性
                 </h4>
                 <button
                   type="button"
                   onClick={() => setModal("versions")}
-                  className="text-brand-600 hover:underline text-[11px] font-medium"
+                  className="text-primary hover:underline text-[11px] font-medium"
                 >
                   版本历史 (v{selectedVersion})
                 </button>
               </div>
 
-              <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200 space-y-2 text-xs">
+              <div className="bg-secondary/40 rounded-lg p-2.5 border border-border space-y-2 text-xs">
                 <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-slate-500 shrink-0">文件名:</span>
+                  <span className="text-muted-foreground shrink-0">
+                    文件名:
+                  </span>
                   <span
-                    className="font-mono font-medium text-slate-800 truncate max-w-[156px]"
+                    className="font-mono font-medium text-foreground truncate max-w-[156px]"
                     title={selectedAsset.name}
                   >
                     {selectedAsset.name}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-slate-500 shrink-0">尺寸与比例:</span>
-                  <span className="text-slate-800 font-mono truncate">
+                  <span className="text-muted-foreground shrink-0">
+                    尺寸与比例:
+                  </span>
+                  <span className="text-foreground font-mono truncate">
                     {describeDimensionsDetailed(imageInfo)}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-slate-500 shrink-0">格式与大小:</span>
-                  <span className="text-slate-800 font-mono truncate">
+                  <span className="text-muted-foreground shrink-0">
+                    格式与大小:
+                  </span>
+                  <span className="text-foreground font-mono truncate">
                     {displayedVersion?.mediaType ?? "未提供"} ·{" "}
                     {formatByteSize(displayedVersion?.byteSize)}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-slate-500 shrink-0">SHA-256:</span>
+                  <span className="text-muted-foreground shrink-0">
+                    SHA-256:
+                  </span>
                   <span
-                    className="text-slate-600 font-mono text-[10px] truncate max-w-[156px]"
+                    className="text-muted-foreground font-mono text-[10px] truncate max-w-[156px]"
                     title={displayedSha ?? ""}
                   >
                     {displayedSha ?? "读取中…"}
                   </span>
                 </div>
-                <div className="pt-1.5 border-t border-slate-200/80">
+                <div className="pt-1.5 border-t border-border/80">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-slate-500 font-medium">
+                    <span className="text-muted-foreground font-medium">
                       替代文本 (Alt Text 默认值):
                     </span>
                     <button
                       type="button"
                       onClick={() => setModal("edit_alt")}
-                      className="text-brand-600 hover:underline text-[11px] font-medium cursor-pointer"
+                      className="text-primary hover:underline text-[11px] font-medium cursor-pointer"
                     >
                       [编辑]
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-700 bg-white p-1.5 rounded border border-slate-200 leading-relaxed italic">
+                  <p className="text-[11px] text-foreground bg-card p-1.5 rounded border border-border leading-relaxed italic">
                     “{selectedAsset.defaultAltText || "未设置默认 AltText"}”
                   </p>
-                  <span className="text-[10px] text-slate-400 block mt-1">
+                  <span className="text-[10px] text-muted-foreground block mt-1">
                     在素材库维护全局默认值，文档引用节点可按上下文独立覆写
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline pt-1 border-t border-slate-200/80 text-[11px]">
-                  <span className="text-slate-500">上传者:</span>
-                  <span className="text-slate-800 font-medium">
+                <div className="flex justify-between items-baseline pt-1 border-t border-border/80 text-[11px]">
+                  <span className="text-muted-foreground">上传者:</span>
+                  <span className="text-foreground font-medium">
                     {selectedAsset.uploader ?? "未提供（契约无上传者字段）"} ·{" "}
                     {displayedVersion?.createdAt
                       ? `版本创建 ${new Date(displayedVersion.createdAt).toLocaleDateString()}`
@@ -2370,10 +2463,10 @@ const ProjectAssetLibrary: React.FC<
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     站点与文档引用
                   </h4>
-                  <span className="text-[11px] text-slate-700 font-medium">
+                  <span className="text-[11px] text-foreground font-medium">
                     {capabilities.citations
                       ? `(共 ${citations.length} 处 / 展示 ${
                           citationsExpanded
@@ -2384,14 +2477,14 @@ const ProjectAssetLibrary: React.FC<
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded font-mono">
+                  <span className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded font-mono">
                     不可变锁定
                   </span>
                   {citations.length > 4 && (
                     <button
                       type="button"
                       onClick={() => setCitationsExpanded(!citationsExpanded)}
-                      className="text-brand-600 hover:underline text-[11px] font-medium cursor-pointer"
+                      className="text-primary hover:underline text-[11px] font-medium cursor-pointer"
                     >
                       {citationsExpanded
                         ? "收起"
@@ -2402,11 +2495,11 @@ const ProjectAssetLibrary: React.FC<
               </div>
 
               {!capabilities.citations ? (
-                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center text-slate-400 text-xs">
+                <div className="p-3 bg-secondary/40 rounded-lg border border-border text-center text-muted-foreground text-xs">
                   引用信息未开放：正式契约没有素材引用聚合操作，此处不显示推测的文档或站点引用。
                 </div>
               ) : citations.length === 0 ? (
-                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-center text-slate-400 text-xs italic">
+                <div className="p-3 bg-secondary/40 rounded-lg border border-border text-center text-muted-foreground text-xs italic">
                   当前素材未在任何文档或站点中被引用
                 </div>
               ) : (
@@ -2415,14 +2508,18 @@ const ProjectAssetLibrary: React.FC<
                     (cit) => (
                       <div
                         key={cit.id}
-                        className="p-2 rounded-lg border border-slate-200 bg-white hover:border-brand-300 transition-colors flex items-center justify-between text-xs"
+                        className="p-2 rounded-lg border border-border bg-card hover:border-primary/40 transition-colors flex items-center justify-between text-xs"
                       >
                         <div className="flex items-center gap-1.5 truncate min-w-0">
-                          <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">
-                            {cit.type === "document" ? "article" : "language"}
-                          </span>
+                          <ConsoleIcon
+                            name={
+                              cit.type === "document" ? "article" : "language"
+                            }
+                            size={15}
+                            className="text-muted-foreground shrink-0"
+                          />
                           <span
-                            className="text-slate-800 truncate font-medium"
+                            className="text-foreground truncate font-medium"
                             title={cit.title}
                           >
                             {cit.title}
@@ -2431,8 +2528,8 @@ const ProjectAssetLibrary: React.FC<
                         <span
                           className={`font-mono text-[10px] px-1.5 py-0.5 rounded flex-shrink-0 ${
                             cit.lockedVersion === selectedVersion
-                              ? "bg-slate-100 text-slate-600"
-                              : "bg-amber-100 text-amber-900 border border-amber-200"
+                              ? "bg-secondary text-muted-foreground"
+                              : "bg-warning-surface text-warning-surface-foreground border border-warning-border"
                           }`}
                         >
                           锁定快照: v{cit.lockedVersion}
@@ -2446,21 +2543,22 @@ const ProjectAssetLibrary: React.FC<
           </div>
 
           {/* Inspector Footer Actions */}
-          <div className="p-4 border-t border-slate-200 bg-white space-y-2 flex-shrink-0">
+          <div className="p-4 border-t border-border bg-card space-y-2 flex-shrink-0">
             {historicalVersion && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setViewedVersion(null)}
-                className="w-full h-8 px-3 rounded-md border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full border-primary/30 bg-accent hover:bg-accent/80 text-accent-foreground"
               >
-                <span className="material-symbols-outlined text-[16px]">
-                  history_toggle_off
-                </span>
+                <ConsoleIcon name="history_toggle_off" size={16} />
                 <span>回到当前版本 v{currentVersionNumber}</span>
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
+              size="sm"
               onClick={() => {
                 replaceRequest.current = null;
                 setReplaceError(null);
@@ -2481,28 +2579,30 @@ const ProjectAssetLibrary: React.FC<
                   ? "正在查看历史版本；请先回到当前版本再替换"
                   : undefined
               }
-              className="w-full h-8 px-3 rounded-md bg-brand-600 hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+              className="w-full"
             >
-              <span className="material-symbols-outlined text-[16px]">
-                published_with_changes
-              </span>
+              <ConsoleIcon name="published_with_changes" size={16} />
               <span>替换此素材 (生成 v{currentVersionNumber + 1} 版本)</span>
-            </button>
-            <p className="text-[11px] text-slate-400 leading-tight text-center">
+            </Button>
+            <p className="text-[11px] text-muted-foreground leading-tight text-center">
               替换为 v{currentVersionNumber + 1}{" "}
               版本将保留历史发布对旧快照的固定引用，不会破坏既有站点构建与不可变版本。
             </p>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => void handleDownload()}
-              className="w-full h-8 px-3 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              className="w-full"
             >
-              <span className="material-symbols-outlined text-[16px] text-slate-500">
-                download
-              </span>
+              <ConsoleIcon
+                name="download"
+                size={16}
+                className="text-muted-foreground"
+              />
               <span>下载 v{inspectedVersion} 精确版本源文件</span>
-            </button>
+            </Button>
 
             <div className="pt-1">
               <button
@@ -2520,14 +2620,12 @@ const ProjectAssetLibrary: React.FC<
                   );
                   setTimeout(() => setFeedbackMsg(null), 4000);
                 }}
-                className="w-full h-7 text-red-600 hover:bg-red-50 rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full h-7 text-destructive hover:bg-destructive-surface rounded text-xs transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <span className="material-symbols-outlined text-[15px]">
-                  archive
-                </span>
+                <ConsoleIcon name="archive" size={15} />
                 <span>{demo ? "归档此素材" : "素材归档未开放"}</span>
               </button>
-              <p className="text-[10px] text-slate-400 text-center mt-0.5">
+              <p className="text-[10px] text-muted-foreground text-center mt-0.5">
                 {demo
                   ? "严谨标注: 仅归档，杜绝物理硬删除破坏历史引用"
                   : "正式契约没有素材归档操作；版本不可变，旧引用按精确版本保留。"}
@@ -2539,759 +2637,785 @@ const ProjectAssetLibrary: React.FC<
 
       {/* Upload New Asset Modal */}
       {modal === "upload" && (
-        <OverlayDialog label="上传新素材" onClose={() => setModal(null)}>
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-brand-600">
-                upload_file
-              </span>
-              上传新素材
-            </h3>
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              className="text-slate-400 hover:text-slate-600"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
-          </div>
-          <div className="p-5 space-y-4 text-xs max-h-[72vh] overflow-y-auto">
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                源文件 *（可多选）
-              </label>
-              <input
-                name="files"
-                type="file"
-                multiple
-                disabled={uploadBusy}
-                accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
-                onChange={(e) => {
-                  addUploadFiles(e.target.files);
-                  e.target.value = "";
-                }}
-                aria-label="选择上传文件"
-                className="w-full text-xs border border-slate-200 rounded-md p-1.5"
-              />
-              <span className="text-[11px] text-slate-400 block mt-1">
-                明确支持 PNG、JPEG、WebP、SVG 与 PDF，单个文件上限 8
-                MiB；类型与内容由服务端严格校验。
-              </span>
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setModal(null);
+          }}
+        >
+          <DialogContent
+            aria-label="上传新素材"
+            showCloseButton={false}
+            className="max-h-[90dvh] overflow-hidden p-0 gap-0"
+          >
+            <OverlayFocusRestorer />
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+                <ConsoleIcon name="upload" size={16} className="text-primary" />
+                上传新素材
+              </h3>
             </div>
+            <div className="p-5 space-y-4 text-xs max-h-[72vh] overflow-y-auto">
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  源文件 *（可多选）
+                </label>
+                <input
+                  name="files"
+                  type="file"
+                  multiple
+                  disabled={uploadBusy}
+                  accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,image/png,image/jpeg,image/webp,image/svg+xml,application/pdf"
+                  onChange={(e) => {
+                    addUploadFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                  aria-label="选择上传文件"
+                  className="w-full text-xs border border-border rounded-md p-1.5"
+                />
+                <span className="text-[11px] text-muted-foreground block mt-1">
+                  明确支持 PNG、JPEG、WebP、SVG 与 PDF，单个文件上限 8
+                  MiB；类型与内容由服务端严格校验。
+                </span>
+              </div>
 
-            {uploadQueue.length > 0 && (
-              <div className="space-y-2" data-upload-queue="true">
-                <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>本批 {uploadQueue.length} 个文件</span>
-                  {uploadSummary && (
-                    <span className="text-emerald-700">{uploadSummary}</span>
-                  )}
-                </div>
-                {uploadQueue.map((task) => (
-                  <div
-                    key={task.id}
-                    data-upload-queue-item={task.fileName}
-                    data-upload-status={task.status}
-                    className={`p-2.5 rounded-lg border space-y-1.5 ${
-                      task.status === "failed"
-                        ? "bg-red-50 border-red-200"
-                        : task.status === "completed"
-                          ? "bg-emerald-50 border-emerald-200"
-                          : "bg-slate-50 border-slate-200"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span
-                          className={`material-symbols-outlined text-[16px] ${
-                            task.status === "failed"
-                              ? "text-red-600"
-                              : task.status === "completed"
-                                ? "text-emerald-600"
-                                : "text-brand-600"
-                          }`}
-                        >
-                          {task.status === "failed"
-                            ? "error"
-                            : task.status === "completed"
-                              ? "check_circle"
-                              : "sync"}
-                        </span>
-                        <span
-                          className="font-medium text-slate-800 truncate"
-                          title={task.fileName}
-                        >
-                          {task.fileName}
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                          {task.mediaType
-                            ? mediaTypeLabel[task.mediaType]
-                            : "不支持"}{" "}
-                          · {formatByteSize(task.fileSize)}
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-mono text-slate-500 shrink-0">
-                        {task.status === "uploading" ||
-                        task.status === "reading"
-                          ? `${Math.round(task.progress * 100)}%`
-                          : task.status === "completed"
-                            ? task.replaceTargetId
-                              ? `已替换 v${task.resultVersion ?? ""}`
-                              : "已创建"
-                            : task.status === "failed"
-                              ? "失败"
-                              : "等待"}
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          task.status === "failed"
-                            ? "bg-red-500"
-                            : task.status === "completed"
-                              ? "bg-emerald-500"
-                              : "bg-brand-600"
-                        }`}
-                        style={{ width: `${Math.round(task.progress * 100)}%` }}
-                      />
-                    </div>
-                    {task.error && (
-                      <p className="text-[11px] text-red-700" role="alert">
-                        {task.error}
-                      </p>
-                    )}
-                    {task.duplicateId && task.status !== "completed" && (
-                      <div className="p-1.5 rounded bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1">
-                        <p>
-                          同一位置已有同名素材「{task.duplicateName}
-                          」。默认会保留为独立素材；如需更新该素材请显式替换。
-                        </p>
-                        {task.replaceTargetId ? (
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">
-                              将替换既有素材 ID: {task.replaceTargetId}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => keepUploadIndependent(task.id)}
-                              disabled={uploadBusy || !!task.submission}
-                              className="text-brand-700 underline"
-                            >
-                              改为独立新建
-                            </button>
-                          </div>
-                        ) : task.duplicateCanReplace && !task.submission ? (
-                          <button
-                            type="button"
-                            onClick={() => bindUploadReplacement(task.id)}
-                            disabled={uploadBusy}
-                            className="text-brand-700 underline font-medium"
-                          >
-                            替换已有素材（绑定 ID）
-                          </button>
-                        ) : null}
-                      </div>
-                    )}
-                    {task.status === "failed" && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleUploadRetry(task.id)}
-                          disabled={
-                            uploadBusy ||
-                            !task.mediaType ||
-                            task.fileSize <= 0 ||
-                            task.fileSize > MAX_UPLOAD_BYTES
-                          }
-                          className="text-brand-600 hover:underline font-semibold disabled:opacity-40"
-                        >
-                          只重试此项
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeUploadItem(task.id)}
-                          disabled={uploadBusy}
-                          className="text-slate-500 hover:text-slate-800"
-                        >
-                          移除
-                        </button>
-                      </div>
+              {uploadQueue.length > 0 && (
+                <div className="space-y-2" data-upload-queue="true">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span>本批 {uploadQueue.length} 个文件</span>
+                    {uploadSummary && (
+                      <span className="text-success">{uploadSummary}</span>
                     )}
                   </div>
-                ))}
+                  {uploadQueue.map((task) => (
+                    <div
+                      key={task.id}
+                      data-upload-queue-item={task.fileName}
+                      data-upload-status={task.status}
+                      className={`p-2.5 rounded-lg border space-y-1.5 ${
+                        task.status === "failed"
+                          ? "bg-destructive-surface border-destructive-border"
+                          : task.status === "completed"
+                            ? "bg-success-surface border-success-border"
+                            : "bg-secondary/40 border-border"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <ConsoleIcon
+                            name={
+                              task.status === "failed"
+                                ? "error"
+                                : task.status === "completed"
+                                  ? "check_circle"
+                                  : "sync"
+                            }
+                            size={16}
+                            className={
+                              task.status === "failed"
+                                ? "text-destructive"
+                                : task.status === "completed"
+                                  ? "text-success"
+                                  : "text-primary"
+                            }
+                          />
+                          <span
+                            className="font-medium text-foreground truncate"
+                            title={task.fileName}
+                          >
+                            {task.fileName}
+                          </span>
+                          <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                            {task.mediaType
+                              ? mediaTypeLabel[task.mediaType]
+                              : "不支持"}{" "}
+                            · {formatByteSize(task.fileSize)}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                          {task.status === "uploading" ||
+                          task.status === "reading"
+                            ? `${Math.round(task.progress * 100)}%`
+                            : task.status === "completed"
+                              ? task.replaceTargetId
+                                ? `已替换 v${task.resultVersion ?? ""}`
+                                : "已创建"
+                              : task.status === "failed"
+                                ? "失败"
+                                : "等待"}
+                        </span>
+                      </div>
+                      <Progress
+                        value={Math.round(task.progress * 100)}
+                        aria-label={`${task.fileName} 上传进度`}
+                        className={
+                          task.status === "failed"
+                            ? "bg-destructive/20 [&>[data-slot=progress-indicator]]:bg-destructive"
+                            : task.status === "completed"
+                              ? "bg-success/20 [&>[data-slot=progress-indicator]]:bg-success"
+                              : undefined
+                        }
+                      />
+                      {task.error && (
+                        <p
+                          className="text-[11px] text-destructive"
+                          role="alert"
+                        >
+                          {task.error}
+                        </p>
+                      )}
+                      {task.duplicateId && task.status !== "completed" && (
+                        <div className="p-1.5 rounded bg-warning-surface border border-warning-border text-[11px] text-warning-surface-foreground space-y-1">
+                          <p>
+                            同一位置已有同名素材「{task.duplicateName}
+                            」。默认会保留为独立素材；如需更新该素材请显式替换。
+                          </p>
+                          {task.replaceTargetId ? (
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">
+                                将替换既有素材 ID: {task.replaceTargetId}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="link"
+                                size="xs"
+                                className="h-auto p-0 underline"
+                                onClick={() => keepUploadIndependent(task.id)}
+                                disabled={uploadBusy || !!task.submission}
+                              >
+                                改为独立新建
+                              </Button>
+                            </div>
+                          ) : task.duplicateCanReplace && !task.submission ? (
+                            <Button
+                              type="button"
+                              variant="link"
+                              size="xs"
+                              className="h-auto p-0 underline font-medium"
+                              onClick={() => bindUploadReplacement(task.id)}
+                              disabled={uploadBusy}
+                            >
+                              替换已有素材（绑定 ID）
+                            </Button>
+                          ) : null}
+                        </div>
+                      )}
+                      {task.status === "failed" && (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="xs"
+                            className="h-auto p-0 font-semibold"
+                            onClick={() => handleUploadRetry(task.id)}
+                            disabled={
+                              uploadBusy ||
+                              !task.mediaType ||
+                              task.fileSize <= 0 ||
+                              task.fileSize > MAX_UPLOAD_BYTES
+                            }
+                          >
+                            只重试此项
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="xs"
+                            className="h-auto p-0 text-muted-foreground"
+                            onClick={() => removeUploadItem(task.id)}
+                            disabled={uploadBusy}
+                          >
+                            移除
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  归属文件夹
+                </label>
+                <SelectControl
+                  aria-label="上传归属文件夹"
+                  value={createFolderId ?? ""}
+                  disabled={uploadBusy}
+                  onChange={(val) => changeUploadDestination(val || null)}
+                  options={[
+                    { value: "", label: "未分组" },
+                    ...folders.map((folder) => ({
+                      value: folder.assetFolderId,
+                      label: folder.name,
+                    })),
+                  ]}
+                />
+                <span className="text-[11px] text-muted-foreground block mt-1">
+                  从具体文件夹上传默认归入该文件夹；系统视图上传默认「未分组」。
+                </span>
               </div>
-            )}
 
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                归属文件夹
-              </label>
-              <UiSelect
-                aria-label="上传归属文件夹"
-                value={createFolderId ?? ""}
-                disabled={uploadBusy}
-                onChange={(val) => changeUploadDestination(val || null)}
-                options={[
-                  { value: "", label: "未分组" },
-                  ...folders.map((folder) => ({
-                    value: folder.assetFolderId,
-                    label: folder.name,
-                  })),
-                ]}
-              />
-              <span className="text-[11px] text-slate-400 block mt-1">
-                从具体文件夹上传默认归入该文件夹；系统视图上传默认「未分组」。
-              </span>
-            </div>
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  默认 AltText（单文件时生效）
+                </label>
+                <Input
+                  name="defaultAltText"
+                  type="text"
+                  placeholder="留空时使用文件名"
+                  value={createAltText}
+                  disabled={uploadBusy}
+                  onChange={(e) => setCreateAltText(e.target.value)}
+                />
+                <span className="text-[11px] text-muted-foreground block mt-1">
+                  多文件上传时逐文件使用文件名作为默认值；文档引用仍可独立覆写。
+                </span>
+              </div>
 
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                默认 AltText（单文件时生效）
-              </label>
-              <input
-                name="defaultAltText"
-                type="text"
-                placeholder="留空时使用文件名"
-                value={createAltText}
-                disabled={uploadBusy}
-                onChange={(e) => setCreateAltText(e.target.value)}
-                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600 text-xs"
-              />
-              <span className="text-[11px] text-slate-400 block mt-1">
-                多文件上传时逐文件使用文件名作为默认值；文档引用仍可独立覆写。
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-              <span className="text-[11px] text-slate-400">
-                失败重试复用同一幂等键，不会重复创建素材。
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModal(null)}
-                  className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-                >
-                  {uploadBusy ? "后台继续上传" : "关闭"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUploadStart}
-                  disabled={
-                    uploadBusy ||
-                    !uploadQueue.some(
-                      (item) =>
-                        item.status === "pending" || item.status === "failed",
-                    )
-                  }
-                  className="h-8 px-4 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {uploadBusy
-                    ? "上传中…"
-                    : uploadQueue.some((item) => item.status === "failed")
-                      ? "重试失败项"
-                      : `开始上传 (${uploadQueue.length})`}
-                </button>
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
+                <span className="text-[11px] text-muted-foreground">
+                  失败重试复用同一幂等键，不会重复创建素材。
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setModal(null)}
+                  >
+                    {uploadBusy ? "后台继续上传" : "关闭"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleUploadStart}
+                    disabled={
+                      uploadBusy ||
+                      !uploadQueue.some(
+                        (item) =>
+                          item.status === "pending" || item.status === "failed",
+                      )
+                    }
+                  >
+                    {uploadBusy
+                      ? "上传中…"
+                      : uploadQueue.some((item) => item.status === "failed")
+                        ? "重试失败项"
+                        : `开始上传 (${uploadQueue.length})`}
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        </OverlayDialog>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Replace Asset Version Modal */}
       {modal === "replace" && selectedAsset && (
-        <OverlayDialog
-          label="替换素材生成新版本"
-          onClose={() => {
-            if (replaceProgress === null) setModal(null);
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && replaceProgress === null) setModal(null);
           }}
         >
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-brand-600">
-                published_with_changes
-              </span>
-              替换素材 · 生成 v{currentVersionNumber + 1} 版本
-            </h3>
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              disabled={replaceProgress !== null}
-              className="text-slate-400 hover:text-slate-600"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
-          </div>
-          <form
-            onSubmit={handleReplaceSubmit}
-            className="p-5 space-y-4 text-xs"
+          <DialogContent
+            aria-label="替换素材生成新版本"
+            showCloseButton={false}
+            className="p-0 gap-0"
+            onEscapeKeyDown={(event) => {
+              if (replaceProgress !== null) event.preventDefault();
+            }}
           >
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs space-y-1">
-              <div className="font-semibold flex items-center gap-1">
-                <span className="material-symbols-outlined text-[16px]">
-                  lock
-                </span>
-                版本不可变性规则
-              </div>
-              <p className="text-[11px] leading-relaxed">
-                当前素材为 v{currentVersionNumber}。替换将追加 新版本 v
-                {currentVersionNumber + 1}
-                。既有文档和已发布站点引用的历史版本保持不变。
-              </p>
-              <p className="text-[11px] leading-relaxed">
-                {replaceAllowedMediaTypes[0] === "application/pdf"
-                  ? "当前是 PDF 附件，替换文件必须仍是 PDF。"
-                  : replaceAllowedMediaTypes === ADMIN_IMAGE_TYPES
-                    ? "当前是图片，替换文件必须仍是图片类型；改用途请新建素材。"
-                    : "当前是既有其他类型；管理端只接受 PNG、JPEG、WebP、SVG 与 PDF。"}
-              </p>
+            <OverlayFocusRestorer />
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+                <ConsoleIcon
+                  name="published_with_changes"
+                  size={16}
+                  className="text-primary"
+                />
+                替换素材 · 生成 v{currentVersionNumber + 1} 版本
+              </h3>
             </div>
-
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                替换文件 *
-              </label>
-              <input
-                name="file"
-                type="file"
-                accept={acceptForMediaTypes(replaceAllowedMediaTypes)}
-                required={!demo}
-                disabled={replaceProgress !== null}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  const detected = file ? adminMediaTypeOf(file) : null;
-                  if (detected) setReplaceMediaType(detected);
-                }}
-                className="w-full text-xs border border-slate-200 rounded-md p-1.5"
-              />
-              <span className="text-[11px] text-slate-400 block mt-1">
-                新版本使用所选文件的精确字节；服务端会核对内容与声明类型。
-              </span>
-            </div>
-
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                替换文件名
-              </label>
-              <input
-                type="text"
-                readOnly
-                value={selectedAsset.name}
-                className="w-full h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-md font-mono text-xs text-slate-600"
-              />
-            </div>
-
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                媒体类型
-              </label>
-              <UiSelect
-                name="mediaType"
-                disabled={replaceProgress !== null}
-                value={replaceMediaType}
-                onChange={(value) =>
-                  setReplaceMediaType(value as AdminMediaType)
-                }
-                options={replaceAllowedMediaTypes.map((type) => ({
-                  value: type,
-                  label: type,
-                }))}
-              />
-            </div>
-
-            {replaceProgress !== null && (
-              <div>
-                <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-brand-600 h-full rounded-full transition-all"
-                    style={{
-                      width: `${Math.round(replaceProgress * 100)}%`,
-                    }}
-                  />
+            <form
+              onSubmit={handleReplaceSubmit}
+              className="p-5 space-y-4 text-xs"
+            >
+              <div className="p-3 bg-warning-surface border border-warning-border rounded-lg text-warning-surface-foreground text-xs space-y-1">
+                <div className="font-semibold flex items-center gap-1">
+                  <ConsoleIcon name="lock" size={16} />
+                  版本不可变性规则
                 </div>
-                <span className="text-[11px] text-slate-400">
-                  上传中 {Math.round(replaceProgress * 100)}%
+                <p className="text-[11px] leading-relaxed">
+                  当前素材为 v{currentVersionNumber}。替换将追加 新版本 v
+                  {currentVersionNumber + 1}
+                  。既有文档和已发布站点引用的历史版本保持不变。
+                </p>
+                <p className="text-[11px] leading-relaxed">
+                  {replaceAllowedMediaTypes[0] === "application/pdf"
+                    ? "当前是 PDF 附件，替换文件必须仍是 PDF。"
+                    : replaceAllowedMediaTypes === ADMIN_IMAGE_TYPES
+                      ? "当前是图片，替换文件必须仍是图片类型；改用途请新建素材。"
+                      : "当前是既有其他类型；管理端只接受 PNG、JPEG、WebP、SVG 与 PDF。"}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  替换文件 *
+                </label>
+                <input
+                  name="file"
+                  type="file"
+                  accept={acceptForMediaTypes(replaceAllowedMediaTypes)}
+                  required={!demo}
+                  disabled={replaceProgress !== null}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    const detected = file ? adminMediaTypeOf(file) : null;
+                    if (detected) setReplaceMediaType(detected);
+                  }}
+                  className="w-full text-xs border border-border rounded-md p-1.5"
+                />
+                <span className="text-[11px] text-muted-foreground block mt-1">
+                  新版本使用所选文件的精确字节；服务端会核对内容与声明类型。
                 </span>
               </div>
-            )}
-            {replaceError && (
-              <p
-                role="alert"
-                className="p-2 rounded border border-rose-200 bg-rose-50 text-rose-800"
-              >
-                {replaceError}
-              </p>
-            )}
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setModal(null)}
-                disabled={replaceProgress !== null}
-                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-              >
-                取消
-              </button>
-              <button
-                type="submit"
-                disabled={replaceProgress !== null}
-                className="h-8 px-4 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700 disabled:opacity-40"
-              >
-                {replaceProgress !== null
-                  ? "上传中…"
-                  : `生成 v${currentVersionNumber + 1}`}
-              </button>
-            </div>
-          </form>
-        </OverlayDialog>
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  替换文件名
+                </label>
+                <input
+                  type="text"
+                  readOnly
+                  value={selectedAsset.name}
+                  className="w-full h-8 px-2.5 bg-secondary/40 border border-border rounded-md font-mono text-xs text-muted-foreground"
+                />
+              </div>
+
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  媒体类型
+                </label>
+                <SelectControl
+                  aria-label="替换媒体类型"
+                  disabled={replaceProgress !== null}
+                  value={replaceMediaType}
+                  onChange={(value) =>
+                    setReplaceMediaType(value as AdminMediaType)
+                  }
+                  options={replaceAllowedMediaTypes.map((type) => ({
+                    value: type,
+                    label: type,
+                  }))}
+                />
+              </div>
+
+              {replaceProgress !== null && (
+                <div>
+                  <Progress
+                    value={Math.round(replaceProgress * 100)}
+                    aria-label="替换上传进度"
+                  />
+                  <span className="text-[11px] text-muted-foreground">
+                    上传中 {Math.round(replaceProgress * 100)}%
+                  </span>
+                </div>
+              )}
+              {replaceError && (
+                <p
+                  role="alert"
+                  className="p-2 rounded border border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
+                >
+                  {replaceError}
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setModal(null)}
+                  disabled={replaceProgress !== null}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={replaceProgress !== null}
+                >
+                  {replaceProgress !== null
+                    ? "上传中…"
+                    : `生成 v${currentVersionNumber + 1}`}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Edit Default AltText Modal */}
       {modal === "edit_alt" && selectedAsset && (
-        <OverlayDialog label="编辑默认替代文本" onClose={() => setModal(null)}>
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-brand-600">
-                edit_note
-              </span>
-              编辑素材默认元数据
-            </h3>
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              className="text-slate-400 hover:text-slate-600"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
-          </div>
-          <form
-            onSubmit={handleEditAltSubmit}
-            className="p-5 space-y-4 text-xs"
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setModal(null);
+          }}
+        >
+          <DialogContent
+            aria-label="编辑默认替代文本"
+            showCloseButton={false}
+            className="p-0 gap-0"
           >
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                素材名称
-              </label>
-              <input
-                name="name"
-                type="text"
-                required
-                defaultValue={selectedAsset.name}
-                className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600 font-mono text-xs"
-              />
+            <OverlayFocusRestorer />
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+                <ConsoleIcon name="edit" size={16} className="text-primary" />
+                编辑素材默认元数据
+              </h3>
             </div>
+            <form
+              onSubmit={handleEditAltSubmit}
+              className="p-5 space-y-4 text-xs"
+            >
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  素材名称
+                </label>
+                <Input
+                  name="name"
+                  type="text"
+                  required
+                  defaultValue={selectedAsset.name}
+                  className="font-mono"
+                />
+              </div>
 
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                默认 AltText (替代文本)
-              </label>
-              <textarea
-                name="defaultAltText"
-                rows={3}
-                defaultValue={selectedAsset.defaultAltText}
-                className="w-full p-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600 text-xs leading-relaxed"
-              />
-              <span className="text-[11px] text-slate-400 block mt-1">
-                注意：修改素材库默认 AltText 不会重写已在文档节点中自定义覆写的
-                AltText。
-              </span>
-            </div>
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  默认 AltText (替代文本)
+                </label>
+                <textarea
+                  name="defaultAltText"
+                  rows={3}
+                  defaultValue={selectedAsset.defaultAltText}
+                  className="w-full p-2.5 border border-border rounded-md outline-none focus:border-ring text-xs leading-relaxed bg-card"
+                />
+                <span className="text-[11px] text-muted-foreground block mt-1">
+                  注意：修改素材库默认 AltText
+                  不会重写已在文档节点中自定义覆写的 AltText。
+                </span>
+              </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setModal(null)}
-                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-              >
-                取消
-              </button>
-              <button
-                type="submit"
-                className="h-8 px-4 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700"
-              >
-                保存更新
-              </button>
-            </div>
-          </form>
-        </OverlayDialog>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setModal(null)}
+                >
+                  取消
+                </Button>
+                <Button type="submit" size="sm">
+                  保存更新
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Version History Modal */}
       {modal === "versions" && selectedAsset && (
-        <OverlayDialog
-          label="版本历史"
-          onClose={() => setModal(null)}
-          panelClassName="w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setModal(null);
+          }}
         >
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-brand-600">
-                history
-              </span>
-              不可变版本历史 · {selectedAsset.name}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              className="text-slate-400 hover:text-slate-600"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
-          </div>
-          <div className="p-5 space-y-3 text-xs max-h-96 overflow-y-auto">
-            {versionHistory.length === 0 ? (
-              <div className="p-3 text-center text-slate-400">
-                版本历史加载中或不可用
-              </div>
-            ) : (
-              versionHistory
-                .slice()
-                .sort((a, b) => b.version - a.version)
-                .map((ver) => (
-                  <div
-                    key={ver.version}
-                    data-asset-version-row={ver.version}
-                    className={`p-3 rounded-lg border space-y-1 ${
-                      ver.version === selectedVersion
-                        ? "border-brand-300 bg-brand-50/60"
-                        : "border-slate-200 bg-slate-50"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-slate-800 text-xs">
-                        版本 #{ver.version}{" "}
-                        {ver.version === currentVersionNumber && (
-                          <span className="text-[10px] bg-brand-100 text-brand-700 font-semibold px-1.5 py-0.5 rounded ml-1">
-                            当前最新
-                          </span>
-                        )}
-                        {ver.version === selectedVersion &&
-                          ver.version !== currentVersionNumber && (
-                            <span className="text-[10px] bg-amber-100 text-amber-900 font-semibold px-1.5 py-0.5 rounded ml-1">
-                              正在查看
+          <DialogContent
+            aria-label="版本历史"
+            showCloseButton={false}
+            className="w-full max-w-lg max-h-[85dvh] overflow-hidden p-0 gap-0"
+          >
+            <OverlayFocusRestorer />
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+                <ConsoleIcon
+                  name="history"
+                  size={16}
+                  className="text-primary"
+                />
+                不可变版本历史 · {selectedAsset.name}
+              </h3>
+            </div>
+            <div className="p-5 space-y-3 text-xs max-h-96 overflow-y-auto">
+              {versionHistory.length === 0 ? (
+                <div className="p-3 text-center text-muted-foreground">
+                  版本历史加载中或不可用
+                </div>
+              ) : (
+                versionHistory
+                  .slice()
+                  .sort((a, b) => b.version - a.version)
+                  .map((ver) => (
+                    <div
+                      key={ver.version}
+                      data-asset-version-row={ver.version}
+                      className={`p-3 rounded-lg border space-y-1 ${
+                        ver.version === selectedVersion
+                          ? "border-primary/40 bg-accent/60"
+                          : "border-border bg-secondary/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-foreground text-xs">
+                          版本 #{ver.version}{" "}
+                          {ver.version === currentVersionNumber && (
+                            <span className="text-[10px] bg-accent text-accent-foreground font-semibold px-1.5 py-0.5 rounded ml-1">
+                              当前最新
                             </span>
                           )}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setViewedVersion(ver);
-                          setModal(null);
-                        }}
-                        className="text-brand-600 hover:underline text-[11px] font-medium"
-                        aria-label={`查看版本 ${ver.version}`}
+                          {ver.version === selectedVersion &&
+                            ver.version !== currentVersionNumber && (
+                              <span className="text-[10px] bg-warning-surface text-warning-surface-foreground font-semibold px-1.5 py-0.5 rounded ml-1">
+                                正在查看
+                              </span>
+                            )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setViewedVersion(ver);
+                            setModal(null);
+                          }}
+                          className="text-primary hover:underline text-[11px] font-medium"
+                        >
+                          {/* 可访问名来自内容本身（WCAG 2.5.3 label-in-name）；
+                              正在查看的状态由行内徽标表达。 */}
+                          查看版本 {ver.version}
+                        </button>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground font-mono">
+                        {ver.mediaType} · {formatByteSize(ver.byteSize)}
+                      </div>
+                      <div
+                        className="text-[10px] text-muted-foreground font-mono truncate"
+                        title={ver.sha256}
                       >
-                        {ver.version === selectedVersion
-                          ? "保持查看"
-                          : "查看此版本"}
-                      </button>
+                        sha256: {ver.sha256}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-slate-500 font-mono">
-                      {ver.mediaType} · {formatByteSize(ver.byteSize)}
-                    </div>
-                    <div
-                      className="text-[10px] text-slate-400 font-mono truncate"
-                      title={ver.sha256}
-                    >
-                      sha256: {ver.sha256}
-                    </div>
-                  </div>
-                ))
-            )}
-          </div>
-          <div className="p-3 bg-slate-50 border-t border-slate-100 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setModal(null)}
-              className="h-7 px-3 rounded border border-slate-300 text-xs text-slate-700 hover:bg-slate-100"
-            >
-              关闭
-            </button>
-          </div>
-        </OverlayDialog>
+                  ))
+              )}
+            </div>
+            <div className="p-3 bg-secondary/40 border-t border-border/60 flex justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setModal(null)}
+              >
+                关闭
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Move selected Assets (current page only) */}
       {modal === "move" && (
-        <OverlayDialog label="移动素材到文件夹" onClose={closeMoveDialog}>
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-brand-600">
-                drive_file_move
-              </span>
-              移动已选 {selectedIds.size} 项素材
-            </h3>
-            <button
-              type="button"
-              onClick={closeMoveDialog}
-              disabled={moveBusy}
-              className="text-slate-400 hover:text-slate-600"
-              aria-label="关闭移动对话框"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
-          </div>
-          <div className="p-5 space-y-4 text-xs">
-            <div>
-              <label className="block text-slate-700 font-medium mb-1">
-                目标文件夹 *
-              </label>
-              <UiSelect
-                aria-label="移动目标文件夹"
-                value={validMoveTarget ? (moveTarget ?? "") : "__choose__"}
-                onChange={setMoveTarget}
-                disabled={moveBusy || loading}
-                options={[
-                  { value: "__choose__", label: "请选择目标", disabled: true },
-                  { value: "", label: "未分组" },
-                  ...folders.map((folder) => ({
-                    value: folder.assetFolderId,
-                    label: folder.name,
-                  })),
-                ]}
-              />
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) closeMoveDialog();
+          }}
+        >
+          <DialogContent
+            aria-label="移动素材到文件夹"
+            showCloseButton={false}
+            className="p-0 gap-0"
+            onEscapeKeyDown={(event) => {
+              if (moveBusy) event.preventDefault();
+            }}
+          >
+            <OverlayFocusRestorer />
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+                <ConsoleIcon
+                  name="drive_file_move"
+                  size={16}
+                  className="text-primary"
+                />
+                移动已选 {selectedIds.size} 项素材
+              </h3>
             </div>
-            {(moveError || moveSelectionChanged) && (
-              <p
-                className="p-2 rounded border border-amber-200 bg-amber-50 text-amber-900"
-                role="alert"
-              >
-                {moveSelectionChanged && !loading
-                  ? "部分所选素材已不在当前页。请关闭对话框并重新选择素材。"
-                  : moveError}
-              </p>
-            )}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={closeMoveDialog}
-                disabled={moveBusy}
-                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleMoveSubmit()}
-                disabled={!canSubmitMove}
-                className="h-8 px-4 rounded-md bg-brand-600 text-white font-medium hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {moveBusy ? "移动中…" : moveError ? "重试移动" : "确认移动"}
-              </button>
+            <div className="p-5 space-y-4 text-xs">
+              <div>
+                <label className="block text-foreground font-medium mb-1">
+                  目标文件夹 *
+                </label>
+                <SelectControl
+                  aria-label="移动目标文件夹"
+                  value={validMoveTarget ? (moveTarget ?? "") : "__choose__"}
+                  onChange={setMoveTarget}
+                  disabled={moveBusy || loading}
+                  options={[
+                    {
+                      value: "__choose__",
+                      label: "请选择目标",
+                      disabled: true,
+                    },
+                    { value: "", label: "未分组" },
+                    ...folders.map((folder) => ({
+                      value: folder.assetFolderId,
+                      label: folder.name,
+                    })),
+                  ]}
+                />
+              </div>
+              {(moveError || moveSelectionChanged) && (
+                <p
+                  className="p-2 rounded border border-warning-border bg-warning-surface text-warning-surface-foreground"
+                  role="alert"
+                >
+                  {moveSelectionChanged && !loading
+                    ? "部分所选素材已不在当前页。请关闭对话框并重新选择素材。"
+                    : moveError}
+                </p>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={closeMoveDialog}
+                  disabled={moveBusy}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void handleMoveSubmit()}
+                  disabled={!canSubmitMove}
+                >
+                  {moveBusy ? "移动中…" : moveError ? "重试移动" : "确认移动"}
+                </Button>
+              </div>
             </div>
-          </div>
-        </OverlayDialog>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* Create / rename / delete one flat folder */}
       {folderDialog && (
-        <OverlayDialog
-          label={
-            folderDialog.kind === "create"
-              ? "新建文件夹"
-              : folderDialog.kind === "rename"
-                ? "重命名文件夹"
-                : "删除文件夹"
-          }
-          onClose={closeFolderDialog}
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) closeFolderDialog();
+          }}
         >
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-brand-600">
-                {folderDialog.kind === "delete" ? "delete" : "folder"}
-              </span>
-              {folderDialog.kind === "create"
+          <DialogContent
+            aria-label={
+              folderDialog.kind === "create"
                 ? "新建文件夹"
                 : folderDialog.kind === "rename"
-                  ? `重命名「${folderDialog.folder.name}」`
-                  : `删除「${folderDialog.folder.name}」`}
-            </h3>
-            <button
-              type="button"
-              onClick={closeFolderDialog}
-              disabled={folderBusy}
-              className="text-slate-400 hover:text-slate-600"
-              aria-label="关闭文件夹对话框"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
-          </div>
-          <form onSubmit={handleFolderSubmit} className="p-5 space-y-4 text-xs">
-            {folderDialog.kind === "delete" ? (
-              <p className="p-3 rounded border border-amber-200 bg-amber-50 text-amber-900 leading-relaxed">
-                只删除空文件夹，不会删除或移动其中的素材。若文件夹里仍有素材，服务端会拒绝并提示先移动。
-              </p>
-            ) : (
-              <div>
-                <label className="block text-slate-700 font-medium mb-1">
-                  文件夹名称 *
-                </label>
-                <input
-                  type="text"
-                  required
-                  readOnly={folderBusy}
-                  value={folderNameInput}
-                  onChange={(event) => setFolderNameInput(event.target.value)}
-                  aria-label="文件夹名称"
-                  maxLength={120}
-                  className="w-full h-8 px-2.5 border border-slate-200 rounded-md outline-none focus:border-brand-600 text-xs"
+                  ? "重命名文件夹"
+                  : "删除文件夹"
+            }
+            showCloseButton={false}
+            className="p-0 gap-0"
+            onEscapeKeyDown={(event) => {
+              if (folderBusy) event.preventDefault();
+            }}
+          >
+            <OverlayFocusRestorer />
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+                <ConsoleIcon
+                  name={folderDialog.kind === "delete" ? "delete" : "folder"}
+                  size={16}
+                  className="text-primary"
                 />
-                <span className="text-[11px] text-slate-400 block mt-1">
-                  项目内名称唯一（忽略大小写与首尾空白）；一级平铺，不创建子目录。
-                </span>
-              </div>
-            )}
-            {folderFormError && (
-              <p
-                className="p-2 rounded border border-rose-200 bg-rose-50 text-rose-800"
-                role="alert"
-              >
-                {folderFormError}
-              </p>
-            )}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={closeFolderDialog}
-                disabled={folderBusy}
-                className="h-8 px-3 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-              >
-                取消
-              </button>
-              <button
-                type="submit"
-                disabled={folderBusy || !canOrganize}
-                className={`h-8 px-4 rounded-md text-white font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
-                  folderDialog.kind === "delete"
-                    ? "bg-rose-600 hover:bg-rose-700"
-                    : "bg-brand-600 hover:bg-brand-700"
-                }`}
-              >
-                {folderBusy
-                  ? "提交中…"
-                  : folderDialog.kind === "create"
-                    ? "创建"
-                    : folderDialog.kind === "delete"
-                      ? "确认删除"
-                      : folderRenameETag
-                        ? "保存名称"
-                        : "重新读取"}
-              </button>
+                {folderDialog.kind === "create"
+                  ? "新建文件夹"
+                  : folderDialog.kind === "rename"
+                    ? `重命名「${folderDialog.folder.name}」`
+                    : `删除「${folderDialog.folder.name}」`}
+              </h3>
             </div>
-          </form>
-        </OverlayDialog>
+            <form
+              onSubmit={handleFolderSubmit}
+              className="p-5 space-y-4 text-xs"
+            >
+              {folderDialog.kind === "delete" ? (
+                <p className="p-3 rounded border border-warning-border bg-warning-surface text-warning-surface-foreground leading-relaxed">
+                  只删除空文件夹，不会删除或移动其中的素材。若文件夹里仍有素材，服务端会拒绝并提示先移动。
+                </p>
+              ) : (
+                <div>
+                  <label className="block text-foreground font-medium mb-1">
+                    文件夹名称 *
+                  </label>
+                  <Input
+                    type="text"
+                    required
+                    readOnly={folderBusy}
+                    value={folderNameInput}
+                    onChange={(event) => setFolderNameInput(event.target.value)}
+                    aria-label="文件夹名称"
+                    maxLength={120}
+                  />
+                  <span className="text-[11px] text-muted-foreground block mt-1">
+                    项目内名称唯一（忽略大小写与首尾空白）；一级平铺，不创建子目录。
+                  </span>
+                </div>
+              )}
+              {folderFormError && (
+                <p
+                  className="p-2 rounded border border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
+                  role="alert"
+                >
+                  {folderFormError}
+                </p>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={closeFolderDialog}
+                  disabled={folderBusy}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  variant={
+                    folderDialog.kind === "delete" ? "destructive" : "default"
+                  }
+                  disabled={folderBusy || !canOrganize}
+                >
+                  {folderBusy
+                    ? "提交中…"
+                    : folderDialog.kind === "create"
+                      ? "创建"
+                      : folderDialog.kind === "delete"
+                        ? "确认删除"
+                        : folderRenameETag
+                          ? "保存名称"
+                          : "重新读取"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* 显式全屏查看器：打开时固定精确版本，默认只读 large 预览。 */}

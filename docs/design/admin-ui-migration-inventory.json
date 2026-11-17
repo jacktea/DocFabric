@@ -99,37 +99,50 @@
     {
       "path": "apps/admin-web/src/components/assets/AssetCleanupControl.tsx",
       "issue": "P2-T061",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "7b05e68b46259326a2246cdd86fdd0a83d56e0a01ed635dd88dc6fd03f7e0eec",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T061.md",
+      "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
     {
       "path": "apps/admin-web/src/components/assets/AssetManagementView.tsx",
       "issue": "P2-T061",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e269f6bd491ad2fcd274ae5d160e6695625ff3e583a96e4d8855e5c2d8e0c970",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T061.md",
+      "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
     {
       "path": "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
       "issue": "P2-T061",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "8226bd37a9cbea26e3fd25a5d43d58539691eeda4912ffb432ea435eccc6483c",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T061.md",
+      "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
     {
       "path": "apps/admin-web/src/components/assets/AssetPreview.tsx",
       "issue": "P2-T061",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e86e536982bbe0f6323497ba439f154b4ec1a0a1d65f206e56bde6afc17af86f",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T061.md",
+      "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
+    },
+    {
+      "path": "apps/admin-web/src/components/assets/assetPreview.ts",
+      "issue": "P2-T061",
+      "status": "Done",
+      "baseline_sha256": "60b52ddcb110c63b699b2037fb7cce87b4ad7ed8f6069d240d37531b6ae9c4db",
+      "evidence": "docs/issues/evidence/P2-T061.md",
+      "p2_t061_note": "Attributed during P2-T061: preview descriptor/store host re-exports kept on @docfabric/kdoc-editor/core (engine-side store, not a legacy UI shim); logic unchanged, consumers migrated in the same task."
     },
     {
       "path": "apps/admin-web/src/components/assets/AssetViewer.tsx",
       "issue": "P2-T061",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "c2875022c2d2202e8ef24d2e6ebffee2ffc2061f3a2e9f63f79f835eff3605a0",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T061.md",
+      "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
     {
       "path": "apps/admin-web/src/components/auth/ForcePasswordChange.tsx",
@@ -988,5 +1001,6 @@
       "scripts/space-settings-browser.mjs（T059 AlertDialog 与实测焦点定位）"
     ],
     "note": "Space、Project 设置/总览、治理、Analytics 迁移。沿用 T056 版本页和正式发布/权限契约。"
-  }
+  },
+  "p2_t061_assets": "2026-11-17: P2-T061 migrated components/assets (5 TSX + attributed assetPreview.ts) to @docfabric/ui and patterns; folder nav and inspector use mutually exclusive desktop/Sheet surfaces; DOM contracts (data-asset-*, dialog names, uploader queue attributes) preserved for scripts/asset-*.mjs and scripts/p2-t061-acceptance.mjs."
 }

@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import { ConsoleIcon } from "@docfabric/ui";
 import type {
   AssetPreviewVariant,
   CoreAssetImageInfo,
   CoreAssetPreviewResponse,
 } from "../../services/assetService.ts";
-import { Icon } from "../common/Icon.tsx";
 import { viewErrorKind } from "../common/listStates.ts";
 import {
   assetDerivedPreviews,
@@ -211,7 +211,7 @@ export const AssetPreview: React.FC<AssetPreviewProps> = ({
         title="预览需要登录或访问权限；此处不显示素材内容"
         className={`inline-flex items-center justify-center ${iconClassName}`}
       >
-        <Icon name="lock" size={iconSize} />
+        <ConsoleIcon name="lock" size={iconSize} />
       </span>
     );
   }
@@ -225,7 +225,7 @@ export const AssetPreview: React.FC<AssetPreviewProps> = ({
         title="预览加载失败；已回退为图标占位"
         className={`inline-flex items-center justify-center ${iconClassName}`}
       >
-        <Icon name="error" size={iconSize} />
+        <ConsoleIcon name="error" size={iconSize} />
       </span>
     );
   }
@@ -259,7 +259,7 @@ export const AssetPreview: React.FC<AssetPreviewProps> = ({
       title={title}
       className={`inline-flex flex-col items-center justify-center gap-1 ${iconClassName}`}
     >
-      <Icon name={state.icon ?? "image"} size={iconSize} />
+      <ConsoleIcon name={state.icon ?? "image"} size={iconSize} />
       <span className="text-[10px] leading-none">{label}</span>
     </span>
   );
@@ -310,7 +310,7 @@ export const LazyAssetPreview: React.FC<
         "inline-flex items-center justify-center text-slate-300"
       }
     >
-      <Icon name="image" size={preview.iconSize ?? 24} />
+      <ConsoleIcon name="image" size={preview.iconSize ?? 24} />
     </span>
   );
 };

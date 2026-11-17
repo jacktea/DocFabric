@@ -25,6 +25,22 @@ import { chromium } from "playwright";
 import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
 import { startObjectStorage } from "./object-storage.mjs";
 
+// P2-T061 adaptation: the block handle names itself 插入内容块 only on an
+// empty block; a non-empty block shows 块菜单 and exposes the insert menu via
+// 在下方添加 (same contract as asset-viewer-core.mjs since the P7/P8 editor
+// updates). Keep the insert-menu business assertions unchanged.
+async function openInsertMenu(page) {
+  const handle = page.getByRole("button", { name: /^(插入内容块|块菜单)$/ });
+  await handle.waitFor();
+  const isEmpty = (await handle.getAttribute("data-handle-mode")) === "empty";
+  await handle.click();
+  if (!isEmpty) {
+    await page
+      .getByRole("menuitem", { name: "在下方添加", exact: true })
+      .hover();
+  }
+}
+
 const root = process.cwd(),
   container = `docfabric-assets-${process.pid}`,
   storageContainer = `${container}-storage`,
@@ -1186,7 +1202,7 @@ try {
   );
   await page.locator(".tiptap").first().waitFor();
   await page.locator(".tiptap p").first().hover();
-  await page.getByRole("button", { name: "插入内容块" }).click();
+  await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
   const imagePicker = page.getByRole("dialog", { name: "选择图片素材" });
   await imagePicker.waitFor();
@@ -1337,7 +1353,7 @@ try {
 
   // Attachment mode in the document editor.
   await page.locator(".tiptap p").first().hover();
-  await page.getByRole("button", { name: "插入内容块" }).click();
+  await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "附件 (Asset)" }).click();
   const attachmentPicker = page.getByRole("dialog", { name: "选择附件素材" });
   await attachmentPicker.waitFor();
@@ -1413,7 +1429,7 @@ try {
   await page.goto(`${consoleOrigin}/#/project/airplm/faq?faqId=${faq.faqId}`);
   await page.locator(".tiptap").first().waitFor();
   await page.locator(".tiptap p").first().hover();
-  await page.getByRole("button", { name: "插入内容块" }).click();
+  await openInsertMenu(page);
   await page.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
   const faqPicker = page.getByRole("dialog", { name: "选择图片素材" });
   const faqSearch = faqPicker.getByLabel("筛选可用素材");
@@ -1530,7 +1546,7 @@ try {
       predicate: (request) => thumbnail(new URL(request.url())),
     });
     await paragraph.hover();
-    await outsider.getByRole("button", { name: "插入内容块" }).click();
+    await openInsertMenu(outsider);
     await outsider.getByRole("menuitem", { name: "图片引用 (Asset)" }).click();
     const thumbnailUpstream = await heldThumbnail.received();
     assert.equal(thumbnailUpstream.status, 200);

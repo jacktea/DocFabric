@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Button, Dialog, DialogContent } from "@docfabric/ui";
 import type {
   AssetService,
   CoreAssetImageInfo,
 } from "../../services/assetService.ts";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import { OverlayFocusRestorer } from "../patterns/index.ts";
 import { AssetPreview } from "./AssetPreview.tsx";
 import { base64ToBlob, isDirectVectorPreview } from "./assetPreview.ts";
 
@@ -29,7 +30,8 @@ export interface AssetViewerProps {
  * 管理详情与选择器共用的显式全屏查看器（P2-T040）。
  *
  * - 默认适应窗口并读取 large 衍生预览，绝不隐式读取精确版本原件。
- * - 适应窗口 / 放大 / 缩小 / 拖动 / 复位 / Esc；关闭后焦点回到触发控件。
+ * - 适应窗口 / 放大 / 缩小 / 拖动 / 复位 / Esc；关闭后焦点回到触发控件
+ *   （由 Radix Dialog 的 onCloseAutoFocus 保证，嵌套时只有栈顶响应 Esc）。
  * - 查看目标在打开时固定为精确版本；替换或刷新列表不会把已打开的预览
  *   切到别的版本。只有用户点“查看原图”或“下载”才请求 /content。
  */
@@ -44,7 +46,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   service,
   onClose,
 }) => {
-  const overlayRef = useDialogAccessibility({ onClose });
+  const contentRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [mode, setMode] = useState<"preview" | "original">("preview");
@@ -119,18 +121,9 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
     };
   }, [assetId, version, initialPreviewState, previewRetry, service]);
 
-  // body 滚动锁：查看器存续期间页面不可滚动（关闭还原）。
+  // 滚轮缩放：仅查看器内生效，不泄漏给背景页面（Radix Dialog 负责滚动锁）。
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
-
-  // 滚轮缩放：仅查看器内生效，不泄漏给背景页面。
-  useEffect(() => {
-    const host = overlayRef.current;
+    const host = contentRef.current;
     if (!host) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
@@ -149,7 +142,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
     };
     host.addEventListener("wheel", onWheel, { passive: false });
     return () => host.removeEventListener("wheel", onWheel);
-  }, [overlayRef]);
+  }, []);
 
   const readOriginal = async (action: "view" | "download") => {
     if (originalRequest.current) return;
@@ -225,7 +218,7 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    // Esc 由 useDialogAccessibility 处理；这里只处理查看器的缩放键。
+    // Esc 由 Radix Dialog 处理（仅栈顶）；这里只处理查看器的缩放键。
     if (event.key === "+" || event.key === "=") {
       event.preventDefault();
       zoom(scale * ZOOM_STEP);
@@ -244,201 +237,222 @@ export const AssetViewer: React.FC<AssetViewerProps> = ({
   const directVector = isDirectVectorPreview(effectiveImage, mediaType);
 
   return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="全屏查看素材"
-      data-asset-viewer="true"
-      data-asset-viewer-version={version}
-      data-asset-viewer-mode={mode}
-      data-asset-viewer-scale={scale.toFixed(2)}
-      tabIndex={-1}
-      onKeyDown={onKeyDown}
-      className="fixed inset-0 z-[70] flex flex-col bg-slate-950/95 text-white"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <header className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-white/10 bg-slate-900/80">
-        <div className="min-w-0 mr-auto">
-          <p className="text-sm font-medium truncate" title={name}>
-            {name}
-          </p>
-          <p className="text-[11px] text-slate-400 font-mono">
-            精确版本 v{version}
-            {mode === "original"
-              ? " · 原图字节"
-              : directVector
-                ? " · SVG 原图直览"
-                : " · 大图预览"}
-            {hasNewerVersion ? ` · 最新已到 v${latestVersion}` : ""}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => zoom(scale / ZOOM_STEP)}
-          disabled={scale <= MIN_SCALE}
-          aria-label="缩小"
-          data-asset-viewer-action="zoom-out"
-          className="h-8 px-2.5 rounded border border-white/20 hover:bg-white/10 disabled:opacity-40 text-xs"
-        >
-          缩小
-        </button>
-        <span className="text-[11px] font-mono text-slate-300 w-12 text-center">
-          {Math.round(scale * 100)}%
-        </span>
-        <button
-          type="button"
-          onClick={() => zoom(scale * ZOOM_STEP)}
-          disabled={scale >= MAX_SCALE}
-          aria-label="放大"
-          data-asset-viewer-action="zoom-in"
-          className="h-8 px-2.5 rounded border border-white/20 hover:bg-white/10 disabled:opacity-40 text-xs"
-        >
-          放大
-        </button>
-        <button
-          type="button"
-          onClick={reset}
-          aria-label="复位"
-          data-asset-viewer-action="reset"
-          className="h-8 px-2.5 rounded border border-white/20 hover:bg-white/10 text-xs"
-        >
-          适应窗口
-        </button>
-        {!directVector && (
-          <button
-            type="button"
-            onClick={() => void readOriginal("view")}
-            disabled={originalBusy}
-            aria-label={mode === "original" ? "返回大图预览" : "查看原图"}
-            data-asset-viewer-action="original"
-            className="h-8 px-2.5 rounded border border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/10 disabled:opacity-40 text-xs"
-          >
-            {originalBusy && !originalUrl
-              ? "读取原图中…"
-              : mode === "original"
-                ? "返回预览"
-                : "查看原图"}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => void readOriginal("download")}
-          disabled={originalBusy}
-          aria-label="下载"
-          data-asset-viewer-action="download"
-          className="h-8 px-2.5 rounded border border-white/20 hover:bg-white/10 disabled:opacity-40 text-xs"
-        >
-          下载
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="关闭大图"
-          data-asset-viewer-action="close"
-          className="h-8 px-3 rounded bg-white/10 hover:bg-white/20 text-xs font-medium"
-        >
-          关闭 (Esc)
-        </button>
-      </header>
-
-      {originalError && (
-        <p
-          role="alert"
-          className="px-4 py-2 text-xs text-rose-200 bg-rose-950/60 border-b border-rose-500/30"
-        >
-          {originalError}
-        </p>
-      )}
-
-      <div
-        className={`relative min-h-0 flex-1 touch-none overflow-hidden flex items-center justify-center p-6 select-none ${
-          scale > MIN_SCALE
-            ? dragging
-              ? "cursor-grabbing"
-              : "cursor-grab"
-            : "cursor-default"
-        }`}
-        data-asset-viewer-stage="true"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+      <DialogContent
+        ref={contentRef}
+        showCloseButton={false}
+        unpositioned
+        overlayClassName="p-0 bg-slate-950/95"
+        onKeyDown={onKeyDown}
+        aria-label="全屏查看素材"
+        data-asset-viewer="true"
+        data-asset-viewer-version={version}
+        data-asset-viewer-mode={mode}
+        data-asset-viewer-scale={scale.toFixed(2)}
+        className="flex h-screen w-screen max-w-none flex-col gap-0 rounded-none border-0 bg-transparent p-0 text-white"
       >
-        <div
-          className={dragging ? "" : "transition-transform duration-150"}
-          style={{
-            transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
-            transformOrigin: "center center",
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {mode === "original" && originalUrl ? (
-            <img
-              src={originalUrl}
-              alt={alt}
-              data-asset-viewer-image="original"
-              className="max-h-full max-w-full object-contain"
-              draggable={false}
-              onError={() => {
-                setMode("preview");
-                setOriginalUrl(null);
-                setOriginalError("浏览器无法显示该版本的原图，可下载源文件。");
-              }}
-            />
-          ) : previewStatusError ? (
-            <button
+        <OverlayFocusRestorer />
+        <header className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-white/10 bg-slate-900/80">
+          <div className="min-w-0 mr-auto">
+            <p className="text-sm font-medium truncate" title={name}>
+              {name}
+            </p>
+            <p className="text-[11px] text-slate-400 font-mono">
+              精确版本 v{version}
+              {mode === "original"
+                ? " · 原图字节"
+                : directVector
+                  ? " · SVG 原图直览"
+                  : " · 大图预览"}
+              {hasNewerVersion ? ` · 最新已到 v${latestVersion}` : ""}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => zoom(scale / ZOOM_STEP)}
+            disabled={scale <= MIN_SCALE}
+            aria-label="缩小"
+            data-asset-viewer-action="zoom-out"
+            className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+          >
+            缩小
+          </Button>
+          <span className="text-[11px] font-mono text-slate-300 w-12 text-center">
+            {Math.round(scale * 100)}%
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => zoom(scale * ZOOM_STEP)}
+            disabled={scale >= MAX_SCALE}
+            aria-label="放大"
+            data-asset-viewer-action="zoom-in"
+            className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+          >
+            放大
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={reset}
+            data-asset-viewer-action="reset"
+            className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+          >
+            适应窗口
+          </Button>
+          {!directVector && (
+            <Button
               type="button"
-              className="text-sm underline"
-              onClick={() => {
-                setPreviewStatusError(false);
-                setPreviewRetry((retry) => retry + 1);
-              }}
+              variant="outline"
+              size="sm"
+              onClick={() => void readOriginal("view")}
+              disabled={originalBusy}
+              aria-label={mode === "original" ? "返回大图预览" : "查看原图"}
+              data-asset-viewer-action="original"
+              className="border-emerald-400/50 bg-transparent text-emerald-200 hover:bg-emerald-500/10 hover:text-emerald-100"
             >
-              预览状态读取失败，重试
-            </button>
-          ) : (
-            <AssetPreview
-              assetId={assetId}
-              version={version}
-              mediaType={mediaType}
-              image={effectiveImage}
-              alt={alt}
-              variant="large"
-              loadPreview={(signal) =>
-                service.getAssetVersionPreview(
-                  assetId,
-                  version,
-                  "large",
-                  signal,
-                )
-              }
-              loadVector={(signal) =>
-                service.getAssetVersionContent(assetId, version, signal)
-              }
-              imageClassName={
-                directVector
-                  ? "w-full h-full object-contain"
-                  : "max-h-full max-w-full object-contain"
-              }
-              iconClassName="text-slate-400"
-              iconSize={72}
-            />
+              {originalBusy && !originalUrl
+                ? "读取原图中…"
+                : mode === "original"
+                  ? "返回预览"
+                  : "查看原图"}
+            </Button>
           )}
-        </div>
-      </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void readOriginal("download")}
+            disabled={originalBusy}
+            aria-label="下载"
+            data-asset-viewer-action="download"
+            className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+          >
+            下载
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onClose}
+            aria-label="关闭大图"
+            data-asset-viewer-action="close"
+            className="bg-white/10 text-white hover:bg-white/20 hover:text-white"
+          >
+            关闭 (Esc)
+          </Button>
+        </header>
 
-      <footer className="px-4 py-1.5 border-t border-white/10 text-[10px] text-slate-400 flex items-center gap-3">
-        <span>滚轮或 + / − 缩放，拖动平移，0 适应窗口，Esc 关闭。</span>
-        <span className="ml-auto font-mono">
-          {directVector
-            ? "SVG 无需转换，直接读取精确版本原图预览与下载。"
-            : "默认只读衍生预览；只有“查看原图”或“下载”读取精确版本原件。"}
-        </span>
-      </footer>
-    </div>
+        {originalError && (
+          <p
+            role="alert"
+            className="px-4 py-2 text-xs text-rose-200 bg-rose-950/60 border-b border-rose-500/30"
+          >
+            {originalError}
+          </p>
+        )}
+
+        <div
+          className={`relative min-h-0 flex-1 touch-none overflow-hidden flex items-center justify-center p-6 select-none ${
+            scale > MIN_SCALE
+              ? dragging
+                ? "cursor-grabbing"
+                : "cursor-grab"
+              : "cursor-default"
+          }`}
+          data-asset-viewer-stage="true"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+        >
+          <div
+            className={dragging ? "" : "transition-transform duration-150"}
+            style={{
+              transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
+              transformOrigin: "center center",
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {mode === "original" && originalUrl ? (
+              <img
+                src={originalUrl}
+                alt={alt}
+                data-asset-viewer-image="original"
+                className="max-h-full max-w-full object-contain"
+                draggable={false}
+                onError={() => {
+                  setMode("preview");
+                  setOriginalUrl(null);
+                  setOriginalError(
+                    "浏览器无法显示该版本的原图，可下载源文件。",
+                  );
+                }}
+              />
+            ) : previewStatusError ? (
+              <button
+                type="button"
+                className="text-sm underline"
+                onClick={() => {
+                  setPreviewStatusError(false);
+                  setPreviewRetry((retry) => retry + 1);
+                }}
+              >
+                预览状态读取失败，重试
+              </button>
+            ) : (
+              <AssetPreview
+                assetId={assetId}
+                version={version}
+                mediaType={mediaType}
+                image={effectiveImage}
+                alt={alt}
+                variant="large"
+                loadPreview={(signal) =>
+                  service.getAssetVersionPreview(
+                    assetId,
+                    version,
+                    "large",
+                    signal,
+                  )
+                }
+                loadVector={(signal) =>
+                  service.getAssetVersionContent(assetId, version, signal)
+                }
+                imageClassName={
+                  directVector
+                    ? "w-full h-full object-contain"
+                    : "max-h-full max-w-full object-contain"
+                }
+                iconClassName="text-slate-400"
+                iconSize={72}
+              />
+            )}
+          </div>
+        </div>
+
+        <footer className="px-4 py-1.5 border-t border-white/10 text-[10px] text-slate-400 flex items-center gap-3">
+          <span>滚轮或 + / − 缩放，拖动平移，0 适应窗口，Esc 关闭。</span>
+          <span className="ml-auto font-mono">
+            {directVector
+              ? "SVG 无需转换，直接读取精确版本原图预览与下载。"
+              : "默认只读衍生预览；只有“查看原图”或“下载”读取精确版本原件。"}
+          </span>
+        </footer>
+      </DialogContent>
+    </Dialog>
   );
 };

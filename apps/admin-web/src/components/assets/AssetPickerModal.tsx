@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { Button, ConsoleIcon, Dialog, DialogContent } from "@docfabric/ui";
 import type {
   AssetQueryItem,
   AssetService,
@@ -9,12 +10,10 @@ import {
   FixtureAssetService,
   HttpAssetService,
 } from "../../services/assetService.ts";
-import { Icon } from "../common/Icon.tsx";
-import { UiSelect } from "../common/Select.tsx";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
-
-import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
+import { OverlayFocusRestorer } from "../patterns/index.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 import { errorStatus } from "../common/listStates.ts";
+import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { LazyAssetPreview } from "./AssetPreview.tsx";
 import { AssetViewer } from "./AssetViewer.tsx";
 import {
@@ -173,12 +172,12 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
     }
   };
 
-  // 键盘收敛（P2-T013）：焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复。
+  // 键盘收敛：Radix Dialog 负责焦点移入/Tab 循环/Esc 关闭/关闭后焦点恢复；
+  // Esc 与“取消”都走 closePicker，中断在途确认。
   const closePicker = () => {
     confirmation.current?.abort();
     onClose();
   };
-  const overlayRef = useDialogAccessibility({ onClose: closePicker });
 
   useEffect(() => {
     const timer = setTimeout(
@@ -377,31 +376,44 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
   const pageLabel = `第 ${pageIndex + 1} 页`;
 
   return (
-    <div
-      ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={mode === "image" ? "选择图片素材" : "选择附件素材"}
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) closePicker();
+      }}
     >
-      <div className="w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+      <DialogContent
+        aria-label={mode === "image" ? "选择图片素材" : "选择附件素材"}
+        showCloseButton={false}
+        className="flex w-full max-w-2xl flex-col gap-0 overflow-hidden p-0 max-h-[85dvh]"
+        // Esc/取消之外不因误触遮罩关闭：未提交的 AltText 覆写必须保留。
+        onInteractOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => {
+          if (confirming) event.preventDefault();
+        }}
+      >
+        <OverlayFocusRestorer />
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="material-symbols-outlined text-[18px] text-brand-600">
-              {mode === "image" ? "photo_library" : "attach_file"}
-            </span>
-            <h3 className="font-semibold text-slate-800 text-sm truncate">
+            <ConsoleIcon
+              name={mode === "image" ? "photo_library" : "attach_file"}
+              size={18}
+              className="text-primary"
+            />
+            <h3 className="font-semibold text-foreground text-sm truncate">
               从项目素材库插入{modeLabel}
             </h3>
           </div>
           <div className="relative w-52 shrink-0">
-            <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-[14px]">
-              search
-            </span>
+            <ConsoleIcon
+              name="search"
+              size={14}
+              className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
             <input
               type="text"
-              className="w-full h-7 pl-6 pr-2 text-xs bg-slate-50 border border-slate-200 rounded-md outline-none focus:border-brand-600 focus:bg-white"
+              className="w-full h-7 pl-6 pr-2 text-xs bg-secondary/50 border border-border rounded-md outline-none focus:border-ring focus:bg-card"
               placeholder="筛选可用素材（服务端）..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -411,10 +423,10 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
         </div>
 
         {/* 文件夹定位：选择器只浏览与搜索，整理动作留在素材库。 */}
-        <div className="px-4 py-2 border-b border-slate-100 flex items-center gap-2 text-[11px] bg-slate-50/60">
-          <span className="text-slate-500 shrink-0">范围</span>
+        <div className="px-4 py-2 border-b border-border flex items-center gap-2 text-[11px] bg-secondary/40">
+          <span className="text-muted-foreground shrink-0">范围</span>
           <div className="w-52">
-            <UiSelect
+            <SelectControl
               aria-label="素材范围"
               value={
                 scope.kind === "all"
@@ -442,7 +454,7 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
               ]}
             />
           </div>
-          <span className="text-slate-400 truncate">
+          <span className="text-muted-foreground truncate">
             文件夹只用于定位；请到素材库整理
           </span>
         </div>
@@ -451,20 +463,20 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 min-h-[220px]">
           {loading ? (
             <div
-              className="flex items-center justify-center h-40 text-slate-400 text-xs"
+              className="flex items-center justify-center h-40 text-muted-foreground text-xs"
               role="status"
             >
               正在加载素材库…
             </div>
           ) : error ? (
             <div
-              className="flex flex-col items-center justify-center h-40 text-slate-500 text-xs gap-2"
+              className="flex flex-col items-center justify-center h-40 text-muted-foreground text-xs gap-2"
               role="alert"
             >
-              <Icon
+              <ConsoleIcon
                 name={errorStatus(error) === 403 ? "lock" : "error"}
                 size={24}
-                className="text-slate-300"
+                className="text-muted-foreground/50"
               />
               <span>
                 {errorStatus(error) === 401
@@ -476,30 +488,34 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                       : "读取素材库失败"}
               </span>
               <div className="flex items-center gap-3">
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="xs"
+                  className="h-auto p-0"
                   onClick={() => setReloadToken((token) => token + 1)}
-                  className="mt-1 text-brand-600 hover:underline text-[11px]"
                 >
                   重试
-                </button>
+                </Button>
                 {canConnect && errorStatus(error) === 401 && (
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
+                    size="xs"
+                    className="h-auto p-0"
                     onClick={() => (window.location.hash = "#/login")}
-                    className="mt-1 text-brand-600 hover:underline text-[11px]"
                   >
                     重新登录
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-40 text-slate-400 text-xs">
-              <Icon
+            <div className="flex flex-col items-center justify-center h-40 text-muted-foreground text-xs">
+              <ConsoleIcon
                 name={mode === "image" ? "search_off" : "picture_as_pdf"}
                 size={24}
-                className="mb-1 text-slate-300"
+                className="mb-1 text-muted-foreground/50"
               />
               <span>
                 {mode === "image"
@@ -507,16 +523,18 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                   : "未找到 PDF 附件素材"}
               </span>
               {search && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="xs"
+                  className="mt-1 h-auto p-0"
                   onClick={() => {
                     setSearchInput("");
                     setSearch("");
                   }}
-                  className="mt-1 text-brand-600 hover:underline text-[11px]"
                 >
                   清空搜索
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -537,11 +555,11 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                     onClick={() => handleSelectAsset(asset)}
                     className={`relative p-1.5 rounded-lg border text-left transition-all cursor-pointer group flex flex-col justify-between ${
                       isSelected
-                        ? "border-brand-600 bg-brand-50/50 ring-2 ring-brand-500/20"
-                        : "border-slate-200 hover:border-slate-300 bg-white"
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                        : "border-border hover:border-muted-foreground/40 bg-card"
                     }`}
                   >
-                    <div className="h-20 w-full rounded bg-slate-50 border border-slate-100 overflow-hidden flex items-center justify-center relative">
+                    <div className="h-20 w-full rounded bg-secondary/40 border border-border/60 overflow-hidden flex items-center justify-center relative">
                       <LazyAssetPreview
                         assetId={asset.assetId}
                         version={version.version}
@@ -564,22 +582,22 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                           )
                         }
                         imageClassName="w-full h-full object-contain"
-                        iconClassName="text-slate-400"
+                        iconClassName="text-muted-foreground"
                         iconSize={28}
                       />
-                      <span className="absolute bottom-1 right-1 text-[9px] font-mono bg-slate-900/60 backdrop-blur-xs text-white px-1 rounded shadow-xs">
+                      <span className="absolute bottom-1 right-1 text-[9px] font-mono bg-slate-900/85 backdrop-blur-xs text-white px-1 rounded shadow-xs">
                         v{version.version}
                       </span>
                     </div>
 
                     <div className="mt-1.5 min-w-0">
                       <span
-                        className="text-[11px] font-medium text-slate-800 truncate block"
+                        className="text-[11px] font-medium text-foreground truncate block"
                         title={asset.name}
                       >
                         {asset.name}
                       </span>
-                      <span className="text-[10px] text-slate-400 truncate block">
+                      <span className="text-[10px] text-muted-foreground truncate block">
                         {scope.kind !== "folder" && asset.folderName
                           ? `📁 ${asset.folderName}`
                           : describeSourceDimensions(version.image)}
@@ -587,10 +605,8 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                     </div>
 
                     {isSelected && (
-                      <span className="absolute top-2 right-2 w-4 h-4 bg-brand-600 rounded-full text-white flex items-center justify-center shadow-xs">
-                        <span className="material-symbols-outlined text-[12px]">
-                          check
-                        </span>
+                      <span className="absolute top-2 right-2 w-4 h-4 bg-primary rounded-full text-primary-foreground flex items-center justify-center shadow-xs">
+                        <ConsoleIcon name="check" size={12} />
                       </span>
                     )}
                   </button>
@@ -601,49 +617,47 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
         </div>
 
         {/* Cursor paging */}
-        <div className="px-4 py-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 bg-white">
+        <div className="px-4 py-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground bg-card">
           <span>
             {pageLabel} · 本页 {items.length} 项
-            <span className="text-slate-400">
+            <span className="text-muted-foreground">
               （服务端未提供同范围总数，仅按游标翻页）
             </span>
           </span>
           <div className="flex items-center gap-1">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={handlePreviousPage}
               disabled={pageIndex === 0 || loading}
-              className="h-7 px-2 border border-slate-200 rounded text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed bg-white flex items-center gap-0.5"
             >
-              <span className="material-symbols-outlined text-[14px]">
-                chevron_left
-              </span>
+              <ConsoleIcon name="chevron_left" size={14} />
               上一页
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={handleNextPage}
               disabled={!nextCursor || loading}
-              className="h-7 px-2 border border-slate-200 rounded text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed bg-white flex items-center gap-0.5"
             >
               下一页
-              <span className="material-symbols-outlined text-[14px]">
-                chevron_right
-              </span>
-            </button>
+              <ConsoleIcon name="chevron_right" size={14} />
+            </Button>
           </div>
         </div>
 
         {/* Footer AltText override & Action controls */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+        <div className="p-4 bg-secondary/40 border-t border-border space-y-3">
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-600 font-medium shrink-0">
+            <span className="text-muted-foreground font-medium shrink-0">
               已配 Alt:
             </span>
             <input
               type="text"
               aria-label="已配 Alt"
-              className="flex-1 h-7 px-2.5 text-xs bg-white border border-slate-200 rounded-md outline-none focus:border-brand-600"
+              className="flex-1 h-7 px-2.5 text-xs bg-card border border-border rounded-md outline-none focus:border-ring"
               placeholder={
                 selected
                   ? `默认: “${selected.defaultAltText || "无"}”`
@@ -654,33 +668,35 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
               onChange={(e) => setAltText(e.target.value)}
             />
             {altText !== undefined && (
-              <button
+              <Button
                 type="button"
-                className="text-brand-600 hover:underline text-[11px] shrink-0 cursor-pointer"
+                variant="link"
+                size="xs"
+                className="h-auto shrink-0 p-0"
                 disabled={confirming}
                 onClick={() => setAltText(undefined)}
               >
                 恢复默认
-              </button>
+              </Button>
             )}
           </div>
 
           {confirmError && (
-            <p className="text-[11px] text-rose-600" role="alert">
+            <p className="text-[11px] text-destructive" role="alert">
               {confirmError}
             </p>
           )}
 
           {selected && !selectionGone && (
-            <div className="flex items-center justify-between gap-2 p-2 rounded border border-slate-200 bg-white">
-              <div className="min-w-0 text-[11px] text-slate-500">
+            <div className="flex items-center justify-between gap-2 p-2 rounded border border-border bg-card">
+              <div className="min-w-0 text-[11px] text-muted-foreground">
                 <p
-                  className="font-medium text-slate-800 truncate"
+                  className="font-medium text-foreground truncate"
                   title={selected.name}
                 >
                   {selected.name}
                 </p>
-                <p className="font-mono text-[10px] text-slate-500">
+                <p className="font-mono text-[10px] text-muted-foreground">
                   精确版本 v{selected.currentVersion.version} ·{" "}
                   {selected.currentVersion.mediaType} ·{" "}
                   {formatByteSize(selected.currentVersion.byteSize)} ·{" "}
@@ -688,8 +704,10 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                 </p>
               </div>
               {mode === "image" ? (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     setDownloadError(null);
                     setViewerTarget({
@@ -704,67 +722,64 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
                   }}
                   data-asset-viewer-trigger={selected.assetId}
                   aria-label="查看大图"
-                  className="h-7 px-2.5 rounded border border-slate-300 text-[11px] text-slate-700 hover:bg-slate-100 flex items-center gap-1 shrink-0"
+                  className="shrink-0"
                 >
-                  <span className="material-symbols-outlined text-[14px]">
-                    open_in_full
-                  </span>
+                  <ConsoleIcon name="open_in_full" size={14} />
                   查看大图
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => void handleDownloadSelected()}
                   disabled={downloadBusy}
                   data-asset-download={selected.assetId}
-                  className="h-7 px-2.5 rounded border border-slate-300 text-[11px] text-slate-700 hover:bg-slate-100 disabled:opacity-40 flex items-center gap-1 shrink-0"
+                  className="shrink-0"
                 >
-                  <span className="material-symbols-outlined text-[14px]">
-                    download
-                  </span>
+                  <ConsoleIcon name="download" size={14} />
                   {downloadBusy ? "下载中…" : "下载附件"}
-                </button>
+                </Button>
               )}
             </div>
           )}
           {downloadError && (
-            <p className="text-[11px] text-rose-600" role="alert">
+            <p className="text-[11px] text-destructive" role="alert">
               {downloadError}
             </p>
           )}
 
           <div className="flex items-center justify-between pt-1">
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-muted-foreground">
               {altText !== undefined
                 ? "当前为节点独立覆写，不会修改素材库元数据"
                 : "继承素材库默认 AltText，节点不保存独立副本"}
             </p>
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
-                className="h-7 px-3 rounded border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                variant="outline"
+                size="sm"
                 onClick={closePicker}
               >
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                size="sm"
                 disabled={!selected || selectionGone || confirming}
-                className="h-7 px-3.5 rounded bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-xs font-medium flex items-center gap-1 shadow-xs cursor-pointer"
                 onClick={() => void handleConfirm()}
               >
-                <span className="material-symbols-outlined text-[14px]">
-                  add
-                </span>
+                <ConsoleIcon name="add" size={14} />
                 <span>
                   {mode === "image" ? "插入图片" : "插入附件"}
                   {confirming ? "…" : ""}
                 </span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>
-      </div>
+      </DialogContent>
 
       {viewerTarget && (
         <AssetViewer
@@ -778,6 +793,6 @@ const AssetPicker: React.FC<AssetPickerModalProps> = ({
           onClose={() => setViewerTarget(null)}
         />
       )}
-    </div>
+    </Dialog>
   );
 };
