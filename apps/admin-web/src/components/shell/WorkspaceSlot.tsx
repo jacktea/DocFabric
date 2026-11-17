@@ -145,6 +145,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     return (
       <React.Suspense fallback={slotLoadingFallback("正在加载项目总览…")}>
         <ProjectOverviewView
+          key={currentProject.id}
           currentProject={currentProject}
           demo={overviewDemo}
         />
@@ -245,6 +246,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     }
     return (
       <SpaceListView
+        key={currentProject.id}
         currentProject={currentProject}
         demo={spacesDemo}
         onSelectSpace={(spaceId, tab = "overview") => {
@@ -320,6 +322,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           />
         ) : (
           <ProjectSettingsView
+            key={currentProject.id}
             currentProject={currentProject}
             demo={routeDemo}
           />

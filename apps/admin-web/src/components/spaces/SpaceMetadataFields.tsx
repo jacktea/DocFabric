@@ -1,3 +1,4 @@
+import { Label, Textarea, Input, Button } from "@docfabric/ui";
 import { useEffect, useId, useState } from "react";
 import type { SpaceItem } from "../../types.ts";
 import type {
@@ -5,7 +6,7 @@ import type {
   SpaceOwnerCandidate,
   UpdateSpaceInput,
 } from "../../services/spaceService.ts";
-import { UiSelect } from "../common/Select.tsx";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 
 export const audienceOptions = [
   { value: "Customer", label: "Customer（客户）" },
@@ -75,9 +76,17 @@ export function spaceFormFailure(error: unknown) {
 
 export type SpaceFormFailure = ReturnType<typeof spaceFormFailure>;
 
-export function SpaceFieldError({ message }: { message?: string }) {
+export function SpaceFieldError({
+  message,
+  id,
+}: {
+  message?: string;
+  id?: string;
+}) {
   return message ? (
-    <p className="mt-1 text-xs text-rose-700">{message}</p>
+    <p id={id} className="mt-1 text-xs text-destructive-surface-foreground">
+      {message}
+    </p>
   ) : null;
 }
 
@@ -98,13 +107,13 @@ export function SpaceDescription({
   const id = useId();
   return (
     <div>
-      <label className="block text-xs font-medium mb-1" htmlFor={id}>
+      <Label className="block text-xs font-medium mb-1" htmlFor={id}>
         空间描述
-      </label>
-      <textarea
+      </Label>
+      <Textarea
         id={id}
         rows={3}
-        className="console-input w-full text-sm resize-y"
+        className="w-full resize-y"
         disabled={disabled}
         value={value.description}
         aria-invalid={!!fields?.description}
@@ -131,15 +140,18 @@ export function SpaceDefaultFields({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <label
+        <Label
           className="block text-xs font-medium mb-1"
           htmlFor={id + "-audience"}
         >
           默认受众分类
-        </label>
-        <UiSelect
+        </Label>
+        <SelectControl
           id={id + "-audience"}
-          sizeVariant="md"
+          aria-invalid={!!fields?.defaultAudience}
+          aria-describedby={
+            fields?.defaultAudience ? id + "-audience-error" : undefined
+          }
           disabled={disabled}
           value={value.defaultAudience}
           options={audienceOptions}
@@ -151,18 +163,21 @@ export function SpaceDefaultFields({
             })
           }
         />
-        <SpaceFieldError message={fields?.defaultAudience} />
+        <SpaceFieldError
+          id={id + "-audience-error"}
+          message={fields?.defaultAudience}
+        />
       </div>
       <div>
-        <label
+        <Label
           className="block text-xs font-medium mb-1"
           htmlFor={id + "-locale"}
         >
           默认主语言
-        </label>
-        <input
+        </Label>
+        <Input
           id={id + "-locale"}
-          className="console-input w-full text-sm"
+          className="w-full"
           disabled={disabled}
           pattern={localePattern}
           value={value.defaultLocale ?? ""}
@@ -176,7 +191,7 @@ export function SpaceDefaultFields({
           }
         />
         <div id={id + "-locale-hint"}>
-          <p className="console-muted text-xs mt-1">
+          <p className="text-muted-foreground text-xs mt-1">
             留空跟随项目{projectLocale && `（${projectLocale}）`}。例如
             zh-CN、en-US。
           </p>
@@ -263,16 +278,17 @@ export function SpaceMaintenanceFields({
     <div className="space-y-3">
       {canList && state.error && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <p role="alert" className="text-rose-700">
+          <p role="alert" className="text-destructive-surface-foreground">
             无法读取维护候选。{state.error}
           </p>
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             type="button"
-            className="console-button"
             onClick={() => setRetry((previous) => previous + 1)}
           >
             重试候选
-          </button>
+          </Button>
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -302,16 +318,19 @@ export function SpaceMaintenanceFields({
             !candidates.some((candidate) => candidate.id === selected);
           return (
             <div key={kind}>
-              <label
+              <Label
                 className="block text-xs font-medium mb-1"
                 htmlFor={id + kind}
               >
                 {label}
-              </label>
+              </Label>
               {canList ? (
-                <UiSelect
+                <SelectControl
                   id={id + kind}
-                  sizeVariant="md"
+                  aria-invalid={!!fields?.[key]}
+                  aria-describedby={
+                    fields?.[key] ? id + kind + "-error" : undefined
+                  }
                   value={selected ?? ""}
                   disabled={disabled || !candidates}
                   onChange={(next) =>
@@ -339,20 +358,23 @@ export function SpaceMaintenanceFields({
                   ]}
                 />
               ) : (
-                <input
+                <Input
                   id={id + kind}
                   readOnly
-                  className="console-input w-full text-sm"
+                  className="w-full"
                   value={fixtureLabel ?? (selected ? "已指定" : "未指定")}
                 />
               )}
-              <SpaceFieldError message={fields?.[key]} />
+              <SpaceFieldError
+                id={id + kind + "-error"}
+                message={fields?.[key]}
+              />
             </div>
           );
         })}
       </div>
       {canList && !state.team && !state.error && (
-        <p role="status" className="console-muted text-xs">
+        <p role="status" className="text-muted-foreground text-xs">
           正在读取维护候选…
         </p>
       )}

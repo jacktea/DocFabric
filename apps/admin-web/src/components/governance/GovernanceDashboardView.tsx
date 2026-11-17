@@ -1,3 +1,11 @@
+import { SelectControl } from "../patterns/SelectControl.tsx";
+import {
+  PageHeader,
+  PageShell,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
+import { ConsoleIcon as Icon, Button, Label } from "@docfabric/ui";
 /**
  * P8-T003 project governance dashboard.
  *
@@ -10,13 +18,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Project, SpaceItem } from "../../types.ts";
-import { Icon } from "../common/Icon.tsx";
-import {
-  ViewEmptyState,
-  ViewErrorState,
-  ViewNoResults,
-  ViewSkeleton,
-} from "../common/ListStates.tsx";
+import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http.ts";
 import {
@@ -86,13 +88,6 @@ const ISSUE_ORDER: GovernanceIssueType[] = [
   "unassigned",
 ];
 
-const toneClass: Record<ReturnType<typeof governanceMarkerTone>, string> = {
-  danger: "bg-rose-50 text-rose-700 border-rose-200",
-  warning: "bg-amber-50 text-amber-800 border-amber-300",
-  info: "bg-sky-50 text-sky-700 border-sky-200",
-  neutral: "bg-slate-100 text-slate-600 border-slate-200",
-};
-
 const healthReasonLabel: Record<string, string> = {
   target_unavailable: "目标不可用或不可见",
   target_archived: "目标已归档",
@@ -125,12 +120,11 @@ function healthContextLabel(
 }
 
 function MarkerBadge({ marker }: { marker: GovernanceIssueType }) {
+  const tone = governanceMarkerTone(marker);
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium ${toneClass[governanceMarkerTone(marker)]}`}
-    >
+    <StatusBadge tone={tone}>
       {GOVERNANCE_ISSUE_SHORT_LABEL[marker]}
-    </span>
+    </StatusBadge>
   );
 }
 
@@ -143,31 +137,32 @@ function SummaryCard(props: {
   active: boolean;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       data-testid={`governance-summary-${props.marker}`}
       aria-pressed={props.active}
       onClick={props.onSelect}
-      className={`console-panel flex min-w-0 flex-col gap-1 p-4 text-left transition-colors hover:bg-[var(--console-hover)] ${
-        props.active ? "ring-1 ring-[var(--console-accent)]" : ""
+      className={`h-auto min-w-0 flex-col items-start gap-1 whitespace-normal border-border bg-card p-4 text-left shadow-xs hover:bg-secondary ${
+        props.active ? "ring-1 ring-ring" : ""
       }`}
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="console-muted text-[13px]">
+      <span className="flex w-full items-center justify-between gap-2">
+        <span className="text-muted-foreground text-[13px]">
           {GOVERNANCE_ISSUE_LABEL[props.marker]}
         </span>
-        <Icon name={props.icon} size={16} className="console-muted" />
+        <Icon name={props.icon} size={16} className="text-muted-foreground" />
       </span>
       <span
         data-testid={`governance-summary-${props.marker}-count`}
-        className="text-[28px] leading-9 font-semibold tabular-nums text-[var(--console-ink)]"
+        className="text-[28px] leading-9 font-semibold tabular-nums text-foreground"
       >
         {props.count}
       </span>
-      <span className="console-muted text-xs leading-relaxed">
+      <span className="text-muted-foreground text-xs leading-relaxed">
         {props.description}
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -198,8 +193,12 @@ function GovernanceRow(props: {
       <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Icon name="description" size={15} className="console-muted" />
-            <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">
+            <Icon
+              name="description"
+              size={15}
+              className="text-muted-foreground"
+            />
+            <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
               {primary?.title ?? document.documentId}
             </h3>
             <div className="flex flex-wrap items-center gap-1">
@@ -208,7 +207,7 @@ function GovernanceRow(props: {
               ))}
             </div>
           </div>
-          <p className="console-muted mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <span>负责人：{props.ownerName}</span>
             <span>·</span>
             <span>空间：{props.spaceName}</span>
@@ -219,7 +218,7 @@ function GovernanceRow(props: {
             {document.brokenReferences > 0 && (
               <>
                 <span>·</span>
-                <span className="text-amber-700">
+                <span className="text-warning-surface-foreground">
                   {document.brokenReferences} 处坏链
                 </span>
               </>
@@ -231,7 +230,7 @@ function GovernanceRow(props: {
               </>
             )}
           </p>
-          <p className="console-muted mt-1 text-xs">
+          <p className="text-muted-foreground mt-1 text-xs">
             {variants.map((variant) => (
               <span key={variant.locale} className="mr-3 inline-flex gap-1">
                 <span>{variant.locale}</span>
@@ -249,25 +248,27 @@ function GovernanceRow(props: {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             type="button"
-            className="console-button"
             aria-expanded={props.expanded}
             aria-controls={`governance-detail-${document.documentId}`}
             onClick={props.onToggle}
           >
             隐患详情
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             type="button"
-            className="console-button"
             onClick={() => primary && props.onOpen(primary.locale)}
           >
             打开文档
-          </button>
-          <button
+          </Button>
+          <Button
+            size="sm"
             type="button"
-            className="console-button console-button-primary"
             disabled={!reviewable}
             title={
               reviewable ? undefined : "所有语言变体均已归档，不能发起复核"
@@ -275,18 +276,20 @@ function GovernanceRow(props: {
             onClick={() => reviewable && props.onReview(reviewable.locale)}
           >
             发起复核
-          </button>
+          </Button>
         </div>
       </div>
       {props.expanded && (
         <div
           id={`governance-detail-${document.documentId}`}
-          className="mt-3 rounded-lg border border-[var(--console-line)] bg-[var(--console-hover)]/40 p-3"
+          className="mt-3 rounded-lg border border-border bg-secondary/40 p-3"
         >
           <div className="grid gap-3 lg:grid-cols-2">
             <div>
-              <h4 className="text-xs font-semibold text-slate-700">治理详情</h4>
-              <dl className="console-muted mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              <h4 className="text-xs font-semibold text-foreground">
+                治理详情
+              </h4>
+              <dl className="text-muted-foreground mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                 <dt>负责人</dt>
                 <dd>{props.ownerName}</dd>
                 <dt>复审日</dt>
@@ -298,7 +301,7 @@ function GovernanceRow(props: {
                 <dt>外链未校验</dt>
                 <dd>{document.unverifiedReferences}</dd>
               </dl>
-              <h4 className="mt-3 text-xs font-semibold text-slate-700">
+              <h4 className="mt-3 text-xs font-semibold text-foreground">
                 语言变体
               </h4>
               <ul className="mt-1 space-y-1">
@@ -307,50 +310,56 @@ function GovernanceRow(props: {
                     key={variant.locale}
                     className="flex flex-wrap items-center gap-2 text-xs"
                   >
-                    <span className="font-medium text-slate-700">
+                    <span className="font-medium text-foreground">
                       {variant.locale}
                     </span>
-                    <span className="console-muted">
+                    <span className="text-muted-foreground">
                       {GOVERNANCE_EDITORIAL_LABEL[variant.editorialState]}
                     </span>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       type="button"
-                      className="text-brand-700 hover:underline"
+                      className="text-primary hover:underline"
                       onClick={() => props.onOpen(variant.locale)}
                     >
                       打开
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       type="button"
-                      className="text-brand-700 hover:underline disabled:opacity-50"
+                      className="text-primary hover:underline"
                       disabled={variant.editorialState === "archived"}
                       onClick={() => props.onReview(variant.locale)}
                     >
                       发起复核
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
             </div>
             <div>
-              <h4 className="text-xs font-semibold text-slate-700">
+              <h4 className="text-xs font-semibold text-foreground">
                 依赖健康（当前草稿与当前 Revision）
               </h4>
               {props.health?.loading && (
-                <p className="console-muted mt-2 text-xs" role="status">
+                <p className="text-muted-foreground mt-2 text-xs" role="status">
                   正在检测依赖健康…
                 </p>
               )}
               {props.health?.error && (
                 <div className="mt-2 text-xs" role="alert">
                   <p>{props.health.error.message}</p>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     type="button"
-                    className="mt-1 text-brand-700 hover:underline"
+                    className="mt-1 text-primary hover:underline"
                     onClick={props.onRetryHealth}
                   >
                     重试检测
-                  </button>
+                  </Button>
                 </div>
               )}
               {props.health?.value && (
@@ -358,9 +367,9 @@ function GovernanceRow(props: {
                   {props.health.value.contexts.map((context) => (
                     <div
                       key={`${context.kind}-${context.locale}-${context.revision ?? ""}`}
-                      className="rounded border border-[var(--console-line)] bg-white p-2"
+                      className="rounded border border-border bg-surface p-2"
                     >
-                      <p className="text-[11px] font-medium text-slate-600">
+                      <p className="text-[11px] font-medium text-muted-foreground">
                         {healthContextLabel(context)} · {context.summary.broken}{" "}
                         坏链
                         {context.summary.unverified > 0
@@ -368,7 +377,7 @@ function GovernanceRow(props: {
                           : ""}
                       </p>
                       {context.issues.length === 0 ? (
-                        <p className="console-muted mt-1 text-[11px]">
+                        <p className="text-muted-foreground mt-1 text-[11px]">
                           引用均可解析
                         </p>
                       ) : (
@@ -381,8 +390,8 @@ function GovernanceRow(props: {
                               <span
                                 className={
                                   issue.status === "broken"
-                                    ? "text-rose-700"
-                                    : "text-slate-500"
+                                    ? "text-destructive-surface-foreground"
+                                    : "text-muted-foreground"
                                 }
                               >
                                 {issue.status === "broken" ? "坏链" : "未校验"}
@@ -391,20 +400,22 @@ function GovernanceRow(props: {
                                 {healthReferenceLabel[issue.referenceType] ??
                                   issue.referenceType}
                               </span>
-                              <span className="console-muted break-all">
+                              <span className="text-muted-foreground break-all">
                                 {issue.targetId}
                               </span>
-                              <span className="text-slate-600">
+                              <span className="text-muted-foreground">
                                 {healthReasonLabel[issue.reason] ??
                                   issue.reason}
                               </span>
-                              <span className="console-muted font-mono">
+                              <span className="text-muted-foreground font-mono">
                                 {issue.blockId || issue.pointer}
                               </span>
                               {issue.blockId && (
-                                <button
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
                                   type="button"
-                                  className="text-brand-700 hover:underline"
+                                  className="text-primary hover:underline"
                                   onClick={() =>
                                     props.onOpen(context.locale, {
                                       blockId: issue.blockId,
@@ -412,21 +423,21 @@ function GovernanceRow(props: {
                                   }
                                 >
                                   定位
-                                </button>
+                                </Button>
                               )}
                             </li>
                           ))}
                         </ul>
                       )}
                       {context.issuesTruncated && (
-                        <p className="mt-1 text-[11px] text-amber-700">
+                        <p className="mt-1 text-[11px] text-warning-surface-foreground">
                           仅显示前 200 条，计数仍为完整值
                         </p>
                       )}
                     </div>
                   ))}
                   {props.health.value.summary.unverified > 0 && (
-                    <p className="console-muted text-[11px]">
+                    <p className="text-muted-foreground text-[11px]">
                       外链只标记“未校验”，不做联网探测，不计入坏链。
                     </p>
                   )}
@@ -434,7 +445,7 @@ function GovernanceRow(props: {
               )}
             </div>
           </div>
-          <p className="console-muted mt-3 border-t border-[var(--console-line)] pt-2 text-[11px]">
+          <p className="text-muted-foreground mt-3 border-t border-border pt-2 text-[11px]">
             治理标记只用于筛选与展示，不改变编校状态、Revision 或当前线上
             Publication；线上站点继续使用其固定快照。
           </p>
@@ -635,20 +646,27 @@ export const GovernanceDashboardView: React.FC<
   const reset = () => setFilters(DEFAULT_FILTERS);
 
   if (loading) {
-    return <ViewSkeleton label="正在加载内容治理" />;
+    return (
+      <AsyncState
+        state="loading"
+        loadingLabel="正在加载内容治理"
+        variant="page"
+      />
+    );
   }
   if (error && !data) {
     return (
-      <main className="console-palette flex flex-1 flex-col bg-slate-50/50">
-        <ViewErrorState
+      <main className="console-palette flex flex-1 flex-col bg-muted">
+        <AsyncState
+          state="error"
           error={error}
           title="无法打开内容治理"
-          onRetry={() => void load()}
-          secondary={{
+          secondaryAction={{
             label: "返回项目总览",
             onClick: () =>
               (window.location.hash = `/project/${currentProject.id}/overview`),
           }}
+          primaryAction={{ label: "重试加载", onClick: () => void load() }}
         />
       </main>
     );
@@ -672,346 +690,333 @@ export const GovernanceDashboardView: React.FC<
   const activeIssue = filters.issueType === "all" ? null : filters.issueType;
 
   return (
-    <main className="console-palette flex-1 min-w-0 overflow-auto bg-slate-50/50 p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto w-full max-w-5xl space-y-4">
-        <header className="space-y-1">
-          <button
-            type="button"
-            className="console-muted text-xs hover:text-slate-700"
-            onClick={() =>
-              (window.location.hash = `/project/${currentProject.id}/overview`)
-            }
-          >
-            ← 项目态势仪表盘 / 项目总览
-          </button>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-semibold text-[var(--console-ink)]">
-                内容治理
-              </h1>
-              <p className="console-muted mt-1 max-w-3xl text-[13px] leading-relaxed">
-                监控 {currentProject.name}{" "}
-                项目内知识资产的时效性、依赖引用与规范健康度。治理标记独立于编校审批状态，不影响当前已激活的线上发布。
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="console-muted">
-                评估日 {data.evaluatedOn}（UTC，实时派生）
-              </span>
-              <button
-                type="button"
-                className="console-button"
-                disabled={loading}
-                onClick={() => void load()}
-              >
-                重新巡检
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <section
-          aria-label="治理计数"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+    <PageShell containerClassName="space-y-4">
+      <nav aria-label="面包屑导航">
+        <Button
+          variant="link"
+          size="sm"
+          className="px-0"
+          onClick={() =>
+            (window.location.hash = `/project/${currentProject.id}/overview`)
+          }
         >
-          <SummaryCard
-            marker="needs_review"
-            count={summary.needsReview}
-            description="复审日已到，需要确认内容仍然适用。"
-            icon="event_repeat"
-            active={activeIssue === "needs_review"}
-            onSelect={() =>
-              setFilters((current) => ({
-                ...current,
-                issueType:
-                  current.issueType === "needs_review" ? "all" : "needs_review",
-              }))
-            }
-          />
-          <SummaryCard
-            marker="expired"
-            count={summary.expired}
-            description="已超过内容有效期截止日，请评估续期或归档。"
-            icon="event_busy"
-            active={activeIssue === "expired"}
-            onSelect={() =>
-              setFilters((current) => ({
-                ...current,
-                issueType: current.issueType === "expired" ? "all" : "expired",
-              }))
-            }
-          />
-          <SummaryCard
-            marker="broken"
-            count={summary.broken}
-            description="当前内容存在无法解析的文档、片段、素材或接口引用。"
-            icon="link_off"
-            active={activeIssue === "broken"}
-            onSelect={() =>
-              setFilters((current) => ({
-                ...current,
-                issueType: current.issueType === "broken" ? "all" : "broken",
-              }))
-            }
-          />
-          <SummaryCard
-            marker="unassigned"
-            count={summary.unassignedOwner}
-            description="尚未指定负责人，建议在编辑器中补齐治理信息。"
-            icon="person_search"
-            active={activeIssue === "unassigned"}
-            onSelect={() =>
-              setFilters((current) => ({
-                ...current,
-                issueType:
-                  current.issueType === "unassigned" ? "all" : "unassigned",
-              }))
-            }
-          />
-        </section>
-
-        <p className="console-muted text-xs leading-relaxed">
-          共 <strong className="text-slate-800">{summary.issues}</strong>{" "}
-          项治理标记，涉及{" "}
-          <strong className="text-slate-800">
-            {summary.affectedDocuments}
-          </strong>{" "}
-          篇知识资产；当前可见文档{" "}
-          <strong className="text-slate-800">{summary.documents}</strong>{" "}
-          篇。单篇文档可同时命中多个标记，因此标记数可大于文档数。 坏链引用{" "}
-          {summary.brokenReferences} 处，外链未校验{" "}
-          {summary.unverifiedReferences} 条（不计入坏链）。
-        </p>
-
-        <section aria-label="治理筛选" className="console-panel space-y-3 p-4">
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="console-muted">隐患类型</span>
-              <select
-                data-testid="governance-filter-issue"
-                className="console-input"
-                value={filters.issueType}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    issueType: event.target.value as IssueFilter,
-                  }))
-                }
-              >
-                <option value="all">全部隐患（{summary.issues}）</option>
-                {ISSUE_ORDER.map((marker) => (
-                  <option key={marker} value={marker}>
-                    {GOVERNANCE_ISSUE_LABEL[marker]}（{countFor(marker)}）
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="console-muted">所在空间</span>
-              <select
-                data-testid="governance-filter-space"
-                className="console-input"
-                value={filters.spaceId}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    spaceId: event.target.value,
-                  }))
-                }
-              >
-                <option value="all">全部空间</option>
-                {spaces.map((space) => (
-                  <option key={space.id} value={space.id}>
-                    {space.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="console-muted">编校状态</span>
-              <select
-                data-testid="governance-filter-state"
-                className="console-input"
-                value={filters.editorialState}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    editorialState: event.target.value as StateFilter,
-                  }))
-                }
-              >
-                <option value="all">全部状态</option>
-                {(
-                  Object.keys(
-                    GOVERNANCE_EDITORIAL_LABEL,
-                  ) as GovernanceEditorialState[]
-                ).map((state) => (
-                  <option key={state} value={state}>
-                    {GOVERNANCE_EDITORIAL_LABEL[state]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="console-muted">负责人</span>
-              <select
-                data-testid="governance-filter-owner"
-                className="console-input"
-                value={filters.owner}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    owner: event.target.value,
-                  }))
-                }
-              >
-                <option value="all">全部人员</option>
-                <option value="unassigned">未指派负责人</option>
-                {members.map((member) => (
-                  <option key={member.userId} value={member.userId}>
-                    {member.displayName}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="console-muted">排序</span>
-              <select
-                data-testid="governance-filter-sort"
-                className="console-input"
-                value={filters.sort}
-                onChange={(event) =>
-                  setFilters((current) => ({
-                    ...current,
-                    sort: event.target.value as GovernanceSort,
-                  }))
-                }
-              >
-                {(Object.keys(GOVERNANCE_SORT_LABEL) as GovernanceSort[]).map(
-                  (sort) => (
-                    <option key={sort} value={sort}>
-                      {GOVERNANCE_SORT_LABEL[sort]}
-                    </option>
-                  ),
-                )}
-              </select>
-            </label>
-            <button
-              type="button"
-              className="console-button"
-              onClick={reset}
-              disabled={!filtered}
-            >
-              清除筛选
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="console-muted text-xs">快捷筛选：</span>
-            {ISSUE_ORDER.map((marker) => (
-              <button
-                key={marker}
-                type="button"
-                className="console-button"
-                aria-pressed={filters.issueType === marker}
-                onClick={() =>
-                  setFilters((current) => ({
-                    ...current,
-                    issueType: current.issueType === marker ? "all" : marker,
-                  }))
-                }
-              >
-                {GOVERNANCE_ISSUE_SHORT_LABEL[marker]}（{countFor(marker)}）
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section aria-label="治理清单" className="console-panel">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--console-line)] px-4 py-3">
-            <h2 className="console-section-title">治理清单</h2>
-            <span className="console-muted text-xs">
-              筛选结果 {data.total} 篇
-              {items.length < data.total ? ` · 已显示 ${items.length}` : ""}
+          <Icon name="arrow_back" size={14} /> 项目总览
+        </Button>
+      </nav>
+      <PageHeader
+        title="内容治理"
+        description={`查看 ${currentProject.name} 的复审、过期、依赖引用和负责人状态。`}
+        actions={
+          <>
+            <span className="text-xs text-muted-foreground">
+              评估日 {data.evaluatedOn}（UTC）
             </span>
-          </div>
-          {!hasAffected ? (
-            <ViewEmptyState
-              icon="check_circle"
-              title="当前可见范围内没有治理问题"
-              hint="未发现到期复审、过期、坏链或未指派负责人的文档。治理标记会随元数据与当前引用实时派生。"
-            />
-          ) : data.total === 0 ? (
-            <ViewNoResults
-              title="没有符合筛选条件的治理问题"
-              hint="当前筛选组合下没有命中项；可清除筛选查看全部隐患。"
-              onReset={reset}
-              resetLabel="清除筛选条件"
-            />
-          ) : (
-            <>
-              <ul className="divide-y divide-[var(--console-line)]">
-                {items.map((document) => (
-                  <GovernanceRow
-                    key={document.documentId}
-                    document={document}
-                    spaceName={spaceName(document.spaceId)}
-                    ownerName={ownerName(document.ownerUserId)}
-                    expanded={expanded === document.documentId}
-                    health={health[document.documentId]}
-                    onToggle={() => toggle(document.documentId)}
-                    onRetryHealth={() => void loadHealth(document.documentId)}
-                    onOpen={(locale, extra) =>
-                      openDocument(document.documentId, locale, extra)
-                    }
-                    onReview={(locale) =>
-                      openDocument(document.documentId, locale, {
-                        review: true,
-                      })
-                    }
-                  />
-                ))}
-              </ul>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--console-line)] px-4 py-3">
-                <span className="console-muted text-xs">
-                  已显示 {items.length} / {data.total} 篇
-                </span>
-                {data.nextCursor ? (
-                  <button
-                    type="button"
-                    className="console-button"
-                    aria-busy={loadingMore}
-                    disabled={loadingMore}
-                    onClick={() => void loadMore()}
-                  >
-                    {loadingMore ? "正在加载…" : "加载更多"}
-                  </button>
-                ) : (
-                  <span className="console-muted text-xs">已到最后一页</span>
-                )}
-              </div>
-            </>
-          )}
-          {loadMoreError && (
-            <p role="alert" className="px-4 pb-3 text-xs text-rose-700">
-              {loadMoreError.message}
-              <button
-                type="button"
-                className="ml-2 text-brand-700 hover:underline"
-                onClick={() => void loadMore()}
-              >
-                重试
-              </button>
-            </p>
-          )}
-        </section>
+            <Button variant="outline" size="sm" onClick={() => void load()}>
+              重新巡检
+            </Button>
+          </>
+        }
+      />
 
-        <p className="console-muted text-[11px] leading-relaxed">
-          检测上下文：每个语言的当前草稿，以及当前审核中/已批准的精确
-          Revision；不扫描不再属于当前上下文的历史修订。外链不做联网探测。归档
-          Project / Space / Document
-          仍可读取治理清单，但编辑器写入与提审按既有归档规则拒绝。
-        </p>
-      </div>
-    </main>
+      <section
+        aria-label="治理计数"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <SummaryCard
+          marker="needs_review"
+          count={summary.needsReview}
+          description="复审日已到，需要确认内容仍然适用。"
+          icon="event_repeat"
+          active={activeIssue === "needs_review"}
+          onSelect={() =>
+            setFilters((current) => ({
+              ...current,
+              issueType:
+                current.issueType === "needs_review" ? "all" : "needs_review",
+            }))
+          }
+        />
+        <SummaryCard
+          marker="expired"
+          count={summary.expired}
+          description="已超过内容有效期截止日，请评估续期或归档。"
+          icon="event_busy"
+          active={activeIssue === "expired"}
+          onSelect={() =>
+            setFilters((current) => ({
+              ...current,
+              issueType: current.issueType === "expired" ? "all" : "expired",
+            }))
+          }
+        />
+        <SummaryCard
+          marker="broken"
+          count={summary.broken}
+          description="当前内容存在无法解析的文档、片段、素材或接口引用。"
+          icon="link_off"
+          active={activeIssue === "broken"}
+          onSelect={() =>
+            setFilters((current) => ({
+              ...current,
+              issueType: current.issueType === "broken" ? "all" : "broken",
+            }))
+          }
+        />
+        <SummaryCard
+          marker="unassigned"
+          count={summary.unassignedOwner}
+          description="尚未指定负责人，建议在编辑器中补齐治理信息。"
+          icon="person_search"
+          active={activeIssue === "unassigned"}
+          onSelect={() =>
+            setFilters((current) => ({
+              ...current,
+              issueType:
+                current.issueType === "unassigned" ? "all" : "unassigned",
+            }))
+          }
+        />
+      </section>
+
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        共 <strong className="text-foreground">{summary.issues}</strong>{" "}
+        项治理标记，涉及{" "}
+        <strong className="text-foreground">{summary.affectedDocuments}</strong>{" "}
+        篇知识资产；当前可见文档{" "}
+        <strong className="text-foreground">{summary.documents}</strong>{" "}
+        篇。单篇文档可同时命中多个标记，因此标记数可大于文档数。 坏链引用{" "}
+        {summary.brokenReferences} 处，外链未校验 {summary.unverifiedReferences}{" "}
+        条（不计入坏链）。
+      </p>
+
+      <Section ariaLabel="治理筛选" contentClassName="space-y-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-28 space-y-1.5">
+            <Label htmlFor="governance-filter-issue">隐患类型</Label>
+            <SelectControl
+              id="governance-filter-issue"
+              data-testid="governance-filter-issue"
+              size="sm"
+              value={filters.issueType}
+              onChange={(value) =>
+                setFilters((current) => ({
+                  ...current,
+                  issueType: value as IssueFilter,
+                }))
+              }
+              options={[
+                { value: "all", label: `全部隐患（${summary.issues}）` },
+                ...ISSUE_ORDER.map((marker) => ({
+                  value: marker,
+                  label: `${GOVERNANCE_ISSUE_LABEL[marker]}（${countFor(marker)}）`,
+                })),
+              ]}
+            />
+          </div>
+          <div className="min-w-28 space-y-1.5">
+            <Label htmlFor="governance-filter-space">所在空间</Label>
+            <SelectControl
+              id="governance-filter-space"
+              data-testid="governance-filter-space"
+              size="sm"
+              value={filters.spaceId}
+              onChange={(value) =>
+                setFilters((current) => ({ ...current, spaceId: value }))
+              }
+              options={[
+                { value: "all", label: "全部空间" },
+                ...spaces.map((space) => ({
+                  value: space.id,
+                  label: space.name,
+                })),
+              ]}
+            />
+          </div>
+          <div className="min-w-28 space-y-1.5">
+            <Label htmlFor="governance-filter-state">编校状态</Label>
+            <SelectControl
+              id="governance-filter-state"
+              data-testid="governance-filter-state"
+              size="sm"
+              value={filters.editorialState}
+              onChange={(value) =>
+                setFilters((current) => ({
+                  ...current,
+                  editorialState: value as StateFilter,
+                }))
+              }
+              options={[
+                { value: "all", label: "全部状态" },
+                ...Object.entries(GOVERNANCE_EDITORIAL_LABEL).map(
+                  ([value, label]) => ({ value, label }),
+                ),
+              ]}
+            />
+          </div>
+          <div className="min-w-28 space-y-1.5">
+            <Label htmlFor="governance-filter-owner">负责人</Label>
+            <SelectControl
+              id="governance-filter-owner"
+              data-testid="governance-filter-owner"
+              size="sm"
+              value={filters.owner}
+              onChange={(value) =>
+                setFilters((current) => ({ ...current, owner: value }))
+              }
+              options={[
+                { value: "all", label: "全部人员" },
+                { value: "unassigned", label: "未指派负责人" },
+                ...members.map((member) => ({
+                  value: member.userId,
+                  label: member.displayName,
+                })),
+              ]}
+            />
+          </div>
+          <div className="min-w-28 space-y-1.5">
+            <Label htmlFor="governance-filter-sort">排序</Label>
+            <SelectControl
+              id="governance-filter-sort"
+              data-testid="governance-filter-sort"
+              size="sm"
+              value={filters.sort}
+              onChange={(value) =>
+                setFilters((current) => ({
+                  ...current,
+                  sort: value as GovernanceSort,
+                }))
+              }
+              options={Object.entries(GOVERNANCE_SORT_LABEL).map(
+                ([value, label]) => ({ value, label }),
+              )}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={reset}
+            disabled={!filtered}
+          >
+            清除筛选
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground text-xs">快捷筛选：</span>
+          {ISSUE_ORDER.map((marker) => (
+            <Button
+              variant="outline"
+              size="sm"
+              key={marker}
+              type="button"
+              aria-pressed={filters.issueType === marker}
+              onClick={() =>
+                setFilters((current) => ({
+                  ...current,
+                  issueType: current.issueType === marker ? "all" : marker,
+                }))
+              }
+            >
+              {GOVERNANCE_ISSUE_SHORT_LABEL[marker]}（{countFor(marker)}）
+            </Button>
+          ))}
+        </div>
+      </Section>
+
+      <section aria-label="治理清单" className="console-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <h2 className="console-section-title">治理清单</h2>
+          <span className="text-muted-foreground text-xs">
+            筛选结果 {data.total} 篇
+            {items.length < data.total ? ` · 已显示 ${items.length}` : ""}
+          </span>
+        </div>
+        {!hasAffected ? (
+          <AsyncState
+            state="empty"
+            icon="check_circle"
+            title="当前可见范围内没有治理问题"
+            description="未发现到期复审、过期、坏链或未指派负责人的文档。治理标记会随元数据与当前引用实时派生。"
+          />
+        ) : data.total === 0 ? (
+          <AsyncState
+            state="no-results"
+            title="没有符合筛选条件的治理问题"
+            description="当前筛选组合下没有命中项；可清除筛选查看全部隐患。"
+            primaryAction={{ label: "清除筛选条件", onClick: reset }}
+          />
+        ) : (
+          <>
+            <ul className="divide-y divide-[var(--console-line)]">
+              {items.map((document) => (
+                <GovernanceRow
+                  key={document.documentId}
+                  document={document}
+                  spaceName={spaceName(document.spaceId)}
+                  ownerName={ownerName(document.ownerUserId)}
+                  expanded={expanded === document.documentId}
+                  health={health[document.documentId]}
+                  onToggle={() => toggle(document.documentId)}
+                  onRetryHealth={() => void loadHealth(document.documentId)}
+                  onOpen={(locale, extra) =>
+                    openDocument(document.documentId, locale, extra)
+                  }
+                  onReview={(locale) =>
+                    openDocument(document.documentId, locale, {
+                      review: true,
+                    })
+                  }
+                />
+              ))}
+            </ul>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3">
+              <span className="text-muted-foreground text-xs">
+                已显示 {items.length} / {data.total} 篇
+              </span>
+              {data.nextCursor ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  aria-busy={loadingMore}
+                  disabled={loadingMore}
+                  onClick={() => void loadMore()}
+                >
+                  {loadingMore ? "正在加载…" : "加载更多"}
+                </Button>
+              ) : (
+                <span className="text-muted-foreground text-xs">
+                  已到最后一页
+                </span>
+              )}
+            </div>
+          </>
+        )}
+        {loadMoreError && (
+          <p
+            role="alert"
+            className="px-4 pb-3 text-xs text-destructive-surface-foreground"
+          >
+            {loadMoreError.message}
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              className="ml-2 text-primary hover:underline"
+              onClick={() => void loadMore()}
+            >
+              重试
+            </Button>
+          </p>
+        )}
+      </section>
+
+      <p className="text-muted-foreground text-[11px] leading-relaxed">
+        检测上下文：每个语言的当前草稿，以及当前审核中/已批准的精确
+        Revision；不扫描不再属于当前上下文的历史修订。外链不做联网探测。归档
+        Project / Space / Document
+        仍可读取治理清单，但编辑器写入与提审按既有归档规则拒绝。
+      </p>
+    </PageShell>
   );
 };

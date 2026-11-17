@@ -29,6 +29,8 @@ export interface ConfirmActionProps {
   confirmDisabled?: boolean;
   onConfirm: () => void | Promise<void>;
   onCancel?: () => void;
+  /** Optional initial-focus observer for controlled dialogs. */
+  onOpenAutoFocus?: (event: Event) => void;
   /** Optional close-auto-focus hook (e.g. moving focus to page heading after confirmed reload). */
   onCloseAutoFocus?: (event: Event) => void;
 }
@@ -52,6 +54,7 @@ export const ConfirmAction: React.FC<ConfirmActionProps> = ({
   confirmDisabled = false,
   onConfirm,
   onCancel,
+  onOpenAutoFocus,
   onCloseAutoFocus,
 }) => {
   const handleConfirm = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -82,6 +85,7 @@ export const ConfirmAction: React.FC<ConfirmActionProps> = ({
         onEscapeKeyDown={(event) => {
           if (confirming) event.preventDefault();
         }}
+        onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <AlertDialogHeader>

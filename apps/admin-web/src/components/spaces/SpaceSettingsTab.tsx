@@ -1,3 +1,4 @@
+import { Button, Label, Input } from "@docfabric/ui";
 import { useEffect, useRef, useState } from "react";
 import type { SpaceItem } from "../../types.ts";
 import type {
@@ -47,6 +48,13 @@ export function SpaceSettingsTab({
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [candidateRefresh, setCandidateRefresh] = useState(0);
   const savingRef = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (failure?.status === 422)
+      formRef.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus();
+  }, [failure]);
 
   const original = spaceMetadata(basis);
   const next = { ...value, name: value.name.trim() };
@@ -187,38 +195,47 @@ export function SpaceSettingsTab({
         </p>
       )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(230px,300px)]">
-        <form onSubmit={submit} className="console-panel p-4 sm:p-6 space-y-6">
+        <form
+          ref={formRef}
+          onSubmit={submit}
+          className="console-panel p-4 sm:p-6 space-y-6"
+        >
           <section className="space-y-4" aria-labelledby="space-basics-heading">
             <h2 id="space-basics-heading" className="text-sm font-semibold">
               空间基础设置
             </h2>
             {failure && (
-              <p role="alert" className="text-sm text-rose-700">
+              <p
+                role="alert"
+                className="text-sm text-destructive-surface-foreground"
+              >
                 {conflicted
                   ? "设置已被其他人修改。本地输入已保留。"
                   : failure.message}
               </p>
             )}
             {saved && (
-              <p role="status" className="text-sm text-[var(--console-accent)]">
+              <p role="status" className="text-sm text-primary">
                 空间设置已保存。
               </p>
             )}
             {(conflicted || failure?.status === 409) && (
-              <div className="rounded-lg border border-[var(--console-line)] p-3 space-y-3">
+              <div className="rounded-lg border border-border p-3 space-y-3">
                 <div className="flex flex-wrap gap-2">
-                  <button
+                  <Button
+                    variant="outline"
+                    size="sm"
                     type="button"
-                    className="console-button"
                     disabled={readingLatest}
                     onClick={() => void readLatest()}
                   >
                     {readingLatest ? "正在读取…" : "查看最新值"}
-                  </button>
+                  </Button>
                   {conflicted && (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       type="button"
-                      className="console-button"
                       onClick={() => {
                         void navigator.clipboard
                           .writeText(JSON.stringify(value, null, 2))
@@ -231,7 +248,7 @@ export function SpaceSettingsTab({
                       }}
                     >
                       复制本地值
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {readError && (
@@ -243,25 +260,27 @@ export function SpaceSettingsTab({
                   <div className="space-y-2">
                     <dl className="grid gap-2 sm:grid-cols-2 text-xs">
                       <div>
-                        <dt className="console-muted">最新名称</dt>
+                        <dt className="text-muted-foreground">最新名称</dt>
                         <dd>{latest.name}</dd>
                       </div>
                       <div>
-                        <dt className="console-muted">最新空间状态</dt>
+                        <dt className="text-muted-foreground">最新空间状态</dt>
                         <dd>
                           {latest.lifecycle === "archived" ? "已归档" : "活跃"}
                         </dd>
                       </div>
                       <div>
-                        <dt className="console-muted">最新默认受众</dt>
+                        <dt className="text-muted-foreground">最新默认受众</dt>
                         <dd>{latest.defaultAudience ?? "—"}</dd>
                       </div>
                       <div>
-                        <dt className="console-muted">最新默认主语言</dt>
+                        <dt className="text-muted-foreground">
+                          最新默认主语言
+                        </dt>
                         <dd>{latest.defaultLocale ?? "跟随项目"}</dd>
                       </div>
                       <div className="sm:col-span-2">
-                        <dt className="console-muted">最新描述</dt>
+                        <dt className="text-muted-foreground">最新描述</dt>
                         <dd className="whitespace-pre-wrap break-words">
                           {latest.description || "—"}
                         </dd>
@@ -274,7 +293,7 @@ export function SpaceSettingsTab({
                       >
                         <h4
                           id="latest-space-maintenance"
-                          className="console-muted text-xs"
+                          className="text-muted-foreground text-xs"
                         >
                           最新维护归属
                         </h4>
@@ -289,9 +308,10 @@ export function SpaceSettingsTab({
                         />
                       </section>
                     )}
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       type="button"
-                      className="console-button"
                       onClick={() => {
                         if (
                           window.confirm(
@@ -302,24 +322,24 @@ export function SpaceSettingsTab({
                       }}
                     >
                       重新载入最新设置
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label
+                <Label
                   htmlFor="space-settings-name"
                   className="block text-xs font-medium mb-1"
                 >
                   空间名称
-                </label>
-                <input
+                </Label>
+                <Input
                   id="space-settings-name"
                   required
                   readOnly={shared.disabled}
-                  className="console-input w-full text-sm"
+                  className="w-full"
                   value={value.name}
                   aria-invalid={!!failure?.fields.name}
                   onChange={(event) => {
@@ -331,16 +351,16 @@ export function SpaceSettingsTab({
               </div>
               {metadataSupported && (
                 <div>
-                  <label
+                  <Label
                     htmlFor="space-settings-slug"
                     className="block text-xs font-medium mb-1"
                   >
                     空间标识（创建后不可修改）
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="space-settings-slug"
                     readOnly
-                    className="console-input w-full text-sm font-mono"
+                    className="w-full font-mono"
                     value={basis.slug}
                   />
                 </div>
@@ -349,7 +369,7 @@ export function SpaceSettingsTab({
             {metadataSupported ? (
               <SpaceDescription {...shared} />
             ) : (
-              <p className="console-muted text-sm">
+              <p className="text-muted-foreground text-sm">
                 此版本暂不支持编辑更多空间信息。
               </p>
             )}
@@ -357,7 +377,7 @@ export function SpaceSettingsTab({
           {metadataSupported && (
             <>
               <section
-                className="space-y-4 border-t border-[var(--console-line)] pt-4"
+                className="space-y-4 border-t border-border pt-4"
                 aria-labelledby="space-owners-heading"
               >
                 <h3 id="space-owners-heading" className="text-sm font-semibold">
@@ -373,7 +393,7 @@ export function SpaceSettingsTab({
                 />
               </section>
               <section
-                className="space-y-4 border-t border-[var(--console-line)] pt-4"
+                className="space-y-4 border-t border-border pt-4"
                 aria-labelledby="space-defaults-heading"
               >
                 <h3
@@ -383,21 +403,22 @@ export function SpaceSettingsTab({
                   新建文档默认值
                 </h3>
                 <SpaceDefaultFields {...shared} />
-                <p className="console-muted text-xs">
+                <p className="text-muted-foreground text-xs">
                   受众用于内容分类。语言与受众默认值用于初始化新建文档表单。
                 </p>
               </section>
             </>
           )}
           {editable && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--console-line)] pt-4">
-              <span className="console-muted text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <span className="text-muted-foreground text-xs">
                 {dirty ? "尚未保存更改" : "已同步"}
               </span>
               <div className="flex flex-wrap gap-2">
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   type="button"
-                  className="console-button"
                   disabled={
                     !dirty || saving || conflicted || failure?.status === 409
                   }
@@ -408,16 +429,16 @@ export function SpaceSettingsTab({
                   }}
                 >
                   取消修改
-                </button>
-                <button
+                </Button>
+                <Button
+                  size="sm"
                   type="submit"
-                  className="console-button console-button-primary"
                   disabled={
                     !Object.keys(patch).length || shared.disabled || conflicted
                   }
                 >
                   {saving ? "保存中…" : "保存修改"}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -439,27 +460,29 @@ export function SpaceSettingsTab({
                   ))}
                 </ul>
               ) : (
-                <p className="console-muted text-xs">暂无站点引用。</p>
+                <p className="text-muted-foreground text-xs">暂无站点引用。</p>
               )}
             </section>
           )}
           {editable && (
             <section
-              className="console-panel border-rose-200 p-4 sm:p-6 space-y-3"
+              className="console-panel border-destructive-border p-4 sm:p-6 space-y-3"
               aria-labelledby="space-archive-heading"
             >
               <h3
                 id="space-archive-heading"
-                className="text-sm font-semibold text-rose-700"
+                className="text-sm font-semibold text-destructive-surface-foreground"
               >
                 归档此空间
               </h3>
-              <p className="console-muted text-xs">
+              <p className="text-muted-foreground text-xs">
                 归档后冻结新建、编辑和新发布构建。已激活的站点继续可访问。
               </p>
-              <button
+              <Button
+                variant="outline"
+                size="sm"
                 type="button"
-                className="console-button text-rose-700"
+                className="text-destructive-surface-foreground"
                 disabled={saving || failure?.status === 409}
                 onClick={() => {
                   if (!dirty || window.confirm("放弃尚未保存的空间设置？")) {
@@ -469,7 +492,7 @@ export function SpaceSettingsTab({
                 }}
               >
                 归档此空间…
-              </button>
+              </Button>
             </section>
           )}
         </aside>

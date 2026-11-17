@@ -1,3 +1,4 @@
+import { Button } from "@docfabric/ui";
 import React, {
   useState,
   useEffect,
@@ -18,7 +19,7 @@ import {
   ConsoleDetailTabs,
   ConsoleStatusBadge,
 } from "../common/ConsoleLayout.tsx";
-import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
+import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
@@ -187,7 +188,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
     parentId?: string | null,
   ) => {
     await service.createCollection(spaceId, { name, parentId });
-    await loadSpaceData();
+    await loadSpaceData(true);
   };
 
   // 更新文档 membership
@@ -196,7 +197,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
     membership: { collectionIds: string[]; primaryCollectionId: string | null },
   ) => {
     await service.updateDocumentMembership(documentId, membership);
-    await loadSpaceData();
+    await loadSpaceData(true);
   };
 
   // 归档文档
@@ -237,14 +238,19 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
 
   if (loading) {
     return (
-      <ViewSkeleton variant="compact" label="正在载入空间数据与内容结构..." />
+      <AsyncState
+        state="loading"
+        variant="compact"
+        loadingLabel="正在载入空间数据与内容结构..."
+      />
     );
   }
 
   if (error || !space) {
     return (
-      <div className="flex-1 flex flex-col bg-slate-50/50">
-        <ViewErrorState
+      <div className="flex-1 flex flex-col bg-muted">
+        <AsyncState
+          state="error"
           error={
             error ?? {
               message: "载入空间详情失败",
@@ -252,19 +258,24 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             }
           }
           title="未能载入知识空间"
-          onRetry={() => void loadSpaceData()}
-          secondary={{
+          secondaryAction={{
             label: "重新登录",
             onClick: () => (window.location.hash = "#/login"),
           }}
+          primaryAction={{
+            label: "重试加载",
+            onClick: () => void loadSpaceData(),
+          }}
         />
-        <button
+        <Button
+          variant="outline"
+          size="sm"
           type="button"
           onClick={onBackToList}
-          className="console-button mx-8 mb-6 self-start text-xs"
+          className="mx-8 mb-6 self-start"
         >
           返回空间列表
-        </button>
+        </Button>
       </div>
     );
   }
@@ -325,7 +336,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
                 <span aria-hidden="true">·</span>
                 <span>
                   默认受众：
-                  <span className="font-semibold text-[var(--console-secondary)]">
+                  <span className="font-semibold text-secondary-foreground">
                     {space.defaultAudience === undefined
                       ? "未提供"
                       : space.defaultAudience.charAt(0).toUpperCase() +
@@ -378,6 +389,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
           {activeTab === "structure" && (
             <SpaceContentStructureTab
               space={space}
+              projectArchived={projectArchived}
               collections={collections}
               documents={documents}
               contractMode={contractMode}

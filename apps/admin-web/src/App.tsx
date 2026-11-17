@@ -250,6 +250,9 @@ const AppRoot: React.FC = () => {
   >("overview");
   const [shellCreateModalOpen, setShellCreateModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [settledProjectOrg, setSettledProjectOrg] = useState<string | null>(
+    null,
+  );
   const [hubError, setHubError] = useState<ViewError | null>(null);
   const [enterError, setEnterError] = useState<ViewError | null>(null);
 
@@ -306,6 +309,7 @@ const AppRoot: React.FC = () => {
       } finally {
         if (seq === hubLoadSeqRef.current) {
           setLoading(false);
+          setSettledProjectOrg(orgId);
         }
       }
     },
@@ -430,6 +434,7 @@ const AppRoot: React.FC = () => {
               project.id === parts[1],
           );
           if (match) setCurrentProject(match);
+          else if (!demo) setCurrentProject(EMPTY_PROJECT);
         }
         if (parts[2]) setActiveProjectRoute(parts[2]);
       }
@@ -438,7 +443,7 @@ const AppRoot: React.FC = () => {
     parseHash();
     window.addEventListener("hashchange", parseHash);
     return () => window.removeEventListener("hashchange", parseHash);
-  }, [shellProjects]);
+  }, [shellProjects, demo]);
 
   // Load the current session Organization's projects. Demo uses its fixture
   // service and keeps the fixture Organization list.
@@ -665,6 +670,40 @@ const AppRoot: React.FC = () => {
           )}
         </div>
       </div>
+    );
+  }
+
+  if (!demo && (!currentProject.id || currentProject.orgId !== shellOrg.id)) {
+    const pending = loading || settledProjectOrg !== shellOrg.id;
+    return (
+      <main className="console-page flex-1 overflow-auto">
+        {pending ? (
+          <AsyncState
+            state="loading"
+            variant="page"
+            loadingLabel="正在读取项目…"
+          />
+        ) : (
+          <AsyncState
+            state="error"
+            variant="page"
+            error={hubError}
+            title={hubError ? "无法读取项目列表" : "项目不存在或不可访问"}
+            primaryAction={
+              hubError
+                ? {
+                    label: "重试加载",
+                    onClick: () => void loadProjectsForOrg(shellOrg.id),
+                  }
+                : undefined
+            }
+            secondaryAction={{
+              label: "返回项目中心",
+              onClick: handleNavigateToHub,
+            }}
+          />
+        )}
+      </main>
     );
   }
 

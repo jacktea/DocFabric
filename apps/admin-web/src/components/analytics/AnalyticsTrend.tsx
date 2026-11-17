@@ -1,3 +1,11 @@
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from "@docfabric/ui";
 import { useEffect, useRef } from "react";
 import type { AnalyticsSiteReport } from "../../services/analyticsService.ts";
 
@@ -137,31 +145,28 @@ export function AnalyticsTrend({ days }: { days: Day[] }) {
         <summary className="w-fit cursor-pointer rounded py-1.5 focus-visible:outline focus-visible:outline-2">
           查看每日数据（UTC）
         </summary>
-        <table className="mt-2 w-full text-left tabular-nums">
-          <thead className="console-muted">
-            <tr>
-              <th scope="col">日期（UTC）</th>
-              <th scope="col">PV（次）</th>
-              <th scope="col">UV（访客）</th>
-              <th scope="col">检索（次）</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className="mt-2 w-full text-left tabular-nums">
+          <TableHeader className="text-muted-foreground">
+            <TableRow>
+              <TableHead scope="col">日期（UTC）</TableHead>
+              <TableHead scope="col">PV（次）</TableHead>
+              <TableHead scope="col">UV（访客）</TableHead>
+              <TableHead scope="col">检索（次）</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {days.map((day) => (
-              <tr
-                key={day.date}
-                className="border-t border-[var(--console-line)]"
-              >
-                <th className="py-1.5 pr-1 font-normal" scope="row">
+              <TableRow key={day.date} className="border-t border-border">
+                <TableHead className="py-1.5 pr-1 font-normal" scope="row">
                   {day.date}
-                </th>
-                <td>{day.pageViews}</td>
-                <td>{day.uniqueVisitors}</td>
-                <td>{day.searches}</td>
-              </tr>
+                </TableHead>
+                <TableCell>{day.pageViews}</TableCell>
+                <TableCell>{day.uniqueVisitors}</TableCell>
+                <TableCell>{day.searches}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </details>
     </section>
   );

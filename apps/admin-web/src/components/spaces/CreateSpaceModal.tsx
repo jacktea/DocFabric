@@ -1,6 +1,14 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  ConsoleIcon as Icon,
+  Button,
+  Label,
+  Input,
+} from "@docfabric/ui";
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "../common/Icon.tsx";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import type {
   CreateSpaceInput,
   SpaceService,
@@ -68,7 +76,8 @@ export function CreateSpaceModal({
       return;
     onClose();
   };
-  const overlayRef = useDialogAccessibility({ onClose: requestClose });
+  const nameRef = useRef<HTMLInputElement>(null);
+  const dialogFocus = useDialogFocus(nameRef);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -120,6 +129,14 @@ export function CreateSpaceModal({
       setSubmitting(false);
     }
   };
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (failure?.status !== 422) return;
+    formRef.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      ?.focus();
+  }, [failure]);
+
   const frozen =
     failure?.status === 403 ||
     failure?.status === 404 ||
@@ -133,155 +150,171 @@ export function CreateSpaceModal({
   };
 
   return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-space-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) requestClose();
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) requestClose();
       }}
     >
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="console-panel flex w-full max-w-lg max-h-[90dvh] flex-col overflow-hidden shadow-2xl"
+      <DialogContent
+        {...dialogFocus}
+        aria-describedby={undefined}
+        showCloseButton={false}
+        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0"
       >
-        <header className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--console-line)]">
-          <h2 id="create-space-title" className="font-semibold">
-            新建知识空间
-          </h2>
-          <button
-            type="button"
-            aria-label="关闭"
-            disabled={submitting}
-            onClick={requestClose}
-            className="console-button"
-          >
-            <Icon name="close" size={16} />
-          </button>
-        </header>
-        <div className="overflow-y-auto p-5 space-y-4">
-          {failure && (
-            <p role="alert" className="text-sm text-rose-700">
-              {failure.message}
-              {frozen && " 请刷新页面确认空间状态和权限。"}
-            </p>
-          )}
-          <div>
-            <label
-              htmlFor="create-space-name"
-              className="block text-xs font-medium mb-1"
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex min-h-0 flex-col"
+        >
+          <header className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
+            <DialogTitle>新建知识空间</DialogTitle>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              type="button"
+              aria-label="关闭"
+              disabled={submitting}
+              onClick={requestClose}
             >
-              空间名称
-            </label>
-            <input
-              id="create-space-name"
-              autoFocus
-              required
-              className="console-input w-full text-sm"
-              value={value.name}
-              disabled={shared.disabled}
-              aria-invalid={!!failure?.fields.name}
-              onChange={(event) =>
-                setValue({ ...value, name: event.target.value })
-              }
-            />
-            <SpaceFieldError message={failure?.fields.name} />
-          </div>
-          {supportsMetadata ? (
-            <>
-              <SpaceDescription {...shared} />
-              <button
-                type="button"
-                className="console-button"
-                aria-expanded={more}
-                aria-controls="create-space-more"
-                onClick={() => setMore(!more)}
+              <Icon name="close" size={16} />
+            </Button>
+          </header>
+          <div className="overflow-y-auto p-5 space-y-4">
+            {failure && (
+              <p
+                role="alert"
+                className="text-sm text-destructive-surface-foreground"
               >
-                更多设置{" "}
-                <Icon name={more ? "expand_less" : "expand_more"} size={16} />
-              </button>
-              <div id="create-space-more" hidden={!more} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="create-space-slug"
-                    className="block text-xs font-medium mb-1"
-                  >
-                    空间标识（创建后不可修改）
-                  </label>
-                  <input
-                    id="create-space-slug"
-                    className="console-input w-full text-sm font-mono"
-                    value={slug}
-                    disabled={shared.disabled}
-                    aria-invalid={!!failure?.fields.slug}
-                    aria-describedby="create-space-slug-help"
-                    onChange={(event) => setSlug(event.target.value)}
-                    onInvalid={() => setMore(true)}
-                    placeholder="留空自动生成"
-                  />
-                  <div id="create-space-slug-help">
-                    <SpaceFieldError message={failure?.fields.slug} />
-                  </div>
-                </div>
-                <SpaceDefaultFields {...shared} />
-                {more && (
-                  <SpaceMaintenanceFields
-                    {...shared}
-                    service={service}
-                    projectId={projectId}
-                    canList
-                    refresh={candidateRefresh}
-                  />
-                )}
-              </div>
-            </>
-          ) : supportsMetadata === false ? (
-            <p className="console-muted text-sm">
-              此版本暂不支持编辑更多空间信息。
-            </p>
-          ) : probeError ? (
-            <div className="space-y-2">
-              <p role="alert" className="text-sm text-rose-700">
-                {probeError}
+                {failure.message}
+                {frozen && " 请刷新页面确认空间状态和权限。"}
               </p>
-              <button
-                type="button"
-                className="console-button"
-                onClick={() => {
-                  setProbeError("");
-                  setProbeRetry((previous) => previous + 1);
-                }}
+            )}
+            <div>
+              <Label
+                htmlFor="create-space-name"
+                className="block text-xs font-medium mb-1"
               >
-                重试读取空间设置
-              </button>
+                空间名称
+              </Label>
+              <Input
+                id="create-space-name"
+                ref={nameRef}
+                required
+                className="w-full"
+                value={value.name}
+                disabled={shared.disabled}
+                aria-invalid={!!failure?.fields.name}
+                onChange={(event) =>
+                  setValue({ ...value, name: event.target.value })
+                }
+              />
+              <SpaceFieldError message={failure?.fields.name} />
             </div>
-          ) : (
-            <p role="status" className="console-muted text-sm">
-              正在读取空间设置…
-            </p>
-          )}
-        </div>
-        <footer className="flex justify-end gap-2 px-5 py-3 border-t border-[var(--console-line)]">
-          <button
-            type="button"
-            className="console-button"
-            disabled={submitting}
-            onClick={requestClose}
-          >
-            取消
-          </button>
-          <button
-            type="submit"
-            className="console-button console-button-primary"
-            disabled={shared.disabled || supportsMetadata === undefined}
-          >
-            {submitting ? "创建中…" : "创建空间"}
-          </button>
-        </footer>
-      </form>
-    </div>
+            {supportsMetadata ? (
+              <>
+                <SpaceDescription {...shared} />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  aria-expanded={more}
+                  aria-controls="create-space-more"
+                  onClick={() => setMore(!more)}
+                >
+                  更多设置{" "}
+                  <Icon name={more ? "expand_less" : "expand_more"} size={16} />
+                </Button>
+                <div
+                  id="create-space-more"
+                  hidden={!more}
+                  className="space-y-4"
+                >
+                  <div>
+                    <Label
+                      htmlFor="create-space-slug"
+                      className="block text-xs font-medium mb-1"
+                    >
+                      空间标识（创建后不可修改）
+                    </Label>
+                    <Input
+                      id="create-space-slug"
+                      className="w-full font-mono"
+                      value={slug}
+                      disabled={shared.disabled}
+                      aria-invalid={!!failure?.fields.slug}
+                      aria-describedby="create-space-slug-help"
+                      onChange={(event) => setSlug(event.target.value)}
+                      onInvalid={() => setMore(true)}
+                      placeholder="留空自动生成"
+                    />
+                    <div id="create-space-slug-help">
+                      <SpaceFieldError message={failure?.fields.slug} />
+                    </div>
+                  </div>
+                  <SpaceDefaultFields {...shared} />
+                  {more && (
+                    <SpaceMaintenanceFields
+                      {...shared}
+                      service={service}
+                      projectId={projectId}
+                      canList
+                      refresh={candidateRefresh}
+                    />
+                  )}
+                </div>
+              </>
+            ) : supportsMetadata === false ? (
+              <p className="text-muted-foreground text-sm">
+                此版本暂不支持编辑更多空间信息。
+              </p>
+            ) : probeError ? (
+              <div className="space-y-2">
+                <p
+                  role="alert"
+                  className="text-sm text-destructive-surface-foreground"
+                >
+                  {probeError}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() => {
+                    setProbeError("");
+                    setProbeRetry((previous) => previous + 1);
+                  }}
+                >
+                  重试读取空间设置
+                </Button>
+              </div>
+            ) : (
+              <p role="status" className="text-muted-foreground text-sm">
+                正在读取空间设置…
+              </p>
+            )}
+          </div>
+          <footer className="flex justify-end gap-2 px-5 py-3 border-t border-border">
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              disabled={submitting}
+              onClick={requestClose}
+            >
+              取消
+            </Button>
+            <Button
+              size="sm"
+              type="submit"
+              disabled={shared.disabled || supportsMetadata === undefined}
+            >
+              {submitting ? "创建中…" : "创建空间"}
+            </Button>
+          </footer>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

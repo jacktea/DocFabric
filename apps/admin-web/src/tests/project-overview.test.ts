@@ -357,15 +357,11 @@ test("P2-T014: the overview view reuses shared states and never renders pseudo p
     path.join(repoRoot, "components/overview/ProjectOverviewView.tsx"),
     "utf8",
   );
-  // T013 公共状态实现必须复用，不得手写互斥状态
-  for (const shared of [
-    "ViewSkeleton",
-    "ViewErrorState",
-    "ViewEmptyState",
-    "viewErrorFrom",
-  ]) {
-    assert(viewSrc.includes(shared), `${shared} must be reused`);
+  // 页面仍复用共享的加载、错误和空状态。
+  for (const state of ["loading", "error", "empty"]) {
+    assert.match(viewSrc, new RegExp(`<AsyncState\\s+state="${state}"`));
   }
+  assert.match(viewSrc, /\bviewErrorFrom\b/);
   // 未开放不伪数据：原型中的站点实时元素不得出现在实现里
   for (const bannedCopy of [
     "Publication #",

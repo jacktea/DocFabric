@@ -1,8 +1,25 @@
+import {
+  RadioGroup,
+  RadioGroupItem,
+  Card,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  ConsoleIcon as Icon,
+  Button,
+  Input,
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+  Label,
+} from "@docfabric/ui";
 import React, { useEffect, useMemo, useState } from "react";
 import type { SpaceItem, SpaceDirectGrant } from "../../types.ts";
-import { Icon } from "../common/Icon.tsx";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { UiSelect } from "../common/Select.tsx";
+import { useDialogFocus } from "../patterns/useDialogFocus.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import type {
@@ -119,6 +136,8 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   const [submittingGrant, setSubmittingGrant] = useState(false);
 
   // 策略切换确认弹窗
+  const modeFocus = useDialogFocus();
+  const grantFocus = useDialogFocus();
   const [switchModeModalOpen, setSwitchModeModalOpen] = useState(false);
   const [pendingMode, setPendingMode] = useState<"inherit" | "restricted">(
     "inherit",
@@ -175,87 +194,89 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
     <div className="space-y-5">
       {/* 顶部权限四指标条 */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="console-panel p-4">
-          <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
-            <Icon name="shield" size={16} className="text-brand-600" />
+        <Card className="gap-0 p-4">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+            <Icon name="shield" size={16} className="text-primary" />
             <span>访问策略</span>
           </div>
-          <span className="text-sm font-bold text-slate-900">
+          <span className="text-sm font-bold text-foreground">
             {mode === "inherit" ? "继承项目权限" : "受限访问 (Restricted)"}
           </span>
-        </div>
+        </Card>
 
-        <div className="console-panel p-4">
-          <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
-            <Icon name="group" size={16} className="text-slate-400" />
+        <Card className="gap-0 p-4">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+            <Icon name="group" size={16} className="text-muted-foreground" />
             <span>直接授权</span>
           </div>
-          <span className="text-sm font-bold text-slate-900">
+          <span className="text-sm font-bold text-foreground">
             {contractMode
               ? "未提供（契约不枚举成员/团队）"
               : `${grants.filter((g) => g.targetType === "team").length} 个团队 · ${grants.filter((g) => g.targetType === "user").length} 位成员`}
           </span>
-        </div>
+        </Card>
 
-        <div className="console-panel p-4">
-          <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
-            <Icon name="tune" size={16} className="text-slate-400" />
+        <Card className="gap-0 p-4">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
+            <Icon name="tune" size={16} className="text-muted-foreground" />
             <span>文档级例外</span>
           </div>
-          <span className="text-sm font-bold text-slate-900">
+          <span className="text-sm font-bold text-foreground">
             {documentExceptionsCount === null
               ? "未提供（契约无文档级例外枚举）"
               : `${documentExceptionsCount} 篇文档`}
           </span>
-        </div>
+        </Card>
 
-        <div className="console-panel p-4">
-          <div className="flex items-center gap-2 text-slate-500 text-xs mb-1">
+        <Card className="gap-0 p-4">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
             <Icon
               name="admin_panel_settings"
               size={16}
-              className="text-emerald-600"
+              className="text-success-surface-foreground"
             />
             <span>空间负责人</span>
           </div>
-          <span className="text-sm font-bold text-slate-900 truncate block">
+          <span className="text-sm font-bold text-foreground truncate block">
             {space.ownerTeam === undefined && space.ownerName === undefined
               ? "未提供"
               : `${space.ownerTeam ?? ""} (${space.ownerName ?? ""})`}
           </span>
-        </div>
+        </Card>
       </div>
 
       {/* 当前主体在此空间的生效权限 */}
-      <div className="console-panel p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-4">
+      <Card className="gap-0 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-border mb-4">
           <div>
-            <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <Icon name="verified_user" size={16} className="text-brand-600" />
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+              <Icon name="verified_user" size={16} className="text-primary" />
               当前主体在此空间的生效权限
-              <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-brand-50 text-brand-700 border border-brand-200">
+              <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-accent text-primary border border-primary/30">
                 正式契约 getPermissions
               </span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               服务器合成的当前主体视角（动作 + 来源），角色标签单独不构成授权。
             </p>
           </div>
           <div className="flex items-center gap-2">
             {!permService.demo && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-success-surface text-success-surface-foreground border border-success-border">
                 ● LIVE
               </span>
             )}
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               type="button"
               onClick={() => {
                 window.location.hash = `/project/${space.projectId}/members`;
               }}
-              className="text-xs text-[var(--console-accent)] hover:underline"
+              className="text-primary hover:underline"
             >
               前往「成员与权限」→
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -265,12 +286,12 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             role="status"
             aria-label="正在加载生效权限"
           >
-            <div className="h-4 w-48 bg-slate-100 rounded" />
-            <div className="h-10 bg-slate-100 rounded" />
+            <div className="h-4 w-48 bg-muted rounded" />
+            <div className="h-10 bg-muted rounded" />
           </div>
         ) : permError ? (
           <div
-            className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700"
+            className="p-3 bg-destructive-surface border border-destructive-border rounded-lg text-xs text-destructive-surface-foreground"
             role="alert"
           >
             {permError}
@@ -281,8 +302,8 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               <span
                 className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                   permView.mode === "inherit"
-                    ? "bg-brand-50 text-brand-700 border-brand-200"
-                    : "bg-amber-50 text-amber-700 border-amber-200"
+                    ? "bg-accent text-primary border-primary/30"
+                    : "bg-warning-surface text-warning-surface-foreground border-warning-border"
                 }`}
               >
                 空间模式：{modeLabel(permView.mode)}
@@ -290,37 +311,37 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               {permView.actions.map((action) => (
                 <span
                   key={action}
-                  className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-white text-slate-700 border-slate-300"
+                  className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-surface text-foreground border-border"
                 >
                   {actionLabel(action)}
                 </span>
               ))}
             </div>
             {permView.sources.length === 0 ? (
-              <p className="text-xs text-slate-500">无适用来源。</p>
+              <p className="text-xs text-muted-foreground">无适用来源。</p>
             ) : (
               <ul className="space-y-1.5">
                 {permView.sources.map((source) => (
                   <li
                     key={`${source.scope}-${source.scopeId}-${source.role}`}
-                    className="flex flex-wrap items-center gap-2 text-xs text-slate-600"
+                    className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
                   >
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                         source.role === "administrator"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          ? "bg-success-surface text-success-surface-foreground border-success-border"
                           : source.role === "reviewer"
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            ? "bg-warning-surface text-warning-surface-foreground border-warning-border"
                             : source.role === "editor"
-                              ? "bg-blue-50 text-blue-700 border-blue-200"
-                              : "bg-slate-100 text-slate-600 border-slate-200"
+                              ? "bg-info-surface text-info-surface-foreground border-info-border"
+                              : "bg-muted text-muted-foreground border-border"
                       }`}
                     >
                       {roleLabel(source.role)}
                     </span>
                     <span>{sourceExplanation(source)}</span>
                     {source.scope === "project" && (
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-muted-foreground">
                         （在 inherit
                         空间自动生效；受限空间仅保留项目管理员治理）
                       </span>
@@ -331,23 +352,25 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             )}
           </div>
         ) : null}
-      </div>
+      </Card>
 
       {/* 空间访问策略配置卡片 */}
-      <div className="console-panel p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-5">
+      <Card className="gap-0 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border mb-5">
           <div>
-            <h2 className="text-sm font-bold text-slate-800">空间访问策略</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h2 className="text-sm font-bold text-foreground">空间访问策略</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
               配置空间层级的基础准入机制。当前生效：
-              <span className="font-semibold text-slate-700 ml-1">
+              <span className="font-semibold text-foreground ml-1">
                 {mode === "inherit" ? "继承项目权限" : "受限访问"}
               </span>
             </p>
           </div>
 
           {!isArchived && (
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               type="button"
               onClick={() => {
                 setPendingMode(mode === "inherit" ? "restricted" : "inherit");
@@ -359,12 +382,12 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                   ? "PermissionUpdate 必填 userId+role；请在成员与权限页以显式用户 ID 提交策略切换"
                   : undefined
               }
-              className="console-button text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+              className="disabled:cursor-not-allowed"
             >
               {contractMode
                 ? "策略切换请在成员与权限页执行"
                 : "切换访问策略..."}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -374,29 +397,29 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           <div
             className={`p-4 rounded-xl border transition-colors ${
               mode === "inherit"
-                ? "bg-brand-50/40 border-brand-300 ring-1 ring-brand-300"
-                : "bg-slate-50/60 border-slate-200 opacity-70"
+                ? "bg-accent border-primary/30 ring-1 ring-ring"
+                : "bg-muted border-border"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-slate-900 flex items-center gap-1.5">
-                <Icon name="sync" size={16} className="text-brand-600" />
+              <span className="font-bold text-foreground flex items-center gap-1.5">
+                <Icon name="sync" size={16} className="text-primary" />
                 继承项目权限 (推荐)
               </span>
               {mode === "inherit" && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-success-surface text-success-surface-foreground border border-success-border">
                   当前生效
                 </span>
               )}
             </div>
-            <p className="text-slate-600 leading-relaxed text-[11px]">
+            <p className="text-muted-foreground leading-relaxed text-[11px]">
               项目成员按照其项目角色获得基础访问权限，并可通过下方的空间直接授权获得额外权限。适合与项目协同一体的常规业务空间。
             </p>
-            <div className="mt-3 pt-2 border-t border-brand-100/60 text-[11px] text-brand-800 flex items-center gap-1">
+            <div className="mt-3 pt-2 border-t border-primary/30 text-[11px] text-primary flex items-center gap-1">
               <Icon
                 name="check_circle"
                 size={14}
-                className="text-brand-600 shrink-0"
+                className="text-primary shrink-0"
               />
               <span>所有项目成员自动继承对应的空间查看/编辑/管理权限</span>
             </div>
@@ -406,48 +429,53 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           <div
             className={`p-4 rounded-xl border transition-colors ${
               mode === "restricted"
-                ? "bg-amber-50/40 border-amber-300 ring-1 ring-amber-300"
-                : "bg-slate-50/60 border-slate-200 opacity-70"
+                ? "bg-warning-surface border-warning-border ring-1 ring-ring"
+                : "bg-muted border-border"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="font-bold text-slate-900 flex items-center gap-1.5">
-                <Icon name="lock" size={16} className="text-amber-600" />
+              <span className="font-bold text-foreground flex items-center gap-1.5">
+                <Icon
+                  name="lock"
+                  size={16}
+                  className="text-warning-surface-foreground"
+                />
                 受限访问 (隔离策略)
               </span>
               {mode === "restricted" && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-warning-surface text-warning-surface-foreground border border-warning-border">
                   当前生效
                 </span>
               )}
             </div>
-            <p className="text-slate-600 leading-relaxed text-[11px]">
+            <p className="text-muted-foreground leading-relaxed text-[11px]">
               普通项目成员不自动获得访问权限，仅保留必要的项目管理员治理权限，其他访问与协作权限由空间直接授权决定。
             </p>
-            <div className="mt-3 pt-2 border-t border-amber-100/60 text-[11px] text-amber-800 flex items-center gap-1">
+            <div className="mt-3 pt-2 border-t border-warning-border text-[11px] text-warning-surface-foreground flex items-center gap-1">
               <Icon
                 name="shield"
                 size={14}
-                className="text-amber-600 shrink-0"
+                className="text-warning-surface-foreground shrink-0"
               />
               <span>只有被直接授权的团队/成员或项目管理员才能访问该空间</span>
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* 空间直接授权列表 */}
-      <div className="console-panel overflow-hidden">
-        <div className="px-6 py-4 border-b border-[var(--console-line)] flex flex-wrap items-center justify-between gap-3 bg-[var(--console-hover)]">
+      <Card className="gap-0 py-0 shadow-xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-secondary">
           <div>
-            <h3 className="text-sm font-bold text-slate-800">空间直接授权</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h3 className="text-sm font-bold text-foreground">空间直接授权</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
               空间直接授权用于补充继承权限，最终有效权限由所有适用权限来源共同计算。
             </p>
           </div>
 
           {!isArchived && (
-            <button
+            <Button
+              size="sm"
               type="button"
               onClick={() => setAddModalOpen(true)}
               disabled={contractMode}
@@ -456,15 +484,15 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                   ? "正式契约没有成员名册与团队授权；请在成员与权限页以显式用户 ID 直接授权"
                   : undefined
               }
-              className="console-button console-button-primary text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+              className="disabled:cursor-not-allowed"
             >
               <Icon name="person_add" size={14} />+ 添加成员或团队
-            </button>
+            </Button>
           )}
         </div>
 
         {/* P2-T012 原型/契约差异说明（T004 交付保留为演示数据） */}
-        <div className="px-6 py-2.5 bg-amber-50/60 border-b border-amber-100 text-[11px] text-amber-800 flex items-start gap-2">
+        <div className="px-6 py-2.5 bg-warning-surface border-b border-warning-border text-[11px] text-warning-surface-foreground flex items-start gap-2">
           <Icon name="info" size={14} className="shrink-0 mt-0.5" />
           <span>
             <span className="font-semibold">
@@ -479,26 +507,26 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         </div>
 
         {/* 筛选与搜索 */}
-        <div className="px-6 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs bg-white">
+        <div className="px-6 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-3 text-xs bg-surface">
           <div className="flex items-center gap-2 flex-1 min-w-[240px]">
             <div className="relative w-56">
-              <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+              <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-muted-foreground">
                 <Icon name="search" size={14} />
               </span>
-              <input
+              <Input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="搜索成员或团队..."
-                className="console-input w-full pl-8 text-xs"
+                className="w-full pl-8"
               />
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-400 text-[11px]">类型:</span>
-              <UiSelect
+              <span className="text-muted-foreground text-[11px]">类型:</span>
+              <SelectControl
                 aria-label="授权类型筛选"
-                sizeVariant="sm"
+                size="sm"
                 value={typeFilter}
                 onChange={setTypeFilter}
                 options={[
@@ -510,10 +538,10 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-400 text-[11px]">角色:</span>
-              <UiSelect
+              <span className="text-muted-foreground text-[11px]">角色:</span>
+              <SelectControl
                 aria-label="空间角色筛选"
-                sizeVariant="sm"
+                size="sm"
                 value={roleFilter}
                 onChange={setRoleFilter}
                 options={[
@@ -527,7 +555,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             </div>
           </div>
 
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-muted-foreground">
             共 {filteredGrants.length} 条直接授权
           </span>
         </div>
@@ -539,31 +567,31 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           aria-label="空间直接授权表格"
           tabIndex={0}
         >
-          <table className="w-full min-w-[720px] text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[var(--console-line)] text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="py-2.5 px-6">成员 / 团队</th>
-                <th className="py-2.5 px-4">类型</th>
-                <th className="py-2.5 px-4">空间角色</th>
-                <th className="py-2.5 px-4">来源</th>
-                <th className="py-2.5 px-4">授予者</th>
-                <th className="py-2.5 px-4">更新时间</th>
-                <th className="py-2.5 px-6 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+          <Table className="w-full min-w-[720px] text-left border-collapse">
+            <TableHeader>
+              <TableRow className="border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <TableHead className="py-2.5 px-6">成员 / 团队</TableHead>
+                <TableHead className="py-2.5 px-4">类型</TableHead>
+                <TableHead className="py-2.5 px-4">空间角色</TableHead>
+                <TableHead className="py-2.5 px-4">来源</TableHead>
+                <TableHead className="py-2.5 px-4">授予者</TableHead>
+                <TableHead className="py-2.5 px-4">更新时间</TableHead>
+                <TableHead className="py-2.5 px-6 text-right">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-border text-xs">
               {filteredGrants.map((g) => (
-                <tr
+                <TableRow
                   key={g.id}
-                  className="hover:bg-slate-50/60 transition-colors"
+                  className="hover:bg-muted transition-colors"
                 >
-                  <td className="py-3 px-6">
+                  <TableCell className="py-3 px-6">
                     <div className="flex items-center gap-2.5">
                       <div
                         className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold ${
                           g.targetType === "team"
-                            ? "bg-brand-50 text-brand-700"
-                            : "bg-slate-100 text-slate-600"
+                            ? "bg-accent text-primary"
+                            : "bg-muted text-muted-foreground"
                         }`}
                       >
                         <Icon
@@ -572,32 +600,32 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                         />
                       </div>
                       <div>
-                        <span className="font-semibold text-slate-900 block">
+                        <span className="font-semibold text-foreground block">
                           {g.targetName}
                         </span>
                         {g.email && (
-                          <span className="text-[11px] text-slate-400 font-mono block">
+                          <span className="text-[11px] text-muted-foreground font-mono block">
                             {g.email}
                           </span>
                         )}
                       </div>
                     </div>
-                  </td>
+                  </TableCell>
 
-                  <td className="py-3 px-4 text-slate-600">
+                  <TableCell className="py-3 px-4 text-muted-foreground">
                     {g.targetType === "team" ? "团队" : "成员"}
-                  </td>
+                  </TableCell>
 
-                  <td className="py-3 px-4">
+                  <TableCell className="py-3 px-4">
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                         g.role === "administrator"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          ? "bg-success-surface text-success-surface-foreground border-success-border"
                           : g.role === "editor"
-                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            ? "bg-info-surface text-info-surface-foreground border-info-border"
                             : g.role === "reviewer"
-                              ? "bg-amber-50 text-amber-700 border-amber-200"
-                              : "bg-slate-100 text-slate-600 border-slate-200"
+                              ? "bg-warning-surface text-warning-surface-foreground border-warning-border"
+                              : "bg-muted text-muted-foreground border-border"
                       }`}
                     >
                       {g.role === "administrator"
@@ -608,53 +636,59 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
                             ? "审核者"
                             : "查看者"}
                     </span>
-                  </td>
+                  </TableCell>
 
-                  <td className="py-3 px-4 text-slate-500 text-[11px]">
+                  <TableCell className="py-3 px-4 text-muted-foreground text-[11px]">
                     {g.source}
-                  </td>
+                  </TableCell>
 
-                  <td className="py-3 px-4 text-slate-600">{g.grantedBy}</td>
+                  <TableCell className="py-3 px-4 text-muted-foreground">
+                    {g.grantedBy}
+                  </TableCell>
 
-                  <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">
+                  <TableCell className="py-3 px-4 text-muted-foreground font-mono text-[11px]">
                     {g.grantedAt}
-                  </td>
+                  </TableCell>
 
-                  <td className="py-3 px-6 text-right">
+                  <TableCell className="py-3 px-6 text-right">
                     {!isArchived && (
                       <div className="flex items-center justify-end gap-2">
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           type="button"
                           onClick={() => onRemoveGrant(g.id)}
-                          className="text-xs text-rose-600 hover:text-rose-700 hover:underline"
+                          className="text-destructive-surface-foreground hover:text-destructive-surface-foreground hover:underline"
                         >
                           移除授权
-                        </button>
+                        </Button>
                       </div>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {filteredGrants.length === 0 && (
-                <tr>
-                  <td
+                <TableRow>
+                  <TableCell
                     colSpan={7}
-                    className="py-6 px-6 text-center text-xs text-slate-400"
+                    className="py-6 px-6 text-center text-xs text-muted-foreground"
                   >
                     {contractMode
                       ? "正式契约不枚举空间直接授权；当前主体的生效权限见上方契约面板。"
                       : "暂无匹配的直接授权记录"}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         {/* 底部业务语义提示 (ADR-010) */}
-        <div className="p-4 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-          <p className="font-semibold text-slate-700">权限计算与架构不变量：</p>
-          <ul className="list-disc pl-4 space-y-0.5 text-slate-500">
+        <div className="p-4 bg-muted border-t border-border text-[11px] text-muted-foreground space-y-1">
+          <p className="font-semibold text-foreground">
+            权限计算与架构不变量：
+          </p>
+          <ul className="list-disc pl-4 space-y-0.5 text-muted-foreground">
             <li>
               <strong>Collection 不形成 ACL：</strong>
               集合纯用于组织文档目录，不参与任何角色判断或访问控制。
@@ -669,173 +703,200 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
             </li>
           </ul>
         </div>
-      </div>
+      </Card>
 
       {/* 切换策略确认弹窗 */}
       {switchModeModalOpen && (
-        <OverlayDialog
-          label="确认切换空间访问策略"
-          onClose={() => setSwitchModeModalOpen(false)}
-          panelClassName="console-panel w-full max-w-md overflow-hidden p-6 space-y-4"
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !submittingMode) setSwitchModeModalOpen(false);
+          }}
         >
-          <div className="w-10 h-10 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
-            <Icon name="warning" size={20} />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              确认切换空间访问策略？
-            </h3>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-              切换为{" "}
-              <span className="font-semibold text-slate-800">
-                {pendingMode === "restricted"
-                  ? "受限访问 (Restricted)"
-                  : "继承项目权限 (Inherit)"}
-              </span>{" "}
-              将改变所有项目成员的基础可见性。受限模式下未获得直接授权的普通项目成员将无法访问该空间内容。
-            </p>
-          </div>
+          <DialogContent
+            {...modeFocus}
+            showCloseButton={false}
+            aria-describedby={undefined}
+          >
+            <DialogTitle className="sr-only">确认切换空间访问策略</DialogTitle>
+            <div className="w-10 h-10 rounded-full bg-warning-surface text-warning-surface-foreground flex items-center justify-center">
+              <Icon name="warning" size={20} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-foreground">
+                确认切换空间访问策略？
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                切换为{" "}
+                <span className="font-semibold text-foreground">
+                  {pendingMode === "restricted"
+                    ? "受限访问 (Restricted)"
+                    : "继承项目权限 (Inherit)"}
+                </span>{" "}
+                将改变所有项目成员的基础可见性。受限模式下未获得直接授权的普通项目成员将无法访问该空间内容。
+              </p>
+            </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setSwitchModeModalOpen(false)}
-              className="console-button text-xs"
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmSwitchMode}
-              disabled={submittingMode}
-              className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-medium shadow-sm disabled:opacity-50"
-            >
-              {submittingMode ? "切换中..." : "确认切换"}
-            </button>
-          </div>
-        </OverlayDialog>
+            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => setSwitchModeModalOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                onClick={handleConfirmSwitchMode}
+                disabled={submittingMode}
+                className="bg-warning-surface text-warning-surface-foreground hover:bg-warning-surface"
+              >
+                {submittingMode ? "切换中..." : "确认切换"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* 添加授权弹窗 */}
       {addModalOpen && (
-        <OverlayDialog
-          label="添加空间直接授权"
-          onClose={() => setAddModalOpen(false)}
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !submittingGrant) setAddModalOpen(false);
+          }}
         >
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-800">
-              添加空间直接授权
-            </h3>
-            <button
-              type="button"
-              onClick={() => setAddModalOpen(false)}
-              className="text-slate-400 hover:text-slate-600 p-1"
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-          <form onSubmit={handleAddSubmit} className="p-5 space-y-3.5">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                授权目标类型
-              </label>
-              <div className="flex items-center gap-4 text-xs">
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="targetType"
-                    value="user"
-                    checked={targetType === "user"}
-                    onChange={() => setTargetType("user")}
-                  />
-                  <span>成员用户</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="targetType"
-                    value="team"
-                    checked={targetType === "team"}
-                    onChange={() => setTargetType("team")}
-                  />
-                  <span>团队</span>
-                </label>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                目标名称 <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={targetName}
-                onChange={(e) => setTargetName(e.target.value)}
-                placeholder={
-                  targetType === "team" ? "例如：研发效能组" : "例如：张华"
-                }
-                className="console-input w-full text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                邮箱 (可选)
-              </label>
-              <input
-                type="email"
-                value={targetEmail}
-                onChange={(e) => setTargetEmail(e.target.value)}
-                placeholder="name@company.com"
-                className="console-input w-full text-xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                空间角色
-              </label>
-              <UiSelect
-                aria-label="空间角色"
-                sizeVariant="md"
-                value={targetRole}
-                onChange={(next) =>
-                  setTargetRole(
-                    next as "administrator" | "editor" | "reviewer" | "viewer",
-                  )
-                }
-                className="w-full"
-                options={[
-                  { value: "editor", label: "编辑者 (可创建并修改文档)" },
-                  { value: "reviewer", label: "审核者 (可审阅批准修订)" },
-                  { value: "viewer", label: "查看者 (仅只读浏览)" },
-                  {
-                    value: "administrator",
-                    label: "空间负责人 (完整空间内容管理)",
-                  },
-                ]}
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
+          <DialogContent
+            {...grantFocus}
+            showCloseButton={false}
+            aria-describedby={undefined}
+            className="gap-0 p-0"
+          >
+            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+              <DialogTitle>添加空间直接授权</DialogTitle>
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => setAddModalOpen(false)}
-                className="console-button text-xs"
+                aria-label="关闭"
+                disabled={submittingGrant}
+                className="text-muted-foreground hover:text-muted-foreground"
               >
-                取消
-              </button>
-              <button
-                type="submit"
-                disabled={submittingGrant || !targetName.trim()}
-                className="console-button console-button-primary text-xs disabled:opacity-50"
-              >
-                {submittingGrant ? "添加中..." : "确认授权"}
-              </button>
+                <Icon name="close" size={16} />
+              </Button>
             </div>
-          </form>
-        </OverlayDialog>
+            <form onSubmit={handleAddSubmit} className="p-5 space-y-3.5">
+              <div className="space-y-1.5">
+                <span id="space-grant-type" className="text-xs font-medium">
+                  授权目标类型
+                </span>
+                <RadioGroup
+                  aria-labelledby="space-grant-type"
+                  className="flex flex-wrap gap-4"
+                  value={targetType}
+                  onValueChange={(value) =>
+                    setTargetType(value === "team" ? "team" : "user")
+                  }
+                  disabled={submittingGrant}
+                >
+                  <Label
+                    className="flex items-center gap-1.5"
+                    htmlFor="space-grant-user-type"
+                  >
+                    <RadioGroupItem id="space-grant-user-type" value="user" />{" "}
+                    成员用户
+                  </Label>
+                  <Label
+                    className="flex items-center gap-1.5"
+                    htmlFor="space-grant-team-type"
+                  >
+                    <RadioGroupItem id="space-grant-team-type" value="team" />{" "}
+                    团队
+                  </Label>
+                </RadioGroup>
+              </div>
+
+              <div>
+                <Label className="block text-xs font-medium text-foreground mb-1">
+                  目标名称{" "}
+                  <span className="text-destructive-surface-foreground">*</span>
+                </Label>
+                <Input
+                  type="text"
+                  required
+                  value={targetName}
+                  onChange={(e) => setTargetName(e.target.value)}
+                  placeholder={
+                    targetType === "team" ? "例如：研发效能组" : "例如：张华"
+                  }
+                  className="w-full"
+                />
+              </div>
+
+              <div>
+                <Label className="block text-xs font-medium text-foreground mb-1">
+                  邮箱 (可选)
+                </Label>
+                <Input
+                  type="email"
+                  value={targetEmail}
+                  onChange={(e) => setTargetEmail(e.target.value)}
+                  placeholder="name@company.com"
+                  className="w-full"
+                />
+              </div>
+
+              <div>
+                <Label className="block text-xs font-medium text-foreground mb-1">
+                  空间角色
+                </Label>
+                <SelectControl
+                  aria-label="空间角色"
+
+                  value={targetRole}
+                  onChange={(next) =>
+                    setTargetRole(
+                      next as
+                        "administrator" | "editor" | "reviewer" | "viewer",
+                    )
+                  }
+                  className="w-full"
+                  options={[
+                    { value: "editor", label: "编辑者 (可创建并修改文档)" },
+                    { value: "reviewer", label: "审核者 (可审阅批准修订)" },
+                    { value: "viewer", label: "查看者 (仅只读浏览)" },
+                    {
+                      value: "administrator",
+                      label: "空间负责人 (完整空间内容管理)",
+                    },
+                  ]}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-border">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() => setAddModalOpen(false)}
+                >
+                  取消
+                </Button>
+                <Button
+                  size="sm"
+                  type="submit"
+                  disabled={submittingGrant || !targetName.trim()}
+                >
+                  {submittingGrant ? "添加中..." : "确认授权"}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

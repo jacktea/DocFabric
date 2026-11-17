@@ -235,6 +235,16 @@ export async function verifySpaceSettingsBrowser(options) {
     assert.equal(await locator.inputValue(), value);
   }
 
+  /** @param {import("playwright").Page} page @param {import("playwright").Locator} locator */
+  async function waitFocus(page, locator) {
+    const target = await locator.elementHandle();
+    assert(target);
+    await page.waitForFunction(
+      (node) => node === document.activeElement,
+      target,
+    );
+  }
+
   let activePage;
   try {
     console.log(`P2-T051 browser Chromium ${browser.version()}`);
@@ -304,7 +314,7 @@ export async function verifySpaceSettingsBrowser(options) {
     );
     await page.keyboard.press("Escape");
     await getDialog().waitFor({ state: "hidden" });
-    assert(await openSpace.evaluate((node) => node === document.activeElement));
+    await waitFocus(page, openSpace);
 
     await openSpace.click();
     await name.fill("  设置验收知识空间  ");
@@ -895,10 +905,13 @@ export async function verifySpaceSettingsBrowser(options) {
         formBounds.y + formBounds.height <= 560,
     );
     await capture(page, "document-390");
-    page.once("dialog", (dialog) => dialog.accept());
     await page.keyboard.press("Escape");
+    const discard = page.getByRole("alertdialog", {
+      name: "放弃尚未创建的文档？",
+    });
+    await discard.getByRole("button", { name: "放弃", exact: true }).click();
     await getDialog().waitFor({ state: "hidden" });
-    assert(await openDoc.evaluate((node) => node === document.activeElement));
+    await waitFocus(page, openDoc);
     // A concurrently archived Space returns 409 and the UI disables repeated writes.
     const onboardingSettings =
       onboardingPath + `/spaces?spaceId=${onboarding.spaceId}&tab=settings`;

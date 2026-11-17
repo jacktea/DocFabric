@@ -160,7 +160,6 @@ function DatePicker({
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
-          aria-required={required || undefined}
           aria-invalid={invalid || undefined}
           onKeyDown={handleTriggerKeyDown}
           className={cn(

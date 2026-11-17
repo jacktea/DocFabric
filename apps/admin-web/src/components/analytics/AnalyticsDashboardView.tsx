@@ -1,3 +1,21 @@
+import {
+  Card,
+  ConsoleIcon as Icon,
+  DatePicker,
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+  Button,
+} from "@docfabric/ui";
+import {
+  PageShell,
+  PageHeader,
+  FormField,
+  Section,
+} from "../patterns/index.ts";
 import { useEffect, useRef, useState } from "react";
 import {
   getProjectAnalytics,
@@ -5,10 +23,8 @@ import {
   type AnalyticsSiteReport,
   type ProjectAnalytics,
 } from "../../services/analyticsService.ts";
-import { Icon } from "../common/Icon.tsx";
-import { ViewEmptyState, ViewSkeleton } from "../common/ListStates.tsx";
-import { UiDatePicker } from "../common/DatePicker.tsx";
-import { UiSelect } from "../common/Select.tsx";
+import { AsyncState } from "../patterns/AsyncState.tsx";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 import { AnalyticsTrend } from "./AnalyticsTrend.tsx";
 
 const count = new Intl.NumberFormat("zh-CN");
@@ -61,31 +77,32 @@ function AnalyticsReport({ report }: { report: AnalyticsSiteReport }) {
     report.failedQueries.length === 0;
   return (
     <>
-      <p className="console-muted text-xs" role="status">
+      <p className="text-muted-foreground text-xs" role="status">
         {report.startDate} 至 {report.endDate}（UTC，含首尾）
       </p>
       <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-5">
         {cards.map(({ title, value, note, icon }) => (
-          <div key={title} className="console-panel min-w-0 p-4">
-            <dt className="console-muted flex items-start justify-between gap-2 text-xs">
+          <Card key={title} className="gap-0 py-0 shadow-xs min-w-0 p-4">
+            <dt className="text-muted-foreground flex items-start justify-between gap-2 text-xs">
               <span>{title}</span>
               <Icon name={icon} size={16} />
             </dt>
             <dd className="mt-3 break-words text-2xl font-semibold tabular-nums">
               {value}
             </dd>
-            <dd className="console-muted mt-1 text-xs">{note}</dd>
-          </div>
+            <dd className="text-muted-foreground mt-1 text-xs">{note}</dd>
+          </Card>
         ))}
       </dl>
       {noData ? (
-        <div className="console-panel">
-          <ViewEmptyState
+        <Card className="gap-0 py-0 shadow-xs">
+          <AsyncState
+            state="empty"
             icon="insights"
             title="这个时段暂无统计数据"
-            hint="可切换站点或调整日期范围。"
+            description="可切换站点或调整日期范围。"
           />
-        </div>
+        </Card>
       ) : (
         <>
           <AnalyticsTrend days={report.daily} />
@@ -98,58 +115,62 @@ function AnalyticsReport({ report }: { report: AnalyticsSiteReport }) {
                 <h2 id="analytics-top-title" className="font-semibold">
                   热门访问内容
                 </h2>
-                <span className="console-muted text-xs">按 PV 取前 5 项</span>
+                <span className="text-muted-foreground text-xs">
+                  按 PV 取前 5 项
+                </span>
               </div>
-              <p className="console-muted mt-1 text-xs">
+              <p className="text-muted-foreground mt-1 text-xs">
                 仅列出当前发布版本可识别的内容。
               </p>
               {report.topContent.length === 0 ? (
-                <p className="console-muted mt-5 text-sm">暂无可排名的内容</p>
+                <p className="text-muted-foreground mt-5 text-sm">
+                  暂无可排名的内容
+                </p>
               ) : (
-                <table className="mt-3 w-full table-fixed text-left text-xs tabular-nums">
-                  <thead className="console-muted">
-                    <tr>
-                      <th scope="col" className="w-3/5 pb-2">
+                <Table className="mt-3 w-full table-fixed text-left text-xs tabular-nums">
+                  <TableHeader className="text-muted-foreground">
+                    <TableRow>
+                      <TableHead scope="col" className="w-3/5 pb-2">
                         内容
-                      </th>
-                      <th scope="col" className="pb-2 text-right">
+                      </TableHead>
+                      <TableHead scope="col" className="pb-2 text-right">
                         PV
-                      </th>
-                      <th scope="col" className="pb-2 text-right">
+                      </TableHead>
+                      <TableHead scope="col" className="pb-2 text-right">
                         有帮助率
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {report.topContent.map((item) => (
-                      <tr
+                      <TableRow
                         key={item.route}
-                        className="border-t border-[var(--console-line)]"
+                        className="border-t border-border"
                       >
-                        <th
+                        <TableHead
                           scope="row"
                           className="py-3 pr-2 text-left font-medium"
                         >
                           <span className="block break-words">
                             {item.title}
                           </span>
-                          <span className="console-muted mt-1 block break-all font-normal">
+                          <span className="text-muted-foreground mt-1 block break-all font-normal">
                             {kindLabels[item.kind]} · {item.route}
                           </span>
-                        </th>
-                        <td className="text-right">
+                        </TableHead>
+                        <TableCell className="text-right">
                           {count.format(item.pageViews)}
-                        </td>
-                        <td
+                        </TableCell>
+                        <TableCell
                           className="text-right"
                           title={`${item.helpfulVotes} / ${item.totalVotes} 票`}
                         >
                           {rate(item.helpfulRate)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               )}
             </section>
             <section
@@ -160,16 +181,16 @@ function AnalyticsReport({ report }: { report: AnalyticsSiteReport }) {
                 <h2 id="analytics-failed-title" className="font-semibold">
                   未命中检索
                 </h2>
-                <span className="console-muted text-xs">
+                <span className="text-muted-foreground text-xs">
                   按无结果次数取前 10 项
                 </span>
               </div>
-              <p className="console-muted mt-1 text-xs">
+              <p className="text-muted-foreground mt-1 text-xs">
                 词条来自所选日期内最近 90 天的明细。站点无结果总数为{" "}
                 {count.format(t.zeroResults)} 次。
               </p>
               {report.failedQueries.length === 0 ? (
-                <p className="console-muted mt-5 text-sm">
+                <p className="text-muted-foreground mt-5 text-sm">
                   所选日期内暂无保留的未命中词条
                 </p>
               ) : (
@@ -177,12 +198,12 @@ function AnalyticsReport({ report }: { report: AnalyticsSiteReport }) {
                   {report.failedQueries.map((item) => (
                     <li
                       key={item.query}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-[var(--console-line)] py-3 first:border-t"
+                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-border py-3 first:border-t"
                     >
                       <span className="min-w-0 break-all text-sm font-medium">
                         {item.query}
                       </span>
-                      <span className="console-muted shrink-0 text-xs tabular-nums">
+                      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                         {count.format(item.zeroResults)} /{" "}
                         {count.format(item.searches)} 次 ·{" "}
                         {rate(item.zeroResultRate)}
@@ -246,24 +267,16 @@ export function AnalyticsDashboardView({
   const unavailable =
     state.kind === "error" && [401, 403, 404].includes(state.status ?? 0);
   return (
-    <div className="console-page console-palette min-w-0 flex-1 p-4 sm:p-6">
-      <div className="mx-auto max-w-[1480px] space-y-4">
-        <header>
-          <h1
-            ref={statusAnchor}
-            tabIndex={-1}
-            className="text-xl font-semibold sm:text-2xl"
-          >
-            访问分析
-          </h1>
-          <p className="console-muted mt-1 text-sm">
-            发布站点的访问、读者检索与内容反馈
-          </p>
-        </header>
-        {!demo && sites.length > 0 && (
+    <PageShell containerClassName="space-y-4">
+      <PageHeader
+        title="访问分析"
+        description="发布站点的访问、读者检索与内容反馈"
+        headingRef={statusAnchor}
+      />
+      {!demo && sites.length > 0 && (
+        <Section ariaLabel="分析筛选">
           <form
-            aria-label="分析筛选"
-            className="console-panel flex flex-wrap items-end gap-3 p-4"
+            className="flex flex-wrap items-end gap-3"
             onSubmit={(event) => {
               event.preventDefault();
               setState({ kind: "loading" });
@@ -271,108 +284,119 @@ export function AnalyticsDashboardView({
             }}
           >
             <div className="grid min-w-0 basis-full gap-1.5 sm:basis-auto sm:min-w-48 sm:max-w-60">
-              <label
-                htmlFor="analytics-site-select"
-                className="console-muted text-xs"
-              >
-                目标站点
-              </label>
-              <UiSelect
-                id="analytics-site-select"
-                aria-label="目标站点"
-                sizeVariant="md"
-                value={draft.siteId ?? ""}
-                onChange={(value) => setDraft({ ...draft, siteId: value })}
-                placeholder="选择站点…"
-                options={sites.map((site) => ({
-                  value: site.siteId,
-                  label: site.name,
-                }))}
-              />
+              <FormField id="analytics-site-select" label="目标站点">
+                {(control) => (
+                  <SelectControl
+                    {...control}
+                    aria-label="目标站点"
+                    value={draft.siteId ?? ""}
+                    onChange={(value) => setDraft({ ...draft, siteId: value })}
+                    placeholder="选择站点…"
+                    options={sites.map((site) => ({
+                      value: site.siteId,
+                      label: site.name,
+                    }))}
+                  />
+                )}
+              </FormField>
             </div>
             <div className="grid min-w-0 gap-1.5 sm:min-w-40">
-              <label
-                htmlFor="analytics-start-date"
-                className="console-muted text-xs"
-              >
-                开始日期（UTC）
-              </label>
-              <UiDatePicker
+              <FormField
                 id="analytics-start-date"
-                aria-label="开始日期（UTC）"
-                sizeVariant="md"
+                label="开始日期（UTC）"
                 required
-                useUtcToday
-                value={draft.startDate ?? ""}
-                max={draft.endDate}
-                onChange={(value) => setDraft({ ...draft, startDate: value })}
-              />
+              >
+                {(control) => (
+                  <DatePicker
+                    {...control}
+                    aria-label={`开始日期（UTC） ${draft.startDate || "选择日期"}`}
+                    required
+                    useUtcToday
+                    value={draft.startDate ?? ""}
+                    max={draft.endDate}
+                    onChange={(value) =>
+                      setDraft({ ...draft, startDate: value })
+                    }
+                  />
+                )}
+              </FormField>
             </div>
             <div className="grid min-w-0 gap-1.5 sm:min-w-40">
-              <label
-                htmlFor="analytics-end-date"
-                className="console-muted text-xs"
-              >
-                结束日期（UTC）
-              </label>
-              <UiDatePicker
+              <FormField
                 id="analytics-end-date"
-                aria-label="结束日期（UTC）"
-                sizeVariant="md"
+                label="结束日期（UTC）"
                 required
-                useUtcToday
-                value={draft.endDate ?? ""}
-                min={draft.startDate}
-                onChange={(value) => setDraft({ ...draft, endDate: value })}
-              />
-            </div>
-            <button
-              className="console-button console-button-primary"
-              type="submit"
-            >
-              应用筛选
-            </button>
-          </form>
-        )}
-        {demo ? (
-          <div className="console-panel">
-            <ViewEmptyState icon="insights" title="访问分析需要连接真实项目" />
-          </div>
-        ) : state.kind === "loading" ? (
-          <div className="console-panel">
-            <ViewSkeleton label="正在加载访问分析" variant="compact" />
-          </div>
-        ) : state.kind === "error" ? (
-          <div className="console-panel space-y-3 p-5" role="alert">
-            <p>
-              {unavailable
-                ? "没有权限访问此分析数据，或所选资源不可用。"
-                : state.status === 400
-                  ? "请选择最多 366 天的有效 UTC 日期范围。"
-                  : "访问分析加载失败。"}
-            </p>
-            {!unavailable && state.status !== 400 && (
-              <button
-                type="button"
-                className="console-button"
-                onClick={() => {
-                  statusAnchor.current?.focus();
-                  setState({ kind: "loading" });
-                  setAttempt((value) => value + 1);
-                }}
               >
-                重试加载
-              </button>
-            )}
-          </div>
-        ) : state.data.report ? (
-          <AnalyticsReport report={state.data.report} />
-        ) : (
-          <div className="console-panel">
-            <ViewEmptyState icon="insights" title="此项目还没有发布站点" />
-          </div>
-        )}
-      </div>
-    </div>
+                {(control) => (
+                  <DatePicker
+                    {...control}
+                    aria-label={`结束日期（UTC） ${draft.endDate || "选择日期"}`}
+                    required
+                    useUtcToday
+                    value={draft.endDate ?? ""}
+                    min={draft.startDate}
+                    onChange={(value) => setDraft({ ...draft, endDate: value })}
+                  />
+                )}
+              </FormField>
+            </div>
+            <Button size="sm" type="submit" disabled={state.kind === "loading"}>
+              应用筛选
+            </Button>
+          </form>
+        </Section>
+      )}
+      {demo ? (
+        <Card className="gap-0 py-0 shadow-xs">
+          <AsyncState
+            state="empty"
+            icon="insights"
+            title="访问分析需要连接真实项目"
+          />
+        </Card>
+      ) : state.kind === "loading" ? (
+        <Card className="gap-0 py-0 shadow-xs">
+          <AsyncState
+            state="loading"
+            variant="compact"
+            loadingLabel="正在加载访问分析"
+          />
+        </Card>
+      ) : state.kind === "error" ? (
+        <Card className="gap-0 py-0 shadow-xs space-y-3 p-5" role="alert">
+          <p>
+            {unavailable
+              ? "没有权限访问此分析数据，或所选资源不可用。"
+              : state.status === 400
+                ? "请选择最多 366 天的有效 UTC 日期范围。"
+                : "访问分析加载失败。"}
+          </p>
+          {!unavailable && state.status !== 400 && (
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() => {
+                statusAnchor.current?.focus();
+                setState({ kind: "loading" });
+                setAttempt((value) => value + 1);
+              }}
+            >
+              重试加载
+            </Button>
+          )}
+        </Card>
+      ) : state.data.report ? (
+        <AnalyticsReport report={state.data.report} />
+      ) : (
+        <Card className="gap-0 py-0 shadow-xs">
+          <AsyncState
+            state="empty"
+            icon="insights"
+            title="此项目还没有发布站点"
+          />
+        </Card>
+      )}
+    </PageShell>
   );
 }
