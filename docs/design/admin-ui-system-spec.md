@@ -81,7 +81,7 @@ admin-web ──→ @docfabric/ui ←── kdoc-editor 的 React chrome
 
 ## 9. 完成定义和回退
 
-[U01–U12](admin-ui-acceptance-matrix.md) 是共同验收；模块 Issue 的专项标准叠加。冻结候选后 clean install、根六项、真实 Core/Worker 业务链、三浏览器关键路径、全主题/响应式/键盘/axe、性能对照与旧实现清退均完成，才可 T067 Done。
+[U01–U12](admin-ui-acceptance-matrix.md) 是共同验收；模块 Issue 的专项标准叠加，并自 `P2-T058` 起按验收矩阵的**三层验证策略**执行：常规业务模块（`T058`～`T062`）聚焦受影响前端包 lint/test/build 与本模块 Chromium 核心/权限/axe 增量回归；高风险跨包/编辑器/发布模块（`T063`～`T065`）补充领域与 WebKit/KDoc 必测项；全局根六项、干净冻结重装、`core:integration`、全跨浏览器矩阵与性能基线对比集中在 `T066`（静态收口）与 `T067`（最终冻结候选联合验收）一次性完整执行，才可 T067 Done。
 
 T053 保留升级前旧主干和升级后工具链两份基线。构建 JS/CSS gzip 相对对应 T053 基线增幅超过 10%，或相同数据/设备至少 5 次采样的交互中位数退化超过 15%，必须定位、优化或明确记录评审认可的原因，不能静默放行；这是回归触发阈值，不声称已达到性能指标。
 

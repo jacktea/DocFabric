@@ -28,6 +28,21 @@
 
 各模块保存四主题代表页面截图，Chromium 覆盖全部适用状态与四宽度；Firefox/WebKit 按上述代表链实测，不要求所有状态做主题×浏览器×宽度笛卡尔积，但必须列明未覆盖组合与选择理由。最新浏览器环境不足不得记通过；最低浏览器支持范围由 T053 依据 Tailwind/Vite 要求写入开发文档。
 
+## 分层验证策略（自 P2-T058 起执行）
+
+为避免在纯 UI 模块迁移中重复执行跨端全量校验造成高耗时，自 `P2-T058` 起将验证拆分为三层，不再要求每个业务模块任务重复全域门槛：
+
+1. **Tier 1 — 常规模块迁移（`P2-T058`～`P2-T062`）**：
+   - **代码与构建**：仅执行受影响前端包校验（如 `pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint`、`test`、`build` 及 `check-ui-boundaries.mjs`）。若未改动 `package.json`、`pnpm-lock.yaml`、`api/`、`backend/`、`packages/kdoc-*`、`apps/site-renderer` 或根脚本，**不执行** `detached worktree` 干净重装、`pnpm peers check`、`go test/vet/build`、`validate-contracts`、`codegen:check` 与 `kdoc-render-consistency.mjs`。
+   - **浏览器与真机**：仅使用 **Chromium** 运行**本模块核心链路**的真机或既定回归脚本（覆盖本模块主要页面/弹层、表单错误/并发保留、权限/撤权、键盘 Esc 焦点恢复、`@axe-core/playwright` 扫描及 `1440px`/`390px` 零溢出）；对默认/暗色（`pine`/`midnight`）抽检代表页即可，**不要求**每任务跑全四主题 × 四宽度 × WebKit，**不再**重复探测已知受沙箱阻塞的 Firefox，**不重跑**非本模块历史回归脚本。
+2. **Tier 2 — 高风险/跨包模块（`P2-T063`、`P2-T064`、`P2-T065`）**：
+   - 在 Tier 1 基础上叠加领域关键校验：`P2-T063` 必测发布/回滚指针对照与 Preview 样式隔离；`P2-T064` 因涉及 `packages/kdoc-editor` 共享包，必跑 `@docfabric/kdoc-*` + `admin-web` 构建与测试、`kdoc-render-consistency.mjs`、中文 IME/ProseMirror 选区/undo-redo 真机链及 **WebKit** 代表链；`P2-T065` 必测精确 Revision 审核/冲突恢复/双栏 diff 及 KDoc 四表面一致。未改依赖/契约/Go 时同样免跑 `detached worktree` 重装与 Go/契约全量测试。
+3. **Tier 3 — 关键收敛关口（`P2-T066`、`P2-T067`）**：
+   - **`P2-T066`（静态清退关口）**：集中执行完整根六项、`pnpm peers check`、唯一 `react` 审计、全量 `admin-ui-migration-inventory.json` 清退与白名单检查。
+   - **`P2-T067`（最终联合验收关口）**：在最终冻结候选 SHA 上一次性执行 `detached worktree` 干净 `pnpm install --frozen-lockfile`、完整根六项、`db:smoke`、`db:constraints`、`core:integration`、U11 性能/Bundle 基线对照、全模块串联真机与跨浏览器矩阵（Chromium 全量 + WebKit 代表链 + Firefox 环境结论）。
+
+> 模块任务中按上述分层跳过的全局校验（如 U01 clean worktree、WebKit、Go/契约校验等），必须在证据与交接中显式标注 `DEFERRED_TO_T066` 或 `DEFERRED_TO_T067`（而非伪标 PASS）。
+
 可访问性目标沿用可见焦点/可读对比/标签与错误关联；axe 无严重/致命新增问题，并人工完成键盘/读屏代表旅程。自动检查通过不等于完整 WCAG 认证。mock 可用于错误与响应竞态注入，但授权、持久化、发布原子性必须真实链路验证。
 
 已知 V1 readiness 缺口继续记录，不以技术栈升级自动结案。若缺口与本次迁移验收交叉，明确阻塞条目及需独立修复的归属，不把未验证填成 PASS。

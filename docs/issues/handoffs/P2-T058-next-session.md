@@ -17,7 +17,10 @@
    - 日期、下拉选择、菜单、危操作确认与加载态统一；危险操作提交中禁用防重入，失败保留输入并严格遵循后端授权（403/404 撤权后不得残留可见私有信息）；
    - 非 P2-T058 业务模块禁止顺带重构，必要公共适配修改须说明原因；所有交互与状态原语消费 `@docfabric/ui` / `components/patterns/`，禁止直接导入 `radix-ui`/`@radix-ui/*`/`@base-ui/*` 或越权导入 `@tanstack/react-table`。
 
-按新矩阵完成 U02、U03、U04、U05、U06、U07 适用项（无关项说明原因，不静默跳过）：运行根六项、`pnpm peers check`、干净 worktree 冻结安装/构建/测试与边界检查、复用并扩展真实 Core/PostgreSQL/浏览器回归（覆盖 P7 身份权限真实旅程、四角色与撤权、最后管理员保护、OIDC/API Token 一次性展示与错误保留、键盘焦点与 1440/1024/768/390px、`@axe-core/playwright` 扫描及代表性 WebKit 链路；如沙箱仍阻塞 Firefox 启动须如实记为未验证）。记录 cwd、工具版本、命令、退出码、候选 SHA、结果与未验证/失败项；既有 V1 readiness 问题不因本项迁移交付自动结案。
+自本项起执行 `docs/design/admin-ui-acceptance-matrix.md` 定义的**分层验证策略（Tier 1 常规业务模块）**，聚焦本模块增量风险，不再重复全局耗时的跨栈与重装校验：
+1. **代码、边界与单测（必跑）**：执行 `pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint`（含 `tsc --noEmit` 与 `check-ui-boundaries.mjs`）、`pnpm --filter @docfabric/ui --filter @docfabric/admin-web test`、`pnpm --filter @docfabric/admin-web build`（以及 `pnpm format` 对本次修改文件的格式同步）。若本项未改动 `package.json`、`pnpm-lock.yaml`、`backend/`、`api/`、`packages/kdoc-*`、`apps/site-renderer` 或根脚本，**免跑** `detached worktree` 干净重装、`pnpm peers check`、Go `vet/test/build`、`validate-contracts`、`codegen:check` 与 `kdoc-render-consistency.mjs`（在台账中标记 `DEFERRED_TO_T066` / `DEFERRED_TO_T067`）。
+2. **本模块单次真机/浏览器回归（Chromium，必跑）**：优先复用并扩展 `scripts/identity-access-joint-core.mjs` 等既有脚本，在单次真实 Core/PostgreSQL/Chromium 链路中验证 P2-T058 核心语义与 U02–U07 适用项（四角色与撤权、最后管理员保护、OIDC/API Token 一次性展示与错误保留、键盘 Tab/Esc 焦点恢复、`@axe-core/playwright` 扫描及 `1440px`/`390px` 布局与 `pine`/`midnight` 主题抽检）。**不再**跑 WebKit、**不再**探测已知受沙箱阻塞的 Firefox、**不重复**运行其他无关模块脚本（均标 `DEFERRED_TO_T067`）。
+3. **记录要求**：记录实际 cwd、工具版本、命令、退出码、候选 SHA、结果与 `DEFERRED_TO_T066`/`DEFERRED_TO_T067` 项；既有 V1 readiness 问题不因本项迁移交付自动结案。
 
-完成先标 Review，单独自审范围/差异/证据/依赖，明确非独立审查，再标 Done；同步 Execution Record、registry、STATUS、admin-ui-migration-inventory.json 与证据。只做本地提交，不 push/merge/deploy。结束给出可直接复制的下一会话提示词 P2-T059，含目标、必读、Git 基线、范围、依赖、验收/自审、本地提交要求；不要开始下一项，并将这一交接要求继续传递。
+完成先标 Review，单独自审范围/差异/证据/依赖，明确非独立审查，再标 Done；同步 Execution Record、registry、STATUS、admin-ui-migration-inventory.json 与证据。只做本地提交，不 push/merge/deploy。结束给出可直接复制的下一会话提示词 P2-T059（并延续 Tier 1 分层验证要求），含目标、必读、Git 基线、范围、依赖、验收/自审、本地提交要求；不要开始下一项，并将这一交接要求继续传递。
 ```
