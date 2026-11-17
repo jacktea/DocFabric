@@ -214,13 +214,17 @@ test("UI Invariants: ProjectSearchView source code enforces prototype correction
     "Component must state project-level authorized scoping",
   );
 
-  // State handling: loading, error, empty/no-results, and hit items
-  assert.ok(content.includes("ViewSkeleton"), "Includes loading skeleton");
+  // State handling: ListPage / FilterToolbar / AsyncState (loading, error, no-results) / PaginationBar / HitCard
+  assert.ok(content.includes("ListPage"), "Uses ListPage pattern");
+  assert.ok(content.includes("FilterToolbar"), "Uses FilterToolbar pattern");
+  assert.ok(content.includes("PaginationBar"), "Uses PaginationBar pattern");
   assert.ok(
-    content.includes("ViewErrorState"),
-    "Includes error state with retry",
+    content.includes("AsyncState") &&
+      content.includes('state="loading"') &&
+      content.includes("error={error}") &&
+      content.includes('state="no-results"'),
+    "Uses AsyncState for loading, error with retry, and no-results states",
   );
-  assert.ok(content.includes("ViewNoResults"), "Includes no results state");
   assert.ok(content.includes("HitCard"), "Includes hit card renderer");
   assert.equal(
     content.includes("dangerouslySetInnerHTML"),

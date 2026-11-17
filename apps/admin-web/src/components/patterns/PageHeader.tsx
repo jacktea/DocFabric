@@ -10,6 +10,7 @@ export interface PageShellProps {
   scrollable?: boolean;
   className?: string;
   containerClassName?: string;
+  "data-testid"?: string;
 }
 
 /**
@@ -21,10 +22,12 @@ export const PageShell: React.FC<PageShellProps> = ({
   scrollable = true,
   className,
   containerClassName,
+  "data-testid": dataTestId,
 }) => {
   const RootTag = as;
   return (
     <RootTag
+      data-testid={dataTestId}
       className={cn(
         "console-page console-management flex-1 min-w-0 min-h-0",
         scrollable ? "overflow-y-auto" : "flex flex-col overflow-hidden",
@@ -275,6 +278,7 @@ export interface ListPageProps {
   children: React.ReactNode;
   as?: "main" | "div";
   className?: string;
+  "data-testid"?: string;
 }
 
 export const ListPage: React.FC<ListPageProps> = ({
@@ -286,8 +290,9 @@ export const ListPage: React.FC<ListPageProps> = ({
   children,
   as = "main",
   className,
+  "data-testid": dataTestId,
 }) => (
-  <PageShell as={as} className={className}>
+  <PageShell as={as} className={className} data-testid={dataTestId}>
     <PageHeader {...header} />
     {banners}
     {summary}
@@ -306,6 +311,7 @@ export interface SettingsPageProps {
   children: React.ReactNode;
   as?: "main" | "div";
   className?: string;
+  "data-testid"?: string;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -316,8 +322,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   children,
   as = "main",
   className,
+  "data-testid": dataTestId,
 }) => (
-  <PageShell as={as} className={className}>
+  <PageShell as={as} className={className} data-testid={dataTestId}>
     <PageHeader {...header} />
     {banners}
     {aside ? (

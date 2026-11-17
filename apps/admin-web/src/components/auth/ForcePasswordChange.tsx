@@ -1,5 +1,18 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ConsoleIcon,
+  Input,
+} from "@docfabric/ui";
 import { useAuth } from "../../auth/AuthProvider.tsx";
+import { FormField } from "../patterns/FormField.tsx";
 
 /**
  * Temporary-password gate (P7-T008). The backend rejects every business
@@ -12,16 +25,20 @@ export const ForcePasswordChange: React.FC = () => {
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const newPasswordRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
     if (newPassword !== confirmation) {
       setError("两次输入的新密码不一致。");
+      confirmRef.current?.focus();
       return;
     }
     if (newPassword.length < 12) {
       setError("新密码至少需要 12 个字符。");
+      newPasswordRef.current?.focus();
       return;
     }
     setBusy(true);
@@ -35,79 +52,106 @@ export const ForcePasswordChange: React.FC = () => {
   };
 
   return (
-    <div className="console-palette console-page min-h-screen w-full flex items-center justify-center px-4 py-10">
-      <form
-        onSubmit={(event) => void submit(event)}
-        className="w-full max-w-md console-panel rounded-2xl p-6 space-y-4"
-      >
-        <div>
-          <h1 className="text-base font-semibold text-slate-900">
-            修改临时密码
-          </h1>
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+    <main className="min-h-screen w-full bg-background text-foreground flex items-center justify-center px-4 py-10">
+      <Card className="w-full max-w-md gap-0 py-0 shadow-xs">
+        <CardHeader className="px-6 pt-6 pb-4">
+          <CardTitle className="text-base">
+            <h1 className="text-base font-semibold">修改临时密码</h1>
+          </CardTitle>
+          <CardDescription>
             当前账号使用一次性初始密码。完成修改后才能进入控制台；其他会话已失效。
-          </p>
-        </div>
-        <label className="block text-xs text-slate-600">
-          当前密码
-          <input
-            required
-            type="password"
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(event) => setCurrentPassword(event.target.value)}
-            className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-          />
-        </label>
-        <label className="block text-xs text-slate-600">
-          新密码（至少 12 个字符）
-          <input
-            required
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={256}
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-          />
-        </label>
-        <label className="block text-xs text-slate-600">
-          确认新密码
-          <input
-            required
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={256}
-            value={confirmation}
-            onChange={(event) => setConfirmation(event.target.value)}
-            className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-          />
-        </label>
-        {error && (
-          <div
-            role="alert"
-            className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 leading-relaxed"
-          >
-            {error}
-          </div>
-        )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white rounded-lg text-sm font-semibold transition-colors"
-        >
-          {busy ? "正在保存…" : "保存并进入控制台"}
-        </button>
-        <button
-          type="button"
-          onClick={() => void auth.logout()}
-          className="w-full text-xs text-slate-500 hover:text-slate-700"
-        >
-          退出登录
-        </button>
-      </form>
-    </div>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="px-6 pb-6">
+          <form onSubmit={(event) => void submit(event)} className="space-y-4">
+            <FormField
+              id="force-current-password"
+              label="当前密码"
+              disabled={busy}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  required
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  disabled={busy}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="force-new-password"
+              label="新密码（至少 12 个字符）"
+              disabled={busy}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={newPasswordRef}
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={256}
+                  value={newPassword}
+                  disabled={busy}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="force-confirm-password"
+              label="确认新密码"
+              disabled={busy}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={confirmRef}
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={256}
+                  value={confirmation}
+                  disabled={busy}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                />
+              )}
+            </FormField>
+
+            {error && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <Button
+              type="submit"
+              loading={busy}
+              loadingText="正在保存…"
+              className="w-full"
+            >
+              保存并进入控制台
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void auth.logout()}
+              className="w-full text-muted-foreground"
+            >
+              退出登录
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </main>
   );
 };

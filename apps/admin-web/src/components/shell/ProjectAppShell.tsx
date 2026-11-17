@@ -153,7 +153,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     drawerClose();
   };
   return (
-    <div className="console-shell h-full flex flex-col overflow-hidden">
+    <div className="console-shell flex h-full flex-col overflow-hidden bg-background text-foreground">
       {/* 1. Global Top Bar */}
       <TopBar
         user={user}
@@ -203,7 +203,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
       />
 
       {/* 2. Main Workspace: Project Sidebar + Content Slot */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex flex-1 overflow-hidden">
         <ProjectSidebar
           counts={navCounts}
           currentProject={currentProject}
@@ -219,29 +219,31 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           className="hidden lg:flex"
         />
 
-        {navDrawerOpen && (
-          <NavigationDrawer label="项目导航" onClose={drawerClose}>
-            <ProjectSidebar
-              counts={navCounts}
-              currentProject={currentProject}
-              projects={projects}
-              currentOrg={currentOrg}
-              user={user}
-              activeRoute={activeRoute}
-              onSelectRoute={openRoute}
-              onSelectProject={(project) => {
-                onSelectProject(project);
-                drawerClose();
-              }}
-              onNavigateToHub={() => {
-                onNavigateToHub();
-                drawerClose();
-              }}
-              onOpenCreateProject={onOpenCreateProject}
-              className="flex"
-            />
-          </NavigationDrawer>
-        )}
+        <NavigationDrawer
+          label="项目导航"
+          open={navDrawerOpen}
+          onClose={drawerClose}
+        >
+          <ProjectSidebar
+            counts={navCounts}
+            currentProject={currentProject}
+            projects={projects}
+            currentOrg={currentOrg}
+            user={user}
+            activeRoute={activeRoute}
+            onSelectRoute={openRoute}
+            onSelectProject={(project) => {
+              onSelectProject(project);
+              drawerClose();
+            }}
+            onNavigateToHub={() => {
+              onNavigateToHub();
+              drawerClose();
+            }}
+            onOpenCreateProject={onOpenCreateProject}
+            className="flex"
+          />
+        </NavigationDrawer>
 
         <WorkspaceSlot
           currentProject={currentProject}

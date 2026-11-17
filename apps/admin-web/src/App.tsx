@@ -35,9 +35,20 @@ import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
 import { LoginPage } from "./components/auth/LoginPage.tsx";
 import { ForcePasswordChange } from "./components/auth/ForcePasswordChange.tsx";
 import { AuthProvider, useAuth } from "./auth/AuthProvider.tsx";
-import { Toaster } from "@docfabric/ui/components/sonner";
-import { ThemeProvider } from "./theme/ThemeProvider.tsx";
-import { initializeConsoleTheme } from "./theme/consoleThemes.ts";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  Card,
+  CardContent,
+  ConsoleIcon,
+  ThemeProvider,
+  Toaster,
+  TooltipProvider,
+  initializeConsoleTheme,
+} from "@docfabric/ui";
+import { AsyncState } from "./components/patterns/AsyncState.tsx";
 
 initializeConsoleTheme();
 
@@ -122,10 +133,12 @@ async function pageTotal<T>(
  */
 export const App: React.FC = () => (
   <ThemeProvider>
-    <AuthProvider>
-      <AuthGate />
-    </AuthProvider>
-    <Toaster />
+    <TooltipProvider>
+      <AuthProvider>
+        <AuthGate />
+      </AuthProvider>
+      <Toaster />
+    </TooltipProvider>
   </ThemeProvider>
 );
 
@@ -133,8 +146,12 @@ const AuthGate: React.FC = () => {
   const auth = useAuth();
   if (auth.status === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
-        正在加载登录状态…
+      <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
+        <AsyncState
+          state="loading"
+          variant="compact"
+          loadingLabel="正在加载登录状态…"
+        />
       </div>
     );
   }
@@ -142,20 +159,19 @@ const AuthGate: React.FC = () => {
   if (auth.status === "must_change") return <ForcePasswordChange />;
   if (auth.status === "error") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-          <h1 className="text-base font-semibold text-slate-900">
-            无法确认登录状态
-          </h1>
-          <p className="text-xs text-slate-600">{auth.error}</p>
-          <button
-            type="button"
-            onClick={() => void auth.refresh()}
-            className="px-4 py-2 bg-brand-600 text-white rounded-lg text-xs font-semibold"
-          >
-            重试
-          </button>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+        <Card className="w-full max-w-md shadow-xs">
+          <CardContent className="space-y-4 p-6">
+            <Alert variant="destructive">
+              <ConsoleIcon name="error" size={16} />
+              <AlertTitle>无法确认登录状态</AlertTitle>
+              <AlertDescription>{auth.error}</AlertDescription>
+            </Alert>
+            <Button type="button" onClick={() => void auth.refresh()}>
+              重试
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -270,19 +286,27 @@ const AppRoot: React.FC = () => {
     ? demoCurrentOrg
     : (sessionOrg ?? organizations[0] ?? FIXTURE_ORGS[0]);
 
+  const hubLoadSeqRef = useRef(0);
+  const enterProjectSeqRef = useRef(0);
+
   const loadProjectsForOrg = useCallback(
     async (orgId: string) => {
       if (!orgId) return;
+      const seq = ++hubLoadSeqRef.current;
       setLoading(true);
       setHubError(null);
       try {
         const res = await service.listProjects(orgId);
+        if (seq !== hubLoadSeqRef.current) return;
         setProjects(res.projects);
         if (!service.demo) setShellProjects(res.projects);
       } catch (err) {
+        if (seq !== hubLoadSeqRef.current) return;
         setHubError(viewErrorFrom(err));
       } finally {
-        setLoading(false);
+        if (seq === hubLoadSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     [service],
@@ -466,14 +490,17 @@ const AppRoot: React.FC = () => {
   ]);
 
   const handleEnterProject = async (project: Project) => {
+    const seq = ++enterProjectSeqRef.current;
     setEnterError(null);
     try {
       const confirmed = await service.getProject(project.id);
+      if (seq !== enterProjectSeqRef.current) return;
       setCurrentProject(confirmed);
       setActiveScope("project");
       setActiveProjectRoute("overview");
       window.location.hash = `/project/${confirmed.name.toLowerCase()}/overview`;
     } catch (err) {
+      if (seq !== enterProjectSeqRef.current) return;
       setEnterError(viewErrorFrom(err));
     }
   };
@@ -482,6 +509,7 @@ const AppRoot: React.FC = () => {
     `#/org${nav === "projects" ? "" : `/${nav}`}${demo ? "?demo=fixture" : ""}`;
 
   const navigateOrganization = (nav: string) => {
+    enterProjectSeqRef.current += 1;
     const href = organizationHref(nav);
     if (href === window.location.hash) {
       setOrgDrawerOpen(false);
@@ -538,8 +566,12 @@ const AppRoot: React.FC = () => {
     return (
       <Suspense
         fallback={
-          <div className="min-h-screen flex items-center justify-center bg-background text-sm text-muted-foreground">
-            正在加载组件展示…
+          <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
+            <AsyncState
+              state="loading"
+              variant="compact"
+              loadingLabel="正在加载组件展示…"
+            />
           </div>
         }
       >
@@ -571,7 +603,7 @@ const AppRoot: React.FC = () => {
       onSelectOrg: (org: Organization) => void handleSelectOrg(org),
     };
     return (
-      <div className="console-shell console-palette h-full flex flex-col overflow-hidden">
+      <div className="console-shell console-palette flex h-full flex-col overflow-hidden bg-background text-foreground">
         <TopBar
           user={auth.user}
           currentOrg={shellOrg}
@@ -586,16 +618,15 @@ const AppRoot: React.FC = () => {
           onOpenNavDrawer={() => setOrgDrawerOpen(true)}
           onBeforeLogout={() => organizationSettingsLeave.current?.() !== false}
         />
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex flex-1 overflow-hidden">
           <OrgSidebar {...sidebarProps} className="hidden lg:flex" />
-          {orgDrawerOpen && (
-            <NavigationDrawer
-              label="组织导航"
-              onClose={() => setOrgDrawerOpen(false)}
-            >
-              <OrgSidebar {...sidebarProps} className="flex" />
-            </NavigationDrawer>
-          )}
+          <NavigationDrawer
+            label="组织导航"
+            open={orgDrawerOpen}
+            onClose={() => setOrgDrawerOpen(false)}
+          >
+            <OrgSidebar {...sidebarProps} className="flex" />
+          </NavigationDrawer>
           {activeOrgNav === "settings" ? (
             <OrganizationSettings
               scope={demo ? null : auth.session}

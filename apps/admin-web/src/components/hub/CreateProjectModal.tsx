@@ -1,12 +1,31 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  RadioGroup,
+  RadioGroupItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui";
 import type { Organization, Project } from "../../types.ts";
-import { Icon } from "../common/Icon.tsx";
-import { UiSelect } from "../common/Select.tsx";
 import {
   defaultProjectService,
   type ProjectService,
 } from "../../services/projectService.ts";
+import { FormField } from "../patterns/FormField.tsx";
 
 interface CreateProjectModalProps {
   currentOrg: Organization;
@@ -30,7 +49,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const modalRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -38,18 +57,8 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
       setDefaultLocale("zh-CN");
       setTemplate("blank");
       setErrorMsg(null);
-      setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [isOpen]);
-
-  // 键盘收敛（P2-T013）：Tab 循环/Esc 关闭/关闭后焦点恢复；输入焦点由下方 autoFocus/ref 自行管理。
-  const overlayRef = useDialogAccessibility({
-    onClose,
-    active: isOpen,
-    moveFocusOnOpen: false,
-  });
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,156 +93,153 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in"
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-project-title"
+    <Dialog
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !submitting) onClose();
+      }}
     >
-      <div
-        ref={modalRef}
-        className="console-panel w-full max-w-lg shadow-2xl overflow-hidden text-[var(--console-ink)]"
+      <DialogContent
+        className="sm:max-w-lg"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          const active = document.activeElement;
+          openerRef.current =
+            active instanceof HTMLElement && active !== document.body
+              ? active
+              : null;
+          inputRef.current?.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          const opener = openerRef.current;
+          openerRef.current = null;
+          if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+          }
+        }}
       >
-        {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-[var(--console-line)] flex items-center justify-between bg-[var(--console-canvas)]">
-          <div>
-            <h2
-              id="create-project-title"
-              className="text-base font-bold text-slate-900 tracking-tight"
-            >
-              新建项目
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              在「{currentOrg.name}」组织下创建知识库与发布渠道项目
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-            aria-label="关闭"
-          >
-            <Icon name="close" size={20} />
-          </button>
-        </div>
+        <DialogHeader>
+          <DialogTitle>新建项目</DialogTitle>
+          <DialogDescription>
+            在「{currentOrg.name}」组织下创建知识库与发布渠道项目
+          </DialogDescription>
+        </DialogHeader>
 
-        {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {errorMsg && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
-              <Icon name="error" size={16} className="shrink-0 text-red-500" />
-              <span>{errorMsg}</span>
-            </div>
+            <Alert variant="destructive">
+              <ConsoleIcon name="error" size={16} />
+              <AlertDescription>{errorMsg}</AlertDescription>
+            </Alert>
           )}
 
           {/* Project Name */}
-          <div>
-            <label
-              htmlFor="project-name-input"
-              className="block text-xs font-semibold text-slate-700 mb-1"
-            >
-              项目名称 <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="project-name-input"
-              ref={inputRef}
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="例如：AirPLM、GateFlow、技术研发手册…"
-              maxLength={64}
-              className="console-input w-full h-9 px-3 text-xs"
-              disabled={submitting}
-            />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              最多 64 个字符，同一组织内项目名称不可重复。
-            </span>
-          </div>
+          <FormField
+            id="project-name-input"
+            label="项目名称"
+            required
+            description="最多 64 个字符，同一组织内项目名称不可重复。"
+            disabled={submitting}
+          >
+            {(controlProps) => (
+              <Input
+                {...controlProps}
+                ref={inputRef}
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="例如：AirPLM、GateFlow、技术研发手册…"
+                maxLength={64}
+                disabled={submitting}
+              />
+            )}
+          </FormField>
 
           {/* Default Locale */}
-          <div>
-            <label
-              htmlFor="project-locale-select"
-              className="block text-xs font-semibold text-slate-700 mb-1"
-            >
-              默认语言 (Default Locale) <span className="text-red-500">*</span>
-            </label>
-            <UiSelect
-              id="project-locale-select"
-              value={defaultLocale}
-              onChange={setDefaultLocale}
-              disabled={submitting}
-              sizeVariant="md"
-              options={[
-                { value: "zh-CN", label: "中文（简体）(zh-CN)" },
-                { value: "en-US", label: "English (en-US)" },
-                { value: "ja-JP", label: "日本語 (ja-JP)" },
-              ]}
-            />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              用于新建文档及发布站点的基础语言环境。
-            </span>
-          </div>
+          <FormField
+            id="project-locale-select"
+            label="默认语言 (Default Locale)"
+            required
+            description="用于新建文档及发布站点的基础语言环境。"
+            disabled={submitting}
+          >
+            {(controlProps) => (
+              <Select
+                value={defaultLocale}
+                onValueChange={setDefaultLocale}
+                disabled={submitting}
+              >
+                <SelectTrigger
+                  id={controlProps.id}
+                  aria-required={controlProps["aria-required"]}
+                  aria-describedby={controlProps["aria-describedby"]}
+                  className="w-full"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="zh-CN">中文（简体）(zh-CN)</SelectItem>
+                  <SelectItem value="en-US">English (en-US)</SelectItem>
+                  <SelectItem value="ja-JP">日本語 (ja-JP)</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </FormField>
 
           {/* Project Template (Initialization Only) */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <div className="space-y-1.5">
+            <Label className="text-[13px] font-medium">
               初始化模板 (Project Template)
-            </label>
-            <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/60 space-y-2">
+            </Label>
+            <RadioGroup
+              value={template}
+              onValueChange={(val) => {
+                if (val === "blank") setTemplate("blank");
+              }}
+              className="rounded-lg border border-border bg-muted/40 p-3"
+            >
               <div className="flex items-start gap-2.5">
-                <input
-                  type="radio"
+                <RadioGroupItem
+                  value="blank"
                   id="template-blank"
-                  name="project-template"
-                  checked={template === "blank"}
-                  onChange={() => setTemplate("blank")}
-                  className="mt-0.5 text-brand-600 focus:ring-brand-500 cursor-pointer"
+                  className="mt-0.5"
                 />
-                <label
+                <Label
                   htmlFor="template-blank"
-                  className="text-xs font-medium text-slate-800 cursor-pointer"
+                  className="block cursor-pointer text-xs leading-snug font-medium text-foreground"
                 >
-                  空白项目 (Blank Project)
-                  <p className="text-[11px] text-slate-500 font-normal mt-0.5">
+                  <span>空白项目 (Blank Project)</span>
+                  <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground">
                     从零创建空项目结构。遵循 ADR-009 与设计冻结决定：Project
                     Template 仅用于创建时一次性初始化，不形成永久项目类型实体。
-                  </p>
-                </label>
+                  </span>
+                </Label>
               </div>
-            </div>
+            </RadioGroup>
           </div>
 
-          {/* Modal Actions */}
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
-            <button
+          <DialogFooter className="border-t border-border pt-3">
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
               disabled={submitting}
-              className="h-8 px-4 text-xs font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             >
               取消
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              disabled={submitting || !name.trim()}
-              className="h-8 px-4 text-xs font-medium text-white bg-brand-700 hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              loading={submitting}
+              loadingText="创建中…"
+              disabled={!name.trim()}
             >
-              {submitting ? (
-                <>
-                  <Icon name="sync" size={14} className="animate-spin" />
-                  <span>创建中…</span>
-                </>
-              ) : (
-                <>
-                  <Icon name="add" size={16} />
-                  <span>创建项目</span>
-                </>
-              )}
-            </button>
-          </div>
+              <ConsoleIcon name="add" size={16} />
+              <span>创建项目</span>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

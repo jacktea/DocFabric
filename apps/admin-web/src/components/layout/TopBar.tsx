@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import { Button, ConsoleIcon, Separator } from "@docfabric/ui";
 import type { Organization, Project, OperatorUser } from "../../types.ts";
-import { Icon } from "../common/Icon.tsx";
 import { UserMenu } from "./UserMenu.tsx";
 
 interface TopBarProps {
@@ -28,75 +28,85 @@ export const TopBar: React.FC<TopBarProps> = ({
   onBeforeLogout,
 }) => {
   return (
-    <header className="console-palette h-14 w-full bg-[var(--console-surface)] border-b border-[var(--console-line)] flex items-center justify-between gap-2 px-3 sm:px-4 shrink-0 z-40">
+    <header className="console-palette z-40 flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:px-4">
       {/* Left: Brand + Breadcrumbs */}
-      <div className="flex flex-1 sm:flex-initial sm:min-w-0 items-center gap-2 sm:gap-3 min-w-0">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-3">
         {onOpenNavDrawer && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
             onClick={onOpenNavDrawer}
             aria-label={
               activeScope === "project" ? "打开项目导航" : "打开组织导航"
             }
             aria-haspopup="dialog"
-            className="lg:hidden console-button h-9 w-9 p-0"
+            className="size-10 lg:hidden"
           >
-            <Icon name="menu" size={18} />
-          </button>
+            <ConsoleIcon name="menu" size={18} />
+          </Button>
         )}
-        <button
-          onClick={onNavigateToHub}
-          className="shrink-0 rounded-lg"
-          title="返回项目中心"
-        >
-          <div className="w-8 h-8 rounded-lg bg-[var(--console-accent)] flex items-center justify-center text-[var(--console-on-accent)] font-semibold text-xs select-none">
-            DF
-          </div>
-        </button>
 
-        <div className="hidden sm:block h-4 w-px shrink-0 bg-[var(--console-line)]"></div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onNavigateToHub}
+          className="size-8 shrink-0 rounded-lg bg-primary p-0 text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground"
+          title="返回项目中心"
+          aria-label="DF 返回项目中心"
+        >
+          <span
+            aria-hidden="true"
+            className="text-xs font-semibold select-none"
+          >
+            DF
+          </span>
+        </Button>
+
+        <Separator
+          orientation="vertical"
+          className="hidden h-4 shrink-0 sm:block"
+        />
 
         <nav
           aria-label="面包屑"
-          className="flex min-w-0 items-center gap-2 text-[13px] text-[var(--console-secondary)] font-medium"
+          className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-secondary-foreground"
         >
-          <button
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
             onClick={onNavigateToHub}
-            className="hidden sm:block min-w-0 max-w-36 hover:text-[var(--console-ink)] transition-colors truncate"
+            className="hidden h-auto min-w-0 max-w-36 justify-start truncate p-0 text-[13px] font-medium text-secondary-foreground hover:text-foreground hover:no-underline sm:inline-flex"
           >
-            {currentOrg.name}
-          </button>
+            <span className="truncate">{currentOrg.name}</span>
+          </Button>
 
           <span
             aria-hidden="true"
-            className="hidden sm:inline shrink-0 text-[var(--console-muted)]"
+            className="hidden shrink-0 text-muted-foreground sm:inline"
           >
             /
           </span>
 
           {activeScope === "project" && currentProject ? (
             <>
-              <span className="hidden sm:block max-w-36 text-[var(--console-secondary)] truncate">
+              <span className="hidden max-w-36 truncate text-secondary-foreground sm:block">
                 {currentProject.name}
               </span>
               <span
                 aria-hidden="true"
-                className="hidden sm:inline shrink-0 text-[var(--console-muted)]"
+                className="hidden shrink-0 text-muted-foreground sm:inline"
               >
                 /
               </span>
-              <span
-                aria-current="page"
-                className="text-[var(--console-ink)] truncate"
-              >
+              <span aria-current="page" className="truncate text-foreground">
                 {pageTitle}
               </span>
             </>
           ) : (
-            <span
-              aria-current="page"
-              className="text-[var(--console-ink)] truncate"
-            >
+            <span aria-current="page" className="truncate text-foreground">
               {pageTitle}
             </span>
           )}
@@ -106,7 +116,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       {search}
 
       {/* Right: User Account & Theme Menu */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex shrink-0 items-center gap-1">
         <UserMenu user={user} onBeforeLogout={onBeforeLogout} />
       </div>
     </header>

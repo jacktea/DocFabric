@@ -6,16 +6,18 @@
     {
       "path": "apps/admin-web/src/App.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "ceb5debcac516757321aedc1e16a8528f7ea1490d1aef7c9792c7b0fa9989866",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui ThemeProvider/initializeConsoleTheme/Toaster/TooltipProvider/Alert/Button/Card/ConsoleIcon and AsyncState with hubLoadSeqRef/enterProjectSeqRef async race guards while preserving undefined project counts when loading/errored."
     },
     {
       "path": "apps/admin-web/src/auth/AuthProvider.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "dba610b7744fb055b5d7a73d98c3c3774229b8c95d1009321a95dced1152494c",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Verified auth/session lifecycle, multi-org selection, must_change transition, switchOrganization, logout cleanup, and 401/password-change event handling with real Core/PostgreSQL regression; no markup changes required."
     },
     {
       "path": "apps/admin-web/src/components/analytics/AnalyticsDashboardView.tsx",
@@ -132,16 +134,18 @@
     {
       "path": "apps/admin-web/src/components/auth/ForcePasswordChange.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "59db75c669b64bddb3159d16625c5aae3b71722f6bcfd7628e279e6765a6ab13",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui Card/Input/Button/Alert/ConsoleIcon and patterns FormField with semantic <main>/<h1> heading hierarchy and preserved temp-password validation/logout behavior."
     },
     {
       "path": "apps/admin-web/src/components/auth/LoginPage.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "ffc8142b792124ad18c49fe09f72a795c2730e218c8815d9b73411d481212c9b",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui Card/Input/Button/Alert/Separator/ConsoleIcon and patterns FormField with semantic <main>/<h1> hierarchy, multi-org selection, back-to-login password clear, SSO check, and zero credential persistence."
     },
     {
       "path": "apps/admin-web/src/components/common/ConsoleLayout.tsx",
@@ -340,30 +344,34 @@
     {
       "path": "apps/admin-web/src/components/hub/CreateProjectModal.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "a85aeba28cc79e00dcb39c848a0bcb988f94725910e3b8088a33b4ed78254b44",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui Dialog/Select/RadioGroup/Input/Button/Alert and patterns FormField with opener focus restoration, duplicate 409 input retention, and submitting double-click guard."
     },
     {
       "path": "apps/admin-web/src/components/hub/ProjectCard.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "588a40063edf64b7df8e6333cc4ffceb0457dd76550586baa13f4592d7e34c6b",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui Card/Button/ConsoleIcon and patterns StatusBadge without fabricated metrics when unavailable."
     },
     {
       "path": "apps/admin-web/src/components/hub/ProjectFilterToolbar.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "f86a02787c677b370283e79c6771fa21c54cd0394a391dce2bce7c9d09c6e794",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated onto patterns FilterToolbar with @docfabric/ui Button group view-mode toggle and metricsAvailable support."
     },
     {
       "path": "apps/admin-web/src/components/hub/ProjectHub.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e7710505469bc5de96e636e0048dfebff22a1e548f9fa0da35592581ca2129ce",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated onto patterns PageShell/PageHeader/AsyncState/StatusBadge and @docfabric/ui Card/Button/Alert/Sonner toast; preserves honest 加载中/未就绪 project count states and 403/404 enter-project alerts."
     },
     {
       "path": "apps/admin-web/src/components/identity/ApiTokensView.tsx",
@@ -382,59 +390,67 @@
     {
       "path": "apps/admin-web/src/components/layout/NavigationDrawer.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "bd6ba971176d003171f7d95d11f54e4f6c539af25059224ef1f22606d1c8362e",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui Sheet with desktop >=1024px auto-close, Esc focus restoration to opener, and smart guard preserving route-navigated target focus."
     },
     {
       "path": "apps/admin-web/src/components/layout/OrgSidebar.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "016f96d4f5809e769a45e5ec5e0f63de21970caa6215246d0527ceb304ab1987",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui Popover/ConsoleIcon and patterns StatusBadge with bg-accent text-accent-foreground contrast compliance and conditional OrgSwitcherPopover."
     },
     {
       "path": "apps/admin-web/src/components/layout/OrgSwitcherPopover.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e898be97c9d8d8d1f0bf019fd3ac4929d08edd5281745e73619126b91fbe14e8",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated inside @docfabric/ui PopoverContent using ScrollArea, Input, ConsoleIcon, and patterns StatusBadge."
     },
     {
       "path": "apps/admin-web/src/components/layout/ProjectSidebar.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "7a4b5c70a5575920314baab551a150a83a267d5df0fb8792568ccd06da4a06a1",
-      "evidence": null,
-      "p2_t054_note": "Tailwind v4 important suffix (!justify-start -> justify-start!); component migration remains Planned in P2-T057"
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t054_note": "Tailwind v4 important suffix (!justify-start -> justify-start!); component migration remains Planned in P2-T057",
+      "p2_t057_note": "Migrated to @docfabric/ui Popover/Button/ConsoleIcon and patterns StatusBadge with bg-accent text-accent-foreground contrast compliance and strict absence of OrgSwitcher inside Project scope."
     },
     {
       "path": "apps/admin-web/src/components/layout/ProjectSwitcherPopover.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "1372846e1af0021d47a7543e67acc3d4c9217ec6c1427f4ab283beeb94b46dfe",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated inside @docfabric/ui PopoverContent using ScrollArea, Input, Button, ConsoleIcon, and currentOrg.id-filtered project list."
     },
     {
       "path": "apps/admin-web/src/components/layout/ThemeSwitcher.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "4d8b20e6c5dd7070255f34a7d2dccef2beb5d77197c6d8b4d3eda41b8a278065",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated directly onto @docfabric/ui useConsoleTheme/CONSOLE_THEMES/CONSOLE_THEME_ORDER, Popover, and Button supporting pine/slate/warm/midnight + system persistence."
     },
     {
       "path": "apps/admin-web/src/components/layout/TopBar.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "f8ee5fab29938ada475146a1ed660cd0f3becfd9fb36ab08177881c55b681702",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui Button/ConsoleIcon/Separator with 40px responsive drawer button and WCAG 2.5.3 compliant DF return-to-hub label."
     },
     {
       "path": "apps/admin-web/src/components/layout/UserMenu.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "d66f4a6201d92e8b6b4139f5143ff4eae5b9609f68752574a6c17a044e25d58a",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated to @docfabric/ui Popover + Dialog and patterns FormField with decoupled Popover->Dialog focus transition, onBeforeLogout guard preservation, and Esc trigger focus return."
     },
     {
       "path": "apps/admin-web/src/components/members/MembersPermissionsView.tsx",
@@ -446,9 +462,10 @@
     {
       "path": "apps/admin-web/src/components/onboarding/OnboardingPanel.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "1db27fd711888310087240b87ec85eaae12f3ec1d1c2e5f6eaf12204300b297a",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated onto patterns PageShell/PageHeader/Section/StatusBadge and @docfabric/ui Progress/Alert/Button/ConsoleIcon with WCAG AA contrast fix for selected unverifiable/secondary items."
     },
     {
       "path": "apps/admin-web/src/components/organizations/OrganizationMembersView.tsx",
@@ -475,23 +492,26 @@
     {
       "path": "apps/admin-web/src/components/search/HighlightText.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "3eb877ddc930462d6bf08efb5f150bd547ae942fbcc0a86c910b1063411c42c2",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated <mark> snippet highlight styling to semantic bg-warning-surface text-warning-surface-foreground tokens for light/dark theme contrast."
     },
     {
       "path": "apps/admin-web/src/components/search/ProjectQuickSearch.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "8500522b5cda7ce6c04eef0b097fdcab6295b7270beed5a337a182de2817ce79",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated desktop inline search + anchored region popover and mobile <sm Dialog trigger onto @docfabric/ui and patterns StatusBadge; removed invalid aria-expanded from textbox, preserving editor mount and filter/input state across open/close/navigation."
     },
     {
       "path": "apps/admin-web/src/components/search/ProjectSearchView.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "69c545a01dc448b11a1d31012f77d376debaba0caaffa0c3911719aeaeb1f41b",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated onto patterns ListPage, FilterToolbar, AsyncState, StatusBadge, PaginationBar, and @docfabric/ui Card/Button/ConsoleIcon with AbortController + sequence guard against stale responses."
     },
     {
       "path": "apps/admin-web/src/components/settings/ProjectSettingsView.tsx",
@@ -503,16 +523,18 @@
     {
       "path": "apps/admin-web/src/components/shell/ProjectAppShell.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "55c526affcb49dd332a2dfd49f93792b8a77f9a3d63ec948ba7467f5cdc5a2d4",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated shell layout surface tokens and NavigationDrawer Sheet integration while preserving Project-scoped switcher separation."
     },
     {
       "path": "apps/admin-web/src/components/shell/WorkspaceSlot.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "aab5f6a3f13d0ec8d1fcdcbc6e312d2b7b070f74b134656250a933b2f62477eb",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Migrated onto patterns AsyncState (loading), PageShell, StatusBadge, and @docfabric/ui Card/ConsoleIcon."
     },
     {
       "path": "apps/admin-web/src/components/sites/PreviewReader.tsx",
@@ -714,9 +736,10 @@
     {
       "path": "apps/admin-web/src/main.tsx",
       "issue": "P2-T057",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e2e489ff625d32ba0a8302e104af18f139d20ecc05893ec780772fc77e597441",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T057.md",
+      "p2_t057_note": "Verified entry styling import order (tokens/styles before App/ThemeProvider) across all 4 console themes and system preference; no markup changes required."
     },
     {
       "path": "apps/admin-web/src/theme/ThemeProvider.tsx",
@@ -892,5 +915,19 @@
       "apps/admin-web/src/components/common/ListStates.tsx"
     ],
     "note": "P2-T056 reusable page compositions, 9 core patterns, separated basic vs TanStack server-paginated tables, and two real business pattern samples (OrganizationSettings & VersionManagementView) completed; remaining business pages P2-T057..P2-T066 stay Planned."
+  },
+  "p2_t057_shell_hub_search": {
+    "date": "2026-11-17",
+    "status": "Done",
+    "evidence": "docs/issues/evidence/P2-T057.md",
+    "boundary_guard": "apps/admin-web/scripts/check-ui-boundaries.mjs",
+    "pattern_adaptations": [
+      "apps/admin-web/src/components/patterns/PageHeader.tsx (added optional data-testid prop on PageShell/ListPage/SettingsPage)",
+      "apps/admin-web/src/components/patterns/FilterToolbar.tsx (added onSearchClear, searchInputRef, searchInputTestId props)"
+    ],
+    "browser_selector_adaptation": [
+      "scripts/admin-search-navigation-browser.mjs (scoped search input locator to main with exact match so Header quick search and ProjectSearchView search inputs remain distinct)"
+    ],
+    "note": "Migrated login/force-password-change, layout topbar/sidebars/switchers/theme/user menus/drawer, ProjectAppShell/WorkspaceSlot, ProjectHub/cards/filter/create-modal, OnboardingPanel, and ProjectQuickSearch/ProjectSearchView/HighlightText onto @docfabric/ui and @/components/patterns while keeping OrganizationSettings/VersionManagementView untouched; P2-T058..P2-T066 remain Planned."
   }
 }

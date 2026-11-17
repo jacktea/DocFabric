@@ -1,20 +1,23 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, MouseEvent } from "react";
+import {
+  Button,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+} from "@docfabric/ui";
 import {
   projectSearchService,
   type ProjectSearchHit,
   type ProjectSearchResult,
 } from "../../services/searchService.ts";
 import type { Project } from "../../types.ts";
-import { Icon } from "../common/Icon.tsx";
 import { errorStatus } from "../common/listStates.ts";
+import { StatusBadge, type StatusTone } from "../patterns/StatusBadge.tsx";
 import { HighlightText } from "./HighlightText.tsx";
 import {
   projectSearchHitHref,
@@ -35,38 +38,20 @@ type QuickSearchState =
 const limit = 6;
 const triggerLabel = "搜索知识、FAQ、API…";
 
-const hitStatusCopy: Record<string, { label: string; className: string }> = {
-  draft: {
-    label: "草稿",
-    className: "border-blue-200 bg-blue-50 text-blue-700",
-  },
-  in_review: {
-    label: "审核中",
-    className: "border-amber-200 bg-amber-50 text-amber-700",
-  },
-  approved: {
-    label: "已批准",
-    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  },
-  archived: {
-    label: "已归档",
-    className:
-      "border-[var(--console-line)] bg-[var(--console-hover)] text-[var(--console-muted)]",
-  },
+const hitStatusCopy: Record<string, { label: string; tone: StatusTone }> = {
+  draft: { label: "草稿", tone: "info" },
+  in_review: { label: "审核中", tone: "warning" },
+  approved: { label: "已批准", tone: "success" },
+  archived: { label: "已归档", tone: "neutral" },
 };
 
-function hitStatusBadge(hit: ProjectSearchHit) {
+function hitStatusBadge(
+  hit: ProjectSearchHit,
+): { label: string; tone: StatusTone } | undefined {
   if (hit.kind === "api_contract") {
     return hit.lifecycle === "archived"
-      ? {
-          label: "已归档",
-          className:
-            "border-[var(--console-line)] bg-[var(--console-hover)] text-[var(--console-muted)]",
-        }
-      : {
-          label: "已启用",
-          className: "border-emerald-200 bg-emerald-50 text-emerald-700",
-        };
+      ? { label: "已归档", tone: "neutral" }
+      : { label: "已启用", tone: "success" };
   }
   return hit.editorialState ? hitStatusCopy[hit.editorialState] : undefined;
 }
@@ -95,10 +80,12 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const desktopPanelRef = useRef<HTMLDivElement>(null);
   const mobileLauncherRef = useRef<HTMLButtonElement>(null);
+  const mobileInputRef = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
   const lastSubmittedRef = useRef("");
   const suppressFocusReopenRef = useRef(false);
   const desktopPanelId = useId();
+  const mobileTitleId = useId();
 
   const [input, setInput] = useState("");
   const [state, setState] = useState<QuickSearchState>({ kind: "idle" });
@@ -201,6 +188,8 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
     setDesktopPanelDismissed(false);
     if (focusTarget === "desktop") {
       desktopInputRef.current?.focus();
+    } else {
+      mobileInputRef.current?.focus();
     }
   }
 
@@ -268,10 +257,10 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
 
   return (
     <>
-      {/* 桌面端（>= sm）：TopBar 原位直接输入，下方展开结果 Popover */}
+      {/* 桌面端（>= sm）：TopBar 原位直接输入，下方展开结果浮层 */}
       <div
         ref={containerRef}
-        className="relative hidden sm:flex sm:mx-4 sm:w-auto sm:min-w-[12rem] sm:max-w-md sm:flex-1"
+        className="relative hidden sm:mx-4 sm:flex sm:w-auto sm:min-w-[12rem] sm:max-w-md sm:flex-1"
       >
         <form
           onSubmit={handleDesktopSubmit}
@@ -279,17 +268,16 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
           aria-label={`在 ${project.name} 中快速搜索`}
           className="relative flex w-full items-center"
         >
-          <Icon
+          <ConsoleIcon
             name="search"
             size={17}
-            className="pointer-events-none absolute left-3 text-[var(--console-muted)]"
+            className="pointer-events-none absolute left-3 text-muted-foreground"
           />
-          <input
+          <Input
             ref={desktopInputRef}
             type="text"
             inputMode="search"
             aria-label="项目快速搜索关键词"
-            aria-expanded={desktopOpen}
             aria-controls={desktopOpen ? desktopPanelId : undefined}
             autoComplete="off"
             placeholder={triggerLabel}
@@ -304,28 +292,29 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
             }}
             onClick={() => reopenDesktopPanelIfReady()}
             onKeyDown={handleDesktopInputKeyDown}
-            className={`h-9 w-full rounded-lg border border-[var(--console-line)] bg-[var(--console-surface)] pl-9 text-[13px] text-[var(--console-ink)] placeholder:text-[var(--console-muted)] focus:border-[var(--console-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--console-accent)] ${
-              input ? "pr-20" : "pr-14"
-            }`}
+            className={`pl-9 ${input ? "pr-20" : "pr-14"}`}
           />
           <div className="absolute inset-y-0 right-1 flex items-center gap-1">
             {input && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 aria-label="清空项目搜索"
                 onClick={() => clearInput("desktop")}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--console-muted)] hover:bg-[var(--console-hover)] hover:text-[var(--console-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent)]"
+                className="text-muted-foreground hover:text-foreground"
               >
-                <Icon name="close" size={14} />
-              </button>
+                <ConsoleIcon name="close" size={14} />
+              </Button>
             )}
-            <button
+            <Button
               type="submit"
+              size="xs"
               disabled={!input.trim()}
-              className="h-7 shrink-0 rounded-md bg-[var(--console-accent)] px-2.5 text-xs font-medium text-[var(--console-on-accent)] transition-colors hover:bg-[var(--console-accent-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent)] disabled:bg-[var(--console-hover)] disabled:text-[var(--console-muted)]"
+              className="h-7 px-2.5 text-xs"
             >
               搜索
-            </button>
+            </Button>
           </div>
         </form>
 
@@ -336,19 +325,21 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
             role="region"
             aria-label={`搜索 ${project.name}`}
             onKeyDown={handleDesktopPanelKeyDown}
-            className="fixed inset-x-3 top-[3.75rem] z-50 mx-auto max-w-2xl overflow-hidden rounded-xl border border-[var(--console-line)] bg-[var(--console-surface)] text-[var(--console-ink)] shadow-xl lg:inset-x-auto lg:mx-0 lg:absolute lg:left-1/2 lg:top-[calc(100%+0.5rem)] lg:w-[40rem] lg:-translate-x-1/2"
+            className="fixed inset-x-3 top-[3.75rem] z-50 mx-auto max-w-2xl overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl lg:absolute lg:inset-x-auto lg:top-[calc(100%+0.5rem)] lg:left-1/2 lg:mx-0 lg:w-[40rem] lg:-translate-x-1/2"
           >
             <div className="flex max-h-[calc(100dvh-5rem)] flex-col">
-              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--console-line)] bg-[var(--console-sidebar)] px-4 py-2 text-xs text-[var(--console-muted)]">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground">
                 <span className="truncate">{desktopHeaderSummary}</span>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   aria-label="关闭项目搜索"
                   onClick={() => dismissDesktopPanel(true)}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--console-muted)] hover:bg-[var(--console-hover)] hover:text-[var(--console-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent)]"
+                  className="text-muted-foreground hover:text-foreground"
                 >
-                  <Icon name="close" size={15} />
-                </button>
+                  <ConsoleIcon name="close" size={15} />
+                </Button>
               </div>
               <QuickSearchResultsBody
                 project={project}
@@ -365,163 +356,121 @@ export function ProjectQuickSearch({ project, demo }: ProjectQuickSearchProps) {
         )}
       </div>
 
-      {/* 窄屏（< sm）：TopBar 保留搜索图标按钮，点击后展开全宽搜索弹层 */}
-      <button
+      {/* 窄屏（< sm）：TopBar 保留搜索图标按钮，点击后展开顶置搜索弹层 */}
+      <Button
         ref={mobileLauncherRef}
         type="button"
+        variant="outline"
+        size="icon"
         aria-label={triggerLabel}
         aria-haspopup="dialog"
         aria-expanded={mobileOpen}
-        onClick={(event) => {
-          event.currentTarget.focus();
-          setMobileOpen(true);
-        }}
-        className="console-button h-9 w-9 p-0 sm:hidden"
+        onClick={() => setMobileOpen(true)}
+        className="size-10 sm:hidden"
       >
-        <Icon name="search" size={18} className="shrink-0" />
-      </button>
-      {mobileOpen && (
-        <MobileQuickSearchDialog
-          project={project}
-          demo={demo}
-          input={input}
-          state={state}
-          onInputChange={handleInputChange}
-          onClear={() => clearInput("mobile")}
-          onSearch={runSearch}
-          onClose={() => {
-            setMobileOpen(false);
+        <ConsoleIcon name="search" size={18} />
+      </Button>
+
+      <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+        <DialogContent
+          aria-labelledby={mobileTitleId}
+          showCloseButton={false}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            mobileInputRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
             mobileLauncherRef.current?.focus();
           }}
-        />
-      )}
-    </>
-  );
-}
-
-function MobileQuickSearchDialog({
-  project,
-  demo,
-  input,
-  state,
-  onInputChange,
-  onClear,
-  onSearch,
-  onClose,
-}: ProjectQuickSearchProps & {
-  input: string;
-  state: QuickSearchState;
-  onInputChange: (next: string) => void;
-  onClear: () => void;
-  onSearch: () => Promise<void>;
-  onClose: () => void;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const titleId = useId();
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    inputRef.current?.focus();
-    return () => {
-      dialog?.close();
-    };
-  }, []);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void onSearch();
-  }
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      className="fixed inset-x-0 bottom-auto top-3 m-0 mx-auto w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-xl border border-[var(--console-line)] bg-[var(--console-surface)] p-0 text-[var(--console-ink)] shadow-2xl backdrop:bg-slate-900/30"
-    >
-      <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
-        <form
-          onSubmit={submit}
-          className="shrink-0 border-b border-[var(--console-line)] p-3"
+          className="top-3 translate-y-0 w-[calc(100%-1.5rem)] max-w-2xl gap-0 overflow-hidden p-0"
         >
-          <h2
-            id={titleId}
-            className="mb-2 truncate text-xs font-medium text-[var(--console-muted)]"
-          >
-            搜索 {project.name}
-          </h2>
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Icon
-                name="search"
-                size={18}
-                className="pointer-events-none absolute left-3 top-3 text-[var(--console-muted)]"
-              />
-              <input
-                ref={inputRef}
-                type="text"
-                inputMode="search"
-                aria-label="项目快速搜索关键词"
-                autoComplete="off"
-                placeholder={triggerLabel}
-                value={input}
-                onChange={(event) => onInputChange(event.target.value)}
-                className={`h-11 w-full rounded-lg border border-[var(--console-line)] bg-[var(--console-surface)] pl-10 text-base text-[var(--console-ink)] placeholder:text-[var(--console-muted)] focus:border-[var(--console-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--console-accent)] ${
-                  input ? "pr-9" : "pr-2"
-                }`}
-              />
-              {input && (
-                <button
-                  type="button"
-                  aria-label="清空项目搜索"
-                  onClick={() => {
-                    onClear();
-                    inputRef.current?.focus();
-                  }}
-                  className="absolute right-1.5 top-2 flex h-7 w-7 items-center justify-center rounded-md text-[var(--console-muted)] hover:bg-[var(--console-hover)] hover:text-[var(--console-ink)]"
+          <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void runSearch();
+              }}
+              className="shrink-0 border-b border-border p-3"
+            >
+              <DialogHeader className="mb-2 text-left">
+                <DialogTitle
+                  id={mobileTitleId}
+                  className="truncate text-xs font-medium text-muted-foreground"
                 >
-                  <Icon name="close" size={14} />
-                </button>
-              )}
-            </div>
-            <button
-              type="submit"
-              disabled={!input.trim()}
-              className="h-11 shrink-0 rounded-lg bg-[var(--console-accent)] px-3 text-sm font-medium text-[var(--console-on-accent)] hover:bg-[var(--console-accent-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent)] focus-visible:ring-offset-2 disabled:bg-[var(--console-hover)] disabled:text-[var(--console-muted)]"
-            >
-              搜索
-            </button>
-            <button
-              type="button"
-              aria-label="关闭项目搜索"
-              onClick={onClose}
-              className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--console-muted)] hover:bg-[var(--console-hover)] hover:text-[var(--console-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent)]"
-            >
-              <Icon name="close" size={19} />
-            </button>
-          </div>
-        </form>
+                  搜索 {project.name}
+                </DialogTitle>
+                <DialogDescription className="sr-only">
+                  输入关键词搜索当前项目已授权内容
+                </DialogDescription>
+              </DialogHeader>
 
-        <QuickSearchResultsBody
-          project={project}
-          demo={demo}
-          state={state}
-          onRetry={() => {
-            inputRef.current?.focus();
-            void onSearch();
-          }}
-          onClose={onClose}
-        />
-      </div>
-    </dialog>
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <ConsoleIcon
+                    name="search"
+                    size={18}
+                    className="pointer-events-none absolute top-3 left-3 text-muted-foreground"
+                  />
+                  <Input
+                    ref={mobileInputRef}
+                    type="text"
+                    inputMode="search"
+                    aria-label="项目快速搜索关键词"
+                    autoComplete="off"
+                    placeholder={triggerLabel}
+                    value={input}
+                    onChange={(event) => handleInputChange(event.target.value)}
+                    className={`h-11 pl-10 text-base ${input ? "pr-9" : "pr-2"}`}
+                  />
+                  {input && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="清空项目搜索"
+                      onClick={() => clearInput("mobile")}
+                      className="absolute top-2.5 right-1.5 text-muted-foreground hover:text-foreground"
+                    >
+                      <ConsoleIcon name="close" size={14} />
+                    </Button>
+                  )}
+                </div>
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={!input.trim()}
+                  className="h-11 shrink-0 px-3"
+                >
+                  搜索
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label="关闭项目搜索"
+                  onClick={() => setMobileOpen(false)}
+                  className="h-11 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  <ConsoleIcon name="close" size={19} />
+                </Button>
+              </div>
+            </form>
+
+            <QuickSearchResultsBody
+              project={project}
+              demo={demo}
+              state={state}
+              onRetry={() => {
+                mobileInputRef.current?.focus();
+                void runSearch();
+              }}
+              onClose={() => setMobileOpen(false)}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -546,10 +495,7 @@ function QuickSearchResultsBody({
 
   if (state.kind === "loading") {
     return (
-      <p
-        role="status"
-        className="px-4 py-5 text-sm text-[var(--console-muted)]"
-      >
+      <p role="status" className="px-4 py-5 text-sm text-muted-foreground">
         正在搜索…
       </p>
     );
@@ -560,7 +506,7 @@ function QuickSearchResultsBody({
     const loginRequired = state.status === 401;
     return (
       <div className="flex items-center justify-between gap-3 px-4 py-4 text-sm">
-        <p role="alert" className="text-[var(--console-secondary)]">
+        <p role="alert" className="text-secondary-foreground">
           {denied
             ? "当前账号无法搜索此项目。"
             : loginRequired
@@ -570,14 +516,16 @@ function QuickSearchResultsBody({
                 : "搜索失败，请重试。"}
         </p>
         {!denied && !loginRequired && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             data-quick-retry="true"
-            className="shrink-0 rounded px-2 py-1 font-medium text-[var(--console-accent)] hover:bg-[var(--console-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--console-accent)]"
+            className="shrink-0 font-medium text-primary"
             onClick={onRetry}
           >
             重试检索
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -597,7 +545,7 @@ function QuickSearchResultsBody({
       {results.length > 0 ? (
         <ul
           aria-label="搜索结果"
-          className="min-h-0 divide-y divide-[var(--console-line)]/60 overflow-y-auto p-1.5"
+          className="min-h-0 divide-y divide-border/60 overflow-y-auto p-1.5"
         >
           {results.map(({ hit, href }) => {
             const kind = searchKindCopy[hit.kind];
@@ -610,40 +558,41 @@ function QuickSearchResultsBody({
                 <a
                   href={href}
                   onClick={closeOnNavigation}
-                  className="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-[var(--console-hover)] focus-visible:bg-[var(--console-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--console-accent)]"
+                  className="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                 >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--console-sidebar)] text-[var(--console-secondary)]">
-                    <Icon name={kind.icon} size={17} />
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-secondary-foreground">
+                    <ConsoleIcon name={kind.icon} size={17} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--console-ink)]">
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
                         <HighlightText text={titleText} />
                       </span>
                       {status && (
-                        <span
-                          className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium leading-none ${status.className}`}
+                        <StatusBadge
+                          tone={status.tone}
+                          className="px-1.5 py-0 text-[10px]"
                         >
                           {status.label}
-                        </span>
+                        </StatusBadge>
                       )}
                     </span>
                     {bodyContext && (
                       <span
                         data-testid="quick-search-snippet"
-                        className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--console-secondary)]"
+                        className="mt-1 line-clamp-2 text-xs leading-relaxed text-secondary-foreground"
                       >
                         <HighlightText text={bodyContext} />
                       </span>
                     )}
-                    <span className="mt-1 block truncate text-[11px] text-[var(--console-muted)]">
+                    <span className="mt-1 block truncate text-[11px] text-muted-foreground">
                       {hitMetaSummary(hit)}
                     </span>
                   </span>
-                  <Icon
+                  <ConsoleIcon
                     name="arrow_forward"
                     size={17}
-                    className="mt-1 shrink-0 text-[var(--console-muted)]"
+                    className="mt-1 shrink-0 text-muted-foreground"
                   />
                 </a>
               </li>
@@ -651,10 +600,7 @@ function QuickSearchResultsBody({
           })}
         </ul>
       ) : (
-        <p
-          role="status"
-          className="px-4 py-5 text-sm text-[var(--console-muted)]"
-        >
+        <p role="status" className="px-4 py-5 text-sm text-muted-foreground">
           {state.result.total === 0
             ? "未找到匹配的内容。"
             : "请在完整搜索页查看结果。"}
@@ -664,7 +610,7 @@ function QuickSearchResultsBody({
         <a
           href={projectSearchHref(project.id, state.query, demo)}
           onClick={closeOnNavigation}
-          className="shrink-0 border-t border-[var(--console-line)] px-4 py-3 text-sm font-medium text-[var(--console-accent)] hover:bg-[var(--console-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--console-accent)]"
+          className="shrink-0 border-t border-border px-4 py-3 text-sm font-medium text-primary transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         >
           查看全部 {state.result.total} 条结果
         </a>

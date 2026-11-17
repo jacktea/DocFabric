@@ -3,7 +3,7 @@ import { parseHighlightTokens } from "./highlightTokens.ts";
 
 export function HighlightText({
   text,
-  markClassName = "rounded-sm bg-amber-200/90 px-0.5 font-medium text-slate-950",
+  markClassName = "rounded-sm bg-warning-surface px-0.5 font-medium text-warning-surface-foreground",
 }: {
   text: string;
   markClassName?: string;

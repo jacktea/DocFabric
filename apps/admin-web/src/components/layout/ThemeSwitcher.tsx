@@ -1,11 +1,16 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Icon } from "../common/Icon.tsx";
-import { useConsoleTheme } from "../../theme/ThemeProvider.tsx";
+import React, { useState } from "react";
 import {
+  Button,
+  ConsoleIcon,
   CONSOLE_THEMES,
   CONSOLE_THEME_ORDER,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  useConsoleTheme,
   type ConsoleThemePreference,
-} from "../../theme/consoleThemes.ts";
+} from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
 
 interface ThemeOptionListProps {
   onSelect?: () => void;
@@ -25,77 +30,83 @@ export const ThemeOptionList: React.FC<ThemeOptionListProps> = ({
 
   return (
     <div className={compact ? "space-y-1" : "space-y-1.5"}>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         role="menuitemradio"
         aria-checked={preference === "system"}
         onClick={() => choose("system")}
-        className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+        className={cn(
+          "h-auto w-full justify-between gap-2 px-2.5 py-1.5 text-left text-xs font-normal",
           preference === "system"
-            ? "bg-[var(--console-selected)] text-[var(--console-accent)] font-medium"
-            : "text-[var(--console-secondary)] hover:bg-[var(--console-hover)]"
-        }`}
+            ? "bg-accent text-accent-foreground font-medium hover:bg-accent hover:text-accent-foreground"
+            : "text-secondary-foreground",
+        )}
       >
-        <span className="flex items-center gap-2 min-w-0">
-          <Icon name="contrast" size={15} />
+        <span className="flex min-w-0 items-center gap-2">
+          <ConsoleIcon name="contrast" size={15} />
           <span className="truncate">跟随系统</span>
         </span>
-        <span className="text-[11px] console-muted shrink-0">
+        <span className="shrink-0 text-[11px] text-muted-foreground">
           {preference === "system" ? `当前：${resolvedTheme.name}` : "自动"}
         </span>
-      </button>
+      </Button>
 
       <div className="grid grid-cols-1 gap-1 pt-0.5">
         {CONSOLE_THEME_ORDER.map((themeId) => {
           const theme = CONSOLE_THEMES[themeId];
           const active = preference === themeId;
           return (
-            <button
+            <Button
               key={theme.id}
               type="button"
+              variant="ghost"
+              size="sm"
               role="menuitemradio"
               aria-checked={active}
               onClick={() => choose(theme.id)}
-              className={`w-full flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+              className={cn(
+                "h-auto w-full justify-between gap-2.5 px-2.5 py-1.5 text-left font-normal",
                 active
-                  ? "bg-[var(--console-selected)] text-[var(--console-accent)]"
-                  : "text-[var(--console-ink)] hover:bg-[var(--console-hover)]"
-              }`}
+                  ? "bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground"
+                  : "text-foreground",
+              )}
             >
-              <span className="flex items-center gap-2.5 min-w-0">
+              <span className="flex min-w-0 items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-5 w-7 shrink-0 overflow-hidden rounded border border-[var(--console-control-line)]"
+                  className="inline-flex h-5 w-7 shrink-0 overflow-hidden rounded border border-input"
                   style={{ background: theme.swatches.canvas }}
                 >
                   <span
-                    className="w-2.5 h-full"
+                    className="h-full w-2.5"
                     style={{ background: theme.swatches.surface }}
                   />
                   <span
-                    className="flex-1 h-full"
+                    className="h-full flex-1"
                     style={{ background: theme.swatches.accent }}
                   />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-xs font-medium leading-tight truncate">
+                  <span className="block truncate text-xs font-medium leading-tight">
                     {theme.name}
                   </span>
                   {!compact && (
-                    <span className="block text-[11px] console-muted truncate mt-0.5">
+                    <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
                       {theme.description}
                     </span>
                   )}
                 </span>
               </span>
               {active && (
-                <Icon
+                <ConsoleIcon
                   name="check"
                   size={15}
-                  className="text-[var(--console-accent)] shrink-0"
+                  className="shrink-0 text-primary"
                 />
               )}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -106,65 +117,39 @@ export const ThemeOptionList: React.FC<ThemeOptionListProps> = ({
 export const ThemeSwitcherButton: React.FC = () => {
   const { preference, resolvedTheme } = useConsoleTheme();
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
 
   return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className="h-8 px-2 inline-flex items-center gap-1.5 rounded-lg text-xs text-[var(--console-secondary)] hover:bg-[var(--console-hover)] hover:text-[var(--console-ink)] transition-colors"
-        title={`切换主题（当前：${
-          preference === "system"
-            ? `跟随系统 · ${resolvedTheme.name}`
-            : resolvedTheme.name
-        }）`}
-        aria-label="切换主题"
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        <span
-          aria-hidden="true"
-          className="h-3 w-3 rounded-full border border-[var(--console-control-line)] shrink-0"
-          style={{ background: resolvedTheme.swatches.accent }}
-        />
-        <span className="hidden md:inline font-medium">
-          {resolvedTheme.name}
-        </span>
-      </button>
-
-      {open && (
-        <div
-          role="menu"
-          aria-label="控制台主题"
-          className="console-panel absolute right-0 top-full mt-1.5 w-72 p-2 shadow-lg z-50"
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 px-2 text-xs text-secondary-foreground"
+          title={`切换主题（当前：${
+            preference === "system"
+              ? `跟随系统 · ${resolvedTheme.name}`
+              : resolvedTheme.name
+          }）`}
+          aria-label="切换主题"
+          aria-expanded={open}
         >
-          <div className="px-2 py-1 text-[11px] font-medium console-muted">
-            控制台主题
-          </div>
-          <ThemeOptionList onSelect={() => setOpen(false)} />
+          <span
+            aria-hidden="true"
+            className="size-3 shrink-0 rounded-full border border-input"
+            style={{ background: resolvedTheme.swatches.accent }}
+          />
+          <span className="hidden font-medium md:inline">
+            {resolvedTheme.name}
+          </span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" aria-label="控制台主题" className="w-72 p-2">
+        <div className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+          控制台主题
         </div>
-      )}
-    </div>
+        <ThemeOptionList onSelect={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
   );
 };

@@ -69,7 +69,8 @@ test("Hub & Shell Architectural Invariants from Decisions & State Acceptance Mat
     "utf8",
   );
   assert.ok(
-    createModalSrc.includes('template === "blank"'),
+    createModalSrc.includes('useState<"blank">("blank")') &&
+      createModalSrc.includes('value="blank"'),
     "CreateProjectModal must default to blank template",
   );
   assert.ok(

@@ -1,8 +1,15 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
+import {
+  ConsoleIcon,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
 import type { Organization, OperatorUser } from "../../types.ts";
 import { ORG_NAV_ITEMS } from "../../fixtures/mockData.ts";
+import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { OrgSwitcherPopover } from "./OrgSwitcherPopover.tsx";
-import { Icon } from "../common/Icon.tsx";
 
 /**
  * Live Organization counters for the sidebar. Every value is optional: when a
@@ -60,93 +67,98 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
   onSelectOrg,
 }) => {
   const [orgSwitcherOpen, setOrgSwitcherOpen] = useState(
-    initialOrgSwitcherOpen,
+    canSwitchOrganization && initialOrgSwitcherOpen,
   );
-  const triggerRef = useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     setOrgSwitcherOpen(canSwitchOrganization && initialOrgSwitcherOpen);
   }, [canSwitchOrganization, initialOrgSwitcherOpen]);
 
+  const orgCardSummary = (
+    <>
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-xs font-semibold text-foreground">
+          {currentOrg.name.slice(0, 2)}
+        </div>
+        <div className="min-w-0 truncate text-left">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold text-foreground">
+              {currentOrg.fullName}
+            </span>
+          </div>
+          <div className="truncate text-xs text-muted-foreground">
+            <span>{currentOrg.plan}</span>
+          </div>
+        </div>
+      </div>
+      {canSwitchOrganization && (
+        <ConsoleIcon
+          name={orgSwitcherOpen ? "expand_less" : "unfold_more"}
+          size={16}
+          className="ml-1 shrink-0 text-muted-foreground"
+        />
+      )}
+    </>
+  );
+
   return (
     <aside
-      className={`console-sidebar w-64 border-r flex-col justify-between shrink-0 select-none z-30 relative h-full ${className}`}
+      className={cn(
+        "relative z-30 flex h-full w-64 shrink-0 flex-col justify-between border-r border-border bg-muted select-none",
+        className,
+      )}
     >
       {/* Top Section */}
       <div className="flex flex-col gap-4 p-3">
         {/* Org Switcher Banner */}
-        <div className="relative">
-          <div
-            ref={triggerRef}
-            tabIndex={canSwitchOrganization ? 0 : undefined}
-            onClick={
-              canSwitchOrganization
-                ? () => setOrgSwitcherOpen(!orgSwitcherOpen)
-                : undefined
-            }
-            onKeyDown={(e) => {
-              if (
-                canSwitchOrganization &&
-                (e.key === "Enter" || e.key === " ")
-              ) {
-                e.preventDefault();
-                setOrgSwitcherOpen(!orgSwitcherOpen);
-              }
-            }}
-            className={`p-2 rounded-lg border flex items-center justify-between transition-colors ${canSwitchOrganization ? "cursor-pointer hover:bg-[var(--console-hover)]" : ""} ${
-              orgSwitcherOpen
-                ? "border-[var(--console-line)] bg-[var(--console-selected)]"
-                : "bg-[var(--console-surface)] border-[var(--console-line)]"
-            }`}
-            title={canSwitchOrganization ? "切换企业与组织" : undefined}
-            role={canSwitchOrganization ? "button" : undefined}
-            aria-expanded={canSwitchOrganization ? orgSwitcherOpen : undefined}
-            aria-haspopup={canSwitchOrganization ? "dialog" : undefined}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[var(--console-hover)] text-[var(--console-ink)] flex items-center justify-center font-semibold text-xs shrink-0">
-                {currentOrg.name.slice(0, 2)}
-              </div>
-              <div className="truncate">
-                <div className="flex items-center space-x-1.5">
-                  <span className="text-[13px] font-semibold text-[var(--console-ink)] truncate">
-                    {currentOrg.fullName}
-                  </span>
-                </div>
-                <div className="console-muted text-xs truncate">
-                  <span>{currentOrg.plan}</span>
-                </div>
-              </div>
-            </div>
-            {canSwitchOrganization && (
-              <Icon
-                name={orgSwitcherOpen ? "expand_less" : "unfold_more"}
-                size={16}
-                className="text-slate-400 shrink-0 ml-1"
+        {canSwitchOrganization ? (
+          <Popover open={orgSwitcherOpen} onOpenChange={setOrgSwitcherOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                title="切换企业与组织"
+                aria-expanded={orgSwitcherOpen}
+                aria-haspopup="dialog"
+                className={cn(
+                  "flex w-full items-center justify-between rounded-lg border border-border p-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  orgSwitcherOpen
+                    ? "bg-accent"
+                    : "bg-surface hover:bg-secondary",
+                )}
+              >
+                {orgCardSummary}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              sideOffset={8}
+              aria-label="切换组织"
+              className="w-72 max-w-[calc(100vw-24px)] overflow-hidden p-0"
+            >
+              <OrgSwitcherPopover
+                currentOrg={currentOrg}
+                organizations={organizations}
+                user={user}
+                onSelectOrg={(org) => {
+                  onSelectOrg(org);
+                  setOrgSwitcherOpen(false);
+                }}
+                onClose={() => setOrgSwitcherOpen(false)}
               />
-            )}
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <div className="flex w-full items-center justify-between rounded-lg border border-border bg-surface p-2">
+            {orgCardSummary}
           </div>
-
-          {/* Org Switcher Popover */}
-          {canSwitchOrganization && orgSwitcherOpen && (
-            <OrgSwitcherPopover
-              currentOrg={currentOrg}
-              organizations={organizations}
-              user={user}
-              triggerRef={triggerRef}
-              onSelectOrg={(org) => {
-                onSelectOrg(org);
-                setOrgSwitcherOpen(false);
-              }}
-              onClose={() => setOrgSwitcherOpen(false)}
-            />
-          )}
-        </div>
+        )}
 
         {/* Navigation Tree (Organization-Scoped Strict) */}
         <nav aria-label="组织管理导航" className="space-y-1">
           {/* 落实冻结决议 9：左侧分组“组织空间”统一改为“组织管理” */}
-          <div className="console-nav-label">组织管理</div>
+          <div className="px-3 pb-2 text-xs font-medium text-muted-foreground">
+            组织管理
+          </div>
 
           {ORG_NAV_ITEMS.map((item) => {
             const isActive = activeNav === item.id;
@@ -157,13 +169,26 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
                 onClick={() => onSelectNav(item.id)}
                 type="button"
                 aria-current={isActive ? "page" : undefined}
-                className="console-nav-item"
+                className={cn(
+                  "relative flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isActive
+                    ? "bg-accent text-accent-foreground before:absolute before:inset-y-2 before:inset-s-0 before:w-0.5 before:rounded-full before:bg-primary"
+                    : "text-secondary-foreground hover:bg-secondary hover:text-foreground",
+                )}
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <Icon name={item.icon} size={16} />
+                  <ConsoleIcon name={item.icon} size={16} />
                   <span className="truncate">{item.label}</span>
                 </span>
-                {badge && <span className="console-count">{badge}</span>}
+                {badge && (
+                  <StatusBadge
+                    tone={isActive ? "accent" : "neutral"}
+                    variant={isActive ? "default" : "outline"}
+                    className="px-1.5 py-0 font-mono text-[11px] tabular-nums"
+                  >
+                    {badge}
+                  </StatusBadge>
+                )}
               </button>
             );
           })}
@@ -171,16 +196,16 @@ export const OrgSidebar: React.FC<OrgSidebarProps> = ({
       </div>
 
       {/* Footer Info Area */}
-      <div className="console-muted p-3 border-t border-[var(--console-line)] text-xs space-y-2">
+      <div className="space-y-2 border-t border-border p-3 text-xs text-muted-foreground">
         <div className="flex items-center justify-between">
           <span>所属企业</span>
-          <span className="font-mono text-slate-600 font-medium">
+          <span className="font-mono font-medium text-secondary-foreground">
             {currentOrg.badge ?? "默认企业"}
           </span>
         </div>
         <div className="flex items-center justify-between">
           <span>组织版本</span>
-          <span className="text-slate-600">{currentOrg.plan}</span>
+          <span className="text-secondary-foreground">{currentOrg.plan}</span>
         </div>
       </div>
     </aside>

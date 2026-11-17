@@ -1,6 +1,14 @@
 import React from "react";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  ConsoleIcon,
+} from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
 import type { Project } from "../../types.ts";
-import { Icon } from "../common/Icon.tsx";
+import { StatusBadge } from "../patterns/StatusBadge.tsx";
 
 interface ProjectCardProps {
   project: Project;
@@ -35,195 +43,228 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
 
   if (viewMode === "list") {
     return (
-      <div className="console-panel p-4 transition-colors flex items-center justify-between gap-2 group">
-        <div className="flex items-center space-x-3.5 min-w-0 flex-1 pr-4">
-          <div className="w-10 h-10 rounded-lg bg-[var(--console-hover)] text-[var(--console-ink)] flex items-center justify-center shrink-0 font-semibold text-sm">
-            {project.code}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center space-x-2 flex-wrap">
-              <h3 className="text-sm font-semibold text-slate-800 group-hover:text-brand-700 transition-colors truncate">
-                {project.name}
-              </h3>
-              <span className="console-count">{project.version}</span>
-              {project.status === "archived" && (
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200 font-medium">
-                  已归档
-                </span>
-              )}
-              <span className="text-xs text-slate-400">·</span>
-              <span className="text-xs text-slate-500 truncate">
-                {project.team}
-              </span>
+      <Card className="group gap-0 py-0 shadow-xs transition-colors hover:border-input">
+        <CardContent className="flex items-center justify-between gap-2 p-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3.5 pr-4">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-semibold text-foreground">
+              {project.code}
             </div>
-            <p className="text-xs text-slate-500 truncate mt-1">
-              {project.description}
-            </p>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+                  {project.name}
+                </h3>
+                {project.version && (
+                  <StatusBadge
+                    tone="neutral"
+                    className="px-1.5 py-0 font-mono text-[11px]"
+                  >
+                    {project.version}
+                  </StatusBadge>
+                )}
+                {project.status === "archived" && (
+                  <StatusBadge tone="warning" className="text-[10px]">
+                    已归档
+                  </StatusBadge>
+                )}
+                {project.team && (
+                  <>
+                    <span className="text-xs text-muted-foreground">·</span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {project.team}
+                    </span>
+                  </>
+                )}
+              </div>
+              {project.description && (
+                <p className="mt-1 truncate text-xs text-muted-foreground">
+                  {project.description}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center space-x-4 shrink-0">
-          <div className="text-right hidden md:block">
-            {metricsAvailable ? (
-              <>
-                <div className="text-xs font-mono font-medium text-slate-700">
-                  {project.contentCount} 项内容 · {project.sitesCount} 个站点
+          <div className="flex shrink-0 items-center gap-4">
+            <div className="hidden text-right md:block">
+              {metricsAvailable ? (
+                <>
+                  <div className="font-mono text-xs font-medium text-secondary-foreground">
+                    {project.contentCount} 项内容 · {project.sitesCount} 个站点
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {project.lastVisited}
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs text-muted-foreground">
+                  内容/站点统计未提供
                 </div>
-                <div className="console-muted text-xs">
-                  {project.lastVisited}
-                </div>
-              </>
-            ) : (
-              <div className="console-muted text-xs">内容/站点统计未提供</div>
-            )}
+              )}
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onEnterProject(project)}
+            >
+              <span>进入项目</span>
+              <ConsoleIcon name="arrow_forward" size={16} />
+            </Button>
           </div>
-
-          <button
-            onClick={() => onEnterProject(project)}
-            className="console-button"
-          >
-            <span>进入项目</span>
-            <Icon name="arrow_forward" size={16} />
-          </button>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="console-panel flex flex-col justify-between group overflow-hidden">
-      <div className="p-4 border-b border-slate-100">
+    <Card className="group flex flex-col justify-between gap-0 overflow-hidden py-0 shadow-xs">
+      <CardContent className="border-b border-border p-4">
         <div className="flex items-start justify-between">
-          <div className="flex items-start space-x-3 min-w-0 flex-1">
-            <div className="w-10 h-10 rounded-lg bg-[var(--console-hover)] text-[var(--console-ink)] flex items-center justify-center shrink-0 font-semibold text-sm">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-semibold text-foreground">
               {project.code}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center space-x-2 flex-wrap">
-                <h3 className="text-base font-semibold text-slate-900 group-hover:text-brand-700 transition-colors truncate">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="truncate text-base font-semibold text-foreground transition-colors group-hover:text-primary">
                   {project.name}
                 </h3>
-                <span className="console-count">{project.version}</span>
+                {project.version && (
+                  <StatusBadge
+                    tone="neutral"
+                    className="px-1.5 py-0 font-mono text-[11px]"
+                  >
+                    {project.version}
+                  </StatusBadge>
+                )}
                 {project.status === "archived" && (
-                  <span className="px-1.5 py-0.2 rounded text-[11px] bg-amber-50 text-amber-700 border border-amber-200 font-medium shrink-0">
+                  <StatusBadge tone="warning" className="text-[11px]">
                     已归档
-                  </span>
+                  </StatusBadge>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed line-clamp-2">
-                {project.description}
-              </p>
+              {project.description && (
+                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                  {project.description}
+                </p>
+              )}
             </div>
           </div>
-
-          <button
-            className="text-slate-400 hover:text-slate-700 p-1 rounded hover:bg-slate-100 transition-colors shrink-0 ml-2"
-            title="更多操作"
-          >
-            <Icon name="more_vert" size={18} />
-          </button>
         </div>
 
         {/* Project Metrics Summary (项知识内容 / 发布站点 / 待复核隐患) */}
         {metricsAvailable ? (
-          <div className="grid grid-cols-3 gap-2 mt-4 bg-[var(--console-sidebar)] rounded-lg p-3 text-xs">
+          <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg bg-muted p-3 text-xs">
             <div className="px-2">
-              <div className="text-[11px] text-slate-500 font-medium">
+              <div className="text-[11px] font-medium text-muted-foreground">
                 知识内容
               </div>
-              <div className="text-sm font-medium text-slate-800 mt-1 tabular-nums">
+              <div className="mt-1 text-sm font-medium tabular-nums text-foreground">
                 {project.contentCount}{" "}
-                <span className="console-muted text-xs font-normal">项</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  项
+                </span>
               </div>
             </div>
-            <div className="px-2 border-l border-slate-200">
-              <div className="text-[11px] text-slate-500 font-medium">
+            <div className="border-l border-border px-2">
+              <div className="text-[11px] font-medium text-muted-foreground">
                 发布站点
               </div>
-              <div className="text-sm font-medium text-slate-800 mt-1 tabular-nums">
+              <div className="mt-1 text-sm font-medium tabular-nums text-foreground">
                 {project.sitesCount}{" "}
-                <span className="console-muted text-xs font-normal">个</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  个
+                </span>
               </div>
             </div>
-            <div className="px-2 border-l border-slate-200">
-              <div className="text-[11px] text-slate-500 font-medium">
+            <div className="border-l border-border px-2">
+              <div className="text-[11px] font-medium text-muted-foreground">
                 待复核隐患
               </div>
               <div
-                className={`text-sm font-semibold mt-0.5 font-mono ${
-                  project.risksCount > 0 ? "text-amber-700" : "text-emerald-700"
-                }`}
+                className={cn(
+                  "mt-0.5 font-mono text-sm font-semibold",
+                  project.risksCount > 0 ? "text-warning" : "text-success",
+                )}
               >
                 {project.risksCount} 项
                 {project.risksCount === 0 && (
-                  <span className="text-[10px] font-sans ml-1 text-emerald-600">
-                    (良好)
-                  </span>
+                  <span className="ml-1 font-sans text-[10px]">(良好)</span>
                 )}
               </div>
             </div>
           </div>
         ) : (
-          <div className="mt-4 pt-3 border-t border-slate-100 console-muted text-xs leading-relaxed">
+          <div className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
             内容、站点和成员统计暂不可用
           </div>
         )}
 
         {/* Sites Badges (最多展示 3 个，超过展示 +N) */}
-        <div className="flex flex-wrap items-center gap-1.5 mt-3">
-          <span className="console-muted text-xs mr-1">发布站点:</span>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs text-muted-foreground">发布站点:</span>
           {metricsAvailable ? (
             <>
               {visibleSites.map((site) => (
-                <span
+                <StatusBadge
                   key={site.id}
-                  className="console-muted inline-flex items-center gap-1 rounded-md bg-[var(--console-sidebar)] px-2 py-1 text-xs"
+                  tone="neutral"
+                  icon={getSiteIcon(site.type)}
+                  className="rounded-md px-2 py-0.5 font-normal"
                 >
-                  <Icon name={getSiteIcon(site.type)} size={16} />
-                  <span>{site.name}</span>
-                </span>
+                  {site.name}
+                </StatusBadge>
               ))}
               {extraSitesCount > 0 && (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200">
+                <StatusBadge
+                  tone="neutral"
+                  variant="outline"
+                  className="px-1.5 py-0 font-mono text-[11px]"
+                >
                   +{extraSitesCount}
-                </span>
+                </StatusBadge>
               )}
               {project.sites.length === 0 && (
-                <span className="console-muted text-xs">暂无站点</span>
+                <span className="text-xs text-muted-foreground">暂无站点</span>
               )}
             </>
           ) : (
-            <span className="console-muted text-xs">站点数据暂不可用</span>
+            <span className="text-xs text-muted-foreground">
+              站点数据暂不可用
+            </span>
           )}
         </div>
-      </div>
+      </CardContent>
 
       {/* Card Footer */}
-      <div className="px-4 py-3 bg-[var(--console-sidebar)] flex items-center justify-between text-xs">
-        <div className="flex items-center space-x-2 text-slate-500 truncate min-w-0 mr-2">
-          <span className="truncate">{project.team}</span>
+      <CardFooter className="flex items-center justify-between bg-muted px-4 py-3 text-xs">
+        <div className="mr-2 flex min-w-0 items-center gap-2 truncate text-muted-foreground">
+          {project.team && <span className="truncate">{project.team}</span>}
           {metricsAvailable ? (
             <>
               <span>·</span>
               <span className="shrink-0">成员 {project.membersCount} 位</span>
               <span>·</span>
-              <span className="font-mono shrink-0">{project.lastUpdated}</span>
+              <span className="shrink-0 font-mono">{project.lastUpdated}</span>
             </>
           ) : (
-            <span className="console-muted text-xs">
+            <span className="text-xs text-muted-foreground">
               · 成员与更新时间未提供
             </span>
           )}
         </div>
 
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
           onClick={() => onEnterProject(project)}
-          className="console-button"
         >
           <span>进入项目</span>
-          <Icon name="arrow_forward" size={16} />
-        </button>
-      </div>
-    </div>
+          <ConsoleIcon name="arrow_forward" size={16} />
+        </Button>
+      </CardFooter>
+    </Card>
   );
 };

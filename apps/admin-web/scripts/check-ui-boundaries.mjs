@@ -41,9 +41,30 @@ const tanstackImportPattern =
 const clientRowModelPattern =
   /\b(?:createSortedRowModel|createPaginatedRowModel|createFilteredRowModel|getSortedRowModel|getPaginationRowModel|getFilteredRowModel)\b/;
 const legacyShimImportPattern =
-  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|@docfabric\/kdoc-editor)/;
+  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes)|@docfabric\/kdoc-editor)/;
 
 const migratedPatternFiles = new Set([
+  "src/App.tsx",
+  "src/components/auth/ForcePasswordChange.tsx",
+  "src/components/auth/LoginPage.tsx",
+  "src/components/layout/NavigationDrawer.tsx",
+  "src/components/layout/OrgSidebar.tsx",
+  "src/components/layout/OrgSwitcherPopover.tsx",
+  "src/components/layout/ProjectSidebar.tsx",
+  "src/components/layout/ProjectSwitcherPopover.tsx",
+  "src/components/layout/ThemeSwitcher.tsx",
+  "src/components/layout/TopBar.tsx",
+  "src/components/layout/UserMenu.tsx",
+  "src/components/shell/ProjectAppShell.tsx",
+  "src/components/shell/WorkspaceSlot.tsx",
+  "src/components/hub/CreateProjectModal.tsx",
+  "src/components/hub/ProjectCard.tsx",
+  "src/components/hub/ProjectFilterToolbar.tsx",
+  "src/components/hub/ProjectHub.tsx",
+  "src/components/onboarding/OnboardingPanel.tsx",
+  "src/components/search/HighlightText.tsx",
+  "src/components/search/ProjectQuickSearch.tsx",
+  "src/components/search/ProjectSearchView.tsx",
   "src/components/organizations/OrganizationSettings.tsx",
   "src/components/versions/VersionManagementView.tsx",
   "src/components/dev/ShowcasePatternsSection.tsx",

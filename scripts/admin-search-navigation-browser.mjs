@@ -120,7 +120,9 @@ export async function verifyAdminSearchNavigation(options) {
     }
     const app = `${origin}/#/project/${projectId}`;
     const searchPath = `/api/v1/projects/${projectId}/search`;
-    const input = page.getByRole("textbox", { name: "搜索关键词" });
+    const input = page
+      .locator("main")
+      .getByRole("textbox", { name: "搜索关键词", exact: true });
     const desktopInput = page
       .locator("header")
       .getByRole("textbox", { name: "项目快速搜索关键词" });

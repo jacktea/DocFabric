@@ -1,12 +1,22 @@
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  CardContent,
+  ConsoleIcon,
+  toast,
+} from "@docfabric/ui";
 import type { Organization, Project } from "../../types.ts";
+import type { ViewError } from "../common/listStates.ts";
+import type { ProjectService } from "../../services/projectService.ts";
+import { AsyncState } from "../patterns/AsyncState.tsx";
+import { PageHeader, PageShell } from "../patterns/PageHeader.tsx";
+import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { ProjectCard } from "./ProjectCard.tsx";
 import { ProjectFilterToolbar } from "./ProjectFilterToolbar.tsx";
 import { CreateProjectModal } from "./CreateProjectModal.tsx";
-import { Icon } from "../common/Icon.tsx";
-import { ViewErrorState } from "../common/ListStates.tsx";
-import type { ViewError } from "../common/listStates.ts";
-import type { ProjectService } from "../../services/projectService.ts";
 
 interface ProjectHubProps {
   currentOrg: Organization;
@@ -47,7 +57,6 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   const [createModalOpen, setCreateModalOpen] = useState(
     initialCreateModalOpen,
   );
-  const [successToast, setSuccessToast] = useState<string | null>(null);
 
   React.useEffect(() => {
     setSearchTerm(initialSearchTerm);
@@ -68,20 +77,27 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   }, [projects, demo]);
 
   // 核心指标统计（仅演示模式有口径；真实 Core 契约不提供这些计数）
+  const metricsReady = !loading && !error;
   const totalContents = useMemo(
     () =>
-      demo ? projects.reduce((acc, p) => acc + (p.contentCount || 0), 0) : null,
-    [projects, demo],
+      demo && metricsReady
+        ? projects.reduce((acc, p) => acc + (p.contentCount || 0), 0)
+        : null,
+    [projects, demo, metricsReady],
   );
   const totalSites = useMemo(
     () =>
-      demo ? projects.reduce((acc, p) => acc + (p.sitesCount || 0), 0) : null,
-    [projects, demo],
+      demo && metricsReady
+        ? projects.reduce((acc, p) => acc + (p.sitesCount || 0), 0)
+        : null,
+    [projects, demo, metricsReady],
   );
   const totalMembers = useMemo(
     () =>
-      demo ? projects.reduce((acc, p) => acc + (p.membersCount || 0), 0) : null,
-    [projects, demo],
+      demo && metricsReady
+        ? projects.reduce((acc, p) => acc + (p.membersCount || 0), 0)
+        : null,
+    [projects, demo, metricsReady],
   );
 
   // 筛选与排序
@@ -119,204 +135,190 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
   }, [projects, demo]);
 
   const handleCreateSuccess = (newProject: Project) => {
-    setSuccessToast(`项目「${newProject.name}」创建成功！`);
-    if (onProjectCreated) {
-      onProjectCreated(newProject);
-    }
-    setTimeout(() => {
-      setSuccessToast(null);
-    }, 4000);
+    toast.success(`项目「${newProject.name}」创建成功！`);
+    onProjectCreated?.(newProject);
   };
 
+  // 未就绪或失败态不得将项目计数伪造为 0
+  const projectCountLabel = loading
+    ? "加载中"
+    : error
+      ? "未就绪"
+      : String(projects.length);
+
   return (
-    <main className="console-page flex-1 flex flex-col min-w-0 overflow-y-auto">
-      {/* 顶部提示 Toast */}
-      {successToast && (
-        <div className="fixed top-14 right-6 z-50 bg-emerald-700 text-white px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium flex items-center space-x-2 animate-in slide-in-from-top-2">
-          <Icon name="check_circle" size={16} />
-          <span>{successToast}</span>
-        </div>
-      )}
-
-      {/* Page Header Banner Area */}
-      <div className="px-4 pt-4 pb-4 sm:px-6 sm:pt-6 xl:px-8 bg-[var(--console-surface)] border-b border-[var(--console-line)]">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
-            <div className="flex items-center space-x-2 mb-1">
-              <h1 className="console-page-title">项目</h1>
-            </div>
-            <p className="console-muted text-[13px]">{currentOrg.fullName}</p>
-          </div>
-
-          <div className="flex items-center space-x-2 shrink-0">
-            <button
-              onClick={() => setCreateModalOpen(true)}
-              className="console-button console-button-primary"
-            >
-              <Icon name="add" size={16} />
+    <PageShell>
+      {/* Page Header & Org Stats Card */}
+      <div className="space-y-4 border-b border-border pb-4">
+        <PageHeader
+          title="项目"
+          description={currentOrg.fullName}
+          actions={
+            <Button type="button" onClick={() => setCreateModalOpen(true)}>
+              <ConsoleIcon name="add" size={16} />
               <span>新建项目</span>
-            </button>
-          </div>
-        </div>
+            </Button>
+          }
+        />
 
         {/* Global Org Stats */}
-        <div className="console-muted mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] tabular-nums">
-          <div className="flex items-center space-x-1.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-[13px] tabular-nums text-muted-foreground">
+          <div className="flex items-center gap-1.5">
             <span>
-              <strong className="font-semibold text-slate-800 font-mono">
-                {projects.length}
+              <strong className="font-mono font-semibold text-foreground">
+                {projectCountLabel}
               </strong>{" "}
               个项目
             </span>
           </div>
-          <span className="text-slate-300">·</span>
-          <div className="flex items-center space-x-1.5">
-            <Icon name="menu_book" size={16} className="text-slate-400" />
+          <span aria-hidden="true" className="text-border">
+            ·
+          </span>
+          <div className="flex items-center gap-1.5">
+            <ConsoleIcon name="menu_book" size={16} />
             <span>
-              <strong className="font-semibold text-slate-800 font-mono">
+              <strong className="font-mono font-semibold text-foreground">
                 {totalContents ?? "未提供"}
               </strong>{" "}
               项知识内容
             </span>
           </div>
-          <span className="text-slate-300">·</span>
-          <div className="flex items-center space-x-1.5">
-            <Icon name="public" size={16} className="text-slate-400" />
+          <span aria-hidden="true" className="text-border">
+            ·
+          </span>
+          <div className="flex items-center gap-1.5">
+            <ConsoleIcon name="public" size={16} />
             <span>
-              <strong className="font-semibold text-slate-800 font-mono">
+              <strong className="font-mono font-semibold text-foreground">
                 {totalSites ?? "未提供"}
               </strong>{" "}
               个发布站点
             </span>
           </div>
-          <span className="text-slate-300">·</span>
-          <div className="flex items-center space-x-1.5">
-            <Icon name="groups" size={16} className="text-slate-400" />
+          <span aria-hidden="true" className="text-border">
+            ·
+          </span>
+          <div className="flex items-center gap-1.5">
+            <ConsoleIcon name="groups" size={16} />
             <span>
-              <strong className="font-semibold text-slate-800 font-mono">
+              <strong className="font-mono font-semibold text-foreground">
                 {totalMembers ?? "未提供"}
               </strong>{" "}
               位成员
             </span>
           </div>
           {!demo && (
-            <span className="console-muted text-xs">
+            <span className="text-xs text-muted-foreground">
               内容、站点及成员统计暂不可用
             </span>
           )}
         </div>
       </div>
 
-      {/* Main Body Container */}
-      <div className="p-4 sm:p-6 xl:px-8 space-y-6 w-full max-w-[1500px]">
-        {/* Loading State: Skeleton */}
-        {loading && (
-          <div
-            className="space-y-4"
-            role="status"
-            aria-label="正在加载项目列表"
-          >
-            <div className="h-6 w-32 bg-slate-200 rounded"></div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="console-panel h-44 p-4"></div>
-              <div className="console-panel h-44 p-4"></div>
-            </div>
-          </div>
-        )}
+      {/* Loading State */}
+      {loading && (
+        <AsyncState
+          state="loading"
+          variant="page"
+          loadingLabel="正在加载项目列表"
+          className="px-0 py-0"
+        />
+      )}
 
-        {/* 共享 401/403/网络状态（P2-EXIT S1） */}
-        {error && !loading && (
-          <ViewErrorState
-            error={error}
-            title="加载项目列表失败"
-            onRetry={onRetry}
-            secondary={
-              onConnectRequest
-                ? { label: "重新登录", onClick: onConnectRequest }
-                : undefined
-            }
-          />
-        )}
+      {/* 共享 401/403/网络状态 */}
+      {error && !loading && (
+        <AsyncState
+          error={error}
+          title="加载项目列表失败"
+          primaryAction={
+            onRetry ? { label: "重试", onClick: onRetry } : undefined
+          }
+          secondaryAction={
+            onConnectRequest
+              ? { label: "重新登录", onClick: onConnectRequest }
+              : undefined
+          }
+          className="p-0"
+        />
+      )}
 
-        {/* 进入项目被拒绝（同形 404 / 403） */}
-        {enterError && !loading && (
-          <div
-            className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-2"
-            role="alert"
-          >
-            <Icon name="error" size={16} className="shrink-0 mt-0.5" />
-            <span>{enterError.message}</span>
-          </div>
-        )}
+      {/* 进入项目被拒绝（同形 404 / 403） */}
+      {enterError && !loading && (
+        <Alert variant="destructive">
+          <ConsoleIcon name="error" size={16} />
+          <AlertDescription>{enterError.message}</AlertDescription>
+        </Alert>
+      )}
 
-        {/* Normal Content Flow */}
-        {!loading && !error && (
-          <>
-            {/* Empty State: 组织下完全没有项目 */}
-            {projects.length === 0 ? (
-              <div className="console-panel w-full border-2 border-dashed p-12 flex flex-col items-center justify-center text-center shadow-xs">
-                <div className="w-12 h-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center mb-3">
-                  <Icon name="folder_open" size={28} />
-                </div>
-                <h3 className="text-base font-bold text-slate-800">
-                  当前组织暂无项目
-                </h3>
-                <p className="text-xs text-slate-500 mt-1.5 max-w-md leading-relaxed">
-                  在「{currentOrg.name}
-                  」中创建您的第一个项目，统一管理领域文档、FAQ、API
-                  规范以及多端发布渠道。
-                </p>
-                <button
-                  onClick={() => setCreateModalOpen(true)}
-                  className="mt-4 console-button console-button-primary"
-                >
-                  <Icon name="add" size={16} />
-                  <span>立即新建项目</span>
-                </button>
-              </div>
-            ) : (
-              <>
-                {/* Recent Projects Section */}
-                {recentProjects.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between mb-2.5">
-                      <h2 className="console-section-title flex items-center gap-2">
-                        <Icon
-                          name="history"
-                          size={18}
-                          className="text-slate-400"
-                        />
-                        <span>最近访问</span>
-                      </h2>
-                      <span className="text-xs text-slate-400">
-                        按近期编辑与浏览时间排序
-                      </span>
-                    </div>
+      {/* Normal Content Flow */}
+      {!loading && !error && (
+        <div className="space-y-6">
+          {/* Empty State: 组织下完全没有项目 */}
+          {projects.length === 0 ? (
+            <Card className="border-2 border-dashed shadow-xs">
+              <CardContent className="p-4">
+                <AsyncState
+                  state="empty"
+                  icon="folder_open"
+                  title="当前组织暂无项目"
+                  description={`在「${currentOrg.name}」中创建您的第一个项目，统一管理领域文档、FAQ、API 规范以及多端发布渠道。`}
+                  primaryAction={{
+                    label: "立即新建项目",
+                    onClick: () => setCreateModalOpen(true),
+                  }}
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              {/* Recent Projects Section */}
+              {recentProjects.length > 0 && (
+                <section aria-label="最近访问" className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+                      <ConsoleIcon
+                        name="history"
+                        size={18}
+                        className="text-muted-foreground"
+                      />
+                      <span>最近访问</span>
+                    </h2>
+                    <span className="text-xs text-muted-foreground">
+                      按近期编辑与浏览时间排序
+                    </span>
+                  </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {recentProjects.map((p) => (
-                        <div
-                          key={`recent-${p.id}`}
-                          onClick={() => onEnterProject(p)}
-                          className="console-panel p-4 transition-colors hover:border-slate-300 cursor-pointer group flex items-start justify-between"
-                        >
-                          <div className="flex items-start space-x-3 min-w-0 flex-1 pr-2">
-                            <div className="w-10 h-10 rounded-lg bg-[var(--console-hover)] flex items-center justify-center text-[var(--console-ink)] font-semibold text-sm shrink-0">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {recentProjects.map((p) => (
+                      <Card
+                        key={`recent-${p.id}`}
+                        className="group gap-0 py-0 shadow-xs transition-colors hover:border-input"
+                      >
+                        <CardContent className="flex items-start justify-between gap-2 p-4">
+                          <div className="flex min-w-0 flex-1 items-start gap-3 pr-2">
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-semibold text-foreground">
                               {p.code}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center space-x-2 flex-wrap">
-                                <span className="text-sm font-bold text-slate-900 group-hover:text-brand-700 transition-colors">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-bold text-foreground transition-colors group-hover:text-primary">
                                   {p.name}
                                 </span>
-                                <span className="console-count">
-                                  {p.version}
-                                </span>
+                                {p.version && (
+                                  <StatusBadge
+                                    tone="neutral"
+                                    className="px-1.5 py-0 font-mono text-[11px]"
+                                  >
+                                    {p.version}
+                                  </StatusBadge>
+                                )}
                               </div>
-                              <p className="text-xs text-slate-500 line-clamp-1 mt-1">
-                                {p.description}
-                              </p>
-                              <div className="flex items-center space-x-2 console-muted text-xs mt-2 flex-wrap">
+                              {p.description && (
+                                <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
+                                  {p.description}
+                                </p>
+                              )}
+                              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                 <span className="font-mono">
                                   {p.contentCount} 项内容
                                 </span>
@@ -325,140 +327,138 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
                                   {p.sitesCount} 个站点
                                 </span>
                                 <span>·</span>
-                                <span className="text-slate-400">
-                                  {p.lastVisited}
-                                </span>
+                                <span>{p.lastVisited}</span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center shrink-0 ml-2">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onEnterProject(p);
-                              }}
-                              className="console-button"
+                          <div className="ml-2 flex shrink-0 items-center">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onEnterProject(p)}
                             >
                               <span>进入项目</span>
-                              <Icon name="arrow_forward" size={13} />
-                            </button>
+                              <ConsoleIcon name="arrow_forward" size={14} />
+                            </Button>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        </CardContent>
+                      </Card>
+                    ))}
                   </div>
-                )}
+                </section>
+              )}
 
-                {/* Filter & View Toolbar */}
-                <ProjectFilterToolbar
-                  searchTerm={searchTerm}
-                  onSearchChange={setSearchTerm}
-                  statusFilter={statusFilter}
-                  onStatusFilterChange={setStatusFilter}
-                  teamFilter={teamFilter}
-                  onTeamFilterChange={setTeamFilter}
-                  sortBy={sortBy}
-                  onSortByChange={setSortBy}
-                  viewMode={viewMode}
-                  onViewModeChange={setViewMode}
-                  teams={teams}
-                  metricsAvailable={demo}
-                />
+              {/* Filter & View Toolbar */}
+              <ProjectFilterToolbar
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                statusFilter={statusFilter}
+                onStatusFilterChange={setStatusFilter}
+                teamFilter={teamFilter}
+                onTeamFilterChange={setTeamFilter}
+                sortBy={sortBy}
+                onSortByChange={setSortBy}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                teams={teams}
+                metricsAvailable={demo}
+              />
 
-                {/* All Projects Cards Section */}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="console-section-title flex items-center gap-2">
-                      <span>全部项目</span>
-                      <span className="console-count">
-                        {filteredProjects.length}
-                      </span>
-                    </h2>
-                  </div>
-
-                  {filteredProjects.length === 0 ? (
-                    <div className="console-panel w-full border-2 border-dashed p-8 flex flex-col items-center justify-center text-center">
-                      <Icon
-                        name="search_off"
-                        size={36}
-                        className="text-slate-300 mb-2"
-                      />
-                      <h3 className="text-sm font-semibold text-slate-700">
-                        未找到符合条件的项目
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1 max-w-sm">
-                        当前筛选条件未匹配到任何项目。您可以尝试清除关键词或重置筛选状态。
-                      </p>
-                      <button
-                        onClick={() => {
-                          setSearchTerm("");
-                          setStatusFilter("all");
-                          setTeamFilter("all");
-                        }}
-                        className="console-button mt-4"
-                      >
-                        重置所有筛选
-                      </button>
-                    </div>
-                  ) : viewMode === "grid" ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      {filteredProjects.map((p) => (
-                        <ProjectCard
-                          key={p.id}
-                          project={p}
-                          viewMode="grid"
-                          onEnterProject={onEnterProject}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {filteredProjects.map((p) => (
-                        <ProjectCard
-                          key={p.id}
-                          project={p}
-                          viewMode="list"
-                          onEnterProject={onEnterProject}
-                        />
-                      ))}
-                    </div>
-                  )}
+              {/* All Projects Cards Section */}
+              <section aria-label="全部项目" className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+                    <span>全部项目</span>
+                    <StatusBadge
+                      tone="neutral"
+                      className="px-1.5 py-0 font-mono text-xs"
+                    >
+                      {filteredProjects.length}
+                    </StatusBadge>
+                  </h2>
                 </div>
 
-                {/* Template Initialization Callout */}
-                <div className="border border-slate-200 rounded-lg p-4 bg-slate-100/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-9 h-9 rounded-lg bg-brand-50 border border-brand-200/80 flex items-center justify-center text-brand-700 shrink-0">
-                      <Icon name="auto_stories" size={20} />
+                {filteredProjects.length === 0 ? (
+                  <Card className="border-2 border-dashed shadow-xs">
+                    <CardContent className="p-4">
+                      <AsyncState
+                        state="no-results"
+                        title="未找到符合条件的项目"
+                        description="当前筛选条件未匹配到任何项目。您可以尝试清除关键词或重置筛选状态。"
+                        primaryAction={{
+                          label: "重置所有筛选",
+                          onClick: () => {
+                            setSearchTerm("");
+                            setStatusFilter("all");
+                            setTeamFilter("all");
+                          },
+                        }}
+                      />
+                    </CardContent>
+                  </Card>
+                ) : viewMode === "grid" ? (
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {filteredProjects.map((p) => (
+                      <ProjectCard
+                        key={p.id}
+                        project={p}
+                        viewMode="grid"
+                        onEnterProject={onEnterProject}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {filteredProjects.map((p) => (
+                      <ProjectCard
+                        key={p.id}
+                        project={p}
+                        viewMode="list"
+                        onEnterProject={onEnterProject}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Template Initialization Callout */}
+              <Card className="bg-muted/60 shadow-xs">
+                <CardContent className="flex flex-col items-start justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
+                      <ConsoleIcon name="auto_stories" size={20} />
                     </div>
                     <div>
-                      <div className="flex items-center space-x-2 flex-wrap">
-                        <span className="text-xs font-bold text-slate-800">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-foreground">
                           从空白模板开始
                         </span>
-                        <span className="text-slate-300">·</span>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-border">·</span>
+                        <span className="text-xs text-muted-foreground">
                           快速初始化项目结构
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         模板为新项目提供初始结构
                       </p>
                     </div>
                   </div>
-                  <button
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => setCreateModalOpen(true)}
-                    className="console-button"
                   >
                     初始化新项目
-                  </button>
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </div>
+                  </Button>
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Create Project Modal */}
       <CreateProjectModal
@@ -468,6 +468,6 @@ export const ProjectHub: React.FC<ProjectHubProps> = ({
         projectService={projectService}
         onSuccess={handleCreateSuccess}
       />
-    </main>
+    </PageShell>
   );
 };

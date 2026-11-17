@@ -38,6 +38,10 @@ export interface FilterToolbarProps {
   onSearchChange?: (value: string) => void;
   /** Optional explicit submit callback; when omitted, live `onSearchChange` applies. */
   onSearchSubmit?: () => void;
+  /** Optional explicit clear callback; defaults to `onSearchChange("")`. */
+  onSearchClear?: () => void;
+  searchInputRef?: React.Ref<HTMLInputElement>;
+  searchInputTestId?: string;
   searchPlaceholder?: string;
   searchAriaLabel?: string;
   submitLabel?: string;
@@ -65,6 +69,9 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   searchValue,
   onSearchChange,
   onSearchSubmit,
+  onSearchClear,
+  searchInputRef,
+  searchInputTestId,
   searchPlaceholder = "搜索…",
   searchAriaLabel = "筛选关键词",
   submitLabel = "搜索",
@@ -79,6 +86,13 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   className,
 }) => {
   const showSearch = onSearchChange !== undefined;
+  const triggerClear = () => {
+    if (onSearchClear) {
+      onSearchClear();
+    } else {
+      onSearchChange?.("");
+    }
+  };
 
   const renderSearchInput = () => (
     <div className="relative min-w-[200px] flex-1">
@@ -89,6 +103,8 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
         <ConsoleIcon name="search" size={16} />
       </span>
       <Input
+        ref={searchInputRef}
+        data-testid={searchInputTestId}
         size="sm"
         value={searchValue ?? ""}
         disabled={disabled}
@@ -103,7 +119,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             searchValue
           ) {
             event.stopPropagation();
-            onSearchChange?.("");
+            triggerClear();
           }
         }}
       />
@@ -114,7 +130,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           variant="ghost"
           aria-label="清空筛选输入"
           className="absolute top-1 right-1"
-          onClick={() => onSearchChange?.("")}
+          onClick={triggerClear}
         >
           <ConsoleIcon name="close" size={14} />
         </Button>

@@ -1,8 +1,24 @@
 import React, { useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Separator,
+} from "@docfabric/ui";
 import type { OperatorUser } from "../../types.ts";
 import { useAuth } from "../../auth/AuthProvider.tsx";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { Icon } from "../common/Icon.tsx";
+import { FormField } from "../patterns/FormField.tsx";
 import { ThemeOptionList } from "./ThemeSwitcher.tsx";
 
 /**
@@ -16,38 +32,30 @@ export const UserMenu: React.FC<{
 }> = ({ user, variant = "compact", onBeforeLogout }) => {
   const auth = useAuth();
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const suppressTriggerFocusRef = useRef(false);
+  const [pendingPasswordOpen, setPendingPasswordOpen] = useState(false);
+  const currentPasswordRef = useRef<HTMLInputElement>(null);
   const [passwordOpen, setPasswordOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open && pendingPasswordOpen) {
+      setPendingPasswordOpen(false);
+      setPasswordOpen(true);
+    }
+  }, [open, pendingPasswordOpen]);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent | PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("mousedown", onPointerDown, true);
-    document.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("mousedown", onPointerDown, true);
-      document.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [open]);
+  const resetPasswordForm = () => {
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmation("");
+    setError(null);
+  };
 
   const changePassword = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -60,9 +68,7 @@ export const UserMenu: React.FC<{
     try {
       await auth.changePassword(currentPassword, newPassword);
       setPasswordOpen(false);
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmation("");
+      resetPasswordForm();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -71,157 +77,237 @@ export const UserMenu: React.FC<{
   };
 
   return (
-    <div ref={rootRef} className="relative">
-      {variant === "compact" ? (
-        <button
-          ref={triggerRef}
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          className="flex items-center gap-1 px-1 py-1 rounded-lg hover:bg-[var(--console-hover)] transition-colors"
-          title={`${user.name} (${user.title})`}
-          aria-haspopup="menu"
-          aria-expanded={open}
-        >
-          <div className="w-7 h-7 rounded-md bg-[var(--console-hover)] text-[var(--console-ink)] font-medium text-xs flex items-center justify-center">
-            {user.initials}
-          </div>
-          <span className="text-xs font-medium text-slate-700 hidden md:inline">
-            {user.name}
-          </span>
-          <Icon name="expand_more" size={14} className="text-slate-400" />
-        </button>
-      ) : (
-        <button
-          ref={triggerRef}
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-slate-50 transition-colors text-left"
-          aria-haspopup="menu"
-          aria-expanded={open}
-        >
-          <div className="w-7 h-7 rounded-full bg-brand-50 border border-brand-200 text-brand-700 font-semibold text-xs flex items-center justify-center shrink-0">
-            {user.initials.slice(0, 1)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-slate-800 truncate leading-none">
-              {user.name}
-            </div>
-            <div className="text-[10px] text-slate-400 truncate mt-1 leading-none">
-              {user.title}
-            </div>
-          </div>
-          <Icon name="expand_more" size={14} className="text-slate-400" />
-        </button>
-      )}
+    <div className="relative">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          {variant === "compact" ? (
+            <Button
+              ref={triggerRef}
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-9 gap-1.5 px-1.5"
+              title={`${user.name} (${user.title})`}
+              aria-expanded={open}
+            >
+              <span className="flex size-7 items-center justify-center rounded-md bg-secondary text-xs font-medium text-foreground">
+                {user.initials}
+              </span>
+              <span className="hidden text-xs font-medium text-secondary-foreground md:inline">
+                {user.name}
+              </span>
+              <ConsoleIcon
+                name="expand_more"
+                size={14}
+                className="text-muted-foreground"
+              />
+            </Button>
+          ) : (
+            <Button
+              ref={triggerRef}
+              type="button"
+              variant="ghost"
+              className="h-auto w-full justify-start gap-2.5 px-2.5 py-2 text-left"
+              aria-expanded={open}
+            >
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-accent text-xs font-semibold text-primary">
+                {user.initials.slice(0, 1)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-semibold leading-none text-foreground">
+                  {user.name}
+                </span>
+                <span className="mt-1 block truncate text-[10px] leading-none text-muted-foreground">
+                  {user.title}
+                </span>
+              </span>
+              <ConsoleIcon
+                name="expand_more"
+                size={14}
+                className="text-muted-foreground"
+              />
+            </Button>
+          )}
+        </PopoverTrigger>
 
-      {open && (
-        <div
-          role="menu"
-          className="console-panel absolute right-0 top-full mt-1 w-64 shadow-lg z-50 overflow-hidden"
+        <PopoverContent
+          align="end"
+          sideOffset={4}
+          aria-label="账号与主题菜单"
+          onCloseAutoFocus={(event) => {
+            if (passwordOpen || suppressTriggerFocusRef.current) {
+              event.preventDefault();
+              suppressTriggerFocusRef.current = false;
+            }
+          }}
+          className="w-64 overflow-hidden p-0"
         >
-          <div className="px-3 py-2.5 border-b border-[var(--console-line)]">
-            <div className="text-xs font-semibold text-[var(--console-ink)]">
+          <div className="border-b border-border px-3 py-2.5">
+            <div className="text-xs font-semibold text-foreground">
               {user.name}
             </div>
-            <div className="text-[11px] text-[var(--console-muted)] truncate mt-0.5">
+            <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
               {user.email || "未设置邮箱"}
             </div>
-            <div className="text-[10px] text-[var(--console-muted)] mt-1">
+            <div className="mt-1 text-[10px] text-muted-foreground">
               {user.title}
             </div>
           </div>
-          <div className="px-2 py-2 border-b border-[var(--console-line)]">
-            <div className="px-1.5 pb-1 text-[11px] font-medium text-[var(--console-muted)]">
+
+          <div className="px-2 py-2">
+            <div className="px-1.5 pb-1 text-[11px] font-medium text-muted-foreground">
               界面主题
             </div>
             <ThemeOptionList compact onSelect={() => setOpen(false)} />
           </div>
-          <button
-            type="button"
-            className="w-full text-left px-3 py-2 text-xs text-[var(--console-secondary)] hover:bg-[var(--console-hover)]"
-            onClick={() => {
-              setOpen(false);
-              setPasswordOpen(true);
-            }}
-          >
-            修改密码
-          </button>
-          <button
-            type="button"
-            className="w-full text-left px-3 py-2 text-xs text-rose-700 hover:bg-rose-50"
-            onClick={() => {
-              if (onBeforeLogout?.() === false) return;
-              setOpen(false);
-              void auth.logout();
-            }}
-          >
-            退出登录
-          </button>
-        </div>
-      )}
 
-      {passwordOpen && (
-        <OverlayDialog label="修改密码" onClose={() => setPasswordOpen(false)}>
+          <Separator />
+
+          <div className="p-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start text-xs font-normal text-secondary-foreground"
+              onClick={() => {
+                suppressTriggerFocusRef.current = true;
+                setOpen(false);
+                setPendingPasswordOpen(true);
+              }}
+            >
+              修改密码
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start text-xs font-normal text-destructive-surface-foreground hover:bg-destructive-surface hover:text-destructive-surface-foreground"
+              onClick={() => {
+                if (onBeforeLogout?.() === false) return;
+                setOpen(false);
+                void auth.logout();
+              }}
+            >
+              退出登录
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Dialog
+        open={passwordOpen}
+        onOpenChange={(nextOpen) => {
+          setPasswordOpen(nextOpen);
+          if (!nextOpen) resetPasswordForm();
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            currentPasswordRef.current?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>修改密码</DialogTitle>
+            <DialogDescription>
+              更新当前账号的登录密码，保存后当前会话将保持有效。
+            </DialogDescription>
+          </DialogHeader>
+
           <form
-            className="p-5 space-y-4"
+            className="space-y-4"
             onSubmit={(event) => void changePassword(event)}
           >
-            <h3 className="text-sm font-semibold text-slate-800">修改密码</h3>
-            <label className="block text-xs text-slate-600">
-              当前密码
-              <input
-                required
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-              />
-            </label>
-            <label className="block text-xs text-slate-600">
-              新密码（至少 12 个字符）
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={256}
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-              />
-            </label>
-            <label className="block text-xs text-slate-600">
-              确认新密码
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                minLength={12}
-                maxLength={256}
-                value={confirmation}
-                onChange={(event) => setConfirmation(event.target.value)}
-                className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-xs"
-              />
-            </label>
-            {error && (
-              <div
-                role="alert"
-                className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
-              >
-                {error}
-              </div>
-            )}
-            <button
-              type="submit"
+            <FormField
+              id="user-menu-current-password"
+              label="当前密码"
               disabled={busy}
-              className="w-full px-4 py-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white rounded-lg text-xs font-semibold"
             >
-              {busy ? "正在保存…" : "保存"}
-            </button>
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={currentPasswordRef}
+                  required
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  disabled={busy}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="user-menu-new-password"
+              label="新密码（至少 12 个字符）"
+              disabled={busy}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={256}
+                  value={newPassword}
+                  disabled={busy}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="user-menu-confirm-password"
+              label="确认新密码"
+              disabled={busy}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={256}
+                  value={confirmation}
+                  disabled={busy}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                />
+              )}
+            </FormField>
+
+            {error && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setPasswordOpen(false);
+                  resetPasswordForm();
+                }}
+              >
+                取消
+              </Button>
+              <Button type="submit" loading={busy} loadingText="正在保存…">
+                保存
+              </Button>
+            </DialogFooter>
           </form>
-        </OverlayDialog>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

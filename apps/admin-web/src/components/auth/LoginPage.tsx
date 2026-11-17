@@ -1,9 +1,23 @@
 import React, { useState } from "react";
 import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ConsoleIcon,
+  Input,
+  Separator,
+} from "@docfabric/ui";
+import {
   authorizeUrl,
   type AuthOrganization,
 } from "../../services/authService.ts";
 import { useAuth } from "../../auth/AuthProvider.tsx";
+import { FormField } from "../patterns/FormField.tsx";
 
 /**
  * Console login (P7-T008/ADR-043). Password login is the default; an optional
@@ -69,148 +83,170 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="console-palette console-page min-h-screen w-full flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="flex items-center gap-3 mb-6 justify-center">
-          <div className="w-10 h-10 rounded-xl bg-[var(--console-accent)] text-[var(--console-on-accent)] flex items-center justify-center text-sm font-bold tracking-tight">
+    <main className="min-h-screen w-full bg-background text-foreground flex items-center justify-center px-4 py-10">
+      <div className="w-full max-w-md space-y-5">
+        <div className="flex items-center justify-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground text-sm font-bold tracking-tight select-none">
             DF
           </div>
           <div>
-            <div className="text-lg font-semibold text-slate-900">
+            <div className="text-lg font-semibold text-foreground">
               DocFabric
             </div>
-            <div className="text-xs text-slate-500">管理控制台</div>
+            <div className="text-xs text-muted-foreground">管理控制台</div>
           </div>
         </div>
 
-        <div className="console-panel rounded-2xl p-6 space-y-5">
+        <Card className="gap-0 py-0 shadow-xs">
           {selectionToken ? (
-            <div className="space-y-4">
-              <div>
-                <h1 className="text-base font-semibold text-slate-900">
-                  选择组织
-                </h1>
-                <p className="text-xs text-slate-500 mt-1">
+            <>
+              <CardHeader className="px-6 pt-6 pb-4">
+                <CardTitle className="text-base">
+                  <h1 className="text-base font-semibold">选择组织</h1>
+                </CardTitle>
+                <CardDescription>
                   该账号属于多个组织；选择后进入对应工作区，切换组织会轮换当前会话。
-                </p>
-              </div>
-              <div className="space-y-2">
-                {organizations.map((organization) => (
-                  <button
-                    key={organization.organizationId}
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void chooseOrganization(organization.organizationId)
-                    }
-                    className="w-full text-left border border-slate-200 hover:border-brand-300 hover:bg-brand-50/40 rounded-xl px-4 py-3 transition-colors disabled:opacity-50"
-                  >
-                    <div className="text-sm font-medium text-slate-800">
-                      {organization.name}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {organization.organizationId} · {organization.role}
-                    </div>
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="text-xs text-slate-500 hover:text-slate-700"
-                onClick={() => {
-                  setSelectionToken(null);
-                  setOrganizations([]);
-                  setPassword("");
-                }}
-              >
-                返回登录
-              </button>
-            </div>
-          ) : (
-            <form
-              className="space-y-4"
-              onSubmit={(event) => void submit(event)}
-            >
-              <div>
-                <h1 className="text-base font-semibold text-slate-900">登录</h1>
-                <p className="text-xs text-slate-500 mt-1">
-                  使用组织管理员或成员账号登录。没有本地密码时请使用企业 SSO。
-                </p>
-              </div>
-              <label className="block text-xs text-slate-600">
-                邮箱
-                <input
-                  required
-                  type="email"
-                  autoComplete="username"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-                  placeholder="admin@example.com"
-                />
-              </label>
-              <label className="block text-xs text-slate-600">
-                密码
-                <input
-                  required
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-                  placeholder="至少 12 个字符"
-                />
-              </label>
-              {error && (
-                <div
-                  role="alert"
-                  className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 leading-relaxed"
-                >
-                  {error}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 px-6 pb-6">
+                <div className="space-y-2">
+                  {organizations.map((organization) => (
+                    <Button
+                      key={organization.organizationId}
+                      type="button"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        void chooseOrganization(organization.organizationId)
+                      }
+                      className="h-auto w-full flex-col items-start justify-start gap-0.5 rounded-xl px-4 py-3 text-left"
+                    >
+                      <span className="text-sm font-medium text-foreground">
+                        {organization.name}
+                      </span>
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {organization.organizationId} · {organization.role}
+                      </span>
+                    </Button>
+                  ))}
                 </div>
-              )}
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white rounded-lg text-sm font-semibold transition-colors"
-              >
-                {busy ? "正在登录…" : "登录"}
-              </button>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                忘记密码？本版本不发送邮件，请联系组织管理员重置临时密码。
-              </p>
-            </form>
-          )}
-
-          {!selectionToken && (
-            <div className="border-t border-slate-200 pt-4 space-y-2">
-              <div className="text-xs font-medium text-slate-700">
-                企业 SSO 登录
-              </div>
-              <div className="flex gap-2">
-                <input
-                  value={ssoOrganization}
-                  onChange={(event) => setSsoOrganization(event.target.value)}
-                  className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
-                  placeholder="组织 ID"
-                  aria-label="组织 ID"
-                />
-                <button
+                {error && (
+                  <Alert variant="destructive">
+                    <ConsoleIcon name="error" size={16} />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                <Button
                   type="button"
-                  onClick={startSso}
-                  className="px-3 py-2 border border-slate-300 hover:bg-slate-50 rounded-lg text-xs font-medium text-slate-700"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSelectionToken(null);
+                    setOrganizations([]);
+                    setPassword("");
+                    setError(null);
+                  }}
                 >
-                  使用 SSO
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+                  返回登录
+                </Button>
+              </CardContent>
+            </>
+          ) : (
+            <>
+              <CardHeader className="px-6 pt-6 pb-4">
+                <CardTitle className="text-base">
+                  <h1 className="text-base font-semibold">登录</h1>
+                </CardTitle>
+                <CardDescription>
+                  使用组织管理员或成员账号登录。没有本地密码时请使用企业 SSO。
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5 px-6 pb-6">
+                <form
+                  className="space-y-4"
+                  onSubmit={(event) => void submit(event)}
+                >
+                  <FormField id="login-email" label="邮箱" disabled={busy}>
+                    {(controlProps) => (
+                      <Input
+                        {...controlProps}
+                        required
+                        type="email"
+                        autoComplete="username"
+                        value={email}
+                        disabled={busy}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="admin@example.com"
+                      />
+                    )}
+                  </FormField>
 
-        <p className="text-center text-[11px] text-slate-400 mt-5">
+                  <FormField id="login-password" label="密码" disabled={busy}>
+                    {(controlProps) => (
+                      <Input
+                        {...controlProps}
+                        required
+                        type="password"
+                        autoComplete="current-password"
+                        value={password}
+                        disabled={busy}
+                        onChange={(event) => setPassword(event.target.value)}
+                        placeholder="至少 12 个字符"
+                      />
+                    )}
+                  </FormField>
+
+                  {error && (
+                    <Alert variant="destructive">
+                      <ConsoleIcon name="error" size={16} />
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+
+                  <Button
+                    type="submit"
+                    loading={busy}
+                    loadingText="正在登录…"
+                    className="w-full"
+                  >
+                    登录
+                  </Button>
+
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    忘记密码？本版本不发送邮件，请联系组织管理员重置临时密码。
+                  </p>
+                </form>
+
+                <Separator />
+
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-secondary-foreground">
+                    企业 SSO 登录
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      value={ssoOrganization}
+                      onChange={(event) =>
+                        setSsoOrganization(event.target.value)
+                      }
+                      className="flex-1 font-mono text-xs"
+                      placeholder="组织 ID"
+                      aria-label="组织 ID"
+                    />
+                    <Button type="button" variant="outline" onClick={startSso}>
+                      使用 SSO
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </>
+          )}
+        </Card>
+
+        <p className="text-center text-xs text-muted-foreground">
           Core API 的 Bearer 令牌仅用于第三方集成，不再由控制台保存。
         </p>
       </div>
-    </div>
+    </main>
   );
 };

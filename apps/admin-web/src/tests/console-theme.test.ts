@@ -286,10 +286,11 @@ test("TopBar removes dead notification/help buttons and duplicate theme switcher
   assert.doesNotMatch(topBar, /ThemeSwitcherButton/);
   assert.doesNotMatch(topBar, /通知中心|帮助文档/);
   assert.match(userMenu, /ThemeOptionList/);
-  assert.match(userMenu, /pointerdown/);
-  assert.match(userMenu, /mousedown/);
-  assert.match(userMenu, /Escape/);
-  assert.match(userMenu, /rootRef\.current\.contains/);
+  assert.match(userMenu, /Popover/);
+  assert.match(userMenu, /PopoverContent/);
+  assert.match(userMenu, /DialogContent/);
+  assert.match(userMenu, /triggerRef\.current\?\.focus/);
+  assert.match(userMenu, /onBeforeLogout/);
   assert.match(
     membersPerms,
     /grid-cols-1 md:grid-cols-2 gap-4 items-start/,

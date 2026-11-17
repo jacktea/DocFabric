@@ -2419,12 +2419,13 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "登录 Shell Hub 引导与搜索迁移",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P2-T056"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "baseline": "codex/admin-ui-shadcn@24c148bafa61262a4108d6f3c9e2a189c21c04f8",
       "path": "phase-2/P2-T057.md"
     },
     {

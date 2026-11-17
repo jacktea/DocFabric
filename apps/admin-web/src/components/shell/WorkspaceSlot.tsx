@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import { Card, CardContent, ConsoleIcon } from "@docfabric/ui";
 import type { Project } from "../../types.ts";
 import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
-import { Icon } from "../common/Icon.tsx";
-import { ViewSkeleton } from "../common/ListStates.tsx";
+import { AsyncState } from "../patterns/AsyncState.tsx";
+import { PageShell } from "../patterns/PageHeader.tsx";
+import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
 import { SpaceListView } from "../spaces/SpaceListView.tsx";
 import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
@@ -96,6 +98,10 @@ interface WorkspaceSlotProps {
   initialSpaceTab?: "overview" | "structure" | "permissions" | "settings";
 }
 
+function slotLoadingFallback(label: string) {
+  return <AsyncState state="loading" variant="compact" loadingLabel={label} />;
+}
+
 export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   currentProject,
   demo,
@@ -135,19 +141,20 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   // 原 P0-T016 锁定工作区占位的设计来源声明已移入 docs/issues/evidence/P2-T014.md；
   // 锁定壳约束（导航隔离 / 无持久创建 CTA / 无 AI 协同占位）由 Shell 与不变量测试继续守护。
   if (activeRoute === "overview") {
-    const demo = editorParams.get("demo") === "fixture";
+    const overviewDemo = editorParams.get("demo") === "fixture";
     return (
-      <React.Suspense
-        fallback={<ViewSkeleton variant="compact" label="正在加载项目总览…" />}
-      >
-        <ProjectOverviewView currentProject={currentProject} demo={demo} />
+      <React.Suspense fallback={slotLoadingFallback("正在加载项目总览…")}>
+        <ProjectOverviewView
+          currentProject={currentProject}
+          demo={overviewDemo}
+        />
       </React.Suspense>
     );
   }
 
   if (activeRoute === "analytics") {
     return (
-      <React.Suspense fallback={<ViewSkeleton label="正在加载访问分析" />}>
+      <React.Suspense fallback={slotLoadingFallback("正在加载访问分析")}>
         <AnalyticsDashboardView
           key={`${currentProject.id}/${demo}`}
           projectId={currentProject.id}
@@ -162,7 +169,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   if (activeRoute === "governance") {
     const governanceDemo = editorParams.get("demo") === "fixture";
     return (
-      <React.Suspense fallback={<ViewSkeleton label="正在加载内容治理…" />}>
+      <React.Suspense fallback={slotLoadingFallback("正在加载内容治理…")}>
         <GovernanceDashboardView
           key={`${currentProject.id}/${governanceDemo}/${editorParams.get("scenario") ?? ""}`}
           currentProject={currentProject}
@@ -175,7 +182,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   if (activeRoute === "sites") {
     return (
-      <React.Suspense fallback={<ViewSkeleton label="正在加载发布站点…" />}>
+      <React.Suspense fallback={slotLoadingFallback("正在加载发布站点…")}>
         <SiteManagementView
           key={currentProject.id}
           currentProject={currentProject}
@@ -196,9 +203,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     const documentDemo = editorParams.get("demo");
     if (documentId)
       return (
-        <React.Suspense
-          fallback={<ViewSkeleton variant="compact" label="正在加载编辑器…" />}
-        >
+        <React.Suspense fallback={slotLoadingFallback("正在加载编辑器…")}>
           <DocumentEditor
             key={`${currentProject.id}/${documentId}/${editorParams.get("locale") ?? "zh-CN"}/${editorParams.get("demo")}/${editorParams.get("scenario")}/${editorParams.get("mode")}/${editorParams.get("intent")}`}
             projectId={currentProject.id}
@@ -265,9 +270,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     if (snippetId)
       return (
         <React.Suspense
-          fallback={
-            <ViewSkeleton variant="compact" label="正在加载复用内容编辑器…" />
-          }
+          fallback={slotLoadingFallback("正在加载复用内容编辑器…")}
         >
           <SnippetEditorView
             key={`${currentProject.id}/${snippetId}/${editorParams.get("locale") ?? "zh-CN"}/${snippetsDemo}`}
@@ -284,15 +287,13 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         </React.Suspense>
       );
     return (
-      <React.Suspense
-        fallback={<ViewSkeleton variant="compact" label="正在加载复用内容…" />}
-      >
+      <React.Suspense fallback={slotLoadingFallback("正在加载复用内容…")}>
         <SnippetManagementView
           currentProject={currentProject}
           demo={snippetsDemo}
           initialSelectedSnippetId={editorParams.get("selected") ?? undefined}
-          onOpenEditor={(snippetId) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${snippetId}${snippetsDemo ? "&demo=fixture" : ""}`;
+          onOpenEditor={(id) => {
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/snippets?snippetId=${id}${snippetsDemo ? "&demo=fixture" : ""}`;
           }}
           onOpenDocument={(documentId) => {
             window.location.hash = `/project/${currentProject.name.toLowerCase()}/documents?documentId=${documentId}`;
@@ -304,20 +305,23 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T011 产品版本管理与项目设置 (对应原型 f02bdc8ccb33426b8de9c424de5f7339 / 8c2535dcecfb4c51a60002373fcbfb38)
   if (activeRoute === "versions" || activeRoute === "settings") {
-    const demo = editorParams.get("demo") === "fixture";
+    const routeDemo = editorParams.get("demo") === "fixture";
     return (
       <React.Suspense
-        fallback={
-          <ViewSkeleton
-            variant="compact"
-            label={`正在加载${activeRoute === "versions" ? "版本管理" : "项目设置"}…`}
-          />
-        }
+        fallback={slotLoadingFallback(
+          `正在加载${activeRoute === "versions" ? "版本管理" : "项目设置"}…`,
+        )}
       >
         {activeRoute === "versions" ? (
-          <VersionManagementView currentProject={currentProject} demo={demo} />
+          <VersionManagementView
+            currentProject={currentProject}
+            demo={routeDemo}
+          />
         ) : (
-          <ProjectSettingsView currentProject={currentProject} demo={demo} />
+          <ProjectSettingsView
+            currentProject={currentProject}
+            demo={routeDemo}
+          />
         )}
       </React.Suspense>
     );
@@ -325,14 +329,13 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P2-T012 基础成员与有效权限 UI (对应原型 0b523ac9fb0c4e389336e37402f5789f)
   if (activeRoute === "members") {
-    const demo = editorParams.get("demo") === "fixture";
+    const membersDemo = editorParams.get("demo") === "fixture";
     return (
-      <React.Suspense
-        fallback={
-          <ViewSkeleton variant="compact" label="正在加载成员与权限…" />
-        }
-      >
-        <MembersPermissionsView currentProject={currentProject} demo={demo} />
+      <React.Suspense fallback={slotLoadingFallback("正在加载成员与权限…")}>
+        <MembersPermissionsView
+          currentProject={currentProject}
+          demo={membersDemo}
+        />
       </React.Suspense>
     );
   }
@@ -344,11 +347,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     const faqId = editorParams.get("faqId");
     if (faqId)
       return (
-        <React.Suspense
-          fallback={
-            <ViewSkeleton variant="compact" label="正在加载 FAQ 编辑器…" />
-          }
-        >
+        <React.Suspense fallback={slotLoadingFallback("正在加载 FAQ 编辑器…")}>
           <FaqEditorView
             key={`${currentProject.id}/${faqId}/${editorParams.get("locale") ?? "zh-CN"}/${faqDemo}`}
             projectId={currentProject.id}
@@ -365,14 +364,12 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         </React.Suspense>
       );
     return (
-      <React.Suspense
-        fallback={<ViewSkeleton variant="compact" label="正在加载 FAQ…" />}
-      >
+      <React.Suspense fallback={slotLoadingFallback("正在加载 FAQ…")}>
         <FaqManagementView
           currentProject={currentProject}
           demo={faqDemo}
-          onOpenEditor={(faqId) => {
-            window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq?faqId=${faqId}${faqDemo ? "&demo=fixture" : ""}`;
+          onOpenEditor={(id) => {
+            window.location.hash = `/project/${currentProject.name.toLowerCase()}/faq?faqId=${id}${faqDemo ? "&demo=fixture" : ""}`;
           }}
         />
       </React.Suspense>
@@ -381,16 +378,14 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // P4-T003 管理端搜索 UI (对应选定原型 ce18655b44aa48dd935183fc8eae0953 本地语义修正版)
   if (activeRoute === "search") {
-    const demo = editorParams.get("demo") === "fixture";
+    const searchDemo = editorParams.get("demo") === "fixture";
     const initialTerm = editorParams.get("q") || "";
     return (
-      <React.Suspense
-        fallback={<ViewSkeleton variant="compact" label="正在加载项目搜索…" />}
-      >
+      <React.Suspense fallback={slotLoadingFallback("正在加载项目搜索…")}>
         <ProjectSearchView
-          key={editorHash}
+          key={`${currentProject.id}/${editorHash}`}
           currentProject={currentProject}
-          demo={demo}
+          demo={searchDemo}
           initialSearchTerm={initialTerm}
           focusRequest={searchFocusRequest}
         />
@@ -435,9 +430,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     if (apiDefinitionId)
       return (
         <React.Suspense
-          fallback={
-            <ViewSkeleton variant="compact" label="正在加载 API 定义详情…" />
-          }
+          fallback={slotLoadingFallback("正在加载 API 定义详情…")}
         >
           <ApiDefinitionDetailView
             key={`${currentProject.id}/${apiDefinitionId}/${apiDemo}/${demoRole ?? ""}/${demoScenario}`}
@@ -466,9 +459,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         </React.Suspense>
       );
     return (
-      <React.Suspense
-        fallback={<ViewSkeleton variant="compact" label="正在加载 API 定义…" />}
-      >
+      <React.Suspense fallback={slotLoadingFallback("正在加载 API 定义…")}>
         <ApiDefinitionManagementView
           key={`${currentProject.id}/${apiDemo}/${demoRole ?? ""}/${demoScenario}`}
           currentProject={currentProject}
@@ -488,33 +479,35 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
 
   // Other sub-routes render structured skeleton slot
   return (
-    <main className="flex-1 bg-slate-50/50 flex flex-col overflow-auto relative p-8">
-      <div className="w-full h-full min-h-[520px] rounded-xl border-2 border-dashed border-slate-200 bg-white/60 flex flex-col items-center justify-center p-8 text-center shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
-        <div className="w-12 h-12 rounded-full bg-brand-50 flex items-center justify-center text-brand-700 mb-3 border border-brand-200/80">
-          <Icon name={currentNav?.icon ?? "layers"} size={24} />
-        </div>
+    <PageShell>
+      <Card className="min-h-[520px] border-2 border-dashed shadow-xs">
+        <CardContent className="flex h-full min-h-[520px] flex-col items-center justify-center p-8 text-center">
+          <div className="mb-3 flex size-12 items-center justify-center rounded-full border border-primary/25 bg-accent text-primary">
+            <ConsoleIcon name={currentNav?.icon ?? "layers"} size={24} />
+          </div>
 
-        <h2 className="text-sm font-semibold text-slate-800 tracking-tight">
-          {currentProject.name} · {currentNav?.label} (Phase 2 标准占位)
-        </h2>
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">
+            {currentProject.name} · {currentNav?.label} (Phase 2 标准占位)
+          </h2>
 
-        <p className="text-xs text-slate-500 max-w-md mt-1.5 leading-relaxed">
-          统一项目壳已锁定（P2-T002），文档管理聚合列表已就绪（P2-T003），知识空间管理与内容结构已就绪（P2-T004）。各业务模块在后续任务（P2-T005
-          文档编辑器等）按计划接入。
-        </p>
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
+            统一项目壳已锁定（P2-T002），文档管理聚合列表已就绪（P2-T003），知识空间管理与内容结构已就绪（P2-T004）。各业务模块在后续任务（P2-T005
+            文档编辑器等）按计划接入。
+          </p>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-amber-50 text-amber-700 border border-amber-200">
-            ● ROUTE_STANDBY
-          </span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200">
-            Route: #{activeRoute}
-          </span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono text-slate-500 bg-slate-100 border border-slate-200">
-            Scope: Project ({currentProject.code})
-          </span>
-        </div>
-      </div>
-    </main>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <StatusBadge tone="warning" dot>
+              ROUTE_STANDBY
+            </StatusBadge>
+            <StatusBadge tone="neutral" className="font-mono">
+              Route: #{activeRoute}
+            </StatusBadge>
+            <StatusBadge tone="neutral" className="font-mono">
+              Scope: Project ({currentProject.code})
+            </StatusBadge>
+          </div>
+        </CardContent>
+      </Card>
+    </PageShell>
   );
 };
