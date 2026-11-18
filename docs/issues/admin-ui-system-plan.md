@@ -49,4 +49,4 @@ API/KDoc/Publication/权限/审核/发布合同保持。各 Issue 路径是模�
 
 每项完成先 Review，单独自审范围/差异/验证/依赖后 Done，明确“自审，非独立审查”。同步 Issue Execution Record、registry、STATUS、清单和适用 ADR；本地提交，不自动 push/merge/deploy。交付下一会话可复制提示词，不启动下一项。
 
-下一候选仅为 [P2-T053](phase-2/P2-T053.md)，[复制提示词](handoffs/P2-T053-next-session.md)。T067 完成后再由用户决定是否合并本活动分支与处理其余 V1 发布阻塞。
+下一候选为 [P2-T064](phase-2/P2-T064.md)，[复制提示词](handoffs/P2-T064-next-session.md)。T067 完成后再由用户决定是否合并本活动分支与处理其余 V1 发布阻塞。

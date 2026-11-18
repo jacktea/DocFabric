@@ -1,0 +1,117 @@
+{
+  "issue": "P2-T063",
+  "timezone": "UTC timestamps generated at write time; local execution Asia/Shanghai",
+  "date": "2026-11-18",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline_commit": "f39901eca8ccbe17868080b2f75cb1f5618d3765",
+  "candidate_commit": "abb3b0efcf5cd23df8ad70f97cf18efbd2aebba4",
+  "verification_tier": "Tier 2 (admin-ui-acceptance-matrix 分层验证策略) + 本模块 Chromium/WebKit 真实发布链路",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "go": "1.25.5 (PATH ~/.go/go1.25.5/bin + GOTOOLCHAIN=local)",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "playwright": "1.65.1",
+    "chromium": "159.0.8154.6",
+    "webkit": "27.2",
+    "axe": "@axe-core/playwright 4.14.0",
+    "migrations": 48
+  },
+  "environment": {
+    "os": "darwin 27.0.0 arm64",
+    "acceptance_stack": "disposable docker PostgreSQL (manifest digest) + scripts/object-storage.mjs RustFS + Meilisearch (compose digest) + repository-built Core and Worker; console served same-origin from apps/admin-web/dist with /api proxy"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm format",
+      "exit_code": 0,
+      "result": "全仓格式化；无 Go/生成物漂移。",
+      "evidence": "logs/P2-T063-tier1-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web lint",
+      "exit_code": 0,
+      "result": "Prettier、tsc --noEmit、check-ui-boundaries.mjs（12 个 sites 文件登记）全部通过。",
+      "evidence": "logs/P2-T063-tier1-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/admin-web test",
+      "exit_code": 0,
+      "result": "@docfabric/ui 8/8；admin-web 499/499（含新增 P2-T063 迁移清洁度与语义保持测试）。",
+      "evidence": "logs/P2-T063-tier1-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "result": "Vite 8.3.8 生产构建；index JS 705.53 kB / gzip 195.49 kB；SiteManagementView chunk 156.95 kB / gzip 40.30 kB。",
+      "evidence": "logs/P2-T063-final-build.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/admin-web build（最终候选 dist 重建）",
+      "exit_code": 0,
+      "result": "验收前重建 dist，确保联合回归运行在最终候选构建上。",
+      "evidence": "logs/P2-T063-tier1-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/p2-t063-acceptance.mjs",
+      "exit_code": 0,
+      "result": "一次性 PostgreSQL(48 迁移)/RustFS/Meilisearch/Core/Worker + 真实 console dist（Chromium 159.0.8154.6、WebKit 27.2）：26 组 PASS。覆盖 UI 建站、设置、来源 412、Locale hide/fallback、风险拒绝与确认、导航、主题/预览隔离、快照 A、构建成功、显式激活、预览过期、失败构建保留 Active、重试+自动激活 B、候选跨刷新保持、历史回滚复用制品、显式停用保留制品、三组 Esc/脏表单焦点、viewer 只读与 API 拒绝、axe 0 违规（排除站点主题预览与共享 KDoc 正文，理由见证据）、pine/midnight、1440/390、pageerror 0、WebKit 代表链。",
+      "evidence": "logs/P2-T063-acceptance-final.log; logs/P2-T063/acceptance/pass-lines.json"
+    }
+  ],
+  "acceptance_iterations": {
+    "summary": "联合回归脚本迭代约 25 轮（/tmp 与本地运行日志，最终证据只保留最终候选运行）。逐轮修正脚本定位/时序与组件级问题：深链页签在已挂载视图上未重新应用（siteId:siteTab 键修复）；快照幂等键跨 remount 复用导致 B 回放 A（pendingSnapshotKey 修复）；刷新发布记录会用最新快照替换用户已选 A（selectedRef 修复）；导航动作对比度、ARIA tree 结构、预览条语义令牌、列表空态重复新建按钮、主题/KDoc 预览面的 axe 排除。",
+    "component_fixes": [
+      "SiteManagementView: hash 深链 siteId:siteTab 重新应用；移除空态重复“新建站点”按钮（单一主操作）",
+      "SitePublicationTab: 快照幂等键不跨 remount/刷新复用；选中快照跨刷新保留",
+      "SiteNavigationTab: 动作组去除 opacity；tree/treeitem/group ARIA 结构",
+      "SitePreviewTab: “受限预览”条使用管理端语义令牌，避免站点 mutedText 落在 midnight 背景上的 3.52:1 对比度",
+      "SiteThemeTab/PreviewReader: axe 排除站点主题预览面与共享 KDoc 正文（既有渲染器对比度缺口，未改渲染端）"
+    ]
+  },
+  "script_adaptations": [
+    "本项新交付 scripts/p2-t063-acceptance.mjs（不假定已存在）；未改动任何既有浏览器/边界脚本的业务断言",
+    "apps/admin-web/src/tests/console-theme.test.ts 的实现绑定断言迁移：Site 视图从 ConsoleDetailHeader/Tabs 改为共享 DetailPage 组合，意图保留",
+    "新增 apps/admin-web/src/tests/p2-t063-sites.test.ts：旧 shim/直连 palette/window.confirm 清洁度、精确 Publication/构建/回滚语义、风险/Locale/stale 守卫、主题预览内联令牌隔离、reference diagnostics 正式 reason 词表"
+  ],
+  "deferred_checks": [
+    "DEFERRED_TO_T066: pnpm peers check、唯一 react 审计、全清单清退审计、旧组件/兼容样式白名单检查、slate/warm 主题补扫",
+    "DEFERRED_TO_T067: detached worktree 冻结重装、完整根六项、db:smoke/db:constraints/core:integration、codegen:check、kdoc-render-consistency、U11 性能/Bundle 基线对照、Firefox/WebKit 全模块、1024/768 宽度、slate/warm 全量主题矩阵"
+  ],
+  "documented_limitations": [
+    "axe 扫描排除站点主题预览（用户自定义读者面，已有独立对比度提示）与共享 KDoc 正文（@docfabric/kdoc-renderer 的既有 .kdoc-callout-title 对比度缺口，未在本次迁移修改）",
+    "真实跨站文档引用阻断的运行时页面未在本栈构造；正式绑定投影与 reason 词表由 P3-T019 既有证据与本项静态断言守护",
+    "停用后的读者端 404 由既有 Reader 证据覆盖；本项仅观测管理端指针与记录保留",
+    "WebKit 仅代表链（登录→主题隔离→发布指针对照→Esc），非全模块矩阵；Firefox 仍按环境限制推迟",
+    "既有 V1 readiness 缺口（Portal 公开制品标识、素材目录原件请求）不在本项范围，继续按原记录跟踪",
+    "历史站点脚本 admin-sites-core.mjs/site-reader-core.mjs 未重跑（非本模块，分层策略允许）"
+  ],
+  "review": {
+    "status": "Review → self_review_passed",
+    "scope_check": "迁移范围 = components/sites 12 TSX + 边界清单登记 + 专项验收脚本/测试 + inventory；无越权重构（Worker/Reader/Space 服务/渲染端/服务层零改动）",
+    "diff_review": "逐文件复核语义文案与产品不变量；深链页签与幂等键/选中候选三处缺陷按验收事实修复并保留原契约；axe 修正仅限迁移文件与导航 ARIA",
+    "evidence_review": "Tier 2 四项与联合回归均在最终候选构建上 exit 0；失败迭代如实记录；axe 排除项显式登记非伪 PASS",
+    "independent": "否——单独自审，非独立审查（同一执行者复核）"
+  },
+  "self_review": {
+    "result": "self_review_passed",
+    "checks": [
+      "依赖复核：P2-T056 Done(3ebe44e)、P3-EXIT Done、P3-T019 Done、P2-EXIT Done 均满足；registry 与实际 HEAD 一致后认领",
+      "产品语义：构建/激活分离、风险确认、Locale hide/fallback、失败不影响 Active、自动激活仅无告警、回滚复用制品不重建、停用保留既有制品——全部有运行断言",
+      "精确候选与过期上下文：选中快照跨刷新保留；幂等键不跨 remount/刷新；预览过期禁止构建；stale/并发序号守卫保留",
+      "主题隔离：管理端主题切换不影响站点预览令牌；管理端 chrome 不再借用站点 mutedText",
+      "权限与掩码：真实 viewer 只读/安全 403/API 拒绝；风险确认仅管理员；无标题泄露",
+      "边界：迁移文件无旧 shim/直连 Radix（check-ui-boundaries 通过）；无依赖漂移（package.json/锁文件零改动）；服务端列表/游标/排序未被客户端替代",
+      "证据：cwd/命令/退出码/版本/候选 SHA 齐全；失败迭代与 axe 排除项未掩盖；deferred 项显式标注而非伪 PASS"
+    ],
+    "independent": "否——单独自审，非独立审查"
+  }
+}

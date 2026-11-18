@@ -580,86 +580,98 @@
     {
       "path": "apps/admin-web/src/components/sites/PreviewReader.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "f42643339f35809b319501885cc5069d85cda5284db62ca4e0d01666da52bc18",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Shell migrated to semantic tokens; KDoc body still renders through @docfabric/kdoc-renderer (no content rewrite); scrollable article exposes tabIndex/focus ring."
     },
     {
       "path": "apps/admin-web/src/components/sites/PublicationActivationPanel.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "ff71cf6608c3b8cec7fae1c812b7fc5d5ff8b8ea8bc8e5aee75f93d2a26601b7",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Detail/compare cards, StatusBadge, focusable JSON regions and activation Dialog/OverlayFocusRestorer; comparison token, exact build identity and atomic active pointer preserved."
     },
     {
       "path": "apps/admin-web/src/components/sites/PublicationBuildPanel.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "97c2ce3f6347b506ef366f5c7d6cad863d4146416e92eef5bc5680d36d6f1e84",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Section/AsyncState/StatusBadge + accessible auto-activate checkbox; pre-queue intent, retry key and per-build polling preserved."
     },
     {
       "path": "apps/admin-web/src/components/sites/PublicationHistoryPanel.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "578a71dc7278634ec81d0cdb1af33190999b2a08b2ade0d2589895f6eca94cc9",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Section/badges/focusable history list + rollback Dialog; retained-artifact reuse, policy confirmation and cursor paging preserved."
     },
     {
       "path": "apps/admin-web/src/components/sites/PublicationReferenceDiagnostics.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "8af2dfd44ac7a2575474c2b1c74f430c5d4352b361ce746536b29400a654a935",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Semantic tokens and formal reference binding links; expiry notice preserved."
     },
     {
       "path": "apps/admin-web/src/components/sites/SiteAccessTab.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "9612dc20dc4fed6630154d714653e731dc7e637d50607e6dad68280ad5c1dfe2",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Section/StatusBadge/Alert surfaces + confirmation Dialog; exact Audience coverage equality and administrator-only confirmation preserved; exposure tables are focusable regions."
     },
     {
       "path": "apps/admin-web/src/components/sites/SiteManagementView.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "f6ffcd4a7e07b08bbe14556632a962e52405e5c97a5388b92633b6f2cd678148",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "ListPage/DataTable/FilterToolbar + DetailPage/DetailTabs; create/owner/deactivate dialogs on @docfabric/ui Dialog/ConfirmAction with Esc focus restoration; deep-link tab re-application on hash navigation; settings/lifecycle/owner semantics unchanged."
     },
     {
       "path": "apps/admin-web/src/components/sites/SiteNavigationTab.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "bfb8db107d9dc460918232f8958611045ac843db427cbdf9c5907771bf7358cf",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Section/SelectControl/Input/StatusBadge; ARIA tree with treeitem/group structure; manual/dynamic node rules, route-conflict blocking and dirty/412 handling preserved."
     },
     {
       "path": "apps/admin-web/src/components/sites/SitePreviewTab.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "1013f3a9abdd9a3d971db7a0157f7afbcd1c72723444ac4694077037f54be676",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Section/SelectControl/AsyncState/StatusBadge; stale/preview-expired guard, exact asset verification and inline site-theme isolation preserved; admin chrome uses semantic tokens only."
     },
     {
       "path": "apps/admin-web/src/components/sites/SitePublicationTab.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "ad092b380e79da8aed5e0fb4632af401921cc9ecb7b7af5f0509f1369bfb0401",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Section/snapshot list/badges + snapshot Dialog; selected snapshot survives refresh, idempotency key never survives a remounted view, exact build candidates preserved."
     },
     {
       "path": "apps/admin-web/src/components/sites/SiteSourcesTab.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "afaefd4045bbe930fa417124645a1be62cecfed55989cd796814741095b14172",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Section/DataTable/SelectControl + resolution cards; identity dedup, hide/fallback funnel, archived-source exclusion and retained 412 conflict preserved."
     },
     {
       "path": "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
       "issue": "P2-T063",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "b736c0e1f77edc189a0fe4431f0dcfe751ccf4efb3ab0e4951258dea27e728dd",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T063.md",
+      "p2_t063_note": "Section/StatusBadge/Table + isolated inline-token preview; closed token overrides, contrast hints and unpublished diff preserved; preview never consumes console tokens."
     },
     {
       "path": "apps/admin-web/src/components/snippets/CreateSnippetModal.tsx",
@@ -1011,5 +1023,19 @@
     ],
     "note": "Space、Project 设置/总览、治理、Analytics 迁移。沿用 T056 版本页和正式发布/权限契约。"
   },
-  "p2_t061_assets": "2026-11-17: P2-T061 migrated components/assets (5 TSX + attributed assetPreview.ts) to @docfabric/ui and patterns; folder nav and inspector use mutually exclusive desktop/Sheet surfaces; DOM contracts (data-asset-*, dialog names, uploader queue attributes) preserved for scripts/asset-*.mjs and scripts/p2-t061-acceptance.mjs."
+  "p2_t061_assets": "2026-11-17: P2-T061 migrated components/assets (5 TSX + attributed assetPreview.ts) to @docfabric/ui and patterns; folder nav and inspector use mutually exclusive desktop/Sheet surfaces; DOM contracts (data-asset-*, dialog names, uploader queue attributes) preserved for scripts/asset-*.mjs and scripts/p2-t061-acceptance.mjs.",
+  "p2_t063_sites": {
+    "date": "2026-11-18",
+    "candidate": "abb3b0efcf5cd23df8ad70f97cf18efbd2aebba4",
+    "summary": "components/sites 12 TSX migrated to @docfabric/ui + components/patterns; site wizard/tabs/publication panels/dialogs keep exact Revision/Publication/Audience/Locale/rollback semantics. Evidence: docs/issues/evidence/P2-T063.md; acceptance: 25 PASS Chromium + WebKit 27.2.",
+    "checks": {
+      "format": "pass",
+      "lint": "pass",
+      "test": "pass (ui 8 + admin-web 499)",
+      "build": "pass (Vite 8.3.8)",
+      "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
+      "webkit": "pass (27.2 representative chain)",
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+    }
+  }
 }
