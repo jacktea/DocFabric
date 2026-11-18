@@ -33,7 +33,11 @@ export function KdocDiffView({
         {left.label} → {right.label} · {changes.length} 项变更
       </p>
       {changes.length === 0 && <p>{emptyCopy}</p>}
-      <div className="comparison-changes">
+      <div
+        className="comparison-changes"
+        tabIndex={0}
+        aria-label="块级差异明细"
+      >
         {changes.map((change) => (
           <details
             key={`${change.kind}:${change.id}`}

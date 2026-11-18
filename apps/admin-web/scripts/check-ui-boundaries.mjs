@@ -113,6 +113,8 @@ const migratedPatternFiles = new Set([
   "src/components/editor/DocumentReferencePicker.tsx",
   "src/components/editor/DocumentEditor.tsx",
   "src/components/editor/CrossSiteDocumentTargetPicker.tsx",
+  "src/components/editor/DraftComparison.tsx",
+  "src/components/editor/RevisionReview.tsx",
 ]);
 
 for (const filePath of collectSources(srcRoot)) {

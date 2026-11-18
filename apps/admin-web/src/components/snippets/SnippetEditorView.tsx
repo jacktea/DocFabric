@@ -5,10 +5,15 @@ import {
 } from "../editor/EditorProperties.tsx";
 import { hasRetiredAssetIssue } from "../../services/http.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { JSONContent } from "@tiptap/core";
 import { AsyncState } from "../patterns/AsyncState.tsx";
+import { ConfirmAction } from "../patterns/ConfirmAction.tsx";
 import { ModalDialog } from "../patterns/ModalDialog.tsx";
+import { StatusBadge } from "../patterns/StatusBadge.tsx";
+import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
 import { Button } from "@docfabric/ui/components/button";
 import { ConsoleIcon } from "@docfabric/ui/components/icon";
+import { Textarea } from "@docfabric/ui/components/textarea";
 import {
   Select,
   SelectContent,
@@ -20,13 +25,17 @@ import {
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
 import { KdocEditor } from "@docfabric/kdoc-editor";
+import { KdocDiffView } from "@docfabric/kdoc-editor/react";
 import { useInlineDocumentLinks } from "../editor/useInlineDocumentLinks.tsx";
-import { HttpEditorService } from "../../services/editorService.ts";
+import {
+  HttpEditorService,
+  type Tagged,
+} from "../../services/editorService.ts";
 import {
   FixtureAssetService,
   HttpAssetService,
 } from "../../services/assetService.ts";
-import { tiptapToKdoc } from "@docfabric/kdoc-tiptap";
+import { kdocToTiptap, tiptapToKdoc } from "@docfabric/kdoc-tiptap";
 import {
   createImageDisplayRef,
   createAttachmentDisplayRef,
@@ -110,16 +119,30 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   const [invalidContent, setInvalidContent] = useState("");
   const [dirty, setDirty] = useState(false);
   const [retiredAsset, setRetiredAsset] = useState(false);
-  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">(
-    "saved",
-  );
+  const [saveState, setSaveState] = useState<
+    "saved" | "saving" | "error" | "conflict"
+  >("saved");
   const [busy, setBusy] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const properties = useEditorProperties();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyDiffRev, setHistoryDiffRev] = useState<number | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [approving, setApproving] = useState<number | null>(null);
+  const [conflictCompareOpen, setConflictCompareOpen] = useState(false);
+  const [conflictServerDraft, setConflictServerDraft] =
+    useState<Tagged<CoreSnippetDraft> | null>(null);
+  const [conflictComparisonLoading, setConflictComparisonLoading] =
+    useState(false);
+  const [conflictComparisonError, setConflictComparisonError] = useState("");
+  const [copyStatus, setCopyStatus] = useState("");
+  const [copyFallback, setCopyFallback] = useState(false);
+  const [pendingNavConfirm, setPendingNavConfirm] = useState<
+    { type: "back" } | { type: "locale"; locale: string } | null
+  >(null);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const [overwriteConfirmOpen, setOverwriteConfirmOpen] = useState(false);
   // Bumped on every server reload so the editor surface remounts from the
   // exact loaded WorkingCopy; autosaves never bump it, keeping cursor/content.
   const [reloadToken, setReloadToken] = useState(0);
@@ -158,6 +181,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       setDirty(false);
       setRetiredAsset(false);
       setSaveState("saved");
+      setConflictCompareOpen(false);
+      setConflictServerDraft(null);
+      setConflictComparisonError("");
       setReloadToken((t) => t + 1);
     } catch (e) {
       setLoadErrorStatus(errorStatus(e));
@@ -198,12 +224,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       setRetiredAsset(false);
       setSaveState("saved");
       setDirty(false);
+      setConflictCompareOpen(false);
+      setConflictServerDraft(null);
       setDisplay(await service.getSnippetDisplayState(snippetId, locale));
       return saved.value;
     } catch (e) {
-      setSaveState("error");
       setRetiredAsset(hasRetiredAssetIssue((e as { body?: unknown }).body));
       const status = (e as { status?: number }).status;
+      setSaveState(status === 412 || status === 409 ? "conflict" : "error");
       setNotice(
         status === 412
           ? "草稿已被其他会话更新 (412)；本地输入已保留，请比较后重新加载。"
@@ -217,9 +245,28 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     }
   }, [draft, draftEtag, locale, service, snippetId]);
 
+  const openConflictComparison = useCallback(async () => {
+    setConflictCompareOpen(true);
+    setConflictComparisonLoading(true);
+    setConflictComparisonError("");
+    setCopyStatus("");
+    setCopyFallback(false);
+    try {
+      const latest = await service.getSnippetDraft(snippetId, locale);
+      setConflictServerDraft(latest);
+    } catch (e) {
+      setConflictComparisonError(
+        e instanceof Error ? e.message : "读取服务器最新草稿失败",
+      );
+    } finally {
+      setConflictComparisonLoading(false);
+    }
+  }, [locale, service, snippetId]);
+
   // Debounced autosave; 保存 WorkingCopy 不生成 Revision。
   useEffect(() => {
-    if (!dirty || saveState === "error" || busy) return;
+    if (!dirty || saveState === "error" || saveState === "conflict" || busy)
+      return;
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       void save();
@@ -415,7 +462,13 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           variant="ghost"
           size="xs"
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            if (dirty) {
+              setPendingNavConfirm({ type: "back" });
+              return;
+            }
+            onBack();
+          }}
           className="editor-action"
         >
           <ConsoleIcon name="arrow_back" size={16} />
@@ -430,8 +483,14 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         >
           {saveState === "saving" ? (
             <>自动保存中…</>
+          ) : saveState === "conflict" ? (
+            <span className="text-destructive-surface-foreground font-medium">
+              保存冲突；本地输入已保留
+            </span>
           ) : saveState === "error" ? (
-            <span className="text-rose-600">保存失败；本地输入已保留</span>
+            <span className="text-destructive-surface-foreground font-medium">
+              保存失败；本地输入已保留
+            </span>
           ) : dirty ? (
             <>有未保存修改</>
           ) : (
@@ -446,11 +505,11 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         <Select
           value={locale}
           onValueChange={(value) => {
-            if (
-              dirty &&
-              !window.confirm("切换语言将离开当前未保存草稿，确定继续？")
-            )
+            if (value === locale) return;
+            if (dirty) {
+              setPendingNavConfirm({ type: "locale", locale: value });
               return;
+            }
             setLocale(value);
           }}
         >
@@ -468,6 +527,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         </Select>
         <div className="flex-1" />
         <Button
+          variant="ghost"
+          size="xs"
           type="button"
           aria-pressed={previewMode}
           onClick={() => setPreviewMode(!previewMode)}
@@ -515,31 +576,65 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
         <EditorPropertiesToggle panel={properties} />
       </div>
 
-      {notice && (
-        <div
-          role="status"
-          className="mx-4 mt-2 text-xs text-brand-900 bg-brand-50 border border-brand-200 rounded-md px-3 py-2 flex items-start justify-between gap-3"
+      {saveState === "conflict" && (
+        <Alert
+          variant="destructive"
+          role="alert"
+          className="rounded-none border-x-0 border-t-0"
         >
-          <span>{notice}</span>
-          <Button
-            variant="ghost"
-            size="xs"
-            type="button"
-            className="text-slate-400 hover:text-slate-600"
-            onClick={() => setNotice("")}
-            aria-label="关闭提示"
-          >
-            <ConsoleIcon name="close" size={15} />
-          </Button>
-        </div>
+          <ConsoleIcon name="warning" size={16} />
+          <AlertDescription className="w-full flex flex-wrap items-center gap-2">
+            <span>
+              并发冲突：服务器草稿或批准基线已更新；自动保存已暂停，本地输入已保留。
+            </span>
+            <Button
+              variant="outline"
+              size="xs"
+              type="button"
+              onClick={() => void openConflictComparison()}
+            >
+              比较服务器草稿
+            </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              type="button"
+              className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
+              disabled={busy}
+              onClick={() => setDiscardConfirmOpen(true)}
+            >
+              放弃本地并重新加载
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {notice && (
+        <Alert
+          role="status"
+          className="mx-4 mt-2 border-border bg-accent/40 text-foreground"
+        >
+          <ConsoleIcon name="info" size={16} />
+          <AlertDescription className="w-full flex items-start justify-between gap-3 text-xs">
+            <span>{notice}</span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              type="button"
+              onClick={() => setNotice("")}
+              aria-label="关闭提示"
+            >
+              <ConsoleIcon name="close" size={15} />
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {invalidContent && (
-        <div
-          role="alert"
-          className="mx-4 mt-2 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-md px-3 py-2"
-        >
-          {invalidContent}
-        </div>
+        <Alert variant="destructive" role="alert" className="mx-4 mt-2">
+          <ConsoleIcon name="error" size={16} />
+          <AlertDescription className="text-xs">
+            {invalidContent}
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="editor-columns flex min-h-0 flex-1 overflow-hidden">
@@ -732,82 +827,153 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       {historyOpen && (
         <ModalDialog
           label="修订历史与批准"
-          onClose={() => setHistoryOpen(false)}
-          panelClassName="w-full max-w-2xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
+          onClose={() => {
+            setHistoryOpen(false);
+            setHistoryDiffRev(null);
+          }}
+          panelClassName="console-palette w-[min(760px,94vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
         >
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
-            <h3 className="font-semibold text-slate-800 text-sm">
+          <div className="px-5 py-3.5 border-b border-border flex items-center justify-between flex-shrink-0">
+            <h3 className="font-semibold text-foreground text-sm">
               修订历史与批准（{locale}）
             </h3>
             <Button
               variant="ghost"
-              size="xs"
+              size="icon-sm"
               type="button"
-              onClick={() => setHistoryOpen(false)}
-              className="text-slate-400 hover:text-slate-600"
+              onClick={() => {
+                setHistoryOpen(false);
+                setHistoryDiffRev(null);
+              }}
               aria-label="关闭修订历史"
             >
-              <ConsoleIcon name="close" size={18} />
+              <ConsoleIcon name="close" size={16} />
             </Button>
           </div>
-          <div className="overflow-y-auto p-4 space-y-3">
+          <div className="overflow-y-auto p-4 space-y-3 min-h-0 flex-1">
             {revisions.length === 0 ? (
-              <div className="text-xs text-slate-400 italic text-center py-6">
-                尚无任何修订；编辑草稿后点击「提交审核」冻结第一个不可变修订。
-              </div>
+              <AsyncState
+                state="empty"
+                variant="compact"
+                title="尚无任何修订"
+                description="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
+              />
             ) : (
-              [...revisions]
-                .sort((a, b) => b.revision - a.revision)
-                .map((rev) => {
+              (() => {
+                const sorted = [...revisions].sort(
+                  (a, b) => b.revision - a.revision,
+                );
+                return sorted.map((rev, idx) => {
                   const isCurrentPointer =
                     display?.approvedRevision === rev.revision;
                   const canApprove =
                     rev.approvedAt === null &&
                     display?.lifecycle !== "archived";
+                  const prevRev =
+                    idx + 1 < sorted.length ? sorted[idx + 1] : null;
+                  const showingDiff = historyDiffRev === rev.revision;
+                  const parsedCurrent = (() => {
+                    try {
+                      return kdocToTiptap(rev.body);
+                    } catch {
+                      return null;
+                    }
+                  })();
+                  const parsedPrev = (() => {
+                    if (!prevRev) return null;
+                    try {
+                      return kdocToTiptap(prevRev.body);
+                    } catch {
+                      return null;
+                    }
+                  })();
                   return (
                     <div
                       key={rev.revision}
                       className={`rounded-lg border p-3 space-y-2 ${
                         isCurrentPointer
-                          ? "border-emerald-300 bg-emerald-50/40"
-                          : "border-slate-200"
+                          ? "border-success-border bg-success-surface/35"
+                          : "border-border bg-card"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-800">
-                          修订 #{rev.revision}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
+                          <span>修订 #{rev.revision}</span>
                           {isCurrentPointer && (
-                            <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200">
+                            <StatusBadge tone="success">
                               当前批准指针
-                            </span>
+                            </StatusBadge>
                           )}
-                        </span>
-                        <span className="text-[10px] text-slate-500">
-                          {rev.approvedAt
-                            ? `已批准 · ${new Date(rev.approvedAt).toLocaleString("zh-CN")} · ${rev.approvedBy}`
-                            : "未批准"}
-                        </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-muted-foreground">
+                            {rev.approvedAt
+                              ? `已批准 · ${new Date(rev.approvedAt).toLocaleString("zh-CN")} · ${rev.approvedBy}`
+                              : "未批准"}
+                          </span>
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            type="button"
+                            aria-pressed={showingDiff}
+                            onClick={() =>
+                              setHistoryDiffRev(
+                                showingDiff ? null : rev.revision,
+                              )
+                            }
+                          >
+                            {showingDiff ? "查看只读全文" : "对比差异"}
+                          </Button>
+                        </div>
                       </div>
-                      <div className="border border-slate-100 rounded-md p-2 bg-slate-50/50 max-h-40 overflow-y-auto">
-                        <SnippetBodyPreview
-                          body={rev.body}
-                          ariaLabel={`修订 #${rev.revision} 内容预览`}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-slate-400">
+                      {showingDiff ? (
+                        <div className="border border-border rounded-md p-2.5 bg-muted/20">
+                          {parsedCurrent?.ok ? (
+                            <KdocDiffView
+                              left={{
+                                label: prevRev
+                                  ? `修订 #${prevRev.revision}`
+                                  : "初始基线",
+                                blocks: (parsedPrev?.ok
+                                  ? (parsedPrev.value.content ?? [])
+                                  : []) as JSONContent[],
+                              }}
+                              right={{
+                                label: `修订 #${rev.revision}`,
+                                blocks: (parsedCurrent.value.content ??
+                                  []) as JSONContent[],
+                              }}
+                              emptyCopy="与上一修订内容相同。"
+                            />
+                          ) : (
+                            <Alert variant="destructive">
+                              <AlertDescription className="text-xs">
+                                无法将修订正文转换为编辑视图以对比差异。
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto">
+                          <SnippetBodyPreview
+                            body={rev.body}
+                            ariaLabel={`修订 #${rev.revision} 内容预览`}
+                          />
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] text-muted-foreground">
                           创建于{" "}
                           {new Date(rev.createdAt).toLocaleString("zh-CN")}
                           ；修订一经创建不可修改
                         </span>
                         {canApprove && (
                           <Button
-                            variant="ghost"
+                            variant="default"
                             size="xs"
                             type="button"
                             disabled={approving !== null}
                             onClick={() => void approveRevision(rev.revision)}
-                            className="h-7 px-3 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold disabled:opacity-40"
                           >
                             {approving === rev.revision
                               ? "批准中…"
@@ -817,14 +983,227 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                       </div>
                     </div>
                   );
-                })
+                });
+              })()
             )}
           </div>
-          <div className="px-5 py-3 border-t border-slate-100 text-[10px] text-slate-400 flex-shrink-0">
+          <div className="px-5 py-3 border-t border-border text-[10px] text-muted-foreground flex-shrink-0">
             批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。
           </div>
         </ModalDialog>
       )}
+
+      {/* Conflict comparison dialog */}
+      {conflictCompareOpen &&
+        (() => {
+          const serverDraft = conflictServerDraft?.value ?? null;
+          const sameBasis =
+            serverDraft !== null &&
+            (draft?.approvedRevision ?? null) ===
+              (serverDraft.approvedRevision ?? null);
+          const localParsed = body ? kdocToTiptap(body) : null;
+          const serverParsed = serverDraft
+            ? kdocToTiptap(serverDraft.body)
+            : null;
+          const localJSON = JSON.stringify(body ?? draft?.body ?? {}, null, 2);
+          return (
+            <ModalDialog
+              label="当前草稿已更新，本地输入已保留"
+              onClose={() => setConflictCompareOpen(false)}
+              panelClassName="console-palette w-[min(960px,94vw)] max-h-[90vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
+            >
+              <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-2 shrink-0">
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-foreground text-sm">
+                    当前草稿已更新，本地输入已保留（{locale}）
+                  </h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    自动保存已暂停。仅比较同一复用内容、同一语言、同一批准基准的本地输入与服务器最新
+                    WorkingCopy。
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  type="button"
+                  onClick={() => setConflictCompareOpen(false)}
+                  aria-label="关闭冲突对比"
+                >
+                  <ConsoleIcon name="close" size={16} />
+                </Button>
+              </div>
+              <div className="p-4 space-y-3 overflow-y-auto overflow-x-hidden text-xs min-h-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    tone="accent"
+                    className="comparison-basis whitespace-normal text-left"
+                  >
+                    同一 Snippet · 语言 {locale} · 本地批准基准：
+                    {draft?.approvedRevision ?? "无"} · 服务器批准基准：
+                    {serverDraft
+                      ? (serverDraft.approvedRevision ?? "无")
+                      : "待读取"}
+                  </StatusBadge>
+                </div>
+
+                {conflictComparisonLoading && (
+                  <AsyncState
+                    state="loading"
+                    variant="compact"
+                    loadingLabel="正在读取服务器最新草稿…"
+                  />
+                )}
+
+                {conflictComparisonError && (
+                  <Alert variant="destructive" role="alert">
+                    <ConsoleIcon name="error" size={16} />
+                    <AlertDescription>
+                      {conflictComparisonError}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {serverDraft && !sameBasis && (
+                  <Alert
+                    variant="warning"
+                    role="alert"
+                    className="comparison-warning"
+                  >
+                    <ConsoleIcon name="warning" size={16} />
+                    <AlertDescription>
+                      批准基准已变化，禁止同基准差异比较或自动合并。请复制本地输入后人工核对；未更换保存基准。
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {serverDraft && sameBasis && (
+                  <>
+                    <div className="comparison-grid">
+                      <section className="comparison-card comparison-local">
+                        <div className="text-[11px] font-semibold mb-1">
+                          ● 本地未保存修改
+                        </div>
+                        <div className="text-xs">
+                          本地批准基准：{draft?.approvedRevision ?? "无"}
+                        </div>
+                      </section>
+                      <section className="comparison-card comparison-server">
+                        <div className="text-[11px] font-semibold mb-1">
+                          ● 服务器最新草稿（ETag{" "}
+                          {conflictServerDraft?.etag.slice(0, 18)}…）
+                        </div>
+                        <div className="text-xs">
+                          服务器批准基准：{serverDraft.approvedRevision ?? "无"}
+                        </div>
+                      </section>
+                    </div>
+                    {localParsed?.ok && serverParsed?.ok ? (
+                      <KdocDiffView
+                        left={{
+                          label: "当前草稿",
+                          blocks: (localParsed.value.content ??
+                            []) as JSONContent[],
+                        }}
+                        right={{
+                          label: "服务器最新草稿",
+                          blocks: (serverParsed.value.content ??
+                            []) as JSONContent[],
+                        }}
+                        emptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
+                      />
+                    ) : (
+                      <Alert
+                        variant="warning"
+                        role="alert"
+                        className="comparison-warning"
+                      >
+                        <ConsoleIcon name="warning" size={16} />
+                        <AlertDescription>
+                          正文结构无法转换为编辑视图，请复制本地完整草稿人工核对。
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </>
+                )}
+
+                <Alert
+                  variant="warning"
+                  role="status"
+                  className="comparison-warning"
+                >
+                  <ConsoleIcon name="warning" size={16} />
+                  <AlertDescription>
+                    重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。
+                  </AlertDescription>
+                </Alert>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
+                    disabled={busy}
+                    onClick={() => setDiscardConfirmOpen(true)}
+                  >
+                    重新加载服务器草稿
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(localJSON);
+                        setCopyStatus("本地完整草稿已复制");
+                      } catch {
+                        setCopyFallback(true);
+                        setCopyStatus("复制不可用，请选择下方完整草稿手动复制");
+                      }
+                    }}
+                  >
+                    复制本地内容
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    onClick={() => setConflictCompareOpen(false)}
+                  >
+                    返回编辑器（保留本地内容）
+                  </Button>
+                  {sameBasis && (
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="xs"
+                      disabled={busy || display?.lifecycle === "archived"}
+                      onClick={() => setOverwriteConfirmOpen(true)}
+                    >
+                      已核对，用本地内容替换服务器草稿
+                    </Button>
+                  )}
+                </div>
+
+                {copyStatus && (
+                  <p role="status" className="text-xs text-muted-foreground">
+                    {copyStatus}
+                  </p>
+                )}
+
+                {copyFallback && (
+                  <Textarea
+                    aria-label="手动复制完整本地草稿"
+                    readOnly
+                    value={localJSON}
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="h-36 font-mono text-xs"
+                  />
+                )}
+              </div>
+            </ModalDialog>
+          );
+        })()}
 
       {/* Submit-for-review confirmation */}
       {submitOpen && (
@@ -905,6 +1284,99 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           </div>
         </ModalDialog>
       )}
+      <ConfirmAction
+        open={pendingNavConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingNavConfirm(null);
+        }}
+        title={
+          pendingNavConfirm?.type === "locale"
+            ? "切换语言并放弃未保存更改？"
+            : "离开复用内容编辑器并放弃未保存更改？"
+        }
+        description="当前存在未保存修改，继续操作将丢失本地输入。建议先保存或复制需要保留的内容。"
+        confirmLabel={
+          pendingNavConfirm?.type === "locale" ? "继续切换语言" : "确认离开"
+        }
+        cancelLabel="取消"
+        confirmVariant="destructive"
+        onConfirm={() => {
+          const next = pendingNavConfirm;
+          setPendingNavConfirm(null);
+          if (!next) return;
+          if (next.type === "locale") {
+            setLocale(next.locale);
+          } else {
+            onBack();
+          }
+        }}
+      />
+      <ConfirmAction
+        open={discardConfirmOpen}
+        onOpenChange={setDiscardConfirmOpen}
+        title="丢弃本地修改并重新加载？"
+        description="本地未保存的复用内容修改将被丢弃并从服务器重新载入。此操作不可撤销。"
+        confirmLabel="丢弃并重新加载"
+        cancelLabel="取消"
+        confirmVariant="destructive"
+        onConfirm={() => {
+          setDiscardConfirmOpen(false);
+          setConflictCompareOpen(false);
+          setConflictServerDraft(null);
+          void reload();
+        }}
+      />
+      <ConfirmAction
+        open={overwriteConfirmOpen}
+        onOpenChange={setOverwriteConfirmOpen}
+        title="用本地内容替换服务器草稿？"
+        description="已核对差异，确认使用本地完整内容替换服务器草稿？保存工作副本不会生成修订（Revision）。"
+        confirmLabel="确认替换服务器草稿"
+        cancelLabel="取消"
+        confirmVariant="default"
+        onConfirm={() => {
+          setOverwriteConfirmOpen(false);
+          if (!conflictServerDraft || !bodyRef.current) return;
+          setBusy(true);
+          void (async () => {
+            try {
+              const saved = await service.saveSnippetDraft(
+                snippetId,
+                locale,
+                {
+                  body: structuredClone(bodyRef.current!),
+                  expectedApprovedRevision:
+                    conflictServerDraft.value.approvedRevision,
+                },
+                conflictServerDraft.etag,
+              );
+              setDraft(saved.value);
+              setDraftEtag(saved.etag);
+              savedBodyRef.current = JSON.stringify(saved.value.body);
+              setSaveState("saved");
+              setDirty(false);
+              setConflictCompareOpen(false);
+              setConflictServerDraft(null);
+              setNotice("已核对并使用本地内容替换服务器草稿。");
+              await reload();
+            } catch (e) {
+              const status = (e as { status?: number }).status;
+              setNotice(
+                status === 412 || status === 409
+                  ? "服务器草稿在确认期间再次变化，请重新读取比较；本地输入已保留。"
+                  : e instanceof Error
+                    ? e.message
+                    : "替换服务器草稿失败",
+              );
+              if (status === 412 || status === 409) {
+                void openConflictComparison();
+              }
+            } finally {
+              setBusy(false);
+            }
+          })();
+        }}
+      />
     </div>
   );
 };

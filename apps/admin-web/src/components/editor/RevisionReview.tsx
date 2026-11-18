@@ -5,6 +5,21 @@ import React, {
   useMemo,
   useRef,
 } from "react";
+import {
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  ConsoleIcon,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from "@docfabric/ui";
 import type {
   EditorService,
   EditorSnapshot,
@@ -20,7 +35,12 @@ import {
   lineDiff,
   type BlockDifference,
 } from "../../editor/draftRecovery.ts";
-import { Icon } from "../common/Icon.tsx";
+import {
+  AsyncState,
+  FormField,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   fullTextBlockVMs,
@@ -114,9 +134,12 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCause, setErrorCause] = useState<unknown>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
+  const [revisions, setRevisions] = useState<Revision[]>([]);
   const [targetRev, setTargetRev] = useState<Revision | null>(null);
   const [baseRev, setBaseRev] = useState<Revision | null>(null);
+  const [switchError, setSwitchError] = useState("");
 
   // Inspector actions
   const [comment, setComment] = useState("");
@@ -142,11 +165,14 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setErrorCause(null);
     try {
       const snap = await service.load(documentId, locale, projectId);
       setSnapshot(snap);
 
       const revList = await service.history(documentId, locale);
+      setRevisions(revList);
+      setSwitchError("");
 
       // Determine target revision
       let targetNum = targetRevisionNumber;
@@ -198,6 +224,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       }
       setBaseRev(base);
     } catch (err: unknown) {
+      setErrorCause(err);
       if (err instanceof EditorError) {
         setError(err.message);
       } else if (err instanceof Error) {
@@ -448,36 +475,89 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     }
   };
 
+  const resolveRevisionByNumber = useCallback(
+    async (revNum: number): Promise<Revision | null> => {
+      const cached = revisions.find((r) => r.revision === revNum) ?? null;
+      if (cached) return cached;
+      return service.getRevision(documentId, locale, revNum);
+    },
+    [documentId, locale, revisions, service],
+  );
+
+  const handleSelectTargetRevision = useCallback(
+    async (nextValue: string) => {
+      const nextNum = Number(nextValue);
+      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
+      setSwitchError("");
+      setActionError("");
+      setActionSuccess("");
+      try {
+        const nextTarget = await resolveRevisionByNumber(nextNum);
+        if (!nextTarget) return;
+        setTargetRev(nextTarget);
+        const approvedNum = snapshot?.editorial.value.approvedRevision ?? null;
+        let nextBaseNum: number | null = null;
+        if (approvedNum !== null && approvedNum !== nextNum) {
+          nextBaseNum = approvedNum;
+        } else {
+          const idx = revisions.findIndex((r) => r.revision === nextNum);
+          if (idx > 0) nextBaseNum = revisions[idx - 1].revision;
+        }
+        const nextBase =
+          nextBaseNum !== null
+            ? await resolveRevisionByNumber(nextBaseNum)
+            : null;
+        setBaseRev(nextBase);
+      } catch (err: unknown) {
+        setSwitchError(err instanceof Error ? err.message : "切换修订失败");
+      }
+    },
+    [resolveRevisionByNumber, revisions, snapshot],
+  );
+
+  const handleSelectBaseRevision = useCallback(
+    async (nextValue: string) => {
+      setSwitchError("");
+      if (nextValue === "__initial__") {
+        setBaseRev(null);
+        return;
+      }
+      const nextNum = Number(nextValue);
+      if (!Number.isInteger(nextNum) || nextNum <= 0) return;
+      try {
+        const nextBase = await resolveRevisionByNumber(nextNum);
+        setBaseRev(nextBase);
+      } catch (err: unknown) {
+        setSwitchError(err instanceof Error ? err.message : "切换对比基准失败");
+      }
+    },
+    [resolveRevisionByNumber],
+  );
+
   if (loading) {
     return (
-      <main
-        role="status"
-        aria-live="polite"
-        className="console-palette flex-1 flex items-center justify-center bg-[var(--console-canvas)] p-10 text-sm text-slate-500"
-      >
-        <span className="flex items-center gap-2">
-          <span className="h-2 w-2 animate-ping rounded-full bg-brand-600" />
-          正在加载修订审阅与差异…
-        </span>
+      <main className="editor-workspace console-palette flex-1 flex flex-col min-w-0 bg-background">
+        <AsyncState
+          state="loading"
+          variant="page"
+          loadingLabel="正在加载修订审阅与差异…"
+        />
       </main>
     );
   }
 
   if (error || !snapshot) {
     return (
-      <main
-        role="alert"
-        className="console-palette flex-1 flex flex-col items-center justify-center gap-4 bg-[var(--console-canvas)] p-10"
-      >
-        <div className="max-w-lg rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-          <p className="font-semibold">加载审阅失败</p>
-          <p className="mt-1 text-xs">{error ?? "未找到文档上下文"}</p>
-        </div>
-        {onBack && (
-          <button type="button" onClick={onBack} className="console-button">
-            ← 返回文档
-          </button>
-        )}
+      <main className="editor-workspace console-palette flex-1 flex flex-col min-w-0 bg-background">
+        <AsyncState
+          variant="page"
+          error={{ message: error ?? "未找到文档上下文", err: errorCause }}
+          title="加载审阅失败"
+          primaryAction={{ label: "重试", onClick: () => void loadData() }}
+          secondaryAction={
+            onBack ? { label: "← 返回文档", onClick: onBack } : undefined
+          }
+        />
       </main>
     );
   }
@@ -487,6 +567,11 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
   const isApproved = editorial?.editorialState === "approved";
   const isArchived =
     snapshot.frozen || editorial?.editorialState === "archived";
+  const viewingPendingTarget =
+    isPendingReview && targetRev?.revision === editorial?.reviewRevision;
+  const baseCandidates = revisions.filter(
+    (r) => !targetRev || r.revision !== targetRev.revision,
+  );
   // The submit decision is the only record of who froze this exact revision
   // and when. Revisions themselves carry no actor or timestamp.
   const submitDecision =
@@ -499,48 +584,54 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
       : null;
 
   return (
-    <div className="editor-workspace console-palette flex-1 flex flex-col min-w-0 overflow-hidden bg-[var(--console-canvas)] font-sans">
+    <div className="editor-workspace console-palette flex-1 flex flex-col min-w-0 overflow-hidden bg-background text-foreground font-sans">
       {/* 1. Subheader / Revision Context Bar */}
-      <header className="z-20 flex flex-shrink-0 flex-col gap-3 border-b border-[var(--console-line)] bg-white px-4 py-3 sm:px-6">
+      <header className="z-20 flex flex-shrink-0 flex-col gap-3 border-b border-border bg-card px-4 py-3 text-card-foreground sm:px-6">
         {/* Top Breadcrumb */}
         <nav
           aria-label="审阅面包屑导航"
-          className="flex items-center gap-1.5 truncate text-xs font-medium text-slate-500"
+          className="flex items-center gap-1.5 min-w-0 text-xs font-medium text-muted-foreground"
         >
-          <span className="text-slate-400">内容</span>
-          <span className="text-slate-300">/</span>
+          <span className="shrink-0">内容</span>
+          <span aria-hidden="true" className="shrink-0 text-border">
+            /
+          </span>
           <button
             type="button"
             onClick={onBack}
-            className="transition-colors hover:text-brand-700"
+            className="shrink-0 transition-colors hover:text-primary"
           >
             文档
           </button>
-          <span className="text-slate-300">/</span>
-          <span className="max-w-sm truncate font-semibold text-slate-800">
+          <span aria-hidden="true" className="shrink-0 text-border">
+            /
+          </span>
+          <span className="max-w-sm truncate font-semibold text-foreground">
             《
             {targetRev?.title ||
               doc.variants.find((v) => v.locale === locale)?.title ||
               "未命名文档"}
             》
           </span>
-          <span className="text-slate-300">/</span>
-          <span className="flex-shrink-0 rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold text-brand-700">
+          <span aria-hidden="true" className="shrink-0 text-border">
+            /
+          </span>
+          <Badge variant="secondary" className="shrink-0">
             修订审校 (#{targetRev?.revision ?? editorial?.reviewRevision ?? "?"}
             )
-          </span>
+          </Badge>
         </nav>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <button type="button" onClick={onBack} className="console-button">
-              <Icon name="arrow_back" size={14} />
+            <Button type="button" variant="outline" size="sm" onClick={onBack}>
+              <ConsoleIcon name="arrow_back" size={14} />
               <span>返回文档</span>
-            </button>
+            </Button>
 
-            <div className="hidden h-5 w-px bg-[var(--console-line)] sm:block" />
+            <div className="hidden h-5 w-px bg-border sm:block" />
 
-            <h1 className="max-w-md truncate text-base font-semibold tracking-tight text-slate-900">
+            <h1 className="max-w-md truncate text-base font-semibold tracking-tight text-foreground">
               《
               {targetRev?.title ||
                 doc.variants.find((v) => v.locale === locale)?.title ||
@@ -550,83 +641,156 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
             <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
               {isPendingReview ? (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                <StatusBadge tone="warning" dot>
                   审核中 (待审修订 #
-                  {targetRev?.revision ?? editorial?.reviewRevision ?? "?"})
-                </span>
+                  {editorial?.reviewRevision ?? targetRev?.revision ?? "?"})
+                </StatusBadge>
               ) : isApproved ? (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                  <Icon name="check_circle" size={14} />
+                <StatusBadge tone="success" icon="check_circle">
                   已批准 (修订 #
-                  {targetRev?.revision ?? editorial?.approvedRevision ?? "?"})
-                </span>
+                  {editorial?.approvedRevision ?? targetRev?.revision ?? "?"})
+                </StatusBadge>
               ) : isArchived ? (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--console-line)] bg-[var(--console-hover)] px-2 py-0.5 text-xs font-medium text-slate-600">
-                  已归档
-                </span>
+                <StatusBadge tone="neutral">已归档</StatusBadge>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--console-line)] bg-[var(--console-hover)] px-2 py-0.5 text-xs font-medium text-slate-700">
+                <StatusBadge tone="neutral">
                   草稿 (修订 #{targetRev?.revision ?? "?"})
-                </span>
+                </StatusBadge>
               )}
 
-              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--console-line)] bg-[var(--console-hover)] px-2 py-0.5 text-xs font-medium text-slate-700">
-                <Icon name="lock" size={12} />
+              <StatusBadge tone="neutral" variant="outline" icon="lock">
                 基准对比：
                 {baseRev
-                  ? `已批准修订 #${baseRev.revision}`
+                  ? `修订 #${baseRev.revision}`
                   : "无上一修订 (初始版本)"}
-              </span>
+              </StatusBadge>
             </div>
           </div>
+
+          {revisions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={targetRev ? String(targetRev.revision) : ""}
+                onValueChange={(value) =>
+                  void handleSelectTargetRevision(value)
+                }
+              >
+                <SelectTrigger
+                  aria-label="切换查看修订"
+                  size="sm"
+                  className="w-[180px]"
+                >
+                  <SelectValue placeholder="选择修订" />
+                </SelectTrigger>
+                <SelectContent>
+                  {[...revisions]
+                    .sort((a, b) => b.revision - a.revision)
+                    .map((rev) => {
+                      const tags = [
+                        rev.revision === editorial?.reviewRevision
+                          ? "待审"
+                          : null,
+                        rev.revision === editorial?.approvedRevision
+                          ? "已批准"
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join("·");
+                      return (
+                        <SelectItem
+                          key={rev.revision}
+                          value={String(rev.revision)}
+                        >
+                          修订 #{rev.revision}
+                          {tags ? ` (${tags})` : ""}
+                        </SelectItem>
+                      );
+                    })}
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={baseRev ? String(baseRev.revision) : "__initial__"}
+                onValueChange={(value) => void handleSelectBaseRevision(value)}
+              >
+                <SelectTrigger
+                  aria-label="切换对比基准修订"
+                  size="sm"
+                  className="w-[190px]"
+                >
+                  <SelectValue placeholder="对比基准" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__initial__">
+                    基准：无上一修订 (初始)
+                  </SelectItem>
+                  {[...baseCandidates]
+                    .sort((a, b) => b.revision - a.revision)
+                    .map((rev) => (
+                      <SelectItem
+                        key={rev.revision}
+                        value={String(rev.revision)}
+                      >
+                        基准：修订 #{rev.revision}
+                        {rev.revision === editorial?.approvedRevision
+                          ? " (已批准)"
+                          : ""}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
 
+        {switchError && (
+          <Alert variant="destructive">
+            <ConsoleIcon name="error" size={16} />
+            <AlertDescription>{switchError}</AlertDescription>
+          </Alert>
+        )}
+
         {/* Isolation Notice Banner */}
-        <div
+        <Alert
+          variant="warning"
           role="region"
           aria-label="隔离保护提示"
-          className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/90 px-3.5 py-2 text-xs leading-relaxed text-amber-950"
+          className="py-2"
         >
-          <Icon
-            name="shield"
-            size={16}
-            className="mt-0.5 flex-shrink-0 text-amber-700"
-          />
-          <div>
-            <span className="font-semibold text-amber-900">隔离保护提示：</span>
-            当前正在审校已提交的不可变修订 #
+          <ConsoleIcon name="shield" size={16} />
+          <AlertDescription className="text-xs leading-relaxed">
+            <span className="font-semibold">隔离保护提示：</span>
+            当前正在查看不可变修订 #
             {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}。
             当前线上已激活的 Publication 继续固定其自身快照中的已批准修订
-            {baseRev ? `（基准修订 #${baseRev.revision}）` : ""}；修订 #
+            {baseRev ? `（对比基准修订 #${baseRev.revision}）` : ""}；修订 #
             {targetRev?.revision ?? editorial?.reviewRevision ?? "?"}{" "}
             获得批准后，只成为后续快照与构建可选取的候选，绝不直接改动线上激活版本。
-          </div>
-        </div>
+          </AlertDescription>
+        </Alert>
       </header>
 
       {/* 2. Main Content Layout (Diff Reader + Right Inspector) */}
-      <div className="flex-1 flex flex-col xl:flex-row overflow-y-auto xl:overflow-hidden">
+      <div className="flex-1 flex flex-col xl:flex-row min-h-0 overflow-y-auto xl:overflow-hidden">
         {/* Left Diff Reader */}
         <section
           aria-label="只读对比审校画布"
-          className="w-full shrink-0 xl:shrink xl:flex-1 xl:overflow-y-auto flex flex-col bg-white border-b xl:border-b-0 xl:border-r border-slate-200"
+          className="w-full min-w-0 shrink-0 xl:shrink xl:flex-1 xl:overflow-y-auto flex flex-col bg-card text-card-foreground border-b xl:border-b-0 xl:border-r border-border"
         >
           {/* View Mode Toggle & Stats Bar (P2-T022: 全文 / 差异, shared bar) */}
-          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--console-line)] bg-white/95 px-4 py-2 backdrop-blur-sm sm:px-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700">
-                <Icon name="visibility" size={14} />
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/95 px-4 py-2 backdrop-blur-sm sm:px-6">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <StatusBadge tone="accent" icon="visibility">
                 只读对比审校模式 (不可行内编辑)
-              </span>
-              <div className="hidden h-3 w-px bg-[var(--console-line)] sm:block" />
+              </StatusBadge>
+              <div className="hidden h-3 w-px bg-border sm:block" />
               {viewMode === "diff" ? (
-                <div className="text-xs font-medium text-slate-600">
+                <div className="text-xs font-medium text-muted-foreground">
                   共 {stats.total} 处变更（{stats.added} 新增, {stats.modified}{" "}
                   修改, {stats.deleted} 删除）
                 </div>
               ) : (
-                <div className="text-xs font-medium text-slate-600">
+                <div className="text-xs font-medium text-muted-foreground">
                   修订 #{targetRev?.revision ?? "?"} 完整正文 · 共{" "}
                   {fullBlocks.length} 个内容块（全部直接可见）
                 </div>
@@ -635,66 +799,65 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               {viewMode === "diff" ? (
                 <>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
-                    +{stats.added} 新增
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                  <StatusBadge tone="success">+{stats.added} 新增</StatusBadge>
+                  <StatusBadge tone="warning">
                     ~{stats.modified} 修改
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-800">
-                    -{stats.deleted} 删除
-                  </span>
+                  </StatusBadge>
+                  <StatusBadge tone="danger">-{stats.deleted} 删除</StatusBadge>
                 </>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--console-line)] bg-[var(--console-hover)] px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                  <Icon name="description" size={12} />
+                <StatusBadge tone="neutral" icon="description">
                   只读全文
-                </span>
+                </StatusBadge>
               )}
-              <div className="hidden h-3 w-px bg-[var(--console-line)] sm:block" />
+              <div className="hidden h-3 w-px bg-border sm:block" />
               <div
                 role="group"
                 aria-label="审阅视图切换"
-                className="flex items-center gap-1 rounded-lg border border-[var(--console-line)] bg-[var(--console-hover)] p-0.5"
+                className="flex items-center gap-1 rounded-lg border border-border bg-muted p-0.5"
               >
-                <button
+                <Button
                   type="button"
+                  variant={viewMode === "full" ? "secondary" : "ghost"}
+                  size="xs"
                   aria-pressed={viewMode === "full"}
                   onClick={() => setViewMode("full")}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={
                     viewMode === "full"
-                      ? "bg-white text-brand-700 shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
+                      ? "bg-card text-primary shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }
                 >
                   全文
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant={viewMode === "diff" ? "secondary" : "ghost"}
+                  size="xs"
                   aria-pressed={viewMode === "diff"}
                   onClick={() => setViewMode("diff")}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={
                     viewMode === "diff"
-                      ? "bg-white text-brand-700 shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
+                      ? "bg-card text-primary shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }
                 >
                   差异
-                </button>
+                </Button>
               </div>
             </div>
           </div>
 
           {/* Clean Readable Document Canvas */}
-          <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-5 sm:px-8 sm:py-6">
+          <div className="mx-auto w-full max-w-4xl min-w-0 space-y-6 px-4 py-5 sm:px-8 sm:py-6">
             {viewMode === "diff" ? (
               <>
                 {/* Document Header Info */}
-                <div className="space-y-2 pb-4 border-b border-slate-200">
-                  <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+                <div className="space-y-2 pb-4 border-b border-border">
+                  <h2 className="text-xl font-bold text-foreground tracking-tight break-words">
                     {targetRev?.title || "未命名文档"}
                   </h2>
-                  <p className="text-sm text-slate-500 leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-relaxed break-all">
                     不可变快照 · 来源 WorkingCopy:{" "}
                     {targetRev?.sourceWorkingCopyVersion ?? "未知"} · 语言:{" "}
                     {locale}
@@ -702,11 +865,11 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                 </div>
                 {/* Unchanged Content Summary Block if any */}
                 {unchangedBlocks.length > 0 && (
-                  <div className="p-3.5 rounded border border-slate-200/80 bg-slate-50/70 text-slate-700">
-                    <div className="text-[11px] font-semibold text-slate-400 mb-1">
+                  <div className="p-3.5 rounded-lg border border-border bg-muted/50 text-foreground">
+                    <div className="text-[11px] font-semibold text-muted-foreground mb-1">
                       未变更内容（共 {unchangedBlocks.length} 个结构块）
                     </div>
-                    <div className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                    <div className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
                       {unchangedBlocks
                         .map((b) => renderBlockContent(b))
                         .join(" ")}
@@ -716,7 +879,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
                 {/* Change Blocks */}
                 {diffItems.length === 0 ? (
-                  <div className="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded border border-dashed border-slate-200">
+                  <div className="p-6 text-center text-muted-foreground text-xs bg-muted/30 rounded-lg border border-dashed border-border">
                     两版本内容完全一致，无任何块级或元数据差异。
                   </div>
                 ) : (
@@ -732,42 +895,40 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                       <div
                         key={blockKey}
                         data-testid={`diff-block-${blockKey}`}
-                        className={`rounded border p-4 space-y-3 ${
+                        className={`rounded-lg border p-4 space-y-3 min-w-0 ${
                           isModified
-                            ? "border-amber-300 bg-amber-50/20"
+                            ? "border-warning-border bg-warning-surface/35"
                             : isAdded
-                              ? "border-emerald-300 bg-emerald-50/20"
-                              : "border-rose-300 bg-rose-50/20"
+                              ? "border-success-border bg-success-surface/35"
+                              : "border-destructive-border bg-destructive-surface/35"
                         }`}
                       >
                         {/* Header */}
-                        <div className="flex flex-col gap-1 border-b border-[var(--console-line)] pb-2 sm:flex-row sm:items-center sm:justify-between">
-                          <span
-                            className={`inline-flex max-w-full flex-wrap items-center gap-1.5 rounded px-2 py-0.5 text-xs font-semibold ${
+                        <div className="flex flex-col gap-1.5 border-b border-border pb-2 sm:flex-row sm:items-center sm:justify-between">
+                          <StatusBadge
+                            tone={
                               isModified
-                                ? "bg-amber-100 text-amber-900 border border-amber-300"
+                                ? "warning"
                                 : isAdded
-                                  ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-                                  : "bg-rose-100 text-rose-900 border border-rose-300"
-                            }`}
+                                  ? "success"
+                                  : "danger"
+                            }
+                            icon={
+                              isModified
+                                ? "edit_document"
+                                : isAdded
+                                  ? "add"
+                                  : "delete"
+                            }
+                            className="max-w-full whitespace-normal text-left"
                           >
-                            <Icon
-                              name={
-                                isModified
-                                  ? "edit_note"
-                                  : isAdded
-                                    ? "add_circle"
-                                    : "delete"
-                              }
-                              size={14}
-                            />
                             {isModified
                               ? `[修改] ${getBlockTitle(diff, baseRev, targetRev)}`
                               : isAdded
                                 ? `[新增内容] ${getBlockTitle(diff, baseRev, targetRev)}`
                                 : `[删除] ${getBlockTitle(diff, baseRev, targetRev)}`}
-                          </span>
-                          <span className="text-[11px] text-slate-400 font-mono">
+                          </StatusBadge>
+                          <span className="text-[11px] text-muted-foreground font-mono">
                             {isModified
                               ? `对比基准：修订 #${baseRev?.revision ?? "无"} ➔ 修订 #${targetRev?.revision}`
                               : isAdded
@@ -780,9 +941,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                         <div className="space-y-2 text-xs leading-relaxed">
                           {/* Old base version if modified or deleted */}
                           {(isModified || isDeleted) && (
-                            <div className="bg-rose-50/80 border border-rose-200 rounded p-3 text-rose-800">
-                              <div className="text-[11px] text-rose-600 font-semibold mb-1 flex items-center gap-1">
-                                <Icon name="remove" size={12} />
+                            <div className="bg-destructive-surface border border-destructive-border rounded-md p-3 text-destructive-surface-foreground">
+                              <div className="text-[11px] font-semibold mb-1 flex items-center gap-1">
+                                <ConsoleIcon name="remove" size={12} />
                                 原基准修订 #{baseRev?.revision ?? "基准"}
                                 内容：
                               </div>
@@ -794,9 +955,9 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
                           {/* New target version if modified or added */}
                           {(isModified || isAdded) && (
-                            <div className="bg-emerald-50/80 border border-emerald-300 rounded p-3 text-emerald-950 font-medium">
-                              <div className="text-[11px] text-emerald-700 font-semibold mb-1 flex items-center gap-1">
-                                <Icon name="add" size={12} />
+                            <div className="bg-success-surface border border-success-border rounded-md p-3 text-success-surface-foreground font-medium">
+                              <div className="text-[11px] font-semibold mb-1 flex items-center gap-1">
+                                <ConsoleIcon name="add" size={12} />
                                 当前审校修订 #{targetRev?.revision}
                                 （新增内容）：
                               </div>
@@ -809,17 +970,19 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                           {/* Optional Line-level diff for modified blocks */}
                           {isModified && (
                             <div className="pt-1">
-                              <button
+                              <Button
                                 type="button"
+                                variant="link"
+                                size="xs"
                                 onClick={() =>
                                   setExpandedLines((prev) => ({
                                     ...prev,
                                     [blockKey]: !prev[blockKey],
                                   }))
                                 }
-                                className="text-[11px] text-slate-500 hover:text-brand-600 underline flex items-center gap-1"
+                                className="h-auto p-0 text-[11px] text-muted-foreground hover:text-primary flex items-center gap-1"
                               >
-                                <Icon
+                                <ConsoleIcon
                                   name={
                                     showLineDiff ? "expand_less" : "expand_more"
                                   }
@@ -828,10 +991,14 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                                 {showLineDiff
                                   ? "收起行级差异"
                                   : "查看行级差异 (Line Diff)"}
-                              </button>
+                              </Button>
 
                               {showLineDiff && (
-                                <div className="mt-2 bg-slate-900 text-slate-100 rounded p-2.5 font-mono text-[11px] overflow-x-auto">
+                                <div
+                                  tabIndex={0}
+                                  aria-label="行级差异明细"
+                                  className="mt-2 bg-slate-950 text-slate-100 rounded-md p-2.5 font-mono text-[11px] overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+                                >
                                   {renderLineDiffSnippet(
                                     diff.local,
                                     diff.server,
@@ -851,7 +1018,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             ) : (
               <>
                 {/* Immutable snapshot notice */}
-                <div className="text-xs text-slate-500 pb-3 border-b border-slate-200">
+                <div className="text-xs text-muted-foreground pb-3 border-b border-border break-all">
                   不可变快照 · 来源 WorkingCopy:{" "}
                   <span className="font-mono">
                     {targetRev?.sourceWorkingCopyVersion ?? "未知"}
@@ -860,50 +1027,56 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                 </div>
 
                 {fullBlocks.length === 0 ? (
-                  <div className="p-6 text-center text-slate-400 text-xs bg-slate-50 rounded border border-dashed border-slate-200">
+                  <div className="p-6 text-center text-muted-foreground text-xs bg-muted/30 rounded-lg border border-dashed border-border">
                     该修订没有内容块。
                   </div>
                 ) : (
-                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-8 sm:p-12">
-                    {/* Document Header matching normal editor appearance (Screenshot 4) */}
-                    <div className="space-y-3">
-                      <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-                        {targetRev?.title || "未命名文档"}
-                      </h1>
-                      <p className="text-xs text-slate-400 font-normal">
-                        {snapshot?.spaceName ?? "知识空间"}
-                        {contextCollectionName
-                          ? ` / ${contextCollectionName}`
-                          : ""}
-                      </p>
-                      <div className="border-b border-slate-200 mt-4" />
-                    </div>
+                  <Card className="p-6 sm:p-10 shadow-xs">
+                    <CardContent className="p-0">
+                      {/* Document Header matching normal editor appearance (Screenshot 4) */}
+                      <div className="space-y-3">
+                        <h2 className="text-3xl font-bold text-foreground tracking-tight break-words">
+                          {targetRev?.title || "未命名文档"}
+                        </h2>
+                        <p className="text-xs text-muted-foreground font-normal">
+                          {snapshot?.spaceName ?? "知识空间"}
+                          {contextCollectionName
+                            ? ` / ${contextCollectionName}`
+                            : ""}
+                        </p>
+                        <div className="border-b border-border mt-4" />
+                      </div>
 
-                    {/* Continuous readable canvas: same shared renderer as the
-                        editor, site preview and published reader. The gap
-                        lives on the wrapper so `.kdoc-body` itself has the
-                        same zero margin as the editor's ProseMirror root. */}
-                    <div className="mt-8">
-                      {fullPreviewError ? (
-                        <p
-                          role="alert"
-                          className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-md p-3"
-                        >
-                          全文预览准备失败：{fullPreviewError}
-                        </p>
-                      ) : fullPreview ? (
-                        <div
-                          ref={fullBody}
-                          className="kdoc-body select-text"
-                          dangerouslySetInnerHTML={{ __html: fullPreview.html }}
-                        />
-                      ) : (
-                        <p role="status" className="text-sm text-slate-500">
-                          正在准备全文…
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                      {/* Continuous readable canvas: same shared renderer as the
+                          editor, site preview and published reader. The gap
+                          lives on the wrapper so `.kdoc-body` itself has the
+                          same zero margin as the editor's ProseMirror root. */}
+                      <div className="mt-8">
+                        {fullPreviewError ? (
+                          <Alert variant="destructive">
+                            <ConsoleIcon name="error" size={16} />
+                            <AlertDescription>
+                              全文预览准备失败：{fullPreviewError}
+                            </AlertDescription>
+                          </Alert>
+                        ) : fullPreview ? (
+                          <div
+                            ref={fullBody}
+                            className="kdoc-body select-text"
+                            dangerouslySetInnerHTML={{
+                              __html: fullPreview.html,
+                            }}
+                          />
+                        ) : (
+                          <AsyncState
+                            state="loading"
+                            variant="compact"
+                            loadingLabel="正在准备全文…"
+                          />
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
                 )}
               </>
             )}
@@ -913,28 +1086,32 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         {/* Right Inspector */}
         <aside
           aria-label="审校处置与属性检查器"
-          className="flex w-full flex-shrink-0 flex-col border-t border-[var(--console-line)] bg-[var(--console-canvas)] xl:w-96 xl:overflow-y-auto xl:border-l xl:border-t-0"
+          className="flex w-full min-w-0 flex-shrink-0 flex-col border-t border-border bg-background xl:w-96 xl:overflow-y-auto xl:border-l xl:border-t-0"
         >
           <div className="space-y-4 p-4 sm:p-5">
             {/* Top Section: 审校处置决定 (Review Actions) */}
-            <section className="console-panel p-4">
-              <div className="flex items-center justify-between border-b border-[var(--console-line)] pb-2.5">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
-                  <Icon
+            <Section
+              variant="flush"
+              headingLevel="h3"
+              title={
+                <span className="flex items-center gap-1.5 text-sm">
+                  <ConsoleIcon
                     name="fact_check"
                     size={18}
-                    className="text-brand-700"
+                    className="text-primary"
                   />
                   审校处置决定
-                </h3>
-                <span
-                  className={`rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${
+                </span>
+              }
+              actions={
+                <StatusBadge
+                  tone={
                     isPendingReview
-                      ? "border-amber-200 bg-amber-50 text-amber-700"
+                      ? "warning"
                       : isApproved
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : "border-[var(--console-line)] bg-[var(--console-hover)] text-slate-600"
-                  }`}
+                        ? "success"
+                        : "neutral"
+                  }
                 >
                   {isPendingReview
                     ? "待裁定"
@@ -943,119 +1120,131 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                       : isArchived
                         ? "已冻结"
                         : "草稿"}
-                </span>
-              </div>
+                </StatusBadge>
+              }
+            >
+              <div className="space-y-3">
+                {actionSuccess && (
+                  <Alert variant="success" role="status">
+                    <ConsoleIcon name="check_circle" size={16} />
+                    <AlertDescription className="text-xs leading-relaxed">
+                      {actionSuccess}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                {actionError && (
+                  <Alert variant="destructive" role="alert">
+                    <ConsoleIcon name="error" size={16} />
+                    <AlertDescription className="text-xs leading-relaxed">
+                      {actionError}
+                    </AlertDescription>
+                  </Alert>
+                )}
 
-              {actionSuccess && (
-                <div
-                  role="status"
-                  className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs leading-relaxed text-emerald-800"
-                >
-                  {actionSuccess}
-                </div>
-              )}
-              {actionError && (
-                <div
-                  role="alert"
-                  className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs leading-relaxed text-rose-800"
-                >
-                  {actionError}
-                </div>
-              )}
-
-              <div className="mt-3 space-y-1">
-                <label
-                  htmlFor="review-reason-input"
-                  className="text-xs font-medium text-slate-700"
-                >
-                  审校批注与处置说明
-                </label>
-                <textarea
+                <FormField
                   id="review-reason-input"
-                  rows={4}
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  label="审校批注与处置说明"
                   disabled={busy || isArchived}
-                  placeholder="在此输入给提交人的审核意见；退回修改必须填写退回理由..."
-                  className="console-input w-full resize-none p-2.5 text-xs leading-relaxed"
-                />
-              </div>
-
-              <div className="mt-3 space-y-2">
-                <button
-                  type="button"
-                  onClick={handleApprove}
-                  disabled={!canApprove || busy}
-                  className="console-button console-button-primary w-full gap-1.5 text-xs font-semibold"
                 >
-                  <Icon name="check_circle" size={16} />
-                  批准此修订
-                </button>
+                  <Textarea
+                    id="review-reason-input"
+                    rows={4}
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    disabled={busy || isArchived}
+                    placeholder="在此输入给提交人的审核意见；退回修改必须填写退回理由..."
+                    className="resize-none text-xs leading-relaxed"
+                  />
+                </FormField>
 
-                <button
-                  type="button"
-                  onClick={handleReturn}
-                  disabled={!canApprove || busy}
-                  className="console-button w-full gap-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                >
-                  <Icon name="keyboard_return" size={16} />
-                  退回修改
-                </button>
-              </div>
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    onClick={handleApprove}
+                    disabled={!canApprove || busy}
+                    className="w-full"
+                  >
+                    <ConsoleIcon name="check_circle" size={16} />
+                    批准此修订
+                  </Button>
 
-              {!canApprove && (
-                <p className="mt-2 text-[11px] leading-snug text-slate-500">
-                  {!snapshot.actions.includes("approve")
-                    ? "当前账号无审校批准权限 (仅支持查看)。"
-                    : !isPendingReview
-                      ? "当前修订非待审状态，无法提交审校决定。"
-                      : "只读模式。"}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleReturn}
+                    disabled={!canApprove || busy}
+                    className="w-full text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
+                  >
+                    <ConsoleIcon name="keyboard_return" size={16} />
+                    退回修改
+                  </Button>
+                </div>
+
+                {!canApprove && (
+                  <p className="text-[11px] leading-snug text-muted-foreground">
+                    {!snapshot.actions.includes("approve")
+                      ? "当前账号无审校批准权限 (仅支持查看)。"
+                      : isPendingReview && !viewingPendingTarget
+                        ? `当前查看修订 #${targetRev?.revision ?? "?"} 非待审目标修订 #${editorial?.reviewRevision ?? "?"}，切换回待审修订后才可裁定。`
+                        : !isPendingReview
+                          ? "当前修订非待审状态，无法提交审校决定。"
+                          : "只读模式。"}
+                  </p>
+                )}
+
+                <p className="rounded-lg border border-border bg-muted/50 p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+                  批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。
                 </p>
-              )}
-
-              <p className="mt-2 rounded-lg border border-[var(--console-line)] bg-[var(--console-hover)] p-2 text-[11px] leading-relaxed text-slate-600">
-                批准只让本修订成为后续快照与构建可选取的候选，不直接发布。退回必须填写理由并保留最后批准的基准修订。
-              </p>
-            </section>
+              </div>
+            </Section>
 
             {/* Middle Section: 修订属性与上下文 (Metadata) */}
-            <section className="console-panel p-4">
-              <div className="flex items-center justify-between border-b border-[var(--console-line)] pb-2.5">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
-                  <Icon
+            <Section
+              variant="flush"
+              headingLevel="h3"
+              title={
+                <span className="flex items-center gap-1.5 text-sm">
+                  <ConsoleIcon
                     name="assignment"
                     size={18}
-                    className="text-brand-700"
+                    className="text-primary"
                   />
                   修订属性与上下文
-                </h3>
-              </div>
-
-              <dl className="mt-3 space-y-2 text-xs">
-                <div className="flex items-start justify-between gap-3 border-b border-[var(--console-line)] pb-1.5">
-                  <dt className="text-slate-500">审校修订</dt>
-                  <dd className="text-right font-mono font-semibold text-brand-700">
+                </span>
+              }
+            >
+              <dl className="space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+                  <dt className="text-muted-foreground shrink-0">审校修订</dt>
+                  <dd className="text-right font-mono font-semibold text-primary">
                     修订 #{targetRev?.revision ?? "?"} (基于 #
                     {baseRev?.revision ?? "初始"})
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-3 border-b border-[var(--console-line)] pb-1.5">
-                  <dt className="text-slate-500">来源工作副本</dt>
-                  <dd className="break-all text-right font-mono text-slate-700">
+                <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+                  <dt className="text-muted-foreground shrink-0">
+                    来源工作副本
+                  </dt>
+                  <dd className="break-all text-right font-mono text-foreground">
                     {targetRev?.sourceWorkingCopyVersion ?? "未知"}
                   </dd>
                 </div>
                 {submitDecision && (
                   <>
-                    <div className="flex items-start justify-between gap-3 border-b border-[var(--console-line)] pb-1.5">
-                      <dt className="text-slate-500">提交人</dt>
-                      <dd className="break-all text-right font-medium text-slate-800">
+                    <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+                      <dt className="text-muted-foreground shrink-0">提交人</dt>
+                      <dd className="break-all text-right font-medium text-foreground">
                         {submitDecision.actorId}
                       </dd>
                     </div>
-                    <div className="flex items-start justify-between gap-3 border-b border-[var(--console-line)] pb-1.5">
-                      <dt className="text-slate-500">提交时间</dt>
-                      <dd className="text-right text-slate-700">
+                    <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+                      <dt className="text-muted-foreground shrink-0">
+                        提交时间
+                      </dt>
+                      <dd className="text-right text-foreground">
                         {new Date(submitDecision.createdAt).toLocaleString(
                           "zh-CN",
                         )}
@@ -1063,15 +1252,19 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                     </div>
                   </>
                 )}
-                <div className="flex items-start justify-between gap-3 border-b border-[var(--console-line)] pb-1.5">
-                  <dt className="text-slate-500">归属空间 (Space)</dt>
-                  <dd className="text-right font-medium text-slate-800">
+                <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+                  <dt className="text-muted-foreground shrink-0">
+                    归属空间 (Space)
+                  </dt>
+                  <dd className="text-right font-medium text-foreground">
                     {snapshot.spaceName}
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-3 border-b border-[var(--console-line)] pb-1.5">
-                  <dt className="text-slate-500">归属集合 (Collections)</dt>
-                  <dd className="text-right text-slate-800">
+                <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+                  <dt className="text-muted-foreground shrink-0">
+                    归属集合 (Collections)
+                  </dt>
+                  <dd className="text-right text-foreground">
                     {snapshot.collections.length > 0
                       ? snapshot.collections.map((c) => (
                           <span key={c.collectionId} className="block">
@@ -1083,43 +1276,56 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                       : "未加入集合 (空间根级)"}
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-3 border-b border-[var(--console-line)] pb-1.5">
-                  <dt className="text-slate-500">受众分类</dt>
-                  <dd className="rounded-md border border-[var(--console-line)] bg-[var(--console-hover)] px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                    {targetRev?.audience ?? "Customer"}
+                <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
+                  <dt className="text-muted-foreground shrink-0">受众分类</dt>
+                  <dd>
+                    <Badge variant="outline">
+                      {targetRev?.audience ?? "Customer"}
+                    </Badge>
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-3">
-                  <dt className="text-slate-500">适用版本</dt>
-                  <dd className="text-right font-medium text-slate-800">
+                  <dt className="text-muted-foreground shrink-0">适用版本</dt>
+                  <dd className="text-right font-medium text-foreground">
                     {targetRev?.applicableProductVersionIds?.length
                       ? targetRev.applicableProductVersionIds.join(", ")
                       : "通用 (全部适用)"}
                   </dd>
                 </div>
               </dl>
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
                 受众分类只用于内容筛选，不构成站点鉴权；公开站点包含非 Public
                 分类时仍由发布前的风险确认拦截。
               </p>
-            </section>
+            </Section>
 
             {/* Decision History */}
             {editorial && editorial.decisions.length > 0 && (
-              <section className="console-panel p-4">
-                <div className="flex items-center justify-between border-b border-[var(--console-line)] pb-2">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                    <Icon name="history" size={16} className="text-brand-700" />
+              <Section
+                variant="flush"
+                headingLevel="h3"
+                title={
+                  <span className="flex items-center gap-1.5 text-xs">
+                    <ConsoleIcon
+                      name="history"
+                      size={16}
+                      className="text-primary"
+                    />
                     历史审核记录 ({editorial.decisions.length})
-                  </h3>
-                </div>
-                <ol className="mt-2 max-h-52 space-y-1.5 overflow-y-auto">
+                  </span>
+                }
+              >
+                <ol
+                  tabIndex={0}
+                  aria-label="历史审核记录列表"
+                  className="max-h-52 space-y-1.5 overflow-y-auto focus-visible:outline-2 focus-visible:outline-ring rounded-md"
+                >
                   {editorial.decisions.map((d) => (
                     <li
                       key={d.sequence}
-                      className="rounded-lg border border-[var(--console-line)] bg-[var(--console-hover)] p-2 text-[11px]"
+                      className="rounded-lg border border-border bg-muted/40 p-2 text-[11px]"
                     >
-                      <div className="flex justify-between gap-2 font-medium text-slate-700">
+                      <div className="flex justify-between gap-2 font-medium text-foreground">
                         <span>
                           #{d.sequence} ·{" "}
                           {d.action === "approve"
@@ -1131,45 +1337,50 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                                 : "归档"}{" "}
                           {d.revision !== null ? `(r${d.revision})` : ""}
                         </span>
-                        <span className="truncate text-slate-500">
+                        <span className="truncate text-muted-foreground">
                           {d.actorId}
                         </span>
                       </div>
                       {d.reason && (
-                        <p className="mt-0.5 text-slate-600 italic">
+                        <p className="mt-0.5 text-muted-foreground italic">
                           “{d.reason}”
                         </p>
                       )}
-                      <div className="mt-0.5 text-[10px] text-slate-500">
+                      <div className="mt-0.5 text-[10px] text-muted-foreground">
                         {new Date(d.createdAt).toLocaleString("zh-CN")}
                       </div>
                     </li>
                   ))}
                 </ol>
-              </section>
+              </Section>
             )}
 
             {/* Isolation note: no fabricated site names or revision numbers. */}
-            <section className="console-panel p-4">
-              <div className="flex items-center justify-between border-b border-[var(--console-line)] pb-2">
-                <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
-                  <Icon
+            <Section
+              variant="flush"
+              headingLevel="h3"
+              title={
+                <span className="flex items-center gap-1.5 text-sm">
+                  <ConsoleIcon
                     name="share_location"
                     size={18}
-                    className="text-brand-700"
+                    className="text-primary"
                   />
                   审阅与发布隔离
-                </h3>
-                <span className="text-[11px] font-medium text-slate-500">
+                </span>
+              }
+              actions={
+                <span className="text-[11px] font-medium text-muted-foreground">
                   状态锁定
                 </span>
-              </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
+              }
+            >
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
                 本次审核只操作文档的精确修订与审核指针。线上站点继续使用各自
                 Publication
                 快照内固定的已批准修订；只有重新生成快照、构建并显式激活后，新的批准才会进入线上内容。
               </p>
-            </section>
+            </Section>
           </div>
         </aside>
       </div>
@@ -1236,13 +1447,14 @@ function renderDiffBlockContent(
   rawJson: string,
   isDeleted = false,
 ): React.ReactNode {
-  if (!rawJson) return <span className="text-slate-400 italic">(空)</span>;
+  if (!rawJson)
+    return <span className="text-muted-foreground italic">(空)</span>;
   try {
     const parsed = JSON.parse(rawJson);
     if (typeof parsed === "string") {
       return (
         <div
-          className={`font-sans leading-relaxed ${isDeleted ? "line-through text-rose-800" : "text-emerald-950 font-medium"}`}
+          className={`font-sans leading-relaxed ${isDeleted ? "line-through text-destructive-surface-foreground" : "text-success-surface-foreground font-medium"}`}
         >
           {parsed}
         </div>
@@ -1251,7 +1463,7 @@ function renderDiffBlockContent(
     if (Array.isArray(parsed)) {
       return (
         <div
-          className={`font-sans leading-relaxed ${isDeleted ? "line-through text-rose-800" : "text-emerald-950 font-medium"}`}
+          className={`font-sans leading-relaxed ${isDeleted ? "line-through text-destructive-surface-foreground" : "text-success-surface-foreground font-medium"}`}
         >
           {parsed.join(", ") || "(空)"}
         </div>
@@ -1267,7 +1479,7 @@ function renderDiffBlockContent(
         const lang = (p.attrs?.language as string) || "代码";
         const codeText = renderBlockContent(p);
         return (
-          <div className="bg-[#0B0F19] text-slate-100 rounded p-3 font-mono text-xs overflow-x-auto border border-slate-700">
+          <div className="bg-slate-950 text-slate-100 rounded-md p-3 font-mono text-xs overflow-x-auto border border-slate-700">
             <div className="flex justify-between items-center pb-2 mb-2 border-b border-slate-800 text-[11px] text-slate-400">
               <span>代码示例</span>
               <span className="text-emerald-400 font-medium uppercase">
@@ -1282,9 +1494,9 @@ function renderDiffBlockContent(
       }
       if (p.type === "callout") {
         return (
-          <div className="rounded bg-sky-50/70 border border-sky-200 p-3 text-sky-950 text-xs leading-relaxed">
-            <div className="text-[11px] font-semibold text-sky-700 mb-1 flex items-center gap-1">
-              <Icon name="info" size={14} />
+          <div className="rounded-md bg-info-surface border border-info-border p-3 text-info-surface-foreground text-xs leading-relaxed">
+            <div className="text-[11px] font-semibold mb-1 flex items-center gap-1">
+              <ConsoleIcon name="info" size={14} />
               <span>提示标注：</span>
             </div>
             <div className="font-sans whitespace-pre-wrap">
@@ -1296,7 +1508,7 @@ function renderDiffBlockContent(
       const text = renderBlockContent(p);
       return (
         <div
-          className={`font-sans leading-relaxed whitespace-pre-wrap ${isDeleted ? "line-through text-rose-800" : "text-emerald-950 font-medium"}`}
+          className={`font-sans leading-relaxed whitespace-pre-wrap ${isDeleted ? "line-through text-destructive-surface-foreground" : "text-success-surface-foreground font-medium"}`}
         >
           {text || rawJson}
         </div>

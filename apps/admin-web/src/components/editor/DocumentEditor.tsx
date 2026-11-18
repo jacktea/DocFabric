@@ -4,6 +4,7 @@ import {
   useEditorProperties,
 } from "./EditorProperties.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
+import { Alert, AlertDescription, ConsoleIcon } from "@docfabric/ui";
 import { DatePicker } from "@docfabric/ui/components/date-picker";
 import { Button } from "@docfabric/ui/components/button";
 import { Input } from "@docfabric/ui/components/input";
@@ -14,6 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@docfabric/ui/components/select";
+import {
+  AsyncState,
+  ConfirmAction,
+  ModalDialog,
+  StatusBadge,
+} from "../patterns/index.ts";
 import {
   useCallback,
   useEffect,
@@ -221,24 +228,35 @@ export function DocumentEditor({
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [currentLocale, setCurrentLocale] = useState(locale);
+  const [pendingLocaleSwitch, setPendingLocaleSwitch] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     setCurrentLocale(locale);
   }, [locale]);
+
+  const commitLocaleSwitch = useCallback(
+    (newLocale: string) => {
+      setCurrentLocale(newLocale);
+      onSelectLocale?.(newLocale);
+    },
+    [onSelectLocale],
+  );
 
   const switchLocale = useCallback(
     (newLocale: string) => {
       if (newLocale === currentLocale) return;
       if (
         session &&
-        (session.dirty || session.busy || session.pendingOperation) &&
-        !confirm("切换语言将离开当前未保存草稿，确定继续？")
-      )
+        (session.dirty || session.busy || session.pendingOperation)
+      ) {
+        setPendingLocaleSwitch(newLocale);
         return;
-      setCurrentLocale(newLocale);
-      onSelectLocale?.(newLocale);
+      }
+      commitLocaleSwitch(newLocale);
     },
-    [currentLocale, onSelectLocale, session],
+    [commitLocaleSwitch, currentLocale, session],
   );
 
   useEffect(() => {
@@ -326,6 +344,23 @@ export function DocumentEditor({
           />
         )
       )}
+      <ConfirmAction
+        open={pendingLocaleSwitch !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingLocaleSwitch(null);
+        }}
+        title="切换语言并放弃未保存更改？"
+        description="切换语言将离开当前未保存草稿，本地未保存更改将丢失。建议先保存或复制需要保留的内容。"
+        confirmLabel="继续切换语言"
+        cancelLabel="取消"
+        confirmVariant="destructive"
+        onConfirm={() => {
+          if (pendingLocaleSwitch) {
+            commitLocaleSwitch(pendingLocaleSwitch);
+          }
+          setPendingLocaleSwitch(null);
+        }}
+      />
     </main>
   );
 }
@@ -583,6 +618,11 @@ function EditorWorkspace({
   const [historyError, setHistoryError] = useState("");
   const [comparison, setComparison] = useState("");
   const [notice, setNotice] = useState("");
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const [replaceServerConfirmOpen, setReplaceServerConfirmOpen] =
+    useState(false);
+  const [pendingLeaveHash, setPendingLeaveHash] = useState<string | null>(null);
+  const allowLeaveRef = useRef(false);
   const [referencePicker, setReferencePicker] = useState<{
     referenceId?: string;
   } | null>(null);
@@ -741,13 +781,16 @@ function EditorWorkspace({
       }
     };
     const navigate = (event: HashChangeEvent) => {
-      if (
-        window.location.hash !== acceptedHash &&
-        pending() &&
-        !window.confirm("草稿尚未保存或操作结果待确认，确定离开？")
-      ) {
+      if (allowLeaveRef.current) {
+        allowLeaveRef.current = false;
+        acceptedHash = window.location.hash;
+        return;
+      }
+      if (window.location.hash !== acceptedHash && pending()) {
+        const targetHash = window.location.hash;
         history.replaceState(null, "", acceptedHash);
         event.stopImmediatePropagation();
+        setPendingLeaveHash(targetHash);
         return;
       }
       acceptedHash = window.location.hash;
@@ -765,7 +808,7 @@ function EditorWorkspace({
       if (
         previewMode &&
         event.key === "Escape" &&
-        !document.querySelector("dialog")
+        !document.querySelector('[role="dialog"], [role="alertdialog"], dialog')
       ) {
         event.preventDefault();
         exitPreview();
@@ -1120,10 +1163,13 @@ function EditorWorkspace({
   };
   const discard = () => {
     if (s.savingDraft || s.busy || s.pendingOperation) return;
-    if (confirm("确认丢弃本地未保存输入和所选恢复缓存？此操作不可撤销。")) {
-      s.discardLocalCache();
-      onReload();
-    }
+    setDiscardConfirmOpen(true);
+  };
+  const confirmDiscard = () => {
+    setDiscardConfirmOpen(false);
+    setModal(null);
+    s.discardLocalCache();
+    onReload();
   };
   if (viewMode === "review") {
     return (
@@ -1287,125 +1333,153 @@ function EditorWorkspace({
         </div>
       )}
       {!previewMode && s.cacheWarning && (
-        <div role="alert" className="p-3 bg-amber-50 text-sm">
-          {s.cacheWarning}
-        </div>
+        <Alert
+          variant="warning"
+          role="alert"
+          className="rounded-none border-x-0 border-t-0"
+        >
+          <ConsoleIcon name="warning" size={16} />
+          <AlertDescription>{s.cacheWarning}</AlertDescription>
+        </Alert>
       )}
       {s.offline && (
-        <div role="status" className="p-3 bg-amber-50 text-sm">
-          离线 · 自动保存暂停，联网后需核对服务器草稿
-        </div>
+        <Alert
+          variant="warning"
+          role="status"
+          className="rounded-none border-x-0 border-t-0"
+        >
+          <ConsoleIcon name="warning" size={16} />
+          <AlertDescription>
+            离线 · 自动保存暂停，联网后需核对服务器草稿
+          </AlertDescription>
+        </Alert>
       )}
       {!previewMode && s.recoveryPending && (
-        <div role="alert" className="p-3 bg-brand-50 text-sm space-y-2">
-          <p>
-            发现本地未保存草稿。请明确选择恢复或丢弃；未自动覆盖服务器内容。
-          </p>
-          {s.recoveries.map((r) => (
-            <div key={r.writer}>
-              <span>
-                {new Date(r.savedAt).toLocaleString()} · 第 {r.generation} 代 ·{" "}
-                {r.draft.title}
-              </span>{" "}
-              <Button
-                variant="ghost"
-                size="xs"
-                className="editor-action"
-                disabled={!s.writable}
-                onClick={() => {
-                  s.restore(r);
-                  latestValueRef.current = s.content();
-                  setResetGeneration((value) => value + 1);
-                  refresh();
-                  void compare();
-                }}
-              >
-                恢复并比较
-              </Button>
+        <Alert
+          role="alert"
+          className="rounded-none border-x-0 border-t-0 bg-accent/40 text-foreground"
+        >
+          <ConsoleIcon name="restore" size={16} />
+          <AlertDescription className="w-full space-y-2">
+            <p className="font-medium">
+              发现本地未保存草稿。请明确选择恢复或丢弃；未自动覆盖服务器内容。
+            </p>
+            <div className="space-y-1.5">
+              {s.recoveries.map((r) => (
+                <div
+                  key={r.writer}
+                  className="flex flex-wrap items-center gap-2 text-xs"
+                >
+                  <span>
+                    {new Date(r.savedAt).toLocaleString()} · 第 {r.generation}{" "}
+                    代 · {r.draft.title}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    disabled={!s.writable}
+                    onClick={() => {
+                      s.restore(r);
+                      latestValueRef.current = s.content();
+                      setResetGeneration((value) => value + 1);
+                      refresh();
+                      void compare();
+                    }}
+                  >
+                    恢复并比较
+                  </Button>
+                </div>
+              ))}
             </div>
-          ))}
-          <Button
-            variant="ghost"
-            size="xs"
-            className="editor-action"
-            onClick={discard}
-          >
-            丢弃缓存并重新加载
-          </Button>
-        </div>
+            <Button
+              variant="outline"
+              size="xs"
+              className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
+              onClick={discard}
+            >
+              丢弃缓存并重新加载
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {(s.error || notice || s.blocked) && (
-        <div
+        <Alert
+          variant="destructive"
           role="alert"
-          className="p-3 bg-rose-50 text-rose-900 text-sm border-b space-x-3"
+          className="rounded-none border-x-0 border-t-0"
         >
-          <span>{s.error || notice || "保存已暂停，请比较服务器草稿"}</span>
-          <Button
-            variant="link"
-            size="xs"
-            className="underline"
-            disabled={s.savingDraft || s.busy || s.pendingOperation}
-            onClick={() => void compare()}
-          >
-            比较服务器草稿
-          </Button>
-          {s.pendingArchive ? (
+          <ConsoleIcon name="error" size={16} />
+          <AlertDescription className="w-full flex flex-wrap items-center gap-2">
+            <span>{s.error || notice || "保存已暂停，请比较服务器草稿"}</span>
             <Button
-              variant="link"
+              variant="outline"
               size="xs"
-              className="underline"
-              disabled={s.conflict || s.offline || s.recoveryPending}
-              onClick={() => {
-                setNotice("");
-                void run(() => s.retryArchive());
-              }}
+              disabled={s.savingDraft || s.busy || s.pendingOperation}
+              onClick={() => void compare()}
             >
-              重试同一归档
+              比较服务器草稿
             </Button>
-          ) : s.pendingSubmission ? (
+            {s.pendingArchive ? (
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={s.conflict || s.offline || s.recoveryPending}
+                onClick={() => {
+                  setNotice("");
+                  void run(() => s.retryArchive());
+                }}
+              >
+                重试同一归档
+              </Button>
+            ) : s.pendingSubmission ? (
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={s.conflict || s.offline || s.recoveryPending}
+                onClick={() => {
+                  setNotice("");
+                  void run(() => s.retrySubmit());
+                }}
+              >
+                重试同一提审
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={s.conflict || s.offline || s.recoveryPending}
+                onClick={() => {
+                  setNotice("");
+                  void run(() => s.retrySave());
+                }}
+              >
+                用原基准重试保存
+              </Button>
+            )}
             <Button
-              variant="link"
+              variant="outline"
               size="xs"
-              className="underline"
-              disabled={s.conflict || s.offline || s.recoveryPending}
-              onClick={() => {
-                setNotice("");
-                void run(() => s.retrySubmit());
-              }}
+              className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
+              disabled={s.savingDraft || s.busy || s.pendingOperation}
+              onClick={discard}
             >
-              重试同一提审
+              放弃本地并重新加载
             </Button>
-          ) : (
-            <Button
-              variant="link"
-              size="xs"
-              className="underline"
-              disabled={s.conflict || s.offline || s.recoveryPending}
-              onClick={() => {
-                setNotice("");
-                void run(() => s.retrySave());
-              }}
-            >
-              用原基准重试保存
-            </Button>
-          )}
-          <Button
-            variant="link"
-            size="xs"
-            className="underline"
-            disabled={s.savingDraft || s.busy || s.pendingOperation}
-            onClick={discard}
-          >
-            放弃本地并重新加载
-          </Button>
-        </div>
+          </AlertDescription>
+        </Alert>
       )}
       {!s.writable && (
-        <div role="status" className="p-3 bg-slate-100 text-sm">
-          {s.snapshot.frozen
-            ? "已归档 · 文档、空间或项目已冻结，只读查看"
-            : "只读 · 当前没有编辑权限"}
-        </div>
+        <Alert
+          role="status"
+          className="rounded-none border-x-0 border-t-0 bg-muted text-muted-foreground"
+        >
+          <ConsoleIcon name="lock" size={16} />
+          <AlertDescription>
+            {s.snapshot.frozen
+              ? "已归档 · 文档、空间或项目已冻结，只读查看"
+              : "只读 · 当前没有编辑权限"}
+          </AlertDescription>
+        </Alert>
       )}
       <div className="editor-columns flex-1 flex min-h-0 overflow-hidden">
         {contextOpen && !focus && (
@@ -1477,12 +1551,23 @@ function EditorWorkspace({
           <div className="editor-page mx-auto max-w-[924px] px-10 py-9">
             <header className="mb-8 border-b pb-6">
               <div
-                className="flex flex-wrap gap-2 text-xs text-slate-500 mb-4"
+                className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-4"
                 aria-live="polite"
               >
-                <span className="text-amber-700">
+                <StatusBadge
+                  tone={
+                    s.snapshot.editorial.value.editorialState === "approved"
+                      ? "success"
+                      : s.snapshot.editorial.value.editorialState ===
+                          "in_review"
+                        ? "info"
+                        : s.snapshot.editorial.value.editorialState === "draft"
+                          ? "warning"
+                          : "neutral"
+                  }
+                >
                   {stateNames[s.snapshot.editorial.value.editorialState]}
-                </span>
+                </StatusBadge>
                 {!previewMode && (
                   <>
                     <span>·</span>
@@ -2238,7 +2323,7 @@ function EditorWorkspace({
                           ))}
                         </ul>
                         {context.issuesTruncated && (
-                          <div className="text-[11px] text-amber-700">
+                          <div className="text-[11px] text-warning-surface-foreground">
                             仅显示前 200 条，计数仍为完整结果。
                           </div>
                         )}
@@ -2448,68 +2533,108 @@ function EditorWorkspace({
         </EditorDialog>
       )}
       {modal === "history" && (
-        <EditorDialog title="修订历史" onClose={() => setModal(null)}>
-          {historyError ? (
-            <p role="alert">{historyError}</p>
-          ) : revisions.length ? (
-            revisions.map((r) => (
-              <div
-                key={r.revision}
-                className="border-b py-2 text-sm flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold truncate">
-                    <span>修订 #{r.revision}</span> · {r.title}
+        <ModalDialog
+          label="修订历史"
+          onClose={() => setModal(null)}
+          panelClassName="console-palette w-[min(640px,94vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
+        >
+          <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-2 shrink-0">
+            <h2 className="text-sm font-semibold text-foreground">修订历史</h2>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              type="button"
+              aria-label="关闭修订历史"
+              onClick={() => setModal(null)}
+            >
+              <ConsoleIcon name="close" size={16} />
+            </Button>
+          </div>
+          <div className="p-5 overflow-y-auto space-y-2.5 min-h-0 flex-1">
+            {historyError ? (
+              <AsyncState
+                variant="compact"
+                error={{ message: historyError, err: null }}
+                title="历史读取失败"
+                primaryAction={{
+                  label: "重试",
+                  onClick: () => void historyOpen(),
+                }}
+              />
+            ) : revisions.length ? (
+              revisions.map((r) => {
+                const isApprovedRev = s.approvedRevision === r.revision;
+                const isReviewRev = s.reviewRevision === r.revision;
+                return (
+                  <div
+                    key={r.revision}
+                    className="rounded-lg border border-border bg-card p-3 text-sm flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                        <span>修订 #{r.revision}</span>
+                        <span className="truncate font-medium">{r.title}</span>
+                        {isApprovedRev && (
+                          <StatusBadge tone="success">当前批准指针</StatusBadge>
+                        )}
+                        {isReviewRev && (
+                          <StatusBadge tone="warning" dot>
+                            待审目标
+                          </StatusBadge>
+                        )}
+                      </div>
+                      <p
+                        className="text-xs text-muted-foreground font-mono truncate"
+                        title={r.sourceWorkingCopyVersion}
+                      >
+                        来源草稿: {r.sourceWorkingCopyVersion}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        type="button"
+                        onClick={() => {
+                          setSelectedReviewRev(r.revision);
+                          // Explicit diff: the 审阅差异 entry always opens the
+                          // diff view, even right after a 查看全文 click.
+                          setSelectedReviewView("diff");
+                          setModal(null);
+                          setViewMode("review");
+                        }}
+                      >
+                        审阅差异
+                      </Button>
+                      {/* P2-T022: direct entry to this exact revision's read-only
+                          full text (same wiring as 审阅差异, initial view full). */}
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        type="button"
+                        onClick={() => {
+                          setSelectedReviewRev(r.revision);
+                          setSelectedReviewView("full");
+                          setModal(null);
+                          setViewMode("review");
+                        }}
+                      >
+                        查看全文
+                      </Button>
+                    </div>
                   </div>
-                  <p
-                    className="text-xs text-slate-400 font-mono truncate"
-                    title={r.sourceWorkingCopyVersion}
-                  >
-                    来源草稿: {r.sourceWorkingCopyVersion}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    onClick={() => {
-                      setSelectedReviewRev(r.revision);
-                      // Explicit diff: the 审阅差异 entry always opens the
-                      // diff view, even right after a 查看全文 click.
-                      setSelectedReviewView("diff");
-                      setModal(null);
-                      setViewMode("review");
-                    }}
-                    className="px-2.5 py-1 text-xs bg-brand-50 text-brand-700 rounded border border-brand-200 hover:bg-brand-100 font-medium transition-colors"
-                  >
-                    审阅差异
-                  </Button>
-                  {/* P2-T022: direct entry to this exact revision's read-only
-                      full text (same wiring as 审阅差异, initial view full). */}
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    onClick={() => {
-                      setSelectedReviewRev(r.revision);
-                      setSelectedReviewView("full");
-                      setModal(null);
-                      setViewMode("review");
-                    }}
-                    className="px-2.5 py-1 text-xs bg-slate-50 text-slate-700 rounded border border-slate-200 hover:bg-slate-100 font-medium transition-colors"
-                  >
-                    查看全文
-                  </Button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="text-sm text-slate-500">
-              暂无加载的不可变修订。保存草稿不会生成修订。
-            </p>
-          )}
-        </EditorDialog>
+                );
+              })
+            ) : (
+              <AsyncState
+                state="empty"
+                variant="compact"
+                title="暂无不可变修订"
+                description="暂无加载的不可变修订。保存草稿不会生成修订。"
+              />
+            )}
+          </div>
+        </ModalDialog>
       )}
       {modal === "compare" && (
         <DraftComparison
@@ -2517,18 +2642,7 @@ function EditorWorkspace({
           status={comparison}
           onClose={() => setModal(null)}
           onDiscard={discard}
-          onSave={() => {
-            if (
-              confirm(
-                "已核对差异，确认使用本地完整内容替换所比较的服务器草稿？",
-              )
-            ) {
-              void run(async () => {
-                await s.saveCompared();
-                setModal(null);
-              });
-            }
-          }}
+          onSave={() => setReplaceServerConfirmOpen(true)}
         />
       )}
       {modal === "add_locale_gap" && (
@@ -2934,6 +3048,51 @@ function EditorWorkspace({
           onClose={() => setAssetPickerMode(null)}
         />
       )}
+      <ConfirmAction
+        open={discardConfirmOpen}
+        onOpenChange={setDiscardConfirmOpen}
+        title="丢弃本地修改并重新加载？"
+        description="确认丢弃本地未保存输入和所选恢复缓存？此操作不可撤销。建议先复制需要保留的内容。"
+        confirmLabel="丢弃并重新加载"
+        cancelLabel="取消"
+        confirmVariant="destructive"
+        onConfirm={confirmDiscard}
+      />
+      <ConfirmAction
+        open={replaceServerConfirmOpen}
+        onOpenChange={setReplaceServerConfirmOpen}
+        title="用本地内容替换服务器草稿？"
+        description="已核对差异，确认使用本地完整内容替换所比较的服务器草稿？保存 WorkingCopy 不会生成修订（Revision）。"
+        confirmLabel="确认替换服务器草稿"
+        cancelLabel="取消"
+        confirmVariant="default"
+        onConfirm={() => {
+          setReplaceServerConfirmOpen(false);
+          void run(async () => {
+            await s.saveCompared();
+            setModal(null);
+          });
+        }}
+      />
+      <ConfirmAction
+        open={pendingLeaveHash !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingLeaveHash(null);
+        }}
+        title="离开当前编辑页面？"
+        description="草稿尚未保存或操作结果待确认，离开后未保存更改可能丢失。建议先保存或复制本地内容。"
+        confirmLabel="确定离开"
+        cancelLabel="留在当前页"
+        confirmVariant="destructive"
+        onConfirm={() => {
+          const target = pendingLeaveHash;
+          setPendingLeaveHash(null);
+          if (target) {
+            allowLeaveRef.current = true;
+            window.location.hash = target;
+          }
+        }}
+      />
     </div>
   );
 }
