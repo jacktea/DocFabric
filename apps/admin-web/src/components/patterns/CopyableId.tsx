@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Button,
+  ConsoleIcon,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@docfabric/ui";
+import { cn } from "@docfabric/ui/lib/utils";
+import {
+  formatTruncatedId,
+  type CopyableIdTruncateOptions,
+} from "./patternHelpers.ts";
+
+export { formatTruncatedId, type CopyableIdTruncateOptions };
+
+export interface CopyableIdProps {
+  /** Full identifier or digest value copied to clipboard and shown in Tooltip. */
+  value: string;
+  /** Accessible subject label (e.g. "组织 ID", "SHA-256", "团队 ID"). */
+  label?: string;
+  /** Optional short inline prefix rendered before the truncated value (e.g. "sha256:"). */
+  prefix?: string;
+  /** Optional DOM id forwarded to the interactive copy button (e.g. from FormField). */
+  id?: string;
+  /** Truncation strategy; defaults to `{ head: 10, tail: 6 }` when `true`. */
+  truncate?: boolean | CopyableIdTruncateOptions;
+  /** Optional accessible description id forwarded to the copy button. */
+  "aria-describedby"?: string;
+  /** Optional custom aria-label override for the copy button. */
+  ariaLabel?: string;
+  className?: string;
+  valueClassName?: string;
+  testId?: string;
+}
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (
+    typeof navigator !== "undefined" &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.writeText === "function"
+  ) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to legacy execCommand fallback when clipboard API is blocked.
+    }
+  }
+  if (typeof document === "undefined") return false;
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  textarea.style.pointerEvents = "none";
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(textarea);
+  }
+}
+
+/**
+ * Shared technical identifier display primitive: truncated inline code badge,
+ * full-value Tooltip, one-click clipboard copy, and screen-reader status live region.
+ */
+export function CopyableId({
+  value,
+  label,
+  prefix,
+  id,
+  truncate = true,
+  "aria-describedby": ariaDescribedBy,
+  ariaLabel,
+  className,
+  valueClassName,
+  testId,
+}: CopyableIdProps) {
+  const [copied, setCopied] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const displayValue = formatTruncatedId(value, truncate);
+  const subject = label || value;
+  const buttonLabel =
+    ariaLabel ?? (copied ? `已复制 ${subject}` : `复制 ${subject}`);
+
+  const handleCopy = async () => {
+    if (!value) return;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const ok = await copyTextToClipboard(value);
+    if (ok) {
+      setCopied(true);
+      setAnnouncement(`已复制 ${subject}`);
+      timerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        setAnnouncement("");
+        timerRef.current = null;
+      }, 2000);
+    } else {
+      setCopied(false);
+      setAnnouncement("无法访问剪贴板，请手动复制。");
+    }
+  };
+
+  return (
+    <TooltipProvider delayDuration={150}>
+      <span
+        data-copyable-id=""
+        data-copyable-id-value={value}
+        data-testid={testId}
+        className={cn(
+          "inline-flex max-w-full min-w-0 items-center gap-1.5",
+          className,
+        )}
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <code
+              title={value}
+              className={cn(
+                "inline-flex max-w-full min-w-0 items-center truncate rounded border border-border/70 bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground",
+                valueClassName,
+              )}
+            >
+              {prefix ? `${prefix} ` : null}
+              {displayValue}
+            </code>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs break-all font-mono text-[11px]">
+            {value}
+          </TooltipContent>
+        </Tooltip>
+
+        <Button
+          id={id}
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label={buttonLabel}
+          aria-describedby={ariaDescribedBy}
+          title={copied ? "已复制" : `复制 ${subject}`}
+          onClick={() => void handleCopy()}
+          className={cn(
+            "shrink-0 text-muted-foreground hover:text-foreground",
+            copied && "text-success-surface-foreground",
+          )}
+        >
+          <ConsoleIcon name={copied ? "check" : "content_copy"} size={13} />
+        </Button>
+
+        {copied ? (
+          <span
+            aria-hidden="true"
+            className="shrink-0 text-[11px] font-medium text-success-surface-foreground"
+          >
+            已复制
+          </span>
+        ) : null}
+
+        <span role="status" aria-live="polite" className="sr-only">
+          {announcement}
+        </span>
+      </span>
+    </TooltipProvider>
+  );
+}

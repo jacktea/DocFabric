@@ -3,6 +3,7 @@ import { Button } from "@docfabric/ui/components/button";
 import { ConsoleIcon } from "@docfabric/ui/components/icon";
 import { Input } from "@docfabric/ui/components/input";
 import { ModalDialog } from "../patterns/index.ts";
+import { shortIdentifierHint } from "../patterns/patternHelpers.ts";
 import type { KDocNode } from "@docfabric/kdoc-renderer";
 import {
   EditorError,
@@ -391,24 +392,36 @@ export function CrossSiteDocumentTargetPicker({
               </p>
             ) : (
               <ul className="divide-y divide-border">
-                {page.items.map((item) => (
-                  <li key={item.siteId + "|" + item.documentId}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="w-full break-words rounded px-2 py-2 text-left hover:bg-secondary"
-                      onClick={() => select(item)}
-                    >
-                      <span className="block text-sm font-medium">
-                        {item.documentTitle}
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {item.siteName} · {item.spaceName} · {item.documentId}
-                        {item.published ? " · 已上线" : " · 未上线"}
-                      </span>
-                    </Button>
-                  </li>
-                ))}
+                {page.items.map((item) => {
+                  const hasDuplicate =
+                    page.items.filter(
+                      (candidate) =>
+                        candidate.siteId === item.siteId &&
+                        candidate.spaceName === item.spaceName &&
+                        candidate.documentTitle === item.documentTitle,
+                    ).length > 1;
+                  return (
+                    <li key={item.siteId + "|" + item.documentId}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="w-full break-words rounded px-2 py-2 text-left hover:bg-secondary"
+                        onClick={() => select(item)}
+                      >
+                        <span className="block text-sm font-medium">
+                          {item.documentTitle}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {item.siteName} · {item.spaceName}
+                          {hasDuplicate
+                            ? ` · ${shortIdentifierHint(item.documentId)}`
+                            : ""}
+                          {item.published ? " · 已上线" : " · 未上线"}
+                        </span>
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {page && (cursors.length > 1 || page.nextCursor) && (

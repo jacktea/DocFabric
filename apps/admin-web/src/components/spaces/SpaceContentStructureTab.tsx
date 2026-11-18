@@ -729,9 +729,6 @@ export const SpaceContentStructureTab: React.FC<
                 <h3 className="text-sm font-bold text-foreground leading-snug">
                   {selectedDoc.title}
                 </h3>
-                <span className="text-[10px] font-mono text-muted-foreground block mt-0.5">
-                  ID: {selectedDoc.id}
-                </span>
               </div>
 
               {/* 快捷操作：进入编辑器 / 只读预览（P2-T018 接线：
@@ -954,9 +951,6 @@ export const SpaceContentStructureTab: React.FC<
                 <h3 className="text-sm font-bold text-foreground">
                   {selectedCol.name}
                 </h3>
-                <span className="text-[10px] font-mono text-muted-foreground block mt-0.5">
-                  ID: {selectedCol.id}
-                </span>
                 <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
                   所属空间：{space.name} · 排序位序 #{selectedCol.position ?? 1}
                 </p>

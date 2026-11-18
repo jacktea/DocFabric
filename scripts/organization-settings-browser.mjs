@@ -216,7 +216,17 @@ export async function verifyOrganizationSettingsBrowser(options) {
     const page = await login(adminEmail, primaryName);
     const name = page.getByLabel("组织名称", { exact: true });
     const description = page.getByLabel("组织描述", { exact: true });
-    const id = page.getByLabel("组织 ID", { exact: true });
+    const idBox = page.locator("[data-copyable-id]").filter({
+      has: page.locator("#org-profile-id"),
+    });
+    /** @param {string} expected */
+    const waitOrgId = async (expected) => {
+      await idBox.waitFor();
+      assert.equal(
+        await idBox.getAttribute("data-copyable-id-value"),
+        expected,
+      );
+    };
     const save = page.getByRole("button", { name: "保存修改", exact: true });
     const heading = page.getByRole("heading", {
       name: "组织设置",
@@ -226,12 +236,11 @@ export async function verifyOrganizationSettingsBrowser(options) {
     const navigation = page.getByRole("navigation", { name: "组织管理导航" });
     const hub = navigation.getByRole("button", { name: /^项目/ });
     await waitValue(name, primaryName);
-    assert.equal(await id.inputValue(), primaryId);
+    await waitOrgId(primaryId);
+    assert.equal(await idBox.locator("input, textarea").count(), 0);
     assert.equal(
-      await id.evaluate(
-        (element) => /** @type {HTMLInputElement} */ (element).readOnly,
-      ),
-      true,
+      await idBox.getByRole("button", { name: /复制 组织 ID/ }).count(),
+      1,
     );
     assert.equal(await description.inputValue(), "");
     assert(await save.isDisabled());
@@ -557,7 +566,7 @@ export async function verifyOrganizationSettingsBrowser(options) {
     await page.waitForURL("**/#/org");
     await switchThroughHub(page, alternateId);
     await page.goForward();
-    await waitValue(id, alternateId);
+    await waitOrgId(alternateId);
     assert.equal(await name.inputValue(), alternateName);
     assert.equal(await description.inputValue(), "");
 
@@ -590,7 +599,7 @@ export async function verifyOrganizationSettingsBrowser(options) {
     await announcedError(page, "组织资料不可用。");
     assert.equal(await name.count(), 0);
     await page.reload();
-    await waitValue(id, primaryId);
+    await waitOrgId(primaryId);
     assert.equal(await name.inputValue(), renamed);
 
     // Organization role removal takes effect on the next write, even though the

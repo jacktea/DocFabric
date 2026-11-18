@@ -33,6 +33,7 @@ import {
   SettingsPage,
   StatusBadge,
 } from "../patterns/index.ts";
+import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
 
 interface IdentityIntegrationProps {
   currentOrg: Organization;
@@ -397,37 +398,43 @@ export const IdentityIntegration: React.FC<IdentityIntegrationProps> = ({
                       description="在下方输入成员 user ID 与 IdP subject。"
                     />
                   ) : (
-                    accounts.map((account) => (
-                      <div
-                        key={account.userId}
-                        className="flex items-center justify-between gap-3 px-3 py-2.5"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-foreground">
-                            {account.displayName}
-                            <span className="ml-1.5 font-mono text-[10px] font-normal text-muted-foreground">
-                              {account.userId}
-                            </span>
-                          </p>
-                          <p className="truncate font-mono text-[11px] text-muted-foreground">
-                            {account.subject}
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          disabled={unbinding}
-                          className="shrink-0 hover:border-destructive-border hover:bg-destructive-surface hover:text-destructive-surface-foreground"
-                          onClick={(event) => {
-                            unbindOpenerRef.current = event.currentTarget;
-                            setUnbindTarget(account);
-                          }}
+                    (() => {
+                      const labels = buildDisambiguatedLabels(
+                        accounts.map((entry) => ({
+                          id: entry.userId,
+                          label: entry.displayName,
+                        })),
+                      );
+                      return accounts.map((account) => (
+                        <div
+                          key={account.userId}
+                          className="flex items-center justify-between gap-3 px-3 py-2.5"
                         >
-                          解绑
-                        </Button>
-                      </div>
-                    ))
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium text-foreground">
+                              {labels.get(account.userId) ??
+                                account.displayName}
+                            </p>
+                            <p className="truncate font-mono text-[11px] text-muted-foreground">
+                              {account.subject}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            disabled={unbinding}
+                            className="shrink-0 hover:border-destructive-border hover:bg-destructive-surface hover:text-destructive-surface-foreground"
+                            onClick={(event) => {
+                              unbindOpenerRef.current = event.currentTarget;
+                              setUnbindTarget(account);
+                            }}
+                          >
+                            解绑
+                          </Button>
+                        </div>
+                      ));
+                    })()
                   )}
                 </div>
 

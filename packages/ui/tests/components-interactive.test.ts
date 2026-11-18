@@ -822,6 +822,8 @@ test("ConsoleIcon maps complete admin icon names to Lucide SVGs with HelpCircleI
     "arrow_downward",
     "arrow_upward",
     "block",
+    "content_copy",
+    "copy",
     "event_busy",
     "event_repeat",
     "home",

@@ -25,6 +25,7 @@ import {
   ModalDialog,
   StatusBadge,
 } from "../patterns/index.ts";
+import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
 import {
   useCallback,
   useEffect,
@@ -2052,11 +2053,19 @@ function EditorWorkspace({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none">未指派负责人</SelectItem>
-                  {members.map((member) => (
-                    <SelectItem key={member.userId} value={member.userId}>
-                      {member.displayName}（{member.userId}）
-                    </SelectItem>
-                  ))}
+                  {(() => {
+                    const labels = buildDisambiguatedLabels(
+                      members.map((m) => ({
+                        id: m.userId,
+                        label: m.displayName,
+                      })),
+                    );
+                    return members.map((member) => (
+                      <SelectItem key={member.userId} value={member.userId}>
+                        {labels.get(member.userId) ?? member.displayName}
+                      </SelectItem>
+                    ));
+                  })()}
                   {govOwner !== null &&
                     !members.some((member) => member.userId === govOwner) && (
                       <SelectItem value={govOwner}>

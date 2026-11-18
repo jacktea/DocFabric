@@ -34,12 +34,14 @@ import {
 } from "../common/listStates.ts";
 import {
   AsyncState,
+  CopyableId,
   FormActions,
   FormField,
   ListPage,
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
+import { shortIdentifierHint } from "../patterns/patternHelpers.ts";
 
 interface TeamsHubProps {
   currentOrg: Organization;
@@ -309,6 +311,19 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
     );
   }, [members, detailValue]);
 
+  const duplicateMemberNames = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const member of candidates) {
+      const key = member.displayName.trim();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return new Set(
+      [...counts.entries()]
+        .filter(([, count]) => count > 1)
+        .map(([key]) => key),
+    );
+  }, [candidates]);
+
   if (loading && teams.length === 0) {
     return (
       <AsyncState state="loading" variant="page" loadingLabel="正在加载团队" />
@@ -411,16 +426,6 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
                         >
                           {team.description || "无描述"}
                         </p>
-                        <p
-                          className={cn(
-                            "mt-1 truncate font-mono text-[11px]",
-                            isSelected
-                              ? "text-accent-foreground/85"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {team.teamId}
-                        </p>
                       </button>
                     </li>
                   );
@@ -435,6 +440,11 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
               detailValue
                 ? "写操作使用 If-Match ETag；团队 ID 与组织归属不可变。"
                 : undefined
+            }
+            actions={
+              detailValue ? (
+                <CopyableId value={detailValue.teamId} label="团队 ID" />
+              ) : undefined
             }
           >
             {!selected ? (
@@ -549,9 +559,13 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
                               <span className="font-medium">
                                 {member.displayName}
                               </span>
-                              <span className="font-mono text-[11px] text-muted-foreground">
-                                {member.userId}
-                              </span>
+                              {duplicateMemberNames.has(
+                                member.displayName.trim(),
+                              ) && (
+                                <span className="font-mono text-[11px] text-muted-foreground">
+                                  {shortIdentifierHint(member.userId)}
+                                </span>
+                              )}
                               {member.sources.some(
                                 (s) => s.kind === "team",
                               ) && (

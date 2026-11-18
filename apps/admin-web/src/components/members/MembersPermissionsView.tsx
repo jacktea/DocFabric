@@ -11,8 +11,8 @@ import {
   AlertTitle,
   Badge,
   Button,
+  Combobox,
   ConsoleIcon,
-  Input,
   Label,
   RadioGroup,
   RadioGroupItem,
@@ -31,6 +31,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  type ComboboxOption,
 } from "@docfabric/ui";
 import { cn } from "@docfabric/ui/lib/utils";
 import type { Project } from "../../types.ts";
@@ -77,7 +78,12 @@ import {
   type OrganizationMemberService,
 } from "../../services/organizationMemberService.ts";
 import {
+  HttpDocumentService,
+  type DocumentService,
+} from "../../services/documentService.ts";
+import {
   AsyncState,
+  CopyableId,
   FormField,
   PageHeader,
   PageShell,
@@ -85,6 +91,10 @@ import {
   StatusBadge,
   type StatusTone,
 } from "../patterns/index.ts";
+import {
+  buildDisambiguatedLabels,
+  shortIdentifierHint,
+} from "../patterns/patternHelpers.ts";
 
 const EMPTY_SELECT_SENTINEL = "__EMPTY_SELECT_VALUE__";
 
@@ -132,10 +142,32 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   const [perms, setPerms] = useState<PermissionService>(baseService);
   useEffect(() => setPerms(baseService), [baseService]);
 
-  const fixtureSpaces =
-    perms instanceof FixturePermissionService ? perms.knownSpaces() : [];
-  const fixtureDocuments =
-    perms instanceof FixturePermissionService ? perms.knownDocuments() : [];
+  const fixtureSpaces = useMemo(
+    () =>
+      perms instanceof FixturePermissionService ? perms.knownSpaces() : [],
+    [perms],
+  );
+  const fixtureDocuments = useMemo(
+    () =>
+      perms instanceof FixturePermissionService ? perms.knownDocuments() : [],
+    [perms],
+  );
+
+  const documentCatalogService = useMemo<DocumentService | null>(
+    () =>
+      perms instanceof FixturePermissionService
+        ? null
+        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [perms, currentProject.id],
+  );
+  const [liveSpaces, setLiveSpaces] = useState<{ id: string; name: string }[]>(
+    [],
+  );
+  const [liveDocuments, setLiveDocuments] = useState<
+    { id: string; title: string; spaceId: string; spaceName: string }[]
+  >([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [scopeLevel, setScopeLevel] = useState<ScopeLevel>("project");
   const [spaceId, setSpaceId] = useState("");
@@ -245,24 +277,213 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     };
   }, [teamService, orgMemberService, currentProject.id, currentProject.orgId]);
 
+  useEffect(() => {
+    if (!documentCatalogService) {
+      setLiveSpaces([]);
+      setLiveDocuments([]);
+      setCatalogLoading(false);
+      setCatalogError(null);
+      return;
+    }
+    const controller = new AbortController();
+    setCatalogLoading(true);
+    setCatalogError(null);
+    void Promise.allSettled([
+      documentCatalogService.listSpaces(currentProject.id),
+      documentCatalogService.listDocuments(
+        currentProject.id,
+        undefined,
+        controller.signal,
+      ),
+    ]).then(([spacesResult, docsResult]) => {
+      if (controller.signal.aborted) return;
+      if (spacesResult.status === "fulfilled") {
+        setLiveSpaces(
+          spacesResult.value.map((s) => ({ id: s.id, name: s.name })),
+        );
+      } else {
+        setLiveSpaces([]);
+      }
+      if (docsResult.status === "fulfilled") {
+        setLiveDocuments(
+          docsResult.value.documents.map((d) => ({
+            id: d.id,
+            title: d.title,
+            spaceId: d.spaceId,
+            spaceName: d.spaceName,
+          })),
+        );
+        setCatalogError(null);
+      } else {
+        setLiveDocuments([]);
+        setCatalogError(
+          docsResult.reason instanceof Error
+            ? docsResult.reason.message
+            : "无法加载文档目录",
+        );
+      }
+      setCatalogLoading(false);
+    });
+    return () => controller.abort();
+  }, [documentCatalogService, currentProject.id]);
+
+  const availableSpaces = useMemo(
+    () =>
+      fixtureSpaces.length > 0
+        ? fixtureSpaces.map((s) => ({
+            id: s.id,
+            name: s.name,
+            modeHint: s.mode === "restricted" ? "受限" : "继承",
+          }))
+        : liveSpaces.map((s) => ({
+            id: s.id,
+            name: s.name,
+            modeHint: undefined as string | undefined,
+          })),
+    [fixtureSpaces, liveSpaces],
+  );
+
+  const spaceNameById = useMemo(
+    () => new Map(availableSpaces.map((s) => [s.id, s.name])),
+    [availableSpaces],
+  );
+
+  const availableDocuments = useMemo(
+    () =>
+      fixtureDocuments.length > 0
+        ? fixtureDocuments.map((d) => ({
+            id: d.id,
+            title: d.name,
+            spaceId: d.spaceId,
+            spaceName: spaceNameById.get(d.spaceId) ?? d.spaceId,
+            modeHint: d.mode === "custom" ? "自定义" : "继承",
+          }))
+        : liveDocuments.map((d) => ({
+            id: d.id,
+            title: d.title,
+            spaceId: d.spaceId,
+            spaceName: d.spaceName || spaceNameById.get(d.spaceId) || "",
+            modeHint: undefined as string | undefined,
+          })),
+    [fixtureDocuments, liveDocuments, spaceNameById],
+  );
+
+  const docTitleById = useMemo(
+    () => new Map(availableDocuments.map((d) => [d.id, d.title])),
+    [availableDocuments],
+  );
+
+  const spaceComboboxOptions = useMemo<ComboboxOption[]>(() => {
+    const labels = buildDisambiguatedLabels(
+      availableSpaces.map((s) => ({ id: s.id, label: s.name })),
+    );
+    return availableSpaces.map((s) => ({
+      value: s.id,
+      label: labels.get(s.id) ?? s.name,
+      description: s.modeHint,
+      keywords: [s.id],
+    }));
+  }, [availableSpaces]);
+
+  const filteredDocuments = useMemo(
+    () =>
+      spaceId
+        ? availableDocuments.filter((d) => d.spaceId === spaceId)
+        : availableDocuments,
+    [availableDocuments, spaceId],
+  );
+
+  const documentComboboxOptions = useMemo<ComboboxOption[]>(() => {
+    const labels = buildDisambiguatedLabels(
+      filteredDocuments.map((d) => ({
+        id: d.id,
+        label: d.title,
+        secondary: d.spaceName || shortIdentifierHint(d.id),
+      })),
+    );
+    return filteredDocuments.map((d) => ({
+      value: d.id,
+      label: labels.get(d.id) ?? d.title,
+      description:
+        [d.spaceName, d.modeHint].filter(Boolean).join(" · ") || undefined,
+      keywords: [d.id, d.spaceName].filter(Boolean),
+    }));
+  }, [filteredDocuments]);
+
   const userOptions = useMemo(() => {
-    const byId = new Map<string, { userId: string; label: string }>();
+    const raw: {
+      userId: string;
+      displayName: string;
+      secondary?: string | null;
+      suffix: string;
+    }[] = [];
+    const seen = new Set<string>();
+    const orgMemberById = new Map(orgMembers.map((m) => [m.userId, m]));
     for (const member of roster) {
-      byId.set(member.userId, {
+      seen.add(member.userId);
+      const orgMember = orgMemberById.get(member.userId) as
+        (CoreOrganizationMember & { email?: string }) | undefined;
+      raw.push({
         userId: member.userId,
-        label: `${member.displayName}（${member.userId} · ${roleLabel(member.role)}）`,
+        displayName: member.displayName,
+        secondary: orgMember?.email,
+        suffix: roleLabel(member.role),
       });
     }
     for (const member of orgMembers) {
-      if (!byId.has(member.userId)) {
-        byId.set(member.userId, {
+      if (!seen.has(member.userId)) {
+        const email = (member as CoreOrganizationMember & { email?: string })
+          .email;
+        raw.push({
           userId: member.userId,
-          label: `${member.displayName}（${member.userId} · 组织成员）`,
+          displayName: member.displayName,
+          secondary: email,
+          suffix: "组织成员",
         });
       }
     }
-    return [...byId.values()];
+    const labels = buildDisambiguatedLabels(
+      raw.map((item) => ({
+        id: item.userId,
+        label: item.displayName,
+        secondary: item.secondary,
+      })),
+    );
+    return raw.map((item) => ({
+      userId: item.userId,
+      displayName: item.displayName,
+      label: `${labels.get(item.userId) ?? item.displayName}（${item.suffix}）`,
+    }));
   }, [roster, orgMembers]);
+
+  const rosterLabels = useMemo(
+    () =>
+      buildDisambiguatedLabels(
+        roster.map((m) => ({ id: m.userId, label: m.displayName })),
+      ),
+    [roster],
+  );
+
+  const duplicateRosterNames = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of roster) {
+      const key = m.displayName.trim();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return new Set(
+      [...counts.entries()]
+        .filter(([, count]) => count > 1)
+        .map(([key]) => key),
+    );
+  }, [roster]);
+
+  const teamLabels = useMemo(
+    () =>
+      buildDisambiguatedLabels(
+        teams.map((t) => ({ id: t.teamId, label: t.name })),
+      ),
+    [teams],
+  );
 
   useEffect(() => {
     if (explainTarget && roster.some((m) => m.userId === explainTarget)) return;
@@ -402,10 +623,15 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
       );
       setView(tagged.value);
       setEtag(tagged.etag);
+      const targetDisplayName =
+        grantTarget === "team"
+          ? (teams.find((t) => t.teamId === target)?.name ?? target)
+          : (userOptions.find((u) => u.userId === target)?.displayName ??
+            target);
       flashFeedback(
         grantRole === "remove"
-          ? `已移除 ${target} 在该作用域的直接${grantTarget === "team" ? "团队" : ""}授权（服务器已确认）。移除仅取消该来源，不剥夺其他直接或继承权限。`
-          : `已将${grantTarget === "team" ? `团队 ${target}` : target} 的该作用域直接角色设为「${roleLabel(grantRole)}」（服务器已确认，permission generation 已失效并轮换）。`,
+          ? `已移除 ${targetDisplayName} 在该作用域的直接${grantTarget === "team" ? "团队" : ""}授权（服务器已确认）。移除仅取消该来源，不剥夺其他直接或继承权限。`
+          : `已将${grantTarget === "team" ? `团队 ${targetDisplayName}` : targetDisplayName} 的该作用域直接角色设为「${roleLabel(grantRole)}」（服务器已确认，permission generation 已失效并轮换）。`,
       );
     } catch (err) {
       const status = errorStatus(err);
@@ -528,9 +754,11 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                     <span className="text-xs font-medium text-foreground">
                       {member.displayName}
                     </span>
-                    <span className="break-all font-mono text-[11px] text-muted-foreground">
-                      {member.userId}
-                    </span>
+                    {duplicateRosterNames.has(member.displayName.trim()) && (
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        {shortIdentifierHint(member.userId)}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {member.sources.map((source, index) => (
@@ -606,7 +834,8 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                       <SelectContent>
                         {roster.map((member) => (
                           <SelectItem key={member.userId} value={member.userId}>
-                            {member.displayName} · {member.userId}
+                            {rosterLabels.get(member.userId) ??
+                              member.displayName}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -616,8 +845,12 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
               </div>
               <span className="text-xs text-muted-foreground sm:pb-2">
                 作用域：{scopeTitle}
-                {scopeQuery.spaceId ? ` · ${scopeQuery.spaceId}` : ""}
-                {scopeQuery.documentId ? ` · ${scopeQuery.documentId}` : ""}
+                {scopeQuery.spaceId
+                  ? ` · ${spaceNameById.get(scopeQuery.spaceId) ?? shortIdentifierHint(scopeQuery.spaceId)}`
+                  : ""}
+                {scopeQuery.documentId
+                  ? ` · ${docTitleById.get(scopeQuery.documentId) ?? shortIdentifierHint(scopeQuery.documentId)}`
+                  : ""}
               </span>
               <Button
                 type="button"
@@ -641,14 +874,14 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
             {explainResult && (
               <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
                 <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-secondary-foreground">
-                  <span>
-                    目标：
-                    <span className="font-medium text-foreground">
-                      {explainResult.displayName}
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <span>
+                      目标：
+                      <span className="font-medium text-foreground">
+                        {explainResult.displayName}
+                      </span>
                     </span>
-                    <span className="ml-1.5 font-mono text-muted-foreground">
-                      {explainResult.userId}
-                    </span>
+                    <CopyableId value={explainResult.userId} label="成员 ID" />
                   </span>
                   <span>
                     组织角色：{roleLabel(explainResult.organizationRole)}
@@ -689,27 +922,42 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                     权限来源
                   </div>
                   <ul className="flex flex-wrap gap-1.5">
-                    {explainResult.sources.map((source, index) => (
-                      <li key={`${source.kind}-${source.scopeId}-${index}`}>
-                        <StatusBadge
-                          tone={
-                            source.kind === "organization"
-                              ? "neutral"
-                              : source.kind === "team"
-                                ? "info"
-                                : "success"
-                          }
-                          className="gap-1 px-2 py-0.5 text-[11px]"
-                        >
-                          <span>{explainSourceLabel(source)}</span>
-                          <span className="font-mono">· {source.scopeId}</span>
-                          {source.kind !== "organization" && (
-                            <span>· {roleLabel(source.role)}</span>
-                          )}
-                          {source.inherited && <span>· 继承</span>}
-                        </StatusBadge>
-                      </li>
-                    ))}
+                    {explainResult.sources.map((source, index) => {
+                      const scopeLabel =
+                        source.scope === "project" &&
+                        source.scopeId === currentProject.id
+                          ? currentProject.name
+                          : source.scope === "space"
+                            ? spaceNameById.get(source.scopeId)
+                            : source.scope === "document"
+                              ? docTitleById.get(source.scopeId)
+                              : undefined;
+                      return (
+                        <li key={`${source.kind}-${source.scopeId}-${index}`}>
+                          <StatusBadge
+                            tone={
+                              source.kind === "organization"
+                                ? "neutral"
+                                : source.kind === "team"
+                                  ? "info"
+                                  : "success"
+                            }
+                            className="gap-1 px-2 py-0.5 text-[11px]"
+                          >
+                            <span>{explainSourceLabel(source)}</span>
+                            <span>
+                              ·{" "}
+                              {scopeLabel ??
+                                shortIdentifierHint(source.scopeId)}
+                            </span>
+                            {source.kind !== "organization" && (
+                              <span>· {roleLabel(source.role)}</span>
+                            )}
+                            {source.inherited && <span>· 继承</span>}
+                          </StatusBadge>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
 
@@ -806,92 +1054,82 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
 
               {(scopeLevel === "space" || scopeLevel === "document") && (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <FormField id="perm-space-id" label="空间 ID (spaceId)">
-                    {(controlProps) =>
-                      fixtureSpaces.length > 0 ? (
-                        <Select
-                          value={spaceId || EMPTY_SELECT_SENTINEL}
-                          onValueChange={(val) =>
-                            setSpaceId(val === EMPTY_SELECT_SENTINEL ? "" : val)
-                          }
-                        >
-                          <SelectTrigger
-                            id={controlProps.id}
-                            className="w-full"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={EMPTY_SELECT_SENTINEL}>
-                              （项目作用域）
-                            </SelectItem>
-                            {fixtureSpaces.map((s) => (
-                              <SelectItem key={s.id} value={s.id}>
-                                {s.name}（{s.id} ·{" "}
-                                {s.mode === "restricted" ? "受限" : "继承"}）
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Input
-                          {...controlProps}
-                          value={spaceId}
-                          onChange={(e) => setSpaceId(e.target.value)}
-                          placeholder="输入空间 ID"
-                          className="font-mono"
-                        />
-                      )
+                  <FormField
+                    id="perm-space-id"
+                    label="知识空间"
+                    description={
+                      scopeLevel === "document"
+                        ? "可选：先选知识空间可缩小目标文档范围。"
+                        : "选择要检查或配置直接授权的知识空间。"
                     }
+                  >
+                    {(controlProps) => (
+                      <Combobox
+                        id={controlProps.id}
+                        aria-describedby={controlProps["aria-describedby"]}
+                        options={spaceComboboxOptions}
+                        value={spaceId}
+                        onValueChange={(nextSpaceId) => {
+                          setSpaceId(nextSpaceId);
+                          if (
+                            scopeLevel === "document" &&
+                            nextSpaceId &&
+                            documentId
+                          ) {
+                            const selectedDoc = availableDocuments.find(
+                              (doc) => doc.id === documentId,
+                            );
+                            if (
+                              selectedDoc &&
+                              selectedDoc.spaceId !== nextSpaceId
+                            ) {
+                              setDocumentId("");
+                            }
+                          }
+                        }}
+                        allowClear
+                        clearLabel="清除已选知识空间"
+                        placeholder="选择知识空间（留空表示项目作用域）…"
+                        searchPlaceholder="搜索知识空间…"
+                        emptyText={
+                          catalogLoading
+                            ? "正在加载知识空间…"
+                            : "暂无可用知识空间"
+                        }
+                        loading={catalogLoading}
+                      />
+                    )}
                   </FormField>
 
                   {scopeLevel === "document" && (
                     <FormField
                       id="perm-document-id"
-                      label="文档 ID (documentId)"
-                      description="文档归属的空间由服务器解析；跨作用域/不可见目标与缺失目标同为 404。"
+                      label="目标文档"
+                      description="选择要查询或配置权限的文档；跨作用域/不可见目标与缺失目标由服务器返回 404。"
                     >
-                      {(controlProps) =>
-                        fixtureDocuments.length > 0 ? (
-                          <Select
-                            value={documentId || EMPTY_SELECT_SENTINEL}
-                            onValueChange={(val) =>
-                              setDocumentId(
-                                val === EMPTY_SELECT_SENTINEL ? "" : val,
-                              )
-                            }
-                          >
-                            <SelectTrigger
-                              id={controlProps.id}
-                              aria-describedby={
-                                controlProps["aria-describedby"]
-                              }
-                              className="w-full"
-                            >
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value={EMPTY_SELECT_SENTINEL}>
-                                （选择文档）
-                              </SelectItem>
-                              {fixtureDocuments.map((d) => (
-                                <SelectItem key={d.id} value={d.id}>
-                                  {d.name}（{d.id} ·{" "}
-                                  {d.mode === "custom" ? "自定义" : "继承"}）
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        ) : (
-                          <Input
-                            {...controlProps}
-                            value={documentId}
-                            onChange={(e) => setDocumentId(e.target.value)}
-                            placeholder="输入文档 ID"
-                            className="font-mono"
-                          />
-                        )
-                      }
+                      {(controlProps) => (
+                        <Combobox
+                          id={controlProps.id}
+                          aria-describedby={controlProps["aria-describedby"]}
+                          options={documentComboboxOptions}
+                          value={documentId}
+                          onValueChange={(nextDocId) => {
+                            setDocumentId(nextDocId);
+                          }}
+                          allowClear
+                          clearLabel="清除已选文档"
+                          placeholder="选择或搜索目标文档…"
+                          searchPlaceholder="按文档标题搜索…"
+                          emptyText={
+                            catalogLoading
+                              ? "正在加载文档目录…"
+                              : catalogError
+                                ? "文档目录不可用，请重试"
+                                : "没有可选文档"
+                          }
+                          loading={catalogLoading}
+                        />
+                      )}
                     </FormField>
                   )}
                 </div>
@@ -903,13 +1141,19 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
                     <span>{scopeTitle}</span>
                     {scope !== "project" && view.spaceId && (
-                      <span className="font-mono text-[11px] font-normal text-muted-foreground">
-                        space {view.spaceId}
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
+                        <span>
+                          {spaceNameById.get(view.spaceId) ?? "知识空间"}
+                        </span>
+                        <CopyableId value={view.spaceId} label="空间 ID" />
                       </span>
                     )}
                     {scope === "document" && view.documentId && (
-                      <span className="font-mono text-[11px] font-normal text-muted-foreground">
-                        document {view.documentId}
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
+                        <span>
+                          {docTitleById.get(view.documentId) ?? "目标文档"}
+                        </span>
+                        <CopyableId value={view.documentId} label="文档 ID" />
                       </span>
                     )}
                   </div>
@@ -989,8 +1233,11 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                             <TableCell className="text-foreground">
                               {sourceExplanation(source)}
                             </TableCell>
-                            <TableCell className="font-mono text-xs text-muted-foreground">
-                              {source.scopeId}
+                            <TableCell className="text-muted-foreground">
+                              <CopyableId
+                                value={source.scopeId}
+                                label="范围 ID"
+                              />
                             </TableCell>
                             <TableCell>
                               <StatusBadge tone={ROLE_TONE[source.role]}>
@@ -1199,7 +1446,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                         </SelectItem>
                         {teams.map((team) => (
                           <SelectItem key={team.teamId} value={team.teamId}>
-                            {team.name}（{team.teamId}）
+                            {teamLabels.get(team.teamId) ?? team.name}
                           </SelectItem>
                         ))}
                       </SelectContent>

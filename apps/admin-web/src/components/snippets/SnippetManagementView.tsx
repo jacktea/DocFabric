@@ -547,9 +547,6 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
           >
             {snippet.name}
           </Button>
-          <p className="font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
-            {snippet.snippetId}
-          </p>
         </div>
       ),
     },

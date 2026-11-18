@@ -1,10 +1,12 @@
 import { Card, ConsoleIcon as Icon, Button, Label, Input } from "@docfabric/ui";
 import {
+  CopyableId,
   SettingsPage,
   StatusBadge,
   ConfirmAction,
   FormField,
 } from "../patterns/index.ts";
+import { FIXTURE_ORGS } from "../../fixtures/mockData.ts";
 import React, {
   useCallback,
   useEffect,
@@ -41,6 +43,7 @@ const LOCALES = [
 
 interface ProjectSettingsViewProps {
   currentProject: Project;
+  organizationName?: string;
   service?: ProjectAdminService;
   /** Offline fixture mode (mirrors the editor's demo switch). */
   demo?: boolean;
@@ -48,6 +51,7 @@ interface ProjectSettingsViewProps {
 
 export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
   currentProject,
+  organizationName,
   service,
   demo = false,
 }) => {
@@ -335,10 +339,32 @@ export const ProjectSettingsView: React.FC<ProjectSettingsViewProps> = ({
               <Label className="block text-xs font-medium text-secondary-foreground mb-1">
                 所属组织 (Organization)
               </Label>
-              <div className="w-full min-h-9 px-3 py-2 bg-[var(--console-canvas)] border border-border rounded-lg text-xs font-mono text-muted-foreground flex items-center gap-1.5">
-                <Icon name="lock" size={12} />
-                <span className="truncate">{project.organizationId}</span>
-              </div>
+              {(() => {
+                const resolvedOrgName =
+                  organizationName?.trim() ||
+                  FIXTURE_ORGS.find((org) => org.id === project.organizationId)
+                    ?.name ||
+                  "";
+                return (
+                  <div className="flex min-h-9 w-full items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs text-foreground">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Icon
+                        name="lock"
+                        size={12}
+                        className="shrink-0 text-muted-foreground"
+                      />
+                      <span className="truncate font-medium">
+                        {resolvedOrgName || project.organizationId}
+                      </span>
+                    </span>
+                    <CopyableId
+                      value={project.organizationId}
+                      label="组织 ID"
+                      className="shrink-0"
+                    />
+                  </div>
+                );
+              })()}
               <p className="text-[11px] text-muted-foreground mt-1">
                 项目归属组织不可跨组织移动；组织级操作在 Project Hub 进行。
               </p>

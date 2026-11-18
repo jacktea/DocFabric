@@ -48,6 +48,7 @@ import {
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import {
   AsyncState,
+  CopyableId,
   DataTable,
   FilterToolbar,
   FormActions,
@@ -659,8 +660,11 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
                   </StatusBadge>
                 </dd>
                 <dt className="text-muted-foreground">versionId</dt>
-                <dd className="font-mono text-[11px] break-all text-muted-foreground">
-                  {detailTarget.versionId}
+                <dd>
+                  <CopyableId
+                    value={detailTarget.versionId}
+                    label="versionId"
+                  />
                 </dd>
               </dl>
               <Alert variant="default">

@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@docfabric/ui/components/select";
 import { ModalDialog } from "../patterns/index.ts";
+import { shortIdentifierHint } from "../patterns/patternHelpers.ts";
 import type { KDocNode } from "@docfabric/kdoc-renderer";
 import {
   EditorError,
@@ -417,6 +418,17 @@ export function DocumentReferencePicker({
                   const space = spaces.find(
                     (candidate) => candidate.spaceId === item.spaceId,
                   );
+                  const titleText = variant?.title ?? item.documentId;
+                  const hasDuplicate =
+                    page.items.filter((candidate) => {
+                      const candVariant =
+                        referenceVariant(candidate, locale) ??
+                        candidate.variants[0];
+                      return (
+                        (candVariant?.title ?? candidate.documentId) ===
+                          titleText && candidate.spaceId === item.spaceId
+                      );
+                    }).length > 1;
                   return (
                     <li key={item.documentId}>
                       <Button
@@ -426,12 +438,14 @@ export function DocumentReferencePicker({
                         onClick={() => select(item.documentId)}
                       >
                         <span className="block text-sm font-medium">
-                          {variant?.title ?? item.documentId}
+                          {titleText}
                         </span>
                         <span className="block text-xs text-muted-foreground">
                           {space?.name ?? item.spaceId} · {variant?.locale} ·{" "}
-                          {variant && editorialLabel[variant.editorialState]} ·{" "}
-                          {item.documentId}
+                          {variant && editorialLabel[variant.editorialState]}
+                          {hasDuplicate
+                            ? ` · ${shortIdentifierHint(item.documentId)}`
+                            : ""}
                         </span>
                       </Button>
                     </li>

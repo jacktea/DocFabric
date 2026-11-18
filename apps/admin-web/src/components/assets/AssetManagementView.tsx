@@ -48,6 +48,7 @@ import {
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
   AsyncState,
+  CopyableId,
   OverlayFocusRestorer,
   PaginationBar,
 } from "../patterns/index.ts";
@@ -2261,7 +2262,7 @@ const ProjectAssetLibrary: React.FC<
                   {items.length}
                 </span>{" "}
                 项 · 每页 {PAGE_SIZE} 项
-                <span className="text-muted-foreground/70">
+                <span className="text-muted-foreground">
                   （服务端未提供同范围总数，仅按游标翻页）
                 </span>
               </span>
@@ -2416,16 +2417,17 @@ const ProjectAssetLibrary: React.FC<
                     {formatByteSize(displayedVersion?.byteSize)}
                   </span>
                 </div>
-                <div className="flex justify-between items-baseline gap-2">
+                <div className="flex justify-between items-center gap-2">
                   <span className="text-muted-foreground shrink-0">
                     SHA-256:
                   </span>
-                  <span
-                    className="text-muted-foreground font-mono text-[10px] truncate max-w-[156px]"
-                    title={displayedSha ?? ""}
-                  >
-                    {displayedSha ?? "读取中…"}
-                  </span>
+                  {displayedSha ? (
+                    <CopyableId value={displayedSha} label="当前版本 SHA-256" />
+                  ) : (
+                    <span className="text-muted-foreground font-mono text-[10px]">
+                      读取中…
+                    </span>
+                  )}
                 </div>
                 <div className="pt-1.5 border-t border-border/80">
                   <div className="flex items-center justify-between mb-1">
@@ -3203,12 +3205,12 @@ const ProjectAssetLibrary: React.FC<
                       <div className="text-[11px] text-muted-foreground font-mono">
                         {ver.mediaType} · {formatByteSize(ver.byteSize)}
                       </div>
-                      <div
-                        className="text-[10px] text-muted-foreground font-mono truncate"
-                        title={ver.sha256}
-                      >
-                        sha256: {ver.sha256}
-                      </div>
+                      <CopyableId
+                        value={ver.sha256}
+                        label={`版本 ${ver.version} SHA-256`}
+                        prefix="sha256:"
+                        className="mt-0.5"
+                      />
                     </div>
                   ))
               )}

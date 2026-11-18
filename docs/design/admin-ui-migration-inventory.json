@@ -519,6 +519,12 @@
       "evidence": "docs/issues/evidence/P2-T056.md"
     },
     {
+      "path": "apps/admin-web/src/components/patterns/CopyableId.tsx",
+      "issue": "P2-T068",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T068.md"
+    },
+    {
       "path": "apps/admin-web/src/components/patterns/DataTable.tsx",
       "issue": "P2-T056",
       "status": "Done",

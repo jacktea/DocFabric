@@ -178,3 +178,14 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T067 — 管理端改造联合验收与退出评审](P2-T067.md)
 
 `P2-E16` 已按[分层验证策略](../../design/admin-ui-acceptance-matrix.md#分层验证策略自-p2-t058-起执行)通过全部 Tier 1/2/3 关口并完成收口；无其余 `P2-E16` 后续任务（既有独立 V1 readiness 缺口与无沙箱环境 Firefox 复跑由相应专项另行承接）。
+
+## P2-E17
+
+实体短 ID 策略与管理端可读性治理（2026-11-18 退出后增补）。[Spec](../../design/id-readability-and-slug-spec.md) · [实施计划](../id-readability-plan.md) · [ADR-052](../../adr/ADR-052-entity-id-readability-slugs.md)。6 项（`P2-T068`～`P2-T073`）当前均为 `execution / Planned / 未认领`，不改变历史 Gate 判定，也不代替既有 V1 readiness 缺口验收。
+
+- [P2-T068 — 共享 CopyableId 原语与成员/团队/空间/内容列表去噪](P2-T068.md)
+- [P2-T069 — 站点发布/快照前端视觉反转与导航中文 Slug 兜底修复](P2-T069.md)
+- [P2-T070 — 发布快照与构建单调业务序号契约与持久化](P2-T070.md)
+- [P2-T071 — Core 读模型关联显示名补齐与引用/健康诊断可读化](P2-T071.md)
+- [P2-T072 — 业务实体短 ID 生成器（newEntityID）与 KDoc/派生短 ID 切换](P2-T072.md)
+- [P2-T073 — Document/Collection 可读 Slug 体系、动态集合路由与联合验收](P2-T073.md)

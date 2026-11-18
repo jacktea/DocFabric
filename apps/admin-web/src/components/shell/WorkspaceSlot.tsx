@@ -89,6 +89,7 @@ const GovernanceDashboardView = React.lazy(() =>
 
 interface WorkspaceSlotProps {
   currentProject: Project;
+  organizationName?: string;
   demo: boolean;
   activeRoute: string;
   searchFocusRequest: number;
@@ -104,6 +105,7 @@ function slotLoadingFallback(label: string) {
 
 export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   currentProject,
+  organizationName,
   demo,
   activeRoute,
   searchFocusRequest,
@@ -324,6 +326,7 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
           <ProjectSettingsView
             key={currentProject.id}
             currentProject={currentProject}
+            organizationName={organizationName}
             demo={routeDemo}
           />
         )}

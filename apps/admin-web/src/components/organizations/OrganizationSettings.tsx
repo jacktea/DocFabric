@@ -23,6 +23,7 @@ import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 import {
   AsyncState,
   ConfirmAction,
+  CopyableId,
   FormActions,
   FormField,
   Section,
@@ -498,22 +499,13 @@ export function OrganizationSettings({
 
             <FormField id="org-profile-id" label="组织 ID">
               {(controlProps) => (
-                <div className="flex gap-2">
-                  <Input
-                    {...controlProps}
-                    className="font-mono"
-                    value={basis.profile.organizationId}
-                    readOnly
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="shrink-0"
-                    onClick={() => void copy(basis.profile.organizationId)}
-                  >
-                    复制 ID
-                  </Button>
-                </div>
+                <CopyableId
+                  id={controlProps.id}
+                  aria-describedby={controlProps["aria-describedby"]}
+                  value={basis.profile.organizationId}
+                  label="组织 ID"
+                  className="min-h-9 w-full justify-between rounded-lg border border-border bg-muted/40 px-3 py-1.5"
+                />
               )}
             </FormField>
 

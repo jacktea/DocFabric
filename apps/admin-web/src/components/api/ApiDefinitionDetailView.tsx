@@ -75,6 +75,7 @@ import {
   Section,
   type DetailTabItem,
 } from "../patterns/index.ts";
+import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ApiContractReader } from "./ApiContractReader.tsx";
 
@@ -886,8 +887,20 @@ function SettingsTab({
     : form.ownerUserId
       ? `user:${form.ownerUserId}`
       : "";
-  const ownerOptions = useMemo(
-    () => [
+  const ownerOptions = useMemo(() => {
+    const memberLabels = buildDisambiguatedLabels(
+      (directory?.members ?? []).map((member) => ({
+        id: member.userId,
+        label: member.displayName,
+      })),
+    );
+    const teamLabels = buildDisambiguatedLabels(
+      (directory?.teams ?? []).map((team) => ({
+        id: team.teamId,
+        label: team.name,
+      })),
+    );
+    return [
       { value: "", label: "未指定（仅责任元数据）" },
       ...(directory?.members.length
         ? [
@@ -898,7 +911,7 @@ function SettingsTab({
             },
             ...directory.members.map((member) => ({
               value: `user:${member.userId}`,
-              label: `成员：${member.displayName}（${member.userId}）`,
+              label: `成员：${memberLabels.get(member.userId) ?? member.displayName}`,
             })),
           ]
         : []),
@@ -907,13 +920,12 @@ function SettingsTab({
             { value: "__teams__", label: "—— 组织团队 ——", disabled: true },
             ...directory.teams.map((team) => ({
               value: `team:${team.teamId}`,
-              label: `团队：${team.name}（${team.teamId}）`,
+              label: `团队：${teamLabels.get(team.teamId) ?? team.name}`,
             })),
           ]
         : []),
-    ],
-    [directory],
-  );
+    ];
+  }, [directory]);
 
   const save = async () => {
     if (!canSave) return;

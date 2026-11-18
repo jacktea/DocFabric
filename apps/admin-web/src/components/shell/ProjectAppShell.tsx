@@ -247,6 +247,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
 
         <WorkspaceSlot
           currentProject={currentProject}
+          organizationName={currentOrg.name}
           demo={demo}
           activeRoute={activeRoute}
           searchFocusRequest={searchFocusRequest}
