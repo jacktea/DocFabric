@@ -53,6 +53,7 @@ export async function verifyContentSlugs({
   consoleOrigin,
   coreBase,
   auth,
+  adminUserId,
   projectId,
   orgId,
   siteId,
@@ -459,7 +460,15 @@ export async function verifyContentSlugs({
     const restrictedName = "P2-T073 受限可读路由";
     const restricted = await apiJson(
       `/projects/${projectId}/sites`,
-      write("POST", { name: restrictedName, template: "help-center" }, key()),
+      write(
+        "POST",
+        {
+          name: restrictedName,
+          template: "internal-knowledge",
+          ownerUserId: adminUserId,
+        },
+        key(),
+      ),
     );
     const restrictedPath = `/sites/${restricted.siteId}`;
     const basis = await api(restrictedPath);
@@ -560,7 +569,8 @@ export async function verifyContentSlugs({
         continue;
       }
       browsers.push(reader);
-      const active = await reader.newPage();
+      const readerContext = await reader.newContext();
+      const active = await readerContext.newPage();
       const checkReader = async (url, route, locked) => {
         const response = await active.goto(url);
         assert.equal(response.status(), 200, url);
@@ -571,7 +581,7 @@ export async function verifyContentSlugs({
           .first()
           .waitFor();
         await active
-          .locator(`nav a[aria-current="page"][href="${route}"]`)
+          .locator(`#reader-nav a[aria-current="page"][href="${route}"]`)
           .first()
           .waitFor();
         const result = await new AxeBuilder({ page: active })
@@ -603,6 +613,7 @@ export async function verifyContentSlugs({
         await active.screenshot({
           path: path.join(evidenceDir, "08-restricted-readable-reader.png"),
         });
+      await readerContext.close();
       const consoleContext = await reader.newContext({
         storageState: adminState,
         viewport: { width: 390, height: 844 },
@@ -664,8 +675,36 @@ export async function verifyContentSlugs({
       (await apiJson(sitePath + `/publications/${pub1}/builds`)).items.length,
       1,
     );
+    const legacyDocument = `/documents/${chineseDocId}/governance`;
+    const legacyBasis = await api(legacyDocument);
+    const legacyMetadata = await legacyBasis.json();
+    assert.equal(legacyMetadata.slug, undefined);
+    await apiJson(
+      legacyDocument,
+      write(
+        "PUT",
+        {
+          ownerUserId: legacyMetadata.ownerUserId,
+          reviewDate: legacyMetadata.reviewDate,
+          expirationDate: legacyMetadata.expirationDate,
+          slug: "legacy-quickstart",
+        },
+        { "If-Match": legacyBasis.headers.get("etag") },
+      ),
+    );
+    const afterSlugUpdate = await apiJson(publicHead);
+    assert.equal(afterSlugUpdate.buildId, build1);
+    assert.deepEqual(afterSlugUpdate.manifest, restored.manifest);
+    assert.deepEqual(
+      Buffer.from(await (await api(oldSnapshotPath)).arrayBuffer()),
+      oldSnapshot,
+    );
+    assert.deepEqual(
+      Buffer.from((await apiJson(oldBuildPath)).contentBase64, "base64"),
+      oldArtifactBytes,
+    );
     markPass(
-      "PASS 12: Rollback restores the original active URL and byte-identical artifact without rebuilding.",
+      "PASS 12: Rollback reuses the original artifact; editing an identity in the active legacy snapshot preserves the exact manifest and artifact.",
     );
     return {
       browserReport,
