@@ -465,6 +465,34 @@ test("DatePicker parses/formats ISO dates, respects bounds, selects Today, and c
     await act(async () => {
       trigger.click();
     });
+    const monthEl = dom.document.querySelector(
+      '[data-slot="date-picker-content"] .rdp-month',
+    );
+    assert.ok(monthEl?.className.includes("relative"));
+    const prevBtn = dom.document.querySelector(
+      '[data-slot="date-picker-content"] .rdp-button_previous',
+    );
+    const nextBtn = dom.document.querySelector(
+      '[data-slot="date-picker-content"] .rdp-button_next',
+    );
+    assert.ok(prevBtn?.className.includes("absolute"));
+    assert.ok(prevBtn?.className.includes("left-0"));
+    assert.ok(nextBtn?.className.includes("absolute"));
+    assert.ok(nextBtn?.className.includes("right-0"));
+
+    const outsideDayBtn = dom.document.querySelector(
+      '[data-slot="date-picker-content"] .rdp-outside button[data-outside="true"]',
+    );
+    assert.ok(outsideDayBtn?.className.includes("text-muted-foreground"));
+    assert.ok(outsideDayBtn?.className.includes("opacity-50"));
+
+    const monthOptions = Array.from(
+      dom.document.querySelectorAll(
+        '[data-slot="date-picker-content"] select.rdp-months_dropdown option',
+      ),
+    ).map((opt) => opt.textContent?.trim());
+    assert.ok(monthOptions.includes("11月"));
+
     const buttons = Array.from(
       dom.document.querySelectorAll('[data-slot="date-picker-content"] button'),
     ) as HTMLButtonElement[];
@@ -800,6 +828,8 @@ test("ConsoleIcon maps complete admin icon names to Lucide SVGs with HelpCircleI
     "key",
     "link_off",
     "person_search",
+    "redo",
+    "undo",
   ] as const;
 
   const dom = await mountInDom(

@@ -1215,21 +1215,23 @@ function EditorWorkspace({
           <>
             <Button
               variant="ghost"
-              size="xs"
+              size="icon-xs"
               aria-label="撤销"
+              title="撤销"
               disabled={disabled || !kdocRef.current?.canUndo()}
               onClick={() => kdocRef.current?.undo()}
             >
-              ↶
+              <ConsoleIcon name="undo" size={14} className="size-3.5" />
             </Button>
             <Button
               variant="ghost"
-              size="xs"
+              size="icon-xs"
               aria-label="重做"
+              title="重做"
               disabled={disabled || !kdocRef.current?.canRedo()}
               onClick={() => kdocRef.current?.redo()}
             >
-              ↷
+              <ConsoleIcon name="redo" size={14} className="size-3.5" />
             </Button>
           </>
         )}
