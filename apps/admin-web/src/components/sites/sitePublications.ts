@@ -9,6 +9,32 @@ export interface SummaryRow {
   hint: string;
 }
 
+/**
+ * Assigns deterministic 1-based chronological sequence numbers (`#1` = oldest)
+ * for frontend transitional snapshot/build numbering prior to P2-T070.
+ */
+export function chronologicalIndexMap<T extends { createdAt: string }>(
+  items: readonly T[],
+  getId: (item: T) => string,
+): Map<string, number> {
+  const sorted = [...items].sort((a, b) => {
+    const ta = Date.parse(a.createdAt);
+    const tb = Date.parse(b.createdAt);
+    const validA = Number.isFinite(ta);
+    const validB = Number.isFinite(tb);
+    if (validA && validB && ta !== tb) return ta - tb;
+    if (validA !== validB) return validA ? -1 : 1;
+    const ia = getId(a);
+    const ib = getId(b);
+    return ia < ib ? -1 : ia > ib ? 1 : 0;
+  });
+  const map = new Map<string, number>();
+  sorted.forEach((item, index) => {
+    map.set(getId(item), index + 1);
+  });
+  return map;
+}
+
 /** Rows for the snapshot summary card. Values come only from the stored
  * summary — nothing is derived or invented client-side. */
 export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {

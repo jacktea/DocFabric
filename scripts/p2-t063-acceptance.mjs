@@ -979,21 +979,22 @@ try {
   const snapshotButtons = page.locator(
     'section h3:text("不可变快照") ~ ul button[aria-pressed]',
   );
-  await page.getByText(snapshotA.slice(0, 22)).first().click();
+  await page.locator(`button[data-publication-id="${snapshotA}"]`).click();
   await page.waitForTimeout(150);
   const pressedBefore = await page
     .locator('button[aria-pressed="true"]')
     .first()
-    .innerText();
-  assert.ok(pressedBefore.includes(snapshotA.slice(0, 22)));
+    .getAttribute("data-publication-id");
+  assert.equal(pressedBefore, snapshotA);
   await page.getByRole("button", { name: "刷新发布记录", exact: true }).click();
   await page.waitForTimeout(600);
   const pressedAfter = await page
     .locator('button[aria-pressed="true"]')
     .first()
-    .innerText();
-  assert.ok(
-    pressedAfter.includes(snapshotA.slice(0, 22)),
+    .getAttribute("data-publication-id");
+  assert.equal(
+    pressedAfter,
+    snapshotA,
     "a refresh must not replace the user-selected snapshot with the newest one",
   );
   markPass(
@@ -1005,7 +1006,7 @@ try {
     query(`SELECT count(*) FROM publication_builds WHERE site_id='${siteId}'`),
   );
   await page.getByText("发布历史与回滚", { exact: true }).waitFor();
-  const historyItem = page.locator(`article[aria-label="历史制品 ${buildA}"]`);
+  const historyItem = page.locator(`article[data-build-id="${buildA}"]`);
   await historyItem
     .getByRole("button", { name: "比较并回滚此制品", exact: true })
     .click();
@@ -1259,7 +1260,7 @@ try {
       .getByRole("heading", { name: siteName, exact: true })
       .waitFor();
     await webkitPage
-      .getByText(snapshotA.slice(0, 18), { exact: false })
+      .locator(`button[data-publication-id="${snapshotA}"]`)
       .first()
       .waitFor();
     await webkitPage

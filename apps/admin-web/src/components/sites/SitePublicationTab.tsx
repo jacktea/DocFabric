@@ -24,11 +24,13 @@ import {
 } from "@docfabric/ui";
 import {
   AsyncState,
+  CopyableId,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
 import {
+  chronologicalIndexMap,
   issueLabel,
   manifestOutline,
   summaryRows,
@@ -45,14 +47,16 @@ const TOKEN_LABELS: Record<string, string> = {
   containerBackground: "容器背景",
 };
 
-function shortId(value: string, keep = 18): string {
-  return value.length > keep ? `${value.slice(0, keep)}…` : value;
-}
-
 /** Publication workspace (P3-T005/P3-T006/P3-T008/P3-T009). Snapshots are
  * immutable release inputs; builds are candidates; only explicit activation
  * switches the live pointer, and rollback reuses a retained artifact. */
-export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
+export function SitePublicationTab({
+  site,
+  onSiteUpdated,
+}: {
+  site: Tagged<Site>;
+  onSiteUpdated?: (updated: Tagged<Site>) => void;
+}) {
   const client: SiteService = useMemo(
     () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [],
@@ -73,6 +77,19 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
   const [showManifest, setShowManifest] = useState(false);
   const seq = useRef(0);
   const activeRef = useRef(activePublication);
+  const snapshotSeq = useMemo(
+    () => chronologicalIndexMap(snapshots, (item) => item.publicationId),
+    [snapshots],
+  );
+  const orderedSnapshots = useMemo(
+    () =>
+      [...snapshots].sort(
+        (a, b) =>
+          (snapshotSeq.get(b.publicationId) ?? 0) -
+          (snapshotSeq.get(a.publicationId) ?? 0),
+      ),
+    [snapshots, snapshotSeq],
+  );
   // The user-confirmed snapshot stays selected across refreshes: a reload must
   // not silently substitute the newest snapshot for the reviewed candidate.
   const selectedRef = useRef<string | null>(null);
@@ -108,11 +125,18 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
       ]);
       if (n !== seq.current) return;
       setActivePublication(current.value.currentPublicationId);
-      setSnapshots(items);
-      if (items.length > 0) {
+      const seqMap = chronologicalIndexMap(items, (item) => item.publicationId);
+      const sortedItems = [...items].sort(
+        (a, b) =>
+          (seqMap.get(b.publicationId) ?? 0) -
+          (seqMap.get(a.publicationId) ?? 0),
+      );
+      setSnapshots(sortedItems);
+      if (sortedItems.length > 0) {
         const preferred =
-          items.find((item) => item.publicationId === selectedRef.current) ??
-          items[0];
+          sortedItems.find(
+            (item) => item.publicationId === selectedRef.current,
+          ) ?? sortedItems[0];
         const detail = await client.publication(
           siteId,
           preferred.publicationId,
@@ -146,13 +170,14 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
           activeRef.current = next;
           setActivePublication(next);
           if (bumpHistory) setHistoryNonce((value) => value + 1);
+          onSiteUpdated?.(r);
         })
         .catch(() => {
           if (n === seq.current)
             setError(new Error("无法刷新当前线上指针，请重新加载。"));
         });
     },
-    [client, siteId],
+    [client, onSiteUpdated, siteId],
   );
   useEffect(() => {
     void load();
@@ -218,6 +243,12 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
   const activeSnapshot = snapshots.find(
     (item) => item.publicationId === activePublication,
   );
+  const activeSeq = activePublication
+    ? snapshotSeq.get(activePublication)
+    : undefined;
+  const selectedSeq = selected
+    ? snapshotSeq.get(selected.publicationId)
+    : undefined;
   return (
     <div className="space-y-5">
       <Section
@@ -277,20 +308,41 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
             <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-accent text-primary">
               <ConsoleIcon name="cloud_done" size={18} />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 space-y-1">
               <p className="text-xs font-medium text-muted-foreground">
                 当前线上
               </p>
-              <p className="mt-0.5 break-all font-mono text-sm font-semibold text-foreground">
-                {activePublication ?? "尚无激活的 Publication"}
-              </p>
+              {activePublication ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground">
+                    {activeSeq ? `快照 #${activeSeq}` : "当前线上快照"}
+                  </span>
+                  {activeSnapshot ? (
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(activeSnapshot.createdAt).toLocaleString(
+                        "zh-CN",
+                      )}
+                    </span>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="text-sm font-semibold text-foreground">
+                  尚无激活的 Publication
+                </p>
+              )}
               {activeSnapshot && (
-                <p className="mt-1 text-xs text-secondary-foreground">
-                  {new Date(activeSnapshot.createdAt).toLocaleString("zh-CN")} ·
+                <p className="text-xs text-secondary-foreground">
                   可见 {activeSnapshot.summary.visible} · 隐藏{" "}
                   {activeSnapshot.summary.hidden}
                 </p>
               )}
+              {activePublication ? (
+                <CopyableId
+                  value={activePublication}
+                  label="当前线上快照 ID"
+                  prefix="快照"
+                />
+              ) : null}
             </div>
           </div>
           <StatusBadge tone={activePublication ? "success" : "neutral"} dot>
@@ -343,25 +395,30 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
                 {snapshots.length} 份
               </span>
             </div>
-            {snapshots.length === 0 ? (
+            {orderedSnapshots.length === 0 ? (
               <p className="mt-3 rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
                 尚无快照。生成第一份快照后在此列出。
               </p>
             ) : (
-              <ul className="mt-2 space-y-1.5">
-                {snapshots.map((snapshot) => {
+              <ul className="mt-2 space-y-2">
+                {orderedSnapshots.map((snapshot) => {
                   const isSelected =
                     selected?.publicationId === snapshot.publicationId;
                   const isActive = snapshot.publicationId === activePublication;
+                  const number = snapshotSeq.get(snapshot.publicationId);
                   return (
-                    <li key={snapshot.publicationId}>
+                    <li
+                      key={snapshot.publicationId}
+                      className={`rounded-xl border transition-colors ${
+                        isSelected
+                          ? "border-primary/35 bg-accent"
+                          : "border-border/70 hover:bg-muted/60"
+                      }`}
+                    >
                       <button
                         type="button"
-                        className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-                          isSelected
-                            ? "border-primary/35 bg-accent"
-                            : "border-transparent hover:bg-muted"
-                        }`}
+                        data-publication-id={snapshot.publicationId}
+                        className="w-full rounded-t-xl px-3 pt-2.5 pb-2 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-pressed={isSelected}
                         onClick={() => {
                           void client
@@ -379,8 +436,8 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
                         }}
                       >
                         <span className="flex items-center justify-between gap-2">
-                          <span className="block truncate font-mono text-[11px] font-medium text-secondary-foreground">
-                            {shortId(snapshot.publicationId, 22)}
+                          <span className="text-sm font-semibold text-foreground">
+                            快照 #{number ?? "—"}
                           </span>
                           {isActive && (
                             <StatusBadge tone="success" className="shrink-0">
@@ -396,6 +453,13 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
                           {snapshot.summary.hidden}
                         </span>
                       </button>
+                      <div className="border-t border-border/50 px-3 py-1.5">
+                        <CopyableId
+                          value={snapshot.publicationId}
+                          label={`快照 #${number ?? ""} ID`}
+                          truncate={{ head: 8, tail: 4 }}
+                        />
+                      </div>
                     </li>
                   );
                 })}
@@ -416,12 +480,21 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
                 />
                 <div className="rounded-xl border border-border bg-surface p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      快照摘要（不可变）
-                    </h3>
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      {shortId(selected.publicationId, 28)}
-                    </span>
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">
+                        {selectedSeq
+                          ? `快照 #${selectedSeq} 摘要（不可变）`
+                          : "快照摘要（不可变）"}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        生成于{" "}
+                        {new Date(selected.createdAt).toLocaleString("zh-CN")}
+                      </p>
+                    </div>
+                    <CopyableId
+                      value={selected.publicationId}
+                      label="快照 ID"
+                    />
                   </div>
                   <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                     {summaryRows(selected.summary).map((row) => (
@@ -536,7 +609,17 @@ export function SitePublicationTab({ site }: { site: Tagged<Site> }) {
               <DialogDescription>
                 将按当前来源、导航、主题与语言策略冻结一份不可变
                 Publication，并固定精确已批准修订。生成不会激活，线上指针保持{" "}
-                <span className="font-mono">{activePublication ?? "无"}</span>。
+                {activePublication ? (
+                  <CopyableId
+                    value={activePublication}
+                    label="当前线上快照 ID"
+                    prefix={activeSeq ? `快照 #${activeSeq}` : undefined}
+                    className="align-middle"
+                  />
+                ) : (
+                  "无"
+                )}
+                。
               </DialogDescription>
             </DialogHeader>
             <div className="flex justify-end gap-2">

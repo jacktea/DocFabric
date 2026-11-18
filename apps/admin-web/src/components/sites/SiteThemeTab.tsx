@@ -19,7 +19,12 @@ import {
   TableHeader,
   TableRow,
 } from "@docfabric/ui";
-import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
+import {
+  AsyncState,
+  CopyableId,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
 import {
   THEME_HEX_PATTERN,
   THEME_TOKEN_KEYS,
@@ -411,9 +416,20 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
       <Section
         title="未发布差异"
         description={
-          activeTokens
-            ? `与线上 Publication ${resolution.activePublicationId} 相比，有 ${unpublished.length} 项颜色差异。`
-            : "尚无已激活 Publication，主题暂无已发布基线可比对。"
+          activeTokens ? (
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span>与当前线上发布</span>
+              {resolution.activePublicationId ? (
+                <CopyableId
+                  value={resolution.activePublicationId}
+                  label="当前线上快照 ID"
+                />
+              ) : null}
+              <span>相比，有 {unpublished.length} 项颜色差异。</span>
+            </span>
+          ) : (
+            "尚无已激活 Publication，主题暂无已发布基线可比对。"
+          )
         }
         actions={
           <Button

@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   PublicationBuild,
   SiteService,
 } from "../../services/siteService.ts";
 import { Button, Checkbox, ConsoleIcon, Label } from "@docfabric/ui";
-import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
+import {
+  AsyncState,
+  CopyableId,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { PublicationActivationPanel } from "./PublicationActivationPanel.tsx";
+import { chronologicalIndexMap } from "./sitePublications.ts";
 
 const labels: Record<PublicationBuild["state"], string> = {
   queued: "排队中",
@@ -37,9 +43,6 @@ function buildError(error: unknown, fallback: string): Error {
     : error instanceof Error
       ? error
       : new Error(fallback);
-}
-function shortId(value: string, keep = 22): string {
-  return value.length > keep ? `${value.slice(0, keep)}…` : value;
 }
 function StateBadge({ state }: { state: PublicationBuild["state"] }) {
   return (
@@ -172,7 +175,21 @@ export function PublicationBuildPanel({
       if (alive.current) setBusy(false);
     }
   };
-  const current = items.find((x) => x.buildId === selected) ?? items.at(-1);
+  const buildSeq = useMemo(
+    () => chronologicalIndexMap(items, (item) => item.buildId),
+    [items],
+  );
+  const orderedItems = useMemo(
+    () =>
+      [...items].sort(
+        (a, b) =>
+          (buildSeq.get(b.buildId) ?? 0) - (buildSeq.get(a.buildId) ?? 0),
+      ),
+    [items, buildSeq],
+  );
+  const current =
+    orderedItems.find((x) => x.buildId === selected) ?? orderedItems[0];
+  const currentSeq = current ? buildSeq.get(current.buildId) : undefined;
   return (
     <Section
       title="候选构建"
@@ -259,32 +276,45 @@ export function PublicationBuildPanel({
               role="region"
               aria-label="构建列表"
               tabIndex={0}
-              className="max-h-48 space-y-1.5 overflow-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+              className="max-h-56 space-y-2 overflow-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
             >
-              {items.map((item) => {
+              {orderedItems.map((item) => {
                 const isCurrent = item.buildId === current?.buildId;
+                const number = buildSeq.get(item.buildId);
                 return (
-                  <button
-                    type="button"
+                  <div
                     key={item.buildId}
-                    className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`rounded-xl border transition-colors ${
                       isCurrent
                         ? "border-primary/35 bg-accent"
-                        : "border-transparent hover:bg-muted"
+                        : "border-border/70 hover:bg-muted/60"
                     }`}
-                    onClick={() => setSelected(item.buildId)}
-                    aria-pressed={isCurrent}
                   >
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="break-all font-mono text-[11px] font-medium text-secondary-foreground">
-                        {shortId(item.buildId, 26)}
+                    <button
+                      type="button"
+                      data-build-id={item.buildId}
+                      className="w-full rounded-t-xl px-3 pt-2.5 pb-1.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => setSelected(item.buildId)}
+                      aria-pressed={isCurrent}
+                    >
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-foreground">
+                          构建 #{number ?? "—"}
+                        </span>
+                        <StateBadge state={item.state} />
                       </span>
-                      <StateBadge state={item.state} />
-                    </span>
-                    <span className="mt-1 block text-[11px] text-muted-foreground">
-                      {new Date(item.createdAt).toLocaleString("zh-CN")}
-                    </span>
-                  </button>
+                      <span className="mt-1 block text-[11px] text-muted-foreground">
+                        {new Date(item.createdAt).toLocaleString("zh-CN")}
+                      </span>
+                    </button>
+                    <div className="border-t border-border/50 px-3 py-1.5">
+                      <CopyableId
+                        value={item.buildId}
+                        label={`构建 #${number ?? ""} ID`}
+                        truncate={{ head: 8, tail: 4 }}
+                      />
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -294,15 +324,24 @@ export function PublicationBuildPanel({
                   role="status"
                   className="flex flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-foreground"
                 >
-                  <StateBadge state={current.state} />
-                  <span className="ml-auto font-mono text-[10px] font-normal text-muted-foreground">
-                    {current.buildId}
+                  <span className="font-semibold">
+                    {currentSeq ? `构建 #${currentSeq}` : "当前构建"}
                   </span>
+                  <StateBadge state={current.state} />
+                  <CopyableId
+                    value={current.buildId}
+                    label="构建 ID"
+                    className="ml-auto"
+                  />
                 </div>
                 {current.retryOf ? (
-                  <p className="break-all text-xs text-muted-foreground">
-                    重试来源：{current.retryOf}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span>重试来源：</span>
+                    <CopyableId
+                      value={current.retryOf}
+                      label="重试来源构建 ID"
+                    />
+                  </div>
                 ) : null}
                 {current.warnings.length ? (
                   <ul className="space-y-1 rounded-xl border border-warning-border bg-warning-surface p-3 text-xs text-warning-surface-foreground">
@@ -403,9 +442,13 @@ export function PublicationBuildPanel({
                       候选制品已保存 ·{" "}
                       {current.artifact.byteSize.toLocaleString()} 字节
                     </p>
-                    <p className="break-all font-mono text-[11px] text-secondary-foreground">
-                      SHA-256 {current.artifact.sha256}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-secondary-foreground">
+                      <span className="font-medium">SHA-256</span>
+                      <CopyableId
+                        value={current.artifact.sha256}
+                        label="制品 SHA-256"
+                      />
+                    </div>
                     <Button
                       type="button"
                       variant="outline"

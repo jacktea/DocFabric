@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  chronologicalIndexMap,
   issueLabel,
   manifestOutline,
   snapshotKey,
@@ -115,4 +116,24 @@ test("manifest outline reads only real manifest fields", () => {
   assert.equal(outline.navigation, 1);
   assert.deepEqual(outline.locales, ["en", "zh-CN"]);
   assert.deepEqual(outline.routes, ["/en/a", "/en/b"]);
+});
+
+test("P2-T069: chronologicalIndexMap assigns 1-based sequence numbers by createdAt regardless of random ID order", () => {
+  const items = [
+    { id: "pub_zzz", createdAt: "2026-11-18T10:02:00Z" },
+    { id: "pub_aaa", createdAt: "2026-11-18T10:03:00Z" },
+    { id: "pub_mmm", createdAt: "2026-11-18T10:01:00Z" },
+  ];
+  const map = chronologicalIndexMap(items, (item) => item.id);
+  assert.equal(map.get("pub_mmm"), 1);
+  assert.equal(map.get("pub_zzz"), 2);
+  assert.equal(map.get("pub_aaa"), 3);
+
+  const tied = [
+    { id: "bld_b", createdAt: "2026-11-18T10:00:00Z" },
+    { id: "bld_a", createdAt: "2026-11-18T10:00:00Z" },
+  ];
+  const tiedMap = chronologicalIndexMap(tied, (item) => item.id);
+  assert.equal(tiedMap.get("bld_a"), 1);
+  assert.equal(tiedMap.get("bld_b"), 2);
 });

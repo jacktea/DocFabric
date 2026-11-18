@@ -10,7 +10,12 @@ import {
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { viewErrorFrom } from "../common/listStates.ts";
 import { Button, ConsoleIcon, Input } from "@docfabric/ui";
-import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
+import {
+  AsyncState,
+  CopyableId,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
   HOME_ROUTE,
@@ -35,6 +40,7 @@ import {
   nodesEqual,
   paletteDocuments,
   removeNode,
+  resolveCollectionScopeLabel,
   slugify,
   treeDepth,
   updateNode,
@@ -104,15 +110,17 @@ export function SiteNavigationTab({
   const [collections, setCollections] = useState<
     Record<string, { id: string; name: string }[]>
   >({});
+  const [spaces, setSpaces] = useState<{ id: string; name: string }[]>([]);
   const seq = useRef(0);
   const load = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);
     setError(null);
     try {
-      const [tree, preview] = await Promise.all([
+      const [tree, preview, spaceList] = await Promise.all([
         client.navigation(site.value.siteId),
         client.navigationResolution(site.value.siteId),
+        client.spaces(projectId).catch(() => []),
       ]);
       const needed = new Set(
         preview.value.available.map((entry) => entry.spaceId),
@@ -127,6 +135,7 @@ export function SiteNavigationTab({
       setSaved(tree.value.nodes);
       setEtag(tree.etag);
       setResolution(preview.value);
+      setSpaces(spaceList.map((s) => ({ id: s.spaceId, name: s.name })));
       setCollections(
         Object.fromEntries(
           perSpace.map(([id, list]) => [
@@ -173,18 +182,15 @@ export function SiteNavigationTab({
   const addPage = (documentId: string) => {
     const doc = palette.find((d) => d.documentId === documentId);
     if (!doc) return;
-    setNodes((list) =>
-      insertNode(
+    setNodes((list) => {
+      const nextIndex = countNodes(list) + 1;
+      const slug = slugify(doc.label, "page");
+      return insertNode(
         list,
         null,
-        makePage(
-          nextId(),
-          doc.label,
-          `/${slugify(doc.label, doc.documentId)}-${countNodes(list) + 1}`,
-          documentId,
-        ),
-      ),
-    );
+        makePage(nextId(), doc.label, `/${slug}-${nextIndex}`, documentId),
+      );
+    });
   };
   const addCollection = (spaceId: string, collectionId: string) => {
     const scope = scopes.find(
@@ -399,12 +405,17 @@ export function SiteNavigationTab({
             role="alert"
             className="mb-4 list-disc rounded-xl border border-warning-border bg-warning-surface p-3 pl-6 text-xs text-warning-surface-foreground"
           >
-            {issues.map((issue, i) => (
-              <li key={i}>
-                {issue.nodeId ? `${issue.nodeId}：` : ""}
-                {issue.message}
-              </li>
-            ))}
+            {issues.map((issue, i) => {
+              const issueOwner = issue.nodeId
+                ? findNode(nodes, issue.nodeId)?.label || "导航节点"
+                : "";
+              return (
+                <li key={i}>
+                  {issueOwner ? `${issueOwner}：` : ""}
+                  {issue.message}
+                </li>
+              );
+            })}
             <li className="list-none">修复以上问题后才能保存。</li>
           </ul>
         )}
@@ -667,29 +678,84 @@ export function SiteNavigationTab({
                 在导航树中选择一个节点查看与编辑配置。
               </p>
             )}
-            {generatedChildSelected && (
-              <div className="mt-2 space-y-3 text-xs text-secondary-foreground">
-                <p className="rounded-lg border border-warning-border bg-warning-surface p-2 text-warning-surface-foreground">
-                  当前节点由集合引用动态生成，不可直接修改标题、路由或排序；如需自定义，请转换上级集合引用为手动导航。
-                </p>
-                <p>
-                  标题：{generatedChildSelected.label}
-                  <br />
-                  路由：{generatedChildSelected.route}
-                  <br />
-                  文档：{generatedChildSelected.documentId}
-                </p>
-                <PublishBadge
-                  publishable={generatedChildSelected.publishable}
-                  fallback={generatedChildSelected.fallback}
-                  reason={generatedChildSelected.unusableReason ?? null}
-                />
-              </div>
-            )}
+            {generatedChildSelected &&
+              (() => {
+                const linkedGeneratedDoc = generatedChildSelected.documentId
+                  ? palette.find(
+                      (p) => p.documentId === generatedChildSelected.documentId,
+                    )
+                  : undefined;
+                return (
+                  <div className="mt-2 space-y-3 text-xs text-secondary-foreground">
+                    <p className="rounded-lg border border-warning-border bg-warning-surface p-2 text-warning-surface-foreground">
+                      当前节点由集合引用动态生成，不可直接修改标题、路由或排序；如需自定义，请转换上级集合引用为手动导航。
+                    </p>
+                    <dl className="space-y-1.5">
+                      <div>
+                        <dt className="text-[11px] text-muted-foreground">
+                          标题
+                        </dt>
+                        <dd className="font-medium text-foreground">
+                          {generatedChildSelected.label}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[11px] text-muted-foreground">
+                          路由
+                        </dt>
+                        <dd className="break-all font-mono text-foreground">
+                          {generatedChildSelected.route}
+                        </dd>
+                      </div>
+                      {generatedChildSelected.documentId ? (
+                        <div>
+                          <dt className="text-[11px] text-muted-foreground">
+                            链接文档
+                          </dt>
+                          <dd className="break-words text-foreground">
+                            {linkedGeneratedDoc?.label ||
+                              generatedChildSelected.label}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                    <PublishBadge
+                      publishable={generatedChildSelected.publishable}
+                      fallback={generatedChildSelected.fallback}
+                      reason={generatedChildSelected.unusableReason ?? null}
+                    />
+                    <details className="pt-1 text-[11px] text-muted-foreground">
+                      <summary className="cursor-pointer font-medium">
+                        技术信息
+                      </summary>
+                      <div className="mt-2 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>节点</span>
+                          <CopyableId
+                            value={generatedChildSelected.nodeId}
+                            label="节点 ID"
+                            truncate={{ head: 8, tail: 4 }}
+                          />
+                        </div>
+                        {generatedChildSelected.documentId ? (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span>文档</span>
+                            <CopyableId
+                              value={generatedChildSelected.documentId}
+                              label="文档 ID"
+                              truncate={{ head: 8, tail: 4 }}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+                    </details>
+                  </div>
+                );
+              })()}
             {selectedNode && (
               <div className="mt-2 space-y-3">
-                <p className="text-xs text-muted-foreground">
-                  {kindLabel(selectedNode.kind)} · {selectedNode.nodeId}
+                <p className="text-xs font-medium text-muted-foreground">
+                  {kindLabel(selectedNode.kind)}
                 </p>
                 {selectedNode.kind === "collection" ? (
                   <>
@@ -774,12 +840,6 @@ export function SiteNavigationTab({
                               selectedNode.label ||
                               "未命名文档"}
                           </div>
-                          <div
-                            className="mt-1 truncate font-mono text-[10px] text-muted-foreground select-all"
-                            title={selectedNode.documentId ?? undefined}
-                          >
-                            ID: {selectedNode.documentId}
-                          </div>
                         </div>
                         {selectedResolved && (
                           <div>
@@ -796,27 +856,90 @@ export function SiteNavigationTab({
                       </div>
                     );
                   })()}
-                {selectedNode.kind === "collection" && (
-                  <p className="text-xs text-muted-foreground">
-                    引用范围：{selectedNode.spaceId} /{" "}
-                    {selectedNode.collectionId}
-                    {resolved.get(selectedNode.nodeId) && (
-                      <>
-                        <br />
-                        生成 {
-                          resolved.get(selectedNode.nodeId)?.generatedCount
-                        }{" "}
-                        篇 · 可发布{" "}
-                        {resolved.get(selectedNode.nodeId)?.publishableCount} 篇
-                      </>
-                    )}
-                  </p>
-                )}
+                {selectedNode.kind === "collection" &&
+                  (() => {
+                    const scopeLabel = resolveCollectionScopeLabel(
+                      selectedNode.spaceId,
+                      selectedNode.collectionId,
+                      resolution,
+                      collections,
+                      spaces,
+                    );
+                    return (
+                      <div className="space-y-1.5 rounded-xl border border-border bg-muted/40 p-2.5 text-xs text-secondary-foreground">
+                        <div>
+                          <span className="mb-0.5 block text-[11px] text-muted-foreground">
+                            引用范围
+                          </span>
+                          <div className="break-words font-semibold text-foreground">
+                            {scopeLabel ?? "未解析集合来源"}
+                          </div>
+                        </div>
+                        {resolved.get(selectedNode.nodeId) && (
+                          <p className="text-[11px] text-muted-foreground">
+                            生成{" "}
+                            {resolved.get(selectedNode.nodeId)?.generatedCount}{" "}
+                            篇 · 可发布{" "}
+                            {
+                              resolved.get(selectedNode.nodeId)
+                                ?.publishableCount
+                            }{" "}
+                            篇
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                 {selected && conflicts.get(selected) && (
                   <p className="rounded-lg border border-warning-border bg-warning-surface p-2 text-xs text-warning-surface-foreground">
                     路由冲突：{conflicts.get(selected)?.join("、")}
                   </p>
                 )}
+                <details className="pt-1 text-[11px] text-muted-foreground">
+                  <summary className="cursor-pointer font-medium">
+                    技术信息
+                  </summary>
+                  <div className="mt-2 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>节点</span>
+                      <CopyableId
+                        value={selectedNode.nodeId}
+                        label="节点 ID"
+                        truncate={{ head: 8, tail: 4 }}
+                      />
+                    </div>
+                    {selectedNode.documentId ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>文档</span>
+                        <CopyableId
+                          value={selectedNode.documentId}
+                          label="文档 ID"
+                          truncate={{ head: 8, tail: 4 }}
+                        />
+                      </div>
+                    ) : null}
+                    {selectedNode.spaceId ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>空间</span>
+                        <CopyableId
+                          value={selectedNode.spaceId}
+                          label="空间 ID"
+                          truncate={{ head: 8, tail: 4 }}
+                        />
+                      </div>
+                    ) : null}
+                    {selectedNode.collectionId ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>集合</span>
+                        <CopyableId
+                          value={selectedNode.collectionId}
+                          label="集合 ID"
+                          truncate={{ head: 8, tail: 4 }}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                </details>
               </div>
             )}
           </aside>

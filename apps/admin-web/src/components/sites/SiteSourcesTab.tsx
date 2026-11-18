@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { components } from "@docfabric/core-client";
 import type { Tagged } from "../../services/editorService.ts";
 import {
   HttpSiteService,
@@ -35,9 +36,11 @@ import {
 } from "@docfabric/ui";
 import {
   AsyncState,
+  CopyableId,
   DataTable,
   Section,
   StatusBadge,
+  formatTruncatedId,
   type DataTableColumn,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
@@ -70,9 +73,11 @@ const sourceRows = (list: SiteSource[]): Row[] =>
 export function SiteSourcesTab({
   projectId,
   site,
+  versions,
 }: {
   projectId: string;
   site: Tagged<Site>;
+  versions?: readonly components["schemas"]["ProjectVersion"][];
 }) {
   const client: SiteService = useMemo(
     () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
@@ -655,7 +660,7 @@ export function SiteSourcesTab({
           >
             已归档知识空间默认从解析排除：
             {resolution.archivedSpaces
-              .map((id) => spaceName(id) ?? id)
+              .map((id) => spaceName(id) ?? formatTruncatedId(id))
               .join("、")}
           </div>
         )}
@@ -791,14 +796,37 @@ export function SiteSourcesTab({
             </Table>
           </div>
         )}
-        <p className="mt-3 text-xs text-muted-foreground">
-          {resolution.missingLocalePolicy === "hide"
-            ? "缺失策略：默认告警并隐藏缺失目标语言的已批准变体。"
-            : "缺失策略：显式回退展示默认语言，并始终标注未翻译提示。"}
-          {resolution.productVersionId
-            ? ` 版本上下文：${resolution.productVersionId}。`
-            : " 未设置版本上下文，不过滤产品版本。"}
-        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {resolution.missingLocalePolicy === "hide"
+              ? "缺失策略：默认告警并隐藏缺失目标语言的已批准变体。"
+              : "缺失策略：显式回退展示默认语言，并始终标注未翻译提示。"}
+          </span>
+          {(() => {
+            if (!resolution.productVersionId) {
+              return <span>未设置版本上下文，不过滤产品版本。</span>;
+            }
+            const matchedVersion = versions?.find(
+              (v) => v.versionId === resolution.productVersionId,
+            );
+            if (matchedVersion) {
+              return (
+                <span>
+                  版本上下文：{matchedVersion.key} · {matchedVersion.name}。
+                </span>
+              );
+            }
+            return (
+              <span className="inline-flex flex-wrap items-center gap-1">
+                <span>版本上下文：</span>
+                <CopyableId
+                  value={resolution.productVersionId}
+                  label="产品版本 ID"
+                />
+              </span>
+            );
+          })()}
+        </div>
       </Section>
     </div>
   );

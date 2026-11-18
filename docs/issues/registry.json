@@ -2563,10 +2563,11 @@
       "phase": 2,
       "epic": "P2-E17",
       "title": "站点发布/快照前端视觉反转与导航中文 Slug 兜底修复",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P2-T068"],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "baseline": "codex/admin-ui-shadcn@4602d894edac437e620e7dcac2ca69502de9eec9",
       "path": "phase-2/P2-T069.md"
     },
     {

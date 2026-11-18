@@ -4,6 +4,7 @@ import {
   HOME_ROUTE,
   MAX_NAVIGATION_DEPTH,
   MAX_NAVIGATION_NODES,
+  ROUTE_PATTERN,
   convertToManual,
   countNodes,
   draftIssues,
@@ -19,6 +20,7 @@ import {
   moveNode,
   paletteDocuments,
   removeNode,
+  resolveCollectionScopeLabel,
   slugify,
   treeDepth,
   updateNode,
@@ -269,8 +271,63 @@ test("P3-T003: resolution indexes, conflicts, lost sources and palette dedupe", 
   assert.equal(palette[1]?.unusableReason, "no_approved_revision");
 });
 
-test("P3-T003: slugify keeps routes representable and never returns empty", () => {
+test("P3-T003 / P2-T069: slugify transliterates Chinese titles to pinyin and falls back to readable placeholders", () => {
   assert.equal(slugify("Getting Started", "g"), "Getting-Started");
-  assert.equal(slugify("指南 指南", "fallback"), "fallback");
+  assert.equal(slugify("指南 指南", "page"), "zhi-nan-zhi-nan");
+  assert.equal(slugify("如何创建过程", "page"), "ru-he-chuang-jian-guo-cheng");
+  assert.equal(slugify("测试文档 v2", "page"), "ce-shi-wen-dang-v2");
+  assert.equal(slugify("🚀✨", "page"), "page");
+  assert.equal(slugify("", "page"), "page");
   assert.ok(!slugify("", "x").includes("/"));
+  for (const title of ["如何创建过程", "指南 指南", "API 文档 v2", "🚀✨"]) {
+    const route = `/${slugify(title, "page")}-1`;
+    assert.match(route, ROUTE_PATTERN, `route must match contract: ${route}`);
+    assert.ok(!route.includes("d_"), `route must not expose doc id: ${route}`);
+  }
+});
+
+test("P2-T069: resolveCollectionScopeLabel prefers readable space and collection names", () => {
+  const resolution = {
+    siteId: "s",
+    projectId: "p",
+    defaultLocale: "zh-CN",
+    fallbackLocale: null,
+    missingLocalePolicy: "hide",
+    productVersionId: null,
+    nodes: [],
+    conflicts: [],
+    lostSources: [],
+    archivedSpaces: [],
+    available: [
+      {
+        kind: "space",
+        label: "用户指南",
+        spaceId: "s_abc123",
+        collectionId: null,
+        archivedSpace: false,
+        documents: [],
+      },
+    ],
+  } as SiteNavigationResolution;
+
+  assert.equal(
+    resolveCollectionScopeLabel(
+      "s_abc123",
+      "c_def456",
+      resolution,
+      { s_abc123: [{ id: "c_def456", name: "快速开始" }] },
+      [],
+    ),
+    "用户指南 / 快速开始",
+  );
+  assert.equal(
+    resolveCollectionScopeLabel("s_archived", "c_unknown", resolution, {}, [
+      { id: "s_archived", name: "归档空间" },
+    ]),
+    "归档空间",
+  );
+  assert.equal(
+    resolveCollectionScopeLabel("s_missing", "c_missing", resolution, {}, []),
+    null,
+  );
 });

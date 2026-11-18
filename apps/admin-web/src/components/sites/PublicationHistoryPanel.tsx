@@ -17,6 +17,7 @@ import {
   Textarea,
 } from "@docfabric/ui";
 import {
+  CopyableId,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -30,9 +31,6 @@ const reasons: Record<string, string> = {
   not_succeeded: "构建未成功，无可回滚制品",
   artifact_unavailable: "当前或目标制品缺失或损坏",
 };
-function shortId(value: string, keep = 26): string {
-  return value.length > keep ? `${value.slice(0, keep)}…` : value;
-}
 /** History is independent of the mutable draft and the selected build panel. */
 export function PublicationHistoryPanel({
   siteId,
@@ -211,152 +209,224 @@ export function PublicationHistoryPanel({
           回滚成功，已复用历史制品并追加切换记录。
         </div>
       ) : null}
-      {!loading && history ? (
-        <>
-          <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-success-border bg-success-surface/50 px-3 py-2 text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-success-surface-foreground">
-              <span className="size-1.5 rounded-full bg-success-surface-foreground" />
-              当前激活
-            </span>
-            <span className="break-all font-mono text-secondary-foreground">
-              Publication {history.currentPublicationId ?? "无"}
-            </span>
-            <span className="break-all font-mono text-secondary-foreground">
-              构建 {history.currentBuildId ?? "无"}
-            </span>
-          </div>
-          {!history.items.length ? (
-            <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
-              尚无构建发布历史。
-            </p>
-          ) : (
-            <div
-              role="region"
-              aria-label="发布历史列表"
-              tabIndex={0}
-              className="max-h-96 space-y-2 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
-            >
-              {history.items.map((item) => (
-                <article
-                  key={item.build.buildId}
-                  aria-label={`历史制品 ${item.build.buildId}`}
-                  className={`min-w-0 space-y-2 rounded-xl border p-3 ${
-                    item.isCurrent
-                      ? "border-success-border bg-success-surface/40"
-                      : "border-border"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="break-all font-mono text-[11px] font-medium text-foreground">
-                        {shortId(item.build.buildId, 30)}
-                      </p>
-                      <p className="break-all font-mono text-[10px] text-muted-foreground">
-                        {item.snapshot.publicationId}
-                      </p>
-                    </div>
-                    <StatusBadge
-                      tone={
-                        item.isCurrent
-                          ? "success"
-                          : item.build.state === "succeeded"
-                            ? "neutral"
-                            : "danger"
-                      }
-                      dot
-                      className="shrink-0"
-                    >
-                      {item.isCurrent
+      {!loading && history
+        ? (() => {
+            const currentItem =
+              history.items.find((item) => item.isCurrent) ?? null;
+            return (
+              <>
+                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-success-border bg-success-surface/50 px-3 py-2.5 text-xs">
+                  <span className="flex items-center gap-1.5 font-semibold text-success-surface-foreground">
+                    <span className="size-1.5 rounded-full bg-success-surface-foreground" />
+                    当前激活
+                  </span>
+                  {history.currentPublicationId ? (
+                    <>
+                      {currentItem ? (
+                        <span className="font-medium text-foreground">
+                          构建于{" "}
+                          {new Date(currentItem.build.createdAt).toLocaleString(
+                            "zh-CN",
+                          )}
+                          {" · "}快照于{" "}
+                          {new Date(
+                            currentItem.snapshot.createdAt,
+                          ).toLocaleString("zh-CN")}
+                        </span>
+                      ) : null}
+                      <span className="inline-flex items-center gap-1.5 text-secondary-foreground">
+                        <CopyableId
+                          value={history.currentPublicationId}
+                          label="当前激活快照 ID"
+                          prefix="快照"
+                        />
+                      </span>
+                      {history.currentBuildId ? (
+                        <span className="inline-flex items-center gap-1.5 text-secondary-foreground">
+                          <CopyableId
+                            value={history.currentBuildId}
+                            label="当前激活构建 ID"
+                            prefix="构建"
+                          />
+                        </span>
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      尚无当前激活制品
+                    </span>
+                  )}
+                </div>
+                {!history.items.length ? (
+                  <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+                    尚无构建发布历史。
+                  </p>
+                ) : (
+                  <div
+                    role="region"
+                    aria-label="发布历史列表"
+                    tabIndex={0}
+                    className="max-h-96 space-y-2 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+                  >
+                    {history.items.map((item) => {
+                      const buildTime = new Date(
+                        item.build.createdAt,
+                      ).toLocaleString("zh-CN");
+                      const snapshotTime = new Date(
+                        item.snapshot.createdAt,
+                      ).toLocaleString("zh-CN");
+                      const statusLabel = item.isCurrent
                         ? "当前激活"
                         : item.build.state === "succeeded"
                           ? "历史成功候选"
-                          : "构建未成功"}
-                    </StatusBadge>
+                          : "构建未成功";
+                      return (
+                        <article
+                          key={item.build.buildId}
+                          data-build-id={item.build.buildId}
+                          aria-label={`历史制品 ${buildTime} ${statusLabel}`}
+                          className={`min-w-0 space-y-2 rounded-xl border p-3 ${
+                            item.isCurrent
+                              ? "border-success-border bg-success-surface/40"
+                              : "border-border"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-foreground">
+                                构建于 {buildTime}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                快照创建于 {snapshotTime}
+                              </p>
+                            </div>
+                            <StatusBadge
+                              tone={
+                                item.isCurrent
+                                  ? "success"
+                                  : item.build.state === "succeeded"
+                                    ? "neutral"
+                                    : "danger"
+                              }
+                              dot
+                              className="shrink-0"
+                            >
+                              {statusLabel}
+                            </StatusBadge>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <CopyableId
+                              value={item.build.buildId}
+                              label="构建 ID"
+                              prefix="构建"
+                            />
+                            <CopyableId
+                              value={item.snapshot.publicationId}
+                              label="快照 ID"
+                              prefix="快照"
+                            />
+                          </div>
+                          <p className="text-[11px] text-secondary-foreground">
+                            {summaryRows(item.snapshot.summary)
+                              .filter((r) =>
+                                ["可见文档", "导航树", "固定素材版本"].includes(
+                                  r.label,
+                                ),
+                              )
+                              .map((r) => `${r.label} ${r.value}`)
+                              .join(" · ")}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                            <span className="inline-flex items-center gap-1">
+                              发起人
+                              <CopyableId
+                                value={item.build.createdByUserId}
+                                label="发起人 ID"
+                                truncate={{ head: 8, tail: 4 }}
+                              />
+                            </span>
+                            <span>·</span>
+                            <span>
+                              制品
+                              {item.artifactStatus === "available"
+                                ? "保留完整"
+                                : item.artifactStatus === "unavailable"
+                                  ? "缺失或损坏"
+                                  : "未生成"}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground">
+                            激活记录 {item.activations.length} · 回滚记录{" "}
+                            {item.rollbacks.length}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={
+                                busy ||
+                                comparing ||
+                                disabled ||
+                                !item.rollbackEligible
+                              }
+                              title={
+                                disabled
+                                  ? "仅项目管理员或站点负责人可回滚"
+                                  : undefined
+                              }
+                              onClick={() => void compare(item.build.buildId)}
+                            >
+                              <ConsoleIcon name="history" size={14} />
+                              比较并回滚此制品
+                            </Button>
+                            {item.disabledReason ? (
+                              <span className="text-[11px] text-muted-foreground">
+                                {reasons[item.disabledReason]}
+                              </span>
+                            ) : null}
+                          </div>
+                          <details className="text-[11px] text-secondary-foreground">
+                            <summary className="cursor-pointer font-medium">
+                              查看精确制品与切换历史
+                            </summary>
+                            <pre
+                              tabIndex={0}
+                              aria-label={`历史制品 ${buildTime} 精确 JSON`}
+                              className="mt-2 max-h-64 overflow-auto rounded-xl bg-foreground p-2.5 text-[10px] leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                            >
+                              {JSON.stringify(
+                                {
+                                  artifact: item.build.artifact,
+                                  activations: item.activations,
+                                  rollbacks: item.rollbacks,
+                                },
+                                null,
+                                2,
+                              )}
+                            </pre>
+                          </details>
+                        </article>
+                      );
+                    })}
                   </div>
-                  <p className="text-[11px] text-secondary-foreground">
-                    {summaryRows(item.snapshot.summary)
-                      .filter((r) =>
-                        ["可见文档", "导航树", "固定素材版本"].includes(
-                          r.label,
-                        ),
-                      )
-                      .map((r) => `${r.label} ${r.value}`)
-                      .join(" · ")}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    发起人 {item.build.createdByUserId} ·{" "}
-                    {new Date(item.build.createdAt).toLocaleString("zh-CN")} ·
-                    制品
-                    {item.artifactStatus === "available"
-                      ? "保留完整"
-                      : item.artifactStatus === "unavailable"
-                        ? "缺失或损坏"
-                        : "未生成"}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    激活记录 {item.activations.length} · 回滚记录{" "}
-                    {item.rollbacks.length}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={
-                        busy || comparing || disabled || !item.rollbackEligible
-                      }
-                      title={
-                        disabled ? "仅项目管理员或站点负责人可回滚" : undefined
-                      }
-                      onClick={() => void compare(item.build.buildId)}
-                    >
-                      <ConsoleIcon name="history" size={14} />
-                      比较并回滚此制品
-                    </Button>
-                    {item.disabledReason ? (
-                      <span className="text-[11px] text-muted-foreground">
-                        {reasons[item.disabledReason]}
-                      </span>
-                    ) : null}
-                  </div>
-                  <details className="text-[11px] text-secondary-foreground">
-                    <summary className="cursor-pointer font-medium">
-                      查看精确制品与切换历史
-                    </summary>
-                    <pre
-                      tabIndex={0}
-                      aria-label={`历史制品 ${item.build.buildId} 精确 JSON`}
-                      className="mt-2 max-h-64 overflow-auto rounded-xl bg-foreground p-2.5 text-[10px] leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                    >
-                      {JSON.stringify(
-                        {
-                          artifact: item.build.artifact,
-                          activations: item.activations,
-                          rollbacks: item.rollbacks,
-                        },
-                        null,
-                        2,
-                      )}
-                    </pre>
-                  </details>
-                </article>
-              ))}
-            </div>
-          )}
-          {history.nextCursor ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              disabled={busy || comparing}
-              onClick={() => void load(history.nextCursor!)}
-            >
-              下一页发布历史
-            </Button>
-          ) : null}
-        </>
-      ) : null}
+                )}
+                {history.nextCursor ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    disabled={busy || comparing}
+                    onClick={() => void load(history.nextCursor!)}
+                  >
+                    下一页发布历史
+                  </Button>
+                ) : null}
+              </>
+            );
+          })()
+        : null}
       {comparing ? (
         <p
           role="status"
@@ -398,20 +468,40 @@ export function PublicationHistoryPanel({
                     <ConsoleIcon name="arrow_forward" size={18} />
                   </div>
                 ) : null}
-                <article className="min-w-0 rounded-xl border border-border bg-surface p-3">
-                  <h5 className="text-xs font-semibold text-foreground">
-                    {label}
-                  </h5>
-                  <p className="mt-2 break-all font-mono text-[11px] font-medium text-foreground">
-                    {p.publicationId}
-                  </p>
-                  <p className="mt-0.5 break-all font-mono text-[10px] text-muted-foreground">
-                    {b.buildId}
-                  </p>
-                  <p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">
-                    SHA-256 {b.artifact?.sha256 ?? "缺失"}
-                  </p>
-                  <p className="mt-2 text-[11px] text-secondary-foreground">
+                <article className="min-w-0 space-y-2 rounded-xl border border-border bg-surface p-3">
+                  <div>
+                    <h5 className="text-xs font-semibold text-foreground">
+                      {label}
+                    </h5>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      构建于 {new Date(b.createdAt).toLocaleString("zh-CN")} ·
+                      快照于 {new Date(p.createdAt).toLocaleString("zh-CN")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <CopyableId
+                      value={p.publicationId}
+                      label={`${label}快照 ID`}
+                      prefix="快照"
+                    />
+                    <CopyableId
+                      value={b.buildId}
+                      label={`${label}构建 ID`}
+                      prefix="构建"
+                    />
+                    {b.artifact?.sha256 ? (
+                      <CopyableId
+                        value={b.artifact.sha256}
+                        label={`${label}制品 SHA-256`}
+                        prefix="SHA-256"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground">
+                        SHA-256 缺失
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-secondary-foreground">
                     {summaryRows(p.summary)
                       .map((r) => `${r.label} ${r.value}`)
                       .join(" · ")}
@@ -515,13 +605,35 @@ export function PublicationHistoryPanel({
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
-              <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs">
-                <p className="break-all font-mono text-secondary-foreground">
-                  从 {comparison.currentBuild.buildId}
-                </p>
-                <p className="mt-1 break-all font-mono font-semibold text-foreground">
-                  切换至 {comparison.targetBuild.buildId}
-                </p>
+              <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5 text-secondary-foreground">
+                  <span>
+                    从（
+                    {new Date(comparison.currentBuild.createdAt).toLocaleString(
+                      "zh-CN",
+                    )}
+                    ）
+                  </span>
+                  <CopyableId
+                    value={comparison.currentBuild.buildId}
+                    label="当前构建 ID"
+                    prefix="构建"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
+                  <span>
+                    切换至（
+                    {new Date(comparison.targetBuild.createdAt).toLocaleString(
+                      "zh-CN",
+                    )}
+                    ）
+                  </span>
+                  <CopyableId
+                    value={comparison.targetBuild.buildId}
+                    label="目标历史构建 ID"
+                    prefix="构建"
+                  />
+                </div>
               </div>
               {comparison.policyChanged ? (
                 <Label

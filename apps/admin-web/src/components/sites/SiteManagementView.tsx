@@ -40,6 +40,7 @@ import {
 import {
   AsyncState,
   ConfirmAction,
+  CopyableId,
   DataTable,
   DetailPage,
   FilterToolbar,
@@ -388,19 +389,31 @@ export function SiteManagementView({
       {
         id: "publication",
         header: "当前 Publication",
-        cell: (s) => (
-          <span className="break-all font-mono text-xs text-secondary-foreground">
-            {s.currentPublicationId ?? "尚无当前 Publication"}
-          </span>
-        ),
+        cell: (s) =>
+          s.currentPublicationId ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StatusBadge tone="success" dot>
+                已发布
+              </StatusBadge>
+              <CopyableId
+                value={s.currentPublicationId}
+                label={`${s.draft.name} 当前快照 ID`}
+              />
+            </div>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              尚无当前 Publication
+            </span>
+          ),
       },
       {
         id: "owner",
         header: "负责人",
         cell: (s) => (
-          <span className="break-all font-mono text-xs text-secondary-foreground">
-            {s.ownerUserId}
-          </span>
+          <CopyableId
+            value={s.ownerUserId}
+            label={`${s.draft.name} 负责人 ID`}
+          />
         ),
       },
       {
@@ -713,6 +726,11 @@ export function SiteManagementView({
   }
 
   const currentDirty = dirty;
+  const resolvedProductVersion = selected.value.draft.productVersionId
+    ? context.versions.find(
+        (v) => v.versionId === selected.value.draft.productVersionId,
+      )
+    : null;
   const overviewPanel = (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <Section
@@ -734,9 +752,21 @@ export function SiteManagementView({
             <ConsoleIcon name="cloud_done" size={16} className="text-primary" />
             当前 Publication
           </h3>
-          <p className="mt-2 break-all font-mono text-sm text-foreground">
-            {selected.value.currentPublicationId ?? "尚无当前 Publication"}
-          </p>
+          <div className="mt-2">
+            {selected.value.currentPublicationId ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone="success" dot>
+                  已激活
+                </StatusBadge>
+                <CopyableId
+                  value={selected.value.currentPublicationId}
+                  label="当前快照 ID"
+                />
+              </div>
+            ) : (
+              <p className="text-sm text-foreground">尚无当前 Publication</p>
+            )}
+          </div>
           <p className="mt-2 text-xs text-muted-foreground">
             需要生成快照、构建候选，并在「发布」页签显式激活。
           </p>
@@ -746,11 +776,23 @@ export function SiteManagementView({
             ["默认语言", selected.value.draft.defaultLocale],
             ["基础路径", selected.value.draft.basePath],
             ["访问模式", selected.value.draft.accessMode],
-            ["产品版本", selected.value.draft.productVersionId ?? "未设置"],
+            [
+              "产品版本",
+              resolvedProductVersion ? (
+                `${resolvedProductVersion.key} · ${resolvedProductVersion.name}`
+              ) : selected.value.draft.productVersionId ? (
+                <CopyableId
+                  value={selected.value.draft.productVersionId}
+                  label="产品版本 ID"
+                />
+              ) : (
+                "未设置"
+              ),
+            ],
             ["主题预设", selected.value.draft.themePreset],
             ["生命周期", selected.value.lifecycle],
           ].map(([k, v]) => (
-            <div key={k}>
+            <div key={String(k)}>
               <dt className="text-xs text-muted-foreground">{k}</dt>
               <dd className="mt-1 break-all font-medium text-foreground">
                 {v}
@@ -761,9 +803,7 @@ export function SiteManagementView({
       </Section>
       <aside className="space-y-4">
         <Section title="站点负责人" headingLevel="h2" variant="muted">
-          <p className="break-all font-mono text-sm text-secondary-foreground">
-            {selected.value.ownerUserId}
-          </p>
+          <CopyableId value={selected.value.ownerUserId} label="负责人 ID" />
           <p className="mt-3 text-xs text-muted-foreground">
             负责人为同项目成员，可编辑站点草稿并执行构建、激活与回滚。
           </p>
@@ -1020,8 +1060,15 @@ export function SiteManagementView({
             </div>
             <div className="flex items-center justify-between gap-3">
               <dt className="text-muted-foreground">归属 Publication</dt>
-              <dd className="break-all font-mono text-xs text-secondary-foreground">
-                {selected.value.currentPublicationId ?? "尚无当前 Publication"}
+              <dd className="text-xs text-secondary-foreground">
+                {selected.value.currentPublicationId ? (
+                  <CopyableId
+                    value={selected.value.currentPublicationId}
+                    label="归属快照 ID"
+                  />
+                ) : (
+                  "尚无当前 Publication"
+                )}
               </dd>
             </div>
           </dl>
@@ -1030,15 +1077,26 @@ export function SiteManagementView({
             记录；归档站点将冻结后续编辑与发布。
           </p>
           {deactivation && (
-            <p
+            <div
               role="status"
-              className="mt-3 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-2 text-xs text-destructive-surface-foreground"
+              className="mt-3 flex flex-wrap items-center gap-1 rounded-lg border border-destructive-border bg-destructive-surface px-2.5 py-2 text-xs text-destructive-surface-foreground"
             >
-              已于 {deactivation.deactivatedAt} 由{" "}
-              {deactivation.deactivatedByUserId} 显式停用。
-              {deactivation.reason ? `原因：${deactivation.reason}` : ""}
-              编校、构建与激活记录不受影响；恢复服务需后续合同扩展。
-            </p>
+              <span>
+                已于{" "}
+                {new Date(deactivation.deactivatedAt).toLocaleString("zh-CN")}{" "}
+                由
+              </span>
+              <CopyableId
+                value={deactivation.deactivatedByUserId}
+                label="停用操作人 ID"
+                truncate={{ head: 8, tail: 4 }}
+              />
+              <span>
+                显式停用。
+                {deactivation.reason ? `原因：${deactivation.reason}` : ""}
+                编校、构建与激活记录不受影响；恢复服务需后续合同扩展。
+              </span>
+            </div>
           )}
           <Button
             type="button"
@@ -1186,18 +1244,24 @@ export function SiteManagementView({
               <span aria-hidden="true">·</span>
               <span>默认语言：{selected.value.draft.defaultLocale}</span>
               <span aria-hidden="true">·</span>
-              <span>
-                负责人：
-                <span className="font-mono text-secondary-foreground">
-                  {selected.value.ownerUserId}
-                </span>
+              <span className="inline-flex items-center gap-1">
+                <span>负责人：</span>
+                <CopyableId
+                  value={selected.value.ownerUserId}
+                  label="负责人 ID"
+                />
               </span>
               <span aria-hidden="true">·</span>
-              <span>
-                当前 Publication：
-                <span className="font-mono text-secondary-foreground">
-                  {selected.value.currentPublicationId ?? "尚无"}
-                </span>
+              <span className="inline-flex items-center gap-1">
+                <span>当前 Publication：</span>
+                {selected.value.currentPublicationId ? (
+                  <CopyableId
+                    value={selected.value.currentPublicationId}
+                    label="当前快照 ID"
+                  />
+                ) : (
+                  <span className="text-secondary-foreground">尚无</span>
+                )}
               </span>
             </>
           ),
@@ -1250,7 +1314,11 @@ export function SiteManagementView({
         }
       >
         {tab === "sources" ? (
-          <SiteSourcesTab projectId={currentProject.id} site={selected} />
+          <SiteSourcesTab
+            projectId={currentProject.id}
+            site={selected}
+            versions={context.versions}
+          />
         ) : tab === "access" ? (
           <SiteAccessTab site={selected} />
         ) : tab === "navigation" ? (
@@ -1260,7 +1328,24 @@ export function SiteManagementView({
         ) : tab === "preview" ? (
           <SitePreviewTab site={selected} />
         ) : tab === "publications" ? (
-          <SitePublicationTab site={selected} />
+          <SitePublicationTab
+            site={selected}
+            onSiteUpdated={(updated) => {
+              setSelected((prev) =>
+                prev?.value.siteId === updated.value.siteId ? updated : prev,
+              );
+              setContext((c) =>
+                c
+                  ? {
+                      ...c,
+                      sites: c.sites.map((s) =>
+                        s.siteId === updated.value.siteId ? updated.value : s,
+                      ),
+                    }
+                  : c,
+              );
+            }}
+          />
         ) : tab === "overview" ? (
           overviewPanel
         ) : (

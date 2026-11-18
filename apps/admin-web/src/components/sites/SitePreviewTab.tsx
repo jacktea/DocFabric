@@ -25,7 +25,12 @@ import {
 } from "./sitePreview.ts";
 import { issueLabel, summaryRows } from "./sitePublications.ts";
 import { Button, ConsoleIcon } from "@docfabric/ui";
-import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
+import {
+  AsyncState,
+  CopyableId,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 
 export function SitePreviewTab({ site }: { site: Tagged<Site> }) {
@@ -318,7 +323,19 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
     <div className="space-y-5">
       <Section
         title="草稿预览与内容解析"
-        description={`仅限授权账号查看 · 当前线上发布 ${site.value.currentPublicationId ?? "尚无"}`}
+        description={
+          site.value.currentPublicationId ? (
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span>仅限授权账号查看 · 当前线上发布</span>
+              <CopyableId
+                value={site.value.currentPublicationId}
+                label="当前线上快照 ID"
+              />
+            </span>
+          ) : (
+            "仅限授权账号查看 · 尚无当前 Publication"
+          )
+        }
         actions={
           <>
             <Button
@@ -548,51 +565,20 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
                   </p>
                 ) : null}
                 <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-2.5 text-xs text-secondary-foreground">
-                  <div>
-                    <span className="mb-0.5 block text-[11px] text-muted-foreground">
+                  <div className="space-y-1">
+                    <span className="block text-[11px] text-muted-foreground">
                       预览标识
                     </span>
-                    <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-2 py-1 font-mono text-[11px] text-secondary-foreground">
-                      <span className="truncate" title={preview.previewId}>
-                        {preview.previewId.slice(0, 16)}…
-                      </span>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="xs"
-                        className="ml-1 h-auto shrink-0 p-0 text-[10px]"
-                        title="复制完整预览标识"
-                        onClick={() =>
-                          void navigator.clipboard.writeText(preview.previewId)
-                        }
-                      >
-                        复制
-                      </Button>
-                    </div>
+                    <CopyableId value={preview.previewId} label="预览 ID" />
                   </div>
-                  <div>
-                    <span className="mb-0.5 block text-[11px] text-muted-foreground">
+                  <div className="space-y-1">
+                    <span className="block text-[11px] text-muted-foreground">
                       关联快照
                     </span>
-                    <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-2 py-1 font-mono text-[11px] text-secondary-foreground">
-                      <span className="truncate" title={preview.publicationId}>
-                        {preview.publicationId.slice(0, 16)}…
-                      </span>
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="xs"
-                        className="ml-1 h-auto shrink-0 p-0 text-[10px]"
-                        title="复制完整快照标识"
-                        onClick={() =>
-                          void navigator.clipboard.writeText(
-                            preview.publicationId,
-                          )
-                        }
-                      >
-                        复制
-                      </Button>
-                    </div>
+                    <CopyableId
+                      value={preview.publicationId}
+                      label="关联快照 ID"
+                    />
                   </div>
                   <div className="flex items-center justify-between border-t border-border pt-1 text-[11px] text-muted-foreground">
                     <span>解析时间</span>
@@ -635,13 +621,26 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
                   </div>
                 ) : null}
                 {build ? (
-                  <p
+                  <div
                     role="status"
-                    className="break-all rounded-lg border border-info-border bg-info-surface p-2 text-sm text-info-surface-foreground"
+                    className="space-y-1.5 rounded-lg border border-info-border bg-info-surface p-2.5 text-sm text-info-surface-foreground"
                   >
-                    已创建构建 {build.buildId} · 快照 {build.publicationId}
-                    。请前往发布页查看进度；成功后仍待激活。
-                  </p>
+                    <p>
+                      已创建候选构建；请前往发布页查看进度，成功后仍待激活。
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <CopyableId
+                        value={build.buildId}
+                        label="构建 ID"
+                        prefix="构建"
+                      />
+                      <CopyableId
+                        value={build.publicationId}
+                        label="快照 ID"
+                        prefix="快照"
+                      />
+                    </div>
+                  </div>
                 ) : null}
               </aside>
             </div>

@@ -13,7 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@docfabric/ui";
-import { OverlayFocusRestorer, StatusBadge } from "../patterns/index.ts";
+import {
+  CopyableId,
+  OverlayFocusRestorer,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { activationChanges, ACTIVATION_WARNINGS } from "./siteActivation.ts";
 import { summaryRows } from "./sitePublications.ts";
 const autoLabels: Record<string, string> = {
@@ -52,12 +56,30 @@ function snapshotCard({
       </div>
       {snapshot ? (
         <>
-          <p className="mt-2 break-all font-mono text-[11px] font-medium text-foreground">
-            {snapshot.publicationId}
+          <p className="mt-1.5 text-[11px] text-muted-foreground">
+            快照于 {new Date(snapshot.createdAt).toLocaleString("zh-CN")}
+            {candidate
+              ? ` · 构建于 ${new Date(candidate.createdAt).toLocaleString("zh-CN")}`
+              : ""}
           </p>
-          <p className="mt-0.5 break-all font-mono text-[10px] text-muted-foreground">
-            {candidate?.buildId ?? "无精确构建"}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <CopyableId
+              value={snapshot.publicationId}
+              label={`${label}快照 ID`}
+              prefix="快照"
+            />
+            {candidate ? (
+              <CopyableId
+                value={candidate.buildId}
+                label={`${label}构建 ID`}
+                prefix="构建"
+              />
+            ) : (
+              <span className="text-[10px] text-muted-foreground">
+                无精确构建
+              </span>
+            )}
+          </div>
           <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
             {summaryRows(snapshot.summary).map((r) => (
               <div key={r.label} title={r.hint}>
@@ -333,16 +355,35 @@ export function PublicationActivationPanel({
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
-              <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs">
-                <p className="break-all font-mono text-secondary-foreground">
-                  当前：{comparison.current?.publicationId ?? "无"}
-                </p>
-                <p className="mt-1 break-all font-mono font-semibold text-foreground">
-                  目标：{comparison.target.publicationId}
-                </p>
-                <p className="mt-1 break-all font-mono text-secondary-foreground">
-                  精确构建：{comparison.targetBuild.buildId}
-                </p>
+              <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5 text-secondary-foreground">
+                  <span>当前：</span>
+                  {comparison.current ? (
+                    <CopyableId
+                      value={comparison.current.publicationId}
+                      label="当前线上快照 ID"
+                      prefix="快照"
+                    />
+                  ) : (
+                    <span>无</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
+                  <span>目标：</span>
+                  <CopyableId
+                    value={comparison.target.publicationId}
+                    label="目标快照 ID"
+                    prefix="快照"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-secondary-foreground">
+                  <span>精确构建：</span>
+                  <CopyableId
+                    value={comparison.targetBuild.buildId}
+                    label="目标构建 ID"
+                    prefix="构建"
+                  />
+                </div>
               </div>
               {comparison.targetBuild.warnings.length ? (
                 <div

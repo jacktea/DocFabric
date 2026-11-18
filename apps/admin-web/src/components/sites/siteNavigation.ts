@@ -1,4 +1,5 @@
 import type { components } from "@docfabric/core-client";
+import { transliterateToAsciiSlug } from "./chinesePinyin.ts";
 
 type Schemas = components["schemas"];
 export type SiteNavigationNode = Schemas["SiteNavigationNode"];
@@ -284,8 +285,8 @@ export function draftIssues(nodes: SiteNavigationNode[]): DraftIssue[] {
       });
     const owner = seen.get(node.route);
     if (owner !== undefined)
-      issues.push({ nodeId: node.nodeId, message: `路由与 ${owner} 重复` });
-    else seen.set(node.route, node.nodeId);
+      issues.push({ nodeId: node.nodeId, message: `路由与「${owner}」重复` });
+    else seen.set(node.route, node.label.trim() || node.nodeId);
   }
   if (countNodes(nodes) > MAX_NAVIGATION_NODES)
     issues.push({
@@ -419,14 +420,66 @@ export function collectionScopes(
   return out;
 }
 
-/** Derive a route segment from a label; falls back to a time-based slug so a
- * fresh node never collides with the reserved home route. */
-export function slugify(label: string, fallback: string): string {
-  const slug = label
+/** Resolve a human-readable `Space / Collection` scope label for a dynamic
+ * collection navigation node from loaded resolution, collections, or spaces. */
+export function resolveCollectionScopeLabel(
+  spaceId: string | null | undefined,
+  collectionId: string | null | undefined,
+  resolution: SiteNavigationResolution | null,
+  collections: Record<string, { id: string; name: string }[]>,
+  spaces: readonly { id: string; name: string }[] = [],
+): string | null {
+  if (!spaceId && !collectionId) return null;
+  const resolvedSpaceName =
+    (spaceId ? spaces.find((s) => s.id === spaceId)?.name : undefined) ??
+    resolution?.available.find(
+      (entry) => entry.kind === "space" && entry.spaceId === spaceId,
+    )?.label ??
+    null;
+  const resolvedCollectionName =
+    (spaceId && collectionId
+      ? collections[spaceId]?.find((c) => c.id === collectionId)?.name
+      : undefined) ??
+    resolution?.available.find(
+      (entry) =>
+        entry.kind === "collection" &&
+        entry.spaceId === spaceId &&
+        entry.collectionId === collectionId,
+    )?.label ??
+    null;
+  if (resolvedSpaceName && resolvedCollectionName) {
+    if (resolvedCollectionName.startsWith(`${resolvedSpaceName} /`)) {
+      return resolvedCollectionName;
+    }
+    return `${resolvedSpaceName} / ${resolvedCollectionName}`;
+  }
+  if (resolvedCollectionName) return resolvedCollectionName;
+  if (resolvedSpaceName) return resolvedSpaceName;
+  return null;
+}
+
+const MAX_SLUG_LENGTH = 64;
+
+function clampSlug(value: string): string {
+  if (value.length <= MAX_SLUG_LENGTH) return value;
+  const sliced = value.slice(0, MAX_SLUG_LENGTH);
+  const lastDash = sliced.lastIndexOf("-");
+  const trimmed = lastDash > 16 ? sliced.slice(0, lastDash) : sliced;
+  return trimmed.replace(/-+$/g, "") || sliced;
+}
+
+/** Derive a route segment from a label (with Chinese pinyin transliteration);
+ * falls back to a safe short ASCII placeholder so routes stay readable and never
+ * collide with the reserved home route. */
+export function slugify(label: string, fallback = "page"): string {
+  const slug = transliterateToAsciiSlug(label);
+  if (slug) return clampSlug(slug);
+  const cleanFallback = fallback
     .trim()
     .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return slug || fallback;
+  return cleanFallback || "page";
 }
 
 export function nodesEqual(

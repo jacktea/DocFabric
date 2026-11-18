@@ -1,4 +1,5 @@
 import { Card, ConsoleIcon as Icon, Button } from "@docfabric/ui";
+import { CopyableId } from "../patterns/CopyableId.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { PageHeader, PageShell } from "../patterns/PageHeader.tsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -106,9 +107,21 @@ function SiteSlotCard({
           {slot.site.draft.defaultLocale} ·{" "}
           {slot.site.draft.accessMode === "public" ? "公开草稿" : "受限草稿"}
         </p>
-        <p className="text-muted-foreground text-xs">
-          {slot.site.currentPublicationId ?? "尚无当前 Publication"}
-        </p>
+        <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground text-xs">
+          {slot.site.currentPublicationId ? (
+            <>
+              <StatusBadge tone="success" dot>
+                已发布
+              </StatusBadge>
+              <CopyableId
+                value={slot.site.currentPublicationId}
+                label={`${slot.site.draft.name} 当前快照 ID`}
+              />
+            </>
+          ) : (
+            <span>尚无当前 Publication</span>
+          )}
+        </div>
         <Button
           variant="ghost"
           size="sm"
