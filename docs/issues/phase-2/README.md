@@ -159,7 +159,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E16
 
-管理端 shadcn/ui 组件体系与最新稳定前端技术栈（2026-11-17 退出后增补）。[Spec](../../design/admin-ui-system-spec.md) · [实施计划](../admin-ui-system-plan.md) · [ADR-051](../../adr/ADR-051-admin-ui-system.md)。15 项均 execution / Planned / 未认领；本轮仅规划，不改变历史阶段 Gate。
+管理端 shadcn/ui 组件体系与最新稳定前端技术栈（2026-11-17 退出后增补）。[Spec](../../design/admin-ui-system-spec.md) · [实施计划](../admin-ui-system-plan.md) · [ADR-051](../../adr/ADR-051-admin-ui-system.md)。15 项（`P2-T053`～`P2-T067`）已全部 `Done / self_review_passed`（单独自审，非独立审查），见 [P2-T067 联合验收与退出评审](../evidence/P2-T067.md)；本 Epic 退出通过不改变历史阶段 Gate，也不等于 V1 发布就绪。
 
 - [P2-T053 — 最新稳定前端工具链与依赖基线](P2-T053.md)
 - [P2-T054 — Tailwind CSS 4 构建与样式兼容迁移](P2-T054.md)
@@ -177,4 +177,4 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T066 — 旧组件清退与一致性约束](P2-T066.md)
 - [P2-T067 — 管理端改造联合验收与退出评审](P2-T067.md)
 
-下一候选仅为 [P2-T066 交接](../handoffs/P2-T066-next-session.md)；自 `P2-T058` 起按[分层验证策略](../../design/admin-ui-acceptance-matrix.md#分层验证策略自-p2-t058-起执行)执行模块增量校验与 `P2-T066`/`P2-T067` 关口全量验收。
+`P2-E16` 已按[分层验证策略](../../design/admin-ui-acceptance-matrix.md#分层验证策略自-p2-t058-起执行)通过全部 Tier 1/2/3 关口并完成收口；无其余 `P2-E16` 后续任务（既有独立 V1 readiness 缺口与无沙箱环境 Firefox 复跑由相应专项另行承接）。

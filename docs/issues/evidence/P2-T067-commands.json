@@ -1,0 +1,154 @@
+{
+  "issue": "P2-T067",
+  "title": "管理端改造联合验收与退出评审",
+  "epic": "P2-E16",
+  "date": "2026-11-18",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "review": "self_review_passed",
+  "review_note": "单独自审，非独立审查（无第二独立执行者）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "origin_baseline": "main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "baseline": "codex/admin-ui-shadcn@71b73f9494d1624aa70a55544c6c187ab4caa57d",
+  "frozen_candidate": "e112e7bbaaba95836d36bb48fa90da4588a040b2",
+  "tier": "Tier 3 (Final Joint Acceptance & Exit Review Gate)",
+  "environment": {
+    "go": "1.25.5",
+    "node": "v24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "tailwindcss": "4.3.5",
+    "shadcn": "4.23.0",
+    "radix_ui": "1.8.1",
+    "lucide_react": "1.74.0",
+    "tanstack_react_table": "9.3.1",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "postgresql": "17.2 (docker pinned digest, 48 migrations, 127 public tables)",
+    "browsers": {
+      "chromium": "157.0.8103.79 / 159.0.8154.6 (PASS)",
+      "webkit": "27.2 (PASS)",
+      "firefox": "1572 NOT_VERIFIED (browserType.launch: Could not find profile folder. in macOS sandbox)"
+    }
+  },
+  "u11_metrics": {
+    "cold_vite_build_seconds": 0.52,
+    "cold_vite_reporter_ms": 313,
+    "cold_root_pnpm_build_seconds": 11.37,
+    "total_js_raw_bytes": 2903751,
+    "total_js_gzip_bytes_zlib9": 760741,
+    "main_index_js_raw_bytes": 705293,
+    "main_index_js_vite_gzip_kb": 195.39,
+    "ui_showcase_chunk_gzip_bytes_zlib9": 26823,
+    "total_css_raw_bytes": 189443,
+    "total_css_gzip_bytes_zlib9": 32853,
+    "main_index_css_raw_bytes": 138789,
+    "main_index_css_vite_gzip_kb": 22.69,
+    "medians_5_runs_ms": {
+      "hubLoadMs": 86.71,
+      "docsListLoadMs": 27.82,
+      "docsFilterMs": 64.81,
+      "editorLoadMs": 793.48,
+      "editorTypeMs": 78.75
+    },
+    "report": "logs/P2-T067/acceptance/p2-t067-report.json"
+  },
+  "inventory_audit": {
+    "active_files": 158,
+    "active_tsx": 155,
+    "retained_helper_ts": 3,
+    "done_count": 158,
+    "retired_shims": 11,
+    "retired_shims_present_on_disk": 0
+  },
+  "commands": [
+    {
+      "name": "detached_worktree_frozen_repro",
+      "commit": "e112e7bbaaba95836d36bb48fa90da4588a040b2",
+      "cwd": "/private/tmp/docfabric-p2-t067-verify",
+      "command": "CI=true PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm install --frozen-lockfile && pnpm peers check && ls -d node_modules/.pnpm/react@* node_modules/.pnpm/react-dom@* && pnpm why react react-dom -r && pnpm toolchain:check && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "result": "PASS (677 packages 2.2s; 0 peer issues; single react@19.3.1 & react-dom@19.3.1; root 87, admin-web 503, site-renderer 62, kdoc-editor 60, kdoc-renderer 19, kdoc-tiptap 117, ui 9, core-client 3, Go 10 packages ok; 155 TSX inventory check passed; contracts & codegen 0.66.0/175 ops clean; worktree git status clean)",
+      "log": "logs/P2-T067/detached-worktree-verify.log"
+    },
+    {
+      "name": "p2_t067_joint_and_cross_browser_acceptance",
+      "commit": "e112e7bbaaba95836d36bb48fa90da4588a040b2",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node scripts/p2-t067-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (15 PASS groups: Showcase 4 themes+system+4 widths+axe 0; P2-T057 ForcePasswordChange/Login/Hub/Shell/UserMenu/390 Sheet Esc; P2-T058 OrgMembers/Teams 409/IdentityIntegration/ApiTokens 200-404-401/MembersPermissions; Real-Core 4 themes x 4 widths+axe 0; P2-T064 §5 ImageCropModal+ImageLightbox+table-end 0ms & hovered Meta+z undo with 0 pageerror; WebKit 27.2 full representative chain; U11 5-run medians; Firefox NOT_VERIFIED recorded)",
+      "log": "logs/P2-T067/p2-t067-acceptance.log",
+      "report": "logs/P2-T067/acceptance/p2-t067-report.json"
+    },
+    {
+      "name": "asset_publication_joint_core",
+      "commit": "e112e7bbaaba95836d36bb48fa90da4588a040b2",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "DOCFABRIC_ASSET_EVIDENCE_DIR=logs/P2-T067/asset-joint PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node scripts/asset-publication-joint-core.mjs",
+      "exit_code": 0,
+      "result": "PASS (4/4 real Worker build/activation, v1->v2 replacement, byte-for-byte rollback, and cleanup protection)",
+      "log": "logs/P2-T067/asset-publication-joint-core.log"
+    },
+    {
+      "name": "kdoc_render_consistency",
+      "commit": "e112e7bbaaba95836d36bb48fa90da4588a040b2",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node scripts/kdoc-render-consistency.mjs",
+      "exit_code": null,
+      "result": "PASS (9/9 surface comparison & block-rhythm checks printed PASS; keep-alive preview server on port 4173 terminated cleanly after report output; docs/issues/evidence/P2-T034/ restored via git checkout)",
+      "log": "logs/P2-T067/kdoc-consistency-e112e7b.log"
+    },
+    {
+      "name": "u11_cold_build_timing_and_lint",
+      "commit": "e112e7bbaaba95836d36bb48fa90da4588a040b2",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm format && rm -rf apps/admin-web/dist && pnpm --dir apps/admin-web exec vite build && pnpm build && pnpm lint",
+      "exit_code": 0,
+      "result": "PASS (vite build CLI 0.52s / Vite 313ms; root pnpm build 11.37s; pnpm lint 0 errors)",
+      "log": "logs/P2-T067/u11-build-timing.log"
+    },
+    {
+      "name": "db_smoke",
+      "commit": "71b73f9494d1624aa70a55544c6c187ab4caa57d (backend & migrations identical to e112e7b)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PGDATABASE=docfabric_migration_smoke pnpm db:smoke",
+      "exit_code": 0,
+      "result": "PASS (48 migrations, 127 tables, replay/drift/DDL rollback)",
+      "log": "logs/P2-T067/db-smoke.log"
+    },
+    {
+      "name": "db_constraints",
+      "commit": "71b73f9494d1624aa70a55544c6c187ab4caa57d (backend & migrations identical to e112e7b)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm db:constraints",
+      "exit_code": 0,
+      "result": "PASS (docfabric_migration_smoke + docfabric_upgrade_probe)",
+      "log": "logs/P2-T067/db-constraints.log"
+    },
+    {
+      "name": "core_integration",
+      "commit": "71b73f9494d1624aa70a55544c6c187ab4caa57d (backend & contracts identical to e112e7b)",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm core:integration",
+      "exit_code": 0,
+      "result": "PASS (48 migrations, 105 live Publication manifests, 3354 HTTP responses across 175 ops, 5 Org events, 1395 Core events/41 source kinds/60 mutation ops)",
+      "log": "logs/P2-T067/core-integration.log"
+    },
+    {
+      "name": "predecessor_module_real_stack_suites",
+      "commit": "71b73f9494d1624aa70a55544c6c187ab4caa57d",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "admin-search-query-core.mjs (--browser & --space-settings --organization-settings separately), P2-T059-browser.mjs, P2-T060-browser.mjs, p2-t061-acceptance.mjs, p2-t062-acceptance.mjs, p2-t063-acceptance.mjs, p2-t064-acceptance.mjs, p2-t065-acceptance.mjs, search-joint-core.mjs, cross-site-author-core.mjs",
+      "exit_code": 0,
+      "result": "PASS (all suites exited 0 against real PostgreSQL/RustFS/Meilisearch/Core/Worker/Chrome-Chromium-WebKit; site-renderer dist rebuilt cleanly afterward; note standalone site-reader-core.mjs lacks Meilisearch env vars and combined --browser --space-settings archives before FAQ seed)",
+      "log": "logs/P2-T067/"
+    }
+  ],
+  "unverified_and_v1_separation": {
+    "firefox": "NOT_VERIFIED (Firefox 1572 fails to launch inside current macOS sandbox: Could not find profile folder.)",
+    "v1_release_readiness": "P2-E16 exit PASS does NOT equal V1 release readiness; Analytics UTC day-boundary, Portal siteId in data-reader-analytics-config, Asset folder original-byte race observation, and enterprise IdP remain open outside P2-E16."
+  }
+}
