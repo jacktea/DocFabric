@@ -3,13 +3,18 @@ import {
   SendIcon,
   AlertTriangleIcon,
   ArchiveIcon,
+  ArrowDownIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowUpIcon,
   AwardIcon,
+  BanIcon,
   BlocksIcon,
   BookOpenIcon,
   BoxIcon,
+  CalendarClockIcon,
   CalendarIcon,
+  CalendarX2Icon,
   CameraIcon,
   CheckCircle2Icon,
   CheckIcon,
@@ -40,6 +45,7 @@ import {
   GripVerticalIcon,
   HelpCircleIcon,
   HistoryIcon,
+  HomeIcon,
   HourglassIcon,
   IdCardIcon,
   ImageIcon,
@@ -86,9 +92,11 @@ import {
   ThumbsUpIcon,
   Trash2Icon,
   TrendingUpIcon,
+  UnlinkIcon,
   UploadIcon,
   UserIcon,
   UserPlusIcon,
+  UserSearchIcon,
   UsersIcon,
   WrenchIcon,
   XIcon,
@@ -107,12 +115,15 @@ const LUCIDE_ICON_MAP: Record<string, LucideIcon> = {
   architecture: BlocksIcon,
   archive: ArchiveIcon,
   arrow_back: ArrowLeftIcon,
-  attach_file: PaperclipIcon,
+  arrow_downward: ArrowDownIcon,
   arrow_forward: ArrowRightIcon,
+  arrow_upward: ArrowUpIcon,
+  attach_file: PaperclipIcon,
   article: FileTextIcon,
   assignment: ClipboardListIcon,
   auto_stories: BookOpenIcon,
   badge: IdCardIcon,
+  block: BanIcon,
   bolt: ZapIcon,
   broken_image: ImageOffIcon,
   build: WrenchIcon,
@@ -141,6 +152,8 @@ const LUCIDE_ICON_MAP: Record<string, LucideIcon> = {
   edit: PencilIcon,
   edit_document: SquarePenIcon,
   error: AlertCircleIcon,
+  event_busy: CalendarX2Icon,
+  event_repeat: CalendarClockIcon,
   expand_less: ChevronUpIcon,
   expand_more: ChevronDownIcon,
   fact_check: ListChecksIcon,
@@ -161,6 +174,7 @@ const LUCIDE_ICON_MAP: Record<string, LucideIcon> = {
   help_outline: HelpCircleIcon,
   history: HistoryIcon,
   history_toggle_off: HistoryIcon,
+  home: HomeIcon,
   hourglass: HourglassIcon,
   hub: NetworkIcon,
   image: ImageIcon,
@@ -170,10 +184,12 @@ const LUCIDE_ICON_MAP: Record<string, LucideIcon> = {
   insert_photo: ImageIcon,
   integration_instructions: Code2Icon,
   inventory_2: BoxIcon,
+  key: KeyRoundIcon,
   keyboard_return: CornerDownLeftIcon,
   language: GlobeIcon,
   layers: LayersIcon,
   link: Link2Icon,
+  link_off: UnlinkIcon,
   lock: LockIcon,
   manage_search: SearchIcon,
   menu: MenuIcon,
@@ -187,6 +203,7 @@ const LUCIDE_ICON_MAP: Record<string, LucideIcon> = {
   perm_media: ImageIcon,
   person: UserIcon,
   person_add: UserPlusIcon,
+  person_search: UserSearchIcon,
   photo_library: ImagesIcon,
   photo_camera: CameraIcon,
   picture_as_pdf: FileTextIcon,
@@ -238,27 +255,16 @@ export interface ConsoleIconProps {
  * Lucide icons while keeping decorative icons hidden from assistive tech.
  */
 function ConsoleIcon({ name, className, size = 18 }: ConsoleIconProps) {
-  const LucideComponent = LUCIDE_ICON_MAP[name];
-  if (LucideComponent) {
-    return (
-      <LucideComponent
-        size={size}
-        strokeWidth={1.75}
-        className={cn("inline-block shrink-0", className)}
-        aria-hidden="true"
-        focusable="false"
-      />
-    );
-  }
-
+  const LucideComponent = LUCIDE_ICON_MAP[name] ?? HelpCircleIcon;
   return (
-    <span
-      className={cn("material-symbols-outlined", className)}
-      style={{ fontSize: `${size}px` }}
+    <LucideComponent
+      size={size}
+      strokeWidth={1.75}
+      className={cn("inline-block shrink-0", className)}
       aria-hidden="true"
-    >
-      {name}
-    </span>
+      focusable="false"
+      data-unmapped-icon={LUCIDE_ICON_MAP[name] ? undefined : name}
+    />
   );
 }
 

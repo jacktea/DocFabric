@@ -6,22 +6,6 @@
 .document-editor {
   color: var(--console-ink, #263044);
 }
-.editor-action,
-.editor-primary {
-  border-radius: 5px;
-  padding: 5px 9px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.editor-action:hover {
-  background: var(--console-selected, #f1f0ff);
-  color: var(--console-accent, #4936cb);
-}
-.editor-primary {
-  color: white;
-  background: var(--console-accent, #5540d9);
-  border: 1px solid var(--console-accent, #5540d9);
-}
 .document-editor button:disabled {
   opacity: 0.38;
   cursor: not-allowed;
@@ -55,15 +39,6 @@
 .context-occurrence small {
   font-size: 10px;
   opacity: 0.65;
-}
-.editor-input {
-  display: block;
-  border: 1px solid var(--console-line, #d8dbe4);
-  border-radius: 5px;
-  padding: 8px;
-  width: 100%;
-  margin-top: 6px;
-  font-size: 14px;
 }
 .editor-page {
   position: relative;
@@ -757,10 +732,6 @@
   padding: 8px 12px;
   box-shadow: 0 6px 18px #17203340;
 }
-.editor-dialog::backdrop {
-  background: #17203366;
-  backdrop-filter: blur(2px);
-}
 @media (max-width: 1279px) {
   .editor-context {
     width: 180px;
@@ -770,11 +741,6 @@
   .editor-title {
     font-size: 24px;
   }
-}
-.editor-comparison-dialog {
-  width: min(1040px, 94vw);
-  max-height: 90vh;
-  overflow-y: auto;
 }
 .comparison-basis {
   display: inline-flex;
@@ -864,9 +830,6 @@
 @media (max-width: 768px) {
   .comparison-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .editor-comparison-dialog {
-    max-height: 92vh;
   }
 }
 

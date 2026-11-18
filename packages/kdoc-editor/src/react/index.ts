@@ -2,7 +2,6 @@
 // The package root (`@docfabric/kdoc-editor`) exposes only `KdocEditor`; this
 // subpath lets hosts reuse individual content widgets without duplicating them.
 export * from "./chrome/EditorIcon.tsx";
-export * from "./chrome/EditorDialog.tsx";
 export * from "./chrome/IconButton.tsx";
 export * from "./chrome/ImageLightbox.tsx";
 export * from "./chrome/ImageCropModal.tsx";

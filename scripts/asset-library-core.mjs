@@ -29,6 +29,7 @@ import { startObjectStorage } from "./object-storage.mjs";
 // empty block; a non-empty block shows 块菜单 and exposes the insert menu via
 // 在下方添加 (same contract as asset-viewer-core.mjs since the P7/P8 editor
 // updates). Keep the insert-menu business assertions unchanged.
+/** @param {import("playwright").Page} page */
 async function openInsertMenu(page) {
   const handle = page.getByRole("button", { name: /^(插入内容块|块菜单)$/ });
   await handle.waitFor();

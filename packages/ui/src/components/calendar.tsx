@@ -199,6 +199,13 @@ function CalendarDayButton({
     if (modifiers.focused) ref.current?.focus();
   }, [modifiers.focused]);
 
+  const dayNum = String(day.date.getDate());
+  const rawAriaLabel = props["aria-label"];
+  const normalizedAriaLabel =
+    rawAriaLabel && !new RegExp(`\\b${dayNum}\\b`).test(rawAriaLabel)
+      ? `${dayNum}, ${rawAriaLabel}`
+      : rawAriaLabel;
+
   return (
     <Button
       ref={ref}
@@ -220,6 +227,7 @@ function CalendarDayButton({
         className,
       )}
       {...props}
+      aria-label={normalizedAriaLabel}
     />
   );
 }

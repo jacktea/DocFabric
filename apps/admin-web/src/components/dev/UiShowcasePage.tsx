@@ -118,9 +118,8 @@ import {
   type ComboboxOption,
   type ConsoleThemePreference,
 } from "@docfabric/ui";
-import { UiDatePicker } from "../common/DatePicker.tsx";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
-import { UiSelect } from "../common/Select.tsx";
+import { ModalDialog } from "../patterns/index.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 import { ShowcasePatternsSection } from "./ShowcasePatternsSection.tsx";
 
 const COMBOBOX_OPTIONS: ComboboxOption[] = [
@@ -225,7 +224,7 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
   const [menuNotifyChecked, setMenuNotifyChecked] = useState(true);
   const [menuDensity, setMenuDensity] = useState("standard");
 
-  // Legacy compatibility shim verification state
+  // Retired compat shim replacement showcase state
   const [compatSelectValue, setCompatSelectValue] = useState("");
   const [compatDateValue, setCompatDateValue] = useState("2026-11-17");
   const [compatDialogOpen, setCompatDialogOpen] = useState(false);
@@ -250,7 +249,7 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
   return (
     <TooltipProvider>
       <div
-        className="console-page min-h-screen overflow-y-auto bg-background text-foreground"
+        className="console-page h-full overflow-y-auto bg-background text-foreground"
         data-testid="ui-showcase-page"
       >
         <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-xs">
@@ -1091,7 +1090,7 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                     </Table>
                   </div>
 
-                  <Pagination>
+                  <Pagination aria-label="组件基础分页示例">
                     <PaginationContent>
                       <PaginationItem>
                         <PaginationPrevious
@@ -1179,25 +1178,27 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
             </CardContent>
           </Card>
 
-          {/* 7. Legacy Compat Shims & KDoc/ThemePreview Isolation Check */}
+          {/* 7. Unified Pattern Replacements (Retired Compat Shims) & KDoc/ThemePreview Isolation Check */}
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>
-                  7. 旧控件兼容层验证（Select / OverlayDialog / DatePicker）
+                  7. 统一控件收敛验证（SelectControl / ModalDialog /
+                  DatePicker）
                 </CardTitle>
                 <CardDescription>
-                  现有业务页面通过 compat 适配层接入 @docfabric/ui，将在
-                  P2-T057..T066 分批清退。
+                  旧 common/* 与 theme/* 兼容层已在 P2-T066
+                  全面清退，所有管理端统一直接消费 @docfabric/ui 与
+                  components/patterns。
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="compat-select" className="mb-1.5">
-                      UiSelect 兼容层
+                      SelectControl 模式封装
                     </Label>
-                    <UiSelect
+                    <SelectControl
                       id="compat-select"
                       value={compatSelectValue}
                       onChange={setCompatSelectValue}
@@ -1210,9 +1211,9 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                   </div>
                   <div>
                     <Label htmlFor="compat-date" className="mb-1.5">
-                      UiDatePicker 兼容层
+                      共享 DatePicker 组件
                     </Label>
-                    <UiDatePicker
+                    <DatePicker
                       id="compat-date"
                       value={compatDateValue}
                       onChange={setCompatDateValue}
@@ -1225,22 +1226,23 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                     data-testid="showcase-open-compat-dialog"
                     onClick={() => setCompatDialogOpen(true)}
                   >
-                    打开 OverlayDialog 兼容层
+                    打开 ModalDialog 模式弹窗
                   </Button>
                 </div>
                 {compatDialogOpen && (
-                  <OverlayDialog
-                    label="兼容层弹窗验证"
+                  <ModalDialog
+                    label="模式弹窗收敛验证"
                     onClose={() => setCompatDialogOpen(false)}
+                    panelClassName="console-palette w-[min(480px,92vw)] rounded-xl border border-border bg-card text-card-foreground shadow-xl"
                   >
                     <div className="border-b border-border px-5 py-3.5">
                       <h3 className="text-sm font-semibold">
-                        OverlayDialog 兼容层（Radix Dialog 驱动）
+                        ModalDialog 共享模式（Radix Dialog 驱动）
                       </h3>
                     </div>
                     <div className="space-y-3 p-5 text-xs">
                       <p className="text-muted-foreground">
-                        支持 Esc 关闭、Tab 循环、嵌套 OverlayDialog 与焦点恢复。
+                        支持 Esc 关闭、Tab 循环、嵌套 ModalDialog 与焦点恢复。
                       </p>
                       <div className="flex justify-end gap-2">
                         <Button
@@ -1249,7 +1251,7 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                           onClick={() => setCompatNestedDialogOpen(true)}
                           data-testid="showcase-open-compat-nested"
                         >
-                          嵌套兼容弹窗
+                          嵌套模式弹窗
                         </Button>
                         <Button
                           size="sm"
@@ -1260,12 +1262,13 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                       </div>
                     </div>
                     {compatNestedDialogOpen && (
-                      <OverlayDialog
-                        label="内层兼容弹窗"
+                      <ModalDialog
+                        label="内层模式弹窗"
                         onClose={() => setCompatNestedDialogOpen(false)}
+                        panelClassName="console-palette w-[min(360px,88vw)] rounded-xl border border-border bg-card text-card-foreground shadow-xl"
                       >
                         <div className="space-y-3 p-5 text-xs">
-                          <p className="font-semibold">内层兼容弹窗</p>
+                          <p className="font-semibold">内层模式弹窗</p>
                           <Button
                             size="sm"
                             onClick={() => setCompatNestedDialogOpen(false)}
@@ -1273,14 +1276,14 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                             关闭内层
                           </Button>
                         </div>
-                      </OverlayDialog>
+                      </ModalDialog>
                     )}
-                  </OverlayDialog>
+                  </ModalDialog>
                 )}
               </CardContent>
               <CardFooter className="text-xs text-muted-foreground">
-                业务代码禁止直接导入 radix-ui 或 @radix-ui/*（由 lint
-                校验强制）。
+                业务代码禁止直接导入 radix-ui、@radix-ui/* 或旧兼容层（由 lint
+                与测试校验强制）。
               </CardFooter>
             </Card>
 

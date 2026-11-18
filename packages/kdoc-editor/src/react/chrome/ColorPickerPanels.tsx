@@ -56,10 +56,8 @@ function NoColorSwatch({
       title="无"
       aria-label="无"
       aria-pressed={active}
-      className={`flex h-[30px] w-[30px] items-center justify-center rounded-md border bg-white text-slate-400 transition-transform hover:scale-105 ${
-        active
-          ? "ring-2 ring-indigo-500 border-transparent"
-          : "border-slate-200"
+      className={`flex h-[30px] w-[30px] items-center justify-center rounded-md border bg-card text-muted-foreground transition-transform hover:scale-105 ${
+        active ? "ring-2 ring-ring border-transparent" : "border-border"
       }`}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onSelect}
@@ -88,9 +86,7 @@ function FillSwatch({
       aria-label={label}
       aria-pressed={active}
       className={`h-[30px] w-[30px] rounded-md border transition-transform hover:scale-105 ${
-        active
-          ? "ring-2 ring-indigo-500 border-transparent"
-          : "border-slate-200"
+        active ? "ring-2 ring-ring border-transparent" : "border-border"
       }`}
       style={{ backgroundColor: color }}
       onMouseDown={(e) => e.preventDefault()}
@@ -117,10 +113,8 @@ function LetterSwatch({
       title={label}
       aria-label={`文字颜色 ${label}`}
       aria-pressed={active}
-      className={`flex h-[30px] w-[30px] items-center justify-center rounded-md border bg-white text-[13px] font-semibold leading-none transition-transform hover:scale-105 ${
-        active
-          ? "ring-2 ring-indigo-500 border-transparent"
-          : "border-slate-200"
+      className={`flex h-[30px] w-[30px] items-center justify-center rounded-md border bg-card text-[13px] font-semibold leading-none transition-transform hover:scale-105 ${
+        active ? "ring-2 ring-ring border-transparent" : "border-border"
       }`}
       style={{ color }}
       onMouseDown={(e) => e.preventDefault()}
@@ -149,8 +143,8 @@ function PlusTile({
       aria-expanded={active}
       className={`flex h-[30px] w-[30px] items-center justify-center rounded-md text-lg leading-none transition-colors ${
         active
-          ? "bg-indigo-50 text-indigo-600 ring-2 ring-indigo-500"
-          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+          ? "bg-accent text-primary ring-2 ring-ring"
+          : "bg-muted text-muted-foreground hover:bg-muted/80"
       }`}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}

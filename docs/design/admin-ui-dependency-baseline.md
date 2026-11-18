@@ -4,40 +4,40 @@
 
 用户已明确采用最新稳定版本。T053 开工必须重新核对并冻结精确版本，后续按 Spec 管理变动。当前 Node 是 24.12.0，目标为官方列出的最新稳定 LTS **26.13.1**；27 为 Alpha，不选用。Node 类型包随目标主版本对齐。pnpm 当前 10.27.0，目标见下表。
 
-| 依赖 | 仓库当前直接版本 | 本次最新稳定快照 | 用途/范围 |
-| --- | --- | --- | --- |
-| shadcn | 未安装 | 4.23.0 | 本轮技术栈 |
-| tailwindcss | 3.4.17 | 4.3.5 | 本轮技术栈 |
-| @tailwindcss/vite | 未安装 | 4.3.5 | 本轮技术栈 |
-| react | 19.0.0 | 19.3.1 | 本轮技术栈 |
-| react-dom | 19.0.0 | 19.3.1 | 本轮技术栈 |
-| vite | 6.2.0 | 8.3.8 | 本轮技术栈 |
-| @vitejs/plugin-react | 4.3.4 | 6.3.0 | 本轮技术栈 |
-| typescript | 5.9.3 | 7.0.2 | 本轮技术栈 |
-| @types/react | 19.0.10 | 19.3.0 | 本轮技术栈 |
-| @types/react-dom | 19.0.4 | 19.3.0 | 本轮技术栈 |
-| radix-ui | 未安装 | 1.8.1 | 本轮技术栈 |
-| @radix-ui/react-select | 2.4.1 | 2.4.1 | 本轮技术栈 |
-| @radix-ui/react-popover | 1.3.1 | 1.3.1 | 本轮技术栈 |
-| class-variance-authority | 未安装 | 0.7.1 | 本轮技术栈 |
-| clsx | 未安装 | 2.1.1 | 本轮技术栈 |
-| tailwind-merge | 未安装 | 3.7.0 | 本轮技术栈 |
-| tw-animate-css | 未安装 | 1.4.0 | 本轮技术栈 |
-| lucide-react | 未安装 | 1.74.0 | 本轮技术栈 |
-| react-day-picker | 10.0.2 | 10.0.2 | 本轮技术栈 |
-| @tiptap/core | 3.32.0 | 3.34.0 | 本轮技术栈 |
-| @tiptap/react | 3.32.0 | 3.34.0 | 本轮技术栈 |
-| @tiptap/pm | 3.32.0 | 3.34.0 | 本轮技术栈 |
-| prettier | 3.6.2 | 3.10.1 | 本轮技术栈 |
-| playwright | 1.64.1 | 1.65.1 | 本轮技术栈 |
-| @axe-core/playwright | 未安装 | 4.14.0 | 按需引入 |
-| pnpm | 未安装 | 12.21.0 | 本轮技术栈 |
-| @types/node | 24.10.1 | 26.6.6 | 本轮技术栈 |
-| @fontsource/inter | 5.3.0 | 5.3.0 | 本轮技术栈 |
-| material-symbols | 0.48.3 | 0.49.0 | 逐步移除/过渡期间升级 |
-| @tanstack/react-table | 未安装 | 9.3.1 | 按需引入 |
-| sonner | 未安装 | 2.0.8 | 按需引入 |
-| prettier-plugin-astro | 1.1.1 | 1.1.2 | 本轮技术栈 |
+| 依赖                     | 仓库当前直接版本 | 本次最新稳定快照 | 用途/范围             |
+| ------------------------ | ---------------- | ---------------- | --------------------- |
+| shadcn                   | 未安装           | 4.23.0           | 本轮技术栈            |
+| tailwindcss              | 3.4.17           | 4.3.5            | 本轮技术栈            |
+| @tailwindcss/vite        | 未安装           | 4.3.5            | 本轮技术栈            |
+| react                    | 19.0.0           | 19.3.1           | 本轮技术栈            |
+| react-dom                | 19.0.0           | 19.3.1           | 本轮技术栈            |
+| vite                     | 6.2.0            | 8.3.8            | 本轮技术栈            |
+| @vitejs/plugin-react     | 4.3.4            | 6.3.0            | 本轮技术栈            |
+| typescript               | 5.9.3            | 7.0.2            | 本轮技术栈            |
+| @types/react             | 19.0.10          | 19.3.0           | 本轮技术栈            |
+| @types/react-dom         | 19.0.4           | 19.3.0           | 本轮技术栈            |
+| radix-ui                 | 未安装           | 1.8.1            | 本轮技术栈            |
+| @radix-ui/react-select   | 2.4.1            | 2.4.1            | 本轮技术栈            |
+| @radix-ui/react-popover  | 1.3.1            | 1.3.1            | 本轮技术栈            |
+| class-variance-authority | 未安装           | 0.7.1            | 本轮技术栈            |
+| clsx                     | 未安装           | 2.1.1            | 本轮技术栈            |
+| tailwind-merge           | 未安装           | 3.7.0            | 本轮技术栈            |
+| tw-animate-css           | 未安装           | 1.4.0            | 本轮技术栈            |
+| lucide-react             | 未安装           | 1.74.0           | 本轮技术栈            |
+| react-day-picker         | 10.0.2           | 10.0.2           | 本轮技术栈            |
+| @tiptap/core             | 3.32.0           | 3.34.0           | 本轮技术栈            |
+| @tiptap/react            | 3.32.0           | 3.34.0           | 本轮技术栈            |
+| @tiptap/pm               | 3.32.0           | 3.34.0           | 本轮技术栈            |
+| prettier                 | 3.6.2            | 3.10.1           | 本轮技术栈            |
+| playwright               | 1.64.1           | 1.65.1           | 本轮技术栈            |
+| @axe-core/playwright     | 未安装           | 4.14.0           | 按需引入              |
+| pnpm                     | 未安装           | 12.21.0          | 本轮技术栈            |
+| @types/node              | 24.10.1          | 26.6.6           | 本轮技术栈            |
+| @fontsource/inter        | 5.3.0            | 5.3.0            | 本轮技术栈            |
+| material-symbols         | 0.48.3           | 0.49.0           | 逐步移除/过渡期间升级 |
+| @tanstack/react-table    | 未安装           | 9.3.1            | 按需引入              |
+| sonner                   | 未安装           | 2.0.8            | 按需引入              |
+| prettier-plugin-astro    | 1.1.1            | 1.1.2            | 本轮技术栈            |
 
 ## 升级约束
 
@@ -104,3 +104,8 @@
   - **严格服务端分页与隔离边界**：`@tanstack/react-table` 仅由 [TanStackDataTable.tsx](../../apps/admin-web/src/components/patterns/TanStackDataTable.tsx) 导入使用（v9 `useTable` + `tableFeatures({ rowPaginationFeature, rowSortingFeature, rowSelectionFeature })`，强制 `manualPagination: true` 与 `manualSorting: true`，严禁任何客户端分页/排序/过滤 row model），且未从 [patterns/index.ts](../../apps/admin-web/src/components/patterns/index.ts) 重导出；基础列表（如 `VersionManagementView`）保持使用轻量 [DataTable.tsx](../../apps/admin-web/src/components/patterns/DataTable.tsx)，实现构建产物与依赖完全分离（`VersionManagementView-*.js` 不包含 `@tanstack/react-table`）。
   - [check-ui-boundaries.mjs](../../apps/admin-web/scripts/check-ui-boundaries.mjs) 在 `lint`/`test` 期强制禁止除 `TanStackDataTable.tsx` 外的任何业务/模式文件导入 `@tanstack/react-table`，并全仓禁止导入任何客户端排序/分页/过滤 row model。
 - **锁文件、Peer 与 Codegen 零漂移**：安装后执行 `pnpm peers check`（`No peer dependency issues found`）、Prettier 格式化 `pnpm-lock.yaml`、`pnpm codegen && pnpm codegen:check`，`tools/codegen/manifest.json` 仅更新 `package.json`/`pnpm-lock.yaml` 摘要，OpenAPI `0.66.0` / `175` operations 与全部 Go/TS 契约生成物零语义漂移。
+
+## P2-T066 实施冻结结果（2026-11-18）
+
+- **依赖清退与单 React 收口**：从 [apps/admin-web/package.json](../../apps/admin-web/package.json) 与 [apps/admin-web/src/main.tsx](../../apps/admin-web/src/main.tsx) 移除 `material-symbols` (`0.49.0`) 及字体 CSS 导入，全量图标由 `packages/ui/src/components/icon.tsx` 映射到 `lucide-react@1.74.0`（137 项显式映射 + `HelpCircleIcon` SVG 回退）。刷新 `pnpm-lock.yaml` 并执行 `pnpm peers check`（`No peer dependency issues found`）与 `pnpm why react react-dom -r`（工作区仅解析唯一 `react@19.3.1` 与 `react-dom@19.3.1`），`pnpm codegen && pnpm codegen:check` 后 `tools/codegen/manifest.json` 仅同步 `pnpm-lock.yaml` SHA-256，Go/TS 契约零漂移。
+- **全局边界收口**：删除 11 个遗留 `common/*`/`theme/*`/`dialogA11y` 兼容层并撤销 `@docfabric/kdoc-editor/react` 的 `EditorDialog` 导出，同时在 [check-ui-boundaries.mjs](../../apps/admin-web/scripts/check-ui-boundaries.mjs) 接入全量 `admin-ui-migration-inventory.json`（155 现存 TSX + 3 保留 TS 辅助件 + 11 `retired_shims`）与原生 HTML/SVG/`contenteditable` 白名单约束，覆盖 `pnpm lint` 与 `pnpm test`。

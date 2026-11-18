@@ -1,7 +1,7 @@
 {
   "date": "2026-11-18",
   "baseline": "3b1b1b96f5add9541500aa891e918b54fb10f093",
-  "scope": "All existing admin TSX plus shared editor React TSX; future implementation refreshes entries and covers related CSS/TS/service behavior via module specs. No migration completed.",
+  "scope": "All active admin-web, kdoc-editor, and @docfabric/ui TSX modules (plus 3 retained helper .ts specs from T061/064/065) closed under Tier 3 cleanup; retired legacy shims moved to retired_shims.",
   "files": [
     {
       "path": "apps/admin-web/src/App.tsx",
@@ -130,20 +130,20 @@
       "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
     {
-      "path": "apps/admin-web/src/components/assets/AssetPreview.tsx",
-      "issue": "P2-T061",
-      "status": "Done",
-      "baseline_sha256": "e86e536982bbe0f6323497ba439f154b4ec1a0a1d65f206e56bde6afc17af86f",
-      "evidence": "docs/issues/evidence/P2-T061.md",
-      "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
-    },
-    {
       "path": "apps/admin-web/src/components/assets/assetPreview.ts",
       "issue": "P2-T061",
       "status": "Done",
       "baseline_sha256": "60b52ddcb110c63b699b2037fb7cce87b4ad7ed8f6069d240d37531b6ae9c4db",
       "evidence": "docs/issues/evidence/P2-T061.md",
       "p2_t061_note": "Attributed during P2-T061: preview descriptor/store host re-exports kept on @docfabric/kdoc-editor/core (engine-side store, not a legacy UI shim); logic unchanged, consumers migrated in the same task."
+    },
+    {
+      "path": "apps/admin-web/src/components/assets/AssetPreview.tsx",
+      "issue": "P2-T061",
+      "status": "Done",
+      "baseline_sha256": "e86e536982bbe0f6323497ba439f154b4ec1a0a1d65f206e56bde6afc17af86f",
+      "evidence": "docs/issues/evidence/P2-T061.md",
+      "p2_t061_note": "Migrated to @docfabric/ui (Dialog/Sheet/Progress/Button/Input/Table/ConsoleIcon) and components/patterns (AsyncState/SelectControl/PaginationBar) while keeping server-side queryAssets cursor paging, exact-version derived previews with visible-range lazy loading, SVG original-bytes direct preview, AltText default/override, idempotent upload retry and old-publication version pinning untouched."
     },
     {
       "path": "apps/admin-web/src/components/assets/AssetViewer.tsx",
@@ -170,58 +170,17 @@
       "p2_t057_note": "Migrated to @docfabric/ui Card/Input/Button/Alert/Separator/ConsoleIcon and patterns FormField with semantic <main>/<h1> hierarchy, multi-org selection, back-to-login password clear, SSO check, and zero credential persistence."
     },
     {
-      "path": "apps/admin-web/src/components/common/ConsoleLayout.tsx",
+      "path": "apps/admin-web/src/components/dev/ShowcasePatternsSection.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "baseline_sha256": "eb180c45893030b9c4834275a731ce8352f86d43525f86a890d68d2aaed958cf",
-      "evidence": "docs/issues/evidence/P2-T056.md",
-      "compat_shim_retire": "P2-T066",
-      "p2_t056_note": "Converged onto @/components/patterns (PageShell, PageHeader, DetailHeader, DetailTabs, Section) while keeping legacy symbols for P2-T057..P2-T065 callers until P2-T066 removal."
+      "evidence": "docs/issues/evidence/P2-T056.md"
     },
     {
-      "path": "apps/admin-web/src/components/common/DatePicker.tsx",
-      "issue": "P2-T055",
-      "status": "Done",
-      "baseline_sha256": "7d9f47ff9e5b4664877a119cc4efe4d1c265c378154933fac0d56ba5f8fb69f1",
-      "evidence": "docs/issues/evidence/P2-T055.md",
-      "compat_shim_retire": "P2-T066",
-      "p2_t055_note": "Compat shim delegating to @docfabric/ui DatePicker (Popover + Calendar zhCN) with zero direct Radix/react-day-picker imports in admin-web; scheduled for caller cleanup & removal in P2-T066."
-    },
-    {
-      "path": "apps/admin-web/src/components/common/Icon.tsx",
-      "issue": "P2-T055",
-      "status": "Done",
-      "baseline_sha256": "0005cafbd83dc7043548aa6a8c929d50082bfb802b15766337249794b7433bf3",
-      "evidence": "docs/issues/evidence/P2-T055.md",
-      "compat_shim_retire": "P2-T066",
-      "p2_t055_note": "Compat shim re-exporting ConsoleIcon (lucide-react 1.74.0 mapping) from @docfabric/ui."
-    },
-    {
-      "path": "apps/admin-web/src/components/common/ListStates.tsx",
+      "path": "apps/admin-web/src/components/dev/UiShowcasePage.tsx",
       "issue": "P2-T056",
       "status": "Done",
-      "baseline_sha256": "2a28540a362cc8362e8e7877744e8fad09a31aefcda370c9c84a962e81179f37",
       "evidence": "docs/issues/evidence/P2-T056.md",
-      "compat_shim_retire": "P2-T066",
-      "p2_t056_note": "Converged ViewSkeleton, ViewEmptyState, ViewErrorState, and TableLoadFooter onto patterns AsyncState & PaginationBar while keeping listStates.ts pure contracts and legacy exports until P2-T066."
-    },
-    {
-      "path": "apps/admin-web/src/components/common/OverlayDialog.tsx",
-      "issue": "P2-T055",
-      "status": "Done",
-      "baseline_sha256": "7744b9901722065efc44c2cb6326148a55dc954c4e6165d36286f1758b6b0613",
-      "evidence": "docs/issues/evidence/P2-T055.md",
-      "compat_shim_retire": "P2-T066",
-      "p2_t055_note": "Compat shim delegating to @docfabric/ui Dialog (unpositioned overlay mode) with focus capture/restoration & Portal stack; remove in P2-T066 after modal migrations."
-    },
-    {
-      "path": "apps/admin-web/src/components/common/Select.tsx",
-      "issue": "P2-T055",
-      "status": "Done",
-      "baseline_sha256": "4cbf741c6989faaab6cdf77b22efc07e00be2e78fc378189a99e5d9f635269a7",
-      "evidence": "docs/issues/evidence/P2-T055.md",
-      "compat_shim_retire": "P2-T066",
-      "p2_t055_note": "Compat shim delegating to @docfabric/ui Select (empty sentinel encoding) with zero direct Radix imports in admin-web; remove in P2-T066."
+      "p2_t066_note": "Migrated Showcase section 7 from common shims to SelectControl/DatePicker/ModalDialog in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/documents/CreateDocumentModal.tsx",
@@ -285,7 +244,8 @@
       "status": "Done",
       "baseline_sha256": "416e1602ebdb97c3bd2d5daec466ae54bc4f2ca01de0d973fc63d300dc6795c2",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
@@ -294,7 +254,8 @@
       "baseline_sha256": "690f27cce0e705162bf48aeec40229312826db28a0d1d0a8496d8881a244795f",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t065_note": "Conflict/recovery banners migrated to Alert + StatusBadge, 4 native confirm/window.confirm prompts replaced with ConfirmAction AlertDialog, history dialog migrated to ModalDialog/AsyncState/StatusBadge, and preview Esc ignores open dialogs."
+      "p2_t065_note": "Conflict/recovery banners migrated to Alert + StatusBadge, 4 native confirm/window.confirm prompts replaced with ConfirmAction AlertDialog, history dialog migrated to ModalDialog/AsyncState/StatusBadge, and preview Esc ignores open dialogs.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
@@ -302,7 +263,8 @@
       "status": "Done",
       "baseline_sha256": "f68abbb0bcaf28ed516f626cb83d419b968e0db98b5b028bbfc6e12e1e6f1e99",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/editor/DraftComparison.tsx",
@@ -318,15 +280,8 @@
       "status": "Done",
       "baseline_sha256": "480f08eef3a96fec43e9db0000854d689931306752942165dfd2a1c8cb313432",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
-    },
-    {
-      "path": "apps/admin-web/src/components/editor/RevisionReview.tsx",
-      "issue": "P2-T065",
-      "status": "Done",
-      "baseline_sha256": "a1cb3e6a1230068b26fb12cc54218289d83c878cc19466ca8ec75c7d6fe75296",
-      "evidence": "docs/issues/evidence/P2-T065.md",
-      "p2_t065_note": "Migrated off common/Icon shim to @docfabric/ui and patterns (AsyncState/FormField/Section/StatusBadge); keeps prepareKdocPreview + .kdoc-body full-text rendering via revisionFullText.ts, target/base revision switching with canApprove pinned to exact reviewRevision, required return reason, 412/409 input retention and no publish on approval."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/editor/revisionFullText.ts",
@@ -335,6 +290,14 @@
       "baseline_sha256": "fca49674f6eaec24949e4dbdf058d1e9627562ed675da62f536e0e8456dfe79d",
       "evidence": "docs/issues/evidence/P2-T065.md",
       "p2_t065_note": "Attributed during P2-T065: immutable revision full-text KDoc assembly and block-id normalization kept intact and verified alongside RevisionReview and kdoc-render-consistency."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/RevisionReview.tsx",
+      "issue": "P2-T065",
+      "status": "Done",
+      "baseline_sha256": "a1cb3e6a1230068b26fb12cc54218289d83c878cc19466ca8ec75c7d6fe75296",
+      "evidence": "docs/issues/evidence/P2-T065.md",
+      "p2_t065_note": "Migrated off common/Icon shim to @docfabric/ui and patterns (AsyncState/FormField/Section/StatusBadge); keeps prepareKdocPreview + .kdoc-body full-text rendering via revisionFullText.ts, target/base revision switching with canApprove pinned to exact reviewRevision, required return reason, 412/409 input retention and no publish on approval."
     },
     {
       "path": "apps/admin-web/src/components/editor/useCrossSiteDocumentLinks.tsx",
@@ -366,14 +329,8 @@
       "baseline_sha256": "a890ce6633a60dedd8b4b70b308d16b4d6a1b24f5ff66d2dfd2882f57cda471a",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t065_note": "Replaced 2 native window.confirm calls with ConfirmAction AlertDialog, separated persistent inline conflict Alert + same-approved-basis guard + KdocDiffView + secondary discard/overwrite confirms + history diff toggle, and added variant='ghost' size='xs' on preview button for AA contrast."
-    },
-    {
-      "path": "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
-      "issue": "P2-T059",
-      "status": "Done",
-      "baseline_sha256": "74af5de536ee451a5fa0c0486660f98ac10f4a0461e2f7bc09d1f58213696159",
-      "evidence": "docs/issues/evidence/P2-T059.md"
+      "p2_t065_note": "Replaced 2 native window.confirm calls with ConfirmAction AlertDialog, separated persistent inline conflict Alert + same-approved-basis guard + KdocDiffView + secondary discard/overwrite confirms + history diff toggle, and added variant='ghost' size='xs' on preview button for AA contrast.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/faqs/faqList.ts",
@@ -382,6 +339,13 @@
       "baseline_sha256": "92dca0a188736947cca4dc3be97a4998fd00c86effd4681621ed8feff8618af6",
       "evidence": "docs/issues/evidence/P2-T059.md",
       "p2_t059_note": "纯列表投影与分类辅助逻辑沿用原实现，纳入边界审计。"
+    },
+    {
+      "path": "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
+      "issue": "P2-T059",
+      "status": "Done",
+      "baseline_sha256": "74af5de536ee451a5fa0c0486660f98ac10f4a0461e2f7bc09d1f58213696159",
+      "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
       "path": "apps/admin-web/src/components/governance/GovernanceDashboardView.tsx",
@@ -543,6 +507,93 @@
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
+      "path": "apps/admin-web/src/components/patterns/AsyncState.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/ConfirmAction.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/DataTable.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/FilterToolbar.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/FormActions.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/FormField.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/ModalDialog.tsx",
+      "issue": "P2-T064",
+      "status": "Done",
+      "baseline_sha256": "14644542a39915e13a34eb2d9a2fe7d6d36cb5f1532c2f9fb55419fd5e9b0fbd",
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Replacement for the legacy common/OverlayDialog shim in the FAQ/Snippet editor surfaces (shared Radix Dialog + opener focus restoration)."
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/OverlayFocusRestorer.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/PageHeader.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/PaginationBar.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/Section.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/SelectControl.tsx",
+      "issue": "P2-T060",
+      "status": "Done",
+      "baseline_sha256": null,
+      "evidence": "docs/issues/evidence/P2-T060.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/StatusBadge.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/TanStackDataTable.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T056.md"
+    },
+    {
       "path": "apps/admin-web/src/components/search/HighlightText.tsx",
       "issue": "P2-T057",
       "status": "Done",
@@ -565,13 +616,6 @@
       "baseline_sha256": "69c545a01dc448b11a1d31012f77d376debaba0caaffa0c3911719aeaeb1f41b",
       "evidence": "docs/issues/evidence/P2-T057.md",
       "p2_t057_note": "Migrated onto patterns ListPage, FilterToolbar, AsyncState, StatusBadge, PaginationBar, and @docfabric/ui Card/Button/ConsoleIcon with AbortController + sequence guard against stale responses."
-    },
-    {
-      "path": "apps/admin-web/src/components/patterns/SelectControl.tsx",
-      "issue": "P2-T060",
-      "status": "Done",
-      "baseline_sha256": null,
-      "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
       "path": "apps/admin-web/src/components/settings/ProjectSettingsView.tsx",
@@ -713,7 +757,8 @@
       "baseline_sha256": "8224014eebe050b30c39bfbc3b702eaab6b4bba6a9b52db99fdfe1bfdbc60f2c",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t065_note": "Added 412/409 'conflict' save state pausing autosave while retaining input, persistent inline conflict Alert, ModalDialog + KdocDiffView + same-approved-basis check, ConfirmAction discard/overwrite/dirty-back/locale confirms, history diff toggle, and variant='ghost' size='xs' on preview button."
+      "p2_t065_note": "Added 412/409 'conflict' save state pausing autosave while retaining input, persistent inline conflict Alert, ModalDialog + KdocDiffView + same-approved-basis check, ConfirmAction discard/overwrite/dirty-back/locale confirms, history diff toggle, and variant='ghost' size='xs' on preview button.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/snippets/SnippetManagementView.tsx",
@@ -755,7 +800,8 @@
       "issue": "P2-T060",
       "status": "Done",
       "baseline_sha256": "486dedcf65871f0d81389b5927c0e12880dfc218ce8b6696394767eaebe56320",
-      "evidence": "docs/issues/evidence/P2-T060.md"
+      "evidence": "docs/issues/evidence/P2-T060.md",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceListView.tsx",
@@ -817,23 +863,6 @@
       "p2_t057_note": "Verified entry styling import order (tokens/styles before App/ThemeProvider) across all 4 console themes and system preference; no markup changes required."
     },
     {
-      "path": "apps/admin-web/src/theme/ThemeProvider.tsx",
-      "issue": "P2-T055",
-      "status": "Done",
-      "baseline_sha256": "34196c826ad3d65f0c41915db93284ff83dfde34e6c211ceac6595f907cefdc3",
-      "evidence": "docs/issues/evidence/P2-T055.md",
-      "compat_shim_retire": "P2-T066",
-      "p2_t055_note": "Re-exports ThemeProvider / useTheme from @docfabric/ui/theme preserving pine/slate/warm/midnight + system persistence and semantic CSS tokens."
-    },
-    {
-      "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "e6d658d50bde1cb94c2896f6a6c675494debe14a3e45105c07d22fb9832f5f4c",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
-    },
-    {
       "path": "packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",
       "issue": "P2-T064",
       "status": "Done",
@@ -847,7 +876,8 @@
       "status": "Done",
       "baseline_sha256": "4a2547408c23cb6863dc8dbee29ebf040e12814beed963a58333a6f928faa491",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/ColorPickerPanels.tsx",
@@ -855,7 +885,8 @@
       "status": "Done",
       "baseline_sha256": "6f5c825d09b14466dcadc4f8757a6a7249fd7a27314a2dfb3a61baeef78861e8",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/DocumentToc.tsx",
@@ -871,7 +902,8 @@
       "status": "Done",
       "baseline_sha256": "0f270e7d8abcc63aaf102b8f02dc2ac07e53dd0af8883677fa542a406cc97f12",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/EditorIcon.tsx",
@@ -895,7 +927,8 @@
       "status": "Done",
       "baseline_sha256": "444a07f548a6a9a903eeff02ec20a80c33bbaa7a909042878625be70a62d9eab",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/ImageLightbox.tsx",
@@ -920,7 +953,8 @@
       "status": "Done",
       "baseline_sha256": "6efd13bec1738c5cc7139c9183f8b80f0e3e41aa9995f6ec975139d12752fda2",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/TableInsertGuide.tsx",
@@ -928,7 +962,8 @@
       "status": "Done",
       "baseline_sha256": "f3fa085296f42a23cd1f3404fcaf0a753c7f4f3ec82e422b31e3468b59e3a778",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/TablePopToolbar.tsx",
@@ -936,15 +971,204 @@
       "status": "Done",
       "baseline_sha256": "8aab68673ad5ea840bf2e8024a28fc6ea2dec400a52169194677b307be8a0872",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
     },
     {
-      "path": "apps/admin-web/src/components/patterns/ModalDialog.tsx",
+      "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "14644542a39915e13a34eb2d9a2fe7d6d36cb5f1532c2f9fb55419fd5e9b0fbd",
+      "baseline_sha256": "e6d658d50bde1cb94c2896f6a6c675494debe14a3e45105c07d22fb9832f5f4c",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Replacement for the legacy common/OverlayDialog shim in the FAQ/Snippet editor surfaces (shared Radix Dialog + opener focus restoration)."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
+    },
+    {
+      "path": "packages/ui/src/components/alert-dialog.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/alert.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/badge.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/button.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/calendar.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/card.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/checkbox.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/combobox.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/date-picker.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/dialog.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/dropdown-menu.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/field.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/icon.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T066.md",
+      "p2_t066_note": "Expanded Lucide ICON_MAP (+9 icons, 137 total) and removed material-symbols span fallback."
+    },
+    {
+      "path": "packages/ui/src/components/input.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/label.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/pagination.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/popover.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/progress.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/radio-group.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/scroll-area.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/select.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/separator.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/sheet.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/skeleton.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/sonner.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/switch.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/table.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/tabs.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/textarea.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/components/tooltip.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "packages/ui/src/theme/ThemeProvider.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "evidence": "docs/issues/evidence/P2-T055.md"
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",
@@ -1116,6 +1340,125 @@
       "webkit": "pass (27.2 representative chain, 0 pageerrors)",
       "firefox": "NOT_VERIFIED (1572 sandbox profile error, exit 1)",
       "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+    }
+  },
+  "retired_shims": [
+    {
+      "path": "apps/admin-web/src/components/common/ConsoleLayout.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "baseline_sha256": "eb180c45893030b9c4834275a731ce8352f86d43525f86a890d68d2aaed958cf",
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t056_note": "Converged onto @/components/patterns (PageShell, PageHeader, DetailHeader, DetailTabs, Section) while keeping legacy symbols for P2-T057..P2-T065 callers until P2-T066 removal.",
+      "retired_in": "P2-T066",
+      "replacement": "apps/admin-web/src/components/patterns/index.ts"
+    },
+    {
+      "path": "apps/admin-web/src/components/common/DatePicker.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "baseline_sha256": "7d9f47ff9e5b4664877a119cc4efe4d1c265c378154933fac0d56ba5f8fb69f1",
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Compat shim delegating to @docfabric/ui DatePicker (Popover + Calendar zhCN) with zero direct Radix/react-day-picker imports in admin-web; scheduled for caller cleanup & removal in P2-T066.",
+      "retired_in": "P2-T066",
+      "replacement": "@docfabric/ui"
+    },
+    {
+      "path": "apps/admin-web/src/components/common/datePickerModel.ts",
+      "retired_in": "P2-T066",
+      "replacement": "@docfabric/ui/components/date-picker-model"
+    },
+    {
+      "path": "apps/admin-web/src/components/common/dialogA11y.ts",
+      "retired_in": "P2-T066",
+      "replacement": "apps/admin-web/src/components/patterns/OverlayFocusRestorer.tsx + @docfabric/ui Dialog"
+    },
+    {
+      "path": "apps/admin-web/src/components/common/Icon.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "baseline_sha256": "0005cafbd83dc7043548aa6a8c929d50082bfb802b15766337249794b7433bf3",
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Compat shim re-exporting ConsoleIcon (lucide-react 1.74.0 mapping) from @docfabric/ui.",
+      "retired_in": "P2-T066",
+      "replacement": "@docfabric/ui"
+    },
+    {
+      "path": "apps/admin-web/src/components/common/ListStates.tsx",
+      "issue": "P2-T056",
+      "status": "Done",
+      "baseline_sha256": "2a28540a362cc8362e8e7877744e8fad09a31aefcda370c9c84a962e81179f37",
+      "evidence": "docs/issues/evidence/P2-T056.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t056_note": "Converged ViewSkeleton, ViewEmptyState, ViewErrorState, and TableLoadFooter onto patterns AsyncState & PaginationBar while keeping listStates.ts pure contracts and legacy exports until P2-T066.",
+      "retired_in": "P2-T066",
+      "replacement": "apps/admin-web/src/components/patterns/index.ts"
+    },
+    {
+      "path": "apps/admin-web/src/components/common/OverlayDialog.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "baseline_sha256": "7744b9901722065efc44c2cb6326148a55dc954c4e6165d36286f1758b6b0613",
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Compat shim delegating to @docfabric/ui Dialog (unpositioned overlay mode) with focus capture/restoration & Portal stack; remove in P2-T066 after modal migrations.",
+      "retired_in": "P2-T066",
+      "replacement": "apps/admin-web/src/components/patterns/index.ts"
+    },
+    {
+      "path": "apps/admin-web/src/components/common/Select.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "baseline_sha256": "4cbf741c6989faaab6cdf77b22efc07e00be2e78fc378189a99e5d9f635269a7",
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Compat shim delegating to @docfabric/ui Select (empty sentinel encoding) with zero direct Radix imports in admin-web; remove in P2-T066.",
+      "retired_in": "P2-T066",
+      "replacement": "apps/admin-web/src/components/patterns/index.ts"
+    },
+    {
+      "path": "apps/admin-web/src/theme/consoleThemes.ts",
+      "retired_in": "P2-T066",
+      "replacement": "@docfabric/ui/theme"
+    },
+    {
+      "path": "apps/admin-web/src/theme/ThemeProvider.tsx",
+      "issue": "P2-T055",
+      "status": "Done",
+      "baseline_sha256": "34196c826ad3d65f0c41915db93284ff83dfde34e6c211ceac6595f907cefdc3",
+      "evidence": "docs/issues/evidence/P2-T055.md",
+      "compat_shim_retire": "P2-T066",
+      "p2_t055_note": "Re-exports ThemeProvider / useTheme from @docfabric/ui/theme preserving pine/slate/warm/midnight + system persistence and semantic CSS tokens.",
+      "retired_in": "P2-T066",
+      "replacement": "@docfabric/ui"
+    },
+    {
+      "path": "packages/kdoc-editor/src/react/chrome/dialogA11y.ts",
+      "retired_in": "P2-T066",
+      "replacement": "@docfabric/ui/components/dialog"
+    }
+  ],
+  "p2_t066_cleanup": {
+    "date": "2026-11-18",
+    "status": "Done",
+    "evidence": "docs/issues/evidence/P2-T066.md",
+    "summary": "Retired 11 legacy common/* and theme/* shims (including packages/kdoc-editor/src/react/chrome/dialogA11y.ts and EditorDialog export), removed material-symbols and legacy CSS palette/dark-mode overrides from apps/admin-web/src/index.css and packages/kdoc-editor/src/core/styles.css, cleaned remaining SpaceDetailView/UiShowcasePage/editor/faq/snippet legacy classes, expanded @docfabric/ui lucide icon map (+9 icons to 137) without fallback spans, fixed Showcase scroll/axe compliance and nested ModalDialog Esc layer guard, closed 100% active TSX coverage (155 TSX + 3 helper TS, 11 retired_shims) in inventory, and enforced global boundary/whitelist checks in check-ui-boundaries.mjs.",
+    "checks": {
+      "format": "pass",
+      "toolchain_check": "pass (Go 1.25.5, Node 24.12.0, pnpm 12.21.0, TS 5.9.3)",
+      "lint": "pass (root prettier + root tsc + go vet + all workspace packages + check-ui-boundaries.mjs)",
+      "test": "pass (root 87 + admin-web 503 + site-renderer 62 + kdoc-editor 59 + kdoc-renderer 19 + kdoc-tiptap 117 + ui 9 + Go 10 packages)",
+      "build": "pass (all upstream packages + kdoc-editor + admin-web Vite 8.3.8 + site-renderer)",
+      "validate_contracts": "pass (X11 3/3 + 7 schema/contract suites)",
+      "codegen_check": "pass (0.66.0, 175 operations; pnpm-lock.yaml hash synced with zero Go/TS/OpenAPI semantic drift)",
+      "peers_check": "pass (0 conflicts)",
+      "react_single_instance": "pass (react@19.3.1, react-dom@19.3.1)",
+      "ui_showcase_chromium": "pass (4 themes pine/slate/warm/midnight + system + 1440/390px 0 overflow + @axe-core/playwright 0 violations + Section 7 SelectControl/DatePicker/nested ModalDialog Esc)",
+      "kdoc_render_consistency": "pass (9/9 groups)",
+      "deferred": ["DEFERRED_TO_T067"]
     }
   }
 }

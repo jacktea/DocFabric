@@ -66,9 +66,11 @@ test("index.css uses CSS-first @theme inline tokens, explicit @source coverage, 
   );
   assert.match(css, /@theme\s+inline\s*\{/);
   assert.match(css, /--color-surface:/);
-  assert.match(css, /--color-brand-600:/);
-  assert.match(css, /--color-indigo-600:/);
-  assert.match(css, /--color-slate-50:/);
+  assert.doesNotMatch(css, /--color-brand-600:/);
+  assert.doesNotMatch(css, /--color-indigo-600:/);
+  assert.doesNotMatch(css, /--color-slate-50:/);
+  assert.doesNotMatch(css, /\.material-symbols-outlined/);
+  assert.doesNotMatch(css, /:root\[data-console-appearance="dark"\]/);
   assert.match(css, /border-color:\s*var\(--console-line/);
   assert.match(css, /button:not\(:disabled\)/);
 });

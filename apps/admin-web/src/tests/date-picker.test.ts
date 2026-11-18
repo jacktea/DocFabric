@@ -9,7 +9,7 @@ import {
   isIsoDateWithinBounds,
   parseIsoDate,
   resolveCalendarYearBounds,
-} from "../components/common/datePickerModel.ts";
+} from "@docfabric/ui/components/date-picker-model";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -78,14 +78,19 @@ test("datePickerModel: resolveCalendarYearBounds expands around selected and bou
   assert.equal(expanded.endMonth.getFullYear(), 2042);
 });
 
-test("UiDatePicker delegates to @docfabric/ui DatePicker and replaces native date inputs without direct Radix imports", () => {
-  const pickerSource = fs.readFileSync(
-    path.resolve(__dirname, "../components/common/DatePicker.tsx"),
-    "utf8",
+test("@docfabric/ui DatePicker replaces retired common/DatePicker shim and native date inputs without direct Radix imports", () => {
+  assert.equal(
+    fs.existsSync(
+      path.resolve(__dirname, "../components/common/DatePicker.tsx"),
+    ),
+    false,
   );
-  assert.match(pickerSource, /@docfabric\/ui\/components\/date-picker/);
-  assert.doesNotMatch(pickerSource, /@radix-ui\//);
-  assert.doesNotMatch(pickerSource, /\bindigo-\d+/);
+  assert.equal(
+    fs.existsSync(
+      path.resolve(__dirname, "../components/common/datePickerModel.ts"),
+    ),
+    false,
+  );
 
   const uiDatePickerSource = fs.readFileSync(
     path.resolve(

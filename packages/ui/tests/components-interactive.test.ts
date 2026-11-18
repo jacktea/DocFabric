@@ -788,3 +788,45 @@ test("Dialog, AlertDialog, Sheet, Popover, Select, DropdownMenu, Tabs, Tooltip, 
     await dom.cleanup();
   }
 });
+
+test("ConsoleIcon maps complete admin icon names to Lucide SVGs with HelpCircleIcon fallback", async () => {
+  const names = [
+    "arrow_downward",
+    "arrow_upward",
+    "block",
+    "event_busy",
+    "event_repeat",
+    "home",
+    "key",
+    "link_off",
+    "person_search",
+  ] as const;
+
+  const dom = await mountInDom(
+    React.createElement(
+      "div",
+      null,
+      ...names.map((name) =>
+        React.createElement(ConsoleIcon, { key: name, name, size: 16 }),
+      ),
+      React.createElement(ConsoleIcon, {
+        name: "unknown_custom_icon_name",
+        size: 16,
+      }),
+    ),
+  );
+  try {
+    assert.equal(dom.document.querySelectorAll("svg").length, names.length + 1);
+    assert.equal(
+      dom.document.querySelectorAll(".material-symbols-outlined").length,
+      0,
+    );
+    const fallback = dom.document.querySelector(
+      '[data-unmapped-icon="unknown_custom_icon_name"]',
+    );
+    assert.ok(fallback);
+    assert.equal(fallback.tagName.toLowerCase(), "svg");
+  } finally {
+    await dom.cleanup();
+  }
+});

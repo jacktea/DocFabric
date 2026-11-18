@@ -14,11 +14,7 @@ import type {
   SpaceStats,
   SpaceDirectGrant,
 } from "../../types.ts";
-import {
-  ConsoleDetailHeader,
-  ConsoleDetailTabs,
-  ConsoleStatusBadge,
-} from "../common/ConsoleLayout.tsx";
+import { DetailHeader, DetailTabs, StatusBadge } from "../patterns/index.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { viewErrorFrom, type ViewError } from "../common/listStates.ts";
 
@@ -302,7 +298,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
       <div className="console-container space-y-5">
         {/* 顶部面包屑、统一详情页头与标签导航 */}
         <div className="space-y-4">
-          <ConsoleDetailHeader
+          <DetailHeader
             projectName={currentProject.name}
             parentLabel="知识空间"
             currentLabel={space.name}
@@ -316,9 +312,9 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             headingRef={headingRef}
             badges={
               isArchived ? (
-                <ConsoleStatusBadge tone="neutral">已归档</ConsoleStatusBadge>
+                <StatusBadge tone="neutral">已归档</StatusBadge>
               ) : (
-                <ConsoleStatusBadge tone="success">活跃</ConsoleStatusBadge>
+                <StatusBadge tone="success">活跃</StatusBadge>
               )
             }
             description={space.description || undefined}
@@ -347,7 +343,7 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
             }
           />
 
-          <ConsoleDetailTabs
+          <DetailTabs
             ariaLabel="空间详情标签页"
             activeTab={activeTab}
             onChange={(tab) => {

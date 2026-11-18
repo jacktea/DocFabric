@@ -54,9 +54,7 @@ function Swatch({
       aria-label={label}
       aria-pressed={active}
       className={`h-[26px] w-[26px] rounded-md border transition-transform hover:scale-105 ${
-        active
-          ? "ring-2 ring-indigo-500 border-transparent"
-          : "border-slate-200"
+        active ? "ring-2 ring-ring border-transparent" : "border-border"
       }`}
       style={{ backgroundColor: color }}
       onClick={onSelect}
@@ -91,14 +89,16 @@ export function BorderPanelContent({
   return (
     <div
       data-testid="border-panel"
-      className="w-[320px] shrink-0 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xl"
+      className="w-[320px] shrink-0 rounded-2xl border border-border bg-card text-card-foreground p-4 shadow-2xl"
     >
       <div className="mb-2 flex items-center justify-between">
-        <div className="text-[11px] font-medium text-slate-500">{label}</div>
+        <div className="text-[11px] font-medium text-muted-foreground">
+          {label}
+        </div>
         <Button
           variant="ghost"
           type="button"
-          className="text-[11px] text-slate-400 hover:text-indigo-600"
+          className="text-[11px] text-muted-foreground hover:text-primary"
           onClick={() => {
             setCustomOpen(false);
             onReset();
@@ -117,8 +117,8 @@ export function BorderPanelContent({
             aria-pressed={value.style === option.value}
             className={`h-8 flex-1 rounded-md border text-xs transition-colors ${
               value.style === option.value
-                ? "border-indigo-500 bg-indigo-50 text-indigo-700 font-medium"
-                : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                ? "border-primary bg-accent text-accent-foreground font-medium"
+                : "border-border text-muted-foreground hover:bg-muted"
             }`}
             onClick={() => onChange(withPatch(value, { style: option.value }))}
           >
@@ -127,7 +127,7 @@ export function BorderPanelContent({
         ))}
       </div>
 
-      <div className="mt-3 text-[11px] text-slate-500">粗细</div>
+      <div className="mt-3 text-[11px] text-muted-foreground">粗细</div>
       <div className="mt-1 flex gap-1">
         {BORDER_WIDTH_OPTIONS.map((width) => (
           <Button
@@ -138,8 +138,8 @@ export function BorderPanelContent({
             aria-pressed={value.width === width}
             className={`h-8 flex-1 rounded-md border text-xs transition-colors ${
               value.width === width
-                ? "border-indigo-500 bg-indigo-50 text-indigo-700 font-medium"
-                : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                ? "border-primary bg-accent text-accent-foreground font-medium"
+                : "border-border text-muted-foreground hover:bg-muted"
             } ${enabled ? "" : "opacity-40 cursor-not-allowed"}`}
             onClick={() => onChange(withPatch(value, { width }))}
           >
@@ -148,7 +148,7 @@ export function BorderPanelContent({
         ))}
       </div>
 
-      <div className="mt-3 text-[11px] text-slate-500">颜色</div>
+      <div className="mt-3 text-[11px] text-muted-foreground">颜色</div>
       <div className="mt-1 flex flex-wrap gap-1">
         {fillLightPresets.map((preset) => (
           <Swatch
@@ -176,8 +176,8 @@ export function BorderPanelContent({
           aria-expanded={customOpen}
           className={`flex h-[26px] w-[26px] items-center justify-center rounded-md text-lg leading-none transition-colors ${
             customOpen
-              ? "bg-indigo-50 text-indigo-600 ring-2 ring-indigo-500"
-              : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+              ? "bg-accent text-primary ring-2 ring-ring"
+              : "bg-muted text-muted-foreground hover:bg-muted/80"
           }`}
           onClick={() => setCustomOpen((prev) => !prev)}
         >
@@ -186,7 +186,7 @@ export function BorderPanelContent({
       </div>
 
       <div className="mt-3 flex items-center gap-2">
-        <span className="text-[11px] text-slate-500">不透明度</span>
+        <span className="text-[11px] text-muted-foreground">不透明度</span>
         <input
           type="range"
           min={1}

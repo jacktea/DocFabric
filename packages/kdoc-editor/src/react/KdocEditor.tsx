@@ -2606,8 +2606,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                               aria-label={imageAlignLabels[align]}
                               className={`w-6 h-6 flex items-center justify-center rounded-md text-xs transition-colors cursor-pointer ${
                                 current === align
-                                  ? "bg-white text-indigo-600 shadow-sm font-semibold"
-                                  : "text-slate-500 hover:text-slate-900"
+                                  ? "bg-card text-primary shadow-sm font-semibold"
+                                  : "text-muted-foreground hover:text-foreground"
                               }`}
                               onClick={() =>
                                 editor.commands.updateAttributes("image", {
@@ -2619,7 +2619,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                             </Button>
                           ))}
                         </div>
-                        <span className="w-px h-4 bg-slate-200 mx-0.5" />
+                        <span className="w-px h-4 bg-border mx-0.5" />
                         <IconButton
                           icon="copy"
                           label="复制链接"
@@ -2770,14 +2770,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 } else setNotice("链接仅支持 http、https、mailto 与块锚点");
               }}
             >
-              <label>
+              <label className="block space-y-1.5 text-sm font-medium text-foreground">
                 链接地址
-                <Input
-                  name="href"
-                  autoFocus
-                  required
-                  className="editor-input"
-                />
+                <Input name="href" autoFocus required />
               </label>
               <Button type="submit" className="mt-4">
                 确认链接

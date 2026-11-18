@@ -284,7 +284,7 @@ export function TablePopToolbar({
         />
 
         {openDropdown === "align" && (
-          <div className="absolute top-full left-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-2xl p-1 z-50 flex gap-1 animate-in fade-in zoom-in-95 duration-100">
+          <div className="absolute top-full left-0 mt-2 bg-card text-card-foreground border border-border rounded-xl shadow-2xl p-1 z-50 flex gap-1 animate-in fade-in zoom-in-95 duration-100">
             {(
               [
                 ["left", "居左", "左对齐"],
@@ -296,9 +296,9 @@ export function TablePopToolbar({
                 variant="ghost"
                 key={align}
                 type="button"
-                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition-colors hover:bg-slate-100 ${
+                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition-colors hover:bg-muted ${
                   currentAlign === align
-                    ? "bg-indigo-50 font-medium text-indigo-600"
+                    ? "bg-accent font-medium text-accent-foreground"
                     : ""
                 }`}
                 title={title}
@@ -313,7 +313,7 @@ export function TablePopToolbar({
         )}
       </div>
 
-      <span className="w-px h-4 bg-slate-200 mx-0.5" />
+      <span className="w-px h-4 bg-border mx-0.5" />
 
       {/* 加粗 */}
       <IconButton

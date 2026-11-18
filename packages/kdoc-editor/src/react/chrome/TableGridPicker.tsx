@@ -57,7 +57,7 @@ export function TableGridPicker({
       </div>
 
       <div
-        className="grid gap-1 bg-slate-50/80 p-2.5 rounded-lg border border-slate-100 cursor-pointer"
+        className="grid gap-1 bg-muted p-2.5 rounded-lg border border-border cursor-pointer"
         style={{
           gridTemplateColumns: `repeat(${maxCols}, minmax(0, 1fr))`,
         }}
@@ -75,9 +75,7 @@ export function TableGridPicker({
                 data-table-grid-cell={`${r}x${c}`}
                 aria-label={`${c} 列 × ${r} 行`}
                 className={`w-5 h-5 rounded-[2px] transition-colors duration-75 cursor-pointer ${
-                  isSelected
-                    ? "bg-indigo-300"
-                    : "bg-slate-200/70 hover:bg-slate-300"
+                  isSelected ? "bg-primary/45" : "bg-border/70 hover:bg-border"
                 }`}
                 onMouseEnter={() => setHovered({ r, c })}
                 onClick={() => {

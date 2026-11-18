@@ -51,9 +51,8 @@ export function EditorPropertiesToggle({ panel }: { panel: PropertiesState }) {
   return (
     <Button
       type="button"
-      variant="ghost"
-      size="sm"
-      className="editor-action"
+      variant={panel.open ? "secondary" : "ghost"}
+      size="xs"
       aria-expanded={panel.open}
       aria-controls={panel.open ? panel.id : undefined}
       onClick={panel.toggle}
@@ -79,7 +78,6 @@ export function EditorProperties({
     <header className="editor-properties-header">
       <h2 id={`${panel.id}-title`}>{title}</h2>
       <Button
-        className="editor-icon-button"
         type="button"
         variant="ghost"
         size="icon-sm"

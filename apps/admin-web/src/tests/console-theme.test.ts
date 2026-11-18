@@ -15,7 +15,7 @@ import {
   resolveConsoleTheme,
   saveConsoleThemePreference,
   type ConsoleThemeTokens,
-} from "../theme/consoleThemes.ts";
+} from "@docfabric/ui/theme";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -210,16 +210,10 @@ test("space and site secondary pages share unified detail header, tabs, settings
     path.resolve(__dirname, "../components/sites/SiteManagementView.tsx"),
     "utf8",
   );
-  // P2-T063: SiteManagementView now consumes the shared DetailPage composition
-  // (DetailHeader + DetailTabs) instead of the legacy ConsoleDetailHeader/Tabs
-  // shims; the unified header/tabs intent is unchanged.
+  // P2-T063 / P2-T066: SiteManagementView and SpaceDetailView consume shared
+  // DetailHeader + DetailTabs directly instead of the retired ConsoleDetail* shims.
   for (const [label, source, headerPattern, tabsPattern] of [
-    [
-      "SpaceDetailView.tsx",
-      spaceDetail,
-      /\bConsoleDetailHeader\b/,
-      /\bConsoleDetailTabs\b/,
-    ],
+    ["SpaceDetailView.tsx", spaceDetail, /\bDetailHeader\b/, /\bDetailTabs\b/],
     ["SiteManagementView.tsx", siteMgmt, /\bDetailPage\b/, /\bDetailPage\b/],
   ] as const) {
     assert.match(

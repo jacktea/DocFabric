@@ -27,6 +27,8 @@ export function ModalDialog({
   overlayClassName?: string;
   children: React.ReactNode;
 }) {
+  const contentRef = React.useRef<HTMLDivElement>(null);
+
   return (
     <Dialog
       open
@@ -35,6 +37,7 @@ export function ModalDialog({
       }}
     >
       <DialogContent
+        ref={contentRef}
         unpositioned
         showCloseButton={false}
         overlayClassName={`console-palette ${overlayClassName}`}
@@ -42,6 +45,18 @@ export function ModalDialog({
         aria-describedby={undefined}
         onEscapeKeyDown={(event) => {
           event.preventDefault();
+          const overlays = document.querySelectorAll(
+            '[role="dialog"], [role="alertdialog"]',
+          );
+          const topOverlay = overlays.item(overlays.length - 1);
+          if (
+            topOverlay &&
+            contentRef.current &&
+            topOverlay !== contentRef.current
+          ) {
+            return;
+          }
+          event.stopPropagation();
           onClose();
         }}
       >

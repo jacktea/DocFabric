@@ -94,8 +94,7 @@ pnpm --dir apps/admin-web test
 - `@types/react-dom`: `19.3.0`
 - `@types/node`: `24.19.2`
 - `@tiptap/core` / `@tiptap/pm` / `@tiptap/react`: `3.34.0`
-- `material-symbols`: `0.49.0`
-- `@docfabric/ui`: `workspace:*`（`P2-T055` 起统一承接共享 shadcn/Radix 基础组件与四套语义主题；移除直接依赖的 `@radix-ui/react-popover`、`@radix-ui/react-select` 与 `react-day-picker`；组件展示与交互验收入口见 `?demo=fixture#/ui-showcase`）
+- `@docfabric/ui`: `workspace:*`（`P2-T055` 起统一承接共享 shadcn/Radix 基础组件与四套语义主题；移除直接依赖的 `@radix-ui/react-popover`、`@radix-ui/react-select` 与 `react-day-picker`；`P2-T066` 起清退 `material-symbols` 并全量改由 `lucide-react` 映射图标；组件展示与交互验收入口见 `?demo=fixture#/ui-showcase`）
 
 ## P3-T001 — Site 管理（2026-10-23）
 

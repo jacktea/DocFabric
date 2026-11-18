@@ -211,22 +211,19 @@ export function ImageCropModal({
           onClick={onClose}
           aria-label="关闭裁剪"
         />
-        <div className="relative z-10 bg-white rounded-xl shadow-2xl p-6 max-w-2xl w-full flex flex-col gap-4 text-slate-800">
-          <div className="flex items-center justify-between border-b pb-3">
-            <h3 className="font-semibold text-base text-slate-900">裁剪图片</h3>
+        <div className="relative z-10 bg-card text-card-foreground rounded-xl shadow-2xl border border-border p-6 max-w-2xl w-full flex flex-col gap-4">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h3 className="font-semibold text-base text-foreground">
+              裁剪图片
+            </h3>
             <div className="flex items-center space-x-2 text-xs">
-              <span className="text-slate-500">比例：</span>
+              <span className="text-muted-foreground">比例：</span>
               {(["free", "1:1", "4:3", "16:9"] as const).map((r) => (
                 <Button
                   key={r}
                   type="button"
                   variant={aspect === r ? "default" : "secondary"}
                   size="xs"
-                  className={`rounded font-medium ${
-                    aspect === r
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
                   onClick={() => setAspect(r)}
                 >
                   {r === "free" ? "自由" : r}
@@ -255,7 +252,7 @@ export function ImageCropModal({
             {/* 裁剪遮罩与选择框 */}
             {imageUrl && (
               <div
-                className="absolute border-2 border-indigo-500 bg-indigo-500/15 cursor-move"
+                className="absolute border-2 border-primary bg-primary/15 cursor-move"
                 style={{
                   left: `${crop.x * 100}%`,
                   top: `${crop.y * 100}%`,
@@ -266,19 +263,19 @@ export function ImageCropModal({
               >
                 {/* 四个顶角调整手柄 */}
                 <span
-                  className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nwse-resize"
+                  className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-background border-2 border-primary rounded-full cursor-nwse-resize"
                   onPointerDown={(e) => handlePointerDown(e, "nw")}
                 />
                 <span
-                  className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nesw-resize"
+                  className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-background border-2 border-primary rounded-full cursor-nesw-resize"
                   onPointerDown={(e) => handlePointerDown(e, "ne")}
                 />
                 <span
-                  className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nesw-resize"
+                  className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-background border-2 border-primary rounded-full cursor-nesw-resize"
                   onPointerDown={(e) => handlePointerDown(e, "sw")}
                 />
                 <span
-                  className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nwse-resize"
+                  className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-background border-2 border-primary rounded-full cursor-nwse-resize"
                   onPointerDown={(e) => handlePointerDown(e, "se")}
                 />
               </div>
@@ -289,11 +286,7 @@ export function ImageCropModal({
             <Button type="button" variant="ghost" onClick={onClose}>
               取消
             </Button>
-            <Button
-              type="button"
-              className="bg-indigo-600 hover:bg-indigo-700"
-              onClick={handleApply}
-            >
+            <Button type="button" onClick={handleApply}>
               应用裁剪
             </Button>
           </div>

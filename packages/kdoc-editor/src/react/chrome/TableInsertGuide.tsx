@@ -507,8 +507,8 @@ export function TableInsertGuide({
                 key={`top-col-${col.index}`}
                 className={`relative h-full shrink-0 transition-colors cursor-pointer ${
                   isBeingDragged
-                    ? "bg-indigo-200/60 cursor-grabbing"
-                    : "hover:bg-slate-200/70"
+                    ? "bg-primary/25 cursor-grabbing"
+                    : "hover:bg-muted"
                 }`}
                 style={{ width: col.width }}
                 title={
@@ -519,9 +519,7 @@ export function TableInsertGuide({
                 onPointerDown={(e) => handleColPointerDown(e, col.index)}
               >
                 {/* 选中时的深蓝色指示条：覆盖整个状态条 */}
-                {isSelected && (
-                  <div className="absolute inset-0 bg-indigo-600" />
-                )}
+                {isSelected && <div className="absolute inset-0 bg-primary" />}
               </div>
             );
           })}
@@ -539,7 +537,7 @@ export function TableInsertGuide({
           if (left < -1 || left > guide.tableRect.width + 1) return null;
           return (
             <div
-              className="absolute -top-3 w-0.5 bg-indigo-600 z-40 pointer-events-none shadow-md"
+              className="absolute -top-3 w-0.5 bg-primary z-40 pointer-events-none shadow-md"
               style={{
                 left,
                 height: guide.tableRect.height + 12,
@@ -564,15 +562,15 @@ export function TableInsertGuide({
               key={`left-row-${row.index}`}
               className={`relative w-full shrink-0 transition-colors cursor-pointer ${
                 isBeingDragged
-                  ? "bg-indigo-200/60 cursor-grabbing"
-                  : "hover:bg-slate-200/70"
+                  ? "bg-primary/25 cursor-grabbing"
+                  : "hover:bg-muted"
               }`}
               style={{ height: row.height }}
               title={`选中第 ${row.index + 1} 行（可拖动调整位置）`}
               onPointerDown={(e) => handleRowPointerDown(e, row.index)}
             >
               {/* 选中时的深蓝色指示条：覆盖整个状态条 */}
-              {isSelected && <div className="absolute inset-0 bg-indigo-600" />}
+              {isSelected && <div className="absolute inset-0 bg-primary" />}
             </div>
           );
         })}
@@ -581,7 +579,7 @@ export function TableInsertGuide({
       {/* 行拖拽时的实时插入指示线 */}
       {dragRow && guide.rows[dragRow.targetIndex] && (
         <div
-          className="absolute -left-3 h-0.5 bg-indigo-600 z-40 pointer-events-none shadow-md"
+          className="absolute -left-3 h-0.5 bg-primary z-40 pointer-events-none shadow-md"
           style={{
             top:
               dragRow.targetIndex > dragRow.fromIndex
@@ -630,7 +628,7 @@ export function TableInsertGuide({
                   type="button"
                   variant="default"
                   size="icon-xs"
-                  className="w-4 h-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 text-xs font-bold leading-none z-40"
+                  className="w-4 h-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 text-xs font-bold leading-none z-40"
                   title="在此处插入列"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -641,7 +639,7 @@ export function TableInsertGuide({
                 </Button>
                 {/* 贯穿表格的垂直参考对齐线 */}
                 <div
-                  className="absolute top-[16px] left-1/2 -translate-x-1/2 w-0.5 bg-indigo-500 z-20 pointer-events-none shadow-sm"
+                  className="absolute top-[16px] left-1/2 -translate-x-1/2 w-0.5 bg-primary/90 z-20 pointer-events-none shadow-sm"
                   style={{ height: guide.tableRect.height + 12 }}
                 />
               </>
@@ -686,7 +684,7 @@ export function TableInsertGuide({
                   type="button"
                   variant="default"
                   size="icon-xs"
-                  className="w-4 h-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 text-xs font-bold leading-none z-40"
+                  className="w-4 h-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 text-xs font-bold leading-none z-40"
                   title="在此处插入行"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -697,7 +695,7 @@ export function TableInsertGuide({
                 </Button>
                 {/* 贯穿表格的水平参考对齐线 */}
                 <div
-                  className="absolute left-[16px] top-1/2 -translate-y-1/2 h-0.5 bg-indigo-500 z-20 pointer-events-none shadow-sm"
+                  className="absolute left-[16px] top-1/2 -translate-y-1/2 h-0.5 bg-primary/90 z-20 pointer-events-none shadow-sm"
                   style={{ width: guide.tableRect.width + 12 }}
                 />
               </>

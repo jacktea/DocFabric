@@ -81,7 +81,7 @@ export function viewStateKind(input: {
   return "data";
 }
 
-/** 对话框焦点锁定的可聚焦判定（真实 DOM 遍历在 dialogA11y.ts，逻辑在此可单测）。 */
+/** 对话框焦点锁定的可聚焦判定（可独立单测的纯逻辑）。 */
 export interface FocusableProbe {
   tag: string;
   disabled?: boolean;

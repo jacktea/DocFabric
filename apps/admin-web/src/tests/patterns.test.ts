@@ -236,21 +236,30 @@ test("P2-T056 samples & compat convergence: OrganizationSettings, VersionManagem
     /bg-emerald-50|bg-amber-50|bg-rose-50|text-slate-/,
   );
 
-  const consoleLayoutSrc = fs.readFileSync(
-    path.join(adminSrcRoot, "components/common/ConsoleLayout.tsx"),
-    "utf8",
+  assert.equal(
+    fs.existsSync(
+      path.join(adminSrcRoot, "components/common/ConsoleLayout.tsx"),
+    ),
+    false,
   );
-  assert.match(consoleLayoutSrc, /from "\.\.\/patterns\/index\.ts"/);
+  assert.equal(
+    fs.existsSync(path.join(adminSrcRoot, "components/common/ListStates.tsx")),
+    false,
+  );
 
-  const listStatesSrc = fs.readFileSync(
-    path.join(adminSrcRoot, "components/common/ListStates.tsx"),
+  const spaceDetailSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/spaces/SpaceDetailView.tsx"),
     "utf8",
   );
-  assert.match(listStatesSrc, /from "\.\.\/patterns\/AsyncState\.tsx"/);
+  assert.match(spaceDetailSrc, /from "\.\.\/patterns\/index\.ts"/);
 
   const showcaseSrc = fs.readFileSync(
     path.join(adminSrcRoot, "components/dev/UiShowcasePage.tsx"),
     "utf8",
   );
   assert.match(showcaseSrc, /ShowcasePatternsSection/);
+  assert.doesNotMatch(
+    showcaseSrc,
+    /common\/(?:Select|OverlayDialog|DatePicker)/,
+  );
 });

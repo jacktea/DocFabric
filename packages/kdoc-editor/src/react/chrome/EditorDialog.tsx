@@ -22,12 +22,10 @@ export function EditorDialog({
   title,
   children,
   onClose,
-  wide = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
-  wide?: boolean;
 }) {
   const restoreRef = useRef<HTMLElement | null>(null);
   const capturedRef = useRef(false);
@@ -61,7 +59,7 @@ export function EditorDialog({
         unpositioned
         showCloseButton={false}
         overlayClassName="console-palette"
-        className={`console-palette editor-dialog p-0 overflow-hidden flex flex-col ${wide ? "editor-comparison-dialog" : "w-[min(560px,90vw)] max-h-[85vh]"}`}
+        className="console-palette w-[min(560px,90vw)] max-h-[85vh] bg-card text-card-foreground border border-border rounded-xl shadow-2xl p-0 overflow-hidden flex flex-col"
         aria-describedby={undefined}
         onEscapeKeyDown={(event) => {
           event.preventDefault();

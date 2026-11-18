@@ -1,39 +1,136 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const adminRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(adminRoot, "../..");
 const srcRoot = join(adminRoot, "src");
+const kdocSrcRoot = join(repoRoot, "packages/kdoc-editor/src");
+const uiSrcRoot = join(repoRoot, "packages/ui/src");
 
-function collectSources(dir) {
+function collectSources(dir, exts = /\.(?:ts|tsx)$/) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === "tests" || entry.name === "node_modules") continue;
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      out.push(...collectSources(full));
-    } else if (/\.(?:ts|tsx)$/.test(entry.name)) {
+      out.push(...collectSources(full, exts));
+    } else if (exts.test(entry.name)) {
       out.push(full);
     }
   }
-  return out;
+  return out.sort();
 }
 
-const pkg = JSON.parse(readFileSync(join(adminRoot, "package.json"), "utf8"));
-for (const section of ["dependencies", "devDependencies"]) {
-  for (const dep of Object.keys(pkg[section] ?? {})) {
-    if (
-      dep === "radix-ui" ||
-      dep.startsWith("@radix-ui/") ||
-      dep.startsWith("@base-ui/")
-    ) {
-      throw new Error(
-        `apps/admin-web package.json must not directly depend on ${dep}; import shared primitives from @docfabric/ui.`,
-      );
+function relFromRepo(filePath) {
+  return relative(repoRoot, filePath).replace(/\\/g, "/");
+}
+
+// 1. Package manifest guardrails (no direct Radix/BaseUI or legacy material-symbols)
+for (const pkgPath of [
+  join(adminRoot, "package.json"),
+  join(repoRoot, "packages/kdoc-editor/package.json"),
+]) {
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+  const pkgRel = relFromRepo(pkgPath);
+  for (const section of ["dependencies", "devDependencies"]) {
+    for (const dep of Object.keys(pkg[section] ?? {})) {
+      if (
+        dep === "radix-ui" ||
+        dep.startsWith("@radix-ui/") ||
+        dep.startsWith("@base-ui/")
+      ) {
+        throw new Error(
+          `${pkgRel} must not directly depend on ${dep}; import shared primitives from @docfabric/ui.`,
+        );
+      }
+      if (dep === "material-symbols") {
+        throw new Error(
+          `${pkgRel} must not depend on retired material-symbols; icons map through @docfabric/ui lucide-react.`,
+        );
+      }
     }
   }
 }
 
+// 2. Retired shims must stay deleted on disk
+const inventoryPath = join(
+  repoRoot,
+  "docs/design/admin-ui-migration-inventory.json",
+);
+const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
+const retiredShims = Array.isArray(inventory.retired_shims)
+  ? inventory.retired_shims
+  : [];
+
+const expectedRetiredPaths = [
+  "apps/admin-web/src/components/common/ConsoleLayout.tsx",
+  "apps/admin-web/src/components/common/DatePicker.tsx",
+  "apps/admin-web/src/components/common/Icon.tsx",
+  "apps/admin-web/src/components/common/ListStates.tsx",
+  "apps/admin-web/src/components/common/OverlayDialog.tsx",
+  "apps/admin-web/src/components/common/Select.tsx",
+  "apps/admin-web/src/components/common/datePickerModel.ts",
+  "apps/admin-web/src/components/common/dialogA11y.ts",
+  "apps/admin-web/src/theme/ThemeProvider.tsx",
+  "apps/admin-web/src/theme/consoleThemes.ts",
+  "packages/kdoc-editor/src/react/chrome/dialogA11y.ts",
+];
+
+for (const retiredPath of new Set([
+  ...expectedRetiredPaths,
+  ...retiredShims.map((item) => item.path),
+])) {
+  if (existsSync(join(repoRoot, retiredPath))) {
+    throw new Error(`Retired legacy shim still exists on disk: ${retiredPath}`);
+  }
+}
+
+// 3. Admin-UI TSX migration inventory completeness (100% active TSX coverage)
+const activeTsxFiles = [
+  ...collectSources(srcRoot, /\.tsx$/),
+  ...collectSources(kdocSrcRoot, /\.tsx$/),
+  ...collectSources(uiSrcRoot, /\.tsx$/),
+].map(relFromRepo);
+
+const inventoryByPath = new Map();
+for (const entry of inventory.files ?? []) {
+  if (inventoryByPath.has(entry.path)) {
+    throw new Error(`Duplicate inventory entry: ${entry.path}`);
+  }
+  if (!existsSync(join(repoRoot, entry.path))) {
+    throw new Error(`Inventory references missing file: ${entry.path}`);
+  }
+  if (entry.status !== "Done" || !entry.evidence) {
+    throw new Error(
+      `Inventory entry ${entry.path} is not closed (status=${entry.status}, evidence=${entry.evidence}).`,
+    );
+  }
+  inventoryByPath.set(entry.path, entry);
+}
+
+for (const tsxRel of activeTsxFiles) {
+  if (!inventoryByPath.has(tsxRel)) {
+    throw new Error(
+      `TSX file missing from admin-ui-migration-inventory.json: ${tsxRel}`,
+    );
+  }
+}
+
+// 4. ConsoleIcon map coverage
+const iconSource = readFileSync(join(uiSrcRoot, "components/icon.tsx"), "utf8");
+if (/material-symbols/i.test(iconSource)) {
+  throw new Error(
+    "packages/ui/src/components/icon.tsx must not fall back to material-symbols.",
+  );
+}
+const iconKeys = new Set(
+  [...iconSource.matchAll(/^\s+(?:"([^"]+)"|([a-z0-9_]+)):/gm)].map(
+    (m) => m[1] || m[2],
+  ),
+);
+
+// 5. Global static boundary patterns
 const directRadixPattern =
   /from\s+["'](?:radix-ui(?:\/[^"']*)?|@radix-ui\/[^"']+|@base-ui\/[^"']+)["']/;
 const tanstackImportPattern =
@@ -41,84 +138,218 @@ const tanstackImportPattern =
 const clientRowModelPattern =
   /\b(?:createSortedRowModel|createPaginatedRowModel|createFilteredRowModel|getSortedRowModel|getPaginationRowModel|getFilteredRowModel)\b/;
 const legacyShimImportPattern =
-  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes))/;
+  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes)|material-symbols)/;
+const editorDialogImportPattern =
+  /\bEditorDialog\b|from\s+["'][^"']*chrome\/EditorDialog/;
+const legacyCssClassPattern =
+  /\b(?:editor-action|editor-primary|editor-action-select|editor-input|console-button|console-button-primary|console-input|console-nav-label|console-nav-item|material-symbols-outlined|bg-brand-\d+|text-brand-\d+|border-brand-\d+|indigo-\d+)\b/;
 
-const migratedPatternFiles = new Set([
-  "src/App.tsx",
-  "src/components/auth/ForcePasswordChange.tsx",
-  "src/components/auth/LoginPage.tsx",
-  "src/components/layout/NavigationDrawer.tsx",
-  "src/components/layout/OrgSidebar.tsx",
-  "src/components/layout/OrgSwitcherPopover.tsx",
-  "src/components/layout/ProjectSidebar.tsx",
-  "src/components/layout/ProjectSwitcherPopover.tsx",
-  "src/components/layout/ThemeSwitcher.tsx",
-  "src/components/layout/TopBar.tsx",
-  "src/components/layout/UserMenu.tsx",
-  "src/components/shell/ProjectAppShell.tsx",
-  "src/components/shell/WorkspaceSlot.tsx",
-  "src/components/hub/CreateProjectModal.tsx",
-  "src/components/hub/ProjectCard.tsx",
-  "src/components/hub/ProjectFilterToolbar.tsx",
-  "src/components/hub/ProjectHub.tsx",
-  "src/components/assets/AssetCleanupControl.tsx",
-  "src/components/assets/AssetManagementView.tsx",
-  "src/components/assets/AssetPickerModal.tsx",
-  "src/components/assets/AssetPreview.tsx",
-  "src/components/assets/AssetViewer.tsx",
-  "src/components/api/ApiContractOperationsTab.tsx",
-  "src/components/api/ApiContractReader.tsx",
-  "src/components/api/ApiContractSchemasTab.tsx",
-  "src/components/api/ApiContractSecurityTab.tsx",
-  "src/components/api/ApiDefinitionChips.tsx",
-  "src/components/api/ApiDefinitionDetailView.tsx",
-  "src/components/api/ApiDefinitionManagementView.tsx",
-  "src/components/api/ApiDefinitionRevisionsTab.tsx",
-  "src/components/api/ImportRevisionDialog.tsx",
-  "src/components/onboarding/OnboardingPanel.tsx",
-  "src/components/search/HighlightText.tsx",
-  "src/components/search/ProjectQuickSearch.tsx",
-  "src/components/search/ProjectSearchView.tsx",
-  "src/components/identity/ApiTokensView.tsx",
-  "src/components/identity/IdentityIntegration.tsx",
-  "src/components/members/MembersPermissionsView.tsx",
-  "src/components/organizations/OrganizationMembersView.tsx",
-  "src/components/organizations/OrganizationSettings.tsx",
-  "src/components/teams/TeamsHub.tsx",
-  "src/components/versions/VersionManagementView.tsx",
-  "src/components/dev/ShowcasePatternsSection.tsx",
-  "src/components/faqs/CreateFaqModal.tsx",
-  "src/components/faqs/FaqManagementView.tsx",
-  "src/components/faqs/faqList.ts",
-  "src/components/snippets/CreateSnippetModal.tsx",
-  "src/components/snippets/SnippetManagementView.tsx",
-  "src/components/snippets/SnippetBodyPreview.tsx",
-  "src/components/sites/PublicationActivationPanel.tsx",
-  "src/components/sites/PublicationBuildPanel.tsx",
-  "src/components/sites/PublicationHistoryPanel.tsx",
-  "src/components/sites/PublicationReferenceDiagnostics.tsx",
-  "src/components/sites/PreviewReader.tsx",
-  "src/components/sites/SiteAccessTab.tsx",
-  "src/components/sites/SiteManagementView.tsx",
-  "src/components/sites/SiteNavigationTab.tsx",
-  "src/components/sites/SitePreviewTab.tsx",
-  "src/components/sites/SitePublicationTab.tsx",
-  "src/components/sites/SiteSourcesTab.tsx",
-  "src/components/sites/SiteThemeTab.tsx",
-  "src/components/snippets/SnippetEditorView.tsx",
-  "src/components/faqs/FaqEditorView.tsx",
-  "src/components/editor/useInlineDocumentLinks.tsx",
-  "src/components/editor/useCrossSiteDocumentLinks.tsx",
-  "src/components/editor/EditorProperties.tsx",
-  "src/components/editor/DocumentReferencePicker.tsx",
-  "src/components/editor/DocumentEditor.tsx",
-  "src/components/editor/CrossSiteDocumentTargetPicker.tsx",
-  "src/components/editor/DraftComparison.tsx",
-  "src/components/editor/RevisionReview.tsx",
+// 6. Explicit documented whitelists for native HTML / SVG / contenteditable controls
+const NATIVE_INPUT_WHITELIST = new Map([
+  [
+    "apps/admin-web/src/components/api/ImportRevisionDialog.tsx",
+    "Native <input type=file/checkbox> for OpenAPI file upload and dry-run/overwrite options.",
+  ],
+  [
+    "apps/admin-web/src/components/assets/AssetManagementView.tsx",
+    "Native <input type=file> asset uploader and [data-asset-select] row/card batch-selection checkboxes.",
+  ],
+  [
+    "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
+    "Inline compact filter/alt-text inputs tied to asset picker toolbar contract.",
+  ],
+  [
+    "apps/admin-web/src/components/editor/CrossSiteDocumentTargetPicker.tsx",
+    "Native <input type=radio> heading scope picker inside disabled <fieldset>.",
+  ],
+  [
+    "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
+    "Native <input type=radio> heading scope picker inside disabled <fieldset>.",
+  ],
+  [
+    "apps/admin-web/src/components/sites/SiteThemeTab.tsx",
+    "Native <input type=color> browser color picker swatch paired with @docfabric/ui Input.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/KdocEditor.tsx",
+    "Hidden <input type=file> for inline image/attachment uploads in ProseMirror editor.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/chrome/BorderPanel.tsx",
+    "Native <input type=range> slider for block border opacity control.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/chrome/ColorPickerPanels.tsx",
+    "Native <input type=range/text> inside custom HSV/alpha color picker popup.",
+  ],
 ]);
 
+const NATIVE_TEXTAREA_WHITELIST = new Map([
+  [
+    "apps/admin-web/src/components/assets/AssetManagementView.tsx",
+    "Uncontrolled FormData <textarea name=defaultAltText> in asset metadata edit form.",
+  ],
+]);
+
+const NATIVE_TABLE_WHITELIST = new Map([
+  [
+    "apps/admin-web/src/components/patterns/TanStackDataTable.tsx",
+    "Canonical FlexRender data table primitive.",
+  ],
+  [
+    "apps/admin-web/src/components/api/ApiContractOperationsTab.tsx",
+    "Read-only OpenAPI parameter/response specification tables.",
+  ],
+  [
+    "apps/admin-web/src/components/api/ApiContractSchemasTab.tsx",
+    "Read-only JSON Schema field specification table.",
+  ],
+  [
+    "apps/admin-web/src/components/api/ApiContractSecurityTab.tsx",
+    "Read-only security scheme specification table.",
+  ],
+  [
+    "apps/admin-web/src/components/api/ApiDefinitionRevisionsTab.tsx",
+    "Read-only API definition revision history table.",
+  ],
+  [
+    "apps/admin-web/src/components/api/ImportRevisionDialog.tsx",
+    "Read-only dry-run endpoint diff summary table.",
+  ],
+  [
+    "apps/admin-web/src/components/sites/SiteAccessTab.tsx",
+    "Read-only site access policy/token listing table.",
+  ],
+]);
+
+const NATIVE_BUTTON_WHITELIST = new Map([
+  [
+    "apps/admin-web/src/components/api/ApiContractOperationsTab.tsx",
+    "Semantic operation accordion/tag disclosure buttons.",
+  ],
+  [
+    "apps/admin-web/src/components/api/ApiContractSchemasTab.tsx",
+    "Semantic schema group/property tree disclosure buttons.",
+  ],
+  [
+    "apps/admin-web/src/components/api/ApiContractSecurityTab.tsx",
+    "Semantic security scheme disclosure button.",
+  ],
+  [
+    "apps/admin-web/src/components/api/ApiDefinitionRevisionsTab.tsx",
+    "Semantic diff group disclosure toggle.",
+  ],
+  [
+    "apps/admin-web/src/components/assets/AssetManagementView.tsx",
+    "Semantic folder treeitem, preview-card trigger, breadcrumb and inspector disclosure buttons.",
+  ],
+  [
+    "apps/admin-web/src/components/assets/AssetPickerModal.tsx",
+    "Semantic asset grid tile selection button.",
+  ],
+  [
+    "apps/admin-web/src/components/assets/AssetViewer.tsx",
+    "Full-viewport lightbox backdrop dismiss button.",
+  ],
+  [
+    "apps/admin-web/src/components/editor/RevisionReview.tsx",
+    "Revision history sidebar selection button.",
+  ],
+  [
+    "apps/admin-web/src/components/layout/OrgSidebar.tsx",
+    "Sidebar organization navigation item button.",
+  ],
+  [
+    "apps/admin-web/src/components/layout/OrgSwitcherPopover.tsx",
+    "Organization switcher trigger/row button.",
+  ],
+  [
+    "apps/admin-web/src/components/layout/ProjectSidebar.tsx",
+    "Sidebar project navigation item and group disclosure button.",
+  ],
+  [
+    "apps/admin-web/src/components/layout/ProjectSwitcherPopover.tsx",
+    "Project switcher trigger/row button.",
+  ],
+  [
+    "apps/admin-web/src/components/onboarding/OnboardingPanel.tsx",
+    "Dismiss/skip banner inline trigger.",
+  ],
+  [
+    "apps/admin-web/src/components/patterns/PageHeader.tsx",
+    "Semantic underline tab navigation button.",
+  ],
+  [
+    "apps/admin-web/src/components/sites/PublicationBuildPanel.tsx",
+    "Build warning diagnostics collapsible toggle.",
+  ],
+  [
+    "apps/admin-web/src/components/sites/SitePublicationTab.tsx",
+    "Publication diagnostics collapsible toggle.",
+  ],
+  [
+    "apps/admin-web/src/components/teams/TeamsHub.tsx",
+    "Interactive team card trigger.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/chrome/ImageCropModal.tsx",
+    "Crop modal transparent click-to-close backdrop.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/chrome/ImageLightbox.tsx",
+    "Lightbox transparent click-to-close backdrop.",
+  ],
+  [
+    "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
+    "R×C table dimension matrix grid cells.",
+  ],
+]);
+
+const NATIVE_SVG_WHITELIST = new Map([
+  [
+    "packages/kdoc-editor/src/react/chrome/EditorIcon.tsx",
+    "kdoc-editor package self-contained rich-text toolbar & node-view SVG glyphs.",
+  ],
+]);
+
+const CONTENTEDITABLE_WHITELIST = new Map([
+  [
+    "packages/kdoc-editor/src/core/extensions.ts",
+    "Tiptap/ProseMirror editable document surface & non-editable atom wrappers.",
+  ],
+  [
+    "packages/kdoc-editor/src/core/trailingLine.ts",
+    "ProseMirror trailing line plugin (contentEditable=false click-capture).",
+  ],
+  [
+    "packages/kdoc-editor/src/core/imageNodeView.ts",
+    "ProseMirror custom image block NodeView (contenteditable=false atom wrapper).",
+  ],
+  [
+    "packages/kdoc-editor/src/core/taskItem.ts",
+    "ProseMirror task-item checkbox wrapper (contenteditable=false).",
+  ],
+  [
+    "packages/kdoc-editor/src/core/attachmentNodeView.ts",
+    "ProseMirror custom attachment block NodeView (contenteditable=false).",
+  ],
+  [
+    "packages/kdoc-editor/src/core/kdocRefNodeViews.ts",
+    "ProseMirror inline doc-link / cross-site / snippet-ref NodeViews (contenteditable=false).",
+  ],
+]);
+
+function checkNativeTag(rel, text, regex, tagName, whitelist) {
+  if (!regex.test(text)) return;
+  if (!whitelist || !whitelist.has(rel)) {
+    throw new Error(
+      `${rel} uses native <${tagName}> without a documented entry in check-ui-boundaries.mjs.`,
+    );
+  }
+}
+
 for (const filePath of collectSources(srcRoot)) {
-  const rel = relative(adminRoot, filePath).replace(/\\/g, "/");
+  const rel = relFromRepo(filePath);
   const text = readFileSync(filePath, "utf8");
   if (directRadixPattern.test(text)) {
     throw new Error(
@@ -127,7 +358,7 @@ for (const filePath of collectSources(srcRoot)) {
   }
   if (
     tanstackImportPattern.test(text) &&
-    rel !== "src/components/patterns/TanStackDataTable.tsx"
+    rel !== "apps/admin-web/src/components/patterns/TanStackDataTable.tsx"
   ) {
     throw new Error(
       `${rel} directly imports @tanstack/react-table; use components/patterns/TanStackDataTable.tsx.`,
@@ -138,16 +369,163 @@ for (const filePath of collectSources(srcRoot)) {
       `${rel} references client-side TanStack row models; server cursor pagination & sorting must stay server-side.`,
     );
   }
-  if (
-    (rel.startsWith("src/components/patterns/") ||
-      rel.startsWith("src/components/documents/") ||
-      migratedPatternFiles.has(rel)) &&
-    legacyShimImportPattern.test(text)
-  ) {
+  if (legacyShimImportPattern.test(text)) {
     throw new Error(
-      `${rel} imports a legacy UI compatibility shim; consume @docfabric/ui or components/patterns directly.`,
+      `${rel} imports a retired legacy UI compatibility shim or material-symbols; consume @docfabric/ui or components/patterns.`,
+    );
+  }
+  if (editorDialogImportPattern.test(text)) {
+    throw new Error(
+      `${rel} references retired EditorDialog; use ModalDialog from components/patterns.`,
+    );
+  }
+  if (legacyCssClassPattern.test(text)) {
+    throw new Error(
+      `${rel} uses a retired legacy CSS class (${text.match(legacyCssClassPattern)?.[0]}).`,
+    );
+  }
+  for (const m of text.matchAll(
+    /<ConsoleIcon\b[^>]*\bname=["']([^"']+)["']/g,
+  )) {
+    if (!iconKeys.has(m[1])) {
+      throw new Error(
+        `${rel} passes unmapped ConsoleIcon name="${m[1]}"; add it to packages/ui/src/components/icon.tsx ICON_MAP.`,
+      );
+    }
+  }
+
+  if (rel.endsWith(".tsx")) {
+    checkNativeTag(rel, text, /<select(?=[\s>])/, "select", null);
+    checkNativeTag(rel, text, /<svg(?=[\s>])/, "svg", NATIVE_SVG_WHITELIST);
+    checkNativeTag(
+      rel,
+      text,
+      /<input(?=[\s>])/,
+      "input",
+      NATIVE_INPUT_WHITELIST,
+    );
+    checkNativeTag(
+      rel,
+      text,
+      /<textarea(?=[\s>])/,
+      "textarea",
+      NATIVE_TEXTAREA_WHITELIST,
+    );
+    checkNativeTag(
+      rel,
+      text,
+      /<table(?=[\s>])/,
+      "table",
+      NATIVE_TABLE_WHITELIST,
+    );
+    checkNativeTag(
+      rel,
+      text,
+      /<button(?=[\s>])/,
+      "button",
+      NATIVE_BUTTON_WHITELIST,
+    );
+  }
+  if (/contenteditable/i.test(text) && !CONTENTEDITABLE_WHITELIST.has(rel)) {
+    throw new Error(
+      `${rel} contains unexpected contenteditable; document/justify or keep inside kdoc-editor core.`,
     );
   }
 }
 
-console.log("admin-web UI boundary check passed.");
+for (const filePath of collectSources(kdocSrcRoot)) {
+  const rel = relFromRepo(filePath);
+  const text = readFileSync(filePath, "utf8");
+  if (/material-symbols|\bindigo-\d+/.test(text)) {
+    throw new Error(
+      `${rel} uses retired indigo-* or material-symbols styles; use semantic tokens.`,
+    );
+  }
+  if (
+    rel !== "packages/kdoc-editor/src/react/KdocEditor.tsx" &&
+    rel !== "packages/kdoc-editor/src/react/chrome/EditorDialog.tsx" &&
+    /\bEditorDialog\b/.test(text)
+  ) {
+    throw new Error(
+      `${rel} references internal EditorDialog outside KdocEditor.`,
+    );
+  }
+  if (rel.endsWith(".tsx")) {
+    checkNativeTag(rel, text, /<select(?=[\s>])/, "select", null);
+    checkNativeTag(rel, text, /<svg(?=[\s>])/, "svg", NATIVE_SVG_WHITELIST);
+    checkNativeTag(
+      rel,
+      text,
+      /<input(?=[\s>])/,
+      "input",
+      NATIVE_INPUT_WHITELIST,
+    );
+    checkNativeTag(rel, text, /<textarea(?=[\s>])/, "textarea", null);
+    checkNativeTag(rel, text, /<table(?=[\s>])/, "table", null);
+    checkNativeTag(
+      rel,
+      text,
+      /<button(?=[\s>])/,
+      "button",
+      NATIVE_BUTTON_WHITELIST,
+    );
+  }
+  if (/contenteditable/i.test(text) && !CONTENTEDITABLE_WHITELIST.has(rel)) {
+    throw new Error(
+      `${rel} uses contenteditable without whitelist justification in check-ui-boundaries.mjs.`,
+    );
+  }
+}
+
+// Verify kdoc-editor react barrel does not re-export EditorDialog
+const kdocReactBarrel = readFileSync(
+  join(kdocSrcRoot, "react/index.ts"),
+  "utf8",
+);
+if (/EditorDialog/.test(kdocReactBarrel)) {
+  throw new Error(
+    "packages/kdoc-editor/src/react/index.ts must not re-export retired EditorDialog.",
+  );
+}
+
+// 7. CSS & dark-mode override guardrails (index.css + kdoc-editor/core/styles.css)
+const adminCss = readFileSync(join(srcRoot, "index.css"), "utf8");
+for (const forbiddenCss of [
+  /--color-brand-/,
+  /--color-indigo-/,
+  /--color-slate-/,
+  /\.material-symbols-outlined/,
+  /\.console-button\b/,
+  /\.console-input\b/,
+  /\.console-nav-label\b/,
+  /\.console-nav-item\b/,
+  /\.editor-action\b/,
+  /\.editor-primary\b/,
+  /\.editor-action-select\b/,
+  /:root\[data-console-appearance="dark"\]/,
+]) {
+  if (forbiddenCss.test(adminCss)) {
+    throw new Error(
+      `apps/admin-web/src/index.css still contains retired rule matching ${forbiddenCss}.`,
+    );
+  }
+}
+
+const kdocCss = readFileSync(join(kdocSrcRoot, "core/styles.css"), "utf8");
+for (const forbiddenKdocCss of [
+  /\.editor-action\b/,
+  /\.editor-primary\b/,
+  /\.editor-input\b/,
+  /\.editor-dialog::backdrop\b/,
+  /\.editor-comparison-dialog\b/,
+]) {
+  if (forbiddenKdocCss.test(kdocCss)) {
+    throw new Error(
+      `packages/kdoc-editor/src/core/styles.css still contains retired rule matching ${forbiddenKdocCss}.`,
+    );
+  }
+}
+
+console.log(
+  `admin-web UI boundary check passed (${activeTsxFiles.length} TSX files verified in inventory).`,
+);

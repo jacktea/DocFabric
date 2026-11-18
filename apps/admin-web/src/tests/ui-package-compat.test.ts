@@ -30,30 +30,37 @@ test("components.json aligns shared @docfabric/ui and apps/admin-web config (Rad
   assert.equal(uiCfg.tailwind.css, "src/styles/tokens.css");
 });
 
-test("legacy common shims and theme wrappers delegate to @docfabric/ui with zero direct Radix imports", () => {
-  const shims = [
+test("retired common shims and theme wrappers are deleted and admin-web consumes @docfabric/ui with zero direct Radix imports", () => {
+  const retiredShims = [
     "src/components/common/Select.tsx",
     "src/components/common/OverlayDialog.tsx",
     "src/components/common/DatePicker.tsx",
     "src/components/common/datePickerModel.ts",
     "src/components/common/Icon.tsx",
+    "src/components/common/ConsoleLayout.tsx",
+    "src/components/common/ListStates.tsx",
+    "src/components/common/dialogA11y.ts",
     "src/theme/consoleThemes.ts",
     "src/theme/ThemeProvider.tsx",
   ];
 
-  for (const rel of shims) {
-    const src = fs.readFileSync(path.join(adminRoot, rel), "utf8");
-    assert.match(
-      src,
-      /@docfabric\/ui/,
-      `${rel} must delegate to @docfabric/ui`,
-    );
-    assert.doesNotMatch(
-      src,
-      /from\s+["'](?:radix-ui|@radix-ui\/|@base-ui\/)/,
-      `${rel} must not directly import Radix/Base UI`,
+  for (const rel of retiredShims) {
+    assert.equal(
+      fs.existsSync(path.join(adminRoot, rel)),
+      false,
+      `${rel} must be deleted after P2-T066 shim retirement`,
     );
   }
+
+  const iconSrc = fs.readFileSync(
+    path.join(uiRoot, "src/components/icon.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    iconSrc,
+    /material-symbols/,
+    "packages/ui/src/components/icon.tsx must map all icons to lucide-react without material-symbols fallback",
+  );
 });
 
 test("package boundaries prevent duplicate React instances and reverse/business dependencies in @docfabric/ui", () => {

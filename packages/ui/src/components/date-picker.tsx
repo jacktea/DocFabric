@@ -157,7 +157,9 @@ function DatePicker({
           data-size={size}
           disabled={disabled}
           aria-readonly={readOnly || undefined}
-          aria-label={ariaLabel}
+          aria-label={
+            ariaLabel ? `${ariaLabel} ${displayText || placeholder}` : undefined
+          }
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
           aria-invalid={invalid || undefined}
