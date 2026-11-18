@@ -682,7 +682,7 @@
   text-transform: uppercase;
   font-weight: 700;
   background: var(--kdoc-container);
-  color: var(--kdoc-muted);
+  color: var(--kdoc-text);
   border-radius: 4px;
   padding: 0.12rem 0.45rem;
 }
