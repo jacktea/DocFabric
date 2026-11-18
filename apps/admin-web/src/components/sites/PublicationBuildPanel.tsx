@@ -3,8 +3,8 @@ import type {
   PublicationBuild,
   SiteService,
 } from "../../services/siteService.ts";
-
-import { Icon } from "../common/Icon.tsx";
+import { Button, Checkbox, ConsoleIcon, Label } from "@docfabric/ui";
+import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
 import { PublicationActivationPanel } from "./PublicationActivationPanel.tsx";
 
 const labels: Record<PublicationBuild["state"], string> = {
@@ -31,7 +31,6 @@ const errors: Record<string, string> = {
   BUILD_INTERRUPTED: "构建处理多次失败，已停止。服务恢复后可重试。",
   ARTIFACT_STORAGE: "候选制品保存或校验失败，恢复存储后可重试。",
 };
-const button = "console-button text-xs";
 function buildError(error: unknown, fallback: string): Error {
   return error instanceof TypeError
     ? new Error("无法连接服务，请检查网络后重试。")
@@ -42,16 +41,21 @@ function buildError(error: unknown, fallback: string): Error {
 function shortId(value: string, keep = 22): string {
   return value.length > keep ? `${value.slice(0, keep)}…` : value;
 }
-function stateTone(state: PublicationBuild["state"]): string {
-  if (state === "failed") return "border-rose-200 bg-rose-50 text-rose-800";
-  if (state === "succeeded")
-    return "border-emerald-200 bg-emerald-50 text-emerald-800";
-  return "border-brand-200 bg-brand-50 text-brand-700";
-}
-function stateDot(state: PublicationBuild["state"]): string {
-  if (state === "failed") return "bg-rose-500";
-  if (state === "succeeded") return "bg-emerald-500";
-  return "bg-brand-600";
+function StateBadge({ state }: { state: PublicationBuild["state"] }) {
+  return (
+    <StatusBadge
+      tone={
+        state === "failed"
+          ? "danger"
+          : state === "succeeded"
+            ? "success"
+            : "accent"
+      }
+      dot
+    >
+      {labels[state]}
+    </StatusBadge>
+  );
 }
 export function PublicationBuildPanel({
   siteId,
@@ -170,238 +174,258 @@ export function PublicationBuildPanel({
   };
   const current = items.find((x) => x.buildId === selected) ?? items.at(-1);
   return (
-    <section className="console-panel space-y-4 p-4" aria-label="候选构建">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--console-line)] pb-3">
-        <div>
-          <h3 className="console-section-title text-sm">候选构建</h3>
-          <p className="mt-1 text-xs text-slate-600">
-            构建固定快照与资源；成功后等待激活，当前线上内容保持不变。
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
+    <Section
+      title="候选构建"
+      description="构建固定快照与资源；成功后等待激活，当前线上内容保持不变。"
+      ariaLabel="候选构建"
+      actions={
+        <>
+          <Button
             ref={refresh}
-            className={button}
+            type="button"
+            variant="outline"
+            size="sm"
             disabled={busy}
             onClick={() => void load()}
           >
-            <Icon name="refresh" size={14} />
+            <ConsoleIcon name="refresh" size={14} />
             刷新构建
-          </button>
-          <button
-            className={button + " console-button-primary"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             disabled={busy || archived || loading}
             title={archived ? "站点已归档或当前账号无发布权限" : undefined}
             onClick={() => void queue(null)}
           >
-            <Icon name="build" size={14} />
+            <ConsoleIcon name="build" size={14} />
             {busy ? "处理中…" : "构建此快照"}
-          </button>
-        </div>
-      </div>
-      <label className="flex items-start gap-2.5 rounded-lg border border-[var(--console-line)] bg-[var(--console-hover)] p-3 text-xs leading-relaxed text-slate-700">
-        <input
-          type="checkbox"
-          className="mt-0.5"
-          checked={autoActivate}
-          disabled={busy || archived}
-          onChange={(e) => setAutoActivate(e.target.checked)}
-        />
-        <span>
-          <span className="font-medium text-slate-800">
-            本次构建成功且无告警时自动激活
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Label
+          htmlFor="build-auto-activate"
+          className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3 text-xs leading-relaxed text-secondary-foreground"
+        >
+          <Checkbox
+            id="build-auto-activate"
+            className="mt-0.5"
+            checked={autoActivate}
+            disabled={busy || archived}
+            onCheckedChange={(checked) => setAutoActivate(checked === true)}
+          />
+          <span>
+            <span className="font-medium text-foreground">
+              本次构建成功且无告警时自动激活
+            </span>
+            （须在排队前选择；含告警保留候选等待确认）
           </span>
-          （须在排队前选择；含告警保留候选等待确认）
-        </span>
-      </label>
-      {error ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
-        >
-          <Icon name="error" size={16} className="shrink-0" />
-          <span className="min-w-0 flex-1">{error.message}</span>
-          <button className={button} onClick={() => void load()}>
-            重新加载构建
-          </button>
-        </div>
-      ) : null}
-      {loading ? (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-sm text-slate-500"
-        >
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-600" />
-          正在加载构建…
-        </p>
-      ) : items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-[var(--console-line)] p-5 text-center text-sm text-slate-500">
-          尚无构建。选择“构建此快照”生成候选制品。
-        </p>
-      ) : (
-        <>
-          <div className="max-h-48 space-y-1.5 overflow-auto pr-1">
-            {items.map((item) => {
-              const isCurrent = item.buildId === current?.buildId;
-              return (
-                <button
-                  key={item.buildId}
-                  className={`w-full rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
-                    isCurrent
-                      ? "border-brand-300 bg-brand-50"
-                      : "border-transparent hover:bg-[var(--console-hover)]"
-                  }`}
-                  onClick={() => setSelected(item.buildId)}
-                  aria-pressed={isCurrent}
-                >
-                  <span className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="break-all font-mono text-[11px] font-medium text-slate-700">
-                      {shortId(item.buildId, 26)}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${stateTone(item.state)}`}
-                    >
-                      <span
-                        className={`h-1 w-1 rounded-full ${stateDot(item.state)}`}
-                      />
-                      {labels[item.state]}
-                    </span>
-                  </span>
-                  <span className="mt-1 block text-[11px] text-slate-500">
-                    {new Date(item.createdAt).toLocaleString("zh-CN")}
-                  </span>
-                </button>
-              );
-            })}
+        </Label>
+        {error ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive-surface-foreground"
+          >
+            <ConsoleIcon name="error" size={16} className="shrink-0" />
+            <span className="min-w-0 flex-1">{error.message}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void load()}
+            >
+              重新加载构建
+            </Button>
           </div>
-          {current ? (
-            <div className="space-y-3">
-              <div
-                role="status"
-                className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium ${stateTone(current.state)}`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${stateDot(current.state)}`}
-                />
-                {labels[current.state]}
-                <span className="ml-auto font-mono text-[10px] font-normal opacity-70">
-                  {current.buildId}
-                </span>
-              </div>
-              {current.retryOf ? (
-                <p className="break-all text-xs text-slate-500">
-                  重试来源：{current.retryOf}
-                </p>
-              ) : null}
-              {current.warnings.length ? (
-                <ul className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                  {current.warnings.map((w) => (
-                    <li key={w} className="flex items-start gap-2">
-                      <Icon
-                        name="warning"
-                        size={14}
+        ) : null}
+        {loading ? (
+          <AsyncState
+            state="loading"
+            variant="compact"
+            loadingLabel="正在加载构建…"
+          />
+        ) : items.length === 0 ? (
+          <AsyncState
+            state="empty"
+            variant="compact"
+            title="尚无构建"
+            description="选择“构建此快照”生成候选制品。"
+          />
+        ) : (
+          <>
+            <div
+              role="region"
+              aria-label="构建列表"
+              tabIndex={0}
+              className="max-h-48 space-y-1.5 overflow-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+            >
+              {items.map((item) => {
+                const isCurrent = item.buildId === current?.buildId;
+                return (
+                  <button
+                    type="button"
+                    key={item.buildId}
+                    className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                      isCurrent
+                        ? "border-primary/35 bg-accent"
+                        : "border-transparent hover:bg-muted"
+                    }`}
+                    onClick={() => setSelected(item.buildId)}
+                    aria-pressed={isCurrent}
+                  >
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="break-all font-mono text-[11px] font-medium text-secondary-foreground">
+                        {shortId(item.buildId, 26)}
+                      </span>
+                      <StateBadge state={item.state} />
+                    </span>
+                    <span className="mt-1 block text-[11px] text-muted-foreground">
+                      {new Date(item.createdAt).toLocaleString("zh-CN")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {current ? (
+              <div className="space-y-3">
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium text-foreground"
+                >
+                  <StateBadge state={current.state} />
+                  <span className="ml-auto font-mono text-[10px] font-normal text-muted-foreground">
+                    {current.buildId}
+                  </span>
+                </div>
+                {current.retryOf ? (
+                  <p className="break-all text-xs text-muted-foreground">
+                    重试来源：{current.retryOf}
+                  </p>
+                ) : null}
+                {current.warnings.length ? (
+                  <ul className="space-y-1 rounded-xl border border-warning-border bg-warning-surface p-3 text-xs text-warning-surface-foreground">
+                    {current.warnings.map((w) => (
+                      <li key={w} className="flex items-start gap-2">
+                        <ConsoleIcon
+                          name="warning"
+                          size={14}
+                          className="mt-0.5 shrink-0"
+                        />
+                        {warnings[w] ?? w}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <div className="rounded-xl border border-border p-3">
+                  <h4 className="text-[11px] font-semibold text-secondary-foreground">
+                    构建阶段
+                  </h4>
+                  <ol aria-label="构建阶段" className="mt-2 space-y-1.5">
+                    {current.history.map((step, i) => {
+                      const last = i === current.history.length - 1;
+                      return (
+                        <li
+                          key={i}
+                          className="flex items-center gap-2.5 text-xs text-secondary-foreground"
+                        >
+                          <span
+                            className={`flex size-4 shrink-0 items-center justify-center rounded-full border ${
+                              last
+                                ? step.state === "failed"
+                                  ? "border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
+                                  : "border-success-border bg-success-surface text-success-surface-foreground"
+                                : "border-border bg-surface text-muted-foreground"
+                            }`}
+                          >
+                            {last && step.state !== "failed" ? (
+                              <ConsoleIcon name="check" size={10} />
+                            ) : last ? (
+                              <ConsoleIcon name="close" size={10} />
+                            ) : (
+                              <span className="size-1 rounded-full bg-current" />
+                            )}
+                          </span>
+                          <span
+                            className={
+                              last ? "font-medium text-foreground" : ""
+                            }
+                          >
+                            {labels[step.state]}
+                          </span>
+                          <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                            {new Date(step.at).toLocaleTimeString("zh-CN")}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+                {current.error ? (
+                  <div
+                    role="alert"
+                    className="space-y-2 rounded-xl border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive-surface-foreground"
+                  >
+                    <p className="flex items-start gap-2">
+                      <ConsoleIcon
+                        name="error"
+                        size={16}
                         className="mt-0.5 shrink-0"
                       />
-                      {warnings[w] ?? w}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <div className="rounded-lg border border-[var(--console-line)] p-3">
-                <h4 className="text-[11px] font-semibold text-slate-600">
-                  构建阶段
-                </h4>
-                <ol aria-label="构建阶段" className="mt-2 space-y-1.5">
-                  {current.history.map((step, i) => {
-                    const last = i === current.history.length - 1;
-                    return (
-                      <li
-                        key={i}
-                        className="flex items-center gap-2.5 text-xs text-slate-600"
-                      >
-                        <span
-                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                            last
-                              ? stateTone(step.state)
-                              : "border-[var(--console-line)] bg-white text-slate-400"
-                          }`}
-                        >
-                          {last && step.state !== "failed" ? (
-                            <Icon name="check" size={10} />
-                          ) : last ? (
-                            <Icon name="close" size={10} />
-                          ) : (
-                            <span className="h-1 w-1 rounded-full bg-current" />
-                          )}
-                        </span>
-                        <span
-                          className={last ? "font-medium text-slate-800" : ""}
-                        >
-                          {labels[step.state]}
-                        </span>
-                        <span className="ml-auto font-mono text-[10px] text-slate-500">
-                          {new Date(step.at).toLocaleTimeString("zh-CN")}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ol>
+                      {errors[current.error] ?? current.error}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy || archived}
+                      onClick={() => void queue(current.buildId)}
+                    >
+                      重试此构建
+                    </Button>
+                  </div>
+                ) : null}
+                {current.state === "succeeded" ? (
+                  <PublicationActivationPanel
+                    key={current.buildId}
+                    siteId={siteId}
+                    build={current}
+                    client={client}
+                    disabled={archived}
+                    onActivated={onActivated}
+                  />
+                ) : null}
+                {current.artifact ? (
+                  <div className="space-y-2 rounded-xl border border-success-border bg-success-surface p-3">
+                    <p className="flex items-center gap-2 text-sm font-medium text-success-surface-foreground">
+                      <ConsoleIcon name="inventory_2" size={16} />
+                      候选制品已保存 ·{" "}
+                      {current.artifact.byteSize.toLocaleString()} 字节
+                    </p>
+                    <p className="break-all font-mono text-[11px] text-secondary-foreground">
+                      SHA-256 {current.artifact.sha256}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void download(current)}
+                    >
+                      <ConsoleIcon name="download" size={14} />
+                      下载候选制品
+                    </Button>
+                    <p className="text-[11px] text-secondary-foreground">
+                      制品包含固定快照与依赖资源；可在下方比较后显式激活。
+                    </p>
+                  </div>
+                ) : null}
               </div>
-              {current.error ? (
-                <div
-                  role="alert"
-                  className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
-                >
-                  <p className="flex items-start gap-2">
-                    <Icon name="error" size={16} className="mt-0.5 shrink-0" />
-                    {errors[current.error] ?? current.error}
-                  </p>
-                  <button
-                    className={button}
-                    disabled={busy || archived}
-                    onClick={() => void queue(current.buildId)}
-                  >
-                    重试此构建
-                  </button>
-                </div>
-              ) : null}
-              {current.state === "succeeded" ? (
-                <PublicationActivationPanel
-                  key={current.buildId}
-                  siteId={siteId}
-                  build={current}
-                  client={client}
-                  disabled={archived}
-                  onActivated={onActivated}
-                />
-              ) : null}
-              {current.artifact ? (
-                <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                  <p className="flex items-center gap-2 text-sm font-medium text-emerald-800">
-                    <Icon name="inventory_2" size={16} />
-                    候选制品已保存 ·{" "}
-                    {current.artifact.byteSize.toLocaleString()} 字节
-                  </p>
-                  <p className="break-all font-mono text-[11px] text-slate-600">
-                    SHA-256 {current.artifact.sha256}
-                  </p>
-                  <button
-                    className={button}
-                    disabled={busy}
-                    onClick={() => void download(current)}
-                  >
-                    <Icon name="download" size={14} />
-                    下载候选制品
-                  </button>
-                  <p className="text-[11px] text-slate-600">
-                    制品包含固定快照与依赖资源；可在下方比较后显式激活。
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </>
-      )}
-    </section>
+            ) : null}
+          </>
+        )}
+      </div>
+    </Section>
   );
 }

@@ -34,7 +34,7 @@ export function PublicationReferenceDiagnostics({
     };
   }, [report]);
   if (expiredReport === report)
-    return <p>引用诊断已过期。请重新解析以查看当前结果。</p>;
+    return <p role="status">引用诊断已过期。请重新解析以查看当前结果。</p>;
 
   return (
     <section aria-label="发布引用诊断" className="space-y-2 break-words">
@@ -60,11 +60,11 @@ export function PublicationReferenceDiagnostics({
                 )}`;
             return (
               <li
-                className="min-w-0 rounded border border-current/15 p-2"
+                className="min-w-0 rounded-lg border border-current/15 p-2"
                 key={`${item.sourceKind}/${item.sourceId}/${item.revision}/${item.targetLocale}/${item.pointer}`}
               >
                 <p>{reasonLabels[item.reason]}</p>
-                <p className="break-all text-xs">
+                <p className="break-all font-mono text-xs opacity-80">
                   {item.sourceId} · #{item.revision} · {item.actualLocale}
                   {item.actualLocale !== item.targetLocale &&
                     ` → ${item.targetLocale}`}

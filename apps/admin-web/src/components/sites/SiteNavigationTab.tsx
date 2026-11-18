@@ -8,9 +8,10 @@ import {
   type SiteNavigationResolution,
 } from "../../services/siteService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
-import { UiSelect } from "../common/Select.tsx";
+import { Button, ConsoleIcon, Input } from "@docfabric/ui";
+import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
   HOME_ROUTE,
   MAX_NAVIGATION_DEPTH,
@@ -39,14 +40,6 @@ import {
   updateNode,
 } from "./siteNavigation.ts";
 
-const buttonClass = "console-button text-xs whitespace-nowrap";
-const primaryClass =
-  "console-button console-button-primary text-sm whitespace-nowrap disabled:cursor-not-allowed";
-const fieldClass = "console-input mt-1 w-full";
-
-const badge =
-  "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] leading-4 border whitespace-nowrap";
-
 function PublishBadge({
   publishable,
   fallback,
@@ -58,19 +51,26 @@ function PublishBadge({
 }) {
   if (publishable)
     return (
-      <span
-        className={`${badge} border-emerald-200 bg-emerald-50 text-emerald-700`}
+      <StatusBadge
+        tone={fallback ? "warning" : "success"}
         title={fallback ? "通过显式回退语言解析" : "默认语言可直接发布"}
       >
         {fallback ? "回退可发布" : "可发布"}
-      </span>
+      </StatusBadge>
     );
   return (
-    <span className={`${badge} border-slate-200 bg-slate-50 text-slate-500`}>
+    <StatusBadge
+      tone="neutral"
+      title={
+        reason
+          ? (UNUSABLE_LABELS[reason as keyof typeof UNUSABLE_LABELS] ?? reason)
+          : undefined
+      }
+    >
       {reason
         ? (UNUSABLE_LABELS[reason as keyof typeof UNUSABLE_LABELS] ?? reason)
         : "不可发布"}
-    </span>
+    </StatusBadge>
   );
 }
 
@@ -105,7 +105,6 @@ export function SiteNavigationTab({
     Record<string, { id: string; name: string }[]>
   >({});
   const seq = useRef(0);
-  const heading = useRef<HTMLHeadingElement>(null);
   const load = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);
@@ -145,7 +144,6 @@ export function SiteNavigationTab({
     }
   }, [client, projectId, site.value.siteId]);
   useEffect(() => {
-    heading.current?.focus();
     void load();
     return () => {
       seq.current++;
@@ -246,21 +244,32 @@ export function SiteNavigationTab({
         setBusy(false);
       }
     })();
-  if (loading) return <ViewSkeleton label="正在加载站点导航…" />;
+  if (loading)
+    return (
+      <AsyncState
+        state="loading"
+        variant="compact"
+        loadingLabel="正在加载站点导航…"
+      />
+    );
   if (status === 403)
     return (
-      <ViewErrorState
-        title="无权查看站点导航"
+      <AsyncState
+        state="error"
+        variant="compact"
         error={viewErrorFrom(error ?? new Error("无权"))}
-        onRetry={() => void load()}
+        title="无权查看站点导航"
+        primaryAction={{ label: "重试加载", onClick: () => void load() }}
       />
     );
   if (!resolution)
     return (
-      <ViewErrorState
-        title="无法加载站点导航"
+      <AsyncState
+        state="error"
+        variant="compact"
         error={viewErrorFrom(error ?? new Error("加载失败"))}
-        onRetry={() => void load()}
+        title="无法加载站点导航"
+        primaryAction={{ label: "重试加载", onClick: () => void load() }}
       />
     );
   const flat = flattenNodes(
@@ -272,68 +281,73 @@ export function SiteNavigationTab({
     selectedNode === null && selected ? (resolved.get(selected) ?? null) : null;
   return (
     <div className="space-y-5">
-      <div className="rounded-lg bg-brand-50 p-3 text-xs leading-relaxed text-brand-800">
-        导航属于站点草稿：只影响读者访问路径的规划，不修改知识空间、集合或文档，
-        保存不改变当前
-        Publication。集合引用的子节点在解析时只读生成，如需自定义请先转换为手动导航。
-      </div>
       {message && (
-        <p
+        <div
           role="status"
-          className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"
+          className="rounded-xl border border-success-border bg-success-surface px-4 py-2.5 text-[13px] text-success-surface-foreground"
         >
           {message}
-        </p>
+        </div>
       )}
       {error && !conflict && (
-        <p
+        <div
           role="alert"
-          className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+          className="rounded-xl border border-destructive-border bg-destructive-surface px-4 py-2.5 text-[13px] text-destructive-surface-foreground"
         >
           {status === 409
             ? "项目或站点已归档，导航草稿已冻结；读取仍可用。"
             : status === 422
               ? "导航未保存：节点结构、路由或引用范围未通过服务器校验。"
               : (error as Error).message}
-        </p>
+        </div>
       )}
       {conflict && (
         <div
           role="alert"
-          className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-[13px] text-warning-surface-foreground"
         >
-          服务器上的导航草稿已变化，本地输入已保留。请先重新加载核对，再保存。
-          <button
-            className={`${buttonClass} ml-3`}
+          <span className="min-w-0 flex-1">
+            服务器上的导航草稿已变化，本地输入已保留。请先重新加载核对，再保存。
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             disabled={busy}
             onClick={() => void load()}
           >
             重新加载
-          </button>
+          </Button>
         </div>
       )}
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2
-            ref={heading}
-            tabIndex={-1}
-            className="text-lg font-semibold text-slate-800 outline-none"
-          >
+      <Section
+        title={
+          <>
             站点导航
-            <span className="ml-3 text-xs font-normal text-slate-400">
+            <span className="ml-3 text-xs font-normal text-muted-foreground">
               {countNodes(nodes)} 个节点 · 深度 {treeDepth(nodes)}/
               {MAX_NAVIGATION_DEPTH}
               {dirty ? " · 有未发布更改" : ""}
             </span>
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            <button className={buttonClass} disabled={busy} onClick={addGroup}>
+          </>
+        }
+        description="导航属于站点草稿：只影响读者访问路径的规划，不修改知识空间、集合或文档，保存不改变当前 Publication。集合引用的子节点在解析时只读生成，如需自定义请先转换为手动导航。"
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={addGroup}
+            >
               ＋ 添加分组
-            </button>
-            <div className="w-48">
-              <UiSelect
+            </Button>
+            <div className="w-52">
+              <SelectControl
                 aria-label="选择要链接的文档"
                 placeholder="＋ 文档链接 选择文档…"
+                size="sm"
                 disabled={busy || palette.length === 0}
                 value=""
                 onChange={(val) => {
@@ -351,10 +365,11 @@ export function SiteNavigationTab({
                 }))}
               />
             </div>
-            <div className="w-48">
-              <UiSelect
+            <div className="w-52">
+              <SelectControl
                 aria-label="选择要引用的集合"
                 placeholder="＋ 集合引用 选择集合…"
+                size="sm"
                 disabled={busy || scopes.length === 0}
                 value=""
                 onChange={(val) => {
@@ -368,19 +383,21 @@ export function SiteNavigationTab({
                 }))}
               />
             </div>
-            <button
-              className={primaryClass}
+            <Button
+              type="button"
+              size="sm"
               disabled={busy || (!dirty && etag !== "") || issues.length > 0}
               onClick={() => void save()}
             >
               保存导航草稿
-            </button>
-          </div>
-        </div>
+            </Button>
+          </>
+        }
+      >
         {issues.length > 0 && (
           <ul
             role="alert"
-            className="mt-3 list-disc rounded-lg bg-amber-50 p-3 pl-6 text-xs text-amber-800"
+            className="mb-4 list-disc rounded-xl border border-warning-border bg-warning-surface p-3 pl-6 text-xs text-warning-surface-foreground"
           >
             {issues.map((issue, i) => (
               <li key={i}>
@@ -391,15 +408,17 @@ export function SiteNavigationTab({
             <li className="list-none">修复以上问题后才能保存。</li>
           </ul>
         )}
-        <div className="mt-4 grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_270px]">
-          <aside className="rounded-lg border border-slate-200 p-3 text-sm">
-            <h3 className="text-xs font-semibold text-slate-500">可用内容</h3>
-            <p className="mt-1 text-[11px] leading-4 text-slate-400">
+        <div className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_270px]">
+          <aside className="rounded-xl border border-border bg-surface p-3 text-sm">
+            <h3 className="text-xs font-semibold text-muted-foreground">
+              可用内容
+            </h3>
+            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
               来自当前站点已配置的内容来源；同一文档可在多处引用，不产生重复副本。
             </p>
             <ul className="mt-2 space-y-1">
               {resolution.available.length === 0 && (
-                <li className="text-xs text-slate-400">
+                <li className="text-xs text-muted-foreground">
                   尚未配置内容来源，请先在「内容来源」页添加。
                 </li>
               )}
@@ -407,15 +426,15 @@ export function SiteNavigationTab({
                 <li
                   key={`${entry.kind}:${entry.spaceId}:${entry.collectionId}`}
                 >
-                  <span className="text-xs font-medium text-slate-600">
+                  <span className="text-xs font-medium text-secondary-foreground">
                     {entry.label}
                     {entry.archivedSpace ? "（已归档 · 排除）" : ""}
                   </span>
-                  <ul className="ml-2 mt-1 space-y-0.5">
+                  <ul className="mt-1 ml-2 space-y-0.5">
                     {entry.documents.map((d) => (
                       <li
                         key={d.documentId}
-                        className="flex items-center justify-between gap-1 text-xs text-slate-600"
+                        className="flex items-center justify-between gap-1 text-xs text-secondary-foreground"
                       >
                         <span className="truncate">{d.label}</span>
                         <PublishBadge
@@ -426,31 +445,36 @@ export function SiteNavigationTab({
                       </li>
                     ))}
                     {entry.documents.length === 0 && (
-                      <li className="text-[11px] text-slate-400">无候选文档</li>
+                      <li className="text-[11px] text-muted-foreground">
+                        无候选文档
+                      </li>
                     )}
                   </ul>
                 </li>
               ))}
             </ul>
           </aside>
-          <div
-            className="rounded-lg border border-slate-200 p-2"
-            role="tree"
-            aria-label="站点导航树"
-          >
-            <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">
-              <span aria-hidden>🏠</span>
-              <span className="font-medium text-slate-700">首页</span>
-              <code className="text-xs text-slate-400">{HOME_ROUTE}</code>
-              <span
-                className={`${badge} border-slate-200 bg-white text-slate-400`}
-              >
-                生成页面 · 站点主页面 · 只读
-              </span>
-            </div>
-            <ul className="mt-1">
+          <div className="rounded-xl border border-border bg-surface p-2">
+            <ul role="tree" aria-label="站点导航树">
+              <li role="treeitem" aria-level={1} aria-selected={false}>
+                <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                  <ConsoleIcon name="home" size={14} className="shrink-0" />
+                  <span className="font-medium text-foreground">首页</span>
+                  <code className="text-xs text-muted-foreground">
+                    {HOME_ROUTE}
+                  </code>
+                  <StatusBadge tone="neutral">
+                    生成页面 · 站点主页面 · 只读
+                  </StatusBadge>
+                </div>
+              </li>
               {flat.length === 0 && (
-                <li className="px-3 py-6 text-center text-sm text-slate-400">
+                <li
+                  role="treeitem"
+                  aria-level={1}
+                  aria-selected={false}
+                  className="px-3 py-6 text-center text-sm text-muted-foreground"
+                >
                   导航为空。从可用内容添加文档链接或集合引用开始。
                 </li>
               )}
@@ -461,18 +485,31 @@ export function SiteNavigationTab({
                 const isDynamic = node.kind === "collection";
                 const children = r?.children ?? [];
                 return (
-                  <li key={node.nodeId}>
+                  <li
+                    key={node.nodeId}
+                    role="treeitem"
+                    aria-level={depth}
+                    aria-selected={selected === node.nodeId}
+                    aria-expanded={
+                      isDynamic || node.kind === "group"
+                        ? !collapsed.has(node.nodeId)
+                        : undefined
+                    }
+                  >
                     <div
                       className={`group flex flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 ${
                         selected === node.nodeId
-                          ? "bg-brand-50"
-                          : "hover:bg-slate-50"
+                          ? "bg-accent"
+                          : "hover:bg-muted"
                       }`}
                       style={{ paddingLeft: `${(depth - 1) * 18 + 8}px` }}
                     >
                       {node.kind === "group" && (
-                        <button
-                          className="text-xs text-slate-400"
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          className="text-muted-foreground"
                           aria-label={
                             collapsed.has(node.nodeId) ? "展开" : "折叠"
                           }
@@ -480,43 +517,38 @@ export function SiteNavigationTab({
                           onClick={() => toggle(node.nodeId)}
                         >
                           {collapsed.has(node.nodeId) ? "▸" : "▾"}
-                        </button>
+                        </Button>
                       )}
-                      <button
-                        className="flex-1 truncate text-left text-sm"
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        className="flex-1 justify-start px-0 text-left"
                         onClick={() => setSelected(node.nodeId)}
                         aria-current={
                           selected === node.nodeId ? "true" : undefined
                         }
                       >
-                        <span className="font-medium text-slate-700">
+                        <span className="font-medium text-foreground">
                           {node.label}
                         </span>
-                        <code className="ml-2 text-xs text-slate-400">
+                        <code className="ml-2 text-xs text-muted-foreground">
                           {node.route}
                         </code>
-                      </button>
+                      </Button>
                       {isDynamic && (
-                        <span
-                          className={`${badge} border-brand-200 bg-brand-50 text-brand-700`}
-                        >
+                        <StatusBadge tone="accent">
                           按集合动态解析 {r?.generatedCount ?? 0} 篇 · 可发布{" "}
                           {r?.publishableCount ?? 0}
-                        </span>
+                        </StatusBadge>
                       )}
                       {isDynamic && nodeLost && (
-                        <span
-                          className={`${badge} border-rose-200 bg-rose-50 text-rose-700`}
-                        >
+                        <StatusBadge tone="danger">
                           {STATE_LABELS[r?.state ?? "ok"]}
-                        </span>
+                        </StatusBadge>
                       )}
                       {nodeConflicts && (
-                        <span
-                          className={`${badge} border-amber-300 bg-amber-50 text-amber-700`}
-                        >
-                          路由冲突
-                        </span>
+                        <StatusBadge tone="warning">路由冲突</StatusBadge>
                       )}
                       {node.kind === "page" && r && (
                         <PublishBadge
@@ -525,49 +557,38 @@ export function SiteNavigationTab({
                           reason={r.unusableReason ?? null}
                         />
                       )}
-                      <span className="flex gap-1 opacity-60 group-hover:opacity-100">
-                        <button
-                          className={buttonClass}
-                          aria-label={`上移 ${node.label}`}
-                          disabled={busy}
-                          onClick={() =>
-                            setNodes((l) => moveNode(l, node.nodeId, "up"))
-                          }
-                        >
-                          ↑
-                        </button>
-                        <button
-                          className={buttonClass}
-                          aria-label={`下移 ${node.label}`}
-                          disabled={busy}
-                          onClick={() =>
-                            setNodes((l) => moveNode(l, node.nodeId, "down"))
-                          }
-                        >
-                          ↓
-                        </button>
-                        <button
-                          className={buttonClass}
-                          aria-label={`升级 ${node.label}`}
-                          disabled={busy}
-                          onClick={() =>
-                            setNodes((l) => moveNode(l, node.nodeId, "outdent"))
-                          }
-                        >
-                          ←
-                        </button>
-                        <button
-                          className={buttonClass}
-                          aria-label={`降级 ${node.label}`}
-                          disabled={busy}
-                          onClick={() =>
-                            setNodes((l) => moveNode(l, node.nodeId, "indent"))
-                          }
-                        >
-                          →
-                        </button>
-                        <button
-                          className={buttonClass}
+                      <span className="flex gap-1">
+                        {[
+                          ["↑", "上移", "up"],
+                          ["↓", "下移", "down"],
+                          ["←", "升级", "outdent"],
+                          ["→", "降级", "indent"],
+                        ].map(([glyph, action, direction]) => (
+                          <Button
+                            key={action}
+                            type="button"
+                            variant="outline"
+                            size="icon-xs"
+                            aria-label={`${action} ${node.label}`}
+                            disabled={busy}
+                            onClick={() =>
+                              setNodes((l) =>
+                                moveNode(
+                                  l,
+                                  node.nodeId,
+                                  direction as
+                                    "up" | "down" | "outdent" | "indent",
+                                ),
+                              )
+                            }
+                          >
+                            {glyph}
+                          </Button>
+                        ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
                           aria-label={`删除 ${node.label}`}
                           disabled={busy}
                           onClick={() => {
@@ -576,36 +597,41 @@ export function SiteNavigationTab({
                           }}
                         >
                           删除
-                        </button>
+                        </Button>
                       </span>
                     </div>
                     {isDynamic && !collapsed.has(node.nodeId) && (
-                      <ul>
+                      <ul role="group">
                         {children.map((child) => (
-                          <li key={child.nodeId}>
+                          <li
+                            key={child.nodeId}
+                            role="treeitem"
+                            aria-level={depth + 1}
+                            aria-selected={selected === child.nodeId}
+                          >
                             <div
                               className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 ${
-                                selected === child.nodeId ? "bg-brand-50" : ""
+                                selected === child.nodeId ? "bg-accent" : ""
                               }`}
                               style={{ paddingLeft: `${depth * 18 + 26}px` }}
                             >
-                              <button
-                                className="flex-1 truncate text-left text-sm text-slate-500"
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                className="flex-1 justify-start px-0 text-left text-muted-foreground"
                                 onClick={() => setSelected(child.nodeId)}
                                 aria-current={
                                   selected === child.nodeId ? "true" : undefined
                                 }
                               >
-                                <span aria-hidden>📄</span> {child.label}
-                                <code className="ml-2 text-xs text-slate-400">
+                                <ConsoleIcon name="description" size={13} />
+                                {child.label}
+                                <code className="ml-2 text-xs text-muted-foreground">
                                   {child.route}
                                 </code>
-                              </button>
-                              <span
-                                className={`${badge} border-slate-200 bg-slate-50 text-slate-400`}
-                              >
-                                只读生成
-                              </span>
+                              </Button>
+                              <StatusBadge tone="neutral">只读生成</StatusBadge>
                               <PublishBadge
                                 publishable={child.publishable}
                                 fallback={child.fallback}
@@ -617,7 +643,7 @@ export function SiteNavigationTab({
                         {(nodeLost || r?.state !== "ok") &&
                           children.length === 0 && (
                             <li
-                              className="px-2 py-1 text-xs text-rose-600"
+                              className="px-2 py-1 text-xs text-destructive"
                               style={{ paddingLeft: `${depth * 18 + 26}px` }}
                             >
                               {nodeLost
@@ -632,16 +658,18 @@ export function SiteNavigationTab({
               })}
             </ul>
           </div>
-          <aside className="rounded-lg border border-slate-200 p-3 text-sm">
-            <h3 className="text-xs font-semibold text-slate-500">节点属性</h3>
+          <aside className="rounded-xl border border-border bg-surface p-3 text-sm">
+            <h3 className="text-xs font-semibold text-muted-foreground">
+              节点属性
+            </h3>
             {!selected && (
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-muted-foreground">
                 在导航树中选择一个节点查看与编辑配置。
               </p>
             )}
             {generatedChildSelected && (
-              <div className="mt-2 space-y-3 text-xs text-slate-600">
-                <p className="rounded-lg bg-amber-50 p-2 text-amber-800">
+              <div className="mt-2 space-y-3 text-xs text-secondary-foreground">
+                <p className="rounded-lg border border-warning-border bg-warning-surface p-2 text-warning-surface-foreground">
                   当前节点由集合引用动态生成，不可直接修改标题、路由或排序；如需自定义，请转换上级集合引用为手动导航。
                 </p>
                 <p>
@@ -660,23 +688,24 @@ export function SiteNavigationTab({
             )}
             {selectedNode && (
               <div className="mt-2 space-y-3">
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   {kindLabel(selectedNode.kind)} · {selectedNode.nodeId}
                 </p>
                 {selectedNode.kind === "collection" ? (
                   <>
-                    <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
+                    <p className="rounded-lg border border-warning-border bg-warning-surface p-2 text-xs text-warning-surface-foreground">
                       当前节点由集合引用动态生成，不可在此直接修改标题、路由或子节点；转换为手动导航后即可自定义。
                     </p>
-                    <button
-                      className={primaryClass}
+                    <Button
+                      type="button"
+                      size="sm"
                       disabled={busy}
                       onClick={() => convert(selectedNode.nodeId)}
                     >
                       转换为手动导航
-                    </button>
+                    </Button>
                     {lost.get(selectedNode.nodeId) && (
-                      <p className="rounded-lg bg-rose-50 p-2 text-xs text-rose-700">
+                      <p className="rounded-lg border border-destructive-border bg-destructive-surface p-2 text-xs text-destructive-surface-foreground">
                         来源丢失：
                         {STATE_LABELS[selectedResolved?.state ?? "ok"]}
                       </p>
@@ -684,10 +713,16 @@ export function SiteNavigationTab({
                   </>
                 ) : (
                   <fieldset disabled={busy} className="space-y-3">
-                    <label className="block text-xs text-slate-600">
-                      导航显示标题
-                      <input
-                        className={fieldClass}
+                    <div className="space-y-1">
+                      <label
+                        className="block text-xs text-secondary-foreground"
+                        htmlFor="navigation-node-label"
+                      >
+                        导航显示标题
+                      </label>
+                      <Input
+                        id="navigation-node-label"
+                        size="sm"
                         value={selectedNode.label}
                         maxLength={200}
                         onChange={(e) =>
@@ -699,11 +734,17 @@ export function SiteNavigationTab({
                           )
                         }
                       />
-                    </label>
-                    <label className="block text-xs text-slate-600">
-                      访问路径（Route / Slug）
-                      <input
-                        className={fieldClass}
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        className="block text-xs text-secondary-foreground"
+                        htmlFor="navigation-node-route"
+                      >
+                        访问路径（Route / Slug）
+                      </label>
+                      <Input
+                        id="navigation-node-route"
+                        size="sm"
                         value={selectedNode.route}
                         onChange={(e) =>
                           setNodes((l) =>
@@ -714,7 +755,7 @@ export function SiteNavigationTab({
                           )
                         }
                       />
-                    </label>
+                    </div>
                   </fieldset>
                 )}
                 {selectedNode.kind === "page" &&
@@ -723,18 +764,18 @@ export function SiteNavigationTab({
                       (p) => p.documentId === selectedNode.documentId,
                     );
                     return (
-                      <div className="space-y-2.5 rounded-lg border border-slate-200/70 bg-slate-50/80 p-2.5 text-xs text-slate-600">
+                      <div className="space-y-2.5 rounded-xl border border-border bg-muted/40 p-2.5 text-xs text-secondary-foreground">
                         <div>
-                          <span className="text-slate-400 block text-[11px] mb-0.5">
+                          <span className="mb-0.5 block text-[11px] text-muted-foreground">
                             链接文档
                           </span>
-                          <div className="font-semibold text-slate-800 break-words">
+                          <div className="break-words font-semibold text-foreground">
                             {linkedDoc?.label ||
                               selectedNode.label ||
                               "未命名文档"}
                           </div>
                           <div
-                            className="mt-1 font-mono text-[10px] text-slate-400 truncate select-all"
+                            className="mt-1 truncate font-mono text-[10px] text-muted-foreground select-all"
                             title={selectedNode.documentId ?? undefined}
                           >
                             ID: {selectedNode.documentId}
@@ -742,7 +783,7 @@ export function SiteNavigationTab({
                         </div>
                         {selectedResolved && (
                           <div>
-                            <span className="text-slate-400 block text-[11px] mb-1">
+                            <span className="mb-1 block text-[11px] text-muted-foreground">
                               发布状态解析
                             </span>
                             <PublishBadge
@@ -756,7 +797,7 @@ export function SiteNavigationTab({
                     );
                   })()}
                 {selectedNode.kind === "collection" && (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     引用范围：{selectedNode.spaceId} /{" "}
                     {selectedNode.collectionId}
                     {resolved.get(selectedNode.nodeId) && (
@@ -772,7 +813,7 @@ export function SiteNavigationTab({
                   </p>
                 )}
                 {selected && conflicts.get(selected) && (
-                  <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
+                  <p className="rounded-lg border border-warning-border bg-warning-surface p-2 text-xs text-warning-surface-foreground">
                     路由冲突：{conflicts.get(selected)?.join("、")}
                   </p>
                 )}
@@ -780,7 +821,7 @@ export function SiteNavigationTab({
             )}
           </aside>
         </div>
-      </section>
+      </Section>
     </div>
   );
 }

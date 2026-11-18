@@ -4,12 +4,26 @@ import type {
   RollbackComparison,
   SiteService,
 } from "../../services/siteService.ts";
-import { Icon } from "../common/Icon.tsx";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import {
+  Button,
+  Checkbox,
+  ConsoleIcon,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Label,
+  Textarea,
+} from "@docfabric/ui";
+import {
+  OverlayFocusRestorer,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
 import { activationChanges } from "./siteActivation.ts";
 import { rollbackDocumentChanges } from "./siteRollback.ts";
 import { summaryRows } from "./sitePublications.ts";
-const button = "console-button text-xs";
 const reasons: Record<string, string> = {
   current: "当前激活制品",
   no_current: "尚无当前激活制品",
@@ -154,118 +168,112 @@ export function PublicationHistoryPanel({
     ? rollbackDocumentChanges(comparison.current, comparison.target)
     : [];
   return (
-    <section
-      aria-label="发布历史与回滚"
-      className="console-panel space-y-4 p-4"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--console-line)] pb-3">
-        <div>
-          <h3 className="console-section-title text-sm">发布历史与回滚</h3>
-          <p className="mt-1 text-xs text-slate-600">
-            复用保留的完整历史制品，切换当前激活
-            Publication；草稿、编校状态与历史记录保持独立。
-          </p>
-        </div>
-        <button
-          className={button}
+    <Section
+      ariaLabel="发布历史与回滚"
+      title="发布历史与回滚"
+      description="复用保留的完整历史制品，切换当前激活 Publication；草稿、编校状态与历史记录保持独立。"
+      actions={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
           disabled={loading || busy || comparing}
           onClick={() => void load()}
         >
-          <Icon name="refresh" size={14} />
+          <ConsoleIcon name="refresh" size={14} />
           刷新发布历史
-        </button>
-      </div>
+        </Button>
+      }
+    >
       {loading ? (
         <p
           role="status"
-          className="flex items-center gap-2 text-sm text-slate-500"
+          className="flex items-center gap-2 text-sm text-muted-foreground"
         >
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-600" />
+          <span className="size-1.5 animate-pulse rounded-full bg-primary" />
           正在加载发布历史…
         </p>
       ) : null}
       {error ? (
         <p
           role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
+          className="rounded-xl border border-destructive-border bg-destructive-surface p-3 text-sm text-destructive-surface-foreground"
         >
           {error}。请重新加载比较，核对当前激活制品。
         </p>
       ) : null}
       {success ? (
-        <p
+        <div
           role="status"
-          className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
+          className="flex items-center gap-2 rounded-xl border border-success-border bg-success-surface p-3 text-sm text-success-surface-foreground"
         >
-          <Icon name="check_circle" size={16} />
+          <ConsoleIcon name="check_circle" size={16} />
           回滚成功，已复用历史制品并追加切换记录。
-        </p>
+        </div>
       ) : null}
       {!loading && history ? (
         <>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50/50 px-3 py-2 text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-emerald-800">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-success-border bg-success-surface/50 px-3 py-2 text-xs">
+            <span className="flex items-center gap-1.5 font-medium text-success-surface-foreground">
+              <span className="size-1.5 rounded-full bg-success-surface-foreground" />
               当前激活
             </span>
-            <span className="break-all font-mono text-slate-700">
+            <span className="break-all font-mono text-secondary-foreground">
               Publication {history.currentPublicationId ?? "无"}
             </span>
-            <span className="break-all font-mono text-slate-600">
+            <span className="break-all font-mono text-secondary-foreground">
               构建 {history.currentBuildId ?? "无"}
             </span>
           </div>
           {!history.items.length ? (
-            <p className="rounded-lg border border-dashed border-[var(--console-line)] p-5 text-center text-sm text-slate-500">
+            <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
               尚无构建发布历史。
             </p>
           ) : (
-            <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
+            <div
+              role="region"
+              aria-label="发布历史列表"
+              tabIndex={0}
+              className="max-h-96 space-y-2 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+            >
               {history.items.map((item) => (
                 <article
                   key={item.build.buildId}
                   aria-label={`历史制品 ${item.build.buildId}`}
-                  className={`min-w-0 space-y-2 rounded-lg border p-3 ${
+                  className={`min-w-0 space-y-2 rounded-xl border p-3 ${
                     item.isCurrent
-                      ? "border-emerald-200 bg-emerald-50/40"
-                      : "border-[var(--console-line)]"
+                      ? "border-success-border bg-success-surface/40"
+                      : "border-border"
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="break-all font-mono text-[11px] font-medium text-slate-800">
+                      <p className="break-all font-mono text-[11px] font-medium text-foreground">
                         {shortId(item.build.buildId, 30)}
                       </p>
-                      <p className="break-all font-mono text-[10px] text-slate-500">
+                      <p className="break-all font-mono text-[10px] text-muted-foreground">
                         {item.snapshot.publicationId}
                       </p>
                     </div>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
+                    <StatusBadge
+                      tone={
                         item.isCurrent
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          ? "success"
                           : item.build.state === "succeeded"
-                            ? "border-[var(--console-line)] bg-[var(--console-hover)] text-slate-600"
-                            : "border-rose-200 bg-rose-50 text-rose-700"
-                      }`}
+                            ? "neutral"
+                            : "danger"
+                      }
+                      dot
+                      className="shrink-0"
                     >
-                      <span
-                        className={`h-1 w-1 rounded-full ${
-                          item.isCurrent
-                            ? "bg-emerald-500"
-                            : item.build.state === "succeeded"
-                              ? "bg-slate-400"
-                              : "bg-rose-500"
-                        }`}
-                      />
                       {item.isCurrent
                         ? "当前激活"
                         : item.build.state === "succeeded"
                           ? "历史成功候选"
                           : "构建未成功"}
-                    </span>
+                    </StatusBadge>
                   </div>
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-[11px] text-secondary-foreground">
                     {summaryRows(item.snapshot.summary)
                       .filter((r) =>
                         ["可见文档", "导航树", "固定素材版本"].includes(
@@ -275,7 +283,7 @@ export function PublicationHistoryPanel({
                       .map((r) => `${r.label} ${r.value}`)
                       .join(" · ")}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-muted-foreground">
                     发起人 {item.build.createdByUserId} ·{" "}
                     {new Date(item.build.createdAt).toLocaleString("zh-CN")} ·
                     制品
@@ -285,13 +293,15 @@ export function PublicationHistoryPanel({
                         ? "缺失或损坏"
                         : "未生成"}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-muted-foreground">
                     激活记录 {item.activations.length} · 回滚记录{" "}
                     {item.rollbacks.length}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      className={button}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
                       disabled={
                         busy || comparing || disabled || !item.rollbackEligible
                       }
@@ -300,20 +310,24 @@ export function PublicationHistoryPanel({
                       }
                       onClick={() => void compare(item.build.buildId)}
                     >
-                      <Icon name="history" size={14} />
+                      <ConsoleIcon name="history" size={14} />
                       比较并回滚此制品
-                    </button>
+                    </Button>
                     {item.disabledReason ? (
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] text-muted-foreground">
                         {reasons[item.disabledReason]}
                       </span>
                     ) : null}
                   </div>
-                  <details className="text-[11px] text-slate-600">
+                  <details className="text-[11px] text-secondary-foreground">
                     <summary className="cursor-pointer font-medium">
                       查看精确制品与切换历史
                     </summary>
-                    <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-[#0B0F19] p-2.5 text-[10px] leading-relaxed text-slate-100">
+                    <pre
+                      tabIndex={0}
+                      aria-label={`历史制品 ${item.build.buildId} 精确 JSON`}
+                      className="mt-2 max-h-64 overflow-auto rounded-xl bg-foreground p-2.5 text-[10px] leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                    >
                       {JSON.stringify(
                         {
                           artifact: item.build.artifact,
@@ -330,29 +344,36 @@ export function PublicationHistoryPanel({
             </div>
           )}
           {history.nextCursor ? (
-            <button
-              className={button}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
               disabled={busy || comparing}
               onClick={() => void load(history.nextCursor!)}
             >
               下一页发布历史
-            </button>
+            </Button>
           ) : null}
         </>
       ) : null}
       {comparing ? (
         <p
           role="status"
-          className="flex items-center gap-2 text-sm text-slate-500"
+          className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"
         >
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-600" />
+          <span className="size-1.5 animate-pulse rounded-full bg-primary" />
           正在核对双方历史制品…
         </p>
       ) : null}
       {comparison ? (
-        <div className="space-y-4 rounded-lg border border-brand-200 bg-brand-50/40 p-3 sm:p-4">
-          <h4 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-            <Icon name="compare_arrows" size={16} className="text-brand-700" />
+        <div className="mt-4 space-y-4 rounded-xl border border-primary/25 bg-accent/40 p-3 sm:p-4">
+          <h4 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <ConsoleIcon
+              name="compare_arrows"
+              size={16}
+              className="text-primary"
+            />
             回滚快照差异审查
           </h4>
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center">
@@ -372,34 +393,38 @@ export function PublicationHistoryPanel({
                 {index === 1 ? (
                   <div
                     aria-hidden="true"
-                    className="flex items-center justify-center text-slate-400"
+                    className="flex items-center justify-center text-muted-foreground"
                   >
-                    <Icon name="arrow_forward" size={18} />
+                    <ConsoleIcon name="arrow_forward" size={18} />
                   </div>
                 ) : null}
-                <article className="min-w-0 rounded-lg border border-[var(--console-line)] bg-white p-3">
-                  <h5 className="text-xs font-semibold text-slate-800">
+                <article className="min-w-0 rounded-xl border border-border bg-surface p-3">
+                  <h5 className="text-xs font-semibold text-foreground">
                     {label}
                   </h5>
-                  <p className="mt-2 break-all font-mono text-[11px] font-medium text-slate-800">
+                  <p className="mt-2 break-all font-mono text-[11px] font-medium text-foreground">
                     {p.publicationId}
                   </p>
-                  <p className="mt-0.5 break-all font-mono text-[10px] text-slate-500">
+                  <p className="mt-0.5 break-all font-mono text-[10px] text-muted-foreground">
                     {b.buildId}
                   </p>
-                  <p className="mt-1 break-all font-mono text-[10px] text-slate-500">
+                  <p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">
                     SHA-256 {b.artifact?.sha256 ?? "缺失"}
                   </p>
-                  <p className="mt-2 text-[11px] text-slate-600">
+                  <p className="mt-2 text-[11px] text-secondary-foreground">
                     {summaryRows(p.summary)
                       .map((r) => `${r.label} ${r.value}`)
                       .join(" · ")}
                   </p>
-                  <details className="mt-2 text-[11px] text-slate-600">
+                  <details className="mt-2 text-[11px] text-secondary-foreground">
                     <summary className="cursor-pointer font-medium">
                       查看完整冻结快照与主题
                     </summary>
-                    <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-[#0B0F19] p-2.5 text-[10px] leading-relaxed text-slate-100">
+                    <pre
+                      tabIndex={0}
+                      aria-label={`${label}冻结快照与主题 JSON`}
+                      className="mt-2 max-h-64 overflow-auto rounded-xl bg-foreground p-2.5 text-[10px] leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                    >
                       {JSON.stringify(
                         {
                           manifest: p.manifest,
@@ -414,44 +439,46 @@ export function PublicationHistoryPanel({
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-700">
+          <p className="text-xs text-secondary-foreground">
             内容、导航和完整主题差异：
             {activationChanges(comparison.current, comparison.target).join(
               "、",
             ) || "一致，仅切换精确制品"}
           </p>
-          <div className="rounded-lg border border-[var(--console-line)] bg-white p-3 text-xs">
-            <h5 className="text-xs font-semibold text-slate-800">
+          <div className="rounded-xl border border-border bg-surface p-3 text-xs">
+            <h5 className="text-xs font-semibold text-foreground">
               文档修订与路由变化
             </h5>
             {documentChanges.length ? (
-              <ul className="mt-2 space-y-1 break-words text-slate-700">
+              <ul className="mt-2 space-y-1 break-words text-secondary-foreground">
                 {documentChanges.map((change, i) => (
                   <li key={i} className="flex items-start gap-1.5">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400" />
+                    <span className="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground" />
                     {change}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-slate-600">文档固定修订与路由一致。</p>
+              <p className="mt-2 text-muted-foreground">
+                文档固定修订与路由一致。
+              </p>
             )}
           </div>
-          <div className="space-y-1.5 rounded-lg border border-[var(--console-line)] bg-white p-3 text-xs text-slate-700">
-            <h5 className="text-xs font-semibold text-slate-800">
+          <div className="space-y-1.5 rounded-xl border border-border bg-surface p-3 text-xs text-secondary-foreground">
+            <h5 className="text-xs font-semibold text-foreground">
               访问配置与 Audience 分类
             </h5>
-            <p className="break-all font-mono text-[10px] text-slate-600">
+            <p className="break-all font-mono text-[10px]">
               当前：{JSON.stringify(comparison.currentPolicy)}
             </p>
-            <p className="break-all font-mono text-[10px] text-slate-600">
+            <p className="break-all font-mono text-[10px]">
               目标：{JSON.stringify(comparison.targetPolicy)}
             </p>
             <p
               className={
                 comparison.policyChanged
-                  ? "rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-900"
-                  : "text-slate-600"
+                  ? "rounded-lg border border-warning-border bg-warning-surface p-2 text-warning-surface-foreground"
+                  : "text-muted-foreground"
               }
             >
               {comparison.policyChanged
@@ -460,82 +487,95 @@ export function PublicationHistoryPanel({
               Audience 是分类标签；历史风险确认固定于快照。
             </p>
           </div>
-          <button
-            className={button + " console-button-primary text-sm"}
+          <Button
+            type="button"
             disabled={busy || disabled}
             title={disabled ? "仅项目管理员或站点负责人可回滚" : undefined}
             onClick={() => setConfirm(true)}
           >
-            <Icon name="restore" size={15} />
+            <ConsoleIcon name="restore" size={15} />
             重新激活历史制品
-          </button>
+          </Button>
         </div>
       ) : null}
       {confirm && comparison ? (
-        <OverlayDialog
-          label="确认回滚历史制品"
-          onClose={() => {
-            if (!busy) setConfirm(false);
+        <Dialog
+          open={confirm}
+          onOpenChange={(open) => {
+            if (!busy) setConfirm(open);
           }}
         >
-          <div className="space-y-4 p-5">
-            <h3 className="flex items-center gap-2 font-semibold text-slate-900">
-              <Icon name="restore" size={18} className="text-brand-700" />
-              确认回滚历史制品
-            </h3>
-            <div className="rounded-lg border border-[var(--console-line)] bg-[var(--console-hover)] p-3 text-xs">
-              <p className="break-all font-mono text-slate-600">
-                从 {comparison.currentBuild.buildId}
-              </p>
-              <p className="mt-1 break-all font-mono font-semibold text-slate-900">
-                切换至 {comparison.targetBuild.buildId}
-              </p>
-            </div>
-            <p className="text-sm leading-relaxed text-slate-600">
-              回滚复用完整历史包，不重新构建；源草稿与未发布审核保持独立。已移除历史
-              URL 不保证自动重定向。
-            </p>
-            {comparison.policyChanged ? (
-              <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
-                  checked={policy}
+          <DialogContent aria-describedby={undefined}>
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>确认回滚历史制品</DialogTitle>
+              <DialogDescription>
+                回滚复用完整历史包，不重新构建；源草稿与未发布审核保持独立。已移除历史
+                URL 不保证自动重定向。
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs">
+                <p className="break-all font-mono text-secondary-foreground">
+                  从 {comparison.currentBuild.buildId}
+                </p>
+                <p className="mt-1 break-all font-mono font-semibold text-foreground">
+                  切换至 {comparison.targetBuild.buildId}
+                </p>
+              </div>
+              {comparison.policyChanged ? (
+                <Label
+                  htmlFor="rollback-policy-ack"
+                  className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-surface p-3 text-xs text-warning-surface-foreground"
+                >
+                  <Checkbox
+                    id="rollback-policy-ack"
+                    className="mt-0.5"
+                    checked={policy}
+                    disabled={busy || !!pendingBody.current}
+                    onCheckedChange={(checked) => setPolicy(checked === true)}
+                  />
+                  我已核对访问配置与 Audience
+                  分类差异，确认回滚后的公开内容范围。
+                </Label>
+              ) : null}
+              <div className="space-y-1">
+                <label
+                  className="block text-xs text-secondary-foreground"
+                  htmlFor="rollback-reason"
+                >
+                  回滚原因（选填，最多 500 字）
+                </label>
+                <Textarea
+                  id="rollback-reason"
+                  rows={3}
+                  value={reason}
+                  maxLength={500}
                   disabled={busy || !!pendingBody.current}
-                  onChange={(e) => setPolicy(e.target.checked)}
+                  onChange={(e) => setReason(e.target.value)}
                 />
-                我已核对访问配置与 Audience 分类差异，确认回滚后的公开内容范围。
-              </label>
-            ) : null}
-            <label className="block text-xs text-slate-700">
-              回滚原因（选填，最多 500 字）
-              <textarea
-                className="console-input mt-1 w-full p-2 text-xs"
-                value={reason}
-                maxLength={500}
-                disabled={busy || !!pendingBody.current}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
+              </div>
+            </div>
             <div className="flex justify-end gap-2">
-              <button
-                className={button}
+              <Button
+                type="button"
+                variant="outline"
                 disabled={busy}
                 onClick={() => setConfirm(false)}
               >
                 取消
-              </button>
-              <button
-                className={button + " console-button-primary"}
+              </Button>
+              <Button
+                type="button"
                 disabled={busy || (comparison.policyChanged && !policy)}
                 onClick={() => void rollback()}
               >
                 {busy ? "回滚中…" : "确认回滚"}
-              </button>
+              </Button>
             </div>
-          </div>
-        </OverlayDialog>
+          </DialogContent>
+        </Dialog>
       ) : null}
-    </section>
+    </Section>
   );
 }

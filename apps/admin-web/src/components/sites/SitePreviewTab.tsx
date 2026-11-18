@@ -24,11 +24,10 @@ import {
   staleReasonLabels,
 } from "./sitePreview.ts";
 import { issueLabel, summaryRows } from "./sitePublications.ts";
-import { UiSelect } from "../common/Select.tsx";
+import { Button, ConsoleIcon } from "@docfabric/ui";
+import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
 
-const button = "console-button text-sm disabled:cursor-not-allowed";
-const primary =
-  "console-button console-button-primary text-sm disabled:cursor-not-allowed";
 export function SitePreviewTab({ site }: { site: Tagged<Site> }) {
   // Remount before rendering a different identity/Site, so previous read-only
   // content cannot flash while the next admission request is pending.
@@ -82,8 +81,7 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
     creating = useRef(false),
     previewKey = useRef<string | null>(null),
     buildKey = useRef<string | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null),
-    refresh = useRef<HTMLButtonElement>(null);
+  const refresh = useRef<HTMLButtonElement>(null);
   const previewRef = useRef<SitePreview | null>(null);
   const rejectedCandidate = useRef(false);
   const accept = useCallback(
@@ -139,7 +137,6 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
     setBusy(false);
     previewKey.current = null;
     buildKey.current = null;
-    heading.current?.focus();
     const params = new URLSearchParams(window.location.hash.split("?")[1]);
     const requested =
       params.get("siteId") === id ? params.get("previewId") : null;
@@ -318,298 +315,339 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
   );
   const archived = site.value.lifecycle === "archived";
   return (
-    <section className="space-y-5" aria-label="草稿预览与解析">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
-            草稿预览与内容解析
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            仅限授权账号查看 · 当前线上发布{" "}
-            {site.value.currentPublicationId ?? "尚无"}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            ref={refresh}
-            className={primary}
-            disabled={busy || archived}
-            onClick={() => void generate()}
-          >
-            {busy ? "处理中…" : "重新解析并预览"}
-          </button>
-          <button
-            className={button}
-            disabled={!preview || busy}
-            onClick={() => void check()}
-          >
-            检查预览状态
-          </button>
-          <button
-            className={button}
-            disabled={
-              !preview ||
-              !verified ||
-              preview.stale ||
-              busy ||
-              archived ||
-              resourceError
-            }
-            onClick={() => void queue()}
-          >
-            创建此预览的构建
-          </button>
-        </div>
-      </header>
-      {loading ? <p role="status">正在加载受限预览…</p> : null}
-      {busy ? <p role="status">正在处理预览请求…</p> : null}
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm"
-        >
-          {!error.referenceProblem && <p>{error.message}</p>}
-          {error.referenceProblem ? (
-            <PublicationReferenceDiagnostics
-              projectId={projectId}
-              report={error.referenceProblem}
-            />
-          ) : (
-            error.issues?.map((i) => (
-              <p key={i.pointer}>{issueLabel(i.pointer, i.code)}</p>
-            ))
-          )}
-          <p className="mt-2">当前预览尚未重新验证；请重试检查或重新解析。</p>
-        </div>
-      ) : null}
-      {!loading && !preview && !error ? (
-        <div className="rounded-xl border border-dashed border-slate-200 p-12 text-center">
-          <h3 className="font-medium">还没有草稿预览</h3>
-          <p className="mt-2 text-sm text-slate-500">
-            重新解析站点配置，读取已批准内容并生成受限预览。
-          </p>
-        </div>
-      ) : null}
-      {preview && manifest ? (
-        <>
-          <div
-            role={preview.stale ? "alert" : "status"}
-            className={`rounded-xl border p-4 text-sm ${preview.stale || !verified ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}
-          >
-            <p className="font-semibold">
-              {preview.stale
-                ? "草稿预览已过期，请重新解析"
-                : verified
-                  ? "解析有效 · 预览就绪"
-                  : "预览状态尚未确认"}
-            </p>
-            {preview.staleReasons.map((reason) => (
-              <p key={reason}>{staleReasonLabels[reason] ?? reason}</p>
-            ))}
-            <p className="mt-1">
-              预览不会发布，也不会覆盖站点草稿或当前线上内容。
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="console-muted whitespace-nowrap">语言</span>
-              <UiSelect
-                aria-label="预览语言"
-                className="w-28"
-                value={selectedLocale}
-                onChange={(val) => {
-                  setLocale(val);
-                  const first = manifest.documents.find(
-                    (doc) => doc.locale.target === val,
-                  );
-                  if (first) window.location.hash = previewHref(first.route);
-                  else {
-                    window.history.replaceState(
-                      null,
-                      "",
-                      hrefFor(previewId ?? ""),
-                    );
-                    setRoute("");
-                  }
-                }}
-                options={manifest.locales.targets.map((l) => ({
-                  value: l,
-                  label: l,
-                }))}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="console-muted whitespace-nowrap">页面</span>
-              <UiSelect
-                aria-label="预览页面"
-                className="min-w-44 max-w-xs"
-                value={selected?.route ?? ""}
-                onChange={(val) => {
-                  window.location.hash = previewHref(val);
-                }}
-                options={docs.map((d) => ({
-                  value: d.route,
-                  label: d.title,
-                }))}
-              />
-            </div>
-            <span>
-              产品版本 {manifest.productVersion?.label ?? "不限定"} · 分类{" "}
-              {selected?.audience ?? "无"}
-            </span>
-            <button
-              className={button}
-              onClick={() => setMobile(!mobile)}
-              aria-pressed={mobile}
+    <div className="space-y-5">
+      <Section
+        title="草稿预览与内容解析"
+        description={`仅限授权账号查看 · 当前线上发布 ${site.value.currentPublicationId ?? "尚无"}`}
+        actions={
+          <>
+            <Button
+              ref={refresh}
+              type="button"
+              size="sm"
+              disabled={busy || archived}
+              onClick={() => void generate()}
             >
-              {mobile ? "切换桌面预览" : "切换移动预览"}
-            </button>
+              <ConsoleIcon name="refresh" size={14} />
+              {busy ? "处理中…" : "重新解析并预览"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!preview || busy}
+              onClick={() => void check()}
+            >
+              检查预览状态
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={
+                !preview ||
+                !verified ||
+                preview.stale ||
+                busy ||
+                archived ||
+                resourceError
+              }
+              onClick={() => void queue()}
+            >
+              创建此预览的构建
+            </Button>
+          </>
+        }
+      >
+        {loading ? (
+          <AsyncState
+            state="loading"
+            variant="compact"
+            loadingLabel="正在加载受限预览…"
+          />
+        ) : null}
+        {busy ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            正在处理预览请求…
+          </p>
+        ) : null}
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive-border bg-destructive-surface p-4 text-sm text-destructive-surface-foreground"
+          >
+            {!error.referenceProblem && <p>{error.message}</p>}
+            {error.referenceProblem ? (
+              <PublicationReferenceDiagnostics
+                projectId={projectId}
+                report={error.referenceProblem}
+              />
+            ) : (
+              error.issues?.map((i) => (
+                <p key={i.pointer}>{issueLabel(i.pointer, i.code)}</p>
+              ))
+            )}
+            <p className="mt-2">当前预览尚未重新验证；请重试检查或重新解析。</p>
           </div>
-          <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_290px]">
-            <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-200 px-4 py-2 text-xs text-slate-500 break-all">
-                受限预览 · {selected?.route ?? selectedLocale}
-              </div>
-              <div
-                className={`${mobile ? "mx-auto max-w-[390px]" : ""}`}
-                style={
-                  {
-                    backgroundColor:
-                      preview.snapshot.effectiveTheme.pageBackground,
-                    color: preview.snapshot.effectiveTheme.bodyText,
-                    "--preview-link": preview.snapshot.effectiveTheme.bodyLink,
-                    "--preview-sidebar":
-                      preview.snapshot.effectiveTheme.sidebarBackground,
-                    "--preview-muted":
-                      preview.snapshot.effectiveTheme.mutedText,
-                    "--preview-border":
-                      preview.snapshot.effectiveTheme.borderDivider,
-                    "--preview-container":
-                      preview.snapshot.effectiveTheme.containerBackground,
-                  } as CSSProperties
-                }
-              >
-                <div
-                  className="border-b border-slate-200 p-4 font-semibold"
-                  style={{
-                    color: preview.snapshot.effectiveTheme.brandPrimary,
+        ) : null}
+        {!loading && !preview && !error ? (
+          <div className="rounded-xl border border-dashed border-border p-12 text-center">
+            <h3 className="font-medium text-foreground">还没有草稿预览</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              重新解析站点配置，读取已批准内容并生成受限预览。
+            </p>
+          </div>
+        ) : null}
+        {preview && manifest ? (
+          <>
+            <div
+              role={preview.stale ? "alert" : "status"}
+              className={`rounded-xl border p-4 text-sm ${
+                preview.stale || !verified
+                  ? "border-warning-border bg-warning-surface text-warning-surface-foreground"
+                  : "border-success-border bg-success-surface text-success-surface-foreground"
+              }`}
+            >
+              <p className="font-semibold">
+                {preview.stale
+                  ? "草稿预览已过期，请重新解析"
+                  : verified
+                    ? "解析有效 · 预览就绪"
+                    : "预览状态尚未确认"}
+              </p>
+              {preview.staleReasons.map((reason) => (
+                <p key={reason}>{staleReasonLabels[reason] ?? reason}</p>
+              ))}
+              <p className="mt-1">
+                预览不会发布，也不会覆盖站点草稿或当前线上内容。
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+              <div className="flex items-center gap-2">
+                <span className="whitespace-nowrap text-muted-foreground">
+                  语言
+                </span>
+                <SelectControl
+                  aria-label="预览语言"
+                  className="w-28"
+                  size="sm"
+                  value={selectedLocale}
+                  onChange={(val) => {
+                    setLocale(val);
+                    const first = manifest.documents.find(
+                      (doc) => doc.locale.target === val,
+                    );
+                    if (first) window.location.hash = previewHref(first.route);
+                    else {
+                      window.history.replaceState(
+                        null,
+                        "",
+                        hrefFor(previewId ?? ""),
+                      );
+                      setRoute("");
+                    }
                   }}
-                >
-                  {manifest.site.name}
-                </div>
-                <PreviewReader
-                  manifest={manifest}
-                  document={selected}
-                  faqs={faqs.filter(
-                    (faq) => faq.locale.target === selectedLocale,
-                  )}
-                  locale={selectedLocale}
-                  resources={resources}
-                  hrefFor={previewHref}
-                  anchor={linked ? routeAnchor : ""}
-                  navigationStarted={Boolean(route)}
+                  options={manifest.locales.targets.map((l) => ({
+                    value: l,
+                    label: l,
+                  }))}
                 />
               </div>
+              <div className="flex items-center gap-2">
+                <span className="whitespace-nowrap text-muted-foreground">
+                  页面
+                </span>
+                <SelectControl
+                  aria-label="预览页面"
+                  className="min-w-44 max-w-xs"
+                  size="sm"
+                  value={selected?.route ?? ""}
+                  onChange={(val) => {
+                    window.location.hash = previewHref(val);
+                  }}
+                  options={docs.map((d) => ({
+                    value: d.route,
+                    label: d.title,
+                  }))}
+                />
+              </div>
+              <StatusBadge tone="neutral">
+                产品版本 {manifest.productVersion?.label ?? "不限定"} · 分类{" "}
+                {selected?.audience ?? "无"}
+              </StatusBadge>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setMobile(!mobile)}
+                aria-pressed={mobile}
+              >
+                {mobile ? "切换桌面预览" : "切换移动预览"}
+              </Button>
             </div>
-            <aside
-              className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4"
-              aria-label="站点内容解析结果"
-            >
-              <h3 className="font-semibold text-sm text-slate-900">
-                站点内容解析结果
-              </h3>
-              {selected ? (
-                <p className="break-words text-sm">
-                  {selected.title} · 已批准修订 #{selected.revision} ·{" "}
-                  {selected.locale.actual}
-                </p>
-              ) : null}
-              <div className="space-y-2 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs text-slate-600">
-                <div>
-                  <span className="text-[11px] text-slate-400 block mb-0.5">
-                    预览标识
-                  </span>
-                  <div className="flex items-center justify-between font-mono text-[11px] text-slate-700 bg-white px-2 py-1 rounded border border-slate-200/80">
-                    <span className="truncate" title={preview.previewId}>
-                      {preview.previewId.slice(0, 16)}…
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void navigator.clipboard.writeText(preview.previewId)
-                      }
-                      className="text-brand-600 hover:text-brand-800 text-[10px] ml-1 shrink-0"
-                      title="复制完整预览标识"
-                    >
-                      复制
-                    </button>
-                  </div>
+            <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_290px]">
+              <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+                <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
+                  受限预览 · {selected?.route ?? selectedLocale}
                 </div>
-                <div>
-                  <span className="text-[11px] text-slate-400 block mb-0.5">
-                    关联快照
-                  </span>
-                  <div className="flex items-center justify-between font-mono text-[11px] text-slate-700 bg-white px-2 py-1 rounded border border-slate-200/80">
-                    <span className="truncate" title={preview.publicationId}>
-                      {preview.publicationId.slice(0, 16)}…
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void navigator.clipboard.writeText(
-                          preview.publicationId,
-                        )
-                      }
-                      className="text-brand-600 hover:text-brand-800 text-[10px] ml-1 shrink-0"
-                      title="复制完整快照标识"
-                    >
-                      复制
-                    </button>
+                <div
+                  className={`${mobile ? "mx-auto max-w-[390px]" : ""}`}
+                  style={
+                    {
+                      backgroundColor:
+                        preview.snapshot.effectiveTheme.pageBackground,
+                      color: preview.snapshot.effectiveTheme.bodyText,
+                      "--preview-link":
+                        preview.snapshot.effectiveTheme.bodyLink,
+                      "--preview-sidebar":
+                        preview.snapshot.effectiveTheme.sidebarBackground,
+                      "--preview-muted":
+                        preview.snapshot.effectiveTheme.mutedText,
+                      "--preview-border":
+                        preview.snapshot.effectiveTheme.borderDivider,
+                      "--preview-container":
+                        preview.snapshot.effectiveTheme.containerBackground,
+                    } as CSSProperties
+                  }
+                >
+                  <div
+                    className="border-b p-4 font-semibold"
+                    style={{
+                      borderColor:
+                        preview.snapshot.effectiveTheme.borderDivider,
+                      color: preview.snapshot.effectiveTheme.brandPrimary,
+                    }}
+                  >
+                    {manifest.site.name}
                   </div>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200/50">
-                  <span>解析时间</span>
-                  <span>
-                    {new Date(preview.createdAt).toLocaleString("zh-CN")}
-                  </span>
+                  <PreviewReader
+                    manifest={manifest}
+                    document={selected}
+                    faqs={faqs.filter(
+                      (faq) => faq.locale.target === selectedLocale,
+                    )}
+                    locale={selectedLocale}
+                    resources={resources}
+                    hrefFor={previewHref}
+                    anchor={linked ? routeAnchor : ""}
+                    navigationStarted={Boolean(route)}
+                  />
                 </div>
               </div>
-              <dl className="space-y-2 text-sm">
-                {summaryRows(preview.snapshot.summary).map((row) => (
-                  <div key={row.label} className="flex justify-between gap-3">
-                    <dt title={row.hint}>{row.label}</dt>
-                    <dd className="font-medium">{row.value}</dd>
+              <aside
+                className="min-w-0 space-y-4 rounded-xl border border-border bg-surface p-4"
+                aria-label="站点内容解析结果"
+              >
+                <h3 className="text-sm font-semibold text-foreground">
+                  站点内容解析结果
+                </h3>
+                {selected ? (
+                  <p className="break-words text-sm">
+                    {selected.title} · 已批准修订 #{selected.revision} ·{" "}
+                    {selected.locale.actual}
+                  </p>
+                ) : null}
+                <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-2.5 text-xs text-secondary-foreground">
+                  <div>
+                    <span className="mb-0.5 block text-[11px] text-muted-foreground">
+                      预览标识
+                    </span>
+                    <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-2 py-1 font-mono text-[11px] text-secondary-foreground">
+                      <span className="truncate" title={preview.previewId}>
+                        {preview.previewId.slice(0, 16)}…
+                      </span>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        className="ml-1 h-auto shrink-0 p-0 text-[10px]"
+                        title="复制完整预览标识"
+                        onClick={() =>
+                          void navigator.clipboard.writeText(preview.previewId)
+                        }
+                      >
+                        复制
+                      </Button>
+                    </div>
                   </div>
-                ))}
-              </dl>
-              {preview.snapshot.summary.hidden > 0 ||
-              preview.snapshot.summary.fallback > 0 ||
-              preview.snapshot.summary.archivedSpaces > 0 ||
-              preview.snapshot.summary.navDroppedPages > 0 ||
-              (preview.snapshot.summary.faqs !== undefined &&
-                (preview.snapshot.summary.faqs.hidden > 0 ||
-                  preview.snapshot.summary.faqs.fallback > 0 ||
-                  preview.snapshot.summary.faqs.archivedCategories.length >
-                    0)) ? (
-                <p className="rounded bg-amber-50 p-3 text-sm text-amber-800">
-                  存在隐藏、回退、归档排除或导航丢弃告警，请核对解析结果。
-                </p>
-              ) : null}
-              {resourceError ? (
-                <p role="alert" className="text-sm text-rose-700">
-                  固定素材暂不可用，请重新解析后重试。
-                </p>
-              ) : null}
-              {build ? (
-                <p role="status" className="break-all text-sm text-brand-700">
-                  已创建构建 {build.buildId} · 快照 {build.publicationId}
-                  。请前往发布页查看进度；成功后仍待激活。
-                </p>
-              ) : null}
-            </aside>
-          </div>
-        </>
-      ) : null}
-    </section>
+                  <div>
+                    <span className="mb-0.5 block text-[11px] text-muted-foreground">
+                      关联快照
+                    </span>
+                    <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-2 py-1 font-mono text-[11px] text-secondary-foreground">
+                      <span className="truncate" title={preview.publicationId}>
+                        {preview.publicationId.slice(0, 16)}…
+                      </span>
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        className="ml-1 h-auto shrink-0 p-0 text-[10px]"
+                        title="复制完整快照标识"
+                        onClick={() =>
+                          void navigator.clipboard.writeText(
+                            preview.publicationId,
+                          )
+                        }
+                      >
+                        复制
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border pt-1 text-[11px] text-muted-foreground">
+                    <span>解析时间</span>
+                    <span>
+                      {new Date(preview.createdAt).toLocaleString("zh-CN")}
+                    </span>
+                  </div>
+                </div>
+                <dl className="space-y-2 text-sm">
+                  {summaryRows(preview.snapshot.summary).map((row) => (
+                    <div key={row.label} className="flex justify-between gap-3">
+                      <dt title={row.hint} className="text-muted-foreground">
+                        {row.label}
+                      </dt>
+                      <dd className="font-medium text-foreground">
+                        {row.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {preview.snapshot.summary.hidden > 0 ||
+                preview.snapshot.summary.fallback > 0 ||
+                preview.snapshot.summary.archivedSpaces > 0 ||
+                preview.snapshot.summary.navDroppedPages > 0 ||
+                (preview.snapshot.summary.faqs !== undefined &&
+                  (preview.snapshot.summary.faqs.hidden > 0 ||
+                    preview.snapshot.summary.faqs.fallback > 0 ||
+                    preview.snapshot.summary.faqs.archivedCategories.length >
+                      0)) ? (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-warning-border bg-warning-surface p-3 text-sm text-warning-surface-foreground"
+                  >
+                    存在隐藏、回退、归档排除或导航丢弃告警，请核对解析结果。
+                  </div>
+                ) : null}
+                {resourceError ? (
+                  <div className="rounded-lg border border-destructive-border bg-destructive-surface p-2 text-sm text-destructive-surface-foreground">
+                    固定素材暂不可用，请重新解析后重试。
+                  </div>
+                ) : null}
+                {build ? (
+                  <p
+                    role="status"
+                    className="break-all rounded-lg border border-info-border bg-info-surface p-2 text-sm text-info-surface-foreground"
+                  >
+                    已创建构建 {build.buildId} · 快照 {build.publicationId}
+                    。请前往发布页查看进度；成功后仍待激活。
+                  </p>
+                ) : null}
+              </aside>
+            </div>
+          </>
+        ) : null}
+      </Section>
+    </div>
   );
 }

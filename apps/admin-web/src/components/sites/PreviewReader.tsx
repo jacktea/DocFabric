@@ -225,7 +225,8 @@ export function PreviewReader({
       </nav>
       <article
         ref={article}
-        className="flex-1 min-w-0 break-words p-6 overflow-y-auto"
+        tabIndex={0}
+        className="flex-1 min-w-0 break-words p-6 overflow-y-auto focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
         aria-label="快照正文"
       >
         <div className="mx-auto max-w-[820px]">

@@ -210,19 +210,27 @@ test("space and site secondary pages share unified detail header, tabs, settings
     path.resolve(__dirname, "../components/sites/SiteManagementView.tsx"),
     "utf8",
   );
-  for (const [label, source] of [
-    ["SpaceDetailView.tsx", spaceDetail],
-    ["SiteManagementView.tsx", siteMgmt],
+  // P2-T063: SiteManagementView now consumes the shared DetailPage composition
+  // (DetailHeader + DetailTabs) instead of the legacy ConsoleDetailHeader/Tabs
+  // shims; the unified header/tabs intent is unchanged.
+  for (const [label, source, headerPattern, tabsPattern] of [
+    [
+      "SpaceDetailView.tsx",
+      spaceDetail,
+      /\bConsoleDetailHeader\b/,
+      /\bConsoleDetailTabs\b/,
+    ],
+    ["SiteManagementView.tsx", siteMgmt, /\bDetailPage\b/, /\bDetailPage\b/],
   ] as const) {
     assert.match(
       source,
-      /\bConsoleDetailHeader\b/,
-      `${label} must use ConsoleDetailHeader`,
+      headerPattern,
+      `${label} must use the shared detail header composition`,
     );
     assert.match(
       source,
-      /\bConsoleDetailTabs\b/,
-      `${label} must use ConsoleDetailTabs`,
+      tabsPattern,
+      `${label} must use the shared detail tabs composition`,
     );
   }
 

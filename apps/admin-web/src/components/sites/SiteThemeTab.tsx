@@ -8,8 +8,18 @@ import {
   type ThemeTokenOverrides,
 } from "../../services/siteService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
-import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
 import { viewErrorFrom } from "../common/listStates.ts";
+import {
+  Button,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@docfabric/ui";
+import { AsyncState, Section, StatusBadge } from "../patterns/index.ts";
 import {
   THEME_HEX_PATTERN,
   THEME_TOKEN_KEYS,
@@ -24,11 +34,6 @@ import {
   themePresetLabel,
   type ThemeTokenKey,
 } from "./siteTheme.ts";
-
-const buttonClass = "console-button text-xs";
-const primaryClass =
-  "console-button console-button-primary text-sm disabled:cursor-not-allowed";
-const fieldClass = "console-input disabled:opacity-50";
 
 const levelText: Record<string, string> = {
   ok: "良好",
@@ -57,7 +62,6 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
   );
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const seq = useRef(0);
-  const heading = useRef<HTMLHeadingElement>(null);
   const load = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);
@@ -80,7 +84,6 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
     }
   }, [client, site.value.siteId]);
   useEffect(() => {
-    heading.current?.focus();
     void load();
     return () => {
       seq.current++;
@@ -102,21 +105,32 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
   const conflict =
     (error as (Error & { status?: number }) | null)?.status === 412;
   const status = (error as (Error & { status?: number }) | null)?.status;
-  if (loading) return <ViewSkeleton label="正在加载主题配置…" />;
+  if (loading)
+    return (
+      <AsyncState
+        state="loading"
+        variant="compact"
+        loadingLabel="正在加载主题配置…"
+      />
+    );
   if (status === 403)
     return (
-      <ViewErrorState
-        title="无权查看主题配置"
+      <AsyncState
+        state="error"
+        variant="compact"
         error={viewErrorFrom(error ?? new Error("无权"))}
-        onRetry={() => void load()}
+        title="无权查看主题配置"
+        primaryAction={{ label: "重试加载", onClick: () => void load() }}
       />
     );
   if (!saved || !draft || !resolution)
     return (
-      <ViewErrorState
-        title="无法加载主题配置"
+      <AsyncState
+        state="error"
+        variant="compact"
         error={viewErrorFrom(error ?? new Error("加载失败"))}
-        onRetry={() => void load()}
+        title="无法加载主题配置"
+        primaryAction={{ label: "重试加载", onClick: () => void load() }}
       />
     );
   const activeTokens = resolution.activeTokens;
@@ -153,97 +167,97 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
   const tokens = presetThemeTokens();
   return (
     <div className="space-y-5">
-      <div className="rounded-lg bg-brand-50 p-3 text-xs leading-relaxed text-brand-800">
-        主题属于站点草稿，保存不会改变当前
-        Publication；生成快照并构建后，可在发布页比较并激活。令牌为封闭集合，不支持自定义
-        CSS/JS 或主题上传。
-      </div>
       {message && (
-        <p
+        <div
           role="status"
-          className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"
+          className="rounded-xl border border-success-border bg-success-surface px-4 py-2.5 text-[13px] text-success-surface-foreground"
         >
           {message}
-        </p>
+        </div>
       )}
       {error && !conflict && (
-        <p
+        <div
           role="alert"
-          className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
+          className="rounded-xl border border-destructive-border bg-destructive-surface px-4 py-2.5 text-[13px] text-destructive-surface-foreground"
         >
           {(error as Error & { status?: number }).status === 409
             ? "项目或站点已归档，主题配置已冻结；读取仍可用。"
             : (error as Error).message}
-        </p>
+        </div>
       )}
       {conflict && (
         <div
           role="alert"
-          className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-warning-border bg-warning-surface px-4 py-2.5 text-[13px] text-warning-surface-foreground"
         >
-          服务器上的主题草稿已变化，本地输入已保留。请先重新加载核对，再保存。
-          <button
-            className={`${buttonClass} ml-3`}
+          <span className="min-w-0 flex-1">
+            服务器上的主题草稿已变化，本地输入已保留。请先重新加载核对，再保存。
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             disabled={busy}
             onClick={() => void load()}
           >
             重新加载
-          </button>
+          </Button>
         </div>
       )}
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2
-              ref={heading}
-              tabIndex={-1}
-              className="text-lg font-semibold text-slate-800 outline-none"
-            >
-              主题
-            </h2>
-            <span className="rounded-full bg-sky-100 px-3 py-1 text-xs text-sky-800">
+      <Section
+        title={
+          <>
+            主题
+            <StatusBadge tone="info" className="ml-2">
               草稿预览
-            </span>
-            <span className="rounded-lg bg-slate-50 px-3 py-1 text-xs text-slate-600">
+            </StatusBadge>
+            <StatusBadge tone="neutral" className="ml-1">
               预设：{themePresetLabel(resolution.preset.key)}
               {resolution.preset.recognized ? "" : "（未识别，按冻结基线呈现）"}
-            </span>
-            <span className="rounded-lg bg-slate-50 px-3 py-1 text-xs text-slate-600">
+            </StatusBadge>
+            <StatusBadge tone="neutral" className="ml-1">
               已自定义 {overriddenCount(draft)} / {THEME_TOKEN_KEYS.length} 项
-            </span>
-          </div>
-          <div className="flex gap-2">
-            <button
-              className={buttonClass}
+            </StatusBadge>
+          </>
+        }
+        description="主题属于站点草稿，保存不会改变当前 Publication；生成快照并构建后，可在发布页比较并激活。令牌为封闭集合，不支持自定义 CSS/JS 或主题上传。"
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               disabled={busy || overriddenCount(draft) === 0}
               onClick={() => setDraft(emptyOverrides())}
             >
               恢复预设默认
-            </button>
-            <button
-              className={primaryClass}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
               disabled={busy || (!dirty && etag !== "")}
               onClick={() => void save()}
             >
               保存主题草稿
-            </button>
-          </div>
-        </div>
+            </Button>
+          </>
+        }
+      >
         {!resolution.preset.recognized && (
-          <p
+          <div
             role="status"
-            className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800"
+            className="mb-4 rounded-xl border border-warning-border bg-warning-surface px-3 py-2 text-xs text-warning-surface-foreground"
           >
             站点草稿的主题预设 “{resolution.preset.key}
             ”不在预设目录中，本页按冻结基线呈现有效令牌；可在「设置」页改选已识别预设。
-          </p>
+          </div>
         )}
-        <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-slate-700">
+            <h3 className="text-sm font-semibold text-foreground">
               颜色令牌（核心与高级）
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground">
               空值表示使用预设默认；正文链接色未覆写时自动跟随品牌主色有效值。
             </p>
             {THEME_TOKEN_KEYS.map((key) => {
@@ -253,14 +267,14 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
               return (
                 <div
                   key={key}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-100 px-3 py-2"
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2"
                 >
-                  <span className="w-32 shrink-0 text-sm text-slate-700">
+                  <span className="w-32 shrink-0 text-sm text-foreground">
                     {THEME_TOKEN_LABELS[key]}
                   </span>
                   <span
-                    aria-hidden
-                    className="h-6 w-6 shrink-0 rounded border border-slate-200"
+                    aria-hidden="true"
+                    className="size-6 shrink-0 rounded border border-border"
                     style={{ background: value ?? fallback }}
                   />
                   <label className="sr-only" htmlFor={`theme-color-${key}`}>
@@ -269,7 +283,7 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
                   <input
                     id={`theme-color-${key}`}
                     type="color"
-                    className="h-8 w-10 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+                    className="h-8 w-10 cursor-pointer rounded border border-input bg-surface p-0.5"
                     value={String(value ?? fallback)}
                     disabled={busy}
                     onChange={(e) => patch(key, e.target.value.toUpperCase())}
@@ -277,9 +291,10 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
                   <label className="sr-only" htmlFor={`theme-hex-${key}`}>
                     {THEME_TOKEN_LABELS[key]}十六进制值
                   </label>
-                  <input
+                  <Input
                     id={`theme-hex-${key}`}
-                    className={`${fieldClass} w-28 font-mono`}
+                    className="w-28 font-mono"
+                    size="sm"
                     value={value ?? ""}
                     placeholder={
                       value === null
@@ -300,110 +315,111 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
                 </div>
               );
             })}
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground">
               对比度为提示，不阻断保存，也不会自动改稿；正式呈现以保存后的服务器解析为准。
             </p>
           </div>
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-700">主题预览</h3>
+              <h3 className="text-sm font-semibold text-foreground">
+                主题预览
+              </h3>
               <div
                 role="group"
                 aria-label="预览设备"
-                className="flex gap-1 rounded-lg border border-slate-200 p-1"
+                className="flex gap-1 rounded-lg border border-border p-1"
               >
                 {(["desktop", "mobile"] as const).map((mode) => (
-                  <button
+                  <Button
                     key={mode}
-                    className={`rounded px-3 py-1 text-xs ${
-                      device === mode
-                        ? "bg-brand-600 text-white"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
+                    type="button"
+                    size="xs"
+                    variant={device === mode ? "secondary" : "ghost"}
                     aria-pressed={device === mode}
                     onClick={() => setDevice(mode)}
                   >
                     {mode === "desktop" ? "桌面" : "移动"}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
             <ThemePreview device={device} tokens={localTokens} />
           </div>
         </div>
-      </section>
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold text-slate-800">对比度提示</h2>
-          <span
-            className={`rounded-full px-3 py-1 text-xs ${
-              summary.tone === "ok"
-                ? "bg-emerald-100 text-emerald-800"
-                : summary.tone === "warn"
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-rose-100 text-rose-800"
-            }`}
-          >
-            {summary.label}
-          </span>
-          <span className="text-xs text-slate-400">
-            按当前草稿输入实时计算；保存后与服务器解析一致，校验以服务器为准。
-          </span>
+      </Section>
+      <Section
+        title={
+          <>
+            对比度提示
+            <StatusBadge
+              tone={
+                summary.tone === "ok"
+                  ? "success"
+                  : summary.tone === "warn"
+                    ? "warning"
+                    : "danger"
+              }
+              className="ml-2"
+            >
+              {summary.label}
+            </StatusBadge>
+          </>
+        }
+        description="按当前草稿输入实时计算；保存后与服务器解析一致，校验以服务器为准。"
+      >
+        <div
+          role="region"
+          aria-label="主题对比度统计"
+          tabIndex={0}
+          className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+        >
+          <Table className="max-w-3xl min-w-[520px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                {["前景令牌", "背景令牌", "对比度", "提示"].map((head) => (
+                  <TableHead key={head}>{head}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {localContrast.map((check) => (
+                <TableRow key={`${check.foreground}/${check.background}`}>
+                  <TableCell>{THEME_TOKEN_LABELS[check.foreground]}</TableCell>
+                  <TableCell>{THEME_TOKEN_LABELS[check.background]}</TableCell>
+                  <TableCell className="font-mono">
+                    {check.ratio.toFixed(2).replace(/\.?0+$/, "")}:1
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge
+                      tone={
+                        check.level === "ok"
+                          ? "success"
+                          : check.level === "warn"
+                            ? "warning"
+                            : "danger"
+                      }
+                    >
+                      {levelText[check.level]}
+                    </StatusBadge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
-        <table className="mt-4 w-full max-w-3xl text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-200 text-xs text-slate-400">
-              <th className="py-2 pr-3">前景令牌</th>
-              <th className="py-2 pr-3">背景令牌</th>
-              <th className="py-2 pr-3">对比度</th>
-              <th className="py-2">提示</th>
-            </tr>
-          </thead>
-          <tbody>
-            {localContrast.map((check) => (
-              <tr
-                key={`${check.foreground}/${check.background}`}
-                className="border-b border-slate-100"
-              >
-                <td className="py-2 pr-3">
-                  {THEME_TOKEN_LABELS[check.foreground]}
-                </td>
-                <td className="py-2 pr-3">
-                  {THEME_TOKEN_LABELS[check.background]}
-                </td>
-                <td className="py-2 pr-3 font-mono">
-                  {check.ratio.toFixed(2).replace(/\.?0+$/, "")}:1
-                </td>
-                <td className="py-2">
-                  <span
-                    className={`rounded px-2 py-0.5 text-xs ${
-                      check.level === "ok"
-                        ? "bg-emerald-100 text-emerald-800"
-                        : check.level === "warn"
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-rose-100 text-rose-800"
-                    }`}
-                  >
-                    {levelText[check.level]}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-800">未发布差异</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {activeTokens
-                ? `与线上 Publication ${resolution.activePublicationId} 相比，有 ${unpublished.length} 项颜色差异。`
-                : "尚无已激活 Publication，主题暂无已发布基线可比对。"}
-            </p>
-          </div>
-          <button
-            className={buttonClass}
+      </Section>
+      <Section
+        title="未发布差异"
+        description={
+          activeTokens
+            ? `与线上 Publication ${resolution.activePublicationId} 相比，有 ${unpublished.length} 项颜色差异。`
+            : "尚无已激活 Publication，主题暂无已发布基线可比对。"
+        }
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             disabled={busy || !activeTokens || unpublished.length === 0}
             title={
               activeTokens
@@ -420,27 +436,32 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
             }}
           >
             {activeTokens ? "采用线上主题到表单" : "撤销未发布更改"}
-          </button>
-        </div>
+          </Button>
+        }
+      >
         {activeTokens && unpublished.length > 0 ? (
-          <dl className="mt-4 grid gap-2 text-xs sm:grid-cols-2">
+          <dl className="grid gap-2 text-xs sm:grid-cols-2">
             {unpublished.map((k) => (
-              <div key={k} className="rounded-lg bg-slate-50 p-3">
-                <dt className="font-medium">{THEME_TOKEN_LABELS[k]}</dt>
-                <dd className="mt-1 font-mono">
+              <div key={k} className="rounded-xl bg-muted p-3">
+                <dt className="font-medium text-foreground">
+                  {THEME_TOKEN_LABELS[k]}
+                </dt>
+                <dd className="mt-1 font-mono text-secondary-foreground">
                   线上 {activeTokens[k]} → 草稿 {localTokens[k]}
                 </dd>
               </div>
             ))}
           </dl>
         ) : null}
-      </section>
+      </Section>
     </div>
   );
 }
 
 /** Fixed-width preview viewport scaled down as one unit (frozen correction:
- * independent fixed-width viewports; no JS in the preview itself). */
+ * independent fixed-width viewports; no JS in the preview itself). The preview
+ * renders every color through explicit inline token styles, so console theme
+ * tokens and dark-mode overrides never leak into the site's presentation. */
 function ThemePreview({
   device,
   tokens,
@@ -466,7 +487,7 @@ function ThemePreview({
         <span
           className="flex h-6 w-6 items-center justify-center rounded text-xs font-semibold text-white"
           style={{ background: tokens.brandPrimary }}
-          aria-hidden
+          aria-hidden="true"
         >
           A
         </span>
@@ -558,7 +579,7 @@ function ThemePreview({
   );
   if (device === "desktop") {
     return (
-      <div className="overflow-hidden rounded-xl border border-slate-200">
+      <div className="overflow-hidden rounded-xl border border-border">
         <div className="h-[570px] w-full overflow-hidden">
           <div
             style={{
@@ -576,7 +597,7 @@ function ThemePreview({
     );
   }
   return (
-    <div className="flex justify-center overflow-hidden rounded-xl border border-slate-200 py-4">
+    <div className="flex justify-center overflow-hidden rounded-xl border border-border py-4">
       <div
         className="h-[595px] overflow-hidden"
         style={{

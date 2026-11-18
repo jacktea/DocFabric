@@ -93,6 +93,18 @@ const migratedPatternFiles = new Set([
   "src/components/snippets/CreateSnippetModal.tsx",
   "src/components/snippets/SnippetManagementView.tsx",
   "src/components/snippets/SnippetBodyPreview.tsx",
+  "src/components/sites/PublicationActivationPanel.tsx",
+  "src/components/sites/PublicationBuildPanel.tsx",
+  "src/components/sites/PublicationHistoryPanel.tsx",
+  "src/components/sites/PublicationReferenceDiagnostics.tsx",
+  "src/components/sites/PreviewReader.tsx",
+  "src/components/sites/SiteAccessTab.tsx",
+  "src/components/sites/SiteManagementView.tsx",
+  "src/components/sites/SiteNavigationTab.tsx",
+  "src/components/sites/SitePreviewTab.tsx",
+  "src/components/sites/SitePublicationTab.tsx",
+  "src/components/sites/SiteSourcesTab.tsx",
+  "src/components/sites/SiteThemeTab.tsx",
 ]);
 
 for (const filePath of collectSources(srcRoot)) {
