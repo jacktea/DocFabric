@@ -1,12 +1,12 @@
 # ADR-052 — 实体短 ID 策略、业务序列号与可读展示/路由规范
 
 - 日期：2026-11-18
-- 状态：Proposed（设计方向与实施规划已由用户选定拆解，具体实现与契约扩展按 `P2-T068`～`P2-T073` 逐项交付并核验）
+- 状态：Proposed（Phase A、B 和 C-1 已本地交付并验收，Phase C-2 等待 `P2-T073` 的 Slug 与联合验收）
 - 关联：`P2-E17` / `P2-T068`～`P2-T073` · [Spec](../design/id-readability-and-slug-spec.md) · [实施计划](../issues/id-readability-plan.md)
 
 ## Context
 
-当前 `backend/internal/core/projects.go` 将同一份 32 字节（256-bit 密码学随机，`base64.RawURLEncoding` 固定 43 字符）生成器 `randomToken()` 同时用于**秘密凭据/随机令牌**（Bearer Token、Session、API Token、OIDC `state`/`nonce`/`verifier`、强 ETag、分页 Cursor）与**全部业务实体主键**（拼接 `p_` / `s_` / `d_` / `tm_` / `pub_` / `bld_` 等前缀后长达 **45～49 个字符**）。
+切换前，`backend/internal/core/projects.go` 将同一份 32 字节（256-bit 密码学随机，`base64.RawURLEncoding` 固定 43 字符）生成器 `randomToken()` 同时用于**秘密凭据/随机令牌**（Bearer Token、Session、API Token、OIDC `state`/`nonce`/`verifier`、强 ETag、分页 Cursor）与**全部业务实体主键**（拼接 `p_` / `s_` / `d_` / `tm_` / `pub_` / `bld_` 等前缀后长达 **45～49 个字符**）。
 
 同时，KDoc 块与引用 ID（`b-${crypto.randomUUID()}`，38 字符）、动态导航子节点（`gen_` + 48 位 SHA-256 摘要，52 字符）偏长；在前端管理端多处列表中还存在把裸 ID 当成卡片主标题、将 `(tm_...)` / `(usr_...)` 塞进常规选择器括号、用 `userId`/`spaceId`/`organizationId`/`versionId`/`categoryId` 代替可读名称、以及中文文档在 `SiteNavigationTab` `slugify` 时被剥离后直接回退为 `/d_...` 长路径的问题。
 
@@ -16,8 +16,8 @@ PostgreSQL `core_id` 域（`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`）与 OpenAPI `Id
 
 1. **严格拆分“秘密令牌”与“业务实体主键”生成器**：
    - 保留 `randomSecretToken()`（32 字节 / 43 字符 `base64.RawURLEncoding`）专门服务于密码学秘密凭据、Session、API Token、OIDC 临时态、强 ETag 与分页游标；`token_test.go` 的 43 字符秘密令牌基线继续维持。
-   - 新增 `newEntityID(prefix string) string` 专门用于业务实体主键（新生成的实体）：采用 `{prefix}_{16位编码}`（例如 48-bit 毫秒级时间序 + 32-bit 密码学随机或 80-bit 有序编码的 Crockford Base32 小写字符 `0-9a-hjkmnp-tv-z`，总长约 **18～22 字符**，去除 `-`、`_` 与易混字符 `i/l/o/u`）。
-   - 同步缩短新建 KDoc 块与引用 ID（`b_` + 12 位无连字符短 ID，14 字符）、动态导航子节点 ID（`gen_` + 12 位摘要，16 字符）及新增 FAQ 公开路由短摘要（`faq-` + 10 位摘要）。
+   - 新增 `newEntityID(prefix string) string` 专门用于业务实体主键（新生成的实体）：采用明文前缀与 16 位小写 Crockford Base32 编码（`{prefix}_{16位编码}`，总长 **18～22 字符**）。编码由 48-bit 毫秒时间序和 32-bit 后缀组成。每个新逻辑毫秒以密码学随机数初始化，随后在同进程内递增，并处理时钟回拨和后缀溢出。同前缀按 `COLLATE "C"` 排序与生成顺序一致。
+   - 同步缩短新建 KDoc 块与引用 ID（`b_`、`link_`、`xlink_` + 12 位小写 Base32，14～18 字符）、动态导航子节点 ID（`gen_` + 12 位摘要，16 字符）及新增 FAQ 公开路由短摘要（`faq-` + 10 位摘要）。
    - **存量兼容**：所有数据库外键、OpenAPI 校验器、KDoc Schema 与历史快照继续接受既有 45～49 位和 38 位 UUID 标识符；不做存量主键批量洗库，避免破坏不可变 Publication、引用绑定与审计记录。
 2. **发布快照与构建引入单调业务序列号（`snapshotNo` / `buildNo`）**：
    - 为不可变 `publications` 增加站点维度单调递增业务序号 `snapshotNo`（`#1, #2, ...`），为 `publication_builds` 增加 `buildNo`。
@@ -39,4 +39,4 @@ PostgreSQL `core_id` 域（`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`）与 OpenAPI `Id
 ## Acceptance and Rollback
 
 - 各子阶段（Phase A 纯前端、Phase B 读模型与序号、Phase C 短 ID 与 Slug）独立提交并保留完整向后兼容：回退前端展示不触及持久化；Phase B/C 采用只增不删 Additive 契约，旧 ID 与历史 Publication 全程保持有效。
-- 本 ADR 当前为 `Proposed`（其中 Phase A-1 [P2-T068](../issues/phase-2/P2-T068.md) `0faf38e`、Phase A-2 [P2-T069](../issues/phase-2/P2-T069.md) `ed7de6d`、Phase B-1 [P2-T070](../issues/phase-2/P2-T070.md) `e6323f3` 与 Phase B-2 [P2-T071](../issues/phase-2/P2-T071.md) `a0846a1` 已完成本地实现与真实栈验收），待 `P2-T072`～`P2-T073` 逐项认领实施并经真实集成验收后同步更新为对应交付状态的 `Accepted`。
+- 本 ADR 当前为 `Proposed`（其中 Phase A-1 [P2-T068](../issues/phase-2/P2-T068.md) `0faf38e`、Phase A-2 [P2-T069](../issues/phase-2/P2-T069.md) `ed7de6d`、Phase B-1 [P2-T070](../issues/phase-2/P2-T070.md) `e6323f3`、Phase B-2 [P2-T071](../issues/phase-2/P2-T071.md) `a0846a1` 与 Phase C-1 [P2-T072](../issues/phase-2/P2-T072.md) `a075e01` 已完成本地实现与验收）。P2-T072 复验了新旧实体 ID 和 UUID 块共存、历史快照读取和冻结完整性，见[验证证据](../issues/evidence/P2-T072.md)。`Accepted` 待 P2-T073 完成 Slug、动态集合路由和真实全栈联合验收。

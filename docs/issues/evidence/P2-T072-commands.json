@@ -1,0 +1,258 @@
+{
+  "issue": "P2-T072",
+  "epic": "P2-E17",
+  "phase_step": "C-1",
+  "date": "2026-11-18",
+  "owner": "Codex (GPT-6)",
+  "branch": "codex/admin-ui-shadcn",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "baseline": "3d389e32cc0c87a8b81fefd8b3b1261130288fa7",
+  "candidate": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+  "status": "Done",
+  "review": "self_review_passed",
+  "environment": {
+    "go": "1.25.5",
+    "go_environment": "PATH prepended with ~/.go/go1.25.5/bin; GOTOOLCHAIN=local",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "postgres": "17.2",
+    "docker": "29.4.0",
+    "visual_worktree": "/private/tmp/docfabric-P2-T072-3d389e3/visual-worktree"
+  },
+  "commands": [
+    {
+      "name": "toolchain-final",
+      "command": "pnpm toolchain:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 0.58,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/toolchain-final.log"
+    },
+    {
+      "name": "format-final",
+      "command": "pnpm format",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 9.14,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/format-final.log"
+    },
+    {
+      "name": "lint-final",
+      "command": "pnpm lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 29.33,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/lint-final.log"
+    },
+    {
+      "name": "test-final",
+      "command": "pnpm test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 56.48,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/test-final.log"
+    },
+    {
+      "name": "build-final",
+      "command": "pnpm build",
+      "cwd": "/private/tmp/docfabric-P2-T072-3d389e3/visual-worktree",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 13.12,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/build-final.log"
+    },
+    {
+      "name": "validate-contracts-final",
+      "command": "pnpm validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 43.35,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/validate-contracts-final.log"
+    },
+    {
+      "name": "codegen-check-final",
+      "command": "pnpm codegen:check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 1.28,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/codegen-check-final.log"
+    },
+    {
+      "name": "go-test-final",
+      "command": "go test ./...",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 5.24,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/go-test-final.log"
+    },
+    {
+      "name": "entity-race-final",
+      "command": "go test -race ./internal/core -run 'Test(EntityID|RandomSecretToken|ProblemTrace|ApiDefinitionImportBlockedTrace|KDocID)' -count=1",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 3.37,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/entity-race-final.log"
+    },
+    {
+      "name": "db-smoke-final",
+      "command": "pnpm db:smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 5.04,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/db-smoke-final.log"
+    },
+    {
+      "name": "db-constraints-final",
+      "command": "pnpm db:constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 34.25,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/db-constraints-final.log"
+    },
+    {
+      "name": "core-integration-final",
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 83.82,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/core-integration-final.log",
+      "result": {
+        "publication_manifests": 107,
+        "http_responses": 3380,
+        "operations": 175,
+        "core_events": 1424,
+        "organization_events": 5,
+        "legacy_snapshot_read_passed": true,
+        "mixed_document_ids_publish_passed": true
+      }
+    },
+    {
+      "name": "render-final",
+      "command": "node scripts/kdoc-render-consistency.mjs",
+      "cwd": "/private/tmp/docfabric-P2-T072-3d389e3/visual-worktree",
+      "head": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "exit_code": 0,
+      "elapsed_seconds": 3.35,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/render-final.log",
+      "result": {
+        "browser": "Google Chrome 157.0.8103.79",
+        "comparisons": [
+          {
+            "label": "edit-vs-preview (actual + probe)",
+            "differences": []
+          },
+          {
+            "label": "edit-vs-revision (actual + probe)",
+            "differences": []
+          },
+          {
+            "label": "extra-edit-vs-preview",
+            "differences": []
+          },
+          {
+            "label": "preview-vs-reader (probe stylesheet contract)",
+            "differences": []
+          },
+          {
+            "label": "preview-vs-reader (shared blocks)",
+            "differences": []
+          },
+          {
+            "label": "extra-vs-reader (shared blocks)",
+            "differences": []
+          },
+          {
+            "label": "block-rhythm (edit)",
+            "differences": [],
+            "metrics": {
+              "flowGap": 16,
+              "beforeTable": 20,
+              "afterTable": 20,
+              "beforeImgNoCap": 20,
+              "afterImgNoCap": 20,
+              "beforeImgCap": 20,
+              "afterImgCap": 20,
+              "baselineStrut": 0,
+              "cellGap": 8,
+              "cellLastMarginBottom": "0px"
+            }
+          },
+          {
+            "label": "block-rhythm (preview)",
+            "differences": [],
+            "metrics": {
+              "flowGap": 16,
+              "beforeTable": 20,
+              "afterTable": 20,
+              "beforeImgNoCap": 20,
+              "afterImgNoCap": 20,
+              "beforeImgCap": 20,
+              "afterImgCap": 20,
+              "baselineStrut": 0,
+              "cellGap": 8,
+              "cellLastMarginBottom": "0px"
+            }
+          },
+          {
+            "label": "block-rhythm (site)",
+            "differences": [],
+            "metrics": {
+              "flowGap": 16,
+              "beforeTable": 20,
+              "afterTable": 20,
+              "beforeImgNoCap": 20,
+              "afterImgNoCap": 20,
+              "beforeImgCap": 20,
+              "afterImgCap": 20,
+              "baselineStrut": 0,
+              "cellGap": 8,
+              "cellLastMarginBottom": "0px"
+            }
+          }
+        ],
+        "report_path": "/tmp/docfabric-P2-T072-3d389e3/render-artifacts/report.json",
+        "report_sha256": "ea253d3a24a528669354cba51d159f70514e28db751e83827499106a45997645"
+      }
+    }
+  ],
+  "other_attempts": [
+    {
+      "name": "visual-install",
+      "command": "pnpm install --offline --frozen-lockfile",
+      "cwd": "/private/tmp/docfabric-P2-T072-3d389e3/visual-worktree",
+      "head": "946353e0390e59500d257663c398e70592f6a4a7",
+      "exit_code": 0,
+      "elapsed_seconds": 3.69,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/visual-install.log",
+      "note": "候选 detached worktree 的 frozen-lockfile 安装，随后切换到仅修正 Go 测试夹具的最终候选。"
+    },
+    {
+      "name": "core-integration",
+      "command": "pnpm core:integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "head": "946353e0390e59500d257663c398e70592f6a4a7",
+      "exit_code": 1,
+      "elapsed_seconds": 60.82,
+      "log": "/tmp/docfabric-P2-T072-3d389e3/core-integration.log",
+      "note": "新增历史快照夹具 SQL 参数 $1 类型推断冲突（42P08）。最终候选显式类型转换后完整复跑通过。"
+    }
+  ],
+  "unverified": [
+    "跨进程碰撞压测",
+    "远端 CI 与部署",
+    "跨浏览器真实站点联合验收（P2-T073）"
+  ],
+  "review_note": "单独自审，非独立审查。复核候选范围、差异、依赖证据和全部验收结果。"
+}

@@ -2613,11 +2613,17 @@
       "phase": 2,
       "epic": "P2-E17",
       "title": "业务实体短 ID 生成器（newEntityID）与 KDoc/派生短 ID 切换",
-      "status": "In Progress",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T070", "P2-T071"],
       "owner": "Codex (GPT-6)",
       "baseline": "codex/admin-ui-shadcn@3d389e32cc0c87a8b81fefd8b3b1261130288fa7",
+      "candidate": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
+      "review": "self_review_passed",
+      "evidence": [
+        "docs/issues/evidence/P2-T072.md",
+        "docs/issues/evidence/P2-T072-commands.json"
+      ],
       "path": "phase-2/P2-T072.md"
     },
     {
