@@ -1,0 +1,61 @@
+{
+  "issue": "P2-T069",
+  "title": "站点发布/快照前端视觉反转与导航中文 Slug 兜底修复",
+  "epic": "P2-E17",
+  "phase_step": "Phase A-2",
+  "date": "2026-11-18",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "review": "self_review_passed",
+  "review_note": "单独自审，非独立审查（无第二独立执行者）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "origin_baseline": "main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "baseline": "codex/admin-ui-shadcn@4602d894edac437e620e7dcac2ca69502de9eec9",
+  "candidate": "ed7de6d5b7f0720797533b29880dad94ad780aa8",
+  "environment": {
+    "go": "1.25.5",
+    "node": "v24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "postgresql": "17.2 (docker pinned digest, 48 migrations, 127 public tables)",
+    "browsers": {
+      "chromium": "159.0.8154.6 (PASS)",
+      "webkit": "27.2 (PASS)",
+      "firefox": "1572 NOT_VERIFIED (browserType.launch: Could not find profile folder. in macOS sandbox)"
+    }
+  },
+  "commands": [
+    {
+      "name": "root_format_lint_test_build_contracts_codegen",
+      "commit": "ed7de6d5b7f0720797533b29880dad94ad780aa8",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm format && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "result": "PASS (Prettier clean; 156 TSX files verified in inventory; root 87/87, admin-web 512/512, site-renderer 62/62, kdoc-editor 60/60, kdoc-renderer 19/19, kdoc-tiptap 117/117, @docfabric/ui 9/9, Go 10 packages ok; Vite 8.3.8 build ok; OpenAPI 0.66.0 / 175 operations & codegen reproducible)"
+    },
+    {
+      "name": "p2_t063_full_site_lifecycle_regression",
+      "commit": "ed7de6d5b7f0720797533b29880dad94ad780aa8",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local DOCFABRIC_P2T063_EVIDENCE_DIR=logs/P2-T069/p2-t063-regression node scripts/p2-t063-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (26/26 groups on real Core/PostgreSQL/RustFS/Meilisearch/Worker: site create/settings/sources 412, hide/fallback, Audience risk rejection & confirmation, navigation save, theme isolation, preview stale detection, failed build retry + warning-free auto-activation, refresh snapshot preservation, zero-rebuild rollback, explicit deactivation, viewer 403/read-only, Esc focus restoration, axe 0 violations, Chromium 159.0.8154.6 + WebKit 27.2)"
+    },
+    {
+      "name": "p2_t069_real_stack_acceptance",
+      "commit": "ed7de6d5b7f0720797533b29880dad94ad780aa8",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node scripts/p2-t069-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (8/8 real-stack groups: SiteManagementView/SiteSourcesTab version name resolution + CopyableId; SiteNavigationTab Chinese pinyin route /ru-he-chuang-jian-guo-cheng-1, /page-2 fallback, collection scope readable label, collapsed gen_/s_/c_; SitePublicationTab/BuildPanel/HistoryPanel #N/time/status inversion + SHA-256 CopyableId + activation + zero-rebuild rollback; SitePreviewTab/SiteThemeTab CopyableId; ProjectOverviewView SiteSlotCard; 4 themes pine/slate/warm/midnight x 390px overflow=0 & axe=0; 0 pageErrors)",
+      "report": "logs/P2-T069/acceptance/p2-t069-report.json"
+    }
+  ],
+  "unverified": {
+    "firefox": "NOT_VERIFIED (Firefox 1572 fails to launch inside current macOS sandbox: Could not find profile folder.)"
+  }
+}
