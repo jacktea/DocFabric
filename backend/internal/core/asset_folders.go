@@ -221,8 +221,8 @@ func (s *projectSession) createAssetFolder(project string) (*projectResponse, er
 	if _, err = s.tx.Exec(s.ctx, "DELETE FROM asset_folder_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, idempotency, project); err != nil {
 		return nil, err
 	}
-	id := "af_" + randomToken()
-	version := randomToken()
+	id := newEntityID("af")
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_folders(id,project_id,name,metadata_version) VALUES($1,$2,$3,$4)`, id, project, name, version); err != nil {
 		if reject = folderConflict(err); reject != nil {
 			return reject, nil
@@ -269,7 +269,7 @@ func (s *projectSession) renameAssetFolder(id string) (*projectResponse, error) 
 	if conditions[0] != assetFolderETag(current) {
 		return problem("RESOURCE_CONFLICT"), nil
 	}
-	if _, err = s.tx.Exec(s.ctx, `UPDATE asset_folders SET name=$2,metadata_version=$3,updated_at=clock_timestamp() WHERE id=$1`, id, name, randomToken()); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `UPDATE asset_folders SET name=$2,metadata_version=$3,updated_at=clock_timestamp() WHERE id=$1`, id, name, randomSecretToken()); err != nil {
 		if reject = folderConflict(err); reject != nil {
 			return reject, nil
 		}
@@ -447,7 +447,7 @@ func (s *projectSession) moveAssets(project string) (*projectResponse, error) {
 		return reject, nil
 	}
 	for _, item := range items {
-		if _, err = s.tx.Exec(s.ctx, `UPDATE assets SET folder_id=$2,metadata_version=$3 WHERE id=$1`, item.AssetId, target, randomToken()); err != nil {
+		if _, err = s.tx.Exec(s.ctx, `UPDATE assets SET folder_id=$2,metadata_version=$3 WHERE id=$1`, item.AssetId, target, randomSecretToken()); err != nil {
 			return nil, err
 		}
 	}

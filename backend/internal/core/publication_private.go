@@ -38,11 +38,11 @@ func publicReaderPrincipalFrom(ctx context.Context) (*authPrincipal, bool) {
 }
 
 func publicUnauthenticatedProblem() coreapi.UnauthenticatedProblem {
-	return coreapi.UnauthenticatedProblem{Code: "UNAUTHENTICATED", Status: 401, Title: "Authentication required", TraceId: "t_" + randomToken(), Type: coreapi.UrnDocfabricProblemUnauthenticated}
+	return coreapi.UnauthenticatedProblem{Code: "UNAUTHENTICATED", Status: 401, Title: "Authentication required", TraceId: newTraceID(), Type: coreapi.UrnDocfabricProblemUnauthenticated}
 }
 
 func publicForbiddenProblem() coreapi.ForbiddenProblem {
-	return coreapi.ForbiddenProblem{Code: "FORBIDDEN", Status: 403, Title: "Action denied", TraceId: "t_" + randomToken(), Type: "urn:docfabric:problem:forbidden"}
+	return coreapi.ForbiddenProblem{Code: "FORBIDDEN", Status: 403, Title: "Action denied", TraceId: newTraceID(), Type: "urn:docfabric:problem:forbidden"}
 }
 
 // PublicReaderHandler resolves optional reader credentials before the generated

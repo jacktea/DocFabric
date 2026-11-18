@@ -295,12 +295,12 @@ func (s *projectSession) createAsset(project string) (*projectResponse, error) {
 	if _, err = s.tx.Exec(s.ctx, "DELETE FROM asset_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, idempotency, project); err != nil {
 		return nil, err
 	}
-	id := "a_" + randomToken()
+	id := newEntityID("a")
 	key := s.storageKey(project, id, 1, in.sha)
 	if reject, err = s.store(key, in); reject != nil || err != nil {
 		return reject, err
 	}
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO assets(id,project_id,name,default_alt_text,metadata_version,folder_id) VALUES($1,$2,$3,$4,$5,$6)`, id, project, in.name, in.altText, randomToken(), folder); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO assets(id,project_id,name,default_alt_text,metadata_version,folder_id) VALUES($1,$2,$3,$4,$5,$6)`, id, project, in.name, in.altText, randomSecretToken(), folder); err != nil {
 		return nil, err
 	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES($1,1,$2,$3,$4,$5)`, id, key, in.mediaType, len(in.body), in.sha); err != nil {
@@ -402,7 +402,7 @@ func (s *projectSession) assetPage(items any, table, scopeColumn, scope, organiz
 	page := all.Slice(offset, end).Interface()
 	next := nullable.NewNullNullable[string]()
 	if end < all.Len() {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(all.Interface())
 		if _, err := s.tx.Exec(s.ctx, `INSERT INTO `+table+`(handle,principal_id,`+scopeColumn+`,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, scope, limit, generation, data, end, expiry); err != nil {
 			return nil, err
@@ -500,7 +500,7 @@ func (s *projectSession) updateAsset(id string) (*projectResponse, error) {
 	if conditions[0] != assetETag(current, r.version) {
 		return problem("RESOURCE_CONFLICT"), nil
 	}
-	r.name, r.altText, r.version = name, altText, randomToken()
+	r.name, r.altText, r.version = name, altText, randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, "UPDATE assets SET name=$2,default_alt_text=$3,metadata_version=$4 WHERE id=$1", r.id, r.name, r.altText, r.version); err != nil {
 		return nil, err
 	}

@@ -195,8 +195,8 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 		return replay, nil
 	}
 	if op == "faq-create" {
-		id = "faq_" + randomToken()
-		if _, err = s.tx.Exec(s.ctx, "INSERT INTO faqs(id,project_id,metadata_version) VALUES($1,$2,$3)", id, p.ProjectId, randomToken()); err != nil {
+		id = newEntityID("faq")
+		if _, err = s.tx.Exec(s.ctx, "INSERT INTO faqs(id,project_id,metadata_version) VALUES($1,$2,$3)", id, p.ProjectId, randomSecretToken()); err != nil {
 			return nil, err
 		}
 	} else {
@@ -213,7 +213,7 @@ func (s *projectSession) createFaq(p coreapi.Project, id, op string) (*projectRe
 	}
 	versions, _ := json.Marshal(in.ApplicableProductVersionIds)
 	answer, _ := json.Marshal(in.Answer)
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, locale, randomToken(), in.Question, in.Audience, versions, answer); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO faq_working_copies(faq_id,locale,version,question,audience,applicable_product_version_ids,answer) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, locale, randomSecretToken(), in.Question, in.Audience, versions, answer); err != nil {
 		return nil, err
 	}
 	f, err := s.faqRepresentation(id, p)
@@ -340,7 +340,7 @@ func (s *projectSession) listFaqs(p coreapi.Project, q url.Values) (*projectResp
 	end := min(offset+limit, len(items))
 	result := coreapi.FaqList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO faq_list_snapshots(handle,principal_id,scope,kind,page_limit,permission_generation,filter_key,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, handle, s.principal, p.ProjectId, "faq", limit, generation, filterKey, data, end, expiry)
 		if err != nil {

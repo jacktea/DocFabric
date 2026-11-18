@@ -253,7 +253,7 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_audience_confirmations(id,site_id,project_id,covered,confirmed_by,confirmed_at,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7)
 	 ON CONFLICT(site_id) DO UPDATE SET id=excluded.id,covered=excluded.covered,confirmed_by=excluded.confirmed_by,confirmed_at=excluded.confirmed_at,metadata_version=excluded.metadata_version`,
-		"sac_"+randomToken(), id, project, coveredJSON, s.principal, happened, randomToken()); err != nil {
+		newEntityID("sac"), id, project, coveredJSON, s.principal, happened, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	confirmedByName, err := s.resolveProjectMemberDisplayName(project, s.principal)

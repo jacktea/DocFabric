@@ -89,7 +89,7 @@ func analyticsUnavailableProblem() coreapi.AnalyticsUnavailableProblem {
 		Code:    "ANALYTICS_UNAVAILABLE",
 		Status:  503,
 		Title:   "Analytics service unavailable",
-		TraceId: "t_" + randomToken(),
+		TraceId: newTraceID(),
 		Type:    "urn:docfabric:problem:analytics-unavailable",
 	}
 }

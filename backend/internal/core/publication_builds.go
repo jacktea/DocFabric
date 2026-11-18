@@ -176,13 +176,13 @@ func (s *projectSession) createBuild(site, publication string) (*projectResponse
 		warnings = append(warnings, "cross_site_text_only")
 	}
 	encoded, _ := json.Marshal(warnings)
-	id := "bld_" + randomToken()
+	id := newEntityID("bld")
 	var buildNo int
 	if err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(MAX(build_no), 0) + 1 FROM publication_builds WHERE site_id=$1`, site).Scan(&buildNo); err != nil {
 		return nil, err
 	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_builds(id,publication_id,site_id,project_id,build_no,created_by,metadata_version,retry_of,warnings,history)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,jsonb_build_array(jsonb_build_object('state','queued','at',clock_timestamp())))`, id, publication, site, row.project, buildNo, s.principal, randomToken(), retry, encoded)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,jsonb_build_array(jsonb_build_object('state','queued','at',clock_timestamp())))`, id, publication, site, row.project, buildNo, s.principal, randomSecretToken(), retry, encoded)
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +308,7 @@ func (s *projectSession) listBuilds(site, publication string, q url.Values) (*pr
 	}
 	var cursor any
 	if end < len(items) {
-		cursor = randomToken()
+		cursor = randomSecretToken()
 		raw, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_build_list_snapshots(handle,principal_id,publication_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+interval '15 minutes')`, cursor, s.principal, publication, limit, generation, raw, end)
 		if err != nil {

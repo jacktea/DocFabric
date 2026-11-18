@@ -101,7 +101,7 @@ func (s *projectSession) startAssetCleanup(project string) (string, *projectResp
 	err = s.tx.QueryRow(s.ctx, `SELECT id FROM asset_cleanup_jobs
  WHERE project_id=$1 AND state IN ('scanning','awaiting_confirmation','running','failed')`, project).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		id = "ac_" + randomToken()
+		id = newEntityID("ac")
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO asset_cleanup_jobs(id,project_id,started_by) VALUES ($1,$2,$3)`, id, project, s.principal)
 	}
 	if err != nil {

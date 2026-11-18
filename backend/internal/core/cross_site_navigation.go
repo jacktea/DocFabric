@@ -49,9 +49,7 @@ func navigationFailure(status int) navigationResponse {
 	if code == "" {
 		status, code = 404, "NOT_FOUND"
 	}
-	trace := make([]byte, 16)
-	_, _ = io.ReadFull(rand.Reader, trace)
-	body, _ := json.Marshal(map[string]string{"code": code, "traceId": hex.EncodeToString(trace)})
+	body, _ := json.Marshal(map[string]string{"code": code, "traceId": newTraceID()})
 	return navigationResponse{status: status, body: body, headers: map[string]string{
 		"Content-Type": "application/problem+json",
 	}}

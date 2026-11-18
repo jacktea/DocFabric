@@ -7,6 +7,7 @@ import {
 } from "@tiptap/core";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import * as transformModule from "@tiptap/pm/transform";
+import { shortId } from "./shortId.ts";
 import type { BlockDragPayload } from "./dragReorder.ts";
 import { history, undo, redo } from "@tiptap/pm/history";
 import {
@@ -58,7 +59,7 @@ import { highlightBackgroundStyle } from "./color.ts";
 import { createMarkdownInputExtension } from "./markdownInput.ts";
 import { CALLOUT_LABELS } from "@docfabric/kdoc-renderer";
 
-export const newBlockId = () => `b-${crypto.randomUUID()}`;
+export const newBlockId = () => `b_${shortId()}`;
 const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
   Object.fromEntries(
     names.map((name) => [name, { default: defaults[name], rendered: false }]),

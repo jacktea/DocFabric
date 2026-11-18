@@ -808,7 +808,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 						if pinned[key][document] == nil {
 							continue
 						}
-						childId := "gen_" + digest(string(n.NodeId) + "/" + document)[:48]
+						childId := generatedNavigationID(string(n.NodeId), document)
 						if seenNode[childId] {
 							return nil, false
 						}
@@ -1047,7 +1047,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				pin := funnel.faqs.pinned[key][faq]
 				// The reader-visible route is an opaque slug: the FAQ identity
 				// stays in the manifest/payload, never in page addresses or text.
-				route := manifestRoute(draft.BasePath, target, "faq", "faq-"+digest(faq + "@" + key)[:24])
+				route := manifestRoute(draft.BasePath, target, "faq", "faq-"+digest(faq + "@" + key)[:10])
 				if _, taken := routeOwners[route]; taken {
 					return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
 				}
@@ -1333,7 +1333,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	summary.Assets = len(manifestAssets)
 	summary.NavigationTrees = len(manifestNavigation)
 
-	publicationID := "pub_" + randomToken()
+	publicationID := newEntityID("pub")
 	var happened time.Time
 	if err = s.tx.QueryRow(s.ctx, "SELECT clock_timestamp()").Scan(&happened); err != nil {
 		return nil, err
@@ -1368,7 +1368,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		}
 	}
 	summaryJSON, _ := json.Marshal(summary)
-	version := randomToken()
+	version := randomSecretToken()
 	var snapshotNo int
 	if err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(MAX(snapshot_no), 0) + 1 FROM publications WHERE site_id=$1`, id).Scan(&snapshotNo); err != nil {
 		return nil, err
@@ -1532,7 +1532,7 @@ func (s *projectSession) listPublications(id string, q url.Values) (*projectResp
 	}
 	result := coreapi.PublicationList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_list_snapshots(handle,principal_id,site_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+interval '15 minutes')`, handle, s.principal, id, limit, generation, data, end); err != nil {
 			return nil, err

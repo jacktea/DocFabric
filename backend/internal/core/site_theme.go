@@ -176,7 +176,7 @@ func (s *projectSession) siteTheme(id string, write bool) (*projectResponse, err
 		return reject, e
 	}
 	data, _ := json.Marshal(overrides)
-	row = siteThemeRow{body: data, version: randomToken()}
+	row = siteThemeRow{body: data, version: randomSecretToken()}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_theme(site_id,overrides,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET overrides=excluded.overrides,metadata_version=excluded.metadata_version`, id, data, row.version); err != nil {
 		return nil, err
 	}

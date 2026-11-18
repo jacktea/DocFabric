@@ -161,7 +161,7 @@ func (s *projectSession) createTeam(org string) (*projectResponse, error) {
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	id, version := "tm_"+randomToken(), randomToken()
+	id, version := newEntityID("tm"), randomSecretToken()
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO teams(id,organization_id,name,description,metadata_version)
   VALUES($1,$2,$3,$4,$5)`, id, org, name, description, version)
 	if err != nil {
@@ -225,7 +225,7 @@ func (s *projectSession) team(id string, write bool) (*projectResponse, error) {
 				return invalid("/description"), nil
 			}
 		}
-		version := randomToken()
+		version := randomSecretToken()
 		_, err = s.tx.Exec(s.ctx, `UPDATE teams SET name=$2,description=$3,metadata_version=$4,updated_at=now() WHERE id=$1`, row.id, name, description, version)
 		if err != nil {
 			var pgerr *pgconn.PgError
@@ -344,7 +344,7 @@ func (s *projectSession) replaceTeamMembers(id string) (*projectResponse, error)
 			}
 		}
 	}
-	version := randomToken()
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `UPDATE teams SET metadata_version=$2,updated_at=now() WHERE id=$1`, row.id, version); err != nil {
 		return nil, err
 	}

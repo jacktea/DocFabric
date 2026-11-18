@@ -564,7 +564,7 @@ func (s *projectSession) projectGovernance(project string, q url.Values) (*proje
 // advanced. The same principal/scope/limit/permission binding is rechecked on
 // every later page.
 func (s *projectSession) storeGovernanceSnapshot(project string, filter governanceFilter, generation int64, items []coreapi.GovernanceDocument, summary coreapi.GovernanceSummary, offset int, evaluatedOn time.Time) (string, error) {
-	handle := randomToken()
+	handle := randomSecretToken()
 	payload, err := json.Marshal(items)
 	if err != nil {
 		return "", err
@@ -619,7 +619,7 @@ func (s *projectSession) governanceSnapshotPage(project, cursor string, filter g
 		NextCursor: nullable.NewNullNullable[coreapi.CursorToken](),
 	}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO project_governance_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,summary,evaluated_on,total,page_offset,expires_at)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,clock_timestamp()+interval '15 minutes')`,
 			handle, s.principal, project, savedScope, savedLimit, savedGeneration, savedItems, savedSummary, savedEvaluatedOn.Format(time.DateOnly), savedTotal, end); err != nil {

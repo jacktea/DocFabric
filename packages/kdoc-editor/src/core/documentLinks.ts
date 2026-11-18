@@ -2,6 +2,7 @@ import { Fragment, Slice, type Mark, type Node } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
 import { TextSelection, type EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { shortId } from "./shortId.ts";
 
 export interface DocumentLinkTarget {
   documentId: string;
@@ -15,7 +16,7 @@ export interface DocumentLinkRequest {
 
 const markName = "documentLink";
 const crossSiteMarkName = "crossSiteDocumentLink";
-const newOccurrence = () => "link-" + crypto.randomUUID();
+const newOccurrence = () => `link_${shortId()}`;
 const linkMark = (node: Node) =>
   node.marks.find((mark) => mark.type.name === markName);
 /** A run may carry at most one link-ish mark; both types stay exclusive. */

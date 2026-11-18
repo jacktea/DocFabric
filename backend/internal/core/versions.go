@@ -178,8 +178,8 @@ func (s *projectSession) createVersion(project string) (*projectResponse, error)
 	if exists {
 		return problem("VERSION_KEY_EXISTS"), nil
 	}
-	id := "pv_" + randomToken()
-	version := randomToken()
+	id := newEntityID("pv")
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES($1,$2,$3,$4,'active',$5)`, id, project, key, name, version); err != nil {
 		return nil, err
 	}
@@ -261,7 +261,7 @@ func (s *projectSession) listVersions(project string, q url.Values) (*projectRes
 	}
 	result := coreapi.ProjectVersionList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO project_version_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, project, limit, generation, data, end, expiry)
 		if err != nil {
@@ -377,7 +377,7 @@ func (s *projectSession) updateVersion(id string) (*projectResponse, error) {
 	}
 	r.name = name
 	r.status = status
-	r.version = randomToken()
+	r.version = randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, "UPDATE project_versions SET name=$2,status=$3,metadata_version=$4 WHERE id=$1", r.id, r.name, r.status, r.version); err != nil {
 		return nil, err
 	}

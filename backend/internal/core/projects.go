@@ -2,13 +2,10 @@ package core
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -28,24 +25,6 @@ var localePattern = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$`)
 var keyPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,128}$`)
 var etagPattern = regexp.MustCompile(`^"[A-Za-z0-9_-]{1,128}"$`)
 
-// randomTokenFrom rejects tokens whose first base64url character is '-' or '_'.
-// Id values require an alphanumeric lead, and traceId reuses this generator.
-// Retrying preserves the 43-character shape and the existing alphabet/entropy;
-// only the otherwise-invalid leading character is excluded.
-func randomTokenFrom(r io.Reader) string {
-	for {
-		var b [32]byte
-		if _, e := io.ReadFull(r, b[:]); e != nil {
-			panic(e)
-		}
-		token := base64.RawURLEncoding.EncodeToString(b[:])
-		if idPattern.MatchString(token) {
-			return token
-		}
-	}
-}
-
-func randomToken() string    { return randomTokenFrom(rand.Reader) }
 func digest(s string) string { b := sha256.Sum256([]byte(s)); return hex.EncodeToString(b[:]) }
 func field(m map[string]json.RawMessage, k string) string {
 	var s string
@@ -124,7 +103,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	// rejected requests, replay, rollback and pooled connection reuse.
 	if _, err = tx.Exec(ctx, `SELECT set_config('docfabric.actor_id',$1,true),
  set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`,
-		s.principal, operation, randomToken()); err != nil {
+		s.principal, operation, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	// Unknown/duplicate query parameters cannot introduce a second authorization scope.
@@ -646,7 +625,7 @@ func (s *projectSession) project(id string, write bool) (*projectResponse, error
 	if !p.DefaultProductVersionId.IsNull() {
 		product = p.DefaultProductVersionId.MustGet()
 	}
-	version = randomToken()
+	version = randomSecretToken()
 	_, err = s.tx.Exec(s.ctx, "UPDATE projects SET name=$2,default_locale=$3,default_product_version_id=$4,metadata_version=$5 WHERE id=$1", id, p.Name, p.DefaultLocale, product, version)
 	return &projectResponse{status: 200, body: p, etag: etag(p, version)}, err
 }
@@ -782,8 +761,8 @@ func (s *projectSession) create() (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	id := "p_" + randomToken()
-	version := randomToken()
+	id := newEntityID("p")
+	version := randomSecretToken()
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES($1,$2,$3,$4,$5)`, id, org, field(body, "name"), normalizeLocale(field(body, "defaultLocale")), version)
 	if err != nil {
 		return nil, err
@@ -870,7 +849,7 @@ func (s *projectSession) list(q url.Values) (*projectResponse, error) {
 	}
 	result := coreapi.ProjectList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO project_list_snapshots(handle,principal_id,organization_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, org, limit, generation, data, end, expiry)
 		if err != nil {

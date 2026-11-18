@@ -254,12 +254,12 @@ func (s *projectSession) putIdentityProvider(org string) (*projectResponse, erro
 		}
 		var id string
 		for {
-			id = "idp_" + randomToken()
+			id = newEntityID("idp")
 			_, err = s.tx.Exec(s.ctx, `INSERT INTO organization_identity_providers
   (id,organization_id,issuer,client_id,client_secret_encrypted,callback_url,
    allowed_return_urls,enabled,metadata_version)
   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-				id, org, issuer, clientID, sealed, callbackURL, urls, enabled, randomToken())
+				id, org, issuer, clientID, sealed, callbackURL, urls, enabled, randomSecretToken())
 			if err == nil {
 				break
 			}
@@ -297,7 +297,7 @@ func (s *projectSession) putIdentityProvider(org string) (*projectResponse, erro
 	}
 	row.issuer, row.clientID, row.callbackURL = issuer, clientID, callbackURL
 	row.allowedReturnURLs, row.enabled = urls, enabled
-	row.version = randomToken()
+	row.version = randomSecretToken()
 	if _, err := s.tx.Exec(s.ctx, `UPDATE organization_identity_providers
   SET issuer=$2,client_id=$3,client_secret_encrypted=$4,callback_url=$5,
       allowed_return_urls=$6,enabled=$7,metadata_version=$8,updated_at=now()

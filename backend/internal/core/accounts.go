@@ -71,8 +71,8 @@ func (a *API) tooManyAttempts(retry time.Duration) *projectResponse {
 // createPasswordSession inserts one Organization-scoped password session and
 // returns the raw cookie token plus the response representation.
 func (a *API) createPasswordSession(ctx context.Context, tx pgx.Tx, userID, displayName string, email *string, organizationID, organizationName, role string, mustChange bool) (string, coreapi.AuthSession, error) {
-	token := randomToken()
-	sessionID := "sess_" + randomToken()
+	token := randomSecretToken()
+	sessionID := newEntityID("sess")
 	var expires time.Time
 	err := tx.QueryRow(ctx, `INSERT INTO auth_sessions
   (id,organization_id,user_id,provider_id,auth_method,token_hash,expires_at)
@@ -277,7 +277,7 @@ func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage
 			}, nil
 		}
 
-		selection := randomToken()
+		selection := randomSecretToken()
 		if _, err := tx.Exec(ctx, `INSERT INTO auth_login_selections
   (token_hash,user_id,expires_at) VALUES ($1,$2,clock_timestamp()+$3::interval)`,
 			digest(selection), account.ID, fmt.Sprintf("%d seconds", int(loginSelectionTTL.Seconds()))); err != nil {
@@ -507,7 +507,7 @@ func (s *projectSession) changeAuthPassword() (*projectResponse, error) {
   WHERE user_id=$1 AND id<>$2 AND revoked_at IS NULL`, s.principal, s.auth.SessionID); err != nil {
 		return nil, err
 	}
-	token := randomToken()
+	token := randomSecretToken()
 	var expires time.Time
 	err = s.tx.QueryRow(s.ctx, `UPDATE auth_sessions SET token_hash=$1,expires_at=clock_timestamp()+$2::interval
   WHERE id=$3 RETURNING expires_at`,

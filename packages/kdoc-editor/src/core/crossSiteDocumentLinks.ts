@@ -2,6 +2,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import type { Mark, Node } from "@tiptap/pm/model";
 import { TextSelection, type EditorState } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { shortId } from "./shortId.ts";
 
 export interface CrossSiteDocumentTarget {
   siteId: string;
@@ -20,7 +21,7 @@ export interface CrossSiteDocumentLinkRequest {
 }
 
 const markName = "crossSiteDocumentLink";
-const newOccurrence = () => "xlink-" + crypto.randomUUID();
+const newOccurrence = () => `xlink_${shortId()}`;
 const linkMark = (node: Node): Mark | undefined =>
   node.marks.find((mark) => mark.type.name === markName);
 

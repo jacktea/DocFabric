@@ -138,11 +138,11 @@ func (s *projectSession) rollbackPublication(site, build string) (*projectRespon
 	if _, err = s.tx.Exec(s.ctx, `UPDATE sites SET current_publication_id=$2 WHERE id=$1`, site, publication); err != nil {
 		return nil, err
 	}
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET build_id=excluded.build_id,metadata_version=excluded.metadata_version`, site, build, randomToken()); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET build_id=excluded.build_id,metadata_version=excluded.metadata_version`, site, build, randomSecretToken()); err != nil {
 		return nil, err
 	}
-	id := "rb_" + randomToken()
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_rollbacks(id,site_id,project_id,publication_id,build_id,previous_publication_id,previous_build_id,rolled_back_by,policy_changed,policy_confirmed,reason,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, site, v["projectId"], publication, build, h.publication, h.build, s.principal, changed, policyConfirmed, reason, randomToken()); err != nil {
+	id := newEntityID("rb")
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_rollbacks(id,site_id,project_id,publication_id,build_id,previous_publication_id,previous_build_id,rolled_back_by,policy_changed,policy_confirmed,reason,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, site, v["projectId"], publication, build, h.publication, h.build, s.principal, changed, policyConfirmed, reason, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	if err = s.tx.QueryRow(s.ctx, rollbackJSON+` WHERE id=$1`, id).Scan(&raw); err != nil {
@@ -302,7 +302,7 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 	}
 	var cursor any
 	if end < len(ids) {
-		cursor = randomToken()
+		cursor = randomSecretToken()
 		raw, _ := json.Marshal(ids)
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_history_list_snapshots(handle,principal_id,site_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()+interval '15 minutes')`, cursor, s.principal, site, limit, generation, raw, end); err != nil {
 			return nil, err

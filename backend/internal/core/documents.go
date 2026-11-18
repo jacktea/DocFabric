@@ -188,8 +188,8 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	if _, err = s.tx.Exec(s.ctx, "DELETE FROM document_create_requests WHERE principal_id=$1 AND space_id=$2 AND request_key=$3", s.principal, space, key); err != nil {
 		return nil, err
 	}
-	id = "d_" + randomToken()
-	version := randomToken()
+	id = newEntityID("d")
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO documents(id,project_id,space_id,owner_user_id,metadata_version) VALUES($1,$2,$3,$4,$5)`, id, project, space, in.owner, version); err != nil {
 		return nil, err
 	}
@@ -198,7 +198,7 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	}
 	versions, _ := json.Marshal(in.versions)
 	body, _ := json.Marshal(in.body)
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, in.locale, randomToken(), in.title, in.audience, versions, body); err != nil {
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, in.locale, randomSecretToken(), in.title, in.audience, versions, body); err != nil {
 		return nil, err
 	}
 	primary := ""
@@ -354,7 +354,7 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	end := min(offset+limit, len(items))
 	result := coreapi.DocumentList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_list_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, handle, s.principal, project, scope, limit, generation, data, end, expiry); err != nil {
 			return nil, err

@@ -279,8 +279,8 @@ func (s *projectSession) createCollection(space string) (*projectResponse, error
 	if err = s.tx.QueryRow(s.ctx, "SELECT count(*) FROM collections WHERE space_id=$1 AND COALESCE(parent_id,'')=$2", space, parentKey(parent)).Scan(&siblings); err != nil {
 		return nil, err
 	}
-	id := "c_" + randomToken()
-	version := randomToken()
+	id := newEntityID("c")
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO collections(id,space_id,parent_id,name,position,metadata_version)
  VALUES($1,$2,$3,$4,$5,$6)`, id, space, parent, name, siblings+1, version); err != nil {
 		return nil, err
@@ -374,7 +374,7 @@ func (s *projectSession) listCollections(space string, q url.Values) (*projectRe
 	}
 	result := coreapi.CollectionList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO collection_list_snapshots(handle,principal_id,space_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, space, limit, generation, data, end, expiry)
 		if err != nil {
@@ -495,7 +495,7 @@ func (s *projectSession) updateCollection(id string) (*projectResponse, error) {
 			if node.p == index+1 {
 				continue
 			}
-			if _, err := s.tx.Exec(s.ctx, "UPDATE collections SET position=$2,metadata_version=$3 WHERE id=$1", node.id, index+1, randomToken()); err != nil {
+			if _, err := s.tx.Exec(s.ctx, "UPDATE collections SET position=$2,metadata_version=$3 WHERE id=$1", node.id, index+1, randomSecretToken()); err != nil {
 				return err
 			}
 		}
@@ -525,7 +525,7 @@ func (s *projectSession) updateCollection(id string) (*projectResponse, error) {
 	if err = renumber(ordered); err != nil {
 		return nil, err
 	}
-	version := randomToken()
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, "UPDATE collections SET name=$2,parent_id=$3,position=$4,metadata_version=$5 WHERE id=$1",
 		r.id, name, newParent, int(position), version); err != nil {
 		return nil, err
@@ -810,7 +810,7 @@ func (s *projectSession) document(id string, write bool, expectedProject string)
 			return nil, err
 		}
 	}
-	version := randomToken()
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, "UPDATE documents SET metadata_version=$2 WHERE id=$1", r.id, version); err != nil {
 		return nil, err
 	}

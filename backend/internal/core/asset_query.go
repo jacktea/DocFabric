@@ -217,7 +217,7 @@ func (s *projectSession) queryAssets(project string, q url.Values) (*projectResp
 		return nil, err
 	}
 	if hasNext {
-		handle := randomToken()
+		handle := randomSecretToken()
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO asset_query_cursors
  (handle,project_id,principal_id,permission_generation,query_fingerprint,sort_value,asset_id,expires_at)
  VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, handle, project, s.principal, generation, fingerprint,

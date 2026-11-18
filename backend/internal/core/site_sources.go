@@ -224,7 +224,7 @@ func (s *projectSession) siteSources(id string, write bool) (*projectResponse, e
 		return reject, e
 	}
 	data, _ := json.Marshal(entries)
-	sources = siteSourceRow{body: data, version: randomToken()}
+	sources = siteSourceRow{body: data, version: randomSecretToken()}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_sources(site_id,sources,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET sources=excluded.sources,metadata_version=excluded.metadata_version`, id, data, sources.version); err != nil {
 		return nil, err
 	}

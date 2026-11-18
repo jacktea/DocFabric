@@ -239,7 +239,7 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 	if template == "internal-knowledge" || template == "partner-portal" {
 		d.AccessMode = "restricted"
 	}
-	id, version := "site_"+randomToken(), randomToken()
+	id, version := newEntityID("site"), randomSecretToken()
 	data, _ := json.Marshal(d)
 	if _, err = s.tx.Exec(s.ctx, "INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version) VALUES($1,$2,$3,$4,$5)", id, project, owner, data, version); err != nil {
 		return nil, err
@@ -300,7 +300,7 @@ func (s *projectSession) site(id, op string) (*projectResponse, error) {
 		}
 		r.site.Draft = d
 	}
-	r.version = randomToken()
+	r.version = randomSecretToken()
 	data, _ := json.Marshal(r.site.Draft)
 	_, err = s.tx.Exec(s.ctx, "UPDATE sites SET owner_user_id=$2,draft=$3,metadata_version=$4 WHERE id=$1", id, r.site.OwnerUserId, data, r.version)
 	return &projectResponse{status: 200, body: r.site, etag: siteETag(r)}, err
@@ -349,7 +349,7 @@ func (s *projectSession) sitePins(project string, write bool) (*projectResponse,
 			return invalid("/siteIds"), nil
 		}
 	}
-	version = randomToken()
+	version = randomSecretToken()
 	pins.SiteIds = ids
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO project_site_pins(project_id,site_ids,metadata_version) VALUES($1,$2,$3) ON CONFLICT(project_id) DO UPDATE SET site_ids=excluded.site_ids,metadata_version=excluded.metadata_version`, project, ids, version)
 	return &projectResponse{status: 200, body: pins, etag: tag()}, err
@@ -419,7 +419,7 @@ func (s *projectSession) listSites(project string, q url.Values) (*projectRespon
 	}
 	result := coreapi.SiteList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO site_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, project, limit, generation, data, end, expiry)
 		if err != nil {

@@ -86,7 +86,7 @@ func (s *projectSession) createPreview(site string) (*projectResponse, error) {
 	}
 	original := s.wire
 	request := original.request.Clone(s.ctx)
-	request.Header.Set("Idempotency-Key", "preview-snapshot-"+randomToken())
+	request.Header.Set("Idempotency-Key", "preview-snapshot-"+randomSecretToken())
 	s.wire = &projectWire{request: request, body: original.body}
 	if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','publication-snapshot-create',true)`); err != nil {
 		return nil, err
@@ -104,9 +104,9 @@ func (s *projectSession) createPreview(site string) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	id = "prv_" + randomToken()
+	id = newEntityID("prv")
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO site_previews(id,site_id,project_id,publication_id,created_by,metadata_version,configuration_digest,content_generation,permission_generation,lifecycle_context)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, id, site, project, pub, s.principal, randomToken(), basis.configuration, basis.content, basis.permission, basis.lifecycle)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, id, site, project, pub, s.principal, randomSecretToken(), basis.configuration, basis.content, basis.permission, basis.lifecycle)
 	if err != nil {
 		return nil, err
 	}

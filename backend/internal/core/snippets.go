@@ -84,7 +84,7 @@ func (s *projectSession) snippetOperation(id string, q url.Values, op string, ta
 			return problem("RESOURCE_CONFLICT"), nil
 		}
 		if n.Lifecycle != "archived" {
-			if _, err = s.tx.Exec(s.ctx, "UPDATE snippets SET lifecycle='archived',metadata_version=$2 WHERE id=$1", id, randomToken()); err != nil {
+			if _, err = s.tx.Exec(s.ctx, "UPDATE snippets SET lifecycle='archived',metadata_version=$2 WHERE id=$1", id, randomSecretToken()); err != nil {
 				return nil, err
 			}
 		}
@@ -144,7 +144,7 @@ func (s *projectSession) snippetOperation(id string, q url.Values, op string, ta
 			return problem("EDITORIAL_CONFLICT"), nil
 		}
 		raw, _ := json.Marshal(body)
-		if _, err = s.tx.Exec(s.ctx, "UPDATE snippet_working_copies SET body=$3,version=$4,updated_at=clock_timestamp() WHERE snippet_id=$1 AND locale=$2", id, locale, raw, randomToken()); err != nil {
+		if _, err = s.tx.Exec(s.ctx, "UPDATE snippet_working_copies SET body=$3,version=$4,updated_at=clock_timestamp() WHERE snippet_id=$1 AND locale=$2", id, locale, raw, randomSecretToken()); err != nil {
 			return nil, err
 		}
 		draft, err = s.snippetDraft(id, locale, role)
@@ -402,12 +402,12 @@ func (s *projectSession) createSnippet(p coreapi.Project) (*projectResponse, err
 		}
 		return replay, nil
 	}
-	id := "sn_" + randomToken()
+	id := newEntityID("sn")
 	raw, _ := json.Marshal(body)
-	if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippets(id,project_id,name,metadata_version) VALUES($1,$2,$3,$4)", id, p.ProjectId, name, randomToken()); err != nil {
+	if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippets(id,project_id,name,metadata_version) VALUES($1,$2,$3,$4)", id, p.ProjectId, name, randomSecretToken()); err != nil {
 		return nil, err
 	}
-	if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippet_working_copies(snippet_id,locale,version,body) VALUES($1,$2,$3,$4)", id, locale, randomToken(), raw); err != nil {
+	if _, err = s.tx.Exec(s.ctx, "INSERT INTO snippet_working_copies(snippet_id,locale,version,body) VALUES($1,$2,$3,$4)", id, locale, randomSecretToken(), raw); err != nil {
 		return nil, err
 	}
 	n, version, err := s.snippetRepresentation(id, p)

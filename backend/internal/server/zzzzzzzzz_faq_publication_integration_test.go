@@ -568,6 +568,12 @@ func TestFaqPublicationIntegration(t *testing.T) {
 	var payloadPath string
 	for _, item := range publicFaqs {
 		entry := item.(map[string]any)
+		locale := entry["locale"].(map[string]any)["target"].(string)
+		digest := sha256.Sum256([]byte(entry["faqId"].(string) + "@" + locale))
+		wantSegment := "/faq-" + hex.EncodeToString(digest[:5])
+		if !strings.HasSuffix(entry["route"].(string), wantSegment) {
+			t.Fatalf("FAQ route = %v, want suffix %s", entry["route"], wantSegment)
+		}
 		if entry["faqId"] == "fpfaq_a" {
 			payloadPath = entry["payload"].(map[string]any)["path"].(string)
 		}

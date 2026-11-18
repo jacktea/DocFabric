@@ -84,7 +84,7 @@ func (s *projectSession) listSpaceOwnerCandidates(project string, q url.Values) 
 	}
 	var next *string
 	if end := offset + len(items); end < len(ids) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO space_owner_candidate_snapshots
  (handle,principal_id,project_id,permission_generation,kind,space_id,candidate_id,page_limit,ids,page_offset,expires_at)
  VALUES($1,$2,$3,$4,$5,NULLIF($6,''),NULLIF($7,''),$8,$9,$10,$11)`,

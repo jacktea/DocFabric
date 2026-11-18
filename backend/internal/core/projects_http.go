@@ -1296,7 +1296,7 @@ func problem(code string) *projectResponse {
 		"OWNER_NOT_MEMBER":                   {409, "Token owner is not a member", "owner-not-member"},
 	}
 	d := defs[code]
-	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": "t_" + randomToken()}}
+	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}
 }
 func invalid(pointer string) *projectResponse {
 	p := problem("VALIDATION_FAILED")

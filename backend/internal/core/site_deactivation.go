@@ -92,9 +92,9 @@ func (s *projectSession) deactivateSite(id string) (*projectResponse, error) {
 	// mutation context, so both events share one mutation. The serving-state
 	// guard requires the record to exist before the state moves: the immutable
 	// row commits first and captures the live head.
-	record := "deact_" + randomToken()
+	record := newEntityID("deact")
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_deactivations(id,site_id,project_id,publication_id,build_id,deactivated_by,reason,metadata_version) VALUES($1,$2,$3,nullif($4,''),nullif($5,''),$6,$7,$8)`,
-		record, id, project, h.publication, h.build, s.principal, reason, randomToken()); err != nil {
+		record, id, project, h.publication, h.build, s.principal, reason, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	if _, err = s.tx.Exec(s.ctx, `UPDATE sites SET serving_state='deactivated' WHERE id=$1`, id); err != nil {

@@ -143,9 +143,9 @@ func (s *projectSession) createOrganizationApiToken(org string) (*projectRespons
 	if err != nil {
 		return nil, err
 	}
-	raw := randomToken()
+	raw := randomSecretToken()
 	prefix := raw[:8]
-	tokenID := "tok_" + randomToken()
+	tokenID := newEntityID("tok")
 	var createdAt, expiresAt time.Time
 	err = s.tx.QueryRow(s.ctx, `INSERT INTO identity_credentials
   (token_hash,id,user_id,organization_id,name,token_prefix,created_by,expires_at)

@@ -21,6 +21,10 @@ type siteNavigationRow struct {
 	version string
 }
 
+func generatedNavigationID(nodeID, documentID string) string {
+	return "gen_" + digest(nodeID + "/" + documentID)[:12]
+}
+
 func (s *projectSession) loadSiteNavigation(site string, write bool) (siteNavigationRow, error) {
 	lock := " FOR SHARE"
 	if write {
@@ -209,7 +213,7 @@ func (s *projectSession) siteNavigation(id string, write bool) (*projectResponse
 		return reject, e
 	}
 	data, _ := json.Marshal(nodes)
-	row = siteNavigationRow{body: data, version: randomToken()}
+	row = siteNavigationRow{body: data, version: randomSecretToken()}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET nodes=excluded.nodes,metadata_version=excluded.metadata_version`, id, data, row.version); err != nil {
 		return nil, err
 	}
@@ -652,7 +656,7 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 					children := make([]coreapi.ResolvedNavigationNode, 0, len(ids))
 					for _, document := range ids {
 						state := content(document)
-						childId := "gen_" + digest(string(n.NodeId) + "/" + document)[:48]
+						childId := generatedNavigationID(string(n.NodeId), document)
 						child := coreapi.ResolvedNavigationNode{
 							Kind: coreapi.ResolvedNavigationNodeKindPage, NodeId: coreapi.Id(childId),
 							Label: navLabel(document), Route: coreapi.NavigationRoute(string(n.Route) + "/" + document),

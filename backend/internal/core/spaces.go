@@ -163,7 +163,7 @@ func (s *projectSession) space(id string, write bool) (*projectResponse, error) 
 		return &projectResponse{status: 200, body: current, etag: currentTag}, nil
 	}
 	r.spaceMetadata = metadata
-	r.version = randomToken()
+	r.version = randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `UPDATE spaces SET name=$2,description=$3,default_audience=$4,
  default_locale=$5,owner_team_id=$6,owner_user_id=$7,metadata_version=$8 WHERE id=$1`,
 		r.id, r.name, r.description, r.audience, r.locale, r.team, r.user, r.version); err != nil {
@@ -281,8 +281,8 @@ func (s *projectSession) createSpace(project string) (*projectResponse, error) {
 	if _, err = s.tx.Exec(s.ctx, "DELETE FROM space_create_requests WHERE principal_id=$1 AND project_id=$3 AND request_key=$2", s.principal, key, project); err != nil {
 		return nil, err
 	}
-	id := "s_" + randomToken()
-	version := randomToken()
+	id := newEntityID("s")
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO spaces(id,project_id,name,metadata_version,slug,description,
  default_audience,default_locale,owner_team_id,owner_user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
 		id, project, metadata.name, version, slug, metadata.description, metadata.audience, metadata.locale, metadata.team, metadata.user); err != nil {
@@ -369,7 +369,7 @@ func (s *projectSession) listSpaces(project string, q url.Values) (*projectRespo
 	}
 	result := coreapi.SpaceList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO space_list_snapshots(handle,principal_id,project_id,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, handle, s.principal, project, limit, generation, data, end, expiry)
 		if err != nil {
@@ -413,7 +413,7 @@ func (s *projectSession) archiveSpace(id string) (*projectResponse, error) {
 		return &projectResponse{status: 200, body: current, etag: spaceETag(current, r.version)}, nil
 	}
 	r.lifecycle = "archived"
-	r.version = randomToken()
+	r.version = randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, "UPDATE spaces SET lifecycle='archived',metadata_version=$2 WHERE id=$1", r.id, r.version); err != nil {
 		return nil, err
 	}
@@ -439,7 +439,7 @@ func (s *projectSession) archiveProject(id string) (*projectResponse, error) {
 		return &projectResponse{status: 200, body: p, etag: etag(p, version)}, nil
 	}
 	p.Lifecycle = "archived"
-	version = randomToken()
+	version = randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, "UPDATE projects SET lifecycle='archived',metadata_version=$2 WHERE id=$1", id, version); err != nil {
 		return nil, err
 	}

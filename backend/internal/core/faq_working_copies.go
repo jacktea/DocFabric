@@ -127,12 +127,12 @@ func (s *projectSession) faqWorkingCopy(id, locale string, write bool) (*project
 	body, _ := json.Marshal(in.Answer)
 	if _, err = s.tx.Exec(s.ctx, `UPDATE faq_working_copies SET version=$3,question=$4,audience=$5,
  applicable_product_version_ids=$6,answer=$7,updated_at=clock_timestamp() WHERE faq_id=$1 AND locale=$2`,
-		id, locale, randomToken(), in.Question, in.Audience, versions, body); err != nil {
+		id, locale, randomSecretToken(), in.Question, in.Audience, versions, body); err != nil {
 		return nil, err
 	}
 	// The Document view includes Locale title/Audience/applicability. Rotate its
 	// metadata basis in the same transaction; existing list snapshots stay fixed.
-	if _, err = s.tx.Exec(s.ctx, "UPDATE faqs SET metadata_version=$2 WHERE id=$1", id, randomToken()); err != nil {
+	if _, err = s.tx.Exec(s.ctx, "UPDATE faqs SET metadata_version=$2 WHERE id=$1", id, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	updated, err := s.faqDraftRepresentation(id, locale, role)
@@ -219,7 +219,7 @@ func (s *projectSession) faqDraftConflict(w coreapi.FaqWorkingCopy, expected nul
 		Title:   "FAQ changed",
 		Code:    "FAQ_CONFLICT",
 		Status:  coreapi.FaqConflictStatus(status),
-		TraceId: "t_" + randomToken(),
+		TraceId: newTraceID(),
 		Conflict: coreapi.FaqConflictContext{
 			FaqId: w.FaqId, Locale: w.Locale, ExpectedApprovedRevision: expected,
 			LatestWorkingCopy: w, LatestETag: strconv.Quote(w.WorkingCopyVersion),

@@ -386,6 +386,15 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		if len(zhItems) != 2 {
 			t.Fatalf("zh tree keeps group + derived collection, got %v", zhTree)
 		}
+		children := zhItems[1].(map[string]any)["children"].([]any)
+		if len(children) != 1 {
+			t.Fatalf("expected one generated zh child: %v", children)
+		}
+		childDigest := sha256.Sum256([]byte("col-guides/pbdoc3"))
+		wantID := "gen_" + hex.EncodeToString(childDigest[:6])
+		if got := children[0].(map[string]any)["id"]; got != wantID {
+			t.Fatalf("manifest navigation ID = %v, want %s", got, wantID)
+		}
 		effective, _ := detail.body["effectiveTheme"].(map[string]any)
 		if effective["brandPrimary"] != "#0EA5E9" || effective["sidebarBackground"] != "#F8FAFC" {
 			t.Fatalf("effective theme must freeze the full set %v", effective)
@@ -651,6 +660,34 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		want(detailSeq, 200, "")
 		if detailSeq.body["snapshotNo"] != float64(1) {
 			t.Fatalf("detail expected snapshotNo=1, got %v", detailSeq.body["snapshotNo"])
+		}
+	})
+
+	t.Run("historical_long_id_manifest_read", func(t *testing.T) {
+		// Seed a historical snapshot with the former entity and generated
+		// navigation ID formats alongside the new snapshots on the same site.
+		legacyID := "pub_Legacy-_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345678"
+		childDigest := sha256.Sum256([]byte("col-guides/pbdoc3"))
+		legacyChild := "gen_" + hex.EncodeToString(childDigest[:24])
+		const childPath = "{navigation,1,items,1,children,0,id}"
+		exec(`INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
+			SELECT $1, site_id, project_id,
+			       jsonb_set(jsonb_set(manifest,'{publicationId}',to_jsonb($1::text)), $3::text[], to_jsonb($4::text), false),
+			       effective_theme, summary, created_by, 'legacy-snapshot'
+			FROM publications WHERE site_id=$2 AND snapshot_no=2`, legacyID, site, childPath, legacyChild)
+		before := manifestBytes(t, pool, legacyID)
+		historical := request("GET", base+"/publications/"+legacyID, "pbad", nil, nil)
+		want(historical, 200, "")
+		if historical.body["publicationId"] != legacyID || !strings.Contains(string(historical.raw), legacyChild) {
+			t.Fatalf("historical publication or derived ID changed on read: %s", historical.raw)
+		}
+		listed := request("GET", base+"/publications", "pbad", nil, nil)
+		want(listed, 200, "")
+		if len(listed.body["items"].([]any)) != 4 || !strings.Contains(string(listed.raw), legacyID) {
+			t.Fatalf("publication history must list historical and new IDs together: %s", listed.raw)
+		}
+		if !bytes.Equal(before, manifestBytes(t, pool, legacyID)) {
+			t.Fatal("reading historical publication rewrote its manifest")
 		}
 	})
 }

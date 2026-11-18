@@ -24,6 +24,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -273,8 +274,8 @@ func TestPublishingJointIntegration(t *testing.T) {
 		return map[string]any{
 			"schema": "kdoc", "version": 1, "type": "document",
 			"content": []map[string]any{
-				{"type": "paragraph", "id": "pj-p1", "content": []map[string]any{{"type": "text", "text": text}}},
-				{"type": "image", "id": "pj-img1", "attrs": map[string]any{"assetId": "pjasset", "altText": "joint override"}},
+				{"type": "paragraph", "id": "b-f7a763ed-8017-46cf-a6e6-e5598cf3f2aa", "content": []map[string]any{{"type": "text", "text": text}}},
+				{"type": "image", "id": "b_01234567abcd", "attrs": map[string]any{"assetId": "pjasset", "altText": "joint override"}},
 			},
 		}
 	}
@@ -327,9 +328,28 @@ func TestPublishingJointIntegration(t *testing.T) {
 		document := created["documentId"].(string)
 		return approveRevision(document, text)
 	}
+	// P2-T072: retain an old Base64url document identity (including mixed case
+	// and separators) and edit it through the same API as newly created IDs.
+	const docCustomer = "d_Legacy-_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345678"
+	customerText := "classified content for confirmed audiences"
+	customerBody, err := json.Marshal(kdoc(customerText))
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES($1,'pjproj','pjspace','legacy-meta')`, docCustomer)
+	exec(`INSERT INTO document_variants(document_id,locale,editorial_state) VALUES($1,'en','draft')`, docCustomer)
+	exec(`INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body)
+		VALUES($1,'en','legacy-draft','Customer guide','Customer','[]',$2::jsonb)`, docCustomer, customerBody)
 	docPublic := publishDoc("pjspace", "Public guide", "Public", "joint acceptance revision one text")
-	docCustomer := publishDoc("pjspace", "Customer guide", "Customer", "classified content for confirmed audiences")
+	approveRevision(docCustomer, customerText)
 	docBoundary := publishDoc("pjarch", "Boundary guide", "Public", "content in the later-archived Space")
+	shortDocumentID := regexp.MustCompile(`^d_[0-9a-hjkmnp-tv-z]{16}$`)
+	if !shortDocumentID.MatchString(docPublic) || !shortDocumentID.MatchString(docBoundary) {
+		t.Fatalf("new document IDs do not match the short format: %q, %q", docPublic, docBoundary)
+	}
+	if got := scalar(`SELECT string_agg(id, ',' ORDER BY id COLLATE "C") FROM documents WHERE id IN ($1,$2)`, docPublic, docBoundary); got != docPublic+","+docBoundary {
+		t.Fatalf("short IDs sorted in creation order expected, got %q", got)
+	}
 
 	// ---- Site, sources, resolution and the frozen admission matrix ---------
 	status, _, created := request("pjadmin", "POST", "/projects/pjproj/sites", map[string]any{
@@ -408,8 +428,8 @@ func TestPublishingJointIntegration(t *testing.T) {
 	want(status, snapshot, 201, "")
 	publication := snapshot["publicationId"].(string)
 	manifest1 := scalar(`SELECT manifest::text FROM publications WHERE id=$1`, publication)
-	if !strings.Contains(manifest1, docCustomer) || !strings.Contains(manifest1, docBoundary) {
-		t.Fatal("manifest lost the confirmed or boundary document")
+	if !strings.Contains(manifest1, docCustomer) || !strings.Contains(manifest1, docBoundary) || !strings.Contains(manifest1, docPublic) {
+		t.Fatal("manifest must pin old and new document IDs together")
 	}
 	status, _, deniedSnapshot := request("pjviewer", "POST", base+"/publications", map[string]any{}, nil)
 	want(status, deniedSnapshot, 403, "FORBIDDEN")

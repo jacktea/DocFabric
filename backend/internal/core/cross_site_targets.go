@@ -95,7 +95,7 @@ func (s *projectSession) listCrossSiteDocumentTargets(id string, q url.Values) (
 	end := min(offset+limit, len(items))
 	result := coreapi.CrossSiteDocumentTargetPage{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO cross_site_target_snapshots(handle,principal_id,project_id,scope,page_limit,permission_generation,items,page_offset,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, handle, s.principal, project, scope, limit, generation, data, end, expiry); err != nil {
 			return nil, err

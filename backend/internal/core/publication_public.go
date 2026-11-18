@@ -30,11 +30,11 @@ type publicHead struct {
 }
 
 func publicNotFoundProblem() *coreapi.NotFoundProblem {
-	return &coreapi.NotFoundProblem{Code: "NOT_FOUND", Status: 404, Title: "Resource unavailable", TraceId: "t_" + randomToken(), Type: coreapi.UrnDocfabricProblemNotFound}
+	return &coreapi.NotFoundProblem{Code: "NOT_FOUND", Status: 404, Title: "Resource unavailable", TraceId: newTraceID(), Type: coreapi.UrnDocfabricProblemNotFound}
 }
 
 func publicStorageProblem() *publicUnavailable {
-	return &publicUnavailable{Body: coreapi.StorageUnavailableProblem{Code: "STORAGE_UNAVAILABLE", Status: 503, Title: "Object storage unavailable", TraceId: "t_" + randomToken(), Type: coreapi.UrnDocfabricProblemStorageUnavailable}}
+	return &publicUnavailable{Body: coreapi.StorageUnavailableProblem{Code: "STORAGE_UNAVAILABLE", Status: 503, Title: "Object storage unavailable", TraceId: newTraceID(), Type: coreapi.UrnDocfabricProblemStorageUnavailable}}
 }
 
 // publicUnavailable carries the contract's 503 problem shape through helper
@@ -47,7 +47,7 @@ func (e *publicUnavailable) Error() string { return "public reader artifact unav
 
 func publicMalformedProblem() coreapi.BadRequestProblem {
 	var union coreapi.BadRequestProblem
-	_ = union.FromMalformedProblem(coreapi.MalformedProblem{Code: "MALFORMED_REQUEST", Status: 400, Title: "Malformed request", TraceId: "t_" + randomToken(), Type: coreapi.UrnDocfabricProblemMalformedRequest})
+	_ = union.FromMalformedProblem(coreapi.MalformedProblem{Code: "MALFORMED_REQUEST", Status: 400, Title: "Malformed request", TraceId: newTraceID(), Type: coreapi.UrnDocfabricProblemMalformedRequest})
 	return union
 }
 

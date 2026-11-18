@@ -397,11 +397,11 @@ func (s *projectSession) createApiDefinition(p coreapi.Project) (*projectRespons
 		}
 		return replay, nil
 	}
-	id := "api_" + randomToken()
+	id := newEntityID("api")
 	raw, _ := json.Marshal(in.versions)
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO api_definitions
  (id,project_id,slug,name,description,applicable_product_version_ids,owner_user_id,owner_team_id,metadata_version)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, id, p.ProjectId, in.slug, in.name, in.description, raw, in.ownerUser, in.ownerTeam, randomToken())
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, id, p.ProjectId, in.slug, in.name, in.description, raw, in.ownerUser, in.ownerTeam, randomSecretToken())
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -462,7 +462,7 @@ func (s *projectSession) updateApiDefinition(id string, p coreapi.Project, n cor
 	}
 	rawVersions, _ := json.Marshal(versions)
 	if _, err = s.tx.Exec(s.ctx, `UPDATE api_definitions SET name=$2,description=$3,applicable_product_version_ids=$4,owner_user_id=$5,owner_team_id=$6,metadata_version=$7,updated_at=now() WHERE id=$1`,
-		id, name, description, rawVersions, ownerUser, ownerTeam, randomToken()); err != nil {
+		id, name, description, rawVersions, ownerUser, ownerTeam, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	updated, version, err := s.apiDefinitionRepresentation(id, p)
@@ -478,7 +478,7 @@ func (s *projectSession) archiveApiDefinition(id string, p coreapi.Project, n co
 		return replay, err
 	}
 	if n.Lifecycle != "archived" {
-		if _, err = s.tx.Exec(s.ctx, "UPDATE api_definitions SET lifecycle='archived',metadata_version=$2,updated_at=now() WHERE id=$1", id, randomToken()); err != nil {
+		if _, err = s.tx.Exec(s.ctx, "UPDATE api_definitions SET lifecycle='archived',metadata_version=$2,updated_at=now() WHERE id=$1", id, randomSecretToken()); err != nil {
 			return nil, err
 		}
 	}
@@ -735,14 +735,14 @@ func (s *projectSession) importApiDefinitionRevision(id string, p coreapi.Projec
 }
 
 // apiDefinitionImportBlocked is the 422 problem body for blocking import
-// findings. Its traceId is an Id, so it must never lead with '-' or '_'.
+// findings.
 func apiDefinitionImportBlocked(assessment openapiimport.Assessment) *projectResponse {
 	return &projectResponse{status: 422, body: map[string]any{
 		"type":       "urn:docfabric:problem:api-definition-import-blocked",
 		"title":      "API definition import blocked",
 		"status":     422,
 		"code":       "API_DEFINITION_IMPORT_BLOCKED",
-		"traceId":    randomToken(),
+		"traceId":    newTraceID(),
 		"validation": apiDefinitionValidation(assessment.Validation),
 	}}
 }

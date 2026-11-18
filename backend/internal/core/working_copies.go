@@ -133,12 +133,12 @@ func (s *projectSession) workingCopy(id, locale string, write bool) (*projectRes
 	body, _ := json.Marshal(in.Body)
 	if _, err = s.tx.Exec(s.ctx, `UPDATE document_working_copies SET version=$3,title=$4,audience=$5,
  applicable_product_version_ids=$6,body=$7,updated_at=clock_timestamp() WHERE document_id=$1 AND locale=$2`,
-		id, locale, randomToken(), in.Title, in.Audience, versions, body); err != nil {
+		id, locale, randomSecretToken(), in.Title, in.Audience, versions, body); err != nil {
 		return nil, err
 	}
 	// The Document view includes Locale title/Audience/applicability. Rotate its
 	// metadata basis in the same transaction; existing list snapshots stay fixed.
-	if _, err = s.tx.Exec(s.ctx, "UPDATE documents SET metadata_version=$2 WHERE id=$1", id, randomToken()); err != nil {
+	if _, err = s.tx.Exec(s.ctx, "UPDATE documents SET metadata_version=$2 WHERE id=$1", id, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	updated, err := s.draftRepresentation(id, locale, r.role())
@@ -243,7 +243,7 @@ func (s *projectSession) draftConflict(w coreapi.WorkingCopy, expected nullable.
 		Title:   coreapi.DocumentConflictTitleDocumentChanged,
 		Code:    coreapi.DocumentConflictCodeDOCUMENTCONFLICT,
 		Status:  coreapi.DocumentConflictStatus(status),
-		TraceId: "t_" + randomToken(),
+		TraceId: newTraceID(),
 		Conflict: coreapi.ConflictContext{
 			DocumentId: w.DocumentId, Locale: w.Locale, ExpectedApprovedRevision: expected,
 			LatestWorkingCopy: w, LatestETag: strconv.Quote(w.WorkingCopyVersion),

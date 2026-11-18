@@ -57,7 +57,7 @@ func searchSiteUnavailable() coreapi.SearchSite503ApplicationProblemPlusJSONResp
 			Code:    "SEARCH_UNAVAILABLE",
 			Status:  503,
 			Title:   "Search service unavailable",
-			TraceId: "t_" + randomToken(),
+			TraceId: newTraceID(),
 			Type:    coreapi.UrnDocfabricProblemSearchUnavailable,
 		},
 		Headers: coreapi.SearchSite503ResponseHeaders{CacheControl: "no-store"},

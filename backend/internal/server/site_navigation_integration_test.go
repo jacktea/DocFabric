@@ -285,7 +285,13 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		kids := map[string]map[string]any{}
 		for _, raw := range c1["children"].([]any) {
 			k := raw.(map[string]any)
-			kids[k["documentId"].(string)] = k
+			document := k["documentId"].(string)
+			childDigest := sha256.Sum256([]byte("c1/" + document))
+			wantID := "gen_" + hex.EncodeToString(childDigest[:6])
+			if k["nodeId"] != wantID {
+				t.Fatalf("resolved navigation ID = %v, want %s", k["nodeId"], wantID)
+			}
+			kids[document] = k
 		}
 		if k := kids["nd1"]; k == nil || k["publishable"] != true || k["fallback"] != false || k["unusableReason"] != nil {
 			t.Fatal("native child must not claim fallback", kids["nd1"])

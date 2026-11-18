@@ -327,7 +327,7 @@ func (a *API) startOidcLogin(ctx context.Context, org, returnTo string) (*projec
 		if err != nil {
 			return problem("OIDC_TOKEN_INVALID"), nil
 		}
-		state, nonce, verifier := randomToken(), randomToken(), randomToken()
+		state, nonce, verifier := randomSecretToken(), randomSecretToken(), randomSecretToken()
 		challenge := sha256.Sum256([]byte(verifier))
 		sealed, err := a.sealSecret(verifier)
 		if err != nil {
@@ -420,8 +420,8 @@ func (a *API) completeOidcLogin(ctx context.Context, code, state string) (*proje
 		if err != nil {
 			return nil, err
 		}
-		token := randomToken()
-		sessionID := "sess_" + randomToken()
+		token := randomSecretToken()
+		sessionID := newEntityID("sess")
 		if _, err := tx.Exec(ctx, `INSERT INTO auth_sessions
   (id,organization_id,user_id,provider_id,token_hash,expires_at)
   VALUES ($1,$2,$3,$4,$5,clock_timestamp()+$6::interval)`,

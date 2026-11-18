@@ -198,7 +198,7 @@ func (s *projectSession) listFaqCategories(p coreapi.Project, q url.Values) (*pr
 	end := min(offset+limit, len(items))
 	result := coreapi.FaqCategoryList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[coreapi.CursorToken]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO faq_list_snapshots(handle,principal_id,scope,kind,page_limit,permission_generation,filter_key,items,page_offset,expires_at)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, handle, s.principal, p.ProjectId, "faq_category", limit, generation, filterKey, data, end, expiry)
@@ -287,8 +287,8 @@ func (s *projectSession) createFaqCategory(p coreapi.Project) (*projectResponse,
 	if taken {
 		return invalid("/name"), nil
 	}
-	id := "fct_" + randomToken()
-	_, err = s.tx.Exec(s.ctx, "INSERT INTO faq_categories(id,project_id,name,sort_order,metadata_version) VALUES($1,$2,$3,$4,$5)", id, p.ProjectId, name, sortOrder, randomToken())
+	id := newEntityID("fct")
+	_, err = s.tx.Exec(s.ctx, "INSERT INTO faq_categories(id,project_id,name,sort_order,metadata_version) VALUES($1,$2,$3,$4,$5)", id, p.ProjectId, name, sortOrder, randomSecretToken())
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -349,7 +349,7 @@ func (s *projectSession) updateFaqCategory(p coreapi.Project, row faqCategoryRow
 	if conditions[0] != faqCategoryETag(current, row.version) {
 		return problem("RESOURCE_CONFLICT"), nil
 	}
-	version := randomToken()
+	version := randomSecretToken()
 	_, err := s.tx.Exec(s.ctx, "UPDATE faq_categories SET name=$2,sort_order=$3,metadata_version=$4 WHERE id=$1", row.id, name, sortOrder, version)
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -372,7 +372,7 @@ func (s *projectSession) archiveFaqCategory(p coreapi.Project, row faqCategoryRo
 		body := faqCategoryRepresentation(p, row)
 		return s.rememberFaq(row.id, "faq-category-archive", key, fingerprint, &projectResponse{status: 200, body: body, etag: faqCategoryETag(body, row.version)})
 	}
-	version := randomToken()
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `UPDATE faq_categories SET lifecycle='archived',archived_at=clock_timestamp(),metadata_version=$2 WHERE id=$1`, row.id, version); err != nil {
 		return nil, err
 	}
@@ -532,7 +532,7 @@ func (s *projectSession) replaceFaqCategoryAssignments(faqID, project, role stri
 			}
 		}
 	}
-	if _, err = s.tx.Exec(s.ctx, "UPDATE faqs SET organization_version=$2 WHERE id=$1", faqID, randomToken()); err != nil {
+	if _, err = s.tx.Exec(s.ctx, "UPDATE faqs SET organization_version=$2 WHERE id=$1", faqID, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	updated, updatedTag, err := s.faqCategoryAssignments(faqID, project, role, false)

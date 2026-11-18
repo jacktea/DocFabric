@@ -243,20 +243,20 @@ func (s *projectSession) switchActivation(site, build, mode string, h activation
 	if mode == "automatic" {
 		op = "publication-auto-activate"
 	}
-	if _, err := s.tx.Exec(s.ctx, `SELECT set_config('docfabric.actor_id',$1,true),set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`, s.principal, op, randomToken()); err != nil {
+	if _, err := s.tx.Exec(s.ctx, `SELECT set_config('docfabric.actor_id',$1,true),set_config('docfabric.operation',$2,true),set_config('docfabric.mutation_id',$3,true)`, s.principal, op, randomSecretToken()); err != nil {
 		return nil, err
 	}
 	// Preserve draft metadata: a pointer switch must not fabricate a draft edit.
 	if _, err := s.tx.Exec(s.ctx, `UPDATE sites SET current_publication_id=$2 WHERE id=$1`, site, row.id); err != nil {
 		return nil, err
 	}
-	if _, err := s.tx.Exec(s.ctx, `INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET build_id=excluded.build_id,metadata_version=excluded.metadata_version`, site, build, randomToken()); err != nil {
+	if _, err := s.tx.Exec(s.ctx, `INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES($1,$2,$3) ON CONFLICT(site_id) DO UPDATE SET build_id=excluded.build_id,metadata_version=excluded.metadata_version`, site, build, randomSecretToken()); err != nil {
 		return nil, err
 	}
-	id := "act_" + randomToken()
+	id := newEntityID("act")
 	var raw []byte
 	err := s.tx.QueryRow(s.ctx, `INSERT INTO publication_activations(id,site_id,project_id,publication_id,build_id,previous_publication_id,previous_build_id,mode,activated_by,metadata_version)
- VALUES($1,$2,$3,$4,$5,nullif($6,''),nullif($7,''),$8,$9,$10) RETURNING jsonb_build_object('activationId',id,'siteId',site_id,'projectId',project_id,'publicationId',publication_id,'buildId',build_id,'previousPublicationId',previous_publication_id,'previousBuildId',previous_build_id,'mode',mode,'activatedByUserId',activated_by,'activatedAt',activated_at)`, id, site, row.project, row.id, build, h.publication, h.build, mode, s.principal, randomToken()).Scan(&raw)
+ VALUES($1,$2,$3,$4,$5,nullif($6,''),nullif($7,''),$8,$9,$10) RETURNING jsonb_build_object('activationId',id,'siteId',site_id,'projectId',project_id,'publicationId',publication_id,'buildId',build_id,'previousPublicationId',previous_publication_id,'previousBuildId',previous_build_id,'mode',mode,'activatedByUserId',activated_by,'activatedAt',activated_at)`, id, site, row.project, row.id, build, h.publication, h.build, mode, s.principal, randomSecretToken()).Scan(&raw)
 	if err != nil {
 		return nil, err
 	}
@@ -381,7 +381,7 @@ func (s *projectSession) createActivationBuild(site, publication string) (*proje
 	savedKey := s.wire.request.Header.Get("Idempotency-Key")
 	defer func() { s.wire.body = savedBody; s.wire.request.Header.Set("Idempotency-Key", savedKey) }()
 	s.wire.body = map[string]json.RawMessage{"retryOf": savedBody["retryOf"]}
-	s.wire.request.Header.Set("Idempotency-Key", randomToken())
+	s.wire.request.Header.Set("Idempotency-Key", randomSecretToken())
 	if _, err = s.tx.Exec(s.ctx, `SELECT set_config('docfabric.operation','publication-build-create',true)`); err != nil {
 		return nil, err
 	}
@@ -400,7 +400,7 @@ func (s *projectSession) createActivationBuild(site, publication string) (*proje
 	if err != nil {
 		return nil, err
 	}
-	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_build_intents(id,project_id,site_id,publication_id,principal_id,request_key,fingerprint,auto_activate,comparison_basis,status,response_body,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, v["projectId"], site, publication, s.principal, key, fp, auto, activationBasis(h), status, raw, randomToken())
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_build_intents(id,project_id,site_id,publication_id,principal_id,request_key,fingerprint,auto_activate,comparison_basis,status,response_body,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, v["projectId"], site, publication, s.principal, key, fp, auto, activationBasis(h), status, raw, randomSecretToken())
 	return response, err
 }
 

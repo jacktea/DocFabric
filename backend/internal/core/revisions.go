@@ -358,7 +358,7 @@ func (s *projectSession) editorialAction(e coreapi.Editorial, tag, role string) 
 		state = "archived"
 	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO document_editorial_decisions(id,document_id,locale,sequence_no,action,revision_no,actor_id,reason)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, "ed_"+randomToken(), e.DocumentId, e.Locale, len(e.Decisions)+1, action, revision, s.principal, reason)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, newEntityID("ed"), e.DocumentId, e.Locale, len(e.Decisions)+1, action, revision, s.principal, reason)
 	if err != nil {
 		return nil, err
 	}
@@ -451,7 +451,7 @@ func (s *projectSession) listRevisions(id, locale, org string, q url.Values) (*p
 	end := min(offset+limit, len(items))
 	result := coreapi.RevisionList{Items: items[offset:end], NextCursor: nullable.NewNullNullable[string]()}
 	if end < len(items) {
-		handle := randomToken()
+		handle := randomSecretToken()
 		data, _ := json.Marshal(items)
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO revision_list_snapshots(handle,principal_id,document_id,locale,revision_filter,page_limit,permission_generation,items,page_offset,expires_at)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, handle, s.principal, id, locale, filter, limit, generation, data, end, expiry)

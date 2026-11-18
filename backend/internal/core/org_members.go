@@ -219,7 +219,7 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 		if err != nil {
 			return nil, err
 		}
-		userID = "usr_" + randomToken()
+		userID = newEntityID("usr")
 		_, err = s.tx.Exec(s.ctx, `INSERT INTO users(id,display_name,email,password_hash,must_change_password,status)
   VALUES($1,$2,$3,$4,true,'active')`, userID, displayName, email, hash)
 		if err != nil {
@@ -432,7 +432,7 @@ func (s *projectSession) resetOrganizationMemberPassword(org, user string) (*pro
 	generated := supplied == ""
 	password := supplied
 	if generated {
-		password = randomToken()
+		password = randomSecretToken()
 	} else if !validatePassword(password, derefString(profile.Email), profile.DisplayName) {
 		return invalid("/password"), nil
 	}

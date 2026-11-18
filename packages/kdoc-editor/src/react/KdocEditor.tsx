@@ -23,6 +23,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { closeHistory, undo, redo } from "@tiptap/pm/history";
+import { shortId } from "../core/shortId.ts";
 import {
   blockAlignOf,
   blockContent,
@@ -1104,7 +1105,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       forceAfter = false,
     ) => {
       const batch = files.map((file) => ({
-        id: crypto.randomUUID(),
+        id: shortId(),
         name: file.name || "pasted-image",
         file,
       }));

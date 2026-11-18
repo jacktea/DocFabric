@@ -189,7 +189,7 @@ func (s *projectSession) documentGovernance(id string, write bool) (*projectResp
 		dateText(r.expirationDate) == stringOrEmpty(in.expirationDate) {
 		return s.governanceResponse(r), nil
 	}
-	version := randomToken()
+	version := randomSecretToken()
 	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET owner_user_id=$2,review_date=$3,expiration_date=$4,metadata_version=$5 WHERE id=$1`,
 		r.id, in.owner, in.reviewDate, in.expirationDate, version); err != nil {
 		return nil, err
