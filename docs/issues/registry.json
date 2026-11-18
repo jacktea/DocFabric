@@ -2519,10 +2519,11 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "管理端改造联合验收与退出评审",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P2-T066"],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "baseline": "codex/admin-ui-shadcn@71b73f9494d1624aa70a55544c6c187ab4caa57d",
       "path": "phase-2/P2-T067.md"
     }
   ],

@@ -112,6 +112,9 @@ Issue 实现并经 Review 后，将对应行运行证据链接到该 Issue 的 E
 
 [规格](../design/space-organization-settings-spec.md)为新增设计；尚未运行验收，不改历史完成记录。
 
-## 2026-11-17 管理端 UI 体系改造覆盖（待实施）
+## 2026-11-17 管理端 UI 体系改造覆盖（P2-T067 联合验收与退出评审收口）
 
-P2-E16 / P2-T053～T067 覆盖全部管理端与共享编辑器 React 控件；既有 52 原型及业务规则继续有效。[文件迁移清单](../design/admin-ui-migration-inventory.json)登记 115 个 TSX 的任务归属（101 admin + 14 editor React），[U01–U12](../design/admin-ui-acceptance-matrix.md)连接工具链、主题、状态、权限、并发、发布不可变性、编辑器、可访问性、响应式、性能与清退。全部 Planned/未验证；历史业务通过记录不能自动转换为改造验收通过。
+P2-E16 / P2-T053～T067 覆盖全部管理端与共享编辑器 React 控件；既有 52 原型及业务规则继续有效。[文件迁移清单](../design/admin-ui-migration-inventory.json)已从规划期 115 项扩展并收口为 **158 项现存活跃源文件（155 TSX + 3 保留 TS 辅助件）全部 `Done`** 与 **11 项 `retired_shims` 物理清退**（受 [check-ui-boundaries.mjs](../../apps/admin-web/scripts/check-ui-boundaries.mjs) 与根 `lint`/`test` 强制守卫），[U01–U12](../design/admin-ui-acceptance-matrix.md)连接工具链、主题、状态、权限、并发、发布不可变性、编辑器、可访问性、响应式、性能与清退：
+
+- **U01–U12 联合验收结论（2026-11-18，[P2-T067 证据](evidence/P2-T067.md)）**：在冻结候选 SHA（clean `detached worktree` 干净重装、`pnpm peers check` 0 冲突、单一 `react@19.3.1` 与完整根六项）及真实 PostgreSQL 17.2（48 迁移）/ RustFS / Meilisearch / Go Core / Worker / Reader / 浏览器联合栈上全项收口，并已修复 `P2-T064 §5` 文档末尾插表立即撤销的 `KdocEditor.tsx`/`blockRail.ts` `RangeError`（补充 `safeNodeAt` 单测与真实栈复测）及实测图片裁剪/灯箱；`Chromium 157.0.8103.79`（含 `pine`/`slate`/`warm`/`midnight` + `system`、`1440/1024/768/390px`、`@axe-core/playwright@4.14.0` 0 违规）与 `WebKit 27.2` 代表链全部通过；当前 macOS 沙箱中 `Firefox` 无法启动进程（`Could not find profile folder.`），按规则如实登记 `NOT_VERIFIED`。
+- **与 V1 发布就绪边界分离**：P2-E16 退出通过仅证明管理端技术栈与 UI 体系改造达标，**不等于 V1 发布就绪**；既有独立 V1 readiness 缺口（Analytics UTC 23:44 日界测试、Portal `data-reader-analytics-config` 缺 `siteId`、素材目录原件请求复核观察及真实企业 IdP 等）继续独立跟踪，历史已通过的 `P2-EXIT`/`P7-EXIT`/`P8-EXIT` Gate 不重开。

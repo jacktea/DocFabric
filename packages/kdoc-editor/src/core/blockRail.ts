@@ -1,6 +1,7 @@
 // 块轨几何：悬浮手柄、插入/块菜单、上下文工具栏与选区气泡共用同一套坐标。
 // 所有数字都相对编辑器舞台（原 `.editor-page`）盒模型，不插入文档流。
 import type { Editor } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 export interface BlockBox {
   pos: number;
@@ -17,12 +18,31 @@ export const HANDLE_SIZE = 24;
 /** Horizontal distance from a block's left edge back to the handle's left edge. */
 export const HANDLE_OFFSET = 48;
 
+/**
+ * 安全读取顶层块节点；撤销/删除缩短文档后在 React 同步重渲染窗口内，
+ * 缓存的 `hoverBlock.pos` / `selectionBlock` 可能越界（`pos >= doc.content.size`），
+ * 必须先校验边界避免 ProseMirror `Fragment.nodeAt` 抛出 `RangeError`。
+ */
+export function safeNodeAt(
+  doc: ProseMirrorNode,
+  pos: number,
+): ProseMirrorNode | null {
+  if (!doc || !Number.isInteger(pos) || pos < 0) {
+    return null;
+  }
+  const size = (doc as { content?: { size?: number } }).content?.size;
+  if (typeof size === "number" && pos >= size) {
+    return null;
+  }
+  return doc.nodeAt(pos);
+}
+
 export function measureBlock(
   editor: Editor,
   page: HTMLElement,
   pos: number,
 ): BlockBox | null {
-  const node = editor.state.doc.nodeAt(pos);
+  const node = safeNodeAt(editor.state.doc, pos);
   const dom = editor.view.nodeDOM(pos);
   // The Tiptap React binding may create the view before EditorContent mounts
   // it; rect reads on an unattached DOM are all zeros and would park the

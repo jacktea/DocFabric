@@ -1461,5 +1461,20 @@
       "kdoc_render_consistency": "pass (9/9 groups)",
       "deferred": ["DEFERRED_TO_T067"]
     }
+  },
+  "p2_t067_exit": {
+    "date": "2026-11-18",
+    "status": "Done",
+    "evidence": "docs/issues/evidence/P2-T067.md",
+    "commands": "docs/issues/evidence/P2-T067-commands.json",
+    "inventory_audit": {
+      "active_files": 158,
+      "active_tsx": 155,
+      "retained_helper_ts": 3,
+      "all_done": true,
+      "retired_shims": 11,
+      "retired_shims_present_on_disk": 0
+    },
+    "v1_readiness_separation": "P2-E16 exit does NOT claim V1 release readiness; Analytics UTC day-boundary, Portal siteId config, Asset folder original-byte race, and enterprise IdP gaps remain open."
   }
 }

@@ -980,11 +980,18 @@ try {
   await comparison.waitFor();
   await page.keyboard.press("Escape");
   await comparison.waitFor({ state: "hidden" });
-  page.once("dialog", (dialog) => dialog.accept());
   await page
     .getByRole("button", { name: "放弃本地并重新加载", exact: true })
     .first()
     .click();
+  const discardAlert = page.getByRole("alertdialog", {
+    name: "丢弃本地修改并重新加载？",
+  });
+  await discardAlert.waitFor();
+  await discardAlert
+    .getByRole("button", { name: "丢弃并重新加载", exact: true })
+    .click();
+  await discardAlert.waitFor({ state: "hidden" });
   await until(
     async () => (await titleInput.inputValue()) === "外部并发标题",
     "discard local input and reload external draft",

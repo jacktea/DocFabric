@@ -65,6 +65,7 @@ import {
   normalizeIndent,
   planBlockConvert,
   resolveDefaultInsertWidth,
+  safeNodeAt,
   sameBlock,
   selectBlockInTransaction,
   selectionBlockPos,
@@ -1166,7 +1167,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     startImageUploadsRef.current = (files) => void runImageUploads(files);
 
     const openMenuAt = (kind: "insert" | "block", block: BlockBox) => {
-      const node = editor.state.doc.nodeAt(block.pos);
+      const node = safeNodeAt(editor.state.doc, block.pos);
       if (!node) return;
       const samePos = selectionBlockPos(editor) === block.pos;
       const alreadySelected = node.isAtom
@@ -1196,7 +1197,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     };
 
     const blockIdAt = (pos: number): string | null => {
-      const id = editor.state.doc.nodeAt(pos)?.attrs?.id;
+      const id = safeNodeAt(editor.state.doc, pos)?.attrs?.id;
       return typeof id === "string" ? id : null;
     };
 
@@ -1343,7 +1344,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     };
 
     const currentBlock = () =>
-      editor.state.doc.nodeAt(selectionBlockPos(editor));
+      safeNodeAt(editor.state.doc, selectionBlockPos(editor));
     const blockFormattable = () => {
       const type = currentBlock()?.type.name;
       return type === "paragraph" || type === "heading";
@@ -1364,7 +1365,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const tableMenuControls = (): TableMenuControls | null => {
       if (menu !== "block") return null;
       const pos = selectionBlockPos(editor);
-      if (editor.state.doc.nodeAt(pos)?.type.name !== "table") return null;
+      if (safeNodeAt(editor.state.doc, pos)?.type.name !== "table") return null;
       const metrics = tableMetrics(editor.state);
       return {
         headerRow: Boolean(metrics?.headerRow),
@@ -1813,7 +1814,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           chromeOptions.blockRail &&
           handleBlock &&
           (() => {
-            const handleNode = editor.state.doc.nodeAt(handleBlock.pos);
+            const handleNode = safeNodeAt(editor.state.doc, handleBlock.pos);
+            if (!handleNode) return null;
             const isEmpty = isEmptyParagraphBlock(handleNode);
             const handleIcon = blockTypeIcon(handleNode);
             const handleTone = blockTypeTone(handleNode);
