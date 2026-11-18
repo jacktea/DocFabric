@@ -1,0 +1,60 @@
+{
+  "issue": "P2-T068",
+  "title": "共享 CopyableId 原语与成员/团队/空间/内容列表去噪",
+  "epic": "P2-E17",
+  "phase_step": "Phase A-1",
+  "date": "2026-11-18",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "review": "self_review_passed",
+  "review_note": "单独自审，非独立审查（无第二独立执行者）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "origin_baseline": "main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "baseline": "codex/admin-ui-shadcn@3b9ee54ba9f4c06438b7cd4d6bbce5a2582e4a1a",
+  "candidate": "0faf38e99d7dc325046d9402153ff083089dfadd",
+  "environment": {
+    "go": "1.25.5",
+    "node": "v24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "postgresql": "17.2 (docker pinned digest, 48 migrations, 127 public tables)",
+    "browsers": {
+      "chromium": "157.0.8103.79 (PASS)",
+      "firefox": "1572 NOT_VERIFIED (browserType.launch: Could not find profile folder. in macOS sandbox)"
+    }
+  },
+  "commands": [
+    {
+      "name": "root_format_lint_test_build_contracts_codegen",
+      "commit": "0faf38e99d7dc325046d9402153ff083089dfadd",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm format && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "result": "PASS (Prettier clean; 156 TSX files verified in inventory; root 87/87, admin-web 507/507, site-renderer 62/62, kdoc-editor 60/60, kdoc-renderer 19/19, kdoc-tiptap 117/117, @docfabric/ui 9/9, Go 10 packages ok; Vite 8.3.8 build ok; OpenAPI 0.66.0 / 175 operations & codegen reproducible)"
+    },
+    {
+      "name": "space_and_organization_settings_real_stack_regression",
+      "commit": "0faf38e99d7dc325046d9402153ff083089dfadd",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node scripts/admin-search-query-core.mjs --space-settings --organization-settings",
+      "exit_code": 0,
+      "result": "PASS (SpaceSettings S01-S05 + OrganizationSettings O01-O03 with #org-profile-id <CopyableId /> + VersionManagementView 4 roles, 22-item cursor pagination, archived detail modal Escape close, project archive freeze, and 6-point ActivePublication SHA-256 invariance)"
+    },
+    {
+      "name": "p2_t068_real_stack_acceptance",
+      "commit": "0faf38e99d7dc325046d9402153ff083089dfadd",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node scripts/p2-t068-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (11/11 real-stack groups: OrganizationSettings CopyableId truncation/Tooltip/clipboard/status & axe; TeamsHub card denoised, disambiguated members, detail CopyableId & axe; IdentityIntegration binding list denoised & axe; MembersPermissionsView searchable Combobox + 200/409/404/403 & axe; SpaceContentStructureTab inspector denoised & axe; SnippetManagementView list denoised & axe; ProjectSettingsView org name + CopyableId & axe; VersionManagementView archived detail CopyableId & axe; AssetManagementView SHA-256 CopyableId & axe; DocumentEditor/DocumentReferencePicker/ApiDefinitionDetailView denoised & axe; 4 themes pine/slate/warm/midnight x 390px overflow=0 & axe=0; 0 pageErrors)",
+      "report": "logs/P2-T068/acceptance/p2-t068-report.json"
+    }
+  ],
+  "unverified": {
+    "firefox": "NOT_VERIFIED (Firefox 1572 fails to launch inside current macOS sandbox: Could not find profile folder.)"
+  }
+}
