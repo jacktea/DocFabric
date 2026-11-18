@@ -1,0 +1,77 @@
+{
+  "issue": "P2-T070",
+  "title": "发布快照与构建单调业务序号契约与持久化",
+  "epic": "P2-E17",
+  "phase_step": "Phase B-1",
+  "date": "2026-11-18",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "review": "self_review_passed",
+  "review_note": "单独自审，非独立审查（无第二独立执行者）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "origin_baseline": "main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "baseline": "codex/admin-ui-shadcn@cff5901f4616f756091f91661b757aaba5a4541b",
+  "candidate": "e6323f3b5ab0afc675902d50c76c1612ca43e869",
+  "environment": {
+    "go": "1.25.5",
+    "node": "v24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "postgresql": "17.2 (docker pinned digest, 49 migrations, 127 public tables)",
+    "browsers": {
+      "chromium": "159.0.8154.6 (PASS)",
+      "webkit": "27.2 (PASS)",
+      "firefox": "1572 NOT_VERIFIED (browserType.launch: Could not find profile folder. in macOS sandbox)"
+    }
+  },
+  "commands": [
+    {
+      "name": "root_toolchain_format_lint_test_build_contracts_codegen",
+      "commit": "e6323f3b5ab0afc675902d50c76c1612ca43e869",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local sh -c 'pnpm toolchain:check && pnpm format && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check'",
+      "exit_code": 0,
+      "result": "PASS (Toolchain Go 1.25.5/Node 24.12.0/pnpm 12.21.0/TS 5.9.3; Prettier clean; 156 TSX files verified in inventory; root 87/87, admin-web 514/514, site-renderer 62/62, kdoc-editor 60/60, kdoc-renderer 19/19, kdoc-tiptap 117/117, @docfabric/ui 9/9, Go 10 packages ok; Vite 8.3.8 build ok; validate-contracts 3/3; OpenAPI 0.67.0 / 175 operations & codegen reproducible)"
+    },
+    {
+      "name": "db_smoke_and_constraints",
+      "commit": "e6323f3b5ab0afc675902d50c76c1612ca43e869",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local sh -c 'pnpm db:smoke && pnpm db:constraints'",
+      "exit_code": 0,
+      "result": "PASS (49 ordered migrations, 127 public tables, replay & rollback ok; docfabric_migration_smoke and docfabric_upgrade_probe pass including 0048->0049 1..N backfill without manifest/artifact/outbox drift and monotonic/immutability guards)"
+    },
+    {
+      "name": "core_integration_full_suite",
+      "commit": "e6323f3b5ab0afc675902d50c76c1612ca43e869",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm core:integration",
+      "exit_code": 0,
+      "result": "PASS (backend/internal/server 26.862s + TestAssetPreviewIntegration 33.423s; isolated pre-0049->0049 upgrade backfills snapshot_no/build_no 1..N with zero ActivePublication SHA-256 or manifest drift; concurrent snapshot & build allocation, replay, failed build retry; 106 live Publication manifests, 3379 HTTP responses across all 175 operations, 1418 Core events + 5 Org events)"
+    },
+    {
+      "name": "p2_t069_site_readability_regression",
+      "commit": "e6323f3b5ab0afc675902d50c76c1612ca43e869",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local DOCFABRIC_P2T069_EVIDENCE_DIR=logs/P2-T070/p2-t069-regression node scripts/p2-t069-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (8/8 real-stack groups on PostgreSQL 17.2 (49 migrations)/RustFS/Meilisearch/Core/Worker/Chromium 159.0.8154.6: authoritative snapshotNo/buildNo display verified in history & overview screenshots, CopyableId, zero-rebuild rollback, 4 themes x 390px zero overflow & axe=0, 0 pageErrors)",
+      "report": "logs/P2-T070/p2-t069-regression/p2-t069-report.json"
+    },
+    {
+      "name": "p2_t063_full_site_lifecycle_regression",
+      "commit": "e6323f3b5ab0afc675902d50c76c1612ca43e869",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local DOCFABRIC_P2T063_EVIDENCE_DIR=logs/P2-T070/p2-t063-regression node scripts/p2-t063-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (26/26 groups on PostgreSQL 17.2 (49 migrations)/RustFS/Meilisearch/Core/Worker: site lifecycle, sources 412, Audience confirmation, failed build retry + auto-activation, rollback, deactivation, viewer 403, Esc focus, Chromium 159.0.8154.6 + WebKit 27.2)"
+    }
+  ],
+  "unverified": {
+    "firefox": "NOT_VERIFIED (Firefox 1572 fails to launch inside current macOS sandbox: Could not find profile folder.)"
+  }
+}
