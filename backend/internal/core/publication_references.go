@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/kdoc"
+	"github.com/oapi-codegen/nullable"
 )
 
 const publicationDiagnosticLimit = 100
@@ -36,8 +37,64 @@ func (r *publicationReferences) readableDocument(id string) (documentRow, error)
 	return row, nil
 }
 
+func (r *publicationReferences) sourceTitle(kind, id, actual string, revision int64) (string, error) {
+	var title string
+	var err error
+	switch kind {
+	case "document":
+		err = r.session.tx.QueryRow(r.session.ctx, `SELECT title FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3`, id, actual, revision).Scan(&title)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = r.session.tx.QueryRow(r.session.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 AND locale=$2`, id, actual).Scan(&title)
+		}
+	case "faq":
+		err = r.session.tx.QueryRow(r.session.ctx, `SELECT question FROM faq_revisions WHERE faq_id=$1 AND locale=$2 AND revision_no=$3`, id, actual, revision).Scan(&title)
+	case "snippet":
+		err = r.session.tx.QueryRow(r.session.ctx, `SELECT name FROM snippets WHERE id=$1 AND project_id=$2`, id, r.project).Scan(&title)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return title, err
+}
+
+func (r *publicationReferences) targetTitle(id, targetLocale, actualLocale string) (string, error) {
+	var title string
+	if targetLocale != "" {
+		err := r.session.tx.QueryRow(r.session.ctx, `SELECT dr.title FROM document_variants dv JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision WHERE dv.document_id=$1 AND dv.locale=$2`, id, targetLocale).Scan(&title)
+		if err == nil {
+			return title, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", err
+		}
+		err = r.session.tx.QueryRow(r.session.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 AND locale=$2`, id, targetLocale).Scan(&title)
+		if err == nil {
+			return title, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", err
+		}
+	}
+	if actualLocale != "" && actualLocale != targetLocale {
+		err := r.session.tx.QueryRow(r.session.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 AND locale=$2`, id, actualLocale).Scan(&title)
+		if err == nil {
+			return title, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", err
+		}
+	}
+	err := r.session.tx.QueryRow(r.session.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 ORDER BY locale COLLATE "C" LIMIT 1`, id).Scan(&title)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return title, err
+}
+
 func (r *publicationReferences) check(kind, id, actual, target string, revision int64, body map[string]any) error {
 	key := normalizeLocale(target)
+	sourceTitle := ""
+	sourceTitleLoaded := false
 	for _, ref := range kdocHealthRefs(body) {
 		if ref.referenceType != coreapi.HealthReferenceTypeDocumentReference {
 			continue
@@ -71,6 +128,14 @@ func (r *publicationReferences) check(kind, id, actual, target string, revision 
 			r.more = true
 			continue
 		}
+		if !sourceTitleLoaded {
+			var titleErr error
+			sourceTitle, titleErr = r.sourceTitle(kind, id, actual, revision)
+			if titleErr != nil {
+				return titleErr
+			}
+			sourceTitleLoaded = true
+		}
 		row, err := r.readableDocument(ref.targetID)
 		if err != nil {
 			return err
@@ -79,6 +144,9 @@ func (r *publicationReferences) check(kind, id, actual, target string, revision 
 			SourceKind: coreapi.PublicationReferenceDiagnosticSourceKind(kind),
 			SourceId:   id, Revision: int(revision), ActualLocale: actual, TargetLocale: target,
 			BlockId: ref.blockID, Pointer: ref.pointer, Reason: "target_unavailable",
+			SourceTitle:  nullableText(sourceTitle),
+			TargetTitle:  nullable.NewNullNullable[string](),
+			BlockExcerpt: nullable.NewNullNullable[string](),
 		}
 		if ref.occurrenceID != "" {
 			item.OccurrenceId = &ref.occurrenceID
@@ -95,6 +163,12 @@ func (r *publicationReferences) check(kind, id, actual, target string, revision 
 			default:
 				item.Reason = "source_excluded"
 			}
+			title, titleErr := r.targetTitle(row.id, target, actual)
+			if titleErr != nil {
+				return titleErr
+			}
+			item.TargetTitle = nullableText(title)
+			item.BlockExcerpt = nullableText(extractBlockExcerpt(body, ref.blockID, ref.pointer))
 		}
 		r.items = append(r.items, item)
 	}

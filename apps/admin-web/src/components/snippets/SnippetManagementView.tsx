@@ -26,12 +26,14 @@ import {
   SheetTitle,
 } from "@docfabric/ui";
 import {
+  CopyableId,
   DataTable,
   FilterToolbar,
   ListPage,
   PaginationBar,
   Section,
   StatusBadge,
+  formatTruncatedId,
   type DataTableColumn,
 } from "../patterns/index.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
@@ -438,9 +440,10 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                 : selectedRefs.slice(0, 4)
               ).map((ref) => {
                 const upgrade = snippetUpgradeState(ref, selectedState);
-                const title = contractMode
-                  ? null
-                  : resolveDocumentTitle(ref.documentId);
+                const title =
+                  ref.documentTitle?.trim() ||
+                  (contractMode ? null : resolveDocumentTitle(ref.documentId));
+                const excerpt = ref.blockExcerpt?.trim() || "";
                 return (
                   <div
                     key={`${ref.documentId}-${ref.locale}-${ref.source}-${ref.revision ?? "draft"}-${ref.blockId}`}
@@ -452,7 +455,7 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-[var(--console-ink)] truncate">
-                        {title ?? ref.documentId}
+                        {title ?? formatTruncatedId(ref.documentId)}
                       </span>
                       {upgrade.state === "frozen" && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--console-hover)] text-[var(--console-secondary)] border border-[var(--console-line)] flex-shrink-0">
@@ -475,6 +478,11 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                         </span>
                       )}
                     </div>
+                    {excerpt && (
+                      <div className="text-xs text-[var(--console-secondary)] mt-1 truncate">
+                        「{excerpt}」
+                      </div>
+                    )}
                     <div className="text-xs text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5">
                       <span>{ref.locale}</span>·
                       <span>
@@ -482,7 +490,18 @@ export const SnippetManagementView: React.FC<SnippetManagementViewProps> = ({
                           ? "消费者工作副本"
                           : `消费者不可变修订 #${ref.revision}`}
                       </span>
-                      ·<span className="font-mono">{ref.blockId}</span>
+                      ·
+                      <CopyableId
+                        value={ref.documentId}
+                        label="文档 ID"
+                        truncate={{ head: 6, tail: 4 }}
+                      />
+                      ·
+                      <CopyableId
+                        value={ref.blockId}
+                        label="块 ID"
+                        truncate={{ head: 6, tail: 4 }}
+                      />
                     </div>
                     {upgrade.state === "upgradable" && canWrite && (
                       <Button

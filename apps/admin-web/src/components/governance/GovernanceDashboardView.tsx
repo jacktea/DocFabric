@@ -1,9 +1,11 @@
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
+  CopyableId,
   PageHeader,
   PageShell,
   Section,
   StatusBadge,
+  formatTruncatedId,
 } from "../patterns/index.ts";
 import { ConsoleIcon as Icon, Button, Label } from "@docfabric/ui";
 /**
@@ -382,51 +384,88 @@ function GovernanceRow(props: {
                         </p>
                       ) : (
                         <ul className="mt-1 space-y-1">
-                          {context.issues.map((issue) => (
-                            <li
-                              key={`${context.kind}-${context.locale}-${issue.pointer}`}
-                              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]"
-                            >
-                              <span
-                                className={
-                                  issue.status === "broken"
-                                    ? "text-destructive-surface-foreground"
-                                    : "text-muted-foreground"
-                                }
+                          {context.issues.map((issue) => {
+                            const masked =
+                              issue.reason === "target_unavailable";
+                            const targetLabel = masked
+                              ? "不可用或无权访问的目标"
+                              : issue.targetTitle?.trim() ||
+                                (issue.referenceType === "external_link"
+                                  ? issue.targetId
+                                  : formatTruncatedId(issue.targetId));
+                            const excerpt = !masked
+                              ? issue.blockExcerpt?.trim() || ""
+                              : "";
+                            return (
+                              <li
+                                key={`${context.kind}-${context.locale}-${issue.pointer}`}
+                                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]"
                               >
-                                {issue.status === "broken" ? "坏链" : "未校验"}
-                              </span>
-                              <span>
-                                {healthReferenceLabel[issue.referenceType] ??
-                                  issue.referenceType}
-                              </span>
-                              <span className="text-muted-foreground break-all">
-                                {issue.targetId}
-                              </span>
-                              <span className="text-muted-foreground">
-                                {healthReasonLabel[issue.reason] ??
-                                  issue.reason}
-                              </span>
-                              <span className="text-muted-foreground font-mono">
-                                {issue.blockId || issue.pointer}
-                              </span>
-                              {issue.blockId && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  type="button"
-                                  className="text-primary hover:underline"
-                                  onClick={() =>
-                                    props.onOpen(context.locale, {
-                                      blockId: issue.blockId,
-                                    })
+                                <span
+                                  className={
+                                    issue.status === "broken"
+                                      ? "text-destructive-surface-foreground"
+                                      : "text-muted-foreground"
                                   }
                                 >
-                                  定位
-                                </Button>
-                              )}
-                            </li>
-                          ))}
+                                  {issue.status === "broken"
+                                    ? "坏链"
+                                    : "未校验"}
+                                </span>
+                                <span>
+                                  {healthReferenceLabel[issue.referenceType] ??
+                                    issue.referenceType}
+                                </span>
+                                <span className="font-medium text-foreground">
+                                  {targetLabel}
+                                </span>
+                                {excerpt && (
+                                  <span className="text-muted-foreground">
+                                    「{excerpt}」
+                                  </span>
+                                )}
+                                <span className="text-muted-foreground">
+                                  {healthReasonLabel[issue.reason] ??
+                                    issue.reason}
+                                </span>
+                                {!masked &&
+                                  issue.referenceType !== "external_link" &&
+                                  issue.targetId && (
+                                    <CopyableId
+                                      value={issue.targetId}
+                                      label="目标 ID"
+                                      truncate={{ head: 6, tail: 4 }}
+                                    />
+                                  )}
+                                {issue.blockId ? (
+                                  <CopyableId
+                                    value={issue.blockId}
+                                    label="块 ID"
+                                    truncate={{ head: 6, tail: 4 }}
+                                  />
+                                ) : (
+                                  <span className="text-muted-foreground font-mono">
+                                    {issue.pointer}
+                                  </span>
+                                )}
+                                {issue.blockId && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    type="button"
+                                    className="text-primary hover:underline"
+                                    onClick={() =>
+                                      props.onOpen(context.locale, {
+                                        blockId: issue.blockId,
+                                      })
+                                    }
+                                  >
+                                    定位
+                                  </Button>
+                                )}
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                       {context.issuesTruncated && (
@@ -632,12 +671,13 @@ export const GovernanceDashboardView: React.FC<
   };
 
   const spaceName = (spaceId: string) =>
-    spaces.find((space) => space.id === spaceId)?.name ?? spaceId;
+    spaces.find((space) => space.id === spaceId)?.name ??
+    formatTruncatedId(spaceId);
   const ownerName = (ownerUserId: string | null) =>
     ownerUserId === null
       ? "未指派负责人"
       : (members.find((member) => member.userId === ownerUserId)?.displayName ??
-        ownerUserId);
+        "已移除成员");
 
   const filtered = Object.entries(filters).some(([key, value]) => {
     if (key === "sort") return value !== "urgency";

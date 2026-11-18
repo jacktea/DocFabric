@@ -15,7 +15,7 @@ import (
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
-const deactivationJSON = `SELECT jsonb_build_object('deactivationId',id,'siteId',site_id,'projectId',project_id,'publicationId',publication_id,'buildId',build_id,'deactivatedByUserId',deactivated_by,'deactivatedAt',deactivated_at,'reason',reason) FROM site_deactivations`
+const deactivationJSON = `SELECT jsonb_build_object('deactivationId',sd.id,'siteId',sd.site_id,'projectId',sd.project_id,'publicationId',sd.publication_id,'buildId',sd.build_id,'deactivatedByUserId',sd.deactivated_by,'deactivatedByDisplayName',COALESCE((SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN projects pr ON pr.id=sd.project_id JOIN users u ON u.id=om.user_id WHERE om.organization_id=pr.organization_id AND om.user_id=sd.deactivated_by), '已移除成员'),'deactivatedAt',sd.deactivated_at,'reason',sd.reason) FROM site_deactivations sd`
 
 func (s *projectSession) deactivateSite(id string) (*projectResponse, error) {
 	project, reject, err := s.siteProject(id)
@@ -52,8 +52,17 @@ func (s *projectSession) deactivateSite(id string) (*projectResponse, error) {
 			return problem("IDEMPOTENCY_KEY_REUSED"), nil
 		}
 		var v map[string]any
-		err = json.Unmarshal(saved, &v)
-		return &projectResponse{status: 201, body: v}, err
+		if err = json.Unmarshal(saved, &v); err != nil {
+			return nil, err
+		}
+		if v["deactivatedByDisplayName"] == nil {
+			if uid, ok := v["deactivatedByUserId"].(string); ok {
+				if name, e := s.resolveProjectMemberDisplayName(project, uid); e == nil {
+					v["deactivatedByDisplayName"] = name
+				}
+			}
+		}
+		return &projectResponse{status: 201, body: v}, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
@@ -61,7 +70,7 @@ func (s *projectSession) deactivateSite(id string) (*projectResponse, error) {
 	// Repeat with a fresh key on a deactivated Site is an authorized no-op:
 	// the original record answers, no second row and no new event.
 	var existing []byte
-	err = s.tx.QueryRow(s.ctx, deactivationJSON+` WHERE site_id=$1`, id).Scan(&existing)
+	err = s.tx.QueryRow(s.ctx, deactivationJSON+` WHERE sd.site_id=$1`, id).Scan(&existing)
 	if err == nil {
 		var v map[string]any
 		if err = json.Unmarshal(existing, &v); err != nil {
@@ -92,7 +101,7 @@ func (s *projectSession) deactivateSite(id string) (*projectResponse, error) {
 		return nil, err
 	}
 	var raw []byte
-	if err = s.tx.QueryRow(s.ctx, deactivationJSON+` WHERE id=$1`, record).Scan(&raw); err != nil {
+	if err = s.tx.QueryRow(s.ctx, deactivationJSON+` WHERE sd.id=$1`, record).Scan(&raw); err != nil {
 		return nil, err
 	}
 	var out map[string]any

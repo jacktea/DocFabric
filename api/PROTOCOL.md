@@ -1207,3 +1207,34 @@ snapshot and build objects), `Site`, `SiteThemeResolution`, and
   ZIP bytes or `ActivePublication` digests. Public anonymous reader responses
   (`PublicSitePublication`) remain unchanged. See
   [ADR-052](../docs/adr/ADR-052-entity-id-readability-slugs.md).
+
+## P2-T071 Core Read-Model Display Names and Permission-Safe Diagnostic Readability (OpenAPI 0.68.0)
+
+OpenAPI 0.68.0 additively extends Core read models with optional human-readable
+display names and block context excerpts without removing or renaming any
+existing identifier fields:
+
+- **Member display names**: `Site.ownerDisplayName`,
+  `SiteDeactivation.deactivatedByDisplayName`,
+  `SiteAudienceConfirmation.confirmedByDisplayName`,
+  `SiteAudienceConfirmationRecord.confirmedByDisplayName`,
+  `PublicationBuild.createdByDisplayName`, and
+  `EditorialDecision.actorDisplayName` (shared by Document and FAQ editorial
+  history). When a historical actor or owner is no longer a member of the owning
+  Organization (or has no active user display name), Core returns `"已移除成员"`
+  while preserving the immutable user ID for auditability.
+- **Admin search hydration**: `ProjectSearchHit` adds optional `spaceName`,
+  `apiDefinitionName`, `faqCategoryNames`, and `applicableProductVersionKeys`,
+  hydrated inside Core's query transaction after Meilisearch permission-scoped
+  filtering so renamed metadata stays current without altering search index
+  projections or leaking unauthorized scopes.
+- **Dependency health, publication closure, reference diagnostics & snippet references**:
+  `HealthIssue`, `PublicationHealthIssue`, and `PublicationReferenceDiagnostic`
+  add optional `targetTitle`, `sourceTitle`, and `blockExcerpt`;
+  `SnippetReference` adds optional `documentTitle` and `blockExcerpt`.
+  - **Strict permission-mask invariant**: Whenever a target is absent,
+    cross-Project, or unreadable by the caller (`reason = target_unavailable` in
+    `HealthIssue` or `PublicationReferenceDiagnostic`), both `targetTitle` and
+    `blockExcerpt` remain `null` (isomorphic to a missing target) and never
+    disclose unauthorized titles or target body text.
+  - Public anonymous Reader contracts remain untouched.

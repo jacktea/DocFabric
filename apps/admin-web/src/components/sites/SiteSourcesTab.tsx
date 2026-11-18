@@ -702,7 +702,7 @@ export function SiteSourcesTab({
                   .map(
                     (id) =>
                       faqCategories.find((c) => c.categoryId === id)?.name ??
-                      id,
+                      formatTruncatedId(id),
                   )
                   .join("、")}
               </div>
@@ -740,7 +740,7 @@ export function SiteSourcesTab({
                   .map(
                     (id) =>
                       apiDefinitions.find((d) => d.apiDefinitionId === id)
-                        ?.name ?? id,
+                        ?.name ?? formatTruncatedId(id),
                   )
                   .join("、")}
               </div>

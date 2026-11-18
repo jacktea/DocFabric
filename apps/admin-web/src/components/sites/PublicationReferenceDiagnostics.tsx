@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { buildBlockLink } from "@docfabric/kdoc-editor/core";
 import type { PublicationReferenceProblem } from "../../services/siteService.ts";
+import { CopyableId, formatTruncatedId } from "../patterns/index.ts";
 
 const reasonLabels: Record<
   PublicationReferenceProblem["referenceDiagnostics"][number]["reason"],
@@ -58,19 +59,46 @@ export function PublicationReferenceDiagnostics({
                     locale: item.actualLocale,
                   },
                 )}`;
+            const sourceLabel =
+              item.sourceTitle || formatTruncatedId(item.sourceId);
+            const targetLabel =
+              item.reason === "target_unavailable"
+                ? "不可用或无权访问的目标"
+                : item.targetTitle ||
+                  (item.targetDocumentId
+                    ? formatTruncatedId(item.targetDocumentId)
+                    : null);
             return (
               <li
-                className="min-w-0 rounded-lg border border-current/15 p-2"
+                className="min-w-0 space-y-1 rounded-lg border border-current/15 p-2"
                 key={`${item.sourceKind}/${item.sourceId}/${item.revision}/${item.targetLocale}/${item.pointer}`}
               >
-                <p>{reasonLabels[item.reason]}</p>
-                <p className="break-all font-mono text-xs opacity-80">
-                  {item.sourceId} · #{item.revision} · {item.actualLocale}
+                <p className="font-medium">{reasonLabels[item.reason]}</p>
+                <p className="text-xs opacity-90">
+                  来源：{sourceLabel} · 修订 #{item.revision} ·{" "}
+                  {item.actualLocale}
                   {item.actualLocale !== item.targetLocale &&
                     ` → ${item.targetLocale}`}
-                  {" · "}
-                  {item.blockId}
                 </p>
+                {targetLabel && (
+                  <p className="text-xs opacity-85">目标：{targetLabel}</p>
+                )}
+                {item.blockExcerpt ? (
+                  <p className="text-xs opacity-85">
+                    所在块：「{item.blockExcerpt}」
+                  </p>
+                ) : (
+                  item.reason !== "target_unavailable" && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs opacity-80">
+                      <span>块位置：</span>
+                      <CopyableId
+                        value={item.blockId}
+                        label="源引用块 ID"
+                        truncate={{ head: 8, tail: 4 }}
+                      />
+                    </div>
+                  )
+                )}
                 <a className="underline underline-offset-2" href={path}>
                   {documentLink ? "定位源引用" : "打开来源"}
                 </a>

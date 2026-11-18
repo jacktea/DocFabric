@@ -12,6 +12,7 @@ import { FilterToolbar } from "../patterns/FilterToolbar.tsx";
 import { ListPage } from "../patterns/PageHeader.tsx";
 import { PaginationBar } from "../patterns/PaginationBar.tsx";
 import { StatusBadge, type StatusTone } from "../patterns/StatusBadge.tsx";
+import { formatTruncatedId } from "../patterns/patternHelpers.ts";
 import {
   projectSearchService,
   type ProjectSearchHit,
@@ -503,9 +504,9 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
             <>
               <span>
                 定义:{" "}
-                <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
-                  {hit.apiDefinitionId}
-                </code>
+                <span className="font-medium text-foreground">
+                  {hit.apiDefinitionName || hit.title}
+                </span>
               </span>
               {hit.definitionRevision !== null &&
                 hit.definitionRevision !== undefined && (
@@ -558,8 +559,11 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
                 <>
                   <span>
                     空间:{" "}
-                    <strong className="break-all font-normal text-foreground">
-                      {hit.spaceId}
+                    <strong className="font-normal text-foreground">
+                      {hit.spaceName ??
+                        (hit.spaceId
+                          ? formatTruncatedId(hit.spaceId)
+                          : "未知空间")}
                     </strong>
                   </span>
                   <span className="text-border">•</span>
@@ -575,32 +579,42 @@ const HitCard: React.FC<HitCardProps> = ({ hit, href }) => {
               </span>
             </>
           )}
-          {hit.applicableProductVersionIds &&
-            hit.applicableProductVersionIds.length > 0 && (
-              <>
-                <span className="text-border">•</span>
-                <span>
-                  适用版本:{" "}
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
-                    {hit.applicableProductVersionIds.join(", ")}
-                  </code>
+          {((hit.applicableProductVersionKeys &&
+            hit.applicableProductVersionKeys.length > 0) ||
+            (hit.applicableProductVersionIds &&
+              hit.applicableProductVersionIds.length > 0)) && (
+            <>
+              <span className="text-border">•</span>
+              <span>
+                适用版本:{" "}
+                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
+                  {(hit.applicableProductVersionKeys?.length
+                    ? hit.applicableProductVersionKeys
+                    : hit.applicableProductVersionIds.map((vid) =>
+                        formatTruncatedId(vid),
+                      )
+                  ).join(", ")}
                 </span>
-              </>
-            )}
+              </span>
+            </>
+          )}
         </div>
 
         {/* Snippet with marks */}
         {hit.kind === "faq" &&
-          hit.faqCategoryIds &&
-          hit.faqCategoryIds.length > 0 && (
+          ((hit.faqCategoryNames && hit.faqCategoryNames.length > 0) ||
+            (hit.faqCategoryIds && hit.faqCategoryIds.length > 0)) && (
             <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-              {hit.faqCategoryIds.map((categoryId) => (
-                <code
-                  key={categoryId}
-                  className="rounded bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground"
+              {(hit.faqCategoryNames?.length
+                ? hit.faqCategoryNames
+                : (hit.faqCategoryIds ?? []).map((id) => formatTruncatedId(id))
+              ).map((label, idx) => (
+                <span
+                  key={`${hit.faqCategoryIds?.[idx] ?? label}-${idx}`}
+                  className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-foreground"
                 >
-                  {categoryId}
-                </code>
+                  {label}
+                </span>
               ))}
             </div>
           )}

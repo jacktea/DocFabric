@@ -270,7 +270,7 @@ export function SiteManagementView({
   const filtered = context.sites.filter(
     (s) =>
       (!search ||
-        `${s.draft.name} ${s.draft.canonicalUrl} ${s.ownerUserId}`
+        `${s.draft.name} ${s.draft.canonicalUrl} ${s.ownerDisplayName ?? ""} ${s.ownerUserId}`
           .toLowerCase()
           .includes(search.toLowerCase())) &&
       (access === "all" || s.draft.accessMode === access),
@@ -416,10 +416,16 @@ export function SiteManagementView({
         id: "owner",
         header: "负责人",
         cell: (s) => (
-          <CopyableId
-            value={s.ownerUserId}
-            label={`${s.draft.name} 负责人 ID`}
-          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium text-foreground">
+              {s.ownerDisplayName ?? "已移除成员"}
+            </span>
+            <CopyableId
+              value={s.ownerUserId}
+              label={`${s.draft.name} 负责人 ID`}
+              truncate={{ head: 8, tail: 4 }}
+            />
+          </div>
         ),
       },
       {
@@ -814,7 +820,16 @@ export function SiteManagementView({
       </Section>
       <aside className="space-y-4">
         <Section title="站点负责人" headingLevel="h2" variant="muted">
-          <CopyableId value={selected.value.ownerUserId} label="负责人 ID" />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-foreground">
+              {selected.value.ownerDisplayName ?? "已移除成员"}
+            </span>
+            <CopyableId
+              value={selected.value.ownerUserId}
+              label="负责人 ID"
+              truncate={{ head: 8, tail: 4 }}
+            />
+          </div>
           <p className="mt-3 text-xs text-muted-foreground">
             负责人为同项目成员，可编辑站点草稿并执行构建、激活与回滚。
           </p>
@@ -1102,6 +1117,9 @@ export function SiteManagementView({
                 {new Date(deactivation.deactivatedAt).toLocaleString("zh-CN")}{" "}
                 由
               </span>
+              <span className="font-medium">
+                {deactivation.deactivatedByDisplayName ?? "已移除成员"}
+              </span>
               <CopyableId
                 value={deactivation.deactivatedByUserId}
                 label="停用操作人 ID"
@@ -1260,11 +1278,15 @@ export function SiteManagementView({
               <span aria-hidden="true">·</span>
               <span>默认语言：{selected.value.draft.defaultLocale}</span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1.5">
                 <span>负责人：</span>
+                <span className="font-medium text-foreground">
+                  {selected.value.ownerDisplayName ?? "已移除成员"}
+                </span>
                 <CopyableId
                   value={selected.value.ownerUserId}
                   label="负责人 ID"
+                  truncate={{ head: 8, tail: 4 }}
                 />
               </span>
               <span aria-hidden="true">·</span>

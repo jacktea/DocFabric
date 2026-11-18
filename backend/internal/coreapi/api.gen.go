@@ -6557,10 +6557,11 @@ type EditorialActionAction string
 
 // EditorialDecision defines model for EditorialDecision.
 type EditorialDecision struct {
-	Action    EditorialDecisionAction   `json:"action"`
-	ActorId   Id                        `json:"actorId"`
-	CreatedAt time.Time                 `json:"createdAt"`
-	Reason    nullable.Nullable[string] `json:"reason"`
+	Action           EditorialDecisionAction   `json:"action"`
+	ActorDisplayName nullable.Nullable[string] `json:"actorDisplayName,omitempty"`
+	ActorId          Id                        `json:"actorId"`
+	CreatedAt        time.Time                 `json:"createdAt"`
+	Reason           nullable.Nullable[string] `json:"reason"`
 
 	// Revision Exact revision for this Document/Locale, or null when none
 	Revision nullable.Nullable[NullableRevisionNumber] `json:"revision"`
@@ -6977,8 +6978,11 @@ type HealthContextKind string
 // HealthIssue One locatable problem in a KDoc body. pointer is an RFC 6901 pointer to the reference node or link mark; blockId is the nearest ancestor block. targetId echoes only the ID or href already present in the body and never a hidden title or existence proof.
 type HealthIssue struct {
 	// Anchor documentRef blockId anchor, or null
-	Anchor  nullable.Nullable[string] `json:"anchor"`
-	BlockId string                    `json:"blockId"`
+	Anchor nullable.Nullable[string] `json:"anchor"`
+
+	// BlockExcerpt Plain-text excerpt of the source block when target is not masked as target_unavailable; null when masked.
+	BlockExcerpt nullable.Nullable[string] `json:"blockExcerpt,omitempty"`
+	BlockId      string                    `json:"blockId"`
 
 	// OperationId apiRef operationId, or null
 	OperationId nullable.Nullable[string] `json:"operationId"`
@@ -6990,9 +6994,15 @@ type HealthIssue struct {
 	// ReferenceType KDoc V1 reference kind; block_link is an in-document
 	ReferenceType HealthReferenceType `json:"referenceType"`
 
+	// SourceTitle Source document context title.
+	SourceTitle nullable.Nullable[string] `json:"sourceTitle,omitempty"`
+
 	// Status unverified is used only for external links that were not fetched
 	Status   HealthIssueStatus `json:"status"`
 	TargetId string            `json:"targetId"`
+
+	// TargetTitle Target display title when readable by the caller; null for missing, cross-project, or unauthorized targets.
+	TargetTitle nullable.Nullable[string] `json:"targetTitle,omitempty"`
 }
 
 // HealthIssueReason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
@@ -8781,9 +8791,11 @@ type ProjectSearchHighlights struct {
 
 // ProjectSearchHit One admin search hit. Document and FAQ hits carry locale and editorial state; API definition hits are locale-neutral and carry exact definition revision metadata instead. API definitions are Project-owned, so an api_contract hit has no spaceId, documentId, faqId, audience, ownerUserId or editorialState.
 type ProjectSearchHit struct {
-	ApiDefinitionId             *Id     `json:"apiDefinitionId,omitempty"`
-	ApiVersion                  *string `json:"apiVersion,omitempty"`
-	ApplicableProductVersionIds []Id    `json:"applicableProductVersionIds"`
+	ApiDefinitionId              *Id                       `json:"apiDefinitionId,omitempty"`
+	ApiDefinitionName            nullable.Nullable[string] `json:"apiDefinitionName,omitempty"`
+	ApiVersion                   *string                   `json:"apiVersion,omitempty"`
+	ApplicableProductVersionIds  []Id                      `json:"applicableProductVersionIds"`
+	ApplicableProductVersionKeys *[]string                 `json:"applicableProductVersionKeys,omitempty"`
 
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision,omitempty"`
@@ -8801,9 +8813,12 @@ type ProjectSearchHit struct {
 	EditorialState *ProjectSearchHitEditorialState `json:"editorialState,omitempty"`
 
 	// FaqCategoryIds FAQ-only: active Project category memberships carried by the admin projection.
-	FaqCategoryIds *[]Id                   `json:"faqCategoryIds,omitempty"`
-	FaqId          *Id                     `json:"faqId,omitempty"`
-	Highlights     ProjectSearchHighlights `json:"highlights"`
+	FaqCategoryIds *[]Id `json:"faqCategoryIds,omitempty"`
+
+	// FaqCategoryNames FAQ-only: human-readable Project category names hydrated by Core.
+	FaqCategoryNames *[]string               `json:"faqCategoryNames,omitempty"`
+	FaqId            *Id                     `json:"faqId,omitempty"`
+	Highlights       ProjectSearchHighlights `json:"highlights"`
 
 	// IndexId Engine primary key; the canonical length-prefixed encoding of documentKey (adm-… for documents, admf-… for FAQs, adma-… for API definitions).
 	IndexId string               `json:"indexId"`
@@ -8821,6 +8836,7 @@ type ProjectSearchHit struct {
 	// ReviewRevision Exact revision for this Document/Locale, or null when none
 	ReviewRevision nullable.Nullable[NullableRevisionNumber] `json:"reviewRevision,omitempty"`
 	SpaceId        *Id                                       `json:"spaceId,omitempty"`
+	SpaceName      nullable.Nullable[string]                 `json:"spaceName,omitempty"`
 	Title          string                                    `json:"title"`
 	UpdatedAt      time.Time                                 `json:"updatedAt"`
 
@@ -8902,13 +8918,14 @@ type PublicationActivationMode string
 
 // PublicationBuild defines model for PublicationBuild.
 type PublicationBuild struct {
-	Artifact        nullable.Nullable[PublicationBuildArtifact] `json:"artifact"`
-	BuildId         Id                                          `json:"buildId"`
-	BuildNo         *int                                        `json:"buildNo,omitempty"`
-	CreatedAt       time.Time                                   `json:"createdAt"`
-	CreatedByUserId Id                                          `json:"createdByUserId"`
-	Error           nullable.Nullable[PublicationBuildError]    `json:"error"`
-	History         []struct {
+	Artifact             nullable.Nullable[PublicationBuildArtifact] `json:"artifact"`
+	BuildId              Id                                          `json:"buildId"`
+	BuildNo              *int                                        `json:"buildNo,omitempty"`
+	CreatedAt            time.Time                                   `json:"createdAt"`
+	CreatedByDisplayName nullable.Nullable[string]                   `json:"createdByDisplayName,omitempty"`
+	CreatedByUserId      Id                                          `json:"createdByUserId"`
+	Error                nullable.Nullable[PublicationBuildError]    `json:"error"`
+	History              []struct {
 		At    time.Time                    `json:"at"`
 		State PublicationBuildHistoryState `json:"state"`
 	} `json:"history"`
@@ -8985,10 +9002,13 @@ type PublicationHealthStatus string
 
 // PublicationHealthIssue Snapshot-internal closure problem. pointer locates the frozen manifest or payload entry; targetId is the pinned ID already stored in the snapshot.
 type PublicationHealthIssue struct {
+	BlockExcerpt  nullable.Nullable[string]      `json:"blockExcerpt,omitempty"`
 	Pointer       string                         `json:"pointer"`
 	Reason        PublicationHealthReason        `json:"reason"`
 	ReferenceType PublicationHealthReferenceType `json:"referenceType"`
+	SourceTitle   nullable.Nullable[string]      `json:"sourceTitle,omitempty"`
 	TargetId      string                         `json:"targetId"`
+	TargetTitle   nullable.Nullable[string]      `json:"targetTitle,omitempty"`
 }
 
 // PublicationHealthReason defines model for PublicationHealthReason.
@@ -9045,7 +9065,10 @@ type PublicationReaderLink struct {
 type PublicationReferenceDiagnostic struct {
 	// ActualLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	ActualLocale Locale `json:"actualLocale"`
-	BlockId      Id     `json:"blockId"`
+
+	// BlockExcerpt Plain-text excerpt of the source block when target is readable; null when reason is target_unavailable.
+	BlockExcerpt nullable.Nullable[string] `json:"blockExcerpt,omitempty"`
+	BlockId      Id                        `json:"blockId"`
 
 	// OccurrenceId Present for an inline link; blockId identifies its source text block.
 	OccurrenceId *Id `json:"occurrenceId,omitempty"`
@@ -9057,11 +9080,17 @@ type PublicationReferenceDiagnostic struct {
 	SourceId   Id                                       `json:"sourceId"`
 	SourceKind PublicationReferenceDiagnosticSourceKind `json:"sourceKind"`
 
+	// SourceTitle Source document, FAQ question, or snippet display name.
+	SourceTitle nullable.Nullable[string] `json:"sourceTitle,omitempty"`
+
 	// TargetDocumentId Present only when the caller can read the target Document.
 	TargetDocumentId *Id `json:"targetDocumentId,omitempty"`
 
 	// TargetLocale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	TargetLocale Locale `json:"targetLocale"`
+
+	// TargetTitle Target document title when readable by the caller; null when reason is target_unavailable.
+	TargetTitle nullable.Nullable[string] `json:"targetTitle,omitempty"`
 }
 
 // PublicationReferenceDiagnosticReason defines model for PublicationReferenceDiagnostic.Reason.
@@ -9502,6 +9531,7 @@ type Site struct {
 	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
 	Draft                SiteDraft                     `json:"draft"`
 	Lifecycle            Lifecycle                     `json:"lifecycle"`
+	OwnerDisplayName     nullable.Nullable[string]     `json:"ownerDisplayName,omitempty"`
 	OwnerUserId          Id                            `json:"ownerUserId"`
 	ProjectId            Id                            `json:"projectId"`
 
@@ -9512,17 +9542,19 @@ type Site struct {
 
 // SiteAudienceConfirmation defines model for SiteAudienceConfirmation.
 type SiteAudienceConfirmation struct {
-	ConfirmedAt       time.Time              `json:"confirmedAt"`
-	ConfirmedByUserId Id                     `json:"confirmedByUserId"`
-	Covered           []SiteAudienceCoverage `json:"covered"`
+	ConfirmedAt            time.Time                 `json:"confirmedAt"`
+	ConfirmedByDisplayName nullable.Nullable[string] `json:"confirmedByDisplayName,omitempty"`
+	ConfirmedByUserId      Id                        `json:"confirmedByUserId"`
+	Covered                []SiteAudienceCoverage    `json:"covered"`
 }
 
 // SiteAudienceConfirmationRecord defines model for SiteAudienceConfirmationRecord.
 type SiteAudienceConfirmationRecord struct {
-	ConfirmedAt       time.Time              `json:"confirmedAt"`
-	ConfirmedByUserId Id                     `json:"confirmedByUserId"`
-	Covered           []SiteAudienceCoverage `json:"covered"`
-	SiteId            Id                     `json:"siteId"`
+	ConfirmedAt            time.Time                 `json:"confirmedAt"`
+	ConfirmedByDisplayName nullable.Nullable[string] `json:"confirmedByDisplayName,omitempty"`
+	ConfirmedByUserId      Id                        `json:"confirmedByUserId"`
+	Covered                []SiteAudienceCoverage    `json:"covered"`
+	SiteId                 Id                        `json:"siteId"`
 }
 
 // SiteAudienceCoverage defines model for SiteAudienceCoverage.
@@ -9583,14 +9615,15 @@ type SiteAudienceRiskAccessMode string
 
 // SiteDeactivation defines model for SiteDeactivation.
 type SiteDeactivation struct {
-	BuildId             nullable.Nullable[NullableId] `json:"buildId"`
-	DeactivatedAt       time.Time                     `json:"deactivatedAt"`
-	DeactivatedByUserId Id                            `json:"deactivatedByUserId"`
-	DeactivationId      Id                            `json:"deactivationId"`
-	ProjectId           Id                            `json:"projectId"`
-	PublicationId       nullable.Nullable[NullableId] `json:"publicationId"`
-	Reason              string                        `json:"reason"`
-	SiteId              Id                            `json:"siteId"`
+	BuildId                  nullable.Nullable[NullableId] `json:"buildId"`
+	DeactivatedAt            time.Time                     `json:"deactivatedAt"`
+	DeactivatedByDisplayName nullable.Nullable[string]     `json:"deactivatedByDisplayName,omitempty"`
+	DeactivatedByUserId      Id                            `json:"deactivatedByUserId"`
+	DeactivationId           Id                            `json:"deactivationId"`
+	ProjectId                Id                            `json:"projectId"`
+	PublicationId            nullable.Nullable[NullableId] `json:"publicationId"`
+	Reason                   string                        `json:"reason"`
+	SiteId                   Id                            `json:"siteId"`
 }
 
 // SiteDraft defines model for SiteDraft.
@@ -9940,8 +9973,10 @@ type SnippetProblem struct {
 
 // SnippetReference defines model for SnippetReference.
 type SnippetReference struct {
-	BlockId    Id `json:"blockId"`
-	DocumentId Id `json:"documentId"`
+	BlockExcerpt  nullable.Nullable[string] `json:"blockExcerpt,omitempty"`
+	BlockId       Id                        `json:"blockId"`
+	DocumentId    Id                        `json:"documentId"`
+	DocumentTitle nullable.Nullable[string] `json:"documentTitle,omitempty"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
 	Locale  Locale `json:"locale"`

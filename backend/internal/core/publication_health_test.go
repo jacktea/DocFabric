@@ -104,7 +104,7 @@ func TestPublicationHealthClosureReportsEveryBindingKind(t *testing.T) {
 	}
 	closure := publicationHealthClosure(manifest)
 	collector := &publicationIssueCollector{closure: closure}
-	collector.checkBindings("/documents/source", "en", "en", body, bindings)
+	collector.checkBindings("/documents/source", "en", "en", "Source Doc", body, bindings)
 	reasons := map[string]string{}
 	for _, issue := range collector.issues {
 		reasons[issue.Pointer] = string(issue.Reason)
@@ -125,7 +125,7 @@ func TestPublicationHealthClosureReportsEveryBindingKind(t *testing.T) {
 	}
 	// A valid binding can still name a document missing from the manifest.
 	delete(closure.documents["en"], "target")
-	collector.checkBindings("/documents/source", "en", "en", body, map[string]any{
+	collector.checkBindings("/documents/source", "en", "en", "Source Doc", body, map[string]any{
 		"documents": []any{map[string]any{"blockId": "ref-doc", "documentId": "target", "targetLocale": "en"}},
 	})
 	found := false

@@ -21,6 +21,7 @@ import {
 } from "@docfabric/ui";
 import {
   AsyncState,
+  CopyableId,
   OverlayFocusRestorer,
   Section,
   StatusBadge,
@@ -29,7 +30,6 @@ import {
   ACCESS_POLICY_MODES,
   audienceLabel,
   coverageFromFlagged,
-  exposureIdentity,
   exposureKey,
   formatConfirmedAt,
   riskState,
@@ -72,8 +72,17 @@ function ExposureTable({
                   {audienceLabel(entry.audience)}
                 </StatusBadge>
               </td>
-              <td className="break-all py-2 font-mono text-xs text-muted-foreground">
-                {exposureIdentity(entry)}
+              <td className="py-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-1.5">
+                  <StatusBadge tone="neutral">
+                    {entry.faqId ? "FAQ" : "文档"}
+                  </StatusBadge>
+                  <CopyableId
+                    value={entry.documentId ?? entry.faqId ?? ""}
+                    label={entry.faqId ? "FAQ ID" : "文档 ID"}
+                    truncate={{ head: 8, tail: 4 }}
+                  />
+                </div>
               </td>
             </tr>
           ))}
@@ -330,8 +339,17 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
                           {audienceLabel(entry.audience)}
                         </StatusBadge>
                       </td>
-                      <td className="break-all py-2 font-mono text-xs text-muted-foreground">
-                        {exposureIdentity(entry)}
+                      <td className="py-2 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1.5">
+                          <StatusBadge tone="neutral">
+                            {entry.faqId ? "FAQ" : "文档"}
+                          </StatusBadge>
+                          <CopyableId
+                            value={entry.documentId ?? entry.faqId ?? ""}
+                            label={entry.faqId ? "FAQ ID" : "文档 ID"}
+                            truncate={{ head: 8, tail: 4 }}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -359,19 +377,43 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
             <h3 className="text-sm font-semibold text-success-surface-foreground">
               已确认当前匿名可读范围
             </h3>
-            <p className="mt-1 text-xs text-success-surface-foreground">
-              确认人 {risk.confirmation.confirmedByUserId} ·{" "}
-              {formatConfirmedAt(risk.confirmation.confirmedAt)}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-success-surface-foreground">
+              <span>
+                确认人{" "}
+                <span className="font-medium">
+                  {risk.confirmation.confirmedByDisplayName ?? "已移除成员"}
+                </span>
+              </span>
+              <CopyableId
+                value={risk.confirmation.confirmedByUserId}
+                label="确认人 ID"
+                truncate={{ head: 8, tail: 4 }}
+              />
+              <span>· {formatConfirmedAt(risk.confirmation.confirmedAt)}</span>
+            </div>
             <ul className="mt-2 space-y-1 text-xs text-success-surface-foreground">
-              {risk.confirmation.covered.map((pair) => (
-                <li
-                  key={`${exposureKey(pair)}/${pair.audience}`}
-                  className="break-all"
-                >
-                  {exposureIdentity(pair)} · {audienceLabel(pair.audience)}
-                </li>
-              ))}
+              {risk.confirmation.covered.map((pair) => {
+                const matched = risk.flagged.find(
+                  (f) => exposureKey(f) === exposureKey(pair),
+                );
+                const entityId = pair.documentId ?? pair.faqId ?? "";
+                return (
+                  <li
+                    key={`${exposureKey(pair)}/${pair.audience}`}
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    <span className="font-medium">
+                      {matched?.title ?? (pair.faqId ? "FAQ 内容" : "文档内容")}
+                    </span>
+                    <CopyableId
+                      value={entityId}
+                      label={pair.faqId ? "FAQ ID" : "文档 ID"}
+                      truncate={{ head: 8, tail: 4 }}
+                    />
+                    <span>· {audienceLabel(pair.audience)}</span>
+                  </li>
+                );
+              })}
             </ul>
             <p className="mt-2 text-xs text-success-surface-foreground">
               来源、语言、版本或内容分类扩大后，此确认自动不足并需重新确认。

@@ -153,10 +153,15 @@ func (s *projectSession) audienceRiskRead(id, project string, draft coreapi.Site
 				break
 			}
 		}
+		confirmedByName, err := s.resolveProjectMemberDisplayName(project, row.by)
+		if err != nil {
+			return nil, err
+		}
 		body.Confirmation = nullable.NewNullableWithValue(coreapi.SiteAudienceConfirmation{
-			ConfirmedByUserId: coreapi.Id(row.by),
-			ConfirmedAt:       row.at,
-			Covered:           covered,
+			ConfirmedByUserId:      coreapi.Id(row.by),
+			ConfirmedByDisplayName: nullable.NewNullableWithValue(confirmedByName),
+			ConfirmedAt:            row.at,
+			Covered:                covered,
 		})
 	}
 	body.Stale = stale
@@ -203,6 +208,11 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 		if e := json.Unmarshal(savedBody, &original); e != nil {
 			return nil, e
 		}
+		if original.ConfirmedByDisplayName.IsNull() {
+			if name, e := s.resolveProjectMemberDisplayName(project, string(original.ConfirmedByUserId)); e == nil {
+				original.ConfirmedByDisplayName = nullable.NewNullableWithValue(name)
+			}
+		}
 		return &projectResponse{status: 201, body: original, etag: audienceRecordETag(id, original)}, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -246,8 +256,12 @@ func (s *projectSession) confirmAudienceRisk(id, project string, draft coreapi.S
 		"sac_"+randomToken(), id, project, coveredJSON, s.principal, happened, randomToken()); err != nil {
 		return nil, err
 	}
+	confirmedByName, err := s.resolveProjectMemberDisplayName(project, s.principal)
+	if err != nil {
+		return nil, err
+	}
 	record := coreapi.SiteAudienceConfirmationRecord{
-		SiteId: coreapi.Id(id), ConfirmedByUserId: coreapi.Id(s.principal), ConfirmedAt: happened, Covered: submitted,
+		SiteId: coreapi.Id(id), ConfirmedByUserId: coreapi.Id(s.principal), ConfirmedByDisplayName: nullable.NewNullableWithValue(confirmedByName), ConfirmedAt: happened, Covered: submitted,
 	}
 	encoded, _ := json.Marshal(record)
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO site_audience_confirmation_requests(principal_id,site_id,request_key,fingerprint,response_body,completed_at) VALUES($1,$2,$3,$4,$5,clock_timestamp())

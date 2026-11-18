@@ -350,7 +350,11 @@ export function PublicationHistoryPanel({
                           </p>
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
                             <span className="inline-flex items-center gap-1">
-                              发起人
+                              发起人{" "}
+                              <span className="font-medium text-foreground">
+                                {item.build.createdByDisplayName ??
+                                  "已移除成员"}
+                              </span>
                               <CopyableId
                                 value={item.build.createdByUserId}
                                 label="发起人 ID"

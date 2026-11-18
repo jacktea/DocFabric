@@ -22,8 +22,10 @@ import {
 import {
   AsyncState,
   ConfirmAction,
+  CopyableId,
   ModalDialog,
   StatusBadge,
+  formatTruncatedId,
 } from "../patterns/index.ts";
 import { buildDisambiguatedLabels } from "../patterns/patternHelpers.ts";
 import {
@@ -96,6 +98,11 @@ import {
   HttpSnippetService,
   type SnippetService,
 } from "../../services/snippetService.ts";
+import {
+  FixtureApiDefinitionService,
+  HttpApiDefinitionService,
+  type ApiDefinitionService,
+} from "../../services/apiDefinitionService.ts";
 import {
   FixtureTeamService,
   HttpTeamService,
@@ -223,6 +230,13 @@ export function DocumentEditor({
         : new HttpTeamService(DEFAULT_API_BASE_URL),
     [demoMode],
   );
+  const apiDefinitionService = useMemo<ApiDefinitionService>(
+    () =>
+      demoMode
+        ? new FixtureApiDefinitionService()
+        : new HttpApiDefinitionService(DEFAULT_API_BASE_URL),
+    [demoMode],
+  );
   const [session, setSession] = useState<EditorSession | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -338,6 +352,7 @@ export function DocumentEditor({
             snippetService={snippetService}
             assetService={assetService}
             teamService={teamService}
+            apiDefinitionService={apiDefinitionService}
             reviewIntent={reviewIntent}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
@@ -370,6 +385,7 @@ function EditorWorkspace({
   snippetService,
   assetService,
   teamService,
+  apiDefinitionService,
   reviewIntent = false,
   onReload,
   onSwitchLocale,
@@ -378,6 +394,7 @@ function EditorWorkspace({
   snippetService: SnippetService;
   assetService: AssetService;
   teamService: TeamService;
+  apiDefinitionService: ApiDefinitionService;
   reviewIntent?: boolean;
   onReload: () => void;
   onSwitchLocale?: (locale: string) => void;
@@ -721,6 +738,83 @@ function EditorWorkspace({
       );
     }
   }, [documentReferences, s.snapshot.draft.value.locale, snippetService]);
+  const [refTargetNames, setRefTargetNames] = useState<Record<string, string>>(
+    {},
+  );
+  const refNameLookups = useRef(new Set<string>());
+  useEffect(() => {
+    let active = true;
+    const locale = s.snapshot.draft.value.locale;
+    const projectId = s.snapshot.document.projectId;
+    for (const ref of documentReferences) {
+      if (ref.assetId) {
+        const key = `asset:${ref.assetId}`;
+        if (!refNameLookups.current.has(key)) {
+          refNameLookups.current.add(key);
+          void assetService
+            .getAsset(ref.assetId)
+            .then((res) => {
+              if (!active || !res.value.name) return;
+              setRefTargetNames((prev) => ({ ...prev, [key]: res.value.name }));
+            })
+            .catch(() => {});
+        }
+      }
+      if (ref.snippetId) {
+        const key = `snippet:${ref.snippetId}`;
+        if (!refNameLookups.current.has(key)) {
+          refNameLookups.current.add(key);
+          void snippetService
+            .getSnippet(ref.snippetId)
+            .then((res) => {
+              if (!active || !res.value.name) return;
+              setRefTargetNames((prev) => ({ ...prev, [key]: res.value.name }));
+            })
+            .catch(() => {});
+        }
+      }
+      if (ref.documentId) {
+        const key = `doc:${ref.documentId}`;
+        if (!refNameLookups.current.has(key)) {
+          refNameLookups.current.add(key);
+          void s.service
+            .getDocument(ref.documentId, { projectId })
+            .then((res) => {
+              if (!active) return;
+              const title =
+                res.value.variants.find((variant) => variant.locale === locale)
+                  ?.title || res.value.variants[0]?.title;
+              if (title) {
+                setRefTargetNames((prev) => ({ ...prev, [key]: title }));
+              }
+            })
+            .catch(() => {});
+        }
+      }
+      if (ref.apiDefinitionId) {
+        const key = `api:${ref.apiDefinitionId}`;
+        if (!refNameLookups.current.has(key)) {
+          refNameLookups.current.add(key);
+          void apiDefinitionService
+            .getApiDefinition(ref.apiDefinitionId)
+            .then((res) => {
+              if (!active || !res.value.name) return;
+              setRefTargetNames((prev) => ({ ...prev, [key]: res.value.name }));
+            })
+            .catch(() => {});
+        }
+      }
+    }
+    return () => {
+      active = false;
+    };
+  }, [
+    documentReferences,
+    assetService,
+    snippetService,
+    apiDefinitionService,
+    s,
+  ]);
   const run = useCallback(
     async (operation: () => Promise<unknown>) => {
       try {
@@ -2069,7 +2163,7 @@ function EditorWorkspace({
                   {govOwner !== null &&
                     !members.some((member) => member.userId === govOwner) && (
                       <SelectItem value={govOwner}>
-                        {govOwner}（不在当前成员名册）
+                        已移除成员（不在当前成员名册）
                       </SelectItem>
                     )}
                 </SelectContent>
@@ -2301,36 +2395,74 @@ function EditorWorkspace({
                           </span>
                         </div>
                         <ul className="space-y-1.5">
-                          {context.issues.map((issue) => (
-                            <li
-                              key={issue.pointer}
-                              className="rounded-lg border border-border bg-muted/40 p-2 text-[11px]"
-                              data-block-id={issue.blockId}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className={
-                                    issue.status === "broken"
-                                      ? "font-medium text-destructive-surface-foreground"
-                                      : "font-medium text-muted-foreground"
-                                  }
-                                >
-                                  {healthReasonLabel[issue.reason] ??
-                                    issue.reason}
-                                </span>
-                                <span className="text-muted-foreground">
-                                  {healthReferenceLabel[issue.referenceType] ??
-                                    issue.referenceType}
-                                </span>
-                              </div>
-                              <div className="mt-1 truncate font-mono text-foreground">
-                                {issue.targetId}
-                              </div>
-                              <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
-                                {issue.blockId || issue.pointer}
-                              </div>
-                            </li>
-                          ))}
+                          {context.issues.map((issue) => {
+                            const masked =
+                              issue.reason === "target_unavailable";
+                            const targetLabel = masked
+                              ? "不可用或无权访问的目标"
+                              : issue.targetTitle?.trim() ||
+                                (issue.referenceType === "external_link"
+                                  ? issue.targetId
+                                  : formatTruncatedId(issue.targetId));
+                            const excerpt = !masked
+                              ? issue.blockExcerpt?.trim() || ""
+                              : "";
+                            return (
+                              <li
+                                key={issue.pointer}
+                                className="rounded-lg border border-border bg-muted/40 p-2 text-[11px]"
+                                data-block-id={issue.blockId}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className={
+                                      issue.status === "broken"
+                                        ? "font-medium text-destructive-surface-foreground"
+                                        : "font-medium text-muted-foreground"
+                                    }
+                                  >
+                                    {healthReasonLabel[issue.reason] ??
+                                      issue.reason}
+                                  </span>
+                                  <span className="text-muted-foreground">
+                                    {healthReferenceLabel[
+                                      issue.referenceType
+                                    ] ?? issue.referenceType}
+                                  </span>
+                                </div>
+                                <div className="mt-1 truncate font-medium text-foreground">
+                                  {targetLabel}
+                                </div>
+                                {excerpt && (
+                                  <div className="mt-0.5 truncate text-[10px] text-muted-foreground">
+                                    「{excerpt}」
+                                  </div>
+                                )}
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                                  {!masked &&
+                                    issue.referenceType !== "external_link" &&
+                                    issue.targetId && (
+                                      <CopyableId
+                                        value={issue.targetId}
+                                        label="目标 ID"
+                                        truncate={{ head: 6, tail: 4 }}
+                                      />
+                                    )}
+                                  {issue.blockId ? (
+                                    <CopyableId
+                                      value={issue.blockId}
+                                      label="块 ID"
+                                      truncate={{ head: 6, tail: 4 }}
+                                    />
+                                  ) : (
+                                    <span className="truncate font-mono">
+                                      {issue.pointer}
+                                    </span>
+                                  )}
+                                </div>
+                              </li>
+                            );
+                          })}
                         </ul>
                         {context.issuesTruncated && (
                           <div className="text-[11px] text-warning-surface-foreground">
@@ -2413,16 +2545,41 @@ function EditorWorkspace({
                           </div>
                         )}
                       </div>
-                      <div className="font-mono text-[11px] text-muted-foreground truncate">
-                        {ref.assetId ??
+                      {(() => {
+                        const rawTargetId =
+                          ref.assetId ??
                           ref.snippetId ??
                           ref.documentId ??
-                          (ref.apiDefinitionId
-                            ? `${ref.apiDefinitionId}/${ref.operationId}`
-                            : ref.provider
-                              ? `${ref.provider}:${ref.resourceId}`
-                              : ref.id)}
-                      </div>
+                          ref.apiDefinitionId ??
+                          ref.resourceId ??
+                          ref.id ??
+                          "";
+                        const resolvedTitle = ref.assetId
+                          ? refTargetNames[`asset:${ref.assetId}`]
+                          : ref.snippetId
+                            ? refTargetNames[`snippet:${ref.snippetId}`]
+                            : ref.documentId
+                              ? refTargetNames[`doc:${ref.documentId}`]
+                              : ref.apiDefinitionId
+                                ? `${refTargetNames[`api:${ref.apiDefinitionId}`] ?? formatTruncatedId(ref.apiDefinitionId)} / ${ref.operationId ?? ""}`
+                                : ref.provider
+                                  ? `${ref.provider}: ${ref.resourceId ?? ref.id}`
+                                  : undefined;
+                        return (
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="truncate font-medium text-foreground">
+                              {resolvedTitle ?? formatTruncatedId(rawTargetId)}
+                            </span>
+                            {rawTargetId && (
+                              <CopyableId
+                                value={rawTargetId}
+                                label="引用目标 ID"
+                                truncate={{ head: 6, tail: 4 }}
+                              />
+                            )}
+                          </div>
+                        );
+                      })()}
                       {ref.type === "image" && (
                         <div className="text-[11px] text-muted-foreground">
                           AltText:{" "}

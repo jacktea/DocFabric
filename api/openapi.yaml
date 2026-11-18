@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.67.0
+  version: 0.68.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -8361,6 +8361,7 @@ components:
             "publicationId": { "$ref": "#/components/schemas/NullableId" },
             "buildId": { "$ref": "#/components/schemas/NullableId" },
             "deactivatedByUserId": { "$ref": "#/components/schemas/Id" },
+            "deactivatedByDisplayName": { "type": ["string", "null"] },
             "deactivatedAt": { "type": "string", "format": "date-time" },
             "reason": { "type": "string", "maxLength": 500 },
           },
@@ -8761,6 +8762,7 @@ components:
             "projectId": { "$ref": "#/components/schemas/Id" },
             "buildNo": { "type": "integer", "minimum": 1 },
             "createdByUserId": { "$ref": "#/components/schemas/Id" },
+            "createdByDisplayName": { "type": ["string", "null"] },
             "createdAt": { "type": "string", "format": "date-time" },
             "updatedAt": { "type": "string", "format": "date-time" },
             "retryOf":
@@ -9749,6 +9751,15 @@ components:
           description: apiRef operationId, or null
         status: { $ref: "#/components/schemas/HealthIssueStatus" }
         reason: { $ref: "#/components/schemas/HealthIssueReason" }
+        targetTitle:
+          type: [string, "null"]
+          description: Target display title when readable by the caller; null for missing, cross-project, or unauthorized targets.
+        sourceTitle:
+          type: [string, "null"]
+          description: Source document context title.
+        blockExcerpt:
+          type: [string, "null"]
+          description: Plain-text excerpt of the source block when target is not masked as target_unavailable; null when masked.
     HealthContext:
       type: object
       additionalProperties: false
@@ -9825,6 +9836,9 @@ components:
           { $ref: "#/components/schemas/PublicationHealthReferenceType" }
         targetId: { type: string, minLength: 1 }
         reason: { $ref: "#/components/schemas/PublicationHealthReason" }
+        targetTitle: { type: [string, "null"] }
+        sourceTitle: { type: [string, "null"] }
+        blockExcerpt: { type: [string, "null"] }
     PublicationHealth:
       type: object
       additionalProperties: false
@@ -10952,6 +10966,7 @@ components:
         action: { type: string, enum: [submit, approve, return, archive] }
         revision: { $ref: "#/components/schemas/NullableRevisionNumber" }
         actorId: { $ref: "#/components/schemas/Id" }
+        actorDisplayName: { type: [string, "null"] }
         reason: { type: [string, "null"] }
         createdAt: { type: string, format: date-time }
     Editorial:
@@ -11260,6 +11275,15 @@ components:
         targetDocumentId:
           $ref: "#/components/schemas/Id"
           description: Present only when the caller can read the target Document.
+        targetTitle:
+          type: [string, "null"]
+          description: Target document title when readable by the caller; null when reason is target_unavailable.
+        sourceTitle:
+          type: [string, "null"]
+          description: Source document, FAQ question, or snippet display name.
+        blockExcerpt:
+          type: [string, "null"]
+          description: Plain-text excerpt of the source block when target is readable; null when reason is target_unavailable.
       if:
         properties:
           reason: { const: target_unavailable }
@@ -11657,12 +11681,14 @@ components:
             "snippetRevision":
               { "$ref": "#/components/schemas/RevisionNumber" },
             "documentId": { "$ref": "#/components/schemas/Id" },
+            "documentTitle": { "type": ["string", "null"] },
             "locale": { "$ref": "#/components/schemas/Locale" },
             "source":
               { "type": "string", "enum": ["working_copy", "revision"] },
             "revision":
               { "$ref": "#/components/schemas/NullableRevisionNumber" },
             "blockId": { "$ref": "#/components/schemas/Id" },
+            "blockExcerpt": { "type": ["string", "null"] },
             "pointer": { "type": "string", "pattern": "^/" },
           },
       }
@@ -11824,6 +11850,7 @@ components:
             "siteId": { "$ref": "#/components/schemas/Id" },
             "projectId": { "$ref": "#/components/schemas/Id" },
             "ownerUserId": { "$ref": "#/components/schemas/Id" },
+            "ownerDisplayName": { "type": ["string", "null"] },
             "lifecycle": { "$ref": "#/components/schemas/Lifecycle" },
             "servingState": { "$ref": "#/components/schemas/ServingState" },
             "currentPublicationId":
@@ -11935,6 +11962,7 @@ components:
         "properties":
           {
             "confirmedByUserId": { "$ref": "#/components/schemas/Id" },
+            "confirmedByDisplayName": { "type": ["string", "null"] },
             "confirmedAt": { "type": "string", "format": "date-time" },
             "covered":
               {
@@ -11955,6 +11983,7 @@ components:
           {
             "siteId": { "$ref": "#/components/schemas/Id" },
             "confirmedByUserId": { "$ref": "#/components/schemas/Id" },
+            "confirmedByDisplayName": { "type": ["string", "null"] },
             "confirmedAt": { "type": "string", "format": "date-time" },
             "covered":
               {
@@ -13400,15 +13429,23 @@ components:
               },
             "projectId": { "$ref": "#/components/schemas/Id" },
             "spaceId": { "$ref": "#/components/schemas/Id" },
+            "spaceName": { "type": ["string", "null"] },
             "documentId": { "$ref": "#/components/schemas/Id" },
             "faqId": { "$ref": "#/components/schemas/Id" },
             "apiDefinitionId": { "$ref": "#/components/schemas/Id" },
+            "apiDefinitionName": { "type": ["string", "null"] },
             "faqCategoryIds":
               {
                 "type": "array",
                 "description": "FAQ-only: active Project category memberships carried by the admin projection.",
                 "items": { "$ref": "#/components/schemas/Id" },
                 "uniqueItems": true,
+              },
+            "faqCategoryNames":
+              {
+                "type": "array",
+                "description": "FAQ-only: human-readable Project category names hydrated by Core.",
+                "items": { "type": "string" },
               },
             "locale": { "$ref": "#/components/schemas/Locale" },
             "editorialState":
@@ -13431,6 +13468,8 @@ components:
                 "type": "array",
                 "items": { "$ref": "#/components/schemas/Id" },
               },
+            "applicableProductVersionKeys":
+              { "type": "array", "items": { "type": "string" } },
             "ownerUserId": { "$ref": "#/components/schemas/NullableId" },
             "definitionRevision":
               { "$ref": "#/components/schemas/NullableRevisionNumber" },

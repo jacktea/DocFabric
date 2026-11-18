@@ -37,9 +37,11 @@ import {
 } from "../../editor/draftRecovery.ts";
 import {
   AsyncState,
+  CopyableId,
   FormField,
   Section,
   StatusBadge,
+  formatTruncatedId,
 } from "../patterns/index.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import {
@@ -1236,8 +1238,17 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                   <>
                     <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
                       <dt className="text-muted-foreground shrink-0">提交人</dt>
-                      <dd className="break-all text-right font-medium text-foreground">
-                        {submitDecision.actorId}
+                      <dd className="text-right font-medium text-foreground">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <span>
+                            {submitDecision.actorDisplayName ?? "已移除成员"}
+                          </span>
+                          <CopyableId
+                            value={submitDecision.actorId}
+                            label="提交人 ID"
+                            truncate={{ head: 8, tail: 4 }}
+                          />
+                        </div>
                       </dd>
                     </div>
                     <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
@@ -1288,7 +1299,16 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                   <dt className="text-muted-foreground shrink-0">适用版本</dt>
                   <dd className="text-right font-medium text-foreground">
                     {targetRev?.applicableProductVersionIds?.length
-                      ? targetRev.applicableProductVersionIds.join(", ")
+                      ? targetRev.applicableProductVersionIds
+                          .map((vid) => {
+                            const matched = snapshot.availableVersions?.find(
+                              (v) => v.versionId === vid,
+                            );
+                            return matched
+                              ? `${matched.key} · ${matched.name}`
+                              : formatTruncatedId(vid);
+                          })
+                          .join("、")
                       : "通用 (全部适用)"}
                   </dd>
                 </div>
@@ -1338,7 +1358,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                           {d.revision !== null ? `(r${d.revision})` : ""}
                         </span>
                         <span className="truncate text-muted-foreground">
-                          {d.actorId}
+                          {d.actorDisplayName ?? "已移除成员"}
                         </span>
                       </div>
                       {d.reason && (

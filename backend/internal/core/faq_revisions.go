@@ -92,8 +92,11 @@ func (s *projectSession) faqEditorialRepresentation(id, locale, role string) (co
 	e.FaqId, e.Locale = id, locale
 	e.ApprovedRevision, e.ReviewRevision = revisionNullable(approved), revisionNullable(review)
 	e.Decisions = []coreapi.EditorialDecision{}
-	rows, err := s.tx.Query(s.ctx, `SELECT sequence_no,action,revision_no,actor_id,reason,created_at
- FROM faq_editorial_decisions WHERE faq_id=$1 AND locale=$2 ORDER BY sequence_no`, id, locale)
+	rows, err := s.tx.Query(s.ctx, `SELECT d.sequence_no,d.action,d.revision_no,d.actor_id,
+ COALESCE((SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN projects pr ON pr.id=f.project_id JOIN users u ON u.id=om.user_id WHERE om.organization_id=pr.organization_id AND om.user_id=d.actor_id), '已移除成员'),
+ d.reason,d.created_at
+ FROM faq_editorial_decisions d JOIN faqs f ON f.id=d.faq_id
+ WHERE d.faq_id=$1 AND d.locale=$2 ORDER BY d.sequence_no`, id, locale)
 	if err != nil {
 		return e, "", err
 	}
@@ -101,10 +104,12 @@ func (s *projectSession) faqEditorialRepresentation(id, locale, role string) (co
 	for rows.Next() {
 		var d coreapi.EditorialDecision
 		var revision *int
+		var actorDisplayName string
 		var reason *string
-		if err = rows.Scan(&d.Sequence, &d.Action, &revision, &d.ActorId, &reason, &d.CreatedAt); err != nil {
+		if err = rows.Scan(&d.Sequence, &d.Action, &revision, &d.ActorId, &actorDisplayName, &reason, &d.CreatedAt); err != nil {
 			return e, "", err
 		}
+		d.ActorDisplayName = nullable.NewNullableWithValue(actorDisplayName)
 		d.Revision = revisionNullable(revision)
 		d.Reason = nullable.NewNullNullable[string]()
 		if reason != nil {

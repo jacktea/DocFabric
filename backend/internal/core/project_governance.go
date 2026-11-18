@@ -424,7 +424,7 @@ func (s *projectSession) governanceHealth(entries map[string]*governanceEntry, i
 			return leftRevision < rightRevision
 		})
 		for _, source := range sources {
-			_, summary, _, healthErr := resolver.checkContext(source.body, source.locale)
+			_, summary, _, healthErr := resolver.checkContext(source.body, source.locale, source.title)
 			if healthErr != nil {
 				return healthErr
 			}

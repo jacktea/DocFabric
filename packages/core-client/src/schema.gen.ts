@@ -2773,6 +2773,7 @@ export interface components {
       publicationId: components["schemas"]["NullableId"];
       buildId: components["schemas"]["NullableId"];
       deactivatedByUserId: components["schemas"]["Id"];
+      deactivatedByDisplayName?: string | null;
       /** Format: date-time */
       deactivatedAt: string;
       reason: string;
@@ -2936,6 +2937,7 @@ export interface components {
       projectId: components["schemas"]["Id"];
       buildNo?: number;
       createdByUserId: components["schemas"]["Id"];
+      createdByDisplayName?: string | null;
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -3423,6 +3425,12 @@ export interface components {
       operationId: string | null;
       status: components["schemas"]["HealthIssueStatus"];
       reason: components["schemas"]["HealthIssueReason"];
+      /** @description Target display title when readable by the caller; null for missing, cross-project, or unauthorized targets. */
+      targetTitle?: string | null;
+      /** @description Source document context title. */
+      sourceTitle?: string | null;
+      /** @description Plain-text excerpt of the source block when target is not masked as target_unavailable; null when masked. */
+      blockExcerpt?: string | null;
     };
     /** @description One current-content context. working_copy is the mutable WorkingCopy; revision is a current reviewRevision or approvedRevision. A Revision that is both appears once. Historical Revisions that are no longer current are not scanned. */
     HealthContext: {
@@ -3465,6 +3473,9 @@ export interface components {
       referenceType: components["schemas"]["PublicationHealthReferenceType"];
       targetId: string;
       reason: components["schemas"]["PublicationHealthReason"];
+      targetTitle?: string | null;
+      sourceTitle?: string | null;
+      blockExcerpt?: string | null;
     };
     /** @description Audit of one immutable Publication artifact. The validator reads only the stored manifest and immutable FAQ payloads; it never resolves against current content, never repairs the snapshot and never builds or activates. status is healthy when no closure issue exists. */
     PublicationHealth: {
@@ -3986,6 +3997,7 @@ export interface components {
       action: "submit" | "approve" | "return" | "archive";
       revision: components["schemas"]["NullableRevisionNumber"];
       actorId: components["schemas"]["Id"];
+      actorDisplayName?: string | null;
       reason: string | null;
       /** Format: date-time */
       createdAt: string;
@@ -4140,6 +4152,12 @@ export interface components {
         | "anchor_missing";
       /** @description Present only when the caller can read the target Document. */
       targetDocumentId?: components["schemas"]["Id"];
+      /** @description Target document title when readable by the caller; null when reason is target_unavailable. */
+      targetTitle?: string | null;
+      /** @description Source document, FAQ question, or snippet display name. */
+      sourceTitle?: string | null;
+      /** @description Plain-text excerpt of the source block when target is readable; null when reason is target_unavailable. */
+      blockExcerpt?: string | null;
     };
     PreconditionRequiredProblem: {
       /** @constant */
@@ -4323,11 +4341,13 @@ export interface components {
       snippetId: components["schemas"]["Id"];
       snippetRevision: components["schemas"]["RevisionNumber"];
       documentId: components["schemas"]["Id"];
+      documentTitle?: string | null;
       locale: components["schemas"]["Locale"];
       /** @enum {string} */
       source: "working_copy" | "revision";
       revision: components["schemas"]["NullableRevisionNumber"];
       blockId: components["schemas"]["Id"];
+      blockExcerpt?: string | null;
       pointer: string;
     } & unknown;
     ApproveSnippetRevision: {
@@ -4369,6 +4389,7 @@ export interface components {
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
       ownerUserId: components["schemas"]["Id"];
+      ownerDisplayName?: string | null;
       lifecycle: components["schemas"]["Lifecycle"];
       servingState: components["schemas"]["ServingState"];
       currentPublicationId: components["schemas"]["NullableId"];
@@ -4421,6 +4442,7 @@ export interface components {
     );
     SiteAudienceConfirmation: {
       confirmedByUserId: components["schemas"]["Id"];
+      confirmedByDisplayName?: string | null;
       /** Format: date-time */
       confirmedAt: string;
       covered: components["schemas"]["SiteAudienceCoverage"][];
@@ -4428,6 +4450,7 @@ export interface components {
     SiteAudienceConfirmationRecord: {
       siteId: components["schemas"]["Id"];
       confirmedByUserId: components["schemas"]["Id"];
+      confirmedByDisplayName?: string | null;
       /** Format: date-time */
       confirmedAt: string;
       covered: components["schemas"]["SiteAudienceCoverage"][];
@@ -4818,11 +4841,15 @@ export interface components {
       kind: "document" | "faq" | "api_contract" | "snippet";
       projectId: components["schemas"]["Id"];
       spaceId?: components["schemas"]["Id"];
+      spaceName?: string | null;
       documentId?: components["schemas"]["Id"];
       faqId?: components["schemas"]["Id"];
       apiDefinitionId?: components["schemas"]["Id"];
+      apiDefinitionName?: string | null;
       /** @description FAQ-only: active Project category memberships carried by the admin projection. */
       faqCategoryIds?: components["schemas"]["Id"][];
+      /** @description FAQ-only: human-readable Project category names hydrated by Core. */
+      faqCategoryNames?: string[];
       locale?: components["schemas"]["Locale"];
       /** @enum {string} */
       editorialState?: "draft" | "in_review" | "approved" | "archived";
@@ -4834,6 +4861,7 @@ export interface components {
       reviewRevision?: components["schemas"]["NullableRevisionNumber"];
       audience?: components["schemas"]["Audience"];
       applicableProductVersionIds: components["schemas"]["Id"][];
+      applicableProductVersionKeys?: string[];
       ownerUserId?: components["schemas"]["NullableId"];
       definitionRevision?: components["schemas"]["NullableRevisionNumber"];
       apiVersion?: string;

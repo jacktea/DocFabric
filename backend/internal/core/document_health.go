@@ -137,20 +137,32 @@ func kdocHealthRefs(body any) []healthRef {
 
 type documentResolution struct {
 	reason coreapi.HealthIssueReason
+	title  string
 	body   map[string]any
 }
 
 type apiResolution struct {
 	reason   coreapi.HealthIssueReason
+	name     string
 	document *string
+}
+
+type snippetResolution struct {
+	reason coreapi.HealthIssueReason
+	title  string
+}
+
+type assetResolution struct {
+	reason coreapi.HealthIssueReason
+	title  string
 }
 
 type healthResolver struct {
 	s             *projectSession
 	project       string
 	documents     map[string]documentResolution
-	snippets      map[string]coreapi.HealthIssueReason
-	assets        map[string]coreapi.HealthIssueReason
+	snippets      map[string]snippetResolution
+	assets        map[string]assetResolution
 	apis          map[string]apiResolution
 	contractCache map[string]map[string]bool
 }
@@ -158,10 +170,28 @@ type healthResolver struct {
 func newHealthResolver(s *projectSession, project string) *healthResolver {
 	return &healthResolver{
 		s: s, project: project,
-		documents: map[string]documentResolution{}, snippets: map[string]coreapi.HealthIssueReason{},
-		assets: map[string]coreapi.HealthIssueReason{}, apis: map[string]apiResolution{},
+		documents: map[string]documentResolution{}, snippets: map[string]snippetResolution{},
+		assets: map[string]assetResolution{}, apis: map[string]apiResolution{},
 		contractCache: map[string]map[string]bool{},
 	}
+}
+
+func (r *healthResolver) readableDocumentTitle(target, locale string) (string, error) {
+	var title string
+	if locale != "" {
+		err := r.s.tx.QueryRow(r.s.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 AND locale=$2`, target, locale).Scan(&title)
+		if err == nil {
+			return title, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", err
+		}
+	}
+	err := r.s.tx.QueryRow(r.s.ctx, `SELECT title FROM document_working_copies WHERE document_id=$1 ORDER BY locale COLLATE "C" LIMIT 1`, target).Scan(&title)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return title, err
 }
 
 // document resolves a documentRef target under the current principal's
@@ -188,6 +218,11 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 		resolution.reason = coreapi.TargetUnavailable
 	case row.projectArchived || row.spaceArchived:
 		resolution.reason = coreapi.TargetArchived
+		title, titleErr := r.readableDocumentTitle(target, locale)
+		if titleErr != nil {
+			return resolution, titleErr
+		}
+		resolution.title = title
 	default:
 		var state string
 		var approved *int
@@ -196,15 +231,31 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			resolution.reason = coreapi.TargetLocaleMissing
+			title, titleErr := r.readableDocumentTitle(target, "")
+			if titleErr != nil {
+				return resolution, titleErr
+			}
+			resolution.title = title
 		case err != nil:
 			return resolution, err
 		case state == "archived":
 			resolution.reason = coreapi.TargetArchived
+			title, titleErr := r.readableDocumentTitle(target, locale)
+			if titleErr != nil {
+				return resolution, titleErr
+			}
+			resolution.title = title
 		case approved == nil:
 			resolution.reason = coreapi.TargetUnapproved
+			title, titleErr := r.readableDocumentTitle(target, locale)
+			if titleErr != nil {
+				return resolution, titleErr
+			}
+			resolution.title = title
 		default:
+			var title string
 			var raw []byte
-			err = r.s.tx.QueryRow(r.s.ctx, "SELECT body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", target, locale, *approved).Scan(&raw)
+			err = r.s.tx.QueryRow(r.s.ctx, "SELECT title,body FROM document_revisions WHERE document_id=$1 AND locale=$2 AND revision_no=$3", target, locale, *approved).Scan(&title, &raw)
 			if err != nil {
 				return resolution, err
 			}
@@ -212,6 +263,7 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 			if err = json.Unmarshal(raw, &body); err != nil {
 				return resolution, err
 			}
+			resolution.title = title
 			resolution.body = body
 		}
 	}
@@ -219,87 +271,106 @@ func (r *healthResolver) document(target, locale string) (documentResolution, er
 	return resolution, nil
 }
 
-func (r *healthResolver) snippet(id string, revision int, locale string) (coreapi.HealthIssueReason, error) {
+func (r *healthResolver) snippet(id string, revision int, locale string) (snippetResolution, error) {
 	key := id + "\x00" + strconv.Itoa(revision) + "\x00" + locale
-	if reason, ok := r.snippets[key]; ok {
-		return reason, nil
+	if res, ok := r.snippets[key]; ok {
+		return res, nil
 	}
+	var name string
+	var rev *int
 	var approved *time.Time
-	err := r.s.tx.QueryRow(r.s.ctx, `SELECT r.approved_at FROM snippets n
- JOIN snippet_revisions r ON r.snippet_id=n.id
- WHERE n.id=$1 AND n.project_id=$2 AND r.revision_no=$3 AND r.locale=$4`, id, r.project, revision, locale).Scan(&approved)
-	reason := coreapi.HealthIssueReason("")
+	err := r.s.tx.QueryRow(r.s.ctx, `SELECT n.name,r.revision_no,r.approved_at FROM snippets n
+ LEFT JOIN snippet_revisions r ON r.snippet_id=n.id AND r.revision_no=$3 AND r.locale=$4
+ WHERE n.id=$1 AND n.project_id=$2`, id, r.project, revision, locale).Scan(&name, &rev, &approved)
+	res := snippetResolution{}
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		reason = coreapi.RevisionMissing
+		res.reason = coreapi.RevisionMissing
 	case err != nil:
-		return reason, err
+		return res, err
+	case rev == nil:
+		res.reason = coreapi.RevisionMissing
+		res.title = name
 	case approved == nil:
-		reason = coreapi.RevisionUnapproved
+		res.reason = coreapi.RevisionUnapproved
+		res.title = name
+	default:
+		res.title = name
 	}
-	r.snippets[key] = reason
-	return reason, nil
+	r.snippets[key] = res
+	return res, nil
 }
 
-func (r *healthResolver) asset(id string) (coreapi.HealthIssueReason, error) {
-	if reason, ok := r.assets[id]; ok {
-		return reason, nil
+func (r *healthResolver) asset(id string) (assetResolution, error) {
+	if res, ok := r.assets[id]; ok {
+		return res, nil
 	}
+	var name string
 	var exists bool
-	err := r.s.tx.QueryRow(r.s.ctx, `SELECT EXISTS(SELECT 1 FROM assets a JOIN asset_versions v ON v.asset_id=a.id
- WHERE a.id=$1 AND a.project_id=$2)`, id, r.project).Scan(&exists)
+	err := r.s.tx.QueryRow(r.s.ctx, `SELECT a.name, EXISTS(SELECT 1 FROM asset_versions v WHERE v.asset_id=a.id) FROM assets a
+ WHERE a.id=$1 AND a.project_id=$2`, id, r.project).Scan(&name, &exists)
+	res := assetResolution{}
+	if errors.Is(err, pgx.ErrNoRows) {
+		res.reason = coreapi.AssetMissing
+		r.assets[id] = res
+		return res, nil
+	}
 	if err != nil {
-		return "", err
+		return res, err
 	}
-	reason := coreapi.HealthIssueReason("")
+	res.title = name
 	if !exists {
-		reason = coreapi.AssetMissing
+		res.reason = coreapi.AssetMissing
 	}
-	r.assets[id] = reason
-	return reason, nil
+	r.assets[id] = res
+	return res, nil
 }
 
-func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason, error) {
+func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason, string, error) {
 	resolution, ok := r.apis[id]
 	if !ok {
-		var lifecycle string
+		var name, lifecycle string
 		var revision *int
 		var validation, document *string
-		err := r.s.tx.QueryRow(r.s.ctx, `SELECT d.lifecycle,r.revision_no,r.validation->>'state',r.document
+		err := r.s.tx.QueryRow(r.s.ctx, `SELECT d.name,d.lifecycle,r.revision_no,r.validation->>'state',r.document
  FROM api_definitions d
  LEFT JOIN LATERAL (
    SELECT revision_no,validation,document FROM api_definition_revisions
    WHERE api_definition_id=d.id ORDER BY revision_no DESC LIMIT 1
  ) r ON true
- WHERE d.id=$1 AND d.project_id=$2`, id, r.project).Scan(&lifecycle, &revision, &validation, &document)
+ WHERE d.id=$1 AND d.project_id=$2`, id, r.project).Scan(&name, &lifecycle, &revision, &validation, &document)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			resolution.reason = coreapi.TargetUnavailable
 		case err != nil:
-			return "", err
+			return "", "", err
 		case lifecycle == "archived":
 			resolution.reason = coreapi.TargetArchived
+			resolution.name = name
 		case revision == nil:
 			resolution.reason = coreapi.RevisionMissing
+			resolution.name = name
 		case validation != nil && *validation == "invalid":
 			resolution.reason = coreapi.RevisionInvalid
+			resolution.name = name
 		default:
+			resolution.name = name
 			resolution.document = document
 		}
 		r.apis[id] = resolution
 	}
 	if resolution.reason != "" || operationID == "" {
-		return resolution.reason, nil
+		return resolution.reason, resolution.name, nil
 	}
 	operations, cached := r.contractCache[id]
 	if !cached {
 		operations = map[string]bool{}
 		if resolution.document == nil {
-			return coreapi.RevisionInvalid, nil
+			return coreapi.RevisionInvalid, resolution.name, nil
 		}
 		contract, err := openapiimport.Contract(*resolution.document)
 		if err != nil {
-			return coreapi.RevisionInvalid, nil
+			return coreapi.RevisionInvalid, resolution.name, nil
 		}
 		for _, operation := range contract.Operations {
 			if !operation.OperationId.IsNull() {
@@ -310,12 +381,12 @@ func (r *healthResolver) api(id, operationID string) (coreapi.HealthIssueReason,
 		r.contractCache[id] = operations
 	}
 	if !operations[operationID] {
-		return coreapi.OperationMissing, nil
+		return coreapi.OperationMissing, resolution.name, nil
 	}
-	return "", nil
+	return "", resolution.name, nil
 }
 
-func healthIssue(ref healthRef, reason coreapi.HealthIssueReason, status coreapi.HealthIssueStatus) coreapi.HealthIssue {
+func healthIssue(ref healthRef, reason coreapi.HealthIssueReason, status coreapi.HealthIssueStatus, sourceTitle, targetTitle string, sourceBody any) coreapi.HealthIssue {
 	anchor := nullable.NewNullNullable[string]()
 	if ref.anchor != "" {
 		anchor = nullable.NewNullableWithValue(ref.anchor)
@@ -324,15 +395,25 @@ func healthIssue(ref healthRef, reason coreapi.HealthIssueReason, status coreapi
 	if ref.operationID != "" {
 		operation = nullable.NewNullableWithValue(ref.operationID)
 	}
+	// Strict permission-mask invariant: absent, cross-Project, and
+	// caller-unreadable targets must stay indistinguishable, with both
+	// targetTitle and blockExcerpt masked to null.
+	maskedTargetTitle := nullable.NewNullNullable[string]()
+	maskedExcerpt := nullable.NewNullNullable[string]()
+	if reason != coreapi.TargetUnavailable {
+		maskedTargetTitle = nullableText(targetTitle)
+		maskedExcerpt = nullableText(extractBlockExcerpt(sourceBody, ref.blockID, ref.pointer))
+	}
 	return coreapi.HealthIssue{
 		Pointer: ref.pointer, BlockId: ref.blockID,
 		ReferenceType: ref.referenceType, TargetId: ref.targetID,
 		Anchor: anchor, OperationId: operation, Status: status, Reason: reason,
+		SourceTitle: nullableText(sourceTitle), TargetTitle: maskedTargetTitle, BlockExcerpt: maskedExcerpt,
 	}
 }
 
 // checkContext emits only problem references and returns the complete counts.
-func (r *healthResolver) checkContext(body any, locale string) ([]coreapi.HealthIssue, coreapi.HealthIssueSummary, bool, error) {
+func (r *healthResolver) checkContext(body any, locale, sourceTitle string) ([]coreapi.HealthIssue, coreapi.HealthIssueSummary, bool, error) {
 	refs := kdocHealthRefs(body)
 	issues := []coreapi.HealthIssue{}
 	summary := coreapi.HealthIssueSummary{}
@@ -349,38 +430,38 @@ func (r *healthResolver) checkContext(body any, locale string) ([]coreapi.Health
 				reason = coreapi.AnchorMissing
 			}
 			if reason != "" {
-				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken))
+				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken, sourceTitle, resolution.title, body))
 			}
 		case coreapi.HealthReferenceTypeSnippetReference:
-			reason, err := r.snippet(ref.targetID, ref.revision, locale)
+			res, err := r.snippet(ref.targetID, ref.revision, locale)
 			if err != nil {
 				return nil, summary, false, err
 			}
-			if reason != "" {
-				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken))
+			if res.reason != "" {
+				issues = append(issues, healthIssue(ref, res.reason, coreapi.HealthIssueStatusBroken, sourceTitle, res.title, body))
 			}
 		case coreapi.HealthReferenceTypeAssetReference:
-			reason, err := r.asset(ref.targetID)
+			res, err := r.asset(ref.targetID)
 			if err != nil {
 				return nil, summary, false, err
 			}
-			if reason != "" {
-				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken))
+			if res.reason != "" {
+				issues = append(issues, healthIssue(ref, res.reason, coreapi.HealthIssueStatusBroken, sourceTitle, res.title, body))
 			}
 		case coreapi.HealthReferenceTypeApiReference:
-			reason, err := r.api(ref.targetID, ref.operationID)
+			reason, title, err := r.api(ref.targetID, ref.operationID)
 			if err != nil {
 				return nil, summary, false, err
 			}
 			if reason != "" {
-				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken))
+				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken, sourceTitle, title, body))
 			}
 		case coreapi.HealthReferenceTypeBlockLink:
 			if ref.targetID == "" || !hasBlockId(bodyMap(body), ref.targetID) {
-				issues = append(issues, healthIssue(ref, coreapi.AnchorMissing, coreapi.HealthIssueStatusBroken))
+				issues = append(issues, healthIssue(ref, coreapi.AnchorMissing, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
 			}
 		case coreapi.HealthReferenceTypeExternalLink:
-			issues = append(issues, healthIssue(ref, coreapi.ExternalNotChecked, coreapi.HealthIssueStatusUnverified))
+			issues = append(issues, healthIssue(ref, coreapi.ExternalNotChecked, coreapi.HealthIssueStatusUnverified, sourceTitle, "", body))
 		}
 	}
 	for _, issue := range issues {
@@ -408,6 +489,7 @@ type healthContextSource struct {
 	kind     coreapi.HealthContextKind
 	locale   string
 	revision *int
+	title    string
 	body     any
 }
 
@@ -443,7 +525,7 @@ func (s *projectSession) documentHealth(id string) (*projectResponse, error) {
 	contexts := make([]coreapi.HealthContext, 0, len(sources))
 	total := coreapi.HealthIssueSummary{}
 	for _, source := range sources {
-		issues, summary, truncated, err := resolver.checkContext(source.body, source.locale)
+		issues, summary, truncated, err := resolver.checkContext(source.body, source.locale, source.title)
 		if err != nil {
 			return nil, err
 		}
@@ -470,21 +552,21 @@ func (s *projectSession) documentHealth(id string) (*projectResponse, error) {
 // Revision once, ordered by kind, Locale and Revision. Historical Revisions
 // that are no longer current are not scanned.
 func (s *projectSession) healthSources(id string) ([]healthContextSource, error) {
-	rows, err := s.tx.Query(s.ctx, `SELECT w.locale,w.body,v.review_revision,v.approved_revision
+	rows, err := s.tx.Query(s.ctx, `SELECT w.locale,w.title,w.body,v.review_revision,v.approved_revision
  FROM document_working_copies w JOIN document_variants v USING(document_id,locale)
  WHERE w.document_id=$1 ORDER BY w.locale COLLATE "C"`, id)
 	if err != nil {
 		return nil, err
 	}
 	type variantRow struct {
-		locale           string
+		locale, title    string
 		body             []byte
 		review, approved *int
 	}
 	variants := []variantRow{}
 	for rows.Next() {
 		var row variantRow
-		if err = rows.Scan(&row.locale, &row.body, &row.review, &row.approved); err != nil {
+		if err = rows.Scan(&row.locale, &row.title, &row.body, &row.review, &row.approved); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -501,16 +583,17 @@ func (s *projectSession) healthSources(id string) ([]healthContextSource, error)
 		if err = json.Unmarshal(row.body, &body); err != nil {
 			return nil, err
 		}
-		sources = append(sources, healthContextSource{kind: coreapi.HealthContextKindWorkingCopy, locale: row.locale, body: body})
+		sources = append(sources, healthContextSource{kind: coreapi.HealthContextKindWorkingCopy, locale: row.locale, title: row.title, body: body})
 		seen := map[int]bool{}
 		for _, pointer := range []*int{row.review, row.approved} {
 			if pointer == nil || seen[*pointer] {
 				continue
 			}
 			seen[*pointer] = true
+			var revTitle string
 			var raw []byte
-			if err = s.tx.QueryRow(s.ctx, `SELECT body FROM document_revisions
- WHERE document_id=$1 AND locale=$2 AND revision_no=$3`, id, row.locale, *pointer).Scan(&raw); err != nil {
+			if err = s.tx.QueryRow(s.ctx, `SELECT title,body FROM document_revisions
+ WHERE document_id=$1 AND locale=$2 AND revision_no=$3`, id, row.locale, *pointer).Scan(&revTitle, &raw); err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
 					return nil, err
 				}
@@ -521,7 +604,7 @@ func (s *projectSession) healthSources(id string) ([]healthContextSource, error)
 				return nil, err
 			}
 			number := *pointer
-			sources = append(sources, healthContextSource{kind: coreapi.HealthContextKindRevision, locale: row.locale, revision: &number, body: revisionBody})
+			sources = append(sources, healthContextSource{kind: coreapi.HealthContextKindRevision, locale: row.locale, revision: &number, title: revTitle, body: revisionBody})
 		}
 	}
 	sort.SliceStable(sources, func(i, j int) bool {

@@ -24,21 +24,25 @@ type siteRow struct {
 	version string
 }
 
-const selectSite = `SELECT id,project_id,owner_user_id,lifecycle,serving_state,current_publication_id,(SELECT p.snapshot_no FROM publications p WHERE p.id=sites.current_publication_id AND p.site_id=sites.id),draft,metadata_version FROM sites`
+const selectSite = `SELECT id,project_id,owner_user_id,
+ COALESCE((SELECT NULLIF(btrim(u.display_name),'') FROM organization_memberships om JOIN projects pr ON pr.id=sites.project_id JOIN users u ON u.id=om.user_id WHERE om.organization_id=pr.organization_id AND om.user_id=sites.owner_user_id), '已移除成员'),
+ lifecycle,serving_state,current_publication_id,(SELECT p.snapshot_no FROM publications p WHERE p.id=sites.current_publication_id AND p.site_id=sites.id),draft,metadata_version FROM sites`
 
 var sitePathPattern = regexp.MustCompile(`^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$`)
 var siteThemePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 
 func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	var r siteRow
+	var ownerDisplayName string
 	var publication *string
 	var snapshotNo *int
 	var draft []byte
 	var serving string
-	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &r.site.Lifecycle, &serving, &publication, &snapshotNo, &draft, &r.version)
+	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &ownerDisplayName, &r.site.Lifecycle, &serving, &publication, &snapshotNo, &draft, &r.version)
 	if err != nil {
 		return r, err
 	}
+	r.site.OwnerDisplayName = nullable.NewNullableWithValue(ownerDisplayName)
 	r.site.ServingState = coreapi.ServingState(serving)
 	if err = json.Unmarshal(draft, &r.site.Draft); err != nil {
 		return r, err
@@ -221,6 +225,11 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 			original.Authorization = p.Authorization
 			savedTag = `"` + digest(savedTag+string(p.Authorization.Role)) + `"`
 		}
+		if original.OwnerDisplayName.IsNull() {
+			if name, e := s.resolveMemberDisplayName(p.OrganizationId, string(original.OwnerUserId)); e == nil {
+				original.OwnerDisplayName = nullable.NewNullableWithValue(name)
+			}
+		}
 		return &projectResponse{status: 201, body: original, etag: savedTag}, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -279,6 +288,11 @@ func (s *projectSession) site(id, op string) (*projectResponse, error) {
 			return reject, err
 		}
 		r.site.OwnerUserId = owner
+		ownerName, err := s.resolveMemberDisplayName(p.OrganizationId, owner)
+		if err != nil {
+			return nil, err
+		}
+		r.site.OwnerDisplayName = nullable.NewNullableWithValue(ownerName)
 	} else {
 		d, reject, e := s.validateSiteDraft(project)
 		if reject != nil || e != nil {

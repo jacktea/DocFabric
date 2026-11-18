@@ -471,9 +471,9 @@ export const FaqManagementView: React.FC<FaqManagementViewProps> = ({
       header: "FAQ 分类",
       cell: (hit) =>
         categoryChips(
-          (hit.faqCategoryIds ?? []).map((id) => ({
+          (hit.faqCategoryIds ?? []).map((id, idx) => ({
             id,
-            label: categoryNames.get(id) ?? id,
+            label: categoryNames.get(id) ?? hit.faqCategoryNames?.[idx] ?? id,
           })),
         ),
     },

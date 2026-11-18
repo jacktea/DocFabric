@@ -267,6 +267,11 @@ function issue(
     | "external_not_checked",
   anchor: string | null = null,
   operationId: string | null = null,
+  extras?: {
+    targetTitle?: string | null;
+    sourceTitle?: string | null;
+    blockExcerpt?: string | null;
+  },
 ): DocumentHealth["contexts"][number]["issues"][number] {
   return {
     pointer,
@@ -277,6 +282,7 @@ function issue(
     operationId,
     status,
     reason,
+    ...(extras ?? {}),
   };
 }
 
@@ -318,6 +324,13 @@ export function fixtureGovernanceHealth(
               "doc-archived",
               "broken",
               "target_unavailable",
+              null,
+              null,
+              {
+                targetTitle: null,
+                sourceTitle: "用户与角色权限配置指南",
+                blockExcerpt: null,
+              },
             ),
             issue(
               "/content/5",
@@ -326,6 +339,13 @@ export function fixtureGovernanceHealth(
               "asset-missing",
               "broken",
               "asset_missing",
+              null,
+              null,
+              {
+                targetTitle: null,
+                sourceTitle: "用户与角色权限配置指南",
+                blockExcerpt: "参见角色授权矩阵示意图",
+              },
             ),
             issue(
               "/content/7/content/0/marks/0",
@@ -334,6 +354,13 @@ export function fixtureGovernanceHealth(
               "https://example.com/guide",
               "unverified",
               "external_not_checked",
+              null,
+              null,
+              {
+                targetTitle: "https://example.com/guide",
+                sourceTitle: "用户与角色权限配置指南",
+                blockExcerpt: "外部合规参考文档链接",
+              },
             ),
           ],
           issuesTruncated: false,

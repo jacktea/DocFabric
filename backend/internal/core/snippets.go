@@ -593,15 +593,15 @@ func (s *projectSession) snippetReferences(n coreapi.Snippet, org string, q url.
 		if deny != nil {
 			continue
 		}
-		bodies, e := s.tx.Query(s.ctx, `SELECT locale,'working_copy'::text,NULL::bigint,body FROM document_working_copies WHERE document_id=$1 UNION ALL SELECT locale,'revision'::text,revision_no,body FROM document_revisions WHERE document_id=$1`, id)
+		bodies, e := s.tx.Query(s.ctx, `SELECT locale,'working_copy'::text,NULL::bigint,title,body FROM document_working_copies WHERE document_id=$1 UNION ALL SELECT locale,'revision'::text,revision_no,title,body FROM document_revisions WHERE document_id=$1`, id)
 		if e != nil {
 			return nil, e
 		}
 		for bodies.Next() {
-			var locale, source string
+			var locale, source, title string
 			var revision *int
 			var raw []byte
-			if err = bodies.Scan(&locale, &source, &revision, &raw); err != nil {
+			if err = bodies.Scan(&locale, &source, &revision, &title, &raw); err != nil {
 				bodies.Close()
 				return nil, err
 			}
@@ -612,7 +612,14 @@ func (s *projectSession) snippetReferences(n coreapi.Snippet, org string, q url.
 			}
 			for _, ref := range snippetOccurrences(body) {
 				if ref.id == n.SnippetId {
-					items = append(items, coreapi.SnippetReference{SnippetId: n.SnippetId, SnippetRevision: ref.revision, DocumentId: id, Locale: locale, Source: coreapi.SnippetReferenceSource(source), Revision: revisionNullable(revision), BlockId: ref.block, Pointer: ref.pointer})
+					items = append(items, coreapi.SnippetReference{
+						SnippetId: n.SnippetId, SnippetRevision: ref.revision,
+						DocumentId: id, DocumentTitle: nullableText(title),
+						Locale: locale, Source: coreapi.SnippetReferenceSource(source),
+						Revision: revisionNullable(revision),
+						BlockId:  ref.block, BlockExcerpt: nullableText(extractBlockExcerpt(body, ref.block, ref.pointer)),
+						Pointer: ref.pointer,
+					})
 				}
 			}
 		}

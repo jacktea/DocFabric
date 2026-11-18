@@ -1,4 +1,5 @@
 import type { components } from "@docfabric/core-client";
+import { formatTruncatedId } from "../patterns/patternHelpers.ts";
 
 type Schemas = components["schemas"];
 export type SiteSource = Schemas["SiteSource"];
@@ -32,14 +33,17 @@ export function scopeLabel(
 ): string {
   if (source.kind === "api_definition") {
     const id = source.apiDefinitionId ?? "";
-    return `API 定义 · ${definitionName?.(id) ?? (id || "未选择定义")}`;
+    return `API 定义 · ${definitionName?.(id) ?? (id ? formatTruncatedId(id) : "未选择定义")}`;
   }
   if (source.kind === "faq_category") {
-    return `独立 FAQ 分类 · ${categoryName?.(source.categoryId ?? "") ?? source.categoryId ?? "未选择分类"}`;
+    const id = source.categoryId ?? "";
+    return `独立 FAQ 分类 · ${categoryName?.(id) ?? (id ? formatTruncatedId(id) : "未选择分类")}`;
   }
-  const space = spaceName(source.spaceId ?? "") ?? source.spaceId ?? "";
+  const spaceId = source.spaceId ?? "";
+  const space =
+    spaceName(spaceId) ?? (spaceId ? formatTruncatedId(spaceId) : "");
   if (source.kind === "space" || !source.collectionId) return space;
-  return `${space} / ${collectionName(source.collectionId) ?? source.collectionId}`;
+  return `${space} / ${collectionName(source.collectionId) ?? formatTruncatedId(source.collectionId)}`;
 }
 
 /** Per-source one-line resolution note; archived sources are excluded loudly. */

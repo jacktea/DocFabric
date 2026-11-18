@@ -386,7 +386,73 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		return problem("SEARCH_UNAVAILABLE"), nil
 	}
 
-	// 8. Transform hits and assemble response
+	// 8. Hydrate readable metadata (spaces, API definitions, FAQ categories,
+	// product version keys) within the active Core transaction after
+	// permission-scoped Meilisearch filtering, then assemble response.
+	spaceNames := map[string]string{}
+	apiNames := map[string]string{}
+	categoryNames := map[string]string{}
+	versionKeys := map[string]string{}
+	spaceIDSet := map[string]bool{}
+	apiIDSet := map[string]bool{}
+	categoryIDSet := map[string]bool{}
+	versionIDSet := map[string]bool{}
+	for _, hit := range searchResult.Hits {
+		if hit.SpaceID != "" {
+			spaceIDSet[hit.SpaceID] = true
+		}
+		if hit.APIDefinitionID != "" {
+			apiIDSet[hit.APIDefinitionID] = true
+		}
+		for _, cid := range hit.FaqCategoryIDs {
+			if cid != "" {
+				categoryIDSet[cid] = true
+			}
+		}
+		for _, vid := range hit.ApplicableProductVersion {
+			if vid != "" {
+				versionIDSet[vid] = true
+			}
+		}
+	}
+	mapKeys := func(m map[string]bool) []string {
+		out := make([]string, 0, len(m))
+		for k := range m {
+			out = append(out, k)
+		}
+		return out
+	}
+	loadPairs := func(query string, ids []string, target map[string]string) error {
+		if len(ids) == 0 {
+			return nil
+		}
+		rows, qErr := tx.Query(ctx, query, r.ProjectId, ids)
+		if qErr != nil {
+			return qErr
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id, label string
+			if qErr = rows.Scan(&id, &label); qErr != nil {
+				return qErr
+			}
+			target[id] = label
+		}
+		return rows.Err()
+	}
+	if err = loadPairs(`SELECT id,name FROM spaces WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(spaceIDSet), spaceNames); err != nil {
+		return nil, err
+	}
+	if err = loadPairs(`SELECT id,name FROM api_definitions WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(apiIDSet), apiNames); err != nil {
+		return nil, err
+	}
+	if err = loadPairs(`SELECT id,name FROM faq_categories WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(categoryIDSet), categoryNames); err != nil {
+		return nil, err
+	}
+	if err = loadPairs(`SELECT id,key FROM project_versions WHERE project_id=$1 AND id=ANY($2::text[])`, mapKeys(versionIDSet), versionKeys); err != nil {
+		return nil, err
+	}
+
 	items := make([]coreapi.ProjectSearchHit, 0, len(searchResult.Hits))
 	for _, hit := range searchResult.Hits {
 		highTitle := hit.Title
@@ -437,14 +503,24 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		}
 
 		appVersions := make([]coreapi.Id, len(hit.ApplicableProductVersion))
+		appVersionKeys := make([]string, len(hit.ApplicableProductVersion))
 		for i, v := range hit.ApplicableProductVersion {
 			appVersions[i] = coreapi.Id(v)
+			if k, ok := versionKeys[v]; ok && k != "" {
+				appVersionKeys[i] = k
+			} else {
+				appVersionKeys[i] = v
+			}
 		}
 
 		var spaceID, documentID, faqID, apiDefinitionID *coreapi.Id
+		var spaceName, apiDefinitionName nullable.Nullable[string]
 		if hit.SpaceID != "" {
 			id := coreapi.Id(hit.SpaceID)
 			spaceID = &id
+			if name, ok := spaceNames[hit.SpaceID]; ok && name != "" {
+				spaceName = nullable.NewNullableWithValue(name)
+			}
 		}
 		if hit.DocumentID != "" {
 			id := coreapi.Id(hit.DocumentID)
@@ -453,18 +529,31 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		if hit.APIDefinitionID != "" {
 			id := coreapi.Id(hit.APIDefinitionID)
 			apiDefinitionID = &id
+			if name, ok := apiNames[hit.APIDefinitionID]; ok && name != "" {
+				apiDefinitionName = nullable.NewNullableWithValue(name)
+			} else if hit.Title != "" {
+				apiDefinitionName = nullable.NewNullableWithValue(hit.Title)
+			}
 		}
 		var faqCategoryIDs *[]coreapi.Id
+		var faqCategoryNames *[]string
 		if hit.Kind == "faq" {
 			if hit.FaqID != "" {
 				id := coreapi.Id(hit.FaqID)
 				faqID = &id
 			}
 			ids := make([]coreapi.Id, len(hit.FaqCategoryIDs))
+			names := make([]string, len(hit.FaqCategoryIDs))
 			for i, category := range hit.FaqCategoryIDs {
 				ids[i] = coreapi.Id(category)
+				if name, ok := categoryNames[category]; ok && name != "" {
+					names[i] = name
+				} else {
+					names[i] = category
+				}
 			}
 			faqCategoryIDs = &ids
+			faqCategoryNames = &names
 		}
 
 		// P6-T007: API hits are locale-neutral and carry revision metadata
@@ -518,31 +607,35 @@ func (a *API) searchProject(ctx context.Context, r coreapi.SearchProjectRequestO
 		}
 
 		item := coreapi.ProjectSearchHit{
-			IndexId:                     hit.IndexID,
-			DocumentKey:                 hit.DocumentKey,
-			Kind:                        coreapi.ProjectSearchHitKind(hit.Kind),
-			ProjectId:                   coreapi.Id(hit.ProjectID),
-			SpaceId:                     spaceID,
-			DocumentId:                  documentID,
-			FaqId:                       faqID,
-			FaqCategoryIds:              faqCategoryIDs,
-			ApiDefinitionId:             apiDefinitionID,
-			DefinitionRevision:          definitionRevision,
-			ApiVersion:                  apiVersion,
-			OpenapiVersion:              openapiVersion,
-			Lifecycle:                   lifecycle,
-			ValidationState:             validationState,
-			Locale:                      locale,
-			EditorialState:              editorialState,
-			WorkingCopyVersion:          workingCopyVersion,
-			ApprovedRevision:            approvedRev,
-			ReviewRevision:              reviewRev,
-			Title:                       hit.Title,
-			BodySnippet:                 bodySnippet,
-			Audience:                    audience,
-			ApplicableProductVersionIds: appVersions,
-			OwnerUserId:                 ownerUser,
-			UpdatedAt:                   updatedAt,
+			IndexId:                      hit.IndexID,
+			DocumentKey:                  hit.DocumentKey,
+			Kind:                         coreapi.ProjectSearchHitKind(hit.Kind),
+			ProjectId:                    coreapi.Id(hit.ProjectID),
+			SpaceId:                      spaceID,
+			SpaceName:                    spaceName,
+			DocumentId:                   documentID,
+			FaqId:                        faqID,
+			FaqCategoryIds:               faqCategoryIDs,
+			FaqCategoryNames:             faqCategoryNames,
+			ApiDefinitionId:              apiDefinitionID,
+			ApiDefinitionName:            apiDefinitionName,
+			DefinitionRevision:           definitionRevision,
+			ApiVersion:                   apiVersion,
+			OpenapiVersion:               openapiVersion,
+			Lifecycle:                    lifecycle,
+			ValidationState:              validationState,
+			Locale:                       locale,
+			EditorialState:               editorialState,
+			WorkingCopyVersion:           workingCopyVersion,
+			ApprovedRevision:             approvedRev,
+			ReviewRevision:               reviewRev,
+			Title:                        hit.Title,
+			BodySnippet:                  bodySnippet,
+			Audience:                     audience,
+			ApplicableProductVersionIds:  appVersions,
+			ApplicableProductVersionKeys: &appVersionKeys,
+			OwnerUserId:                  ownerUser,
+			UpdatedAt:                    updatedAt,
 			Highlights: coreapi.ProjectSearchHighlights{
 				Title:    highTitle,
 				BodyText: highBody,

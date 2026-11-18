@@ -20,11 +20,16 @@ import (
 // repairs, rebuilds or activates anything.
 
 type publicationClosure struct {
-	documents map[string]map[string]map[string]any // normalized locale -> documentId -> body
-	snippets  map[string]map[string]any            // snippetId/revision/locale -> entry
-	assets    map[string]int                       // assetId -> pinned version
-	apis      map[string]int                       // apiDefinitionId -> pinned definition revision
-	faqs      map[string]bool                      // faqId/locale -> manifest entry present
+	documents   map[string]map[string]map[string]any // normalized locale -> documentId -> body
+	docTitles   map[string]string                    // documentId -> title
+	snippets    map[string]map[string]any            // snippetId/revision/locale -> entry
+	snipTitles  map[string]string                    // snippetId -> name/title
+	assets      map[string]int                       // assetId -> pinned version
+	assetTitles map[string]string                    // assetId -> name
+	apis        map[string]int                       // apiDefinitionId -> pinned definition revision
+	apiTitles   map[string]string                    // apiDefinitionId -> name
+	faqs        map[string]bool                      // faqId/locale -> manifest entry present
+	faqTitles   map[string]string                    // faqId -> question
 }
 
 func manifestEntries(value any) []map[string]any {
@@ -63,17 +68,25 @@ func snippetBindingKey(snippetID string, revision int, locale string) string {
 
 func publicationHealthClosure(manifest map[string]any) *publicationClosure {
 	closure := &publicationClosure{
-		documents: map[string]map[string]map[string]any{},
-		snippets:  map[string]map[string]any{},
-		assets:    map[string]int{},
-		apis:      map[string]int{},
-		faqs:      map[string]bool{},
+		documents:   map[string]map[string]map[string]any{},
+		docTitles:   map[string]string{},
+		snippets:    map[string]map[string]any{},
+		snipTitles:  map[string]string{},
+		assets:      map[string]int{},
+		assetTitles: map[string]string{},
+		apis:        map[string]int{},
+		apiTitles:   map[string]string{},
+		faqs:        map[string]bool{},
+		faqTitles:   map[string]string{},
 	}
 	for _, entry := range manifestEntries(manifest["documents"]) {
 		target, _ := manifestLocale(entry)
 		key := normalizeLocale(target)
 		documentID, _ := entry["documentId"].(string)
 		body, _ := entry["body"].(map[string]any)
+		if title, _ := entry["title"].(string); title != "" && closure.docTitles[documentID] == "" {
+			closure.docTitles[documentID] = title
+		}
 		if closure.documents[key] == nil {
 			closure.documents[key] = map[string]map[string]any{}
 		}
@@ -82,19 +95,33 @@ func publicationHealthClosure(manifest map[string]any) *publicationClosure {
 	for _, entry := range manifestEntries(manifest["snippets"]) {
 		snippetID, _ := entry["snippetId"].(string)
 		locale, _ := entry["locale"].(string)
+		if name, _ := entry["name"].(string); name != "" && closure.snipTitles[snippetID] == "" {
+			closure.snipTitles[snippetID] = name
+		} else if title, _ := entry["title"].(string); title != "" && closure.snipTitles[snippetID] == "" {
+			closure.snipTitles[snippetID] = title
+		}
 		closure.snippets[snippetBindingKey(snippetID, manifestNumber(entry, "revision"), locale)] = entry
 	}
 	for _, entry := range manifestEntries(manifest["assets"]) {
 		assetID, _ := entry["assetId"].(string)
+		if name, _ := entry["name"].(string); name != "" && closure.assetTitles[assetID] == "" {
+			closure.assetTitles[assetID] = name
+		}
 		closure.assets[assetID] = manifestNumber(entry, "version")
 	}
 	for _, entry := range manifestEntries(manifest["apis"]) {
 		apiID, _ := entry["apiDefinitionId"].(string)
+		if name, _ := entry["name"].(string); name != "" && closure.apiTitles[apiID] == "" {
+			closure.apiTitles[apiID] = name
+		}
 		closure.apis[apiID] = manifestNumber(entry, "definitionRevision")
 	}
 	for _, entry := range manifestEntries(manifest["faqs"]) {
 		faqID, _ := entry["faqId"].(string)
 		target, _ := manifestLocale(entry)
+		if question, _ := entry["question"].(string); question != "" && closure.faqTitles[faqID] == "" {
+			closure.faqTitles[faqID] = question
+		}
 		closure.faqs[faqID+"\x00"+normalizeLocale(target)] = true
 	}
 	return closure
@@ -106,19 +133,37 @@ type publicationIssueCollector struct {
 	references int
 }
 
-func (c *publicationIssueCollector) add(pointer, target string, referenceType coreapi.PublicationHealthReferenceType, reason coreapi.PublicationHealthReason) {
+func (c *publicationIssueCollector) add(pointer, target string, referenceType coreapi.PublicationHealthReferenceType, reason coreapi.PublicationHealthReason, sourceTitle, targetTitle, blockExcerpt string) {
 	c.issues = append(c.issues, coreapi.PublicationHealthIssue{
 		Pointer: pointer, TargetId: target, ReferenceType: referenceType, Reason: reason,
+		SourceTitle:  nullableText(sourceTitle),
+		TargetTitle:  nullableText(targetTitle),
+		BlockExcerpt: nullableText(blockExcerpt),
 	})
 }
 
-func (c *publicationIssueCollector) checkBindings(prefix, locale, targetLocale string, body map[string]any, bindings map[string]any) {
+func blockIDFromPointer(pointer string) string {
+	if strings.HasPrefix(pointer, "/blocks/") {
+		return strings.TrimPrefix(pointer, "/blocks/")
+	}
+	return ""
+}
+
+func (c *publicationIssueCollector) checkBindings(prefix, locale, targetLocale, sourceTitle string, body map[string]any, bindings map[string]any) {
 	c.references += len(bindingEntries(bindings, "documents"))
 	checkFrozenDocumentReferences(c.closure, body, bindings, targetLocale, func(pointer, target string, reason coreapi.PublicationHealthReason) {
 		if target == "" {
 			target = prefix
 		}
-		c.add(prefix+pointer, target, coreapi.PublicationHealthReferenceTypeDocumentReference, reason)
+		targetTitle := ""
+		if reason != coreapi.MissingManifestDocument {
+			targetTitle = c.closure.docTitles[target]
+		}
+		excerpt := ""
+		if reason != coreapi.MissingManifestDocument {
+			excerpt = extractBlockExcerpt(body, blockIDFromPointer(pointer), pointer)
+		}
+		c.add(prefix+pointer, target, coreapi.PublicationHealthReferenceTypeDocumentReference, reason, sourceTitle, targetTitle, excerpt)
 	})
 	for _, binding := range bindingEntries(bindings, "snippets") {
 		c.references++
@@ -130,7 +175,8 @@ func (c *publicationIssueCollector) checkBindings(prefix, locale, targetLocale s
 			bindingLocale = locale
 		}
 		if c.closure.snippets[snippetBindingKey(snippetID, revision, bindingLocale)] == nil {
-			c.add(prefix+"/blocks/"+blockID, snippetID, coreapi.PublicationHealthReferenceTypeSnippetReference, coreapi.MissingSnippetRevision)
+			excerpt := extractBlockExcerpt(body, blockID, "")
+			c.add(prefix+"/blocks/"+blockID, snippetID, coreapi.PublicationHealthReferenceTypeSnippetReference, coreapi.MissingSnippetRevision, sourceTitle, c.closure.snipTitles[snippetID], excerpt)
 		}
 	}
 	for _, binding := range bindingEntries(bindings, "assets") {
@@ -139,7 +185,8 @@ func (c *publicationIssueCollector) checkBindings(prefix, locale, targetLocale s
 		blockID, _ := binding["blockId"].(string)
 		version, has := c.closure.assets[assetID]
 		if !has || version != manifestNumber(binding, "version") {
-			c.add(prefix+"/blocks/"+blockID, assetID, coreapi.PublicationHealthReferenceTypeAssetReference, coreapi.MissingAssetVersion)
+			excerpt := extractBlockExcerpt(body, blockID, "")
+			c.add(prefix+"/blocks/"+blockID, assetID, coreapi.PublicationHealthReferenceTypeAssetReference, coreapi.MissingAssetVersion, sourceTitle, c.closure.assetTitles[assetID], excerpt)
 		}
 	}
 	for _, binding := range bindingEntries(bindings, "apis") {
@@ -148,7 +195,8 @@ func (c *publicationIssueCollector) checkBindings(prefix, locale, targetLocale s
 		blockID, _ := binding["blockId"].(string)
 		revision, has := c.closure.apis[apiID]
 		if !has || revision != manifestNumber(binding, "definitionRevision") {
-			c.add(prefix+"/blocks/"+blockID, apiID, coreapi.PublicationHealthReferenceTypeApiReference, coreapi.MissingApiRevision)
+			excerpt := extractBlockExcerpt(body, blockID, "")
+			c.add(prefix+"/blocks/"+blockID, apiID, coreapi.PublicationHealthReferenceTypeApiReference, coreapi.MissingApiRevision, sourceTitle, c.closure.apiTitles[apiID], excerpt)
 		}
 	}
 }
@@ -194,7 +242,8 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 		}
 		body, _ := entry["body"].(map[string]any)
 		bindings, _ := entry["bindings"].(map[string]any)
-		collector.checkBindings("/documents/"+documentID, locale, target, body, bindings)
+		title, _ := entry["title"].(string)
+		collector.checkBindings("/documents/"+documentID, locale, target, title, body, bindings)
 	}
 	for _, entry := range manifestEntries(manifest["snippets"]) {
 		snippetID, _ := entry["snippetId"].(string)
@@ -203,7 +252,7 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 		body, _ := entry["body"].(map[string]any)
 		bindings, _ := entry["bindings"].(map[string]any)
 		prefix := "/snippets/" + snippetID + "/r" + strconv.Itoa(revision) + "/" + locale
-		collector.checkBindings(prefix, locale, locale, body, bindings)
+		collector.checkBindings(prefix, locale, locale, closure.snipTitles[snippetID], body, bindings)
 	}
 	payloads := map[string]map[string]any{}
 	rows, err := s.tx.Query(s.ctx, `SELECT faq_id,locale,content FROM publication_faq_payloads WHERE publication_id=$1 ORDER BY faq_id,locale`, id)
@@ -234,13 +283,17 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 		payload := payloads[key]
 		if payload == nil {
 			collector.references++
-			collector.add("/faqs/"+faqID+"/locales/"+locale, faqID, coreapi.PublicationHealthReferenceTypeFaqPayload, coreapi.MissingFaqPayload)
+			collector.add("/faqs/"+faqID+"/locales/"+locale, faqID, coreapi.PublicationHealthReferenceTypeFaqPayload, coreapi.MissingFaqPayload, closure.faqTitles[faqID], closure.faqTitles[faqID], "")
 			continue
 		}
 		inner := unwrapFAQPayload(payload)
 		answer, _ := inner["answer"].(map[string]any)
 		bindings, _ := inner["bindings"].(map[string]any)
-		collector.checkBindings("/faqs/"+faqID+"/locales/"+locale, locale, locale, answer, bindings)
+		question, _ := inner["question"].(string)
+		if question == "" {
+			question = closure.faqTitles[faqID]
+		}
+		collector.checkBindings("/faqs/"+faqID+"/locales/"+locale, locale, locale, question, answer, bindings)
 	}
 	sort.SliceStable(collector.issues, func(i, j int) bool {
 		left, right := collector.issues[i], collector.issues[j]
