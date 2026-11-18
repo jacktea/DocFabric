@@ -214,7 +214,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 
 ## 2026-11-18 P2-E17 实体短 ID 策略与管理端可读性治理
 
-[实施计划](id-readability-plan.md)；全部 `execution / Planned / 未认领`，下一候选 [P2-T068](phase-2/P2-T068.md)，依赖须现场复核。历史 Gate 不重开。
+六项均为 `Done / self_review_passed`。Phase C-2 完成本地退出验收。[实施计划](id-readability-plan.md) · [P2-T073 验证证据](evidence/P2-T073.md)
 
 | Issue                         | Depends on       |
 | ----------------------------- | ---------------- |

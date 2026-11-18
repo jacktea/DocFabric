@@ -6,8 +6,8 @@
   "baseline": "d5fe23fbd89b974c8399ef566905c836714c124a",
   "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
   "owner": "Codex (GPT-6)",
-  "status": "Review",
-  "review": "pending",
+  "status": "Done",
+  "review": "self_review_passed",
   "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
   "detached_worktree": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
   "environment": {
@@ -256,5 +256,7 @@
   "unverified": [
     "Playwright Firefox revision 1572 failed to launch on this macOS host with Could not find profile folder. Reproduced with separate ephemeral and persistent profiles.",
     "Remote CI, production deployment, and complete V1 release readiness are outside this verification."
-  ]
+  ],
+  "review_note": "单独自审，非独立审查",
+  "review_commit": "1878373"
 }

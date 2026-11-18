@@ -1,6 +1,6 @@
 # 实体短 ID 策略与管理端可读性治理实施计划
 
-2026-11-18 · 规划中，不修改产品源码。依据 [Spec](../design/id-readability-and-slug-spec.md)、[ADR-052 提案](../adr/ADR-052-entity-id-readability-slugs.md)。
+2026-11-18 · 本地交付及联合验收已收口。依据 [Spec](../design/id-readability-and-slug-spec.md) 与 [ADR-052](../adr/ADR-052-entity-id-readability-slugs.md)。
 
 ## 基线与归属
 
@@ -8,7 +8,7 @@
 
 ## 任务顺序与依赖
 
-全部 6 项均处于 `execution / Planned / 未认领` 状态，建议按表顺序单任务执行；依赖权威以 [registry.json](registry.json) 为准，不授权多模型并行自动执行。
+六项全部完成，状态为 `Done / self_review_passed`（单独自审）。[registry.json](registry.json) 记录各项依赖与执行状态。
 
 | 顺序 | 阶段      | Issue                         | 交付                                                               | 前置依赖             |
 | ---- | --------- | ----------------------------- | ------------------------------------------------------------------ | -------------------- |
@@ -26,4 +26,4 @@
 - **Phase C（`P2-T072` / `P2-T073`）**：切换实体 ID 与 KDoc 块 ID 生成器，补齐 Document/Collection Slug 契约与动态集合路由。必须在真实 PostgreSQL + Core + Worker + Admin Web + Astro Renderer 上完成新旧 ID 共存、空库/升级迁移与公开站点可读路由联合验收。
 - **交付约定**：每项开工前先复核依赖 Done 证据与 Git 状态再置 `Ready -> In Progress`；完成后先 `Review`，自审范围、差异、验证与依赖后才可 `Done`（标注“自审，非独立审查”），同步 Execution Record、`registry.json`、`STATUS.md` 与 `ADR-052` 状态，仅本地提交。
 
-下一候选：[P2-T068 复制提示词](handoffs/P2-T068-next-session.md)。
+P2-E17 的最后一项为 P2-T073。真实全栈退出凭证见 [P2-T073 验证证据](evidence/P2-T073.md)。V1 发布就绪沿用独立判定。

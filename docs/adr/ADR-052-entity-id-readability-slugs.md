@@ -1,7 +1,7 @@
 # ADR-052 — 实体短 ID 策略、业务序列号与可读展示/路由规范
 
 - 日期：2026-11-18
-- 状态：Proposed（Phase A、B 和 C-1 已本地交付并验收，Phase C-2 等待 `P2-T073` 的 Slug 与联合验收）
+- 状态：Accepted（Phase A、B、C 已通过本地验收与单独自审）
 - 关联：`P2-E17` / `P2-T068`～`P2-T073` · [Spec](../design/id-readability-and-slug-spec.md) · [实施计划](../issues/id-readability-plan.md)
 
 ## Context
@@ -27,8 +27,9 @@ PostgreSQL `core_id` 域（`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`）与 OpenAPI `Id
    - **权限掩码红线不退让**：对无权读取的跨空间/隐藏文档目标，继续保持既有 404/掩码行为与“受限目标”占位，绝不借展示名字段泄露未授权文档标题或私有元数据。
 4. **管理端展示层级统一规范与 Document/Collection 可读 Slug**：
    - 建立共享 `<CopyableId />` 原语与三层展示规范（A 类冗余裸 ID 移除、B 类中文路由退化修复、C 类必要技术 ID 短显+复制）。
-   - 为 Document 与 Collection 增加可选可读 `slug`（创建时自动根据标题音译/拼音生成且允许受控编辑），并在站点导航与动态集合路由生成中优先消费可读 slug，消除公开站点与导航树中的 `/d_...` 长乱码路径。
-   - 已激活 Publication 与历史不可变快照保持冻结，不追写已发布路由。
+   - OpenAPI 0.69.0 与 0050 为 Document 和 Collection 增加可选 `slug`。两类实体分别在 Space 内唯一。新建时根据标题或名称生成 1–64 字符的 ASCII Slug，冲突从 `-2` 递增。显式写入沿用属性权限和强 ETag，重复值返回 422。历史空值保留。
+   - 本 ADR 扩展 [ADR-022](ADR-022-publication-snapshot-generation.md) 的生成路径规则。手动新增导航建议持久化 Slug，显式保存的路径有优先权。动态集合子页和未列入导航的文档使用文档 Slug，历史空值使用稳定短别名。同址生成用短摘要消歧。Collection 继续属于内容组织，使用既有 Site 草稿配置决定哪些集合参与解析。
+   - 已激活 Publication 与历史不可变快照按自身冻结的路径服务。历史回滚复用精确制品。
 
 ## Alternatives and Consequences
 
@@ -39,4 +40,5 @@ PostgreSQL `core_id` 域（`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`）与 OpenAPI `Id
 ## Acceptance and Rollback
 
 - 各子阶段（Phase A 纯前端、Phase B 读模型与序号、Phase C 短 ID 与 Slug）独立提交并保留完整向后兼容：回退前端展示不触及持久化；Phase B/C 采用只增不删 Additive 契约，旧 ID 与历史 Publication 全程保持有效。
-- 本 ADR 当前为 `Proposed`（其中 Phase A-1 [P2-T068](../issues/phase-2/P2-T068.md) `0faf38e`、Phase A-2 [P2-T069](../issues/phase-2/P2-T069.md) `ed7de6d`、Phase B-1 [P2-T070](../issues/phase-2/P2-T070.md) `e6323f3`、Phase B-2 [P2-T071](../issues/phase-2/P2-T071.md) `a0846a1` 与 Phase C-1 [P2-T072](../issues/phase-2/P2-T072.md) `a075e01` 已完成本地实现与验收）。P2-T072 复验了新旧实体 ID 和 UUID 块共存、历史快照读取和冻结完整性，见[验证证据](../issues/evidence/P2-T072.md)。`Accepted` 待 P2-T073 完成 Slug、动态集合路由和真实全栈联合验收。
+- Phase A-1 [P2-T068](../issues/phase-2/P2-T068.md)、Phase A-2 [P2-T069](../issues/phase-2/P2-T069.md)、Phase B-1 [P2-T070](../issues/phase-2/P2-T070.md)、Phase B-2 [P2-T071](../issues/phase-2/P2-T071.md) 与 Phase C-1 [P2-T072](../issues/phase-2/P2-T072.md) 已完成本地验收。Phase C-2 [P2-T073](../issues/phase-2/P2-T073.md) 在候选 `dd6149193063e2cca25ac64ce9e8d58c4fbf24f8` 完成空库与升级、长短 ID 混存、真实浏览器和公开/受限读者联合验收，复核历史快照和制品逐字节一致。[联合验收证据](../issues/evidence/P2-T073.md)
+- 本 ADR 的验收覆盖 P2-E17。V1 发布就绪沿用独立判定。

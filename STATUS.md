@@ -1,10 +1,12 @@
-## 2026-11-18 P2-T073 可读 Slug 与联合验收
+## 2026-11-18 P2-T073 与 P2-E17 本地验收完成
 
-[P2-T073](docs/issues/phase-2/P2-T073.md) 已进入 `Review`，Owner 为 Codex (GPT-6)，开工基线为 `codex/admin-ui-shadcn@d5fe23fbd89b974c8399ef566905c836714c124a`。P2-T069、P2-T072 及适用门禁均已复核。候选 `dd6149193063e2cca25ac64ce9e8d58c4fbf24f8` 的干净 worktree 和真实端到端验证通过，待单独自审。[验收证据](docs/issues/evidence/P2-T073.md)
+[P2-T073](docs/issues/phase-2/P2-T073.md) 已 `Done / self_review_passed`（单独自审，非独立审查）。在 `codex/admin-ui-shadcn` 从基线 `d5fe23f` 交付候选 `dd6149193063e2cca25ac64ce9e8d58c4fbf24f8`。OpenAPI 0.69.0 和迁移 0050 交付同 Space 唯一的 Document / Collection Slug。管理端可创建与编辑，站点导航和新 Publication 可生成可读 URL。真实数据库、Core、Worker、Admin 和 Astro 验收通过，历史快照与制品逐字节相同。Chromium 和 WebKit 的适用页面 axe 0 违规，Firefox 因本机 profile 启动失败记为未验证。
+
+P2-E17 六项均已完成，[ADR-052](docs/adr/ADR-052-entity-id-readability-slugs.md) 已 Accepted。V1 发布就绪沿用独立判定。仅本地提交。[验证证据](docs/issues/evidence/P2-T073.md) · [命令台账](docs/issues/evidence/P2-T073-commands.json)
 
 ## 2026-11-18 P2-T072 业务实体、KDoc 和派生短 ID
 
-[P2-T072](docs/issues/phase-2/P2-T072.md) 已 `Done / self_review_passed`（单独自审，非独立审查）。在 `codex/admin-ui-shadcn` 从 `3d389e3` 交付本地候选 `a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6`。新 Core 实体 ID 为 18～22 字符，同进程同前缀有序。秘密令牌保留 32 字节随机输入，KDoc V1/V2、新旧业务 ID 与历史快照保持兼容。已验证固定同毫秒 10,000 个 goroutine 零重复、真实数据库空库与升级、107 份 Manifest、3,380 条真实 HTTP 响应以及 9 组 Chrome 渲染比较。ADR-052 的 Phase C-1 已交付。Phase C-2 [P2-T073](docs/issues/phase-2/P2-T073.md) 为 `Planned`，已准备[下一会话提示词](docs/issues/handoffs/P2-T073-next-session.md)。[验证证据](docs/issues/evidence/P2-T072.md) · [命令台账](docs/issues/evidence/P2-T072-commands.json)
+[P2-T072](docs/issues/phase-2/P2-T072.md) 已 `Done / self_review_passed`（单独自审，非独立审查）。在 `codex/admin-ui-shadcn` 从 `3d389e3` 交付本地候选 `a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6`。新 Core 实体 ID 为 18～22 字符，同进程同前缀有序。秘密令牌保留 32 字节随机输入，KDoc V1/V2、新旧业务 ID 与历史快照保持兼容。已验证固定同毫秒 10,000 个 goroutine 零重复、真实数据库空库与升级、107 份 Manifest、3,380 条真实 HTTP 响应以及 9 组 Chrome 渲染比较。ADR-052 的 Phase C-1 已交付。当时准备了 Phase C-2 [P2-T073 开工交接](docs/issues/handoffs/P2-T073-next-session.md)。[验证证据](docs/issues/evidence/P2-T072.md) · [命令台账](docs/issues/evidence/P2-T072-commands.json)
 
 ## 2026-11-18 P2-T071 Core 读模型关联显示名补齐与引用/健康诊断可读化
 

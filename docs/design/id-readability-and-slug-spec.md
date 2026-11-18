@@ -1,6 +1,6 @@
 # 实体短 ID 策略与管理端可读性治理 Spec
 
-2026-11-18 · 规划中（对应 `P2-E17` / `P2-T068`～`P2-T073`），关联 [ADR-052](../adr/ADR-052-entity-id-readability-slugs.md)、[实施计划](../issues/id-readability-plan.md)。
+2026-11-18 · 本地交付及联合验收完成（对应 `P2-E17` / `P2-T068`～`P2-T073`），关联 [ADR-052](../adr/ADR-052-entity-id-readability-slugs.md)、[实施计划](../issues/id-readability-plan.md)。
 
 ## 1. 背景与现状盘点
 

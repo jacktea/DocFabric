@@ -181,7 +181,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E17
 
-实体短 ID 策略与管理端可读性治理（2026-11-18 退出后增补）。[Spec](../../design/id-readability-and-slug-spec.md) · [实施计划](../id-readability-plan.md) · [ADR-052](../../adr/ADR-052-entity-id-readability-slugs.md)。6 项（`P2-T068`～`P2-T073`）中 `P2-T068`～`P2-T072` 已完成（`Done / self_review_passed`），[P2-T072 验证证据](../evidence/P2-T072.md)记录了长短 ID 混存验收。`P2-T073` 已进入 `Review`，Phase C-2 候选通过本地联合验收，待自审。既有 Gate 与 V1 readiness 继续按各自验收证据判定。
+实体短 ID 策略与管理端可读性治理（2026-11-18 退出后增补）。[Spec](../../design/id-readability-and-slug-spec.md) · [实施计划](../id-readability-plan.md) · [ADR-052](../../adr/ADR-052-entity-id-readability-slugs.md)。六项（`P2-T068`～`P2-T073`）均为 `Done / self_review_passed`，本地收口。[P2-T073 联合验收](../evidence/P2-T073.md)覆盖长短 ID、Slugs、公开与受限读者路由及历史制品冻结。既有 Gate 与 V1 readiness 各自沿用其验收证据。
 
 - [P2-T068 — 共享 CopyableId 原语与成员/团队/空间/内容列表去噪](P2-T068.md)
 - [P2-T069 — 站点发布/快照前端视觉反转与导航中文 Slug 兜底修复](P2-T069.md)
