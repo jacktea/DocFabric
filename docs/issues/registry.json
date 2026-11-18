@@ -2596,12 +2596,16 @@
       "phase": 2,
       "epic": "P2-E17",
       "title": "Core 读模型关联显示名补齐与引用/健康诊断可读化",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T068", "P8-EXIT"],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@096757f5d009243506647fe94d638d9e0217dfe2",
-      "review": "pending",
+      "review": "self_review_passed",
+      "evidence": [
+        "docs/issues/evidence/P2-T071.md",
+        "docs/issues/evidence/P2-T071-commands.json"
+      ],
       "path": "phase-2/P2-T071.md"
     },
     {

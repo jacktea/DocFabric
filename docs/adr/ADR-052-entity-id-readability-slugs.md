@@ -39,4 +39,4 @@ PostgreSQL `core_id` 域（`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`）与 OpenAPI `Id
 ## Acceptance and Rollback
 
 - 各子阶段（Phase A 纯前端、Phase B 读模型与序号、Phase C 短 ID 与 Slug）独立提交并保留完整向后兼容：回退前端展示不触及持久化；Phase B/C 采用只增不删 Additive 契约，旧 ID 与历史 Publication 全程保持有效。
-- 本 ADR 当前为 `Proposed`（其中 Phase A-1 [P2-T068](../issues/phase-2/P2-T068.md) `0faf38e`、Phase A-2 [P2-T069](../issues/phase-2/P2-T069.md) `ed7de6d` 与 Phase B-1 [P2-T070](../issues/phase-2/P2-T070.md) `e6323f3` 已完成本地实现与真实栈验收），待 `P2-T071`～`P2-T073` 逐项认领实施并经真实集成验收后同步更新为对应交付状态的 `Accepted`。
+- 本 ADR 当前为 `Proposed`（其中 Phase A-1 [P2-T068](../issues/phase-2/P2-T068.md) `0faf38e`、Phase A-2 [P2-T069](../issues/phase-2/P2-T069.md) `ed7de6d`、Phase B-1 [P2-T070](../issues/phase-2/P2-T070.md) `e6323f3` 与 Phase B-2 [P2-T071](../issues/phase-2/P2-T071.md) `a0846a1` 已完成本地实现与真实栈验收），待 `P2-T072`～`P2-T073` 逐项认领实施并经真实集成验收后同步更新为对应交付状态的 `Accepted`。

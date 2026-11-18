@@ -181,7 +181,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E17
 
-实体短 ID 策略与管理端可读性治理（2026-11-18 退出后增补）。[Spec](../../design/id-readability-and-slug-spec.md) · [实施计划](../id-readability-plan.md) · [ADR-052](../../adr/ADR-052-entity-id-readability-slugs.md)。6 项（`P2-T068`～`P2-T073`）中 `P2-T068`、`P2-T069`、`P2-T070` 已完成（`Done / self_review_passed`），其余 3 项为 `Planned`，不改变历史 Gate 判定，也不代替既有 V1 readiness 缺口验收。
+实体短 ID 策略与管理端可读性治理（2026-11-18 退出后增补）。[Spec](../../design/id-readability-and-slug-spec.md) · [实施计划](../id-readability-plan.md) · [ADR-052](../../adr/ADR-052-entity-id-readability-slugs.md)。6 项（`P2-T068`～`P2-T073`）中 `P2-T068`、`P2-T069`、`P2-T070`、`P2-T071` 已完成（`Done / self_review_passed`），其余 2 项（`P2-T072`、`P2-T073`）为 `Planned`，不改变历史 Gate 判定，也不代替既有 V1 readiness 缺口验收。
 
 - [P2-T068 — 共享 CopyableId 原语与成员/团队/空间/内容列表去噪](P2-T068.md)
 - [P2-T069 — 站点发布/快照前端视觉反转与导航中文 Slug 兜底修复](P2-T069.md)

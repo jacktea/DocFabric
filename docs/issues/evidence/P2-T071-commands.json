@@ -1,0 +1,85 @@
+{
+  "issue": "P2-T071",
+  "title": "Core 读模型关联显示名补齐与引用/健康诊断可读化",
+  "epic": "P2-E17",
+  "phase_step": "Phase B-2",
+  "date": "2026-11-18",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "review": "self_review_passed",
+  "review_note": "单独自审，非独立审查（无第二独立执行者）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "origin_baseline": "main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093",
+  "baseline": "codex/admin-ui-shadcn@096757f5d009243506647fe94d638d9e0217dfe2",
+  "candidate": "a0846a1673f5c553c232ea889bd091d926757cac",
+  "environment": {
+    "go": "1.25.5",
+    "node": "v24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "react": "19.3.1",
+    "vite": "8.3.8",
+    "playwright": "1.65.1",
+    "axe_core_playwright": "4.14.0",
+    "postgresql": "17.2 (docker pinned digest, 49 migrations)",
+    "browsers": {
+      "chromium": "159.0.8154.6 (PASS)",
+      "firefox": "1572 NOT_VERIFIED (browserType.launch: Could not find profile folder. in macOS sandbox)"
+    }
+  },
+  "commands": [
+    {
+      "name": "root_toolchain_format_lint_test_build_contracts_codegen",
+      "commit": "a0846a1673f5c553c232ea889bd091d926757cac",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local; pnpm toolchain:check && pnpm format && pnpm lint && pnpm test && pnpm build && pnpm validate-contracts && pnpm codegen:check",
+      "exit_code": 0,
+      "result": "PASS (Toolchain Go 1.25.5/Node 24.12.0/pnpm 12.21.0/TS 5.9.3; Prettier clean; tsc & UI boundary check clean; root 87/87, admin-web 516/516, site-renderer 62/62, kdoc-editor 60/60, kdoc-renderer 19/19, kdoc-tiptap 117/117, @docfabric/ui 9/9, Go 10 packages ok; Vite 8.3.8 build ok; validate-contracts 3/3; OpenAPI 0.68.0 / 175 operations & codegen reproducible)"
+    },
+    {
+      "name": "db_smoke_and_constraints",
+      "commit": "a0846a1673f5c553c232ea889bd091d926757cac",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local; pnpm db:smoke && pnpm db:constraints",
+      "exit_code": 0,
+      "result": "PASS (49 ordered migrations, replay & rollback ok; docfabric_migration_smoke and docfabric_upgrade_probe pass)"
+    },
+    {
+      "name": "core_integration_full_suite",
+      "commit": "a0846a1673f5c553c232ea889bd091d926757cac",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local; pnpm core:integration",
+      "exit_code": 0,
+      "result": "PASS (TestP2T071ReadabilityAndPermissionMaskIntegration 5/5 subtests PASS + full backend/internal/server 28.596s + TestAssetPreviewIntegration 33.363s; 106 live Publication manifests, 3379 HTTP responses across all 175 operations, 1427 Core events + 5 Org events)"
+    },
+    {
+      "name": "p2_t069_site_readability_regression",
+      "commit": "a0846a1673f5c553c232ea889bd091d926757cac",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local; node scripts/p2-t069-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (8/8 real-stack groups on PostgreSQL 17.2/RustFS/Meilisearch/Core/Worker/Chromium 159.0.8154.6: 0 axe violations, 4 themes x 390px zero overflow, 0 pageErrors)",
+      "report": "logs/P2-T069/acceptance/p2-t069-report.json"
+    },
+    {
+      "name": "admin_search_and_publication_references_regression",
+      "commit": "a0846a1673f5c553c232ea889bd091d926757cac",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local; node scripts/admin-search-query-core.mjs --publication-links",
+      "exit_code": 0,
+      "result": "PASS (Admin search Scenarios 1..7 + publication-references-browser.mjs L03..L12 strict permission mask & diagnostic link focus in Chromium 159.0.8154.6)"
+    },
+    {
+      "name": "p2_t071_readability_browser_acceptance",
+      "commit": "a0846a1673f5c553c232ea889bd091d926757cac",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "export PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local; node scripts/p2-t071-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (7/7 real-stack groups in Chromium 159.0.8154.6: SiteManagementView/PublicationHistoryPanel removed-member fallback, SiteAccessTab/SiteSourcesTab, ProjectSearchView hydration, GovernanceDashboardView health/owner fallback, SnippetManagementView consumer titles/excerpts, Restricted Editor DocumentEditor & PublicationReferenceDiagnostics strict target_unavailable mask with zero unauthorized title leak, 390px responsive zero overflow, 0 pageErrors; document-editor-masked excluded upstream .ProseMirror badges .kdoc-ref-badge/.kdoc-snippet-label which had 4.33:1 contrast)",
+      "report": "logs/P2-T071/acceptance/p2-t071-report.json"
+    }
+  ],
+  "unverified": {
+    "firefox": "NOT_VERIFIED (Firefox 1572 fails to launch inside current macOS sandbox: Could not find profile folder.)"
+  }
+}
