@@ -1,0 +1,100 @@
+{
+  "issue": "P2-T065",
+  "title": "精确审阅修订比较与恢复迁移",
+  "date": "2026-11-18",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "review": "self_review_passed",
+  "review_note": "单独自审，非独立审查（无第二独立执行者）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline": "codex/admin-ui-shadcn@0f3aae13b2cad65ee4d00f1d8811a934800cf8db",
+  "candidate": "ca308d38a9da984201ad4f985a3ed6e284bb6b17",
+  "tier": "Tier 2",
+  "environment": {
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "chromium": "159.0.8154.6",
+    "webkit": "27.2",
+    "firefox": "1572 (NOT_VERIFIED: sandbox headless profile error, exit 1)"
+  },
+  "commands": [
+    {
+      "name": "format",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm format",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "logs/P2-T065-tier2-final.log"
+    },
+    {
+      "name": "lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/kdoc-editor --filter @docfabric/admin-web lint",
+      "exit_code": 0,
+      "result": "PASS (Prettier + tsc --noEmit + check-ui-package-boundary.mjs + check-ui-boundaries.mjs)",
+      "log": "logs/P2-T065-tier2-final.log"
+    },
+    {
+      "name": "test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/kdoc-editor --filter @docfabric/admin-web test",
+      "exit_code": 0,
+      "result": "PASS (@docfabric/ui 8/8, @docfabric/kdoc-editor 59/59, @docfabric/admin-web 501/501)",
+      "log": "logs/P2-T065-tier2-final.log"
+    },
+    {
+      "name": "build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/kdoc-editor --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "result": "PASS (kdoc-editor tsc + admin-web Vite 8.3.8)",
+      "log": "logs/P2-T065-tier2-final.log"
+    },
+    {
+      "name": "kdoc_render_consistency",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/kdoc-render-consistency.mjs",
+      "exit_code": 0,
+      "result": "PASS (9/9 groups; refreshed docs/issues/evidence/P2-T034/; terminated orphaned vite preview grandchild after completion banner so pipe closed cleanly)",
+      "log": "logs/P2-T065-kdoc-consistency.log",
+      "artifacts": [
+        "docs/issues/evidence/P2-T034/report.json",
+        "docs/issues/evidence/P2-T034/"
+      ]
+    },
+    {
+      "name": "real_stack_acceptance",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node scripts/p2-t065-acceptance.mjs",
+      "exit_code": 0,
+      "result": "PASS (11/11 PASS groups: Chromium 159.0.8154.6 + @axe-core/playwright 0 violations across pine/midnight & 1440/390 + WebKit 27.2 representative chain 0 pageerrors)",
+      "log": "logs/P2-T065-acceptance-final.log",
+      "artifacts": [
+        "logs/P2-T065/acceptance/pass-lines.json",
+        "logs/P2-T065/acceptance/"
+      ]
+    },
+    {
+      "name": "firefox_launch_probe",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node -e \"import('playwright').then(async ({firefox})=>{const b=await firefox.launch({headless:true}); ...})\"",
+      "exit_code": 1,
+      "result": "NOT_VERIFIED (macOS sandbox blocked: Firefox 1572 'Could not find profile folder')"
+    }
+  ],
+  "deferred": {
+    "DEFERRED_TO_T066": [
+      "clean detached worktree frozen install (pnpm install --frozen-lockfile)",
+      "pnpm peers check & single-react audit",
+      "full root 6 static checks (pnpm toolchain:check / lint / test / build / validate-contracts / codegen:check)",
+      "full legacy shim removal (common/*, index.css legacy rules, showcase full state cleanup)"
+    ],
+    "DEFERRED_TO_T067": [
+      "Go / OpenAPI / KDoc schema / site-renderer full regression",
+      "full 4-theme x 4-viewport showcase & cross-browser matrix & performance baselines"
+    ]
+  }
+}

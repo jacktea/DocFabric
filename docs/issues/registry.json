@@ -2479,10 +2479,14 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "精确审阅修订比较与恢复迁移",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T064", "P2-T063", "P2-T062"],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "baseline": "codex/admin-ui-shadcn@0f3aae13b2cad65ee4d00f1d8811a934800cf8db",
+      "candidate": "ca308d38a9da984201ad4f985a3ed6e284bb6b17",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T065.md",
       "path": "phase-2/P2-T065.md"
     },
     {

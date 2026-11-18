@@ -293,7 +293,8 @@
       "status": "Done",
       "baseline_sha256": "690f27cce0e705162bf48aeec40229312826db28a0d1d0a8496d8881a244795f",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t065_note": "Conflict/recovery banners migrated to Alert + StatusBadge, 4 native confirm/window.confirm prompts replaced with ConfirmAction AlertDialog, history dialog migrated to ModalDialog/AsyncState/StatusBadge, and preview Esc ignores open dialogs."
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
@@ -306,9 +307,10 @@
     {
       "path": "apps/admin-web/src/components/editor/DraftComparison.tsx",
       "issue": "P2-T065",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "de2270e9cdcf1781b77a53306c2edcab036d77181c17bb58442ec5e41c7d0060",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T065.md",
+      "p2_t065_note": "Migrated off EditorDialog to patterns (ModalDialog/StatusBadge) and @docfabric/ui (Alert/Button/ConsoleIcon/Textarea); keeps KdocDiffView import from @docfabric/kdoc-editor/react without duplicating diff logic, enforces same-doc/same-locale/same-approved-basis checks, secondary discard/overwrite confirms and narrow single-column stacking."
     },
     {
       "path": "apps/admin-web/src/components/editor/EditorProperties.tsx",
@@ -321,9 +323,18 @@
     {
       "path": "apps/admin-web/src/components/editor/RevisionReview.tsx",
       "issue": "P2-T065",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "a1cb3e6a1230068b26fb12cc54218289d83c878cc19466ca8ec75c7d6fe75296",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T065.md",
+      "p2_t065_note": "Migrated off common/Icon shim to @docfabric/ui and patterns (AsyncState/FormField/Section/StatusBadge); keeps prepareKdocPreview + .kdoc-body full-text rendering via revisionFullText.ts, target/base revision switching with canApprove pinned to exact reviewRevision, required return reason, 412/409 input retention and no publish on approval."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/revisionFullText.ts",
+      "issue": "P2-T065",
+      "status": "Done",
+      "baseline_sha256": "fca49674f6eaec24949e4dbdf058d1e9627562ed675da62f536e0e8456dfe79d",
+      "evidence": "docs/issues/evidence/P2-T065.md",
+      "p2_t065_note": "Attributed during P2-T065: immutable revision full-text KDoc assembly and block-id normalization kept intact and verified alongside RevisionReview and kdoc-render-consistency."
     },
     {
       "path": "apps/admin-web/src/components/editor/useCrossSiteDocumentLinks.tsx",
@@ -354,7 +365,8 @@
       "status": "Done",
       "baseline_sha256": "a890ce6633a60dedd8b4b70b308d16b4d6a1b24f5ff66d2dfd2882f57cda471a",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t065_note": "Replaced 2 native window.confirm calls with ConfirmAction AlertDialog, separated persistent inline conflict Alert + same-approved-basis guard + KdocDiffView + secondary discard/overwrite confirms + history diff toggle, and added variant='ghost' size='xs' on preview button for AA contrast."
     },
     {
       "path": "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
@@ -700,7 +712,8 @@
       "status": "Done",
       "baseline_sha256": "8224014eebe050b30c39bfbc3b702eaab6b4bba6a9b52db99fdfe1bfdbc60f2c",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t065_note": "Added 412/409 'conflict' save state pausing autosave while retaining input, persistent inline conflict Alert, ModalDialog + KdocDiffView + same-approved-basis check, ConfirmAction discard/overwrite/dirty-back/locale confirms, history diff toggle, and variant='ghost' size='xs' on preview button."
     },
     {
       "path": "apps/admin-web/src/components/snippets/SnippetManagementView.tsx",
@@ -898,7 +911,8 @@
       "status": "Done",
       "baseline_sha256": "d595de78866180e703f0d29284961d717bdd8b950b1f3b827fa78af39379743a",
       "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
+      "p2_t065_note": "P2-T065 mapped .comparison-* CSS surfaces in styles.css to semantic UI tokens (preserving .kdoc-body) and added tabIndex={0} + aria-label='块级差异明细' on .comparison-changes for keyboard focusability."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
@@ -1065,10 +1079,7 @@
       "build": "pass (Vite 8.3.8)",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   },
   "p2_t064_editors": {
@@ -1086,10 +1097,25 @@
       "peers": "pass",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": [
-        "DEFERRED_TO_T066",
-        "DEFERRED_TO_T067"
-      ]
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+    }
+  },
+  "p2_t065_review_recovery": {
+    "date": "2026-11-18",
+    "status": "Done",
+    "candidate": "ca308d38a9da984201ad4f985a3ed6e284bb6b17",
+    "evidence": "docs/issues/evidence/P2-T065.md",
+    "summary": "DraftComparison & RevisionReview migrated to @docfabric/ui + components/patterns (removing common/Icon & EditorDialog shims while preserving KdocDiffView and revisionFullText.ts); Document/FAQ/Snippet conflict comparison, same-approved-basis guards, ConfirmAction discard/locale/overwrite prompts, history revision diff switching, and exact Revision approval semantics verified end-to-end. Evidence: 11 real-stack PASS groups (Chromium 159.0.8154.6 + @axe-core/playwright 0 violations across pine/midnight & 1440/390 + WebKit 27.2 representative chain).",
+    "checks": {
+      "format": "pass",
+      "lint": "pass (ui + kdoc-editor + admin-web; check-ui-boundaries)",
+      "test": "pass (ui 8 + kdoc-editor 59 + admin-web 501)",
+      "build": "pass (kdoc tsc + Vite 8.3.8)",
+      "kdoc_render_consistency": "pass (9 groups)",
+      "real_stack": "pass (11 groups: disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159.0.8154.6 + @axe-core/playwright)",
+      "webkit": "pass (27.2 representative chain, 0 pageerrors)",
+      "firefox": "NOT_VERIFIED (1572 sandbox profile error, exit 1)",
+      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
     }
   }
 }
