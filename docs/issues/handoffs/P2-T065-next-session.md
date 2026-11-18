@@ -1,0 +1,17 @@
+# 下一会话提示词 · P2-T065
+
+```text
+在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T065「精确审阅修订比较与恢复迁移」。
+
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/GATES.md（P2-EXIT / P3-EXIT / P5-EXIT / P7-EXIT 相关证据）、docs/issues/phase-2/{README,P2-T065}.md、docs/issues/admin-ui-system-plan.md。再读 docs/design/ 下的 admin-ui-system-spec.md、admin-ui-dependency-baseline.md、admin-ui-acceptance-matrix.md（含分层验证策略 Tier 2）、admin-ui-migration-inventory.json、decisions.md 最终冻结章节、REVIEW-INDEX.md（修订审阅/差异/冲突恢复/双栏 diff 原型及纠正）、STATE-ACCEPTANCE-MATRIX.md。读 docs/development/toolchain.md、ADR-051、ADR-016（WorkingCopy/Revision/精确审核）、ADR-006（乐观编辑与冲突）、ADR-024/026（草稿预览/激活）、ADR-001（KDoc 稳定合同）。复核 docs/issues/evidence/{P2-T064,P2-T063,P2-T062,P2-T044,P3-T019}.md 与 P2-T064-commands.json；核对 components/editor/{RevisionReview,DraftComparison}.tsx、revisionFullText.ts、三编辑器冲突/恢复流程（DocumentEditor、FaqEditorView、SnippetEditorView）、packages/kdoc-editor/src/react/chrome/{KdocDiffView,EditorDialog}.tsx 与现有脚本（admin-editor-core.mjs、faq-management-core.mjs、admin-editor-browser.mjs、cross-site-author-core.mjs）的实际实现与可复用断言。
+
+沿用 codex/admin-ui-shadcn。P2-T064 实现候选为 a1d3c834fbb7b4e95ffbde3fc5e793d47068189a（本地未 push），docs 收口提交在其后；活动起点 main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093。先核对实际分支、HEAD、工作区与前序提交；保留已有未提交修改，不 reset、覆盖或清理其他任务工作。复核 registry 与证据，确认 P2-T064、P2-T063、P2-T062 的 Done 证据，以实际 HEAD 登记 Owner 与精确基线，按 Planned → Ready → In Progress 执行。
+
+沿用 P2-T053～P2-T064 冻结工具链与 @docfabric/ui / components/patterns 体系。仅迁移 components/editor/{RevisionReview,DraftComparison}.tsx、revisionFullText.ts 及组件内必要的只读展示外壳，以及三编辑器冲突/恢复流程中的页面外壳、弹层、状态/动作、历史修订切换与丢弃确认；允许必要关联适配并说明原因，禁止顺带重构无关业务。保持：精确 Revision 审核、批准不发布、退回需要理由、审核目标固定精确修订；冲突比较只针对同文档、同 Locale、同批准基准的本地输入与服务器 WorkingCopy；重载/丢弃前二次确认；任何失败/412/409 保留本地输入；WorkingCopy 保存不生成 Revision；KDoc 双栏 diff 结构、稳定块 ID/occurrence、正文样式与共享渲染；窄屏单栏顺序不省略差异/危险提示。`KdocDiffView` 是引擎差异视图（继续由 kdoc-editor 提供），admin 外壳不得复制其差异算法。弹层不得因默认 autofocus 丢失 ProseMirror 选区、中文 IME、焦点或 undo/redo 历史。editor 包不得反向依赖 admin；禁止直连 Radix/Base UI、依赖漂移与客户端替代服务端游标/审核状态。
+
+执行 admin-ui-acceptance-matrix.md 的 Tier 2：必跑 pnpm format、pnpm --filter @docfabric/ui --filter @docfabric/kdoc-editor --filter @docfabric/admin-web lint、test、build；必须跑 node scripts/kdoc-render-consistency.mjs（KDoc 四表面一致）。领域重点真机链路（Chromium + 真实 Core/PostgreSQL/Worker）：真实精确 Revision 提交/批准/退回/并发变化、三类草稿冲突恢复、重载前二次确认、取消/失败/撤权/归档、Esc/焦点归还、axe 扫描、1440px/390px 与 pine/midnight 抽检；双栏 diff 在窄屏的可读单栏顺序必须实测。WebKit/全主题全宽度全量按 Issue 交 P2-T067（如需代表链可加跑并如实记录）；Firefox 若受沙箱阻塞记 NOT_VERIFIED 并说明。纯前端迁移若未改依赖、Go、契约/KDoc schema、渲染端或根脚本，跳过 clean worktree 冻结重装、peers、完整根/Go/契约/codegen 与无关模块脚本，分别标 DEFERRED_TO_T066 / DEFERRED_TO_T067。
+
+注意 T064 交接遗留：EditorDialog 已迁移为共享 Radix Dialog（显式 Esc/焦点归还），ModalDialog 为 FAQ/Snippet 共享弹层；RevisionReview 仍使用 common/Icon 兼容层，DraftComparison 仍从 @docfabric/kdoc-editor/react 取 EditorDialog/KdocDiffView，T065 需把 admin 外壳迁到 @docfabric/ui / patterns 并把这两个文件登记到 check-ui-boundaries.mjs；T064 未在真实栈执行图片裁剪/lightbox，且记录过“文档末尾斜杠插入表格后立即 Meta+z 出现 RangeError”的既有历史边界（证据 P2-T064 §5），若与审阅/恢复流程交叉需复现并记录，不要伪标通过。T066 才做全量清退，本项不越界。
+
+完成后先标 Review，再单独自审范围、差异、前置与证据（明确非独立审查），满足验收后标 Done。同步目标 Issue Execution Record、registry、STATUS、admin-ui-migration-inventory.json，以及 P2-T065.md / P2-T065-commands.json 验收证据。仅本地提交，禁止自动 push、merge 或 deploy。结束交付可直接复制的下一会话提示词（P2-T066），含目标、必读、Git 基线、范围、依赖、验收/自审、本地提交要求与 Tier 3 静态清退策略（完整根六项、peers、唯一 React、全清单清退/白名单），继续传递交接要求。不要启动下一项。
+```

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-14T13:41:36.523Z",
+  "generatedAt": "2026-11-18T02:08:01.720Z",
   "surfaces": {
     "edit": {
       "actual": {
@@ -4033,7 +4033,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "p.kdoc-p": {
@@ -4054,7 +4054,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "aside.kdoc-callout": {
@@ -4075,7 +4075,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "4px",
           "borderRadius": "0px 6px 6px 0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgb(255, 251, 235)"
         },
         ".kdoc-callout-title": {
@@ -4096,7 +4096,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(245, 158, 11)",
+          "color": "rgb(217, 119, 6)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         ".kdoc-image": {
@@ -4117,7 +4117,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "img.kdoc-image-img": {
@@ -4138,7 +4138,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "6px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgb(255, 255, 255)"
         },
         ".kdoc-snippet": {
@@ -4159,8 +4159,8 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "8px",
-          "color": "rgb(30, 41, 59)",
-          "backgroundColor": "rgb(241, 245, 249)"
+          "color": "rgb(26, 40, 33)",
+          "backgroundColor": "rgb(244, 246, 244)"
         },
         ".kdoc-snippet-label": {
           "fontSize": "11px",
@@ -4180,7 +4180,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(100, 116, 139)",
+          "color": "rgb(81, 100, 89)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         ".kdoc-steps": {
@@ -4201,7 +4201,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         ".kdoc-step": {
@@ -4222,7 +4222,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         }
       },
@@ -4245,7 +4245,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe h1.kdoc-heading": {
@@ -4266,7 +4266,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe h2.kdoc-heading": {
@@ -4287,7 +4287,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe h3.kdoc-heading": {
@@ -4308,7 +4308,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > p.kdoc-p": {
@@ -4329,7 +4329,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > p.kdoc-p .kdoc-inline-code": {
@@ -4350,7 +4350,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "4px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgb(238, 236, 248)"
         },
         "#kdoc-consistency-probe > p.kdoc-p .kdoc-mark": {
@@ -4392,7 +4392,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(67, 56, 202)",
+          "color": "rgb(26, 94, 72)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > p.kdoc-p .kdoc-text-style": {
@@ -4434,7 +4434,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "9999px",
-          "color": "rgb(100, 116, 139)",
+          "color": "rgb(81, 100, 89)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > blockquote.kdoc-blockquote": {
@@ -4455,7 +4455,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "3px",
           "borderRadius": "5px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgb(245, 243, 255)"
         },
         "#kdoc-consistency-probe > hr.kdoc-divider": {
@@ -4497,7 +4497,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > ul.kdoc-list > li.kdoc-list-item": {
@@ -4518,7 +4518,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > ol.kdoc-list-ordered": {
@@ -4539,7 +4539,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > ul.kdoc-tasklist": {
@@ -4560,7 +4560,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > ul.kdoc-tasklist > li.kdoc-task": {
@@ -4581,7 +4581,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe .kdoc-task-checkbox": {
@@ -4623,7 +4623,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > ol.kdoc-steps": {
@@ -4644,7 +4644,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > ol.kdoc-steps > li.kdoc-step": {
@@ -4665,7 +4665,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > aside.kdoc-callout": {
@@ -4686,7 +4686,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "4px",
           "borderRadius": "0px 6px 6px 0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgb(239, 246, 255)"
         },
         "#kdoc-consistency-probe > aside .kdoc-callout-title": {
@@ -4728,7 +4728,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > figure.kdoc-code": {
@@ -4875,7 +4875,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "8px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > .kdoc-tabs > .kdoc-tab": {
@@ -4896,7 +4896,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > .kdoc-tabs .kdoc-tab-label": {
@@ -4917,7 +4917,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(100, 116, 139)",
+          "color": "rgb(81, 100, 89)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > details.kdoc-details": {
@@ -4938,7 +4938,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "8px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > details .kdoc-details-summary": {
@@ -4959,7 +4959,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > figure.kdoc-image": {
@@ -4980,7 +4980,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > figure.kdoc-image > img.kdoc-image-img": {
@@ -5001,7 +5001,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "6px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgb(255, 255, 255)"
         },
         "#kdoc-consistency-probe > figure .kdoc-image-caption": {
@@ -5022,7 +5022,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(100, 116, 139)",
+          "color": "rgb(81, 100, 89)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > a.kdoc-attachment": {
@@ -5043,8 +5043,8 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "8px",
-          "color": "rgb(30, 41, 59)",
-          "backgroundColor": "rgb(241, 245, 249)"
+          "color": "rgb(26, 40, 33)",
+          "backgroundColor": "rgb(244, 246, 244)"
         },
         "#kdoc-consistency-probe > a .kdoc-attachment-icon": {
           "fontSize": "16px",
@@ -5064,8 +5064,8 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
-          "backgroundColor": "rgb(67, 56, 202)"
+          "color": "rgb(26, 40, 33)",
+          "backgroundColor": "rgb(26, 94, 72)"
         },
         "#kdoc-consistency-probe > a .kdoc-attachment-body": {
           "fontSize": "16px",
@@ -5085,7 +5085,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > a .kdoc-attachment-name": {
@@ -5106,7 +5106,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > a .kdoc-attachment-meta": {
@@ -5127,7 +5127,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(100, 116, 139)",
+          "color": "rgb(81, 100, 89)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > .kdoc-table-scroll > table.kdoc-table": {
@@ -5148,7 +5148,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe .kdoc-th": {
@@ -5169,8 +5169,8 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
-          "backgroundColor": "rgb(241, 245, 249)"
+          "color": "rgb(26, 40, 33)",
+          "backgroundColor": "rgb(244, 246, 244)"
         },
         "#kdoc-consistency-probe .kdoc-td": {
           "fontSize": "14px",
@@ -5190,7 +5190,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > .kdoc-snippet": {
@@ -5211,8 +5211,8 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "8px",
-          "color": "rgb(30, 41, 59)",
-          "backgroundColor": "rgb(241, 245, 249)"
+          "color": "rgb(26, 40, 33)",
+          "backgroundColor": "rgb(244, 246, 244)"
         },
         "#kdoc-consistency-probe > .kdoc-snippet .kdoc-snippet-label": {
           "fontSize": "11px",
@@ -5232,7 +5232,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(100, 116, 139)",
+          "color": "rgb(81, 100, 89)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > .kdoc-snippet .kdoc-snippet-body": {
@@ -5253,7 +5253,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > a.kdoc-ref-card": {
@@ -5274,7 +5274,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "6px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > a .kdoc-ref-badge": {
@@ -5295,8 +5295,8 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "4px",
-          "color": "rgb(100, 116, 139)",
-          "backgroundColor": "rgb(241, 245, 249)"
+          "color": "rgb(81, 100, 89)",
+          "backgroundColor": "rgb(244, 246, 244)"
         },
         "#kdoc-consistency-probe > a .kdoc-ref-title": {
           "fontSize": "14px",
@@ -5316,7 +5316,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(30, 41, 59)",
+          "color": "rgb(26, 40, 33)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > a .kdoc-ref-arrow": {
@@ -5337,7 +5337,7 @@
           "borderBottomWidth": "0px",
           "borderLeftWidth": "0px",
           "borderRadius": "0px",
-          "color": "rgb(100, 116, 139)",
+          "color": "rgb(81, 100, 89)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         },
         "#kdoc-consistency-probe > .kdoc-missing": {
@@ -5358,7 +5358,7 @@
           "borderBottomWidth": "1px",
           "borderLeftWidth": "1px",
           "borderRadius": "6px",
-          "color": "rgb(100, 116, 139)",
+          "color": "rgb(81, 100, 89)",
           "backgroundColor": "rgba(0, 0, 0, 0)"
         }
       }

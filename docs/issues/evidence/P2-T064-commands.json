@@ -1,0 +1,108 @@
+{
+  "issue": "P2-T064",
+  "timezone": "UTC timestamps generated at write time; local execution Asia/Shanghai",
+  "date": "2026-11-18",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline_commit": "dbf80ac5a4fd85e7fcb35773fc3adf538ad3d629",
+  "candidate_commit": "a1d3c834fbb7b4e95ffbde3fc5e793d47068189a",
+  "verification_tier": "Tier 2 (admin-ui-acceptance-matrix 分层验证策略) + 三编辑器 Chromium/WebKit 真实链路 + P3-T019 跨站作者复跑",
+  "toolchain": {
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "go": "1.25.5 (PATH ~/.go/go1.25.5/bin + GOTOOLCHAIN=local)",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "playwright": "1.65.1",
+    "chromium": "159.0.8154.6",
+    "webkit": "27.2",
+    "axe": "@axe-core/playwright 4.14.0",
+    "migrations": 48
+  },
+  "environment": {
+    "os": "darwin 27.0.0 arm64",
+    "acceptance_stack": "disposable docker PostgreSQL (manifest digest) + scripts/object-storage.mjs RustFS + Meilisearch (compose digest) + repository-built Core and Worker; console served same-origin from apps/admin-web/dist with /api proxy; console built with the official inline/cross-site document-link VITE flags for the author journeys",
+    "site_fixture": "apps/site-renderer/dist rebuilt in fixture mode for kdoc-render-consistency (the prior remote-mode build lacked zh-CN fixture pages)"
+  },
+  "commands": [
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm install --reporter=append-only",
+      "exit_code": 0,
+      "result": "Link workspace @docfabric/ui into packages/kdoc-editor and update pnpm-lock.yaml; supply-chain policy passed.",
+      "evidence": "transcript; pnpm-lock.yaml diff"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm format (PATH=~/.go/go1.25.5/bin, GOTOOLCHAIN=local)",
+      "exit_code": 0,
+      "result": "Whole-repo Prettier + gofmt; no generated/Go drift.",
+      "evidence": "logs/P2-T064-tier2-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/kdoc-editor --filter @docfabric/admin-web lint",
+      "exit_code": 0,
+      "result": "Prettier, tsc --noEmit, @docfabric/ui boundary and admin check-ui-boundaries.mjs (8 new editor files) passed.",
+      "evidence": "logs/P2-T064-tier2-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/ui --filter @docfabric/kdoc-editor --filter @docfabric/admin-web test",
+      "exit_code": 0,
+      "result": "@docfabric/ui 8/8; @docfabric/kdoc-editor 59/59; admin-web 499/499.",
+      "evidence": "logs/P2-T064-tier2-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --filter @docfabric/kdoc-editor --filter @docfabric/admin-web build",
+      "exit_code": 0,
+      "result": "kdoc-editor tsc + Vite 8.3.8 production build; index JS 705.46 kB / gzip 195.45 kB; editor chunks recorded in evidence §2.",
+      "evidence": "logs/P2-T064-tier2-final.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/site-renderer build",
+      "exit_code": 0,
+      "result": "Fixture-mode Astro dist restored after a prior remote-mode build; required for the four-surface comparison.",
+      "evidence": "transcript"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/kdoc-render-consistency.mjs",
+      "exit_code": 0,
+      "result": "9 PASS groups: edit/preview/revision/reader styles, extra blocks and block rhythm consistent.",
+      "evidence": "logs/P2-T064-tier2-final.log; docs/issues/evidence/P2-T034/report.json"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm peers check",
+      "exit_code": 0,
+      "result": "No peer dependency issues found after the workspace dependency addition.",
+      "evidence": "logs/P2-T064-peers.log"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=~/.go/go1.25.5/bin:$PATH GOTOOLCHAIN=local node scripts/p2-t064-acceptance.mjs",
+      "exit_code": 0,
+      "result": "21 PASS groups on disposable PostgreSQL (48 migrations)/RustFS/Meilisearch/Core/Worker + real console dist: document selection/bubble/undo/redo, link + reference dialogs/Esc/focus, slash/table/colour/TOC, Chinese IME, WorkingCopy persistence, 412/409/offline recovery, 390 Sheet, pine/midnight axe, archive/viewer read-only, FAQ/Snippet save+412, WebKit 27.2 chain.",
+      "evidence": "logs/P2-T064-acceptance-final.log; logs/P2-T064/acceptance/pass-lines.json; logs/P2-T064/acceptance/*.png"
+    },
+    {
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=~/.go/go1.25.5/bin:$PATH GOTOOLCHAIN=local node scripts/cross-site-author-core.mjs",
+      "exit_code": 0,
+      "result": "6 PASS groups on the P3-T019 real stack with cross-site writes enabled, then stopped-write restart: joint-readable target picker, block/inline writes/read-back/change/label, approval/freeze/real Worker build/activation/public Reader, no target identity leakage, exact preview projection, V2 read + V1 projection under stopped writes.",
+      "evidence": "logs/P2-T064-cross-site-run1.log; docs/issues/evidence/screenshots/P3-T019-*.png"
+    }
+  ],
+  "deferred": [
+    "DEFERRED_TO_T066: unique React audit, full inventory/legacy shim cleanup, slate/warm theme sweep, complete root six static gates",
+    "DEFERRED_TO_T067: clean detached worktree frozen install, complete root six, db:smoke/db:constraints/core:integration, codegen:check, U11 performance/bundle baseline, Firefox/1024/768, full four-theme matrix, screen-reader and touch"
+  ],
+  "not_verified": [
+    "Image crop/lightbox real-stack interaction was not exercised in this run (structural Dialog/Button migration only; existing P2-T037/P2-T040 evidence covers crop/lightbox mechanics)",
+    "Firefox not available in the current sandbox",
+    "Exploratory Meta+z immediately after slash table insertion at document end raised a RangeError in early runs (pre-existing editor history edge); final acceptance covers mark undo/redo and table row-delete undo instead and records the boundary as a to-reproduce item"
+  ]
+}

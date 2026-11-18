@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-17",
+  "date": "2026-11-18",
   "baseline": "3b1b1b96f5add9541500aa891e918b54fb10f093",
   "scope": "All existing admin TSX plus shared editor React TSX; future implementation refreshes entries and covers related CSS/TS/service behavior via module specs. No migration completed.",
   "files": [
@@ -282,23 +282,26 @@
     {
       "path": "apps/admin-web/src/components/editor/CrossSiteDocumentTargetPicker.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "416e1602ebdb97c3bd2d5daec466ae54bc4f2ca01de0d973fc63d300dc6795c2",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "690f27cce0e705162bf48aeec40229312826db28a0d1d0a8496d8881a244795f",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentReferencePicker.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "f68abbb0bcaf28ed516f626cb83d419b968e0db98b5b028bbfc6e12e1e6f1e99",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/editor/DraftComparison.tsx",
@@ -310,9 +313,10 @@
     {
       "path": "apps/admin-web/src/components/editor/EditorProperties.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "480f08eef3a96fec43e9db0000854d689931306752942165dfd2a1c8cb313432",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/editor/RevisionReview.tsx",
@@ -324,16 +328,18 @@
     {
       "path": "apps/admin-web/src/components/editor/useCrossSiteDocumentLinks.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "c864134bcabba6348cc75cf18e97934d13e6576577d4c916a16ea8f9ef6c6cca",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/editor/useInlineDocumentLinks.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "26b55c25e47e9c41b2fffe8660e48af358db028e4d1ebaa229454fb4dbe0cafc",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/faqs/CreateFaqModal.tsx",
@@ -345,9 +351,10 @@
     {
       "path": "apps/admin-web/src/components/faqs/FaqEditorView.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "a890ce6633a60dedd8b4b70b308d16b4d6a1b24f5ff66d2dfd2882f57cda471a",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/faqs/FaqManagementView.tsx",
@@ -690,9 +697,10 @@
     {
       "path": "apps/admin-web/src/components/snippets/SnippetEditorView.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "8224014eebe050b30c39bfbc3b702eaab6b4bba6a9b52db99fdfe1bfdbc60f2c",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/snippets/SnippetManagementView.tsx",
@@ -807,100 +815,122 @@
     {
       "path": "packages/kdoc-editor/src/react/KdocEditor.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "e6d658d50bde1cb94c2896f6a6c675494debe14a3e45105c07d22fb9832f5f4c",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/BlockHandleMenu.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "2850aafb97ecc7edd7bdbcb0e8c5d60fced2f7bbdd794e686b9d01dd1a041a78",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/BorderPanel.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "4a2547408c23cb6863dc8dbee29ebf040e12814beed963a58333a6f928faa491",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/ColorPickerPanels.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "6f5c825d09b14466dcadc4f8757a6a7249fd7a27314a2dfb3a61baeef78861e8",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/DocumentToc.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "f541868a878b835764a9ced06120a16d6600f617a3de8eefb17c2670aefa1057",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/EditorDialog.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "0f270e7d8abcc63aaf102b8f02dc2ac07e53dd0af8883677fa542a406cc97f12",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/EditorIcon.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "4a1d6c0e2ef61e065314c0968ad1dc6e5676558d44d1000739f3a11310cf1612",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/IconButton.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "65733270c19ac5cc1c733c2a1b26ce934d85709e6ba58f6720a06363fa231aa0",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/ImageCropModal.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "444a07f548a6a9a903eeff02ec20a80c33bbaa7a909042878625be70a62d9eab",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/ImageLightbox.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "cf55f3f7eb6a915d98ed38bdf025e64a6623c35ef5a4b64d26b637f14e57088a",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/KdocDiffView.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "d595de78866180e703f0d29284961d717bdd8b950b1f3b827fa78af39379743a",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/TableGridPicker.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "6efd13bec1738c5cc7139c9183f8b80f0e3e41aa9995f6ec975139d12752fda2",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/TableInsertGuide.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "f3fa085296f42a23cd1f3404fcaf0a753c7f4f3ec82e422b31e3468b59e3a778",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "packages/kdoc-editor/src/react/chrome/TablePopToolbar.tsx",
       "issue": "P2-T064",
-      "status": "Planned",
+      "status": "Done",
       "baseline_sha256": "8aab68673ad5ea840bf2e8024a28fc6ea2dec400a52169194677b307be8a0872",
-      "evidence": null
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
+    },
+    {
+      "path": "apps/admin-web/src/components/patterns/ModalDialog.tsx",
+      "issue": "P2-T064",
+      "status": "Done",
+      "baseline_sha256": "14644542a39915e13a34eb2d9a2fe7d6d36cb5f1532c2f9fb55419fd5e9b0fbd",
+      "evidence": "docs/issues/evidence/P2-T064.md",
+      "p2_t064_note": "Replacement for the legacy common/OverlayDialog shim in the FAQ/Snippet editor surfaces (shared Radix Dialog + opener focus restoration)."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",
@@ -1035,7 +1065,31 @@
       "build": "pass (Vite 8.3.8)",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
+    }
+  },
+  "p2_t064_editors": {
+    "date": "2026-11-18",
+    "status": "Done",
+    "candidate": "a1d3c834fbb7b4e95ffbde3fc5e793d47068189a",
+    "evidence": "docs/issues/evidence/P2-T064.md",
+    "summary": "Document/FAQ/Snippet editor chrome, toolbars, properties panels, link/document-reference/cross-site pickers, colour/table controls, floating TOC and image dialogs migrated to @docfabric/ui + components/patterns; KdocEditor keeps Tiptap/ProseMirror state, KDoc V1/V2 writes, WorkingCopy/Revision separation and stable block IDs. Evidence: 21 real-stack Chromium PASS groups + WebKit 27.2 chain + P3-T019 cross-site author 6 PASS lines.",
+    "checks": {
+      "format": "pass",
+      "lint": "pass (ui + kdoc-editor + admin-web; check-ui-boundaries)",
+      "test": "pass (ui 8 + kdoc-editor 59 + admin-web 499)",
+      "build": "pass (kdoc tsc + Vite 8.3.8)",
+      "kdoc_render_consistency": "pass (9 groups)",
+      "peers": "pass",
+      "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
+      "webkit": "pass (27.2 representative chain)",
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   }
 }

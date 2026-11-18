@@ -2464,10 +2464,14 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "三类编辑器工具栏属性与选择器迁移",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": ["P2-T057", "P2-T059", "P2-T061"],
-      "owner": null,
+      "owner": "ZCode (DeepSeek-V4.1-Flash-eco)",
+      "baseline": "codex/admin-ui-shadcn@dbf80ac5a4fd85e7fcb35773fc3adf538ad3d629",
+      "candidate": "a1d3c834fbb7b4e95ffbde3fc5e793d47068189a",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T064.md",
       "path": "phase-2/P2-T064.md"
     },
     {

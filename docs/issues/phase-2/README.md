@@ -177,4 +177,4 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 - [P2-T066 — 旧组件清退与一致性约束](P2-T066.md)
 - [P2-T067 — 管理端改造联合验收与退出评审](P2-T067.md)
 
-下一候选仅为 [P2-T064 交接](../handoffs/P2-T064-next-session.md)；自 `P2-T058` 起按[分层验证策略](../../design/admin-ui-acceptance-matrix.md#分层验证策略自-p2-t058-起执行)执行模块增量校验与 `P2-T066`/`P2-T067` 关口全量验收。
+下一候选仅为 [P2-T065 交接](../handoffs/P2-T065-next-session.md)；自 `P2-T058` 起按[分层验证策略](../../design/admin-ui-acceptance-matrix.md#分层验证策略自-p2-t058-起执行)执行模块增量校验与 `P2-T066`/`P2-T067` 关口全量验收。
