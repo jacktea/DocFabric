@@ -670,11 +670,13 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		childDigest := sha256.Sum256([]byte("col-guides/pbdoc3"))
 		legacyChild := "gen_" + hex.EncodeToString(childDigest[:24])
 		const childPath = "{navigation,1,items,1,children,0,id}"
-		exec(`INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
-			SELECT $1, site_id, project_id,
+		if _, err := pool.Exec(ctx, `INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,metadata_version)
+			SELECT $1::text::core_id, site_id, project_id,
 			       jsonb_set(jsonb_set(manifest,'{publicationId}',to_jsonb($1::text)), $3::text[], to_jsonb($4::text), false),
 			       effective_theme, summary, created_by, 'legacy-snapshot'
-			FROM publications WHERE site_id=$2 AND snapshot_no=2`, legacyID, site, childPath, legacyChild)
+			FROM publications WHERE site_id=$2 AND snapshot_no=2`, legacyID, site, childPath, legacyChild); err != nil {
+			t.Fatal(err)
+		}
 		before := manifestBytes(t, pool, legacyID)
 		historical := request("GET", base+"/publications/"+legacyID, "pbad", nil, nil)
 		want(historical, 200, "")
