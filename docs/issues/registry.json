@@ -2494,7 +2494,7 @@
       "phase": 2,
       "epic": "P2-E16",
       "title": "旧组件清退与一致性约束",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T057",
@@ -2507,7 +2507,11 @@
         "P2-T064",
         "P2-T065"
       ],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "baseline": "codex/admin-ui-shadcn@d11161140aa210aa5485c35f51e2a06212b4df99",
+      "candidate": "37b420175928024a46f57e2a63efdd6887e903db",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T066.md",
       "path": "phase-2/P2-T066.md"
     },
     {

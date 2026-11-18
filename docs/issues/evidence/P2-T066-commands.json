@@ -1,0 +1,102 @@
+{
+  "issue": "P2-T066",
+  "title": "旧组件清退与一致性约束",
+  "date": "2026-11-18",
+  "owner": "Antigravity (Gemini 4 Hydrogen High)",
+  "review": "self_review_passed",
+  "review_note": "单独自审，非独立审查（无第二独立执行者）",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline": "codex/admin-ui-shadcn@d11161140aa210aa5485c35f51e2a06212b4df99",
+  "candidate": "37b420175928024a46f57e2a63efdd6887e903db",
+  "tier": "Tier 3 (Static Closure Gate)",
+  "environment": {
+    "go": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "chromium": "159.0.8154.6"
+  },
+  "commands": [
+    {
+      "name": "install_and_codegen",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm install && pnpm format && pnpm codegen && pnpm codegen:check",
+      "exit_code": 0,
+      "result": "PASS (removed material-symbols@0.49.0; manifest lockfile sha256 synced; 0.66.0 / 175 operations reproducible)"
+    },
+    {
+      "name": "toolchain_check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm toolchain:check",
+      "exit_code": 0,
+      "result": "PASS (Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TS 5.9.3)"
+    },
+    {
+      "name": "lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm lint",
+      "exit_code": 0,
+      "result": "PASS (Prettier + root tsc + go vet + workspace lint + check-ui-boundaries.mjs 155 TSX inventory closure)"
+    },
+    {
+      "name": "test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm test",
+      "exit_code": 0,
+      "result": "PASS (root 87/87, admin-web 503/503, site-renderer 62/62, kdoc-editor 59/59, kdoc-renderer 19/19, kdoc-tiptap 117/117, ui 9/9, Go 10 packages ok)"
+    },
+    {
+      "name": "build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm build",
+      "exit_code": 0,
+      "result": "PASS (all workspace packages + Vite 8.3.8 admin-web + Astro site-renderer; index CSS 138.78 kB / gzip 22.69 kB, index JS 705.29 kB / gzip 195.38 kB)"
+    },
+    {
+      "name": "validate_contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm validate-contracts",
+      "exit_code": 0,
+      "result": "PASS (X11 3/3 + all 7 schema/contract checks)"
+    },
+    {
+      "name": "codegen_check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"$HOME/.go/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm codegen:check",
+      "exit_code": 0,
+      "result": "PASS (0.66.0, 175 operations)"
+    },
+    {
+      "name": "peers_and_react_audit",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm peers check && pnpm why react react-dom -r",
+      "exit_code": 0,
+      "result": "PASS (No peer dependency issues found; unique react@19.3.1 & react-dom@19.3.1)"
+    },
+    {
+      "name": "ui_showcase_chromium_axe",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node <scratch>/verify-t066-showcase.mjs",
+      "exit_code": 0,
+      "result": "PASS (4 themes pine/slate/warm/midnight 1440px + pine/midnight 390px: 0 overflow, 0 @axe-core/playwright violations, 0 .material-symbols-outlined, 0 unmapped icons, system media follow, Section 7 SelectControl/DatePicker/nested ModalDialog Esc focus return, kdoc-body rgb(38,48,68))",
+      "screenshots": "logs/P2-T066/showcase/"
+    },
+    {
+      "name": "kdoc_render_consistency",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "node scripts/kdoc-render-consistency.mjs",
+      "exit_code": 0,
+      "result": "PASS (9/9 surface comparison & rhythm checks; vite preview port-4173 cleaned after report write)",
+      "log": "logs/P2-T066/kdoc-consistency.log",
+      "artifacts": "docs/issues/evidence/P2-T034/report.json"
+    }
+  ],
+  "deferred_to_t067": [
+    "detached worktree clean frozen pnpm install --frozen-lockfile reproduction",
+    "db:smoke, db:constraints, core:integration full-stack execution",
+    "cross-browser matrix (full Chromium + WebKit representative + Firefox check) & U11 performance/bundle baseline comparison",
+    "P2-T064 §5 historical observations (lightbox/crop real-stack & end-of-table undo)"
+  ]
+}

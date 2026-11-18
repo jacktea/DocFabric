@@ -1444,6 +1444,7 @@
   "p2_t066_cleanup": {
     "date": "2026-11-18",
     "status": "Done",
+    "candidate": "37b420175928024a46f57e2a63efdd6887e903db",
     "evidence": "docs/issues/evidence/P2-T066.md",
     "summary": "Retired 11 legacy common/* and theme/* shims (including packages/kdoc-editor/src/react/chrome/dialogA11y.ts and EditorDialog export), removed material-symbols and legacy CSS palette/dark-mode overrides from apps/admin-web/src/index.css and packages/kdoc-editor/src/core/styles.css, cleaned remaining SpaceDetailView/UiShowcasePage/editor/faq/snippet legacy classes, expanded @docfabric/ui lucide icon map (+9 icons to 137) without fallback spans, fixed Showcase scroll/axe compliance and nested ModalDialog Esc layer guard, closed 100% active TSX coverage (155 TSX + 3 helper TS, 11 retired_shims) in inventory, and enforced global boundary/whitelist checks in check-ui-boundaries.mjs.",
     "checks": {
