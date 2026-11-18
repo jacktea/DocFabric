@@ -1,6 +1,6 @@
 ## 2026-11-18 P2-T073 可读 Slug 与联合验收
 
-[P2-T073](docs/issues/phase-2/P2-T073.md) 已认领为 `In Progress`，Owner 为 Codex (GPT-6)，开工基线为 `codex/admin-ui-shadcn@d5fe23fbd89b974c8399ef566905c836714c124a`。P2-T069、P2-T072 及适用门禁均已复核。实现与候选验收进行中。
+[P2-T073](docs/issues/phase-2/P2-T073.md) 已进入 `Review`，Owner 为 Codex (GPT-6)，开工基线为 `codex/admin-ui-shadcn@d5fe23fbd89b974c8399ef566905c836714c124a`。P2-T069、P2-T072 及适用门禁均已复核。候选 `dd6149193063e2cca25ac64ce9e8d58c4fbf24f8` 的干净 worktree 和真实端到端验证通过，待单独自审。[验收证据](docs/issues/evidence/P2-T073.md)
 
 ## 2026-11-18 P2-T072 业务实体、KDoc 和派生短 ID
 

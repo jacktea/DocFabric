@@ -1,0 +1,260 @@
+{
+  "issue": "P2-T073",
+  "epic": "P2-E17",
+  "date": "2026-11-18",
+  "branch": "codex/admin-ui-shadcn",
+  "baseline": "d5fe23fbd89b974c8399ef566905c836714c124a",
+  "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+  "owner": "Codex (GPT-6)",
+  "status": "Review",
+  "review": "pending",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "detached_worktree": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+  "environment": {
+    "GO": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "command_path_prefix": "/Users/xiaogang/.go/go1.25.5/bin",
+    "GOTOOLCHAIN": "local",
+    "postgres": "17.2",
+    "migrations": 50,
+    "public_tables": 127,
+    "object_storage": "RustFS, pinned digest",
+    "search": "Meilisearch, Compose-pinned digest",
+    "openapi": "0.69.0",
+    "openapi_operations": 175
+  },
+  "commands": [
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "git worktree add --detach /private/tmp/docfabric-P2-T073-cBFy8C/worktree dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "started_at": "2026-11-18T19:04:23+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/worktree-add.log",
+      "exit_code": 0,
+      "id": "worktree-add",
+      "log_sha256": "d7c737afbc03b5b7813946e204a1a5b575f3dfaa821f25d95e64b9fe15b33e12"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "git status --short --branch",
+      "started_at": "2026-11-18T19:04:24+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/worktree-status-before.log",
+      "exit_code": 0,
+      "id": "worktree-status-before",
+      "log_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "git rev-parse HEAD",
+      "started_at": "2026-11-18T19:04:25+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/worktree-sha.log",
+      "exit_code": 0,
+      "id": "worktree-sha",
+      "log_sha256": "0c3a3eb18efa99cd2d5e94c13387021633931d3689e900287343d70391a60c17"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm install --frozen-lockfile",
+      "started_at": "2026-11-18T19:04:25+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/install.log",
+      "exit_code": 0,
+      "id": "install",
+      "log_sha256": "b075cf2d516295f5547ed642337a917c5814d22207a6849b62ea8808ffbc9986"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm toolchain:check",
+      "started_at": "2026-11-18T19:04:38+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/toolchain-check.log",
+      "exit_code": 0,
+      "id": "toolchain-check",
+      "log_sha256": "15ad1521d3b754395716479086f2afa936ddf75db9be955282ba132bf6dff909"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm format",
+      "started_at": "2026-11-18T19:04:39+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/format.log",
+      "exit_code": 0,
+      "id": "format",
+      "log_sha256": "047b74468f451cd876c44fb20c47f201dd92d5ee81861da4b7cf6699dcc65fd6"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm lint",
+      "started_at": "2026-11-18T19:04:50+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/lint.log",
+      "exit_code": 0,
+      "id": "lint",
+      "log_sha256": "6180e8e5babafd2ca294e9dc7109ae4e264716fd78b18e93e97bd0ba3cfbf36f"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm test",
+      "started_at": "2026-11-18T19:05:23+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/test.log",
+      "exit_code": 0,
+      "id": "test",
+      "log_sha256": "8dc3940d4c9827da0bee47adebfad7bf9270cbd128ae4694afbb71977a7eb24f"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm build",
+      "started_at": "2026-11-18T19:06:26+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/build.log",
+      "exit_code": 0,
+      "id": "build",
+      "log_sha256": "7807d92ea6d840ec79e45ba725ec19afa597632c4076c191b922f2fcc8665edd"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm validate-contracts",
+      "started_at": "2026-11-18T19:06:39+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/validate-contracts.log",
+      "exit_code": 0,
+      "id": "validate-contracts",
+      "log_sha256": "5482eae6c840cbb02e9e4812ea017cb9433d5a703390545af452dcc034d2bd6e"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm codegen:check",
+      "started_at": "2026-11-18T19:07:17+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/codegen-check.log",
+      "exit_code": 0,
+      "id": "codegen-check",
+      "log_sha256": "ad26e23bc17f7cacb973c0f50e926fc7b2d14789a6675f93dc85eecce9a52186"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "git status --short --branch",
+      "started_at": "2026-11-18T19:07:19+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/worktree-status-after-root.log",
+      "exit_code": 0,
+      "id": "worktree-status-after-root",
+      "log_sha256": "ba051334ebc33f3162a4fd5be48615e03c8dac8ec7977e7c2752dbc1cf981841"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm db:smoke",
+      "started_at": "2026-11-18T19:04:38+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/db-smoke.log",
+      "exit_code": 0,
+      "id": "db-smoke",
+      "log_sha256": "b70c575446f91b96210a9d388759c5b2c5fb040f719447944dc49db0dc49d87f"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm db:constraints",
+      "started_at": "2026-11-18T19:04:38+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/db-constraints.log",
+      "exit_code": 0,
+      "id": "db-constraints",
+      "log_sha256": "9801f22baff6fc3094d55525ea038062d7eab630ff3dfadfe76375c7d153f4e4"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/private/tmp/docfabric-P2-T073-cBFy8C/worktree",
+      "command": "pnpm core:integration",
+      "started_at": "2026-11-18T19:04:38+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/core-integration.log",
+      "exit_code": 0,
+      "id": "core-integration",
+      "log_sha256": "cb6432c15d458c05f1c4d6d973e8fbb5eacf569745865a42fd68e0ad681f230d"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "env DOCFABRIC_READER_EVIDENCE_DIR=/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/site-reader node scripts/site-reader-core.mjs",
+      "started_at": "2026-11-18T19:04:38+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/site-reader-core.log",
+      "exit_code": 0,
+      "id": "site-reader-core",
+      "log_sha256": "001e87882657a94c9c026881d864085fd27754d99be24bcba43a17a7cd68d8c9"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "pnpm --dir apps/admin-web build",
+      "started_at": "2026-11-18T19:05:56+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/admin-web-build.log",
+      "exit_code": 0,
+      "id": "admin-web-build",
+      "log_sha256": "d334909bb7d1d90ec1932d6026216e63d607ae81813f6766df9d98702db681de"
+    },
+    {
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "env DOCFABRIC_P2T073_EVIDENCE_DIR=/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/browser node scripts/p2-t069-acceptance.mjs --content-slugs",
+      "started_at": "2026-11-18T19:06:03+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/browser-joint.log",
+      "exit_code": 0,
+      "id": "browser-joint",
+      "log_sha256": "1f1375c6e0a32e8edb5c53a1039dfb4b74a22823c09a5f357539086b73883f99"
+    }
+  ],
+  "browser_report": {
+    "file": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/browser/p2-t073-report.json",
+    "sha256": "cad30fbebeae76d94bc23b7b33d2e3a4db8ecc9683d5ff630811acc7d1c67945",
+    "passed_groups": 12,
+    "page_errors": [],
+    "browserReport": {
+      "chromium": {
+        "status": "PASS",
+        "version": "159.0.8154.6"
+      },
+      "webkit": {
+        "status": "PASS",
+        "version": "27.2"
+      },
+      "firefox": {
+        "status": "NOT_VERIFIED",
+        "reason": "Could not find profile folder"
+      }
+    },
+    "readerRoutes": {
+      "d_06gywnhztbfvg069": "/zh-CN/quick-start",
+      "d_06gywnj5rpsc44bk": "/zh-CN/guides/getting-started",
+      "d_06gywnj60tdkemxr": "/zh-CN/guides/getting-started-0b2ae342",
+      "d_alphaChineseDoc000000000000000000000000000001": "/zh-CN/ru-he-chuang-jian-guo-cheng-1",
+      "d_alphaEmojiTitleDoc000000000000000000000000002": "/zh-CN/page-2"
+    },
+    "oldRoute": "/zh-CN/ru-he-chuang-jian-guo-cheng-1",
+    "snapshotNo": 4,
+    "buildNo": 3,
+    "oldManifestEnvelopeSHA256": "bf132ddf82ad680905260be2fced72300a32a8a6af83d7e0ff19f315c70b4833",
+    "oldArtifactSHA256": "0c6b3549e173ee64312ba91b0724376d1899a5bc8964c390679f48dbe6358790",
+    "oldArtifactBytes": 3299
+  },
+  "reader_screenshots": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dd6149193063/site-reader",
+  "other_attempts": [
+    {
+      "candidate": "7d8cc79b418487997545d3dd2b3f1e903b619ebd",
+      "cwd": "/private/tmp/docfabric-P2-T073-tuXw1N/worktree",
+      "command": "pnpm test",
+      "started_at": "2026-11-18T18:58:50+08:00",
+      "log": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/7d8cc79b4184/test.log",
+      "exit_code": 1,
+      "finding": "Root migration discovery test still pinned the old 49-version list. Extend the exact list to version 50 and rerun on the final candidate."
+    }
+  ],
+  "development_logs": "/Users/xiaogang/github/jacktea/DocFabric/logs/P2-T073/dev",
+  "unverified": [
+    "Playwright Firefox revision 1572 failed to launch on this macOS host with Could not find profile folder. Reproduced with separate ephemeral and persistent profiles.",
+    "Remote CI, production deployment, and complete V1 release readiness are outside this verification."
+  ]
+}

@@ -2631,11 +2631,16 @@
       "phase": 2,
       "epic": "P2-E17",
       "title": "Document/Collection 可读 Slug 体系、动态集合路由与联合验收",
-      "status": "In Progress",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P2-T069", "P2-T072"],
       "owner": "Codex (GPT-6)",
       "baseline": "codex/admin-ui-shadcn@d5fe23fbd89b974c8399ef566905c836714c124a",
+      "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
+      "evidence": [
+        "docs/issues/evidence/P2-T073.md",
+        "docs/issues/evidence/P2-T073-commands.json"
+      ],
       "path": "phase-2/P2-T073.md"
     }
   ],
