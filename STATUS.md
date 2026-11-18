@@ -1,3 +1,7 @@
+## 2026-11-18 P2-T073 可读 Slug 与联合验收
+
+[P2-T073](docs/issues/phase-2/P2-T073.md) 已认领为 `In Progress`，Owner 为 Codex (GPT-6)，开工基线为 `codex/admin-ui-shadcn@d5fe23fbd89b974c8399ef566905c836714c124a`。P2-T069、P2-T072 及适用门禁均已复核。实现与候选验收进行中。
+
 ## 2026-11-18 P2-T072 业务实体、KDoc 和派生短 ID
 
 [P2-T072](docs/issues/phase-2/P2-T072.md) 已 `Done / self_review_passed`（单独自审，非独立审查）。在 `codex/admin-ui-shadcn` 从 `3d389e3` 交付本地候选 `a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6`。新 Core 实体 ID 为 18～22 字符，同进程同前缀有序。秘密令牌保留 32 字节随机输入，KDoc V1/V2、新旧业务 ID 与历史快照保持兼容。已验证固定同毫秒 10,000 个 goroutine 零重复、真实数据库空库与升级、107 份 Manifest、3,380 条真实 HTTP 响应以及 9 组 Chrome 渲染比较。ADR-052 的 Phase C-1 已交付。Phase C-2 [P2-T073](docs/issues/phase-2/P2-T073.md) 为 `Planned`，已准备[下一会话提示词](docs/issues/handoffs/P2-T073-next-session.md)。[验证证据](docs/issues/evidence/P2-T072.md) · [命令台账](docs/issues/evidence/P2-T072-commands.json)

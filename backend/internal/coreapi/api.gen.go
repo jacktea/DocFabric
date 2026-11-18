@@ -6089,7 +6089,10 @@ type Collection struct {
 	// Position Dense 1-based sibling slot under the same parent
 	Position  int `json:"position"`
 	ProjectId Id  `json:"projectId"`
-	SpaceId   Id  `json:"spaceId"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug    *ContentSlug `json:"slug,omitempty"`
+	SpaceId Id           `json:"spaceId"`
 }
 
 // CollectionList defines model for CollectionList.
@@ -6149,6 +6152,9 @@ type ConflictContext struct {
 	Locale Locale `json:"locale"`
 }
 
+// ContentSlug Readable identity-level route segment, unique per entity kind within a Space.
+type ContentSlug = string
+
 // CreateActivationBuild defines model for CreateActivationBuild.
 type CreateActivationBuild struct {
 	AutoActivate bool                  `json:"autoActivate"`
@@ -6197,6 +6203,9 @@ type CreateAssetFolder struct {
 type CreateCollection struct {
 	Name     Name                          `json:"name"`
 	ParentId nullable.Nullable[NullableId] `json:"parentId,omitempty"`
+
+	// Slug Omit to allocate from the title or name. Explicit values must be available in the Space.
+	Slug *ContentSlug `json:"slug,omitempty"`
 }
 
 // CreateDocument defines model for CreateDocument.
@@ -6218,7 +6227,10 @@ type CreateDocument struct {
 
 	// OwnerUserId Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant.
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
-	Title       Name                          `json:"title"`
+
+	// Slug Omit to allocate from the title or name. Explicit values must be available in the Space.
+	Slug  *ContentSlug `json:"slug,omitempty"`
+	Title Name         `json:"title"`
 }
 
 // CreateFaq defines model for CreateFaq.
@@ -6429,7 +6441,10 @@ type Document struct {
 	// OwnerUserId Optional metadata label only; confers no permissions
 	OwnerUserId nullable.Nullable[NullableId] `json:"ownerUserId,omitempty"`
 	ProjectId   Id                            `json:"projectId"`
-	SpaceId     Id                            `json:"spaceId"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug    *ContentSlug `json:"slug,omitempty"`
+	SpaceId Id           `json:"spaceId"`
 
 	// SpaceLifecycle Parent lifecycle for freezing Document editing, including for Document-only grants. Does not authorize reading the Space.
 	SpaceLifecycle *Lifecycle       `json:"spaceLifecycle,omitempty"`
@@ -6475,6 +6490,9 @@ type DocumentGovernance struct {
 	// OwnerUserId Optional metadata label only; confers no permissions
 	OwnerUserId nullable.Nullable[NullableId]           `json:"ownerUserId"`
 	ReviewDate  nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug *ContentSlug `json:"slug,omitempty"`
 }
 
 // DocumentHealth Read-time derived health for current content only. It never changes editorial state, a Revision, the Site Draft or a Publication and never writes a Core event or search projection. Contexts and issues are sorted deterministically; repeated same-day calls are byte-identical.
@@ -8348,10 +8366,13 @@ type Name = string
 
 // NavigationAvailableDocument defines model for NavigationAvailableDocument.
 type NavigationAvailableDocument struct {
-	DocumentId     Id                                          `json:"documentId"`
-	Fallback       bool                                        `json:"fallback"`
-	Label          string                                      `json:"label"`
-	Publishable    bool                                        `json:"publishable"`
+	DocumentId  Id     `json:"documentId"`
+	Fallback    bool   `json:"fallback"`
+	Label       string `json:"label"`
+	Publishable bool   `json:"publishable"`
+
+	// Slug Readable identity-level route segment, unique per entity kind within a Space.
+	Slug           *ContentSlug                                `json:"slug,omitempty"`
 	UnusableReason nullable.Nullable[NavigationUnusableReason] `json:"unusableReason"`
 }
 
@@ -9308,11 +9329,14 @@ type ReplaceAsset struct {
 	Validation *AssetUploadValidation `json:"validation,omitempty"`
 }
 
-// ReplaceDocumentGovernance Full replacement of stable governance metadata. Omitted or extra fields are rejected. The same values are a no-op: no metadata_version rotation, no Core change event and the same ETag. ownerUserId must be a member of this Project and its Organization. The two dates are independent; no ordering or automatic cycle is imposed.
+// ReplaceDocumentGovernance Full replacement of owner and dates, with optional slug change. Omitted required or extra fields are rejected. The same values are a no-op: no metadata_version rotation, no Core change event and the same ETag. ownerUserId must be a member of this Project and its Organization. The two dates are independent; no ordering or automatic cycle is imposed.
 type ReplaceDocumentGovernance struct {
 	ExpirationDate nullable.Nullable[NullableBusinessDate] `json:"expirationDate"`
 	OwnerUserId    nullable.Nullable[NullableId]           `json:"ownerUserId"`
 	ReviewDate     nullable.Nullable[NullableBusinessDate] `json:"reviewDate"`
+
+	// Slug Omit to preserve the current slug. An unavailable value is rejected.
+	Slug *ContentSlug `json:"slug,omitempty"`
 }
 
 // ReplaceFaqCategoryAssignments defines model for ReplaceFaqCategoryAssignments.
@@ -10258,13 +10282,16 @@ type UpdateAsset struct {
 	Name           *Name    `json:"name,omitempty"`
 }
 
-// UpdateCollection At least one of rename (name), move (parentId) or sort (position). identity and owner Space are immutable. Moving renumbers both affected sibling groups and rotates their concurrency bases atomically; see updateCollection.
+// UpdateCollection At least one of rename (name), re-slug (slug), move (parentId) or sort (position). identity and owner Space are immutable. Moving renumbers both affected sibling groups and rotates their concurrency bases atomically; see updateCollection.
 type UpdateCollection struct {
 	Name     *Name                         `json:"name,omitempty"`
 	ParentId nullable.Nullable[NullableId] `json:"parentId,omitempty"`
 
 	// Position 1-based target slot among the resulting siblings
 	Position *int `json:"position,omitempty"`
+
+	// Slug Omit to preserve the current slug. An unavailable value is rejected.
+	Slug *ContentSlug `json:"slug,omitempty"`
 }
 
 // UpdateFaqCategory defines model for UpdateFaqCategory.

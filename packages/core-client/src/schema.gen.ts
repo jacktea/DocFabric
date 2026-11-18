@@ -1107,12 +1107,12 @@ export interface paths {
     };
     /**
      * Read Document-level owner, review date, expiration and health markers
-     * @description Governance metadata is shared by all Locale variants. Any principal with Document read access may read it; an invisible Document is the same masked 404. needsReview and expired are evaluated on the server's UTC calendar date and are informational only: they never change editorial state, Revision, Site Draft or the active Publication. The strong ETag covers the stable metadata (owner and the two dates) and excludes the derived annotations, so a normal midnight does not invalidate If-Match.
+     * @description Governance metadata is shared by all Locale variants. Any principal with Document read access may read it; an invisible Document is the same masked 404. needsReview and expired are evaluated on the server's UTC calendar date and are informational only: they never change editorial state, Revision, Site Draft or the active Publication. The strong ETag covers the stable metadata (owner, the two dates and slug) and excludes the derived annotations, so a normal midnight does not invalidate If-Match.
      */
     get: operations["getDocumentGovernance"];
     /**
      * Replace Document-level owner, review date and expiration metadata
-     * @description Requires Document edit permission and an unarchived Project/Space. If-Match carries the governance ETag from getDocumentGovernance; a stale value is rejected without writing. The body replaces all three stable fields. The same values are a no-op with no metadata_version rotation and no Core change event. A real change rotates the Document metadata_version, writes the existing transaction audit and emits document kind document-governance-update; it never creates a Revision, changes the Site Draft, builds, activates or unpublishes anything. Owner and dates are Document-level and are not copied into historical Revisions or Publication snapshots.
+     * @description Requires Document edit permission and an unarchived Project/Space. If-Match carries the governance ETag from getDocumentGovernance; a stale value is rejected without writing. The body replaces all three stable fields and preserves slug when omitted. The same values are a no-op with no metadata_version rotation and no Core change event. A real change rotates the Document metadata_version, writes the existing transaction audit and emits document kind document-governance-update; it never creates a Revision, changes the Site Draft, builds, activates or unpublishes anything. Owner and dates are Document-level and are not copied into historical Revisions or Publication snapshots.
      */
     put: operations["updateDocumentGovernance"];
     post?: never;
@@ -3247,8 +3247,11 @@ export interface components {
       collectionIds: components["schemas"]["Id"][];
       primaryCollectionId: components["schemas"]["NullableId"];
     };
+    /** @description Readable identity-level route segment, unique per entity kind within a Space. */
+    ContentSlug: string;
     /** @description One structural node of exactly one Space; a reference organizer, never an ACL, Site navigation or physical folder. parentId null means root level; position is the dense 1-based slot among the current siblings of the same parent. Structure governance belongs to Project administrators (ADR-010/011/012). */
     Collection: {
+      slug?: components["schemas"]["ContentSlug"];
       collectionId: components["schemas"]["Id"];
       spaceId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
@@ -3260,11 +3263,15 @@ export interface components {
     };
     /** @description New Collection in the path Space. Omitted or null parentId creates at root level; a present parentId must reference an existing Collection of the same Space. The Collection appends at the end of its sibling order; ordering and moving are updateCollection inputs. */
     CreateCollection: {
+      /** @description Omit to allocate from the title or name. Explicit values must be available in the Space. */
+      slug?: components["schemas"]["ContentSlug"];
       name: components["schemas"]["Name"];
       parentId?: components["schemas"]["NullableId"];
     };
-    /** @description At least one of rename (name), move (parentId) or sort (position). identity and owner Space are immutable. Moving renumbers both affected sibling groups and rotates their concurrency bases atomically; see updateCollection. */
+    /** @description At least one of rename (name), re-slug (slug), move (parentId) or sort (position). identity and owner Space are immutable. Moving renumbers both affected sibling groups and rotates their concurrency bases atomically; see updateCollection. */
     UpdateCollection: {
+      /** @description Omit to preserve the current slug. An unavailable value is rejected. */
+      slug?: components["schemas"]["ContentSlug"];
       name?: components["schemas"]["Name"];
       parentId?: components["schemas"]["NullableId"];
       /** @description 1-based target slot among the resulting siblings */
@@ -3286,6 +3293,7 @@ export interface components {
     };
     /** @description Single identity with exactly one Space; Locale variants never create extra identities or Spaces. Server enforces unique Locale entries and validates all revision references against this identity and Locale. */
     Document: {
+      slug?: components["schemas"]["ContentSlug"];
       /** @description Optional metadata label only; confers no permissions */
       ownerUserId?: components["schemas"]["NullableId"];
       documentId: components["schemas"]["Id"];
@@ -3305,6 +3313,7 @@ export interface components {
     NullableBusinessDate: components["schemas"]["BusinessDate"] | null;
     /** @description Document-level governance metadata and health annotations. Shared by all Locale variants; health markers never change editorial state, Revision, Site Draft or the active Publication and never trigger an automatic unpublish. needsReview is true when reviewDate is set and evaluatedOn is on or after it. expired is true when expirationDate is set and evaluatedOn is strictly after it. Derived annotations are evaluated per response and deliberately excluded from the ETag so that crossing midnight never invalidates a client's If-Match. */
     DocumentGovernance: {
+      slug?: components["schemas"]["ContentSlug"];
       documentId: components["schemas"]["Id"];
       /** @description Optional metadata label only; confers no permissions */
       ownerUserId: components["schemas"]["NullableId"];
@@ -3316,8 +3325,10 @@ export interface components {
       expired: boolean;
       evaluatedOn: components["schemas"]["BusinessDate"];
     };
-    /** @description Full replacement of stable governance metadata. Omitted or extra fields are rejected. The same values are a no-op: no metadata_version rotation, no Core change event and the same ETag. ownerUserId must be a member of this Project and its Organization. The two dates are independent; no ordering or automatic cycle is imposed. */
+    /** @description Full replacement of owner and dates, with optional slug change. Omitted required or extra fields are rejected. The same values are a no-op: no metadata_version rotation, no Core change event and the same ETag. ownerUserId must be a member of this Project and its Organization. The two dates are independent; no ordering or automatic cycle is imposed. */
     ReplaceDocumentGovernance: {
+      /** @description Omit to preserve the current slug. An unavailable value is rejected. */
+      slug?: components["schemas"]["ContentSlug"];
       ownerUserId: components["schemas"]["NullableId"];
       reviewDate: components["schemas"]["NullableBusinessDate"];
       expirationDate: components["schemas"]["NullableBusinessDate"];
@@ -3489,6 +3500,8 @@ export interface components {
       summary: components["schemas"]["HealthIssueSummary"];
     };
     CreateDocument: {
+      /** @description Omit to allocate from the title or name. Explicit values must be available in the Space. */
+      slug?: components["schemas"]["ContentSlug"];
       /** @description Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant. */
       ownerUserId?: components["schemas"]["NullableId"];
       locale: components["schemas"]["Locale"];
@@ -4723,6 +4736,7 @@ export interface components {
       reason: "archived_space" | "outside_sources" | "missing_collection";
     };
     NavigationAvailableDocument: {
+      slug?: components["schemas"]["ContentSlug"];
       documentId: components["schemas"]["Id"];
       label: string;
       publishable: boolean;

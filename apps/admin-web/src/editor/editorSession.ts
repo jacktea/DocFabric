@@ -439,6 +439,7 @@ export class EditorSession {
       this.snapshot.document = {
         ...this.snapshot.document,
         ownerUserId: res.value.ownerUserId,
+        slug: res.value.slug,
       };
       this.error = "";
       return res.value;

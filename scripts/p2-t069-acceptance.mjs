@@ -16,6 +16,8 @@ import { loadMigrations, migrationSQL } from "./db-migrate.mjs";
 import { startObjectStorage } from "./object-storage.mjs";
 
 const root = process.cwd();
+const slugAcceptance = process.argv.includes("--content-slugs");
+const issue = slugAcceptance ? "P2-T073" : "P2-T069";
 const container = `docfabric-p2t069-${process.pid}`;
 const storageContainer = `${container}-storage`;
 const meiliContainer = `${container}-meili`;
@@ -27,7 +29,9 @@ const password = "DocFabric-P2T069-2026";
 const siteName = "P2-T069 可读性验收站点";
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-p2t069-"));
 const evidenceDir = path.resolve(
-  process.env.DOCFABRIC_P2T069_EVIDENCE_DIR ?? "logs/P2-T069/acceptance",
+  (slugAcceptance
+    ? process.env.DOCFABRIC_P2T073_EVIDENCE_DIR
+    : process.env.DOCFABRIC_P2T069_EVIDENCE_DIR) ?? `logs/${issue}/acceptance`,
 );
 const consoleDist =
   process.env.DOCFABRIC_P2T069_CONSOLE_DIST ?? "apps/admin-web/dist";
@@ -834,13 +838,40 @@ try {
     "PASS 8: Four themes (pine/slate/warm/midnight) x 390px zero horizontal overflow and 0 axe violations",
   );
 
+  if (slugAcceptance) {
+    const { verifyContentSlugs } = await import("./p2-t073-acceptance.mjs");
+    report.contentSlugs = await verifyContentSlugs({
+      api,
+      apiJson,
+      until,
+      waitValue,
+      command,
+      page,
+      axeZero,
+      shot,
+      markPass,
+      consoleOrigin,
+      coreBase,
+      auth: adminHeaders,
+      projectId,
+      orgId,
+      siteId,
+      spaceId,
+      chineseDocId,
+      pub1,
+      build1,
+      evidenceDir,
+      temp,
+    });
+  }
+
   assert.deepEqual(report.pageErrors, [], "Expected zero pageerror events");
   fs.writeFileSync(
-    path.join(evidenceDir, "p2-t069-report.json"),
+    path.join(evidenceDir, `${issue.toLowerCase()}-report.json`),
     JSON.stringify(report, null, 2),
   );
   console.log(
-    `P2-T069 acceptance complete: ${passLines.length} PASS groups; report=${path.relative(root, path.join(evidenceDir, "p2-t069-report.json"))}`,
+    `${issue} acceptance complete: ${passLines.length} PASS groups; report=${path.relative(root, path.join(evidenceDir, `${issue.toLowerCase()}-report.json`))}`,
   );
 } finally {
   await browser?.close().catch(() => undefined);

@@ -37,6 +37,7 @@ import {
   makeGroup,
   makePage,
   moveNode,
+  nextNavigationRoute,
   nodesEqual,
   paletteDocuments,
   removeNode,
@@ -108,7 +109,7 @@ export function SiteNavigationTab({
   const [selected, setSelected] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [collections, setCollections] = useState<
-    Record<string, { id: string; name: string }[]>
+    Record<string, { id: string; name: string; slug?: string }[]>
   >({});
   const [spaces, setSpaces] = useState<{ id: string; name: string }[]>([]);
   const seq = useRef(0);
@@ -140,7 +141,11 @@ export function SiteNavigationTab({
         Object.fromEntries(
           perSpace.map(([id, list]) => [
             id,
-            list.map((c) => ({ id: c.collectionId, name: c.name })),
+            list.map((c) => ({
+              id: c.collectionId,
+              name: c.name,
+              slug: c.slug,
+            })),
           ]),
         ),
       );
@@ -184,11 +189,12 @@ export function SiteNavigationTab({
     if (!doc) return;
     setNodes((list) => {
       const nextIndex = countNodes(list) + 1;
-      const slug = slugify(doc.label, "page");
+      const segment = doc.slug ?? `${slugify(doc.label, "page")}-${nextIndex}`;
+      const route = nextNavigationRoute(segment, list, resolved.values());
       return insertNode(
         list,
         null,
-        makePage(nextId(), doc.label, `/${slug}-${nextIndex}`, documentId),
+        makePage(nextId(), doc.label, route, documentId),
       );
     });
   };
@@ -204,7 +210,11 @@ export function SiteNavigationTab({
         makeCollection(
           nextId(),
           scope.label,
-          `/collection-${countNodes(list) + 1}`,
+          nextNavigationRoute(
+            scope.slug ?? `collection-${countNodes(list) + 1}`,
+            list,
+            resolved.values(),
+          ),
           spaceId,
           collectionId,
         ),

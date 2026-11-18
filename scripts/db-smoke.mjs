@@ -291,6 +291,81 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     "t",
   );
   assert.match(query("SELECT count(*) FROM snippet_revisions;"), /\b3\b/);
+  const slugUpgradeDB = "docfabric_slug_upgrade";
+  docker(["exec", container, "createdb", "-U", "postgres", slugUpgradeDB]);
+  const upgradeQuery = (/** @type {string} */ sql) =>
+    docker([
+      "exec",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-XAt",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-d",
+      slugUpgradeDB,
+      "-c",
+      sql,
+    ]);
+  const previous = migrations.filter((migration) => migration.version <= 49);
+  assert.equal(previous.at(-1)?.version, 49);
+  // migrationSQL uses psql meta-commands and requires stdin.
+  const applyUpgrade = (/** @type {typeof migrations} */ set) => {
+    const result = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        slugUpgradeDB,
+      ],
+      { input: migrationSQL(set), encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+  };
+  applyUpgrade(previous);
+  upgradeQuery(`
+    INSERT INTO organizations(id,name) VALUES ('old-org','Org');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+      VALUES ('old-project','old-org','Project','en','basis');
+    INSERT INTO spaces(id,project_id,name) VALUES ('old-space','old-project','Space');
+    INSERT INTO documents(id,project_id,space_id,metadata_version)
+      VALUES ('d_LegacyIdentifier000000000000000000000000001','old-project','old-space','document-basis');
+    INSERT INTO collections(id,space_id,name,metadata_version)
+      VALUES ('c_LegacyIdentifier000000000000000000000000001','old-space','Collection','collection-basis');
+    INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary)
+      VALUES ('old-space','c_LegacyIdentifier000000000000000000000000001','d_LegacyIdentifier000000000000000000000000001',true);
+  `);
+  const membershipQuery = `SELECT d.id||':'||d.metadata_version||':'||c.id||':'||c.metadata_version||':'||m.is_primary
+    FROM collection_documents m JOIN documents d ON m.document_id=d.id
+    JOIN collections c ON m.collection_id=c.id`;
+  const legacyMembership = upgradeQuery(membershipQuery);
+  const events = upgradeQuery("SELECT count(*) FROM outbox_events");
+  applyUpgrade(migrations);
+  applyUpgrade(migrations);
+  assert.equal(
+    upgradeQuery("SELECT max(version) FROM schema_migrations"),
+    "50",
+  );
+  assert.equal(upgradeQuery(membershipQuery), legacyMembership);
+  assert.equal(upgradeQuery("SELECT count(*) FROM outbox_events"), events);
+  assert.equal(
+    upgradeQuery(
+      "SELECT (SELECT slug IS NULL FROM documents) AND (SELECT slug IS NULL FROM collections)",
+    ),
+    "t",
+  );
+  console.log(
+    "PASS: 0049 to 0050 upgrade and replay preserve old IDs, membership, metadata bases and outbox. Legacy Slugs remain optional.",
+  );
   console.log(
     `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,
   );

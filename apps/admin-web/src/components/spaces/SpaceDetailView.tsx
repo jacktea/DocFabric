@@ -181,10 +181,33 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
   // 新建集合
   const handleCreateCollection = async (
     name: string,
-    parentId?: string | null,
+    parentId: string | null,
+    slug: string | undefined,
+    requestKey: string,
   ) => {
-    await service.createCollection(spaceId, { name, parentId });
+    await service.createCollection(
+      spaceId,
+      { name, parentId, slug },
+      requestKey,
+    );
     await loadSpaceData(true);
+  };
+
+  const handleUpdateCollectionSlug = async (
+    collection: CollectionItem,
+    slug: string,
+  ) => {
+    const updated = await service.updateCollection(
+      collection.id,
+      { slug },
+      collection.etag,
+    );
+    setCollections((items) =>
+      items.map((item) =>
+        item.id === updated.id ? { ...item, ...updated } : item,
+      ),
+    );
+    return updated;
   };
 
   // 更新文档 membership
@@ -395,6 +418,10 @@ export const SpaceDetailView: React.FC<SpaceDetailViewProps> = ({
                   : undefined
               }
               onCreateCollection={handleCreateCollection}
+              readCollection={service.getCollection.bind(service)}
+              onUpdateCollectionSlug={
+                isProjectAdministrator ? handleUpdateCollectionSlug : undefined
+              }
               onUpdateMembership={handleUpdateMembership}
               onArchiveDocument={handleArchiveDocument}
             />

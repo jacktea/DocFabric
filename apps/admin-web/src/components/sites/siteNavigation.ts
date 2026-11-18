@@ -356,6 +356,7 @@ export function convertToManual(
 export type PaletteDocument = {
   documentId: string;
   label: string;
+  slug?: string;
   publishable: boolean;
   fallback: boolean;
   unusableReason: NavigationUnusableReason | null;
@@ -376,6 +377,7 @@ export function paletteDocuments(
         map.set(document.documentId, {
           documentId: document.documentId,
           label: document.label,
+          slug: document.slug,
           publishable: document.publishable,
           fallback: document.fallback,
           unusableReason: document.unusableReason ?? null,
@@ -386,11 +388,19 @@ export function paletteDocuments(
 }
 
 /** Collection scopes the site sources cover, usable as dynamic references. */
+type CollectionOption = { id: string; name: string; slug?: string };
+type CollectionScope = {
+  spaceId: string;
+  collectionId: string;
+  label: string;
+  slug?: string;
+};
+
 export function collectionScopes(
   resolution: SiteNavigationResolution | null,
-  collections: Record<string, { id: string; name: string }[]>,
-): { spaceId: string; collectionId: string; label: string }[] {
-  const out: { spaceId: string; collectionId: string; label: string }[] = [];
+  collections: Record<string, CollectionOption[]>,
+): CollectionScope[] {
+  const out: CollectionScope[] = [];
   const seen = new Set<string>();
   for (const entry of resolution?.available ?? []) {
     if (entry.archivedSpace) continue;
@@ -402,6 +412,9 @@ export function collectionScopes(
           spaceId: entry.spaceId,
           collectionId: entry.collectionId,
           label: entry.label,
+          slug: collections[entry.spaceId]?.find(
+            (c) => c.id === entry.collectionId,
+          )?.slug,
         });
       }
       continue;
@@ -414,6 +427,7 @@ export function collectionScopes(
         spaceId: entry.spaceId,
         collectionId: c.id,
         label: `${entry.label} / ${c.name}`,
+        slug: c.slug,
       });
     }
   }
@@ -480,6 +494,26 @@ export function slugify(label: string, fallback = "page"): string {
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
   return cleanFallback || "page";
+}
+
+export function nextNavigationRoute(
+  segment: string,
+  nodes: SiteNavigationNode[],
+  resolved: Iterable<ResolvedNavigationNode>,
+): string {
+  const key = (path: string) => path.replace(/\/+$/, "").toLowerCase();
+  const used = new Set(["/api", "/faq"]);
+  for (const { node } of flattenNodes(nodes)) used.add(key(node.route));
+  for (const node of resolved) used.add(key(node.route));
+  let route = `/${segment}`;
+  for (let next = 2; used.has(key(route)); next++) {
+    const suffix = `-${next}`;
+    const base = segment
+      .slice(0, MAX_SLUG_LENGTH - suffix.length)
+      .replace(/-+$/, "");
+    route = `/${base}${suffix}`;
+  }
+  return route;
 }
 
 export function nodesEqual(

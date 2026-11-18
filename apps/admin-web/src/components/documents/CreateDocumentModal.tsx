@@ -1,3 +1,8 @@
+import {
+  contentSlugHint,
+  contentSlugPattern,
+  maxContentSlugLength,
+} from "../../services/contentSlug.ts";
 import { useEffect, useRef, useState } from "react";
 import type { SpaceItem, DocumentItem } from "../../types.ts";
 import {
@@ -49,6 +54,7 @@ export function CreateDocumentModal({
   const [selectedColIds, setSelectedColIds] = useState<string[]>([]);
   const [primaryColId, setPrimaryColId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
   const [editedLocale, setEditedLocale] = useState<string>();
   const [editedAudience, setEditedAudience] =
     useState<CreateDocumentInput["audience"]>();
@@ -73,6 +79,7 @@ export function CreateDocumentModal({
   const [discardOpen, setDiscardOpen] = useState(false);
   const dirty =
     title !== "" ||
+    slug !== "" ||
     editedLocale !== undefined ||
     editedAudience !== undefined ||
     selectedColIds.length > 0;
@@ -159,6 +166,7 @@ export function CreateDocumentModal({
       projectId,
       spaceId,
       title: title.trim(),
+      slug: slug || undefined,
       locale,
       audience,
       collectionIds: selectedColIds,
@@ -247,6 +255,23 @@ export function CreateDocumentModal({
                 value={title}
                 disabled={submitting}
                 onChange={(event) => setTitle(event.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            id="doc-create-slug"
+            label="文档 Slug（可选）"
+            description={contentSlugHint}
+          >
+            {(control) => (
+              <Input
+                {...control}
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
+                pattern={contentSlugPattern}
+                maxLength={maxContentSlugLength}
+                placeholder="留空时根据标题生成"
+                disabled={submitting}
               />
             )}
           </FormField>

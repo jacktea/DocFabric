@@ -357,7 +357,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 			routes[fmt.Sprintf("%s@%s", entry["documentId"], entry["locale"].(map[string]any)["target"])] = entry["route"].(string)
 		}
 		for key, expected := range map[string]string{
-			"pbdoc1@en": "/en/guide", "pbdoc2@en": "/en/pbdoc2", "pbdoc2@zh-CN": "/zh-CN/pbdoc2", "pbdoc3@zh-CN": "/zh-CN/products/pbdoc3",
+			"pbdoc1@en": "/en/guide", "pbdoc2@en": "/en/page-566d948570", "pbdoc2@zh-CN": "/zh-CN/page-566d948570", "pbdoc3@zh-CN": "/zh-CN/products/page-5c54496602",
 		} {
 			if routes[key] != expected {
 				t.Fatalf("route %s: want %s got %s", key, expected, routes[key])

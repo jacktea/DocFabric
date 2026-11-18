@@ -37,7 +37,7 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	var in documentInput
 	body := s.wire.body
 	for k := range body {
-		if !slices.Contains([]string{"locale", "title", "audience", "ownerUserId", "applicableProductVersionIds", "body", "membership"}, k) {
+		if !slices.Contains([]string{"locale", "title", "audience", "ownerUserId", "applicableProductVersionIds", "body", "membership", "slug"}, k) {
 			return in, invalid(""), nil
 		}
 	}
@@ -188,10 +188,18 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	if _, err = s.tx.Exec(s.ctx, "DELETE FROM document_create_requests WHERE principal_id=$1 AND space_id=$2 AND request_key=$3", s.principal, space, key); err != nil {
 		return nil, err
 	}
+	explicit, reject := requestedContentSlug(s.wire.body)
+	if reject != nil {
+		return reject, nil
+	}
+	slug, err := s.allocateContentSlug(space, in.title, "document", explicit)
+	if err != nil {
+		return nil, err
+	}
 	id = newEntityID("d")
 	version := randomSecretToken()
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO documents(id,project_id,space_id,owner_user_id,metadata_version) VALUES($1,$2,$3,$4,$5)`, id, project, space, in.owner, version); err != nil {
-		return nil, err
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO documents(id,project_id,space_id,owner_user_id,metadata_version,slug) VALUES($1,$2,$3,$4,$5,$6)`, id, project, space, in.owner, version, slug); err != nil {
+		return contentSlugWriteError(err)
 	}
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_variants(document_id,locale) VALUES($1,$2)`, id, in.locale); err != nil {
 		return nil, err

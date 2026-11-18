@@ -1,3 +1,4 @@
+import { contentSlugProblem } from "./contentSlug.ts";
 /**
  * Space Service Implementation for Space Management and Structure (P2-T004)
  *
@@ -108,14 +109,15 @@ export interface SpaceService {
   ): Promise<SpaceItem>;
   archiveSpace(spaceId: string, idempotencyKey?: string): Promise<SpaceItem>;
   listCollections(spaceId: string): Promise<CollectionItem[]>;
+  getCollection(collectionId: string): Promise<CollectionItem>;
   createCollection(
     spaceId: string,
-    input: { name: string; parentId?: string | null },
+    input: components["schemas"]["CreateCollection"],
     idempotencyKey?: string,
   ): Promise<CollectionItem>;
   updateCollection(
     collectionId: string,
-    input: { name?: string; parentId?: string | null; position?: number },
+    input: components["schemas"]["UpdateCollection"],
     ifMatch?: string,
   ): Promise<CollectionItem>;
   getSpacePermissions(
@@ -400,9 +402,17 @@ export class DefaultSpaceService implements SpaceService {
     );
   }
 
+  async getCollection(collectionId: string): Promise<CollectionItem> {
+    const collection = this.collections.find(
+      (item) => item.id === collectionId,
+    );
+    if (!collection) throw new Error("404: 集合不存在");
+    return { ...collection };
+  }
+
   async createCollection(
     spaceId: string,
-    input: { name: string; parentId?: string | null },
+    input: components["schemas"]["CreateCollection"],
     _idempotencyKey?: string,
   ): Promise<CollectionItem> {
     const space = this.spaces.find((s) => s.id === spaceId);
@@ -444,6 +454,7 @@ export class DefaultSpaceService implements SpaceService {
       projectId: space.projectId,
       parentId: input.parentId ?? null,
       name: input.name.trim(),
+      slug: input.slug,
       position,
       docCount: 0,
       metadataVersion: `v-${newId}-01`,
@@ -458,7 +469,7 @@ export class DefaultSpaceService implements SpaceService {
 
   async updateCollection(
     collectionId: string,
-    input: { name?: string; parentId?: string | null; position?: number },
+    input: components["schemas"]["UpdateCollection"],
     ifMatch?: string,
   ): Promise<CollectionItem> {
     const col = this.collections.find((c) => c.id === collectionId);
@@ -502,6 +513,7 @@ export class DefaultSpaceService implements SpaceService {
       col.position = Math.max(1, input.position);
     }
 
+    if (input.slug !== undefined) col.slug = input.slug;
     col.metadataVersion = `v-${collectionId}-${Date.now()}`;
     col.etag = `W/"${collectionId}-etag-${Date.now()}"`;
 
@@ -759,7 +771,10 @@ export function spaceHttpError(
       message = "目标不存在或不可见（同形 404，不区分无权与缺失）。";
       break;
     case "VALIDATION_FAILED":
-      if (pointer === "/name") message = "名称不能为空或不符合契约长度限制。";
+      if (pointer === "/slug")
+        message = contentSlugProblem(body) ?? "Slug 不可用。";
+      else if (pointer === "/name")
+        message = "名称不能为空或不符合契约长度限制。";
       else if (pointer === "/parentId")
         message = "父级集合不存在或不属于同一知识空间。";
       else message = "输入校验失败，请检查各字段。";
@@ -821,6 +836,7 @@ function adaptCoreCollection(
     projectId: core.projectId,
     parentId: core.parentId,
     name: core.name,
+    slug: core.slug,
     position: core.position,
     etag,
   };
@@ -1094,7 +1110,7 @@ export class HttpSpaceService implements SpaceService {
 
   async createCollection(
     spaceId: string,
-    input: { name: string; parentId?: string | null },
+    input: components["schemas"]["CreateCollection"],
     idempotencyKey?: string,
   ): Promise<CollectionItem> {
     if (!input.name?.trim()) throw new Error("422: 集合名称不能为空");
@@ -1105,6 +1121,7 @@ export class HttpSpaceService implements SpaceService {
         headers: { "Idempotency-Key": idempotencyKey ?? crypto.randomUUID() },
         body: JSON.stringify({
           name: input.name.trim(),
+          slug: input.slug,
           ...(input.parentId ? { parentId: input.parentId } : {}),
         }),
       },
@@ -1112,28 +1129,29 @@ export class HttpSpaceService implements SpaceService {
     return adaptCoreCollection(data, headers.get("ETag") ?? "");
   }
 
-  private async collectionEtag(collectionId: string): Promise<string> {
-    const { headers } = await this.request<CoreCollection>(
+  async getCollection(collectionId: string): Promise<CollectionItem> {
+    const { data, headers } = await this.request<CoreCollection>(
       `/collections/${encodeURIComponent(collectionId)}`,
     );
-    return headers.get("ETag") ?? "";
+    return adaptCoreCollection(data, headers.get("ETag") ?? "");
   }
 
   async updateCollection(
     collectionId: string,
-    input: { name?: string; parentId?: string | null; position?: number },
+    input: components["schemas"]["UpdateCollection"],
     ifMatch?: string,
   ): Promise<CollectionItem> {
-    const etag = ifMatch || (await this.collectionEtag(collectionId));
+    const etag = ifMatch || (await this.getCollection(collectionId)).etag;
     const body: Record<string, unknown> = {};
     if (input.name !== undefined) body.name = input.name.trim();
     if (input.parentId !== undefined) body.parentId = input.parentId;
     if (input.position !== undefined) body.position = input.position;
+    if (input.slug !== undefined) body.slug = input.slug;
     const { data, headers } = await this.request<CoreCollection>(
       `/collections/${encodeURIComponent(collectionId)}`,
       {
         method: "PATCH",
-        headers: { "If-Match": etag },
+        headers: { "If-Match": etag ?? "" },
         body: JSON.stringify(body),
       },
     );

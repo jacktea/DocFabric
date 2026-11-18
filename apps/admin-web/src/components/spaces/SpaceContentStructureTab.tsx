@@ -1,4 +1,9 @@
 import {
+  contentSlugHint,
+  contentSlugPattern,
+  maxContentSlugLength,
+} from "../../services/contentSlug.ts";
+import {
   Card,
   Dialog,
   DialogContent,
@@ -8,7 +13,7 @@ import {
   Button,
   Label,
 } from "@docfabric/ui";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import type { SpaceItem, CollectionItem, DocumentItem } from "../../types.ts";
 import { useDialogFocus } from "../patterns/useDialogFocus.ts";
 import { AddDocumentMembershipModal } from "./AddDocumentMembershipModal.tsx";
@@ -20,7 +25,17 @@ interface SpaceContentStructureTabProps {
   collections: CollectionItem[];
   documents: DocumentItem[];
   onCreateDocument?: () => void;
-  onCreateCollection: (name: string, parentId?: string | null) => Promise<void>;
+  onCreateCollection: (
+    name: string,
+    parentId: string | null,
+    slug: string | undefined,
+    requestKey: string,
+  ) => Promise<void>;
+  readCollection: (id: string) => Promise<CollectionItem>;
+  onUpdateCollectionSlug?: (
+    collection: CollectionItem,
+    slug: string,
+  ) => Promise<CollectionItem>;
   onUpdateMembership: (
     documentId: string,
     membership: { collectionIds: string[]; primaryCollectionId: string | null },
@@ -39,6 +54,8 @@ export const SpaceContentStructureTab: React.FC<
   documents,
   onCreateDocument,
   onCreateCollection,
+  readCollection,
+  onUpdateCollectionSlug,
   onUpdateMembership,
   onArchiveDocument,
   contractMode = false,
@@ -63,6 +80,8 @@ export const SpaceContentStructureTab: React.FC<
   const [newColModalOpen, setNewColModalOpen] = useState(false);
   const [newColParentId, setNewColParentId] = useState<string | null>(null);
   const [newColName, setNewColName] = useState("");
+  const [newColSlug, setNewColSlug] = useState("");
+  const collectionRequest = useRef<{ body: string; key: string }>(null);
   const [submittingCol, setSubmittingCol] = useState(false);
   const [collectionError, setCollectionError] = useState<string | null>(null);
 
@@ -147,9 +166,21 @@ export const SpaceContentStructureTab: React.FC<
     setCollectionError(null);
     try {
       setSubmittingCol(true);
-      await onCreateCollection(newColName.trim(), newColParentId);
+      const name = newColName.trim();
+      const slug = newColSlug || undefined;
+      const body = JSON.stringify([name, newColParentId, slug]);
+      if (collectionRequest.current?.body !== body)
+        collectionRequest.current = { body, key: crypto.randomUUID() };
+      await onCreateCollection(
+        name,
+        newColParentId,
+        slug,
+        collectionRequest.current.key,
+      );
+      collectionRequest.current = null;
       setNewColModalOpen(false);
       setNewColName("");
+      setNewColSlug("");
     } catch (cause) {
       setCollectionError(
         cause instanceof Error ? cause.message : "创建集合失败。",
@@ -956,6 +987,12 @@ export const SpaceContentStructureTab: React.FC<
                 </p>
               </div>
 
+              <CollectionSlugProperties
+                key={selectedCol.id}
+                collection={selectedCol}
+                readCollection={readCollection}
+                save={isArchived ? undefined : onUpdateCollectionSlug}
+              />
               <div className="p-3 bg-muted rounded-lg space-y-2 text-xs border border-border">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">包含文档</span>
@@ -1128,6 +1165,27 @@ export const SpaceContentStructureTab: React.FC<
                 />
               </div>
 
+              <div className="space-y-1">
+                <Label htmlFor="collection-create-slug">
+                  集合 Slug（可选）
+                </Label>
+                <Input
+                  id="collection-create-slug"
+                  aria-describedby="collection-create-slug-hint"
+                  value={newColSlug}
+                  onChange={(event) => setNewColSlug(event.target.value)}
+                  pattern={contentSlugPattern}
+                  maxLength={maxContentSlugLength}
+                  placeholder="留空时根据名称生成"
+                  disabled={submittingCol}
+                />
+                <p
+                  id="collection-create-slug-hint"
+                  className="text-xs text-muted-foreground"
+                >
+                  {contentSlugHint}
+                </p>
+              </div>
               {collectionError && (
                 <p
                   role="alert"
@@ -1165,3 +1223,140 @@ export const SpaceContentStructureTab: React.FC<
     </div>
   );
 };
+
+function CollectionSlugProperties({
+  collection,
+  readCollection,
+  save,
+}: {
+  collection: CollectionItem;
+  readCollection: SpaceContentStructureTabProps["readCollection"];
+  save?: SpaceContentStructureTabProps["onUpdateCollectionSlug"];
+}) {
+  const [basis, setBasis] = useState<CollectionItem>();
+  const [slug, setSlug] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<{
+    message: string;
+    conflict: boolean;
+  }>();
+  const [saved, setSaved] = useState(false);
+
+  const begin = async () => {
+    setBusy(true);
+    setFailed(undefined);
+    setSaved(false);
+    try {
+      const current = await readCollection(collection.id);
+      if (!current.etag) throw new Error("集合缺少保存所需的 ETag。");
+      setBasis(current);
+      setSlug(current.slug ?? "");
+    } catch (error) {
+      setFailed({
+        message: error instanceof Error ? error.message : "读取集合失败。",
+        conflict: !!basis,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!basis || !save || busy || failed?.conflict) return;
+    setBusy(true);
+    setFailed(undefined);
+    try {
+      await save(basis, slug);
+      setBasis(undefined);
+      setSaved(true);
+    } catch (error) {
+      setFailed({
+        message:
+          error instanceof Error ? error.message : "保存集合 Slug 失败。",
+        conflict: (error as { status?: number }).status === 412,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2 text-xs">
+      {basis && save ? (
+        <form onSubmit={(event) => void submit(event)} className="space-y-2">
+          <Label htmlFor="collection-edit-slug">集合 Slug</Label>
+          <Input
+            id="collection-edit-slug"
+            aria-describedby="collection-edit-slug-hint"
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
+            pattern={contentSlugPattern}
+            maxLength={maxContentSlugLength}
+            required
+            disabled={busy}
+          />
+          <p id="collection-edit-slug-hint" className="text-muted-foreground">
+            {contentSlugHint}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="submit"
+              size="xs"
+              disabled={busy || failed?.conflict || slug === (basis.slug ?? "")}
+            >
+              保存集合 Slug
+            </Button>
+            {failed?.conflict && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void begin()}
+              >
+                重新读取集合
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                setBasis(undefined);
+                setFailed(undefined);
+              }}
+            >
+              取消
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-muted-foreground">集合 Slug</span>
+            <span className="break-all">{collection.slug ?? "尚未设置"}</span>
+            {save && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void begin()}
+              >
+                编辑集合 Slug
+              </Button>
+            )}
+          </div>
+          {saved && <p role="status">集合 Slug 已保存。</p>}
+        </>
+      )}
+      {failed && (
+        <p role="alert" className="text-destructive-surface-foreground">
+          {failed.message}
+        </p>
+      )}
+    </div>
+  );
+}

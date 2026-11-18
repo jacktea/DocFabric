@@ -150,7 +150,7 @@ try {
       'session',(SELECT to_jsonb(s) FROM auth_sessions s WHERE id='legacy-organization-session'),
       'project',(SELECT to_jsonb(p) FROM projects p WHERE id='legacy-permission-project'),
       'space',(SELECT to_jsonb(s) FROM spaces s WHERE id='legacy-permission-space'),
-      'document',(SELECT to_jsonb(d) FROM documents d WHERE id='legacy-permission-document')
+      'document',(SELECT to_jsonb(d)-'slug' FROM documents d WHERE id='legacy-permission-document')
     );`);
   const historicalOrganization = legacyOrganizationState();
   query(migrationSQL(migrations));

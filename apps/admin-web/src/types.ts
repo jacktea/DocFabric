@@ -115,6 +115,7 @@ export interface SpaceItem {
 }
 
 export interface CollectionItem {
+  slug?: string;
   id: string;
   spaceId: string;
   projectId: string;
@@ -167,6 +168,7 @@ export interface DocumentVariantItem {
 }
 
 export interface DocumentItem {
+  slug?: string;
   authorization?: { canEdit: boolean; canReview: boolean };
   spaceLifecycle?: SpaceItem["lifecycle"];
   id: string;

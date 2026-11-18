@@ -1,5 +1,5 @@
 // P3-T010: real public Help Center reading loop. Disposable PostgreSQL +
-// RustFS + real Core server + real Outbox Worker + anonymous public reader API
+// RustFS + Meilisearch + real Core, Outbox Worker and anonymous reader API
 // + a real Astro static export (remote mode) + headless Chrome reading
 // journeys. Every HTTP exchange is validated against the formal OpenAPI
 // contract; reader pages are asserted for content, navigation, keyboard,
@@ -22,8 +22,16 @@ import { createPublicationValidator } from "./publication-contract.mjs";
 const root = process.cwd();
 const container = `docfabric-reader-${process.pid}`;
 const storageContainer = `${container}-storage`;
+const searchContainer = `${container}-search`;
+const searchImage = fs
+  .readFileSync("deploy/compose.yaml", "utf8")
+  .match(/image:\s*(getmeili\/meilisearch@sha256:[0-9a-f]{64})/)?.[1];
+assert(searchImage, "compose must pin the Meilisearch image");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-reader-run-"));
-const screenshots = path.join(root, "docs/issues/evidence/screenshots");
+const screenshots = path.resolve(
+  process.env.DOCFABRIC_READER_EVIDENCE_DIR ??
+    "docs/issues/evidence/screenshots",
+);
 fs.mkdirSync(screenshots, { recursive: true });
 const migrationsManifest = JSON.parse(
   fs.readFileSync("backend/migrations/manifest.json", "utf8"),
@@ -208,6 +216,36 @@ try {
   console.log(
     `PASS: disposable PostgreSQL + RustFS ready (${storage.endpoint}).`,
   );
+  const meiliKey = crypto.randomUUID();
+  docker(
+    "run",
+    "-d",
+    "--name",
+    searchContainer,
+    "-p",
+    "127.0.0.1::7700",
+    "-e",
+    "MEILI_ENV=development",
+    "-e",
+    "MEILI_NO_ANALYTICS=true",
+    "-e",
+    "MEILI_MASTER_KEY=" + meiliKey,
+    searchImage,
+  );
+  const meiliBase =
+    "http://127.0.0.1:" +
+    docker("port", searchContainer, "7700/tcp").split(":").at(-1);
+  ready = false;
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(meiliBase + "/health")).ok) {
+        ready = true;
+        break;
+      }
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert(ready, "Meilisearch not ready");
   const env = {
     ...process.env,
     PGHOST: "127.0.0.1",
@@ -218,6 +256,9 @@ try {
     ...storage.env,
     DOCFABRIC_S3_BUCKET: "reader-test",
     DOCFABRIC_S3_PREFIX: "reader-test/",
+    DOCFABRIC_MEILISEARCH_URL: meiliBase,
+    DOCFABRIC_MEILISEARCH_API_KEY: meiliKey,
+    DOCFABRIC_OIDC_SECRET_KEY: crypto.randomBytes(32).toString("hex"),
   };
   const credential = JSON.parse(
     command(
@@ -962,7 +1003,7 @@ try {
       }
       await new Promise((r) => setTimeout(r, 200));
     }
-    throw new Error("build did not finish");
+    throw new Error("build did not finish: " + workerError.slice(-4000));
   };
   /** @param {string} buildId */
   const activate = async (buildId) => {
@@ -1131,14 +1172,15 @@ try {
     await page.getByRole("heading", { name: "需要了解什么内容？" }).waitFor();
     await page.getByText("文档分类导航").waitFor();
     await page.getByText("开始使用", { exact: true }).first().waitFor();
-    await page.getByText("Phase 4 · 未开放").waitFor();
-    await page.getByText("Phase 5 · 未开放").waitFor();
+    await page.getByText(/当前发布未包含 FAQ/).waitFor();
+    await page.getByRole("searchbox", { name: /当前发布内容中搜索/ }).waitFor();
     await page
-      .getByRole("button", { name: /搜索文档/ })
+      .getByRole("link", { name: /搜索文档/ })
       .first()
       .click();
-    await page.getByText("站内搜索将在 Phase 4 开放").waitFor();
-    await page.keyboard.press("Escape");
+    await page.getByRole("searchbox", { name: "搜索关键词" }).waitFor();
+    await page.goBack();
+    await page.getByRole("heading", { name: "需要了解什么内容？" }).waitFor();
     await shot(page, "reader-home-desktop");
     // Document reading: content blocks, TOC, copy, image, references.
     await page.goto(
@@ -1155,7 +1197,14 @@ try {
     await page.locator(".kdoc-tasklist .kdoc-task").first().waitFor();
     await page.locator(".kdoc-snippet").waitFor();
     await page.getByText(quickStartV1Text).waitFor();
-    const image = page.locator(".kdoc-image-figure img");
+    const image = page.getByRole("img", { name: "接入流程架构示意图" });
+    await image.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const published = document.querySelector('img[alt="接入流程架构示意图"]');
+      return (
+        published instanceof HTMLImageElement && published.naturalWidth > 0
+      );
+    });
     assert.equal(await image.getAttribute("alt"), "接入流程架构示意图");
     assert.equal(
       await image.evaluate(
@@ -2286,5 +2335,6 @@ try {
   server?.kill("SIGTERM");
   spawnSync("docker", ["rm", "-fv", container], { stdio: "ignore" });
   spawnSync("docker", ["rm", "-fv", storageContainer], { stdio: "ignore" });
+  spawnSync("docker", ["rm", "-fv", searchContainer], { stdio: "ignore" });
   fs.rmSync(temp, { recursive: true, force: true });
 }

@@ -182,6 +182,53 @@ func TestCollectionsIntegration(t *testing.T) {
 		return fmt.Sprintf(`{"collectionIds":[%s],"primaryCollectionId":%s}`, ids, primary)
 	}
 
+	t.Run("slug_concurrency_and_edit", func(t *testing.T) {
+		exec(`INSERT INTO spaces(id,project_id,name) VALUES('cslug-first','cpj','Slug Collection'),('cslug-second','cpj','Other Slug Collection');`)
+		const createPath = "/spaces/cslug-first/collections"
+		const name = `{"name":"Reference Manuals"}`
+		results := make([]liveProjectResult, 2)
+		var pending sync.WaitGroup
+		for i := range results {
+			pending.Go(func() {
+				results[i] = request("POST", createPath, "caw", name, map[string]string{"Idempotency-Key": fmt.Sprintf("collection-slug-create-%d", i)})
+			})
+		}
+		pending.Wait()
+		for _, result := range results {
+			want(result, 201, "")
+		}
+		slugs := map[any]bool{results[0].body["slug"]: true, results[1].body["slug"]: true}
+		if !slugs["reference-manuals"] || !slugs["reference-manuals-2"] {
+			t.Fatal(slugs)
+		}
+		first := results[0]
+		path := "/collections/" + first.body["collectionId"].(string)
+		update := `{"slug":"reference-index"}`
+		want(request("PATCH", path, "ce", update, map[string]string{"If-Match": first.etag}), 403, "FORBIDDEN")
+		duplicate := `{"slug":"` + results[1].body["slug"].(string) + `"}`
+		busy := request("PATCH", path, "caw", duplicate, map[string]string{"If-Match": first.etag})
+		want(busy, 422, "VALIDATION_FAILED")
+		if !bytes.Contains(busy.raw, []byte("slug_taken")) {
+			t.Fatal(busy.body)
+		}
+		changed := request("PATCH", path, "caw", update, map[string]string{"If-Match": first.etag})
+		want(changed, 200, "")
+		if changed.etag == first.etag || changed.body["slug"] != "reference-index" || changed.body["position"] != first.body["position"] {
+			t.Fatal(changed.body)
+		}
+		want(request("PATCH", path, "caw", update, map[string]string{"If-Match": first.etag}), 412, "RESOURCE_CONFLICT")
+		replay := request("POST", createPath, "caw", name, map[string]string{"Idempotency-Key": "collection-slug-create-0"})
+		want(replay, 201, "")
+		if !bytes.Equal(first.raw, replay.raw) || first.etag != replay.etag {
+			t.Fatal("collection creation replay changed", replay.body)
+		}
+		other := request("POST", "/spaces/cslug-second/collections", "caw", name, map[string]string{"Idempotency-Key": "collection-slug-second-space"})
+		want(other, 201, "")
+		if other.body["slug"] != "reference-manuals" {
+			t.Fatal(other.body)
+		}
+	})
+
 	t.Run("visibility_masking_and_role_labels", func(t *testing.T) {
 		want(request("GET", "/collections/k1", "", "", nil), 401, "UNAUTHENTICATED")
 		for _, target := range []string{"/collections/kf1", "/collections/absent"} {

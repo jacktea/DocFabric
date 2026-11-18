@@ -23,6 +23,7 @@ import (
 // rechecks archive state inside its own commit transaction.
 
 type collectionRow struct {
+	slug                                  *string
 	id, space, project, name, version     string
 	parent                                *string
 	position                              int
@@ -45,7 +46,7 @@ func (r collectionRow) role() string {
 }
 
 const selectCollection = `SELECT c.id,c.space_id,s.project_id,c.parent_id,c.name,c.position,c.metadata_version,
- s.lifecycle,COALESCE(core_project_role(s.project_id,$2),''),COALESCE(g.role::text,''),COALESCE(tg.role::text,''),s.permission_mode
+ s.lifecycle,COALESCE(core_project_role(s.project_id,$2),''),COALESCE(g.role::text,''),COALESCE(tg.role::text,''),s.permission_mode,c.slug
  FROM collections c JOIN spaces s ON s.id=c.space_id
  LEFT JOIN space_role_grants g ON g.space_id=s.id AND g.user_id=$2
  LEFT JOIN space_team_role_grants tg ON tg.space_id=s.id
@@ -54,7 +55,7 @@ const selectCollection = `SELECT c.id,c.space_id,s.project_id,c.parent_id,c.name
 func scanCollection(row pgx.Row) (collectionRow, error) {
 	var r collectionRow
 	err := row.Scan(&r.id, &r.space, &r.project, &r.parent, &r.name, &r.position, &r.version,
-		&r.spaceLifecycle, &r.memberRole, &r.grantRole, &r.teamRole, &r.mode)
+		&r.spaceLifecycle, &r.memberRole, &r.grantRole, &r.teamRole, &r.mode, &r.slug)
 	return r, err
 }
 
@@ -65,7 +66,7 @@ func collectionOf(r collectionRow, organization, principal string) coreapi.Colle
 	}
 	return coreapi.Collection{
 		CollectionId: r.id, SpaceId: r.space, ProjectId: r.project,
-		ParentId: parent, Name: r.name, Position: r.position,
+		ParentId: parent, Name: r.name, Position: r.position, Slug: r.slug,
 		Authorization: coreapi.AuthorizationContext{
 			PrincipalId: principal, OrganizationId: organization, ProjectId: r.project,
 			SpaceId: nullable.NewNullableWithValue(r.space),
@@ -198,10 +199,10 @@ func (s *projectSession) isInSubtree(space, ancestor, node string) (bool, error)
 	return false, nil
 }
 
-// validateCreateCollectionBody accepts {name, parentId?} only.
+// validateCreateCollectionBody accepts the name, optional parent and optional slug.
 func validateCreateCollectionBody(body map[string]json.RawMessage) (name string, parent json.RawMessage, reject *projectResponse) {
 	for k := range body {
-		if k != "name" && k != "parentId" {
+		if k != "name" && k != "parentId" && k != "slug" {
 			return "", nil, invalid("")
 		}
 	}
@@ -279,11 +280,19 @@ func (s *projectSession) createCollection(space string) (*projectResponse, error
 	if err = s.tx.QueryRow(s.ctx, "SELECT count(*) FROM collections WHERE space_id=$1 AND COALESCE(parent_id,'')=$2", space, parentKey(parent)).Scan(&siblings); err != nil {
 		return nil, err
 	}
+	explicit, reject := requestedContentSlug(s.wire.body)
+	if reject != nil {
+		return reject, nil
+	}
+	slug, err := s.allocateContentSlug(space, name, "collection", explicit)
+	if err != nil {
+		return nil, err
+	}
 	id := newEntityID("c")
 	version := randomSecretToken()
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO collections(id,space_id,parent_id,name,position,metadata_version)
- VALUES($1,$2,$3,$4,$5,$6)`, id, space, parent, name, siblings+1, version); err != nil {
-		return nil, err
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO collections(id,space_id,parent_id,name,position,metadata_version,slug)
+ VALUES($1,$2,$3,$4,$5,$6,$7)`, id, space, parent, name, siblings+1, version, slug); err != nil {
+		return contentSlugWriteError(err)
 	}
 	r, reject, err := s.loadCollection(id, false)
 	if reject != nil || err != nil {
@@ -413,7 +422,7 @@ func (s *projectSession) updateCollection(id string) (*projectResponse, error) {
 		return invalid(""), nil
 	}
 	for k := range body {
-		if k != "name" && k != "parentId" && k != "position" {
+		if k != "name" && k != "parentId" && k != "slug" && k != "position" {
 			return invalid(""), nil
 		}
 	}
@@ -441,6 +450,21 @@ func (s *projectSession) updateCollection(id string) (*projectResponse, error) {
 	current := collectionOf(r, p.OrganizationId, s.principal)
 	if conditions[0] != collectionETag(current, r.version) {
 		return problem("RESOURCE_CONFLICT"), nil
+	}
+	slug, reject := requestedContentSlug(body)
+	if reject != nil {
+		return reject, nil
+	}
+	if slug == nil {
+		slug = r.slug
+	}
+	slugOnly := len(body) == 1 && body["slug"] != nil
+	if slugOnly {
+		if stringOrEmpty(slug) == stringOrEmpty(r.slug) {
+			return &projectResponse{status: 200, body: current, etag: conditions[0]}, nil
+		}
+		r.slug = slug
+		return s.saveCollection(r, p.OrganizationId)
 	}
 	oldParent, newParent := r.parent, r.parent
 	moving := false
@@ -525,23 +549,24 @@ func (s *projectSession) updateCollection(id string) (*projectResponse, error) {
 	if err = renumber(ordered); err != nil {
 		return nil, err
 	}
+	r.name, r.slug, r.parent, r.position = name, slug, newParent, int(position)
+	return s.saveCollection(r, p.OrganizationId)
+}
+
+func (s *projectSession) saveCollection(r collectionRow, organization string) (*projectResponse, error) {
 	version := randomSecretToken()
-	if _, err = s.tx.Exec(s.ctx, "UPDATE collections SET name=$2,parent_id=$3,position=$4,metadata_version=$5 WHERE id=$1",
-		r.id, name, newParent, int(position), version); err != nil {
-		return nil, err
+	if _, err := s.tx.Exec(s.ctx, "UPDATE collections SET name=$2,parent_id=$3,position=$4,metadata_version=$5,slug=$6 WHERE id=$1",
+		r.id, r.name, r.parent, r.position, version, r.slug); err != nil {
+		return contentSlugWriteError(err)
 	}
-	updated := r
-	updated.name = name
-	updated.parent = newParent
-	updated.position = int(position)
-	updated.version = version
-	representation := collectionOf(updated, p.OrganizationId, s.principal)
+	representation := collectionOf(r, organization, s.principal)
 	return &projectResponse{status: 200, body: representation, etag: collectionETag(representation, version)}, nil
 }
 
 // ---- Document identity read and membership replacement ----
 
 type documentRow struct {
+	slug                                            *string
 	owner                                           *string
 	reviewDate, expirationDate                      *time.Time
 	id, project, space, version, docMode, spaceMode string
@@ -570,7 +595,7 @@ func (r documentRow) role() string {
 
 const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d.id,d.project_id,d.space_id,d.metadata_version,d.permission_mode,
  s.permission_mode,(s.lifecycle='archived'),(p.lifecycle='archived'),
- COALESCE(m.role::text,''),COALESCE(g.role::text,''),COALESCE(dg.role::text,'')
+ COALESCE(m.role::text,''),COALESCE(g.role::text,''),COALESCE(dg.role::text,''),d.slug
  FROM documents d
  JOIN spaces s ON s.id=d.space_id JOIN projects p ON p.id=d.project_id
  LEFT JOIN project_memberships m ON m.project_id=d.project_id AND m.user_id=$2
@@ -580,7 +605,7 @@ const selectDocument = `SELECT d.owner_user_id,d.review_date,d.expiration_date,d
 func scanDocument(row pgx.Row) (documentRow, error) {
 	var r documentRow
 	err := row.Scan(&r.owner, &r.reviewDate, &r.expirationDate, &r.id, &r.project, &r.space, &r.version, &r.docMode,
-		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant)
+		&r.spaceMode, &r.spaceArchived, &r.projectArchived, &r.memberRole, &r.grantRole, &r.docGrant, &r.slug)
 	return r, err
 }
 
@@ -595,6 +620,7 @@ func documentOf(r documentRow, organization, principal string, membership coreap
 	}
 	return coreapi.Document{
 		OwnerUserId: owner,
+		Slug:        r.slug,
 		DocumentId:  r.id, ProjectId: r.project, SpaceId: r.space,
 		SpaceLifecycle: &spaceLifecycle,
 		Membership:     membership, Variants: variants,

@@ -99,6 +99,11 @@ func TestDocumentsIntegration(t *testing.T) {
 		route := strings.Split(path, "?")[0]
 		operation := "getDocument"
 		switch {
+		case strings.HasSuffix(route, "/governance"):
+			operation = "getDocumentGovernance"
+			if method == "PUT" {
+				operation = "updateDocumentGovernance"
+			}
 		case strings.HasSuffix(route, "/draft"):
 			operation = "getWorkingCopy"
 			if method == "PUT" {
@@ -154,6 +159,85 @@ func TestDocumentsIntegration(t *testing.T) {
 		}
 		return v
 	}
+	t.Run("slug_allocation_edit_replay_and_permissions", func(t *testing.T) {
+		exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('dslugp','do','Slug scope','en','m1');
+ INSERT INTO project_memberships VALUES('dslugp','da','administrator'),('dslugp','dv','viewer');
+ INSERT INTO spaces(id,project_id,name) VALUES('dslug-one','dslugp','One'),('dslug-two','dslugp','Two');`)
+		doc := clone()
+		doc["title"] = "如何创建过程"
+		doc["membership"] = map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil}
+		r := create("dslug-one", "document-slug-test-01", "da", doc)
+		want(r, 201, "")
+		if r.body["slug"] != "ru-he-chuang-jian-guo-cheng" {
+			t.Fatal(r.body)
+		}
+		// Distinct idempotency keys race on the same title. A matching key
+		// must replay the original representation and not allocate again.
+		const concurrent = 8
+		var group sync.WaitGroup
+		results := make([]liveProjectResult, concurrent)
+		for i := range results {
+			group.Go(func() {
+				results[i] = create("dslug-one", fmt.Sprintf("document-slug-concurrent-%d", i), "da", doc)
+			})
+		}
+		group.Wait()
+		seen := map[any]bool{r.body["slug"]: true}
+		for _, response := range results {
+			want(response, 201, "")
+			seen[response.body["slug"]] = true
+		}
+		for n := 2; n <= concurrent+1; n++ {
+			if !seen[fmt.Sprintf("ru-he-chuang-jian-guo-cheng-%d", n)] {
+				t.Fatal("missing collision suffix", seen)
+			}
+		}
+		doc["slug"] = "ru-he-chuang-jian-guo-cheng"
+		duplicate := create("dslug-one", "document-slug-test-02", "da", doc)
+		want(duplicate, 422, "VALIDATION_FAILED")
+		if !bytes.Contains(duplicate.raw, []byte("slug_taken")) {
+			t.Fatal(duplicate.body)
+		}
+		other := create("dslug-two", "document-slug-test-other", "da", doc)
+		want(other, 201, "")
+		if other.body["slug"] != r.body["slug"] {
+			t.Fatal(other.body)
+		}
+		docID := r.body["documentId"].(string)
+		path := "/documents/" + docID + "/governance"
+		before := request("GET", path, "da", "", nil)
+		want(before, 200, "")
+		update := map[string]any{"ownerUserId": nil, "reviewDate": nil, "expirationDate": nil, "slug": "getting-started"}
+		viewer := request("GET", path, "dv", "", nil)
+		want(viewer, 200, "")
+		want(request("GET", path, "df", "", nil), 404, "NOT_FOUND")
+		want(request("PUT", path, "dv", encode(update), map[string]string{"If-Match": viewer.etag}), 403, "FORBIDDEN")
+		want(request("PUT", path, "da", encode(update), nil), 428, "PRECONDITION_REQUIRED")
+		for _, bad := range []any{"../p", "/absolute", "a%2Fb", "ABC", "a--b", strings.Repeat("a", 65), nil} {
+			update["slug"] = bad
+			want(request("PUT", path, "da", encode(update), map[string]string{"If-Match": before.etag}), 422, "VALIDATION_FAILED")
+		}
+		update["slug"] = "getting-started"
+		changed := request("PUT", path, "da", encode(update), map[string]string{"If-Match": before.etag})
+		want(changed, 200, "")
+		if changed.body["slug"] != "getting-started" || changed.etag == before.etag {
+			t.Fatal(changed.body)
+		}
+		want(request("PUT", path, "da", encode(update), map[string]string{"If-Match": before.etag}), 412, "RESOURCE_CONFLICT")
+		delete(update, "slug")
+		unchanged := request("PUT", path, "da", encode(update), map[string]string{"If-Match": changed.etag})
+		want(unchanged, 200, "")
+		if unchanged.etag != changed.etag || unchanged.body["slug"] != changed.body["slug"] {
+			t.Fatal(unchanged.body)
+		}
+		delete(doc, "slug")
+		replay := create("dslug-one", "document-slug-test-01", "da", doc)
+		want(replay, 201, "")
+		if !bytes.Equal(r.raw, replay.raw) || r.etag != replay.etag {
+			t.Fatal("creation replay changed after slug edit", replay.body)
+		}
+	})
+
 	firstID := ""
 
 	t.Run("creation_metadata_defaults_and_durable_replay", func(t *testing.T) {

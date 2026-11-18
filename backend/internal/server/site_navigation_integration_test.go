@@ -299,7 +299,7 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		if k := kids["nd7"]; k == nil || k["publishable"] != false || k["unusableReason"] != "no_approved_revision" {
 			t.Fatal("draft child", kids["nd7"])
 		}
-		if !strings.HasPrefix(kids["nd1"]["route"].(string), "/docs/col/nd1") {
+		if kids["nd1"]["route"] != "/docs/col/page-42c6813b3a" {
 			t.Fatal("generated route derives from the collection route", kids["nd1"])
 		}
 		c2 := nodes["c2"]
@@ -325,26 +325,26 @@ func TestSiteNavigationIntegration(t *testing.T) {
 		if e := palette["nvsp1/<nil>"]; e == nil || len(e["documents"].([]any)) != 7 {
 			t.Fatal("space palette", e)
 		}
-		// A stored page colliding with a generated route warns; manual
-		// duplicates were already blocked at write time.
+		// The explicit path keeps priority when a historical alias collides.
 		current := request("GET", path+"/navigation", "nvown", nil, nil)
 		want(current, 200, "")
 		clash := request("PUT", path+"/navigation", "nvown", nav(
 			group("g1", "文档", "/docs",
 				collectionNode("c1", "集合", "/docs/col", "nvsp1", "nvcA"),
-				page("px", "碰撞", "/docs/col/nd1", "nd4"),
+				page("px", "碰撞", "/docs/col/page-42c6813b3a", "nd4"),
 			),
 		), tag(current))
 		want(clash, 200, "")
 		r = request("GET", path+"/navigation/resolution", "nvown", nil, nil)
 		want(r, 200, "")
 		conflicts := r.body["conflicts"].([]any)
-		if len(conflicts) != 1 {
-			t.Fatal("generated/manual route clash must warn once", conflicts)
+		if len(conflicts) != 0 {
+			t.Fatal("generated route conflict should be resolved", conflicts)
 		}
-		c := conflicts[0].(map[string]any)
-		if c["route"] != "/docs/col/nd1" || len(c["nodeIds"].([]any)) != 2 {
-			t.Fatal("conflict inventory", c)
+		root := r.body["nodes"].([]any)[0].(map[string]any)
+		children := root["children"].([]any)[0].(map[string]any)["children"].([]any)
+		if children[0].(map[string]any)["route"] != "/docs/col/page-42c6813b3a-42c6813b" {
+			t.Fatal("generated route should have a deterministic suffix", children)
 		}
 	})
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.68.0
+  version: 0.69.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -3396,7 +3396,7 @@ paths:
         404. needsReview and expired are evaluated on the server's UTC calendar
         date and are informational only: they never change editorial state,
         Revision, Site Draft or the active Publication. The strong ETag covers the
-        stable metadata (owner and the two dates) and excludes the derived
+        stable metadata (owner, the two dates and slug) and excludes the derived
         annotations, so a normal midnight does not invalidate If-Match.
       responses:
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -3420,7 +3420,7 @@ paths:
         Requires Document edit permission and an unarchived Project/Space.
         If-Match carries the governance ETag from getDocumentGovernance; a stale
         value is rejected without writing. The body replaces all three stable
-        fields. The same values are a no-op with no metadata_version rotation and
+        fields and preserves slug when omitted. The same values are a no-op with no metadata_version rotation and
         no Core change event. A real change rotates the Document metadata_version,
         writes the existing transaction audit and emits document kind
         document-governance-update; it never creates a Revision, changes the Site
@@ -9378,6 +9378,12 @@ components:
           uniqueItems: true
           items: { $ref: "#/components/schemas/Id" }
         primaryCollectionId: { $ref: "#/components/schemas/NullableId" }
+    ContentSlug:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+      description: Readable identity-level route segment, unique per entity kind within a Space.
     Collection:
       type: object
       additionalProperties: false
@@ -9398,6 +9404,7 @@ components:
         of the same parent. Structure governance belongs to Project
         administrators (ADR-010/011/012).
       properties:
+        slug: { $ref: "#/components/schemas/ContentSlug" }
         collectionId: { $ref: "#/components/schemas/Id" }
         spaceId: { $ref: "#/components/schemas/Id" }
         projectId: { $ref: "#/components/schemas/Id" }
@@ -9418,6 +9425,9 @@ components:
         of the same Space. The Collection appends at the end of its sibling
         order; ordering and moving are updateCollection inputs.
       properties:
+        slug:
+          $ref: "#/components/schemas/ContentSlug"
+          description: Omit to allocate from the title or name. Explicit values must be available in the Space.
         name: { $ref: "#/components/schemas/Name" }
         parentId: { $ref: "#/components/schemas/NullableId" }
     UpdateCollection:
@@ -9425,11 +9435,14 @@ components:
       additionalProperties: false
       minProperties: 1
       description: >-
-        At least one of rename (name), move (parentId) or sort (position).
+        At least one of rename (name), re-slug (slug), move (parentId) or sort (position).
         identity and owner Space are immutable. Moving renumbers both affected
         sibling groups and rotates their concurrency bases atomically; see
         updateCollection.
       properties:
+        slug:
+          $ref: "#/components/schemas/ContentSlug"
+          description: Omit to preserve the current slug. An unavailable value is rejected.
         name: { $ref: "#/components/schemas/Name" }
         parentId: { $ref: "#/components/schemas/NullableId" }
         position:
@@ -9466,6 +9479,7 @@ components:
         extra identities or Spaces. Server enforces unique Locale entries and
         validates all revision references against this identity and Locale.
       properties:
+        slug: { $ref: "#/components/schemas/ContentSlug" }
         ownerUserId:
           $ref: "#/components/schemas/NullableId"
           description: Optional metadata label only; confers no permissions
@@ -9517,6 +9531,7 @@ components:
         deliberately excluded from the ETag so that crossing midnight never
         invalidates a client's If-Match.
       properties:
+        slug: { $ref: "#/components/schemas/ContentSlug" }
         documentId: { $ref: "#/components/schemas/Id" }
         ownerUserId:
           $ref: "#/components/schemas/NullableId"
@@ -9536,12 +9551,15 @@ components:
       additionalProperties: false
       required: [ownerUserId, reviewDate, expirationDate]
       description: >-
-        Full replacement of stable governance metadata. Omitted or extra fields
-        are rejected. The same values are a no-op: no metadata_version rotation,
+        Full replacement of owner and dates, with optional slug change. Omitted
+        required or extra fields are rejected. The same values are a no-op: no metadata_version rotation,
         no Core change event and the same ETag. ownerUserId must be a member of
         this Project and its Organization. The two dates are independent; no
         ordering or automatic cycle is imposed.
       properties:
+        slug:
+          $ref: "#/components/schemas/ContentSlug"
+          description: Omit to preserve the current slug. An unavailable value is rejected.
         ownerUserId: { $ref: "#/components/schemas/NullableId" }
         reviewDate: { $ref: "#/components/schemas/NullableBusinessDate" }
         expirationDate: { $ref: "#/components/schemas/NullableBusinessDate" }
@@ -9873,6 +9891,9 @@ components:
       additionalProperties: false
       required: [locale, title, audience, body, membership]
       properties:
+        slug:
+          $ref: "#/components/schemas/ContentSlug"
+          description: Omit to allocate from the title or name. Explicit values must be available in the Space.
         ownerUserId:
           $ref: "#/components/schemas/NullableId"
           description: Omitted means null; non-null must be a member of this Project and its Organization. Metadata only, no ACL grant.
@@ -13037,6 +13058,7 @@ components:
           ["documentId", "label", "publishable", "fallback", "unusableReason"],
         "properties":
           {
+            "slug": { "$ref": "#/components/schemas/ContentSlug" },
             "documentId": { "$ref": "#/components/schemas/Id" },
             "label": { "type": "string", "minLength": 1, "maxLength": 200 },
             "publishable": { "type": "boolean" },

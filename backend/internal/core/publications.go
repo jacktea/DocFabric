@@ -67,6 +67,7 @@ type pinnedFunnel struct {
 	summary        coreapi.PublicationSnapshotSummary
 	archivedOrder  []string
 	documents      []string // deduplicated identities, C-collation sorted
+	documentSlugs  map[string]*string
 	productVersion string
 	faqs           *faqFunnel
 	apis           *apiFunnel
@@ -176,20 +177,23 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 	}
 	sort.Strings(ids)
 	spaces := map[string]string{}
+	f.documentSlugs = map[string]*string{}
 	variants := map[string]map[string]docVariant{}
 	approved := map[string]map[string]approvedRevision{}
 	if len(ids) > 0 {
-		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id FROM documents WHERE id = ANY($1)", ids)
+		rows, e := s.tx.Query(s.ctx, "SELECT id,space_id,slug FROM documents WHERE id = ANY($1)", ids)
 		if e != nil {
 			return nil, e
 		}
 		for rows.Next() {
 			var document, space string
-			if e := rows.Scan(&document, &space); e != nil {
+			var slug *string
+			if e := rows.Scan(&document, &space, &slug); e != nil {
 				rows.Close()
 				return nil, e
 			}
 			spaces[document] = space
+			f.documentSlugs[document] = slug
 		}
 		if e := rows.Err(); e != nil {
 			rows.Close()
@@ -726,24 +730,29 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 			return nil, e
 		}
 	}
-	collectionMembers := func(collectionId string) ([]string, error) {
-		rows, e := s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1 ORDER BY document_id COLLATE \"C\"", collectionId)
-		if e != nil {
-			return nil, e
+	stored := navigationEntries(nodes)
+	members := map[string][]collectionRouteMember{}
+	for _, entry := range stored {
+		if entry.node.Kind != "collection" {
+			continue
 		}
-		out := []string{}
-		for rows.Next() {
-			var document string
-			if e := rows.Scan(&document); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			out = append(out, document)
+		space, _ := navScope(entry.node.SpaceId)
+		collection, _ := navScope(entry.node.CollectionId)
+		list, err := s.navigationCollectionMembers(space, collection)
+		if err != nil {
+			return nil, err
 		}
-		e = rows.Err()
-		rows.Close()
-		return out, e
+		members[string(entry.node.NodeId)] = list
 	}
+	collectionRoutes, claimedRoutes, ok := assignCollectionRoutes(stored, members)
+	if !ok {
+		return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
+	}
+	defaultRoutes := make(map[string]string, len(ids))
+	for _, document := range ids {
+		defaultRoutes[document] = claimContentRoute(claimedRoutes, "", documentRouteSlug(document, funnel.documentSlugs[document]), document)
+	}
+
 	// claimRoute fixes one (document, target locale) reader route on its first
 	// claim (a second nav entry pointing at the same document in the same
 	// locale keeps the first route); two different pinned entries claiming one
@@ -798,13 +807,9 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					}
 					out = append(out, map[string]any{"kind": "page", "id": string(n.NodeId), "label": string(n.Label), "target": map[string]any{"kind": "document", "documentId": document}})
 				case "collection":
-					collectionId, _ := navScope(n.CollectionId)
-					members, e := collectionMembers(collectionId)
-					if e != nil {
-						return nil, false
-					}
 					children := []map[string]any{}
-					for _, document := range members {
+					for _, member := range members[string(n.NodeId)] {
+						document := member.Document
 						if pinned[key][document] == nil {
 							continue
 						}
@@ -813,7 +818,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 							return nil, false
 						}
 						seenNode[childId] = true
-						if !claimRoute(document, target, manifestRoute(draft.BasePath, target, string(n.Route), document)) {
+						if !claimRoute(document, target, manifestRoute(draft.BasePath, target, collectionRoutes[string(n.NodeId)][document])) {
 							return nil, false
 						}
 						children = append(children, map[string]any{"kind": "page", "id": childId, "label": pinned[key][document].title, "target": map[string]any{"kind": "document", "documentId": document}})
@@ -847,7 +852,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				pin.route = route
 				continue
 			}
-			route := manifestRoute(draft.BasePath, target, document)
+			route := manifestRoute(draft.BasePath, target, defaultRoutes[document])
 			if !claimRoute(document, target, route) {
 				return snapshotIssues([2]string{"/routes", "inconsistent"}), nil
 			}

@@ -306,6 +306,28 @@ body {
   padding-inline: 64px 32px;
 }
 
+/* Bridge the console's dark canvas to the shared KDoc content tokens. */
+[data-console-appearance="dark"] .document-editor .editor-page .kdoc-body {
+  --preview-text: var(--foreground);
+  --preview-muted: var(--muted-foreground);
+  --preview-link: var(--console-accent-strong);
+  --preview-border: var(--border);
+  --preview-page: var(--background);
+  --preview-container: var(--muted);
+  --kdoc-inline-bg: var(--muted);
+  --kdoc-inline-border: var(--border);
+  --kdoc-quote-bg: var(--muted);
+  --kdoc-quote-border: var(--border);
+  --kdoc-callout-info-accent: var(--info-surface-foreground);
+  --kdoc-callout-info-bg: var(--info-surface);
+  --kdoc-callout-tip-accent: var(--success-surface-foreground);
+  --kdoc-callout-tip-bg: var(--success-surface);
+  --kdoc-callout-warning-accent: var(--warning-surface-foreground);
+  --kdoc-callout-warning-bg: var(--warning-surface);
+  --kdoc-callout-danger-accent: var(--destructive-surface-foreground);
+  --kdoc-callout-danger-bg: var(--destructive-surface);
+}
+
 @media (min-width: 1024px) {
   .document-editor .editor-workspace .editor-page {
     padding-inline-end: 40px;

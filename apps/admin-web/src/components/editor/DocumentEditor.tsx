@@ -1,4 +1,9 @@
 import {
+  contentSlugHint,
+  isContentSlug,
+  maxContentSlugLength,
+} from "../../services/contentSlug.ts";
+import {
   EditorProperties,
   EditorPropertiesToggle,
   useEditorProperties,
@@ -412,6 +417,7 @@ function EditorWorkspace({
   const [govOwner, setGovOwner] = useState<string | null>(null);
   const [govReviewDate, setGovReviewDate] = useState("");
   const [govExpirationDate, setGovExpirationDate] = useState("");
+  const [govSlug, setGovSlug] = useState("");
   const [govBusy, setGovBusy] = useState(false);
   const [govError, setGovError] = useState("");
   const [govSaved, setGovSaved] = useState("");
@@ -463,16 +469,22 @@ function EditorWorkspace({
     setGovOwner(governance.ownerUserId);
     setGovReviewDate(governance.reviewDate ?? "");
     setGovExpirationDate(governance.expirationDate ?? "");
+    setGovSlug(governance.slug ?? "");
     setGovError("");
     setGovSaved("");
   }, [s]);
   const governance = s.governance.value;
   const governanceFieldsId = useId();
   const governanceDirty =
+    govSlug !== (governance.slug ?? "") ||
     govOwner !== governance.ownerUserId ||
     govReviewDate !== (governance.reviewDate ?? "") ||
     govExpirationDate !== (governance.expirationDate ?? "");
   const saveGovernance = async () => {
+    if (govSlug !== (governance.slug ?? "") && !isContentSlug(govSlug)) {
+      setGovError(contentSlugHint);
+      return;
+    }
     setGovBusy(true);
     setGovError("");
     setGovSaved("");
@@ -481,6 +493,7 @@ function EditorWorkspace({
         ownerUserId: govOwner,
         reviewDate: govReviewDate || null,
         expirationDate: govExpirationDate || null,
+        slug: govSlug !== (governance.slug ?? "") ? govSlug : undefined,
       });
       setGovSaved("治理设置已保存");
       refresh();
@@ -2251,6 +2264,33 @@ function EditorWorkspace({
             <div className="text-[11px] text-muted-foreground">
               复审日当天起标记为需复核；过期日当天仍有效，次日起标记为已过期。
             </div>
+            <div className="space-y-1">
+              <label
+                htmlFor={`${governanceFieldsId}-slug`}
+                className="block font-medium text-muted-foreground"
+              >
+                文档 Slug
+              </label>
+              <Input
+                id={`${governanceFieldsId}-slug`}
+                aria-describedby={`${governanceFieldsId}-slug-hint`}
+                value={govSlug}
+                onChange={(event) => {
+                  setGovSlug(event.target.value);
+                  setGovSaved("");
+                }}
+                maxLength={maxContentSlugLength}
+                disabled={!s.writable || govBusy}
+                placeholder="尚未设置"
+                className="h-8"
+              />
+              <p
+                id={`${governanceFieldsId}-slug-hint`}
+                className="text-[11px] text-muted-foreground"
+              >
+                {contentSlugHint} 修改后用于新生成的站点路由。
+              </p>
+            </div>
             {govError && (
               <div
                 role="alert"
@@ -2293,6 +2333,7 @@ function EditorWorkspace({
                   setGovOwner(governance.ownerUserId);
                   setGovReviewDate(governance.reviewDate ?? "");
                   setGovExpirationDate(governance.expirationDate ?? "");
+                  setGovSlug(governance.slug ?? "");
                   setGovError("");
                   setGovSaved("");
                 }}

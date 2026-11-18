@@ -1,3 +1,4 @@
+import { contentSlugProblem } from "./contentSlug.ts";
 /**
  * Document Service Implementation for Project-wide Document Management (P2-T003)
  *
@@ -120,6 +121,7 @@ export function adaptCoreDocumentToItem(
 
   return {
     id: core.documentId,
+    slug: core.slug,
     spaceLifecycle: core.spaceLifecycle,
     authorization: core.authorization && {
       canEdit: core.authorization.role !== "viewer",
@@ -160,6 +162,7 @@ export function adaptCoreDocumentToItem(
 }
 
 export interface CreateDocumentInput {
+  slug?: string;
   projectId: string;
   spaceId: string;
   title: string;
@@ -241,7 +244,8 @@ export function documentHttpError(
               : "目标已归档冻结：读取保持有效，如持续失败请联系项目管理员"
             : status === 422
               ? intent === "create"
-                ? "创建请求未通过验证，请检查标题、语言和集合归属。"
+                ? (contentSlugProblem(body) ??
+                  "创建请求未通过验证，请检查标题、语言和集合归属。")
                 : "筛选条件不被正式契约接受：集合筛选必须先选定所属知识空间"
               : `请求失败（HTTP ${status}）`;
   const err = new Error(message) as Error & {
@@ -529,6 +533,7 @@ export class DefaultDocumentService implements DocumentService {
 
     const newDoc: DocumentItem = {
       id: docId,
+      slug: input.slug,
       projectId: input.projectId,
       spaceId: input.spaceId,
       spaceName: space.name,
@@ -909,6 +914,7 @@ export class HttpDocumentService implements DocumentService {
           locale: input.locale,
           title,
           audience,
+          slug: input.slug,
           // 适用产品版本：创建时省略即继承 Project 默认（AGENTS：默认产品版本只影响新建初始值）
           body: {
             schema: "kdoc",

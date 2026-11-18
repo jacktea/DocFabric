@@ -1238,3 +1238,32 @@ existing identifier fields:
     `blockExcerpt` remain `null` (isomorphic to a missing target) and never
     disclose unauthorized titles or target body text.
   - Public anonymous Reader contracts remain untouched.
+
+## P2-T073 Document and Collection Slugs (OpenAPI 0.69.0)
+
+Document, Document governance, Collection and navigation palette responses
+include an optional `slug`. Migration `0050` adds independent unique
+`(space_id, slug)` constraints to Documents and Collections. A Slug contains
+1–64 lowercase ASCII letters, digits and single separating hyphens. Existing
+identities and idempotency receipts without Slugs remain valid.
+
+Omit `slug` on create to allocate it from the Document title or Collection
+name. Core transliterates Chinese to toneless pinyin and folds Latin accents
+where supported. Titles without usable characters start from `page` or
+`collection`. Auto allocation uses the first available suffix starting at
+`-2`. An explicit duplicate returns 422 with `/slug` and `slug_taken`.
+Creation replays retain the original response. Renaming a Document variant or
+Collection preserves its Slug.
+
+Use `updateDocumentGovernance` or `updateCollection` with the matching strong
+`If-Match` to change the Slug. Omission preserves the value. Null and empty
+values are invalid. Existing authorization, archive freezes and stale-basis
+412 responses apply. A Slug is identity metadata and grants no access.
+
+New manual navigation entries suggest the persisted Slug. Authored routes
+remain explicit. New dynamic Collection children take the persisted Document
+Slug, with a deterministic short alias for pre-migration documents. Existing
+explicit routes take priority. Generated collisions receive deterministic
+short suffixes. Document IDs and block anchors still bind references, while
+new snapshots record the resolved paths. Activation, reader access and
+rollback continue to use the exact frozen Manifest and artifact.

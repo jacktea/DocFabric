@@ -1618,6 +1618,46 @@ try {
     String(guards.length),
   );
   for (const db of [FRESH, UPGRADE]) {
+    query(
+      db,
+      `
+      INSERT INTO organizations(id,name) VALUES ('slug-org','Slug Organization');
+      INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+        VALUES ('slug-project','slug-org','Slug Project','en','basis');
+      INSERT INTO spaces(id,project_id,name)
+        VALUES ('slug-space','slug-project','Slug Space'),('slug-other','slug-project','Other Space');
+      INSERT INTO documents(id,project_id,space_id,slug,metadata_version)
+        VALUES ('slug-doc','slug-project','slug-space','quick-start','basis'),
+          ('slug-doc-other','slug-project','slug-other','quick-start','basis');
+      INSERT INTO collections(id,space_id,name,slug)
+        VALUES ('slug-col','slug-space','Start','quick-start'),('slug-col-other','slug-other','Start','quick-start');
+    `,
+    );
+    for (const [sql, constraint] of [
+      [
+        "UPDATE documents SET slug='../escape' WHERE id='slug-doc'",
+        "documents_slug_shape",
+      ],
+      [
+        "UPDATE collections SET slug='UPPERCASE' WHERE id='slug-col'",
+        "collections_slug_shape",
+      ],
+      [
+        "INSERT INTO documents(id,project_id,space_id,slug,metadata_version) VALUES ('slug-dupe-doc','slug-project','slug-space','quick-start','basis')",
+        "documents_space_slug_key",
+      ],
+      [
+        "INSERT INTO collections(id,space_id,name,slug) VALUES ('slug-dupe-col','slug-space','Duplicate','quick-start')",
+        "collections_space_slug_key",
+      ],
+    ]) {
+      assert.match(query(db, sql, false), new RegExp(constraint));
+    }
+  }
+  console.log(
+    "PASS: 0050 enforces path-safe Slug syntax and kind-specific same-Space uniqueness on fresh and upgraded databases.",
+  );
+  for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
       /\b127\b/, // Includes the Organization profile outbox and audit.

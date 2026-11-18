@@ -12,15 +12,15 @@ import (
 	"github.com/oapi-codegen/nullable"
 )
 
-// P8-T001: Document-level governance metadata. Owner, review date and
-// expiration date describe one Document identity and are shared by every
+// Document-level governance and route metadata. Slug, owner and dates
+// describe one Document identity and are shared by every
 // Locale. The health markers are evaluated at read time on the server's UTC
 // calendar date; they are deliberately not stored and never change editorial
 // state, a Revision, the Site Draft or the active Publication.
 var businessDatePattern = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
 
 type governanceInput struct {
-	owner                      *string
+	owner, slug                *string
 	reviewDate, expirationDate *string
 }
 
@@ -68,6 +68,7 @@ func governanceOf(r documentRow, today time.Time) coreapi.DocumentGovernance {
 	}
 	return coreapi.DocumentGovernance{
 		DocumentId:     coreapi.Id(r.id),
+		Slug:           r.slug,
 		OwnerUserId:    owner,
 		ReviewDate:     review,
 		ExpirationDate: expiration,
@@ -105,10 +106,15 @@ func (s *projectSession) governanceInput(project string) (governanceInput, *proj
 		}
 	}
 	for key := range body {
-		if !slices.Contains([]string{"ownerUserId", "reviewDate", "expirationDate"}, key) {
+		if !slices.Contains([]string{"ownerUserId", "reviewDate", "expirationDate", "slug"}, key) {
 			return in, invalid(""), nil
 		}
 	}
+	slug, reject := requestedContentSlug(body)
+	if reject != nil {
+		return in, reject, nil
+	}
+	in.slug = slug
 	if raw := body["ownerUserId"]; string(raw) != "null" {
 		owner := field(body, "ownerUserId")
 		if !idPattern.MatchString(owner) {
@@ -182,19 +188,23 @@ func (s *projectSession) documentGovernance(id string, write bool) (*projectResp
 	if reject != nil || err != nil {
 		return reject, err
 	}
+	if in.slug == nil {
+		in.slug = r.slug
+	}
 	// Full replacement with identical values is a no-op: no metadata_version
 	// rotation, no Core change event and the same ETag.
 	if stringOrEmpty(r.owner) == stringOrEmpty(in.owner) &&
 		dateText(r.reviewDate) == stringOrEmpty(in.reviewDate) &&
-		dateText(r.expirationDate) == stringOrEmpty(in.expirationDate) {
+		dateText(r.expirationDate) == stringOrEmpty(in.expirationDate) &&
+		stringOrEmpty(r.slug) == stringOrEmpty(in.slug) {
 		return s.governanceResponse(r), nil
 	}
 	version := randomSecretToken()
-	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET owner_user_id=$2,review_date=$3,expiration_date=$4,metadata_version=$5 WHERE id=$1`,
-		r.id, in.owner, in.reviewDate, in.expirationDate, version); err != nil {
-		return nil, err
+	if _, err = s.tx.Exec(s.ctx, `UPDATE documents SET owner_user_id=$2,review_date=$3,expiration_date=$4,metadata_version=$5,slug=$6 WHERE id=$1`,
+		r.id, in.owner, in.reviewDate, in.expirationDate, version, in.slug); err != nil {
+		return contentSlugWriteError(err)
 	}
-	r.owner, r.version = in.owner, version
+	r.owner, r.version, r.slug = in.owner, version, in.slug
 	if in.reviewDate == nil {
 		r.reviewDate = nil
 	} else if parsed, e := time.Parse(time.DateOnly, *in.reviewDate); e == nil {

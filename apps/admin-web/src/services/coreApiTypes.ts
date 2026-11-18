@@ -53,6 +53,7 @@ export interface CoreSpaceListResponse {
 }
 
 export interface CoreCollection {
+  slug?: string;
   collectionId: string;
   spaceId: string;
   projectId: string;
@@ -88,6 +89,7 @@ export interface CoreVariantSummary {
 }
 
 export interface CoreDocument {
+  slug?: string;
   spaceLifecycle?: CoreSpaceIdentity["lifecycle"];
   documentId: string;
   projectId: string;

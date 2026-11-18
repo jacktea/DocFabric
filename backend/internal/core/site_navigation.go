@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"sort"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
@@ -15,6 +16,7 @@ import (
 // here mutates Spaces, Collections, Documents, WorkingCopies or the current
 // Publication pointer; resolution recomputes from current state only.
 const selectSiteNavigation = `SELECT nodes,metadata_version FROM site_navigation`
+const maxNavigationRoute = 512
 
 type siteNavigationRow struct {
 	body    []byte
@@ -23,6 +25,65 @@ type siteNavigationRow struct {
 
 func generatedNavigationID(nodeID, documentID string) string {
 	return "gen_" + digest(nodeID + "/" + documentID)[:12]
+}
+
+type collectionRouteMember struct {
+	Document string
+	Slug     *string
+}
+
+// Read the same ordered membership and Slug facts for preview and snapshot.
+func (s *projectSession) navigationCollectionMembers(spaceID, collectionID string) ([]collectionRouteMember, error) {
+	rows, err := s.tx.Query(s.ctx, `SELECT d.id,d.slug
+ FROM collection_documents m JOIN documents d ON d.id=m.document_id
+ JOIN spaces sp ON sp.id=m.space_id
+ WHERE m.space_id=$1 AND m.collection_id=$2 AND sp.lifecycle <> 'archived'
+ ORDER BY d.id COLLATE "C"`, spaceID, collectionID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[collectionRouteMember])
+}
+
+// Reserve authored paths before allocating derived paths. Identical Slugs in
+// distinct folders stay readable; competing claims receive stable short suffixes.
+func assignCollectionRoutes(stored []navEntry, members map[string][]collectionRouteMember) (map[string]map[string]string, map[string]bool, bool) {
+	claimed := map[string]bool{"/faq": true, "/api": true}
+	for _, e := range stored {
+		claimed[slugRouteKey(string(e.node.Route))] = true
+	}
+	routes := make(map[string]map[string]string, len(members))
+	for _, e := range stored {
+		node := string(e.node.NodeId)
+		list := members[node]
+		if len(list) == 0 {
+			continue
+		}
+		routes[node] = make(map[string]string, len(list))
+		prefix := strings.TrimRight(string(e.node.Route), "/")
+		for _, member := range list {
+			route := claimContentRoute(claimed, prefix, documentRouteSlug(member.Document, member.Slug), member.Document)
+			if route == "" {
+				return nil, nil, false
+			}
+			routes[node][member.Document] = route
+		}
+	}
+	return routes, claimed, true
+}
+
+func navigationEntries(nodes []coreapi.SiteNavigationNode) []navEntry {
+	stored := make([]navEntry, 0, 16)
+	var walk func(list []coreapi.SiteNavigationNode, depth int)
+	walk = func(list []coreapi.SiteNavigationNode, depth int) {
+		for i := range list {
+			stored = append(stored, navEntry{node: &list[i], depth: depth})
+			children, _ := list[i].Children.Get()
+			walk(children, depth+1)
+		}
+	}
+	walk(nodes, 1)
+	return stored
 }
 
 func (s *projectSession) loadSiteNavigation(site string, write bool) (siteNavigationRow, error) {
@@ -106,7 +167,7 @@ func (s *projectSession) validateSiteNavigation(project string) ([]coreapi.SiteN
 		if len(label) < 1 || len(label) > 200 {
 			return nil, invalid("/nodes"), nil
 		}
-		if !sitePathPattern.MatchString(string(n.Route)) || n.Route == "/" {
+		if len(n.Route) > maxNavigationRoute || !sitePathPattern.MatchString(string(n.Route)) || n.Route == "/" {
 			return nil, invalid("/nodes"), nil
 		}
 		if seenRoute[string(n.Route)] {
@@ -268,19 +329,7 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 			return nil, err
 		}
 	}
-	stored := make([]navEntry, 0, 16)
-	var walk func(list []coreapi.SiteNavigationNode, depth int)
-	walk = func(list []coreapi.SiteNavigationNode, depth int) {
-		for i := range list {
-			stored = append(stored, navEntry{node: &list[i], depth: depth})
-			children := []coreapi.SiteNavigationNode{}
-			if !list[i].Children.IsNull() {
-				children, _ = list[i].Children.Get()
-			}
-			walk(children, depth+1)
-		}
-	}
-	walk(nodes, 1)
+	stored := navigationEntries(nodes)
 
 	sources, err := s.loadSiteSources(id, false)
 	if err != nil {
@@ -327,8 +376,8 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 
 	// Collect every document identity the preview evaluates: palette scopes,
 	// generated Collection children and manual page links.
-	palette := map[string][]string{}   // scope key -> document ids
-	generated := map[string][]string{} // collection nodeId -> document ids
+	palette := map[string][]string{} // scope key -> document ids
+	generated := map[string][]collectionRouteMember{}
 	pageDocs := map[string]bool{}
 	archived := map[string]bool{}
 	archivedList := []string{}
@@ -413,25 +462,15 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 			continue
 		}
 		collection, _ := e.node.CollectionId.Get()
-		rows, err := s.tx.Query(s.ctx, "SELECT document_id FROM collection_documents WHERE collection_id=$1", collection)
+		members, err := s.navigationCollectionMembers(spaceId, string(collection))
 		if err != nil {
 			return nil, err
 		}
-		ids := []string{}
-		for rows.Next() {
-			var document string
-			if e := rows.Scan(&document); e != nil {
-				rows.Close()
-				return nil, e
-			}
-			ids = append(ids, document)
-		}
-		if e := rows.Err(); e != nil {
-			rows.Close()
-			return nil, e
-		}
-		rows.Close()
-		generated[string(e.node.NodeId)] = ids
+		generated[string(e.node.NodeId)] = members
+	}
+	collectionRoutes, _, ok := assignCollectionRoutes(stored, generated)
+	if !ok {
+		return invalid("/nodes"), nil
 	}
 
 	// Variant facts per (normalized Locale, document): editorial state, exact
@@ -444,8 +483,8 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		}
 	}
 	for _, ids := range generated {
-		for _, document := range ids {
-			needed[document] = true
+		for _, member := range ids {
+			needed[member.Document] = true
 		}
 	}
 	for document := range pageDocs {
@@ -463,8 +502,21 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 	variants := map[string]map[string]variantFact{}
 	applicable := map[string]map[string]bool{}
 	draftTitles := map[string]map[string]string{}
+	slugs := map[string]*string{}
 	if len(ids) > 0 {
-		rows, err := s.tx.Query(s.ctx, `SELECT dv.document_id,dv.locale,dv.editorial_state,dv.approved_revision,coalesce(dr.title,'') FROM document_variants dv
+		rows, err := s.tx.Query(s.ctx, "SELECT id,slug FROM documents WHERE id = ANY($1)", ids)
+		if err != nil {
+			return nil, err
+		}
+		facts, err := pgx.CollectRows(rows, pgx.RowToStructByPos[collectionRouteMember])
+		if err != nil {
+			return nil, err
+		}
+		for _, fact := range facts {
+			slugs[fact.Document] = fact.Slug
+		}
+
+		rows, err = s.tx.Query(s.ctx, `SELECT dv.document_id,dv.locale,dv.editorial_state,dv.approved_revision,coalesce(dr.title,'') FROM document_variants dv
  LEFT JOIN document_revisions dr ON dr.document_id=dv.document_id AND dr.locale=dv.locale AND dr.revision_no=dv.approved_revision
  WHERE dv.document_id = ANY($1) ORDER BY dv.document_id,dv.locale`, ids)
 		if err != nil {
@@ -654,12 +706,13 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 				default:
 					ids := generated[string(n.NodeId)]
 					children := make([]coreapi.ResolvedNavigationNode, 0, len(ids))
-					for _, document := range ids {
+					for _, member := range ids {
+						document := member.Document
 						state := content(document)
 						childId := generatedNavigationID(string(n.NodeId), document)
 						child := coreapi.ResolvedNavigationNode{
 							Kind: coreapi.ResolvedNavigationNodeKindPage, NodeId: coreapi.Id(childId),
-							Label: navLabel(document), Route: coreapi.NavigationRoute(string(n.Route) + "/" + document),
+							Label: navLabel(document), Route: coreapi.NavigationRoute(collectionRoutes[string(n.NodeId)][document]),
 							DocumentId:   nullable.NewNullableWithValue(coreapi.NullableId(document)),
 							SpaceId:      nullable.NewNullNullable[coreapi.NullableId](),
 							CollectionId: nullable.NewNullNullable[coreapi.NullableId](),
@@ -726,7 +779,7 @@ func (s *projectSession) siteNavigationResolution(id string) (*projectResponse, 
 		for _, document := range palette[key] {
 			state := content(document)
 			entry.Documents = append(entry.Documents, coreapi.NavigationAvailableDocument{
-				DocumentId: coreapi.Id(document), Label: navLabel(document),
+				DocumentId: coreapi.Id(document), Label: navLabel(document), Slug: slugs[document],
 				Publishable: state.publishable, Fallback: state.fallback, UnusableReason: state.reason,
 			})
 		}

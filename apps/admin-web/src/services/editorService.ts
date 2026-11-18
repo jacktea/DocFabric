@@ -1,3 +1,4 @@
+import { contentSlugProblem } from "./contentSlug.ts";
 import type { components } from "@docfabric/core-client";
 import { apiFetch, hasRetiredAssetIssue, retiredAssetMessage } from "./http.ts";
 
@@ -104,7 +105,8 @@ export class EditorError extends Error {
               ? "文档不存在或不可见"
               : status === 409 || status === 412
                 ? "保存或编校上下文已变化，本地输入已保留。请先比较服务器版本。"
-                : `请求失败 (${status})，本地输入已保留`,
+                : ((status === 422 ? contentSlugProblem(problem) : undefined) ??
+                  `请求失败 (${status})，本地输入已保留`),
     );
     this.status = status;
     this.problem = problem;
