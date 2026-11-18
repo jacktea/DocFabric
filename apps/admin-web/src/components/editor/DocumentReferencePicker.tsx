@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { EditorDialog } from "@docfabric/kdoc-editor/react";
+import { Button } from "@docfabric/ui/components/button";
+import { Input } from "@docfabric/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui/components/select";
 import type { KDocNode } from "@docfabric/kdoc-renderer";
 import {
   EditorError,
@@ -312,9 +321,9 @@ export function DocumentReferencePicker({
           <div className="grid min-w-0 gap-2 sm:grid-cols-2">
             <label className="min-w-0 space-y-1 text-xs">
               <span>关键词</span>
-              <input
+              <Input
                 ref={search}
-                className="console-input w-full min-w-0"
+                className="w-full min-w-0"
                 type="search"
                 maxLength={160}
                 placeholder="搜索标题或文档 ID"
@@ -336,29 +345,34 @@ export function DocumentReferencePicker({
             </label>
             <label className="min-w-0 space-y-1 text-xs">
               <span>知识空间</span>
-              <select
-                className="console-input w-full min-w-0"
+              <Select
                 value={spaceId}
-                onChange={(event) => {
-                  setSpaceId(event.target.value);
+                onValueChange={(value) => {
+                  setSpaceId(value);
                   firstPage();
                 }}
               >
-                <option value="">全部空间</option>
-                {spaces.map((space) => (
-                  <option key={space.spaceId} value={space.spaceId}>
-                    {space.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger aria-label="知识空间" className="w-full min-w-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all">全部空间</SelectItem>
+                  {spaces.map((space) => (
+                    <SelectItem key={space.spaceId} value={space.spaceId}>
+                      {space.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
           </div>
           {listError ? (
             <div role="alert" className="space-y-2 text-sm">
               <p>无法读取文档列表或此页已失效。</p>
-              <button
+              <Button
                 type="button"
-                className="console-button"
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   setListError(false);
                   setSpaceId("");
@@ -366,7 +380,7 @@ export function DocumentReferencePicker({
                 }}
               >
                 重试
-              </button>
+              </Button>
             </div>
           ) : !page ? (
             <p role="status" className="text-sm">
@@ -377,7 +391,7 @@ export function DocumentReferencePicker({
               没有匹配的文档
             </p>
           ) : (
-            <ul className="divide-y divide-[var(--console-line)]">
+            <ul className="divide-y divide-border">
               {page.items.map((item) => {
                 const variant =
                   referenceVariant(item, locale) ?? item.variants[0];
@@ -386,20 +400,21 @@ export function DocumentReferencePicker({
                 );
                 return (
                   <li key={item.documentId}>
-                    <button
+                    <Button
                       type="button"
-                      className="w-full break-words rounded text-left hover:bg-[var(--console-panel-hover)] px-2 py-2"
+                      variant="ghost"
+                      className="w-full break-words rounded text-left hover:bg-secondary px-2 py-2"
                       onClick={() => select(item.documentId)}
                     >
                       <span className="block text-sm font-medium">
                         {variant?.title ?? item.documentId}
                       </span>
-                      <span className="block text-xs text-[var(--console-muted)]">
+                      <span className="block text-xs text-muted-foreground">
                         {space?.name ?? item.spaceId} · {variant?.locale} ·{" "}
                         {variant && editorialLabel[variant.editorialState]} ·{" "}
                         {item.documentId}
                       </span>
-                    </button>
+                    </Button>
                   </li>
                 );
               })}
@@ -407,9 +422,10 @@ export function DocumentReferencePicker({
           )}
           {page && (cursors.length > 1 || page.nextCursor) && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <button
+              <Button
                 type="button"
-                className="console-button"
+                variant="outline"
+                size="sm"
                 disabled={cursors.length < 2}
                 onClick={() => {
                   setPage(null);
@@ -417,11 +433,12 @@ export function DocumentReferencePicker({
                 }}
               >
                 上一页
-              </button>
+              </Button>
               <span>第 {cursors.length} 页</span>
-              <button
+              <Button
                 type="button"
-                className="console-button"
+                variant="outline"
+                size="sm"
                 disabled={!page.nextCursor}
                 onClick={() => {
                   setPage(null);
@@ -429,30 +446,32 @@ export function DocumentReferencePicker({
                 }}
               >
                 下一页
-              </button>
+              </Button>
             </div>
           )}
         </>
       ) : (
         <>
-          <button
+          <Button
             type="button"
             ref={back}
-            className="console-button"
+            variant="outline"
+            size="sm"
             onClick={() => select("")}
           >
             返回文档列表
-          </button>
+          </Button>
           {targetError ? (
             <div role="alert" className="space-y-2 text-sm">
               <p>{targetError}</p>
-              <button
+              <Button
                 type="button"
-                className="console-button"
+                variant="outline"
+                size="sm"
                 onClick={retryTarget}
               >
                 重试
-              </button>
+              </Button>
             </div>
           ) : !target ? (
             <p role="status" className="text-sm">
@@ -479,13 +498,14 @@ export function DocumentReferencePicker({
                 ) : sectionState === "error" ? (
                   <div role="alert" className="space-y-2">
                     <p>无法读取已批准章节。</p>
-                    <button
+                    <Button
                       type="button"
-                      className="console-button"
+                      variant="outline"
+                      size="sm"
                       onClick={retryTarget}
                     >
                       重试章节读取
-                    </button>
+                    </Button>
                   </div>
                 ) : revision ? (
                   <>
@@ -514,9 +534,8 @@ export function DocumentReferencePicker({
                 )}
               </fieldset>
               <div className="flex justify-end">
-                <button
+                <Button
                   type="button"
-                  className="console-button console-button-primary"
                   disabled={confirming}
                   onClick={() => void commit()}
                 >
@@ -525,7 +544,7 @@ export function DocumentReferencePicker({
                     : replacing
                       ? "更换引用"
                       : "插入引用"}
-                </button>
+                </Button>
               </div>
             </>
           )}

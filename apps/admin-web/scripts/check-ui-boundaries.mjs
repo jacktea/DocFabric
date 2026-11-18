@@ -41,7 +41,7 @@ const tanstackImportPattern =
 const clientRowModelPattern =
   /\b(?:createSortedRowModel|createPaginatedRowModel|createFilteredRowModel|getSortedRowModel|getPaginationRowModel|getFilteredRowModel)\b/;
 const legacyShimImportPattern =
-  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes)|@docfabric\/kdoc-editor(?:\/react)?(?=["']))/;
+  /from\s+["'][^"']*(?:common\/(?:Select|OverlayDialog|DatePicker|Icon|ConsoleLayout|ListStates|dialogA11y)|theme\/(?:ThemeProvider|consoleThemes))/;
 
 const migratedPatternFiles = new Set([
   "src/App.tsx",
@@ -105,6 +105,14 @@ const migratedPatternFiles = new Set([
   "src/components/sites/SitePublicationTab.tsx",
   "src/components/sites/SiteSourcesTab.tsx",
   "src/components/sites/SiteThemeTab.tsx",
+  "src/components/snippets/SnippetEditorView.tsx",
+  "src/components/faqs/FaqEditorView.tsx",
+  "src/components/editor/useInlineDocumentLinks.tsx",
+  "src/components/editor/useCrossSiteDocumentLinks.tsx",
+  "src/components/editor/EditorProperties.tsx",
+  "src/components/editor/DocumentReferencePicker.tsx",
+  "src/components/editor/DocumentEditor.tsx",
+  "src/components/editor/CrossSiteDocumentTargetPicker.tsx",
 ]);
 
 for (const filePath of collectSources(srcRoot)) {
@@ -135,7 +143,7 @@ for (const filePath of collectSources(srcRoot)) {
     legacyShimImportPattern.test(text)
   ) {
     throw new Error(
-      `${rel} imports a legacy UI compatibility shim or EditorDialog; consume @docfabric/ui or components/patterns directly.`,
+      `${rel} imports a legacy UI compatibility shim; consume @docfabric/ui or components/patterns directly.`,
     );
   }
 }

@@ -10,6 +10,15 @@ import {
   type CSSProperties,
 } from "react";
 import { EditorContent } from "@tiptap/react";
+import { Button } from "@docfabric/ui/components/button";
+import { Input } from "@docfabric/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui/components/select";
 import type { Editor, JSONContent } from "@tiptap/core";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -1820,8 +1829,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     (handleNode?.type.name === "table" ? 26 : 8),
                 }}
               >
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   className={`block-handle-btn${isEmpty ? " is-empty" : " is-block"}${menu === targetMode ? " is-open" : ""}`}
                   data-handle-mode={isEmpty ? "empty" : "block"}
                   aria-label={isEmpty ? "插入内容块" : "块菜单"}
@@ -1875,7 +1885,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       </span>
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             );
           })()}
@@ -1893,42 +1903,56 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               }}
             >
               {editor.isActive("codeBlock") && (
-                <label className="text-xs">
-                  代码语言{" "}
-                  <select
-                    aria-label="代码语言"
-                    value={editor.getAttributes("codeBlock").language ?? ""}
-                    onChange={(e) =>
-                      editor.commands.updateAttributes("codeBlock", {
-                        language: e.target.value || undefined,
-                      })
-                    }
-                  >
-                    <option value="">纯文本</option>
-                    <option>shell</option>
-                    <option>javascript</option>
-                    <option>json</option>
-                  </select>
-                </label>
+                <div className="text-xs">
+                  <label className="flex items-center gap-1.5">
+                    代码语言{" "}
+                    <Select
+                      value={
+                        editor.getAttributes("codeBlock").language || "text"
+                      }
+                      onValueChange={(value) =>
+                        editor.commands.updateAttributes("codeBlock", {
+                          language: value === "text" ? undefined : value,
+                        })
+                      }
+                    >
+                      <SelectTrigger size="sm" aria-label="代码语言">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="text">纯文本</SelectItem>
+                        <SelectItem value="shell">shell</SelectItem>
+                        <SelectItem value="javascript">javascript</SelectItem>
+                        <SelectItem value="json">json</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                </div>
               )}
               {editor.isActive("callout") && (
-                <label className="text-xs">
-                  提示类型{" "}
-                  <select
-                    aria-label="提示类型"
-                    value={editor.getAttributes("callout").kind}
-                    onChange={(e) =>
-                      editor.commands.updateAttributes("callout", {
-                        kind: e.target.value,
-                      })
-                    }
-                  >
-                    <option value="info">信息</option>
-                    <option value="tip">建议</option>
-                    <option value="warning">警告</option>
-                    <option value="danger">危险</option>
-                  </select>
-                </label>
+                <div className="text-xs">
+                  <label className="flex items-center gap-1.5">
+                    提示类型{" "}
+                    <Select
+                      value={editor.getAttributes("callout").kind}
+                      onValueChange={(value) =>
+                        editor.commands.updateAttributes("callout", {
+                          kind: value,
+                        })
+                      }
+                    >
+                      <SelectTrigger size="sm" aria-label="提示类型">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="info">信息</SelectItem>
+                        <SelectItem value="tip">建议</SelectItem>
+                        <SelectItem value="warning">警告</SelectItem>
+                        <SelectItem value="danger">危险</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                </div>
               )}
               {editor.isActive("attachment") && (
                 <div
@@ -1994,31 +2018,38 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                         number | undefined) ?? 1;
                     if (approved && approved.length > 0)
                       return (
-                        <label className="text-slate-600 ml-1">
-                          已批准修订:{" "}
-                          <select
-                            aria-label="片段修订号"
-                            className="border rounded px-1.5 py-0.5 text-xs"
-                            value={approved.includes(current) ? current : ""}
-                            onChange={(e) => {
-                              const num = parseInt(e.target.value, 10);
+                        <label className="text-slate-600 ml-1 flex items-center gap-1">
+                          已批准修订:
+                          <Select
+                            value={
+                              approved.includes(current)
+                                ? String(current)
+                                : "__missing"
+                            }
+                            onValueChange={(value) => {
+                              const num = parseInt(value, 10);
                               if (Number.isSafeInteger(num) && num >= 1)
                                 editor.commands.updateAttributes("snippetRef", {
                                   revision: num,
                                 });
                             }}
                           >
-                            {!approved.includes(current) && (
-                              <option value="" disabled>
-                                #{current} (未批准/不存在)
-                              </option>
-                            )}
-                            {approved.map((rev) => (
-                              <option key={rev} value={rev}>
-                                #{rev}
-                              </option>
-                            ))}
-                          </select>
+                            <SelectTrigger size="sm" aria-label="片段修订号">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {!approved.includes(current) && (
+                                <SelectItem value="__missing" disabled>
+                                  #{current} (未批准/不存在)
+                                </SelectItem>
+                              )}
+                              {approved.map((rev) => (
+                                <SelectItem key={rev} value={String(rev)}>
+                                  #{rev}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </label>
                       );
                     return (
@@ -2106,8 +2137,9 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                 style={{ top: slashAnchor.top, left: slashAnchor.left }}
               >
                 {items.map((item, i) => (
-                  <button
+                  <Button
                     key={item.kind}
+                    variant="ghost"
                     role="option"
                     aria-selected={i === index}
                     className={i === index ? "is-active" : undefined}
@@ -2115,7 +2147,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     onClick={() => slashInsertRef.current(item.kind)}
                   >
                     {item.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             );
@@ -2178,8 +2210,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                     >
                       {upload.error}
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       aria-label={`移除失败记录 ${upload.name}`}
                       onClick={() =>
                         setUploads((prev) =>
@@ -2188,7 +2222,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       }
                     >
                       <EditorIcon name="x" size={12} />
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -2388,23 +2422,31 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                   }}
                   onOpenChange={setColorPickerOpen}
                 />
-                <select
-                  aria-label="字号"
-                  className="editor-bubble-select"
-                  value={currentFontSize()}
-                  onChange={(e) =>
+                <Select
+                  value={currentFontSize() || "default"}
+                  onOpenChange={(open) => setColorPickerOpen(open)}
+                  onValueChange={(value) =>
                     applyTextStyle({
-                      fontSize: e.target.value ? Number(e.target.value) : null,
+                      fontSize: value === "default" ? null : Number(value),
                     })
                   }
                 >
-                  <option value="">默认字号</option>
-                  {fontSizeOptions.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    size="sm"
+                    aria-label="字号"
+                    className="editor-bubble-select"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">默认字号</SelectItem>
+                    {fontSizeOptions.map((size) => (
+                      <SelectItem key={size} value={String(size)}>
+                        {size}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 {editor.isActive("link") && (
                   <>
                     <span className="editor-bubble-sep" />
@@ -2552,9 +2594,11 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                           data-image-align-group=""
                         >
                           {imageAligns.map((align: ImageAlign) => (
-                            <button
+                            <Button
                               key={align}
                               type="button"
+                              variant="ghost"
+                              size="icon-xs"
                               onMouseDown={(e) => e.preventDefault()}
                               aria-pressed={current === align}
                               data-image-align={align}
@@ -2572,7 +2616,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                               }
                             >
                               <EditorIcon name={`align-${align}`} size={14} />
-                            </button>
+                            </Button>
                           ))}
                         </div>
                         <span className="w-px h-4 bg-slate-200 mx-0.5" />
@@ -2728,14 +2772,16 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             >
               <label>
                 链接地址
-                <input
+                <Input
                   name="href"
                   autoFocus
                   required
                   className="editor-input"
                 />
               </label>
-              <button className="editor-primary mt-4">确认链接</button>
+              <Button type="submit" className="mt-4">
+                确认链接
+              </Button>
             </form>
           </EditorDialog>
         )}

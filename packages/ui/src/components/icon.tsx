@@ -1,5 +1,6 @@
 import {
   AlertCircleIcon,
+  SendIcon,
   AlertTriangleIcon,
   ArchiveIcon,
   ArrowLeftIcon,
@@ -200,6 +201,7 @@ const LUCIDE_ICON_MAP: Record<string, LucideIcon> = {
   schedule: ClockIcon,
   search: SearchIcon,
   search_off: SearchXIcon,
+  send: SendIcon,
   settings: SettingsIcon,
   settings_suggest: SlidersHorizontalIcon,
   share_location: NetworkIcon,

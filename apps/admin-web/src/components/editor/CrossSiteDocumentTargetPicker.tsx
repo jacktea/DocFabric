@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EditorDialog } from "@docfabric/kdoc-editor/react";
+import { Button } from "@docfabric/ui/components/button";
+import { Input } from "@docfabric/ui/components/input";
 import type { KDocNode } from "@docfabric/kdoc-renderer";
 import {
   EditorError,
@@ -326,9 +328,9 @@ export function CrossSiteDocumentTargetPicker({
         <>
           <label className="min-w-0 space-y-1 text-xs">
             <span>关键词</span>
-            <input
+            <Input
               ref={search}
-              className="console-input w-full min-w-0"
+              className="w-full min-w-0"
               type="search"
               maxLength={200}
               placeholder="搜索站点名、标题或文档 ID"
@@ -348,16 +350,17 @@ export function CrossSiteDocumentTargetPicker({
           {listError ? (
             <div role="alert" className="space-y-2 text-sm">
               <p>{listError}</p>
-              <button
+              <Button
                 type="button"
-                className="console-button"
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   setListError("");
                   setAttempt((value) => value + 1);
                 }}
               >
                 重试
-              </button>
+              </Button>
             </div>
           ) : !page ? (
             <p role="status" className="text-sm">
@@ -368,31 +371,33 @@ export function CrossSiteDocumentTargetPicker({
               没有匹配的可读目标
             </p>
           ) : (
-            <ul className="divide-y divide-[var(--console-line)]">
+            <ul className="divide-y divide-border">
               {page.items.map((item) => (
                 <li key={item.siteId + "|" + item.documentId}>
-                  <button
+                  <Button
                     type="button"
-                    className="w-full break-words rounded px-2 py-2 text-left hover:bg-[var(--console-panel-hover)]"
+                    variant="ghost"
+                    className="w-full break-words rounded px-2 py-2 text-left hover:bg-secondary"
                     onClick={() => select(item)}
                   >
                     <span className="block text-sm font-medium">
                       {item.documentTitle}
                     </span>
-                    <span className="block text-xs text-[var(--console-muted)]">
+                    <span className="block text-xs text-muted-foreground">
                       {item.siteName} · {item.spaceName} · {item.documentId}
                       {item.published ? " · 已上线" : " · 未上线"}
                     </span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
           {page && (cursors.length > 1 || page.nextCursor) && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <button
+              <Button
                 type="button"
-                className="console-button"
+                variant="outline"
+                size="sm"
                 disabled={cursors.length < 2}
                 onClick={() => {
                   setPage(null);
@@ -400,11 +405,12 @@ export function CrossSiteDocumentTargetPicker({
                 }}
               >
                 上一页
-              </button>
+              </Button>
               <span>第 {cursors.length} 页</span>
-              <button
+              <Button
                 type="button"
-                className="console-button"
+                variant="outline"
+                size="sm"
                 disabled={!page.nextCursor}
                 onClick={() => {
                   setPage(null);
@@ -412,16 +418,17 @@ export function CrossSiteDocumentTargetPicker({
                 }}
               >
                 下一页
-              </button>
+              </Button>
             </div>
           )}
         </>
       ) : (
         <>
-          <button
+          <Button
             type="button"
             ref={back}
-            className="console-button"
+            variant="outline"
+            size="sm"
             onClick={() => {
               if (initial) {
                 onClose();
@@ -431,17 +438,18 @@ export function CrossSiteDocumentTargetPicker({
             }}
           >
             {initial ? "取消" : "返回目标列表"}
-          </button>
+          </Button>
           {targetError ? (
             <div role="alert" className="space-y-2 text-sm">
               <p>{targetError}</p>
-              <button
+              <Button
                 type="button"
-                className="console-button"
+                variant="outline"
+                size="sm"
                 onClick={retryTarget}
               >
                 重试
-              </button>
+              </Button>
             </div>
           ) : !target ? (
             <p role="status" className="text-sm">
@@ -452,7 +460,7 @@ export function CrossSiteDocumentTargetPicker({
               <h3 className="break-words font-medium">
                 {targetVariant?.title}
               </h3>
-              <p className="text-xs text-[var(--console-muted)]">
+              <p className="text-xs text-muted-foreground">
                 {selected ? `目标站点 ${selected.siteName} · ` : ""}
                 {locale} · 已批准修订
                 {revision ? ` #${revision.revision}` : "（无）"}
@@ -473,13 +481,14 @@ export function CrossSiteDocumentTargetPicker({
                 ) : sectionState === "error" ? (
                   <div role="alert" className="space-y-2">
                     <p>无法读取已批准章节。</p>
-                    <button
+                    <Button
                       type="button"
-                      className="console-button"
+                      variant="outline"
+                      size="sm"
                       onClick={retryTarget}
                     >
                       重试章节读取
-                    </button>
+                    </Button>
                   </div>
                 ) : revision ? (
                   <>
@@ -506,8 +515,8 @@ export function CrossSiteDocumentTargetPicker({
               </fieldset>
               <label className="block space-y-1 text-xs">
                 <span>作者文字（链接显示的文字，必填）</span>
-                <input
-                  className="console-input w-full min-w-0"
+                <Input
+                  className="w-full min-w-0"
                   type="text"
                   maxLength={200}
                   value={label}
@@ -518,9 +527,8 @@ export function CrossSiteDocumentTargetPicker({
                 />
               </label>
               <div className="flex justify-end">
-                <button
+                <Button
                   type="button"
-                  className="console-button console-button-primary"
                   disabled={confirming || !label.trim()}
                   onClick={() => void commit()}
                 >
@@ -529,7 +537,7 @@ export function CrossSiteDocumentTargetPicker({
                     : replacing
                       ? "更换引用"
                       : "插入引用"}
-                </button>
+                </Button>
               </div>
             </>
           )}

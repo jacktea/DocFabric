@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
+import { Button } from "@docfabric/ui/components/button";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 
 export interface IconButtonProps extends Omit<
@@ -23,6 +24,10 @@ export interface IconButtonProps extends Omit<
 /**
  * 工具栏统一的图标按钮：28px 方形热区、hover/pressed/disabled/危险色状态
  * 一致。所有图标按钮都应使用它，避免各工具栏出现不同尺寸和状态样式。
+ *
+ * The control is a shared `@docfabric/ui` Button (ghost/sm) so toolbar chrome
+ * inherits the console focus ring, disabled and pressed semantics; the editor
+ * stylesheet keeps the 28px editor-density override and colour accents.
  */
 export function IconButton({
   icon,
@@ -38,12 +43,15 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   return (
-    <button
+    <Button
       {...rest}
       type={type}
+      variant="ghost"
+      size="icon-sm"
       title={title ?? label}
       aria-label={label}
       aria-pressed={pressed}
+      data-editor-icon-button=""
       className={`editor-icon-button${withChevron ? " has-chevron" : ""}${
         tone === "danger" ? " is-danger" : ""
       }${className ? ` ${className}` : ""}`}
@@ -56,6 +64,6 @@ export function IconButton({
           className="editor-icon-chevron"
         />
       )}
-    </button>
+    </Button>
   );
 }

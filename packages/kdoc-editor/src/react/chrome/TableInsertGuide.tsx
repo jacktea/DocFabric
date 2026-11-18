@@ -9,6 +9,7 @@ import {
   moveTableRow,
   moveTableColumn,
 } from "../../core/index.ts";
+import { Button } from "@docfabric/ui/components/button";
 import { EditorIcon } from "./EditorIcon.tsx";
 
 interface TableInsertGuideProps {
@@ -625,8 +626,10 @@ export function TableInsertGuide({
             {/* hover 时出现插入加号按钮覆盖小圆点 */}
             {isHovered && (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="default"
+                  size="icon-xs"
                   className="w-4 h-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 text-xs font-bold leading-none z-40"
                   title="在此处插入列"
                   onClick={(e) => {
@@ -635,7 +638,7 @@ export function TableInsertGuide({
                   }}
                 >
                   <EditorIcon name="plus" size={10} />
-                </button>
+                </Button>
                 {/* 贯穿表格的垂直参考对齐线 */}
                 <div
                   className="absolute top-[16px] left-1/2 -translate-x-1/2 w-0.5 bg-indigo-500 z-20 pointer-events-none shadow-sm"
@@ -679,8 +682,10 @@ export function TableInsertGuide({
             {/* hover 时出现插入加号按钮覆盖小圆点 */}
             {isHovered && (
               <>
-                <button
+                <Button
                   type="button"
+                  variant="default"
+                  size="icon-xs"
                   className="w-4 h-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110 active:scale-95 text-xs font-bold leading-none z-40"
                   title="在此处插入行"
                   onClick={(e) => {
@@ -689,7 +694,7 @@ export function TableInsertGuide({
                   }}
                 >
                   <EditorIcon name="plus" size={10} />
-                </button>
+                </Button>
                 {/* 贯穿表格的水平参考对齐线 */}
                 <div
                   className="absolute left-[16px] top-1/2 -translate-y-1/2 h-0.5 bg-indigo-500 z-20 pointer-events-none shadow-sm"

@@ -18,6 +18,7 @@ import {
   type BorderState,
   type InsertMenuEntry,
 } from "../../core/index.ts";
+import { Button } from "@docfabric/ui/components/button";
 import { BorderPanelContent } from "./BorderPanel.tsx";
 import { EditorIcon, type EditorIconName } from "./EditorIcon.tsx";
 import { TableGridPicker } from "./TableGridPicker.tsx";
@@ -98,7 +99,8 @@ function InsertMenuContent({
           </div>
           <div className="editor-menu-grid" role="group" aria-label="基础块">
             {basic.map((entry) => (
-              <button
+              <Button
+                variant="ghost"
                 key={entry.kind}
                 type="button"
                 role="menuitem"
@@ -114,7 +116,7 @@ function InsertMenuContent({
                 >
                   <EditorIcon name={entry.icon as EditorIconName} size={17} />
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -131,7 +133,8 @@ function InsertMenuContent({
             {common.map((entry) => {
               const isTable = entry.kind === "table";
               return (
-                <button
+                <Button
+                  variant="ghost"
                   key={entry.kind}
                   type="button"
                   role="menuitem"
@@ -164,7 +167,7 @@ function InsertMenuContent({
                       <EditorIcon name="chevron-right" size={14} />
                     </span>
                   )}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -471,7 +474,8 @@ export function BlockHandleMenu({
                     {convertEntries.map((entry) => {
                       const active = isCurrentConvertTarget(entry.target);
                       return (
-                        <button
+                        <Button
+                          variant="ghost"
                           key={entry.target}
                           type="button"
                           role="menuitem"
@@ -494,7 +498,7 @@ export function BlockHandleMenu({
                               size={17}
                             />
                           </span>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -506,7 +510,8 @@ export function BlockHandleMenu({
             {formattable && (
               <>
                 <div className="editor-menu-list">
-                  <button
+                  <Button
+                    variant="ghost"
                     ref={alignTriggerRef}
                     type="button"
                     role="menuitem"
@@ -537,7 +542,7 @@ export function BlockHandleMenu({
                     <span className="editor-menu-item-chevron">
                       <EditorIcon name="chevron-right" size={14} />
                     </span>
-                  </button>
+                  </Button>
                 </div>
                 <div className="editor-menu-divider" role="separator" />
               </>
@@ -546,7 +551,8 @@ export function BlockHandleMenu({
             {tableControls && (
               <>
                 <div className="editor-menu-list">
-                  <button
+                  <Button
+                    variant="ghost"
                     type="button"
                     role="switch"
                     aria-checked={tableControls.headerRow}
@@ -565,8 +571,9 @@ export function BlockHandleMenu({
                     >
                       <span className="editor-menu-switch-thumb" />
                     </span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
                     type="button"
                     role="switch"
                     aria-checked={tableControls.headerCol}
@@ -585,8 +592,9 @@ export function BlockHandleMenu({
                     >
                       <span className="editor-menu-switch-thumb" />
                     </span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
                     type="button"
                     role="menuitem"
                     className="editor-menu-list-btn"
@@ -598,8 +606,9 @@ export function BlockHandleMenu({
                       <EditorIcon name="columns-even" size={16} />
                     </span>
                     <span className="editor-menu-item-label">均分列宽</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
                     ref={borderTriggerRef}
                     type="button"
                     role="menuitem"
@@ -630,14 +639,15 @@ export function BlockHandleMenu({
                     <span className="editor-menu-item-chevron">
                       <EditorIcon name="chevron-right" size={14} />
                     </span>
-                  </button>
+                  </Button>
                 </div>
                 <div className="editor-menu-divider" role="separator" />
               </>
             )}
 
             <div className="editor-menu-list">
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
@@ -649,8 +659,9 @@ export function BlockHandleMenu({
                   <EditorIcon name="scissors" size={16} />
                 </span>
                 <span className="editor-menu-item-label">剪切</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
@@ -662,8 +673,9 @@ export function BlockHandleMenu({
                   <EditorIcon name="copy" size={16} />
                 </span>
                 <span className="editor-menu-item-label">复制</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
@@ -675,8 +687,9 @@ export function BlockHandleMenu({
                   <EditorIcon name="duplicate" size={16} />
                 </span>
                 <span className="editor-menu-item-label">创建副本</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
@@ -689,8 +702,9 @@ export function BlockHandleMenu({
                   <EditorIcon name="arrow-up" size={16} />
                 </span>
                 <span className="editor-menu-item-label">上移</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
@@ -703,8 +717,9 @@ export function BlockHandleMenu({
                   <EditorIcon name="arrow-down" size={16} />
                 </span>
                 <span className="editor-menu-item-label">下移</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn is-danger"
@@ -716,13 +731,14 @@ export function BlockHandleMenu({
                   <EditorIcon name="trash" size={16} />
                 </span>
                 <span className="editor-menu-item-label">删除</span>
-              </button>
+              </Button>
             </div>
 
             <div className="editor-menu-divider" role="separator" />
 
             <div className="editor-menu-list">
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
@@ -734,13 +750,14 @@ export function BlockHandleMenu({
                   <EditorIcon name="link" size={16} />
                 </span>
                 <span className="editor-menu-item-label">复制块链接</span>
-              </button>
+              </Button>
             </div>
 
             <div className="editor-menu-divider" role="separator" />
 
             <div className="editor-menu-list">
-              <button
+              <Button
+                variant="ghost"
                 ref={insertBelowTriggerRef}
                 type="button"
                 role="menuitem"
@@ -771,7 +788,7 @@ export function BlockHandleMenu({
                 <span className="editor-menu-item-chevron">
                   <EditorIcon name="chevron-right" size={14} />
                 </span>
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -811,7 +828,8 @@ export function BlockHandleMenu({
               {blockAligns.map((align) => {
                 const active = currentAlign === align;
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={align}
                     type="button"
                     role="menuitem"
@@ -826,11 +844,12 @@ export function BlockHandleMenu({
                     <span className="editor-menu-item-label">
                       {blockAlignLabels[align]}
                     </span>
-                  </button>
+                  </Button>
                 );
               })}
               <div className="editor-menu-divider" role="separator" />
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
@@ -842,8 +861,9 @@ export function BlockHandleMenu({
                   <EditorIcon name="indent-increase" size={15} />
                 </span>
                 <span className="editor-menu-item-label">增加缩进</span>
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
                 role="menuitem"
                 className="editor-menu-list-btn"
@@ -855,7 +875,7 @@ export function BlockHandleMenu({
                   <EditorIcon name="indent-decrease" size={15} />
                 </span>
                 <span className="editor-menu-item-label">减少缩进</span>
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="editor-menu-scroll">

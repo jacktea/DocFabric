@@ -4,7 +4,16 @@ import {
   useEditorProperties,
 } from "./EditorProperties.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
-import { UiDatePicker } from "../common/DatePicker.tsx";
+import { DatePicker } from "@docfabric/ui/components/date-picker";
+import { Button } from "@docfabric/ui/components/button";
+import { Input } from "@docfabric/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui/components/select";
 import {
   useCallback,
   useEffect,
@@ -286,18 +295,22 @@ export function DocumentEditor({
         <div role="alert" className="p-12 space-y-5">
           <h1 className="text-xl font-semibold">无法打开文档</h1>
           <p>{error}</p>
-          <button
+          <Button
+            variant="ghost"
+            size="xs"
             className={actionClass}
             onClick={() => setAttempt((x) => x + 1)}
           >
             重试加载
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
             className={actionClass}
             onClick={() => (window.location.hash = "#/login")}
           >
             重新登录
-          </button>
+          </Button>
         </div>
       ) : (
         session && (
@@ -1155,59 +1168,71 @@ function EditorWorkspace({
       <div className="editor-actionbar">
         {!previewMode && (
           <>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className={actionClass}
               aria-label="撤销"
               disabled={disabled || !kdocRef.current?.canUndo()}
               onClick={() => kdocRef.current?.undo()}
             >
               ↶
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               className={actionClass}
               aria-label="重做"
               disabled={disabled || !kdocRef.current?.canRedo()}
               onClick={() => kdocRef.current?.redo()}
             >
               ↷
-            </button>
+            </Button>
           </>
         )}
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           className={actionClass}
           aria-pressed={focus}
           onClick={() => setFocus(!focus)}
         >
           专注
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           className={actionClass}
           aria-expanded={contextOpen}
           onClick={() => setContextOpen(!contextOpen)}
         >
           空间上下文
-        </button>
+        </Button>
         <span className="flex-1" />
         {!previewMode && (
           <>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className={actionClass}
               disabled={disabled || s.blocked || s.offline || !s.dirty}
               onClick={() => void run(() => s.save())}
             >
               保存草稿
-            </button>
-            <button
+            </Button>
+            <Button
               className="editor-primary"
               disabled={disabled || !s.canSubmit || s.blocked || s.offline}
               onClick={() => setModal("submit")}
             >
               提交审核
-            </button>
+            </Button>
           </>
         )}
         {s.isInReview && (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             className={actionClass}
             onClick={() => {
               setSelectedReviewRev(s.reviewRevision ?? undefined);
@@ -1218,19 +1243,26 @@ function EditorWorkspace({
             }}
           >
             审阅修订
-          </button>
+          </Button>
         )}
-        <button className={actionClass} onClick={() => void historyOpen()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={actionClass}
+          onClick={() => void historyOpen()}
+        >
           修订历史
-        </button>
+        </Button>
         {!previewMode && (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             className={actionClass}
             disabled={disabled || s.blocked || s.offline}
             onClick={() => setModal("archive")}
           >
             归档
-          </button>
+          </Button>
         )}
         {!focus && <EditorPropertiesToggle panel={properties} />}
       </div>
@@ -1244,9 +1276,14 @@ function EditorWorkspace({
             只读预览 ·
             当前草稿内容（最新工作副本），非发布快照；发布预览由站点构建提供
           </span>
-          <button className={actionClass} onClick={exitPreview}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={actionClass}
+            onClick={exitPreview}
+          >
             退出预览 (Esc)
-          </button>
+          </Button>
         </div>
       )}
       {!previewMode && s.cacheWarning && (
@@ -1270,7 +1307,9 @@ function EditorWorkspace({
                 {new Date(r.savedAt).toLocaleString()} · 第 {r.generation} 代 ·{" "}
                 {r.draft.title}
               </span>{" "}
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 className="editor-action"
                 disabled={!s.writable}
                 onClick={() => {
@@ -1282,12 +1321,17 @@ function EditorWorkspace({
                 }}
               >
                 恢复并比较
-              </button>
+              </Button>
             </div>
           ))}
-          <button className="editor-action" onClick={discard}>
+          <Button
+            variant="ghost"
+            size="xs"
+            className="editor-action"
+            onClick={discard}
+          >
             丢弃缓存并重新加载
-          </button>
+          </Button>
         </div>
       )}
       {(s.error || notice || s.blocked) && (
@@ -1296,15 +1340,19 @@ function EditorWorkspace({
           className="p-3 bg-rose-50 text-rose-900 text-sm border-b space-x-3"
         >
           <span>{s.error || notice || "保存已暂停，请比较服务器草稿"}</span>
-          <button
+          <Button
+            variant="link"
+            size="xs"
             className="underline"
             disabled={s.savingDraft || s.busy || s.pendingOperation}
             onClick={() => void compare()}
           >
             比较服务器草稿
-          </button>
+          </Button>
           {s.pendingArchive ? (
-            <button
+            <Button
+              variant="link"
+              size="xs"
               className="underline"
               disabled={s.conflict || s.offline || s.recoveryPending}
               onClick={() => {
@@ -1313,9 +1361,11 @@ function EditorWorkspace({
               }}
             >
               重试同一归档
-            </button>
+            </Button>
           ) : s.pendingSubmission ? (
-            <button
+            <Button
+              variant="link"
+              size="xs"
               className="underline"
               disabled={s.conflict || s.offline || s.recoveryPending}
               onClick={() => {
@@ -1324,9 +1374,11 @@ function EditorWorkspace({
               }}
             >
               重试同一提审
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
+              variant="link"
+              size="xs"
               className="underline"
               disabled={s.conflict || s.offline || s.recoveryPending}
               onClick={() => {
@@ -1335,15 +1387,17 @@ function EditorWorkspace({
               }}
             >
               用原基准重试保存
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="link"
+            size="xs"
             className="underline"
             disabled={s.savingDraft || s.busy || s.pendingOperation}
             onClick={discard}
           >
             放弃本地并重新加载
-          </button>
+          </Button>
         </div>
       )}
       {!s.writable && (
@@ -1372,7 +1426,9 @@ function EditorWorkspace({
             <p className="text-xs mt-5 text-slate-500">当前文档的所在位置</p>
             {s.snapshot.collections.length ? (
               s.snapshot.collections.map((c) => (
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
                   key={c.collectionId}
                   className={`context-occurrence ${s.activeContext === c.collectionId ? "active" : ""}`}
                   aria-pressed={s.activeContext === c.collectionId}
@@ -1394,10 +1450,12 @@ function EditorWorkspace({
                       ? "当前活动上下文"
                       : "同一文档"}
                   </small>
-                </button>
+                </Button>
               ))
             ) : (
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 className="context-occurrence active"
                 onClick={() => {
                   s.selectContext(null);
@@ -1405,7 +1463,7 @@ function EditorWorkspace({
                 }}
               >
                 Space 根节点 · 当前文档
-              </button>
+              </Button>
             )}
             {s.snapshot.collections.length > 0 && !s.activeContext && (
               <p className="text-xs text-slate-500">尚未选择活动上下文</p>
@@ -1451,7 +1509,9 @@ function EditorWorkspace({
                 {s.isInReview && (
                   <>
                     <span>·</span>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="xs"
                       type="button"
                       onClick={() => {
                         setSelectedReviewRev(s.reviewRevision ?? undefined);
@@ -1462,14 +1522,14 @@ function EditorWorkspace({
                       className="text-xs text-brand-600 hover:text-brand-800 underline font-semibold"
                     >
                       待审修订 #{s.reviewRevision} (审阅差异)
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
-              <input
+              <Input
                 ref={titleRef}
                 aria-label="文档标题"
-                className="editor-title w-full text-3xl font-bold tracking-tight outline-none bg-transparent"
+                className="editor-title h-auto w-full border-0 bg-transparent px-0 text-3xl font-bold tracking-tight shadow-none outline-none"
                 value={s.draft.title}
                 disabled={disabled}
                 onChange={(e) => {
@@ -1586,7 +1646,9 @@ function EditorWorkspace({
               </div>
               <div className="flex flex-wrap gap-1 mt-1">
                 {s.snapshot.document.variants.map((v) => (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     key={v.locale}
                     type="button"
                     disabled={v.locale === d.locale}
@@ -1599,16 +1661,18 @@ function EditorWorkspace({
                   >
                     {v.locale}
                     {v.locale === d.locale && " (当前)"}
-                  </button>
+                  </Button>
                 ))}
               </div>
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 className="w-full mt-2 py-1 text-center text-xs text-brand-700 hover:bg-brand-50 rounded border border-dashed border-brand-200 transition-colors"
                 onClick={() => setModal("add_locale_gap")}
               >
                 + 添加语言变体
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -1686,7 +1750,9 @@ function EditorWorkspace({
                       </div>
                       <div className="flex items-center space-x-1 shrink-0">
                         {!isPrimary && s.writable && (
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="xs"
                             type="button"
                             disabled={s.busy}
                             className="text-[11px] text-brand-700 hover:underline px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1697,10 +1763,12 @@ function EditorWorkspace({
                             }
                           >
                             设为主
-                          </button>
+                          </Button>
                         )}
                         {isPrimary && s.writable && (
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="xs"
                             type="button"
                             disabled={s.busy}
                             className="text-[11px] text-slate-500 hover:text-slate-700 px-1 py-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1709,10 +1777,12 @@ function EditorWorkspace({
                             }
                           >
                             取消主
-                          </button>
+                          </Button>
                         )}
                         {s.writable && (
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="xs"
                             type="button"
                             disabled={s.busy}
                             className="text-[11px] text-red-600 hover:bg-red-50 px-1.5 py-0.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1723,7 +1793,7 @@ function EditorWorkspace({
                             }
                           >
                             移除
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -1731,14 +1801,16 @@ function EditorWorkspace({
                 })
               )}
               {s.writable && (
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
                   type="button"
                   disabled={s.busy}
                   className="w-full py-1.5 text-center text-xs text-brand-700 hover:bg-brand-50 rounded border border-dashed border-brand-200 transition-colors flex items-center justify-center space-x-1 disabled:opacity-40 disabled:cursor-not-allowed"
                   onClick={() => setModal("collection_picker")}
                 >
                   <span>+ 添加到集合 (Collection Picker)</span>
-                </button>
+                </Button>
               )}
               <p className="text-[11px] text-slate-400 leading-tight">
                 同一文档可归属于多个集合，各位置均引用同一文档实体。
@@ -1754,22 +1826,28 @@ function EditorWorkspace({
               <label className="text-slate-600 block font-medium">
                 目标受众
               </label>
-              <select
-                aria-label="目标受众"
-                disabled={!s.writable || s.busy}
+              <Select
                 value={s.draft.audience}
-                className="w-full border border-slate-200 rounded p-1.5 text-xs bg-white focus:border-brand-500 focus:outline-none disabled:opacity-40"
-                onChange={(e) => {
-                  s.setAudience(e.target.value as SaveDraft["audience"]);
+                disabled={!s.writable || s.busy}
+                onValueChange={(value) => {
+                  s.setAudience(value as SaveDraft["audience"]);
                   refresh();
                 }}
               >
-                <option value="Customer">Customer (产品客户)</option>
-                <option value="Public">Public (对外公开)</option>
-                <option value="Partner">Partner (合作伙伴)</option>
-                <option value="Internal">Internal (内部全员)</option>
-                <option value="Private">Private (仅限私密)</option>
-              </select>
+                <SelectTrigger
+                  aria-label="目标受众"
+                  className="w-full bg-white text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Customer">Customer (产品客户)</SelectItem>
+                  <SelectItem value="Public">Public (对外公开)</SelectItem>
+                  <SelectItem value="Partner">Partner (合作伙伴)</SelectItem>
+                  <SelectItem value="Internal">Internal (内部全员)</SelectItem>
+                  <SelectItem value="Private">Private (仅限私密)</SelectItem>
+                </SelectContent>
+              </Select>
               <div className="text-[11px] text-slate-400">
                 受众为内容分类，非 RBAC 访问权限
               </div>
@@ -1780,14 +1858,16 @@ function EditorWorkspace({
                   适用产品版本
                 </label>
                 {s.writable && (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     type="button"
                     disabled={s.busy}
                     className="text-[11px] text-brand-700 hover:underline disabled:opacity-40"
                     onClick={() => setModal("version_picker")}
                   >
                     + 添加版本
-                  </button>
+                  </Button>
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1808,7 +1888,9 @@ function EditorWorkspace({
                       >
                         {label}
                         {s.writable && (
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="xs"
                             type="button"
                             disabled={s.busy}
                             aria-label={`移除版本 ${label}`}
@@ -1819,7 +1901,7 @@ function EditorWorkspace({
                             }}
                           >
                             <EditorIcon name="x" size={10} />
-                          </button>
+                          </Button>
                         )}
                       </span>
                     );
@@ -1874,30 +1956,36 @@ function EditorWorkspace({
               >
                 文档负责人
               </label>
-              <select
-                id={`${governanceFieldsId}-owner`}
-                aria-label="文档负责人"
+              <Select
+                value={govOwner ?? "__none"}
                 disabled={!s.writable || govBusy}
-                value={govOwner ?? ""}
-                className="w-full rounded border border-slate-200 bg-white p-1.5 text-xs focus:border-brand-500 focus:outline-none disabled:opacity-40"
-                onChange={(event) => {
-                  setGovOwner(event.target.value || null);
+                onValueChange={(value) => {
+                  setGovOwner(value === "__none" ? null : value);
                   setGovSaved("");
                 }}
               >
-                <option value="">未指派负责人</option>
-                {members.map((member) => (
-                  <option key={member.userId} value={member.userId}>
-                    {member.displayName}（{member.userId}）
-                  </option>
-                ))}
-                {govOwner !== null &&
-                  !members.some((member) => member.userId === govOwner) && (
-                    <option value={govOwner}>
-                      {govOwner}（不在当前成员名册）
-                    </option>
-                  )}
-              </select>
+                <SelectTrigger
+                  id={`${governanceFieldsId}-owner`}
+                  aria-label="文档负责人"
+                  className="w-full bg-white text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">未指派负责人</SelectItem>
+                  {members.map((member) => (
+                    <SelectItem key={member.userId} value={member.userId}>
+                      {member.displayName}（{member.userId}）
+                    </SelectItem>
+                  ))}
+                  {govOwner !== null &&
+                    !members.some((member) => member.userId === govOwner) && (
+                      <SelectItem value={govOwner}>
+                        {govOwner}（不在当前成员名册）
+                      </SelectItem>
+                    )}
+                </SelectContent>
+              </Select>
               {membersState === "loading" && (
                 <div role="status" className="text-[11px] text-slate-400">
                   正在加载成员名册…
@@ -1909,13 +1997,15 @@ function EditorWorkspace({
                   className="flex items-center gap-2 text-[11px] text-rose-700"
                 >
                   成员名册加载失败，负责人选择不可用。
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     type="button"
                     className="text-brand-700 underline"
                     onClick={() => setMembersAttempt((value) => value + 1)}
                   >
                     重试
-                  </button>
+                  </Button>
                 </div>
               )}
               {membersState === "ready" && members.length === 0 && (
@@ -1935,10 +2025,10 @@ function EditorWorkspace({
                 >
                   复审日期
                 </label>
-                <UiDatePicker
+                <DatePicker
                   id={`${governanceFieldsId}-review-date`}
                   aria-label="复审日期"
-                  sizeVariant="sm"
+                  size="sm"
                   allowClear
                   useUtcToday
                   disabled={!s.writable || govBusy}
@@ -1957,10 +2047,10 @@ function EditorWorkspace({
                 >
                   过期日期
                 </label>
-                <UiDatePicker
+                <DatePicker
                   id={`${governanceFieldsId}-expiration-date`}
                   aria-label="过期日期"
-                  sizeVariant="sm"
+                  size="sm"
                   allowClear
                   useUtcToday
                   disabled={!s.writable || govBusy}
@@ -1994,15 +2084,19 @@ function EditorWorkspace({
               </div>
             )}
             <div className="flex items-center gap-2">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 className="rounded bg-brand-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={!s.writable || !governanceDirty || govBusy}
                 onClick={() => void saveGovernance()}
               >
                 {govBusy ? "保存中…" : "保存治理设置"}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 className="rounded border border-slate-200 px-2.5 py-1 text-[11px] text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={!governanceDirty || govBusy}
@@ -2015,7 +2109,7 @@ function EditorWorkspace({
                 }}
               >
                 撤销更改
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -2060,13 +2154,15 @@ function EditorWorkspace({
                 className="flex items-center gap-2 text-[11px] text-rose-700"
               >
                 依赖健康检测暂不可用。
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
                   type="button"
                   className="text-brand-700 underline"
                   onClick={() => setHealthAttempt((value) => value + 1)}
                 >
                   重试检测
-                </button>
+                </Button>
               </div>
             )}
             {healthState === "ready" && health && (
@@ -2192,7 +2288,9 @@ function EditorWorkspace({
                         {s.writable && ref.type !== "documentRef" && (
                           <div className="flex items-center gap-2">
                             {ref.type === "image" && (
-                              <button
+                              <Button
+                                variant="ghost"
+                                size="xs"
                                 type="button"
                                 disabled={s.busy}
                                 className="text-[11px] text-brand-700 hover:underline disabled:opacity-40"
@@ -2202,9 +2300,11 @@ function EditorWorkspace({
                                 }}
                               >
                                 更换素材
-                              </button>
+                              </Button>
                             )}
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="xs"
                               type="button"
                               disabled={s.busy}
                               className="text-[11px] text-slate-600 hover:underline disabled:opacity-40"
@@ -2214,7 +2314,7 @@ function EditorWorkspace({
                               }}
                             >
                               编辑引用
-                            </button>
+                            </Button>
                           </div>
                         )}
                       </div>
@@ -2261,7 +2361,9 @@ function EditorWorkspace({
                                   #{pinned} 待升级（可用 #{latest}）
                                 </span>
                                 {s.writable && (
-                                  <button
+                                  <Button
+                                    variant="ghost"
+                                    size="xs"
                                     type="button"
                                     disabled={s.busy}
                                     data-testid={`snippet-upgrade-${ref.id ?? ""}`}
@@ -2271,7 +2373,7 @@ function EditorWorkspace({
                                     }
                                   >
                                     显式升级到 #{latest}
-                                  </button>
+                                  </Button>
                                 )}
                               </div>
                             );
@@ -2287,13 +2389,15 @@ function EditorWorkspace({
               Snippet 固定精确已批准修订；显式升级只改消费者草稿并重新提审。
             </div>
             <div className="pt-2 border-t">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 className="text-xs text-brand-700 hover:underline"
                 onClick={() => void historyOpen()}
               >
                 查看不可变修订历史 →
-              </button>
+              </Button>
             </div>
           </div>
         </EditorProperties>
@@ -2315,7 +2419,7 @@ function EditorWorkspace({
           <p className="font-semibold">
             {s.draft.title} · {d.locale}
           </p>
-          <button
+          <Button
             className="editor-primary"
             onClick={() => {
               setModal(null);
@@ -2323,7 +2427,7 @@ function EditorWorkspace({
             }}
           >
             确认提交审核
-          </button>
+          </Button>
         </EditorDialog>
       )}
       {modal === "archive" && (
@@ -2332,7 +2436,7 @@ function EditorWorkspace({
             归档 {d.locale}{" "}
             后冻结编辑与提审，历史修订保留。此操作与移除集合归属不同。
           </p>
-          <button
+          <Button
             className="editor-primary"
             onClick={() => {
               setModal(null);
@@ -2340,7 +2444,7 @@ function EditorWorkspace({
             }}
           >
             确认归档
-          </button>
+          </Button>
         </EditorDialog>
       )}
       {modal === "history" && (
@@ -2365,7 +2469,9 @@ function EditorWorkspace({
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     type="button"
                     onClick={() => {
                       setSelectedReviewRev(r.revision);
@@ -2378,10 +2484,12 @@ function EditorWorkspace({
                     className="px-2.5 py-1 text-xs bg-brand-50 text-brand-700 rounded border border-brand-200 hover:bg-brand-100 font-medium transition-colors"
                   >
                     审阅差异
-                  </button>
+                  </Button>
                   {/* P2-T022: direct entry to this exact revision's read-only
                       full text (same wiring as 审阅差异, initial view full). */}
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     type="button"
                     onClick={() => {
                       setSelectedReviewRev(r.revision);
@@ -2392,7 +2500,7 @@ function EditorWorkspace({
                     className="px-2.5 py-1 text-xs bg-slate-50 text-slate-700 rounded border border-slate-200 hover:bg-slate-100 font-medium transition-colors"
                   >
                     查看全文
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))
@@ -2441,13 +2549,13 @@ function EditorWorkspace({
             <p className="text-slate-500">
               为保证数据完整性与架构不变量，追加变体功能已受控暂停，待正式契约发布后开放。既有语言变体可正常在上方属性面板中切换编辑。
             </p>
-            <button
+            <Button
               type="button"
               className="editor-primary w-full mt-4"
               onClick={() => setModal(null)}
             >
               我知道了
-            </button>
+            </Button>
           </div>
         </EditorDialog>
       )}
@@ -2486,7 +2594,7 @@ function EditorWorkspace({
                           {c.name}
                         </span>
                       </div>
-                      <button
+                      <Button
                         type="button"
                         className="editor-primary text-xs py-1 px-2.5 shrink-0"
                         onClick={() => {
@@ -2497,18 +2605,20 @@ function EditorWorkspace({
                         }}
                       >
                         加入集合
-                      </button>
+                      </Button>
                     </div>
                   ))
               )}
             </div>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               type="button"
               className="editor-action w-full mt-2"
               onClick={() => setModal(null)}
             >
               取消
-            </button>
+            </Button>
           </div>
         </EditorDialog>
       )}
@@ -2547,7 +2657,7 @@ function EditorWorkspace({
                           {v.name} ({v.status})
                         </div>
                       </div>
-                      <button
+                      <Button
                         type="button"
                         className="editor-primary text-xs py-1 px-2.5 shrink-0"
                         onClick={() => {
@@ -2557,18 +2667,20 @@ function EditorWorkspace({
                         }}
                       >
                         添加
-                      </button>
+                      </Button>
                     </div>
                   ))
               )}
             </div>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               type="button"
               className="editor-action w-full mt-2"
               onClick={() => setModal(null)}
             >
               取消
-            </button>
+            </Button>
           </div>
         </EditorDialog>
       )}
@@ -2628,7 +2740,9 @@ function EditorWorkspace({
                   <label className="font-medium block text-slate-700">
                     AltText 语义
                   </label>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     type="button"
                     onClick={() => {
                       setModal(null);
@@ -2637,7 +2751,7 @@ function EditorWorkspace({
                     className="text-[11px] text-brand-700 hover:underline"
                   >
                     从素材库更换图片…
-                  </button>
+                  </Button>
                 </div>
                 <div className="space-y-1">
                   <label className="flex items-center space-x-2">
@@ -2671,7 +2785,7 @@ function EditorWorkspace({
                     <span>当前上下文覆写</span>
                   </label>
                 </div>
-                <input
+                <Input
                   name="altCustom"
                   defaultValue={selectedRef.altText ?? ""}
                   placeholder="输入覆写的 AltText"
@@ -2713,7 +2827,7 @@ function EditorWorkspace({
                       </select>
                     );
                   return (
-                    <input
+                    <Input
                       name="revision"
                       type="number"
                       min="1"
@@ -2732,7 +2846,7 @@ function EditorWorkspace({
               </div>
             )}
             <div className="flex justify-end space-x-2 pt-2">
-              <button
+              <Button
                 type="button"
                 className="editor-action"
                 onClick={() => {
@@ -2741,10 +2855,10 @@ function EditorWorkspace({
                 }}
               >
                 取消
-              </button>
-              <button type="submit" className="editor-primary">
+              </Button>
+              <Button type="submit" className="editor-primary">
                 保存引用
-              </button>
+              </Button>
             </div>
           </form>
         </EditorDialog>
@@ -2781,7 +2895,9 @@ function EditorWorkspace({
           </p>
           <div className="flex flex-wrap gap-2">
             {referenceLocales.locales.map((locale) => (
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 key={locale}
                 type="button"
                 className="console-button"
@@ -2795,7 +2911,7 @@ function EditorWorkspace({
                 }}
               >
                 {locale}
-              </button>
+              </Button>
             ))}
           </div>
         </EditorDialog>

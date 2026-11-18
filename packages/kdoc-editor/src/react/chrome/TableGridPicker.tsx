@@ -69,8 +69,11 @@ export function TableGridPicker({
             const c = cIndex + 1;
             const isSelected = r <= hovered.r && c <= hovered.c;
             return (
-              <div
+              <button
                 key={`${r}-${c}`}
+                type="button"
+                data-table-grid-cell={`${r}x${c}`}
+                aria-label={`${c} 列 × ${r} 行`}
                 className={`w-5 h-5 rounded-[2px] transition-colors duration-75 cursor-pointer ${
                   isSelected
                     ? "bg-indigo-300"

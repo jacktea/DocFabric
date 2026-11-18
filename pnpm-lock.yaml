@@ -362,6 +362,9 @@ importers:
       "@docfabric/kdoc-tiptap":
         specifier: workspace:*
         version: link:../kdoc-tiptap
+      "@docfabric/ui":
+        specifier: workspace:*
+        version: link:../ui
       "@tiptap/core":
         specifier: 3.34.0
         version: 3.34.0(@tiptap/pm@3.34.0)

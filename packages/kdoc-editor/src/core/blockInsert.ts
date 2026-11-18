@@ -62,7 +62,11 @@ export function planBlockInsert(
       state.schema.nodes.paragraph.create({ id: paragraphId() }),
     );
   }
-  tr.setSelection(TextSelection.near(tr.doc.resolve(insertedEnd + 1), 1));
+  // Atom blocks at the very end append a trailing paragraph; clamp the caret
+  // to the current document so the stored history bookmark can never point
+  // past a shorter restored document on undo.
+  const selectionPos = Math.min(insertedEnd + 1, tr.doc.content.size);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(selectionPos), 1));
   return tr;
 }
 

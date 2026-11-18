@@ -28,6 +28,8 @@ import {
   textColorPresets,
   type Hsv,
 } from "../../core/index.ts";
+import { Button } from "@docfabric/ui/components/button";
+import { Input } from "@docfabric/ui/components/input";
 import { EditorIcon } from "./EditorIcon.tsx";
 
 const DEFAULT_COLOR_NOTE = "文字颜色保持不透明（P2-T033 定案）";
@@ -48,7 +50,8 @@ function NoColorSwatch({
   onSelect: () => void;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       title="无"
       aria-label="无"
@@ -62,7 +65,7 @@ function NoColorSwatch({
       onClick={onSelect}
     >
       <EditorIcon name="no-color" size={16} />
-    </button>
+    </Button>
   );
 }
 
@@ -78,7 +81,8 @@ function FillSwatch({
   onSelect: () => void;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       title={label}
       aria-label={label}
@@ -107,7 +111,8 @@ function LetterSwatch({
   onSelect: () => void;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       title={label}
       aria-label={`文字颜色 ${label}`}
@@ -122,7 +127,7 @@ function LetterSwatch({
       onClick={onSelect}
     >
       A
-    </button>
+    </Button>
   );
 }
 
@@ -136,7 +141,8 @@ function PlusTile({
   title: string;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       title={title}
       aria-label={title}
@@ -150,7 +156,7 @@ function PlusTile({
       onClick={onClick}
     >
       <EditorIcon name="plus" size={14} />
-    </button>
+    </Button>
   );
 }
 
@@ -321,11 +327,11 @@ export function CustomColorPanel({
 
       <div className="mt-3 flex items-end gap-1">
         <label className="flex flex-col gap-0.5">
-          <input
+          <Input
             value={hexInput}
             aria-label="HEX"
             spellCheck={false}
-            className="w-[72px] rounded-md border border-slate-200 px-2 py-1 text-xs uppercase text-slate-700"
+            className="w-[72px] uppercase"
             onChange={(e) => setHexInput(e.target.value)}
             onBlur={(e) => commitHex(e.target.value)}
             onKeyDown={(e) => {
@@ -336,13 +342,13 @@ export function CustomColorPanel({
         </label>
         {(["r", "g", "b"] as const).map((part) => (
           <label key={part} className="flex flex-col gap-0.5">
-            <input
+            <Input
               type="number"
               min={0}
               max={255}
               value={rgb[part]}
               aria-label={part.toUpperCase()}
-              className="w-[33px] rounded-md border border-slate-200 px-1 py-1 text-xs text-slate-700"
+              className="w-[33px] px-1"
               onChange={(e) => commitRgb(part, e.target.value)}
             />
             <span className="text-center text-[10px] text-slate-400">
@@ -351,14 +357,14 @@ export function CustomColorPanel({
           </label>
         ))}
         <label className="flex flex-col gap-0.5">
-          <input
+          <Input
             type="number"
             min={1}
             max={100}
             value={effectiveAlpha}
             disabled={!alphaEnabled}
             aria-label="A%"
-            className="w-[38px] rounded-md border border-slate-200 px-1 py-1 text-xs text-slate-400 disabled:bg-slate-50"
+            className="w-[38px] px-1"
             onChange={(e) => commitAlpha(Number(e.target.value))}
           />
           <span className="text-center text-[10px] text-slate-400">A%</span>
@@ -695,7 +701,8 @@ export function TextColorControl({
   const highlightCurrent = normalizeHex(highlight.color) ?? highlightColor;
   return (
     <>
-      <button
+      <Button
+        variant="ghost"
         ref={anchorRef}
         type="button"
         title="文字颜色与背景高亮"
@@ -711,7 +718,7 @@ export function TextColorControl({
           size={8}
           className="editor-icon-chevron"
         />
-      </button>
+      </Button>
       {open && anchorRef.current && (
         <FloatingCards
           anchor={anchorRef.current}
@@ -770,7 +777,8 @@ export function FillColorControl({
   const current = normalizeHex(color);
   return (
     <>
-      <button
+      <Button
+        variant="ghost"
         ref={anchorRef}
         type="button"
         title="单元格背景色"
@@ -781,7 +789,7 @@ export function FillColorControl({
         className={`editor-icon-button${open ? " is-active" : ""}`}
       >
         <EditorIcon name="fill" size={16} accent={current ?? undefined} />
-      </button>
+      </Button>
       {open && anchorRef.current && (
         <FloatingCards
           anchor={anchorRef.current}

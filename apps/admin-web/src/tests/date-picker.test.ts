@@ -109,14 +109,14 @@ test("UiDatePicker delegates to @docfabric/ui DatePicker and replaces native dat
       /type=["']date["']/,
       `${relPath} must not use native input[type="date"]`,
     );
+    assert.match(source, /<DatePicker\b/);
+    assert.doesNotMatch(source, /<UiDatePicker\b/);
+    assert.match(source, /@docfabric\/ui/);
     if (relPath.includes("/analytics/")) {
-      assert.match(source, /<DatePicker\b/);
       assert.equal(
         Array.from(source.matchAll(/<DatePicker[^>]*\buseUtcToday/g)).length,
         2,
       );
-    } else {
-      assert.match(source, /<UiDatePicker\b/);
     }
   }
 });

@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { Editor } from "@tiptap/core";
 import { activeTocIdByScroll, type DocumentTocItem } from "../../core/toc.ts";
+import { Button } from "@docfabric/ui/components/button";
 import { EditorIcon } from "./EditorIcon.tsx";
 
 interface FloatingLayout {
@@ -248,26 +249,29 @@ export function DocumentToc({
       style={style}
     >
       {collapsed ? (
-        <button
+        <Button
           ref={toggleRef}
           type="button"
+          variant="ghost"
+          size="sm"
           className="editor-toc-pill"
           data-testid="editor-toc-toggle"
           aria-expanded={false}
           aria-controls={navId}
           aria-label={
-            items.length > 0
-              ? `展开文档目录（${items.length} 项）`
-              : "展开文档目录"
+            items.length > 0 ? `目录${items.length}（展开）` : "目录（展开）"
           }
+          title="展开文档目录"
           onClick={() => updateCollapsed(false)}
         >
           <EditorIcon name="outline" size={14} />
           <span>目录</span>
           {items.length > 0 && (
-            <span className="editor-toc-count">{items.length}</span>
+            <span className="editor-toc-count" aria-hidden="true">
+              {items.length}
+            </span>
           )}
-        </button>
+        </Button>
       ) : (
         <div
           className="editor-toc-panel"
@@ -284,12 +288,16 @@ export function DocumentToc({
               <EditorIcon name="outline" size={14} />
               <span className="editor-toc-title">内容目录</span>
               {items.length > 0 && (
-                <span className="editor-toc-count">{items.length}</span>
+                <span className="editor-toc-count" aria-hidden="true">
+                  {items.length}
+                </span>
               )}
             </div>
-            <button
+            <Button
               ref={toggleRef}
               type="button"
+              variant="ghost"
+              size="icon-xs"
               className="editor-toc-collapse"
               data-testid="editor-toc-toggle"
               aria-expanded={true}
@@ -299,7 +307,7 @@ export function DocumentToc({
               onClick={() => updateCollapsed(true)}
             >
               <EditorIcon name="chevron-down" size={14} />
-            </button>
+            </Button>
           </div>
           <nav id={navId} className="editor-toc-body" aria-label="文档标题导航">
             {items.length === 0 ? (
@@ -312,8 +320,9 @@ export function DocumentToc({
                   const isActive = item.id === activeId;
                   return (
                     <li key={item.id} className="editor-toc-li">
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
                         className={`editor-toc-item${isActive ? " is-active" : ""}`}
                         data-toc-item=""
                         data-toc-level={item.level}
@@ -325,7 +334,7 @@ export function DocumentToc({
                       >
                         <span className="editor-toc-level">H{item.level}</span>
                         <span className="editor-toc-text">{item.text}</span>
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}

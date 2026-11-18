@@ -21,6 +21,7 @@ import { selectionAlign, setAlign, type BlockAlign } from "../../core/index.ts";
 import { convertSelectedBlocks } from "../../core/index.ts";
 import type { BlockConvertTarget } from "../../core/index.ts";
 import { FillColorControl, TextColorControl } from "./ColorPickerPanels.tsx";
+import { Button } from "@docfabric/ui/components/button";
 import { BorderControl } from "./BorderPanel.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 import { IconButton } from "./IconButton.tsx";
@@ -201,62 +202,70 @@ export function TablePopToolbar({
 
         {openDropdown === "type" && (
           <div className="absolute top-full left-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 z-50 w-36 flex flex-col text-slate-700 animate-in fade-in zoom-in-95 duration-100">
-            <button
+            <Button
+              variant="ghost"
               type="button"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors"
               onClick={() => handleSetType("paragraph")}
             >
               正文
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs font-semibold transition-colors"
               onClick={() => handleSetType("heading-1")}
             >
               标题 1
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs font-medium transition-colors"
               onClick={() => handleSetType("heading-2")}
             >
               标题 2
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs font-medium transition-colors"
               onClick={() => handleSetType("heading-3")}
             >
               标题 3
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors"
               onClick={() => handleSetType("bulletList")}
             >
               无序列表
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors"
               onClick={() => handleSetType("orderedList")}
             >
               有序列表
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors"
               onClick={() => handleSetType("taskList")}
             >
               任务列表
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs font-mono transition-colors"
               onClick={() => handleSetType("codeBlock")}
             >
               代码块
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -283,7 +292,8 @@ export function TablePopToolbar({
                 ["right", "居右", "右对齐"],
               ] as const
             ).map(([align, label, title]) => (
-              <button
+              <Button
+                variant="ghost"
                 key={align}
                 type="button"
                 className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition-colors hover:bg-slate-100 ${
@@ -297,7 +307,7 @@ export function TablePopToolbar({
               >
                 <EditorIcon name={`align-${align}`} size={13} />
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -399,9 +409,15 @@ export function TablePopToolbar({
         />
 
         {openDropdown === "more" && (
-          <div className="absolute top-full right-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 z-50 w-32 flex flex-col text-slate-700 animate-in fade-in zoom-in-95 duration-100">
-            <button
+          <div
+            role="menu"
+            aria-label="表格更多设置"
+            className="absolute top-full right-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-2xl py-1.5 z-50 w-32 flex flex-col text-slate-700 animate-in fade-in zoom-in-95 duration-100"
+          >
+            <Button
+              variant="ghost"
               type="button"
+              role="menuitem"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors flex items-center justify-between"
               onClick={() => {
                 deleteTableRow(editor);
@@ -410,9 +426,11 @@ export function TablePopToolbar({
               }}
             >
               <span>删除当前行</span>
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
               type="button"
+              role="menuitem"
               className="px-3 py-1.5 text-left hover:bg-slate-100 text-xs transition-colors flex items-center justify-between"
               onClick={() => {
                 deleteTableColumn(editor);
@@ -421,10 +439,12 @@ export function TablePopToolbar({
               }}
             >
               <span>删除当前列</span>
-            </button>
+            </Button>
             <div className="h-px bg-slate-100 my-1" />
-            <button
+            <Button
+              variant="ghost"
               type="button"
+              role="menuitem"
               className="px-3 py-1.5 text-left hover:bg-red-50 text-red-600 text-xs font-medium transition-colors flex items-center justify-between"
               onClick={() => {
                 removeTable(editor);
@@ -433,7 +453,7 @@ export function TablePopToolbar({
               }}
             >
               <span>删除整个表格</span>
-            </button>
+            </Button>
           </div>
         )}
       </div>

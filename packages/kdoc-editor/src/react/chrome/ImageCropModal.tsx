@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useDialogAccessibility } from "./dialogA11y.ts";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@docfabric/ui/components/dialog";
+import { Button } from "@docfabric/ui/components/button";
 import { resolveImageDisplay, type ImageDisplayRef } from "../../core/index.ts";
 import { assetPreviews } from "../../core/assetPreviewStore.ts";
 
@@ -22,7 +27,6 @@ export function ImageCropModal({
   onClose,
   onCropComplete,
 }: ImageCropModalProps) {
-  const overlayRef = useDialogAccessibility({ onClose });
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [acquiredKey, setAcquiredKey] = useState<string | null>(null);
   const [aspect, setAspect] = useState<"free" | "1:1" | "4:3" | "16:9">("free");
@@ -187,106 +191,114 @@ export function ImageCropModal({
   };
 
   return (
-    <div
-      className="image-lightbox"
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="裁剪图片"
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <button
-        type="button"
-        className="image-lightbox-backdrop"
-        onClick={onClose}
-        aria-label="关闭裁剪"
-      />
-      <div className="relative z-10 bg-white rounded-xl shadow-2xl p-6 max-w-2xl w-full flex flex-col gap-4 text-slate-800">
-        <div className="flex items-center justify-between border-b pb-3">
-          <h3 className="font-semibold text-base text-slate-900">裁剪图片</h3>
-          <div className="flex items-center space-x-2 text-xs">
-            <span className="text-slate-500">比例：</span>
-            {(["free", "1:1", "4:3", "16:9"] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={`px-2.5 py-1 rounded font-medium ${
-                  aspect === r
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
-                onClick={() => setAspect(r)}
+      <DialogContent
+        unpositioned
+        showCloseButton={false}
+        overlayClassName="bg-transparent backdrop-blur-none"
+        className="console-palette image-lightbox border-0 bg-transparent p-0 shadow-none"
+        aria-describedby={undefined}
+      >
+        <DialogTitle className="sr-only">裁剪图片</DialogTitle>
+        <button
+          type="button"
+          className="image-lightbox-backdrop"
+          onClick={onClose}
+          aria-label="关闭裁剪"
+        />
+        <div className="relative z-10 bg-white rounded-xl shadow-2xl p-6 max-w-2xl w-full flex flex-col gap-4 text-slate-800">
+          <div className="flex items-center justify-between border-b pb-3">
+            <h3 className="font-semibold text-base text-slate-900">裁剪图片</h3>
+            <div className="flex items-center space-x-2 text-xs">
+              <span className="text-slate-500">比例：</span>
+              {(["free", "1:1", "4:3", "16:9"] as const).map((r) => (
+                <Button
+                  key={r}
+                  type="button"
+                  variant={aspect === r ? "default" : "secondary"}
+                  size="xs"
+                  className={`rounded font-medium ${
+                    aspect === r
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                  onClick={() => setAspect(r)}
+                >
+                  {r === "free" ? "自由" : r}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            ref={containerRef}
+            className="relative max-h-[60vh] flex items-center justify-center bg-slate-950/90 rounded-lg overflow-hidden select-none"
+          >
+            {imageUrl ? (
+              <img
+                ref={imgRef}
+                src={imageUrl}
+                alt="裁剪预览"
+                className="max-h-[55vh] max-w-full object-contain pointer-events-none"
+              />
+            ) : (
+              <div className="py-20 text-slate-400 text-sm">
+                正在加载图片...
+              </div>
+            )}
+
+            {/* 裁剪遮罩与选择框 */}
+            {imageUrl && (
+              <div
+                className="absolute border-2 border-indigo-500 bg-indigo-500/15 cursor-move"
+                style={{
+                  left: `${crop.x * 100}%`,
+                  top: `${crop.y * 100}%`,
+                  width: `${crop.w * 100}%`,
+                  height: `${crop.h * 100}%`,
+                }}
+                onPointerDown={(e) => handlePointerDown(e, "move")}
               >
-                {r === "free" ? "自由" : r}
-              </button>
-            ))}
+                {/* 四个顶角调整手柄 */}
+                <span
+                  className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nwse-resize"
+                  onPointerDown={(e) => handlePointerDown(e, "nw")}
+                />
+                <span
+                  className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nesw-resize"
+                  onPointerDown={(e) => handlePointerDown(e, "ne")}
+                />
+                <span
+                  className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nesw-resize"
+                  onPointerDown={(e) => handlePointerDown(e, "sw")}
+                />
+                <span
+                  className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nwse-resize"
+                  onPointerDown={(e) => handlePointerDown(e, "se")}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end space-x-3 pt-2">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              取消
+            </Button>
+            <Button
+              type="button"
+              className="bg-indigo-600 hover:bg-indigo-700"
+              onClick={handleApply}
+            >
+              应用裁剪
+            </Button>
           </div>
         </div>
-
-        <div
-          ref={containerRef}
-          className="relative max-h-[60vh] flex items-center justify-center bg-slate-950/90 rounded-lg overflow-hidden select-none"
-        >
-          {imageUrl ? (
-            <img
-              ref={imgRef}
-              src={imageUrl}
-              alt="裁剪预览"
-              className="max-h-[55vh] max-w-full object-contain pointer-events-none"
-            />
-          ) : (
-            <div className="py-20 text-slate-400 text-sm">正在加载图片...</div>
-          )}
-
-          {/* 裁剪遮罩与选择框 */}
-          {imageUrl && (
-            <div
-              className="absolute border-2 border-indigo-500 bg-indigo-500/15 cursor-move"
-              style={{
-                left: `${crop.x * 100}%`,
-                top: `${crop.y * 100}%`,
-                width: `${crop.w * 100}%`,
-                height: `${crop.h * 100}%`,
-              }}
-              onPointerDown={(e) => handlePointerDown(e, "move")}
-            >
-              {/* 四个顶角调整手柄 */}
-              <span
-                className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nwse-resize"
-                onPointerDown={(e) => handlePointerDown(e, "nw")}
-              />
-              <span
-                className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nesw-resize"
-                onPointerDown={(e) => handlePointerDown(e, "ne")}
-              />
-              <span
-                className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nesw-resize"
-                onPointerDown={(e) => handlePointerDown(e, "sw")}
-              />
-              <span
-                className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-full cursor-nwse-resize"
-                onPointerDown={(e) => handlePointerDown(e, "se")}
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center justify-end space-x-3 pt-2">
-          <button
-            type="button"
-            className="px-4 py-1.5 text-sm text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg"
-            onClick={onClose}
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            className="px-4 py-1.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"
-            onClick={handleApply}
-          >
-            应用裁剪
-          </button>
-        </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

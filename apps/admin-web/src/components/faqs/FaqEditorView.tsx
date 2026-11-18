@@ -10,8 +10,19 @@ import {
 } from "../../services/http.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
-import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import { AsyncState } from "../patterns/AsyncState.tsx";
+import { ModalDialog } from "../patterns/ModalDialog.tsx";
+import { Button } from "@docfabric/ui/components/button";
+import { Input } from "@docfabric/ui/components/input";
+import { ConsoleIcon } from "@docfabric/ui/components/icon";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui/components/select";
+import { Textarea } from "@docfabric/ui/components/textarea";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
@@ -720,11 +731,18 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
   );
 
   if (loading)
-    return <ViewSkeleton variant="compact" label="正在加载 FAQ 编辑器…" />;
+    return (
+      <AsyncState
+        state="loading"
+        variant="compact"
+        loadingLabel="正在加载 FAQ 编辑器…"
+      />
+    );
   if (!draft)
     return (
       <div className="flex-1 flex flex-col bg-white">
-        <ViewErrorState
+        <AsyncState
+          variant="page"
           error={{
             message: error || "FAQ 不存在或不可见",
             err:
@@ -733,8 +751,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 : undefined,
           }}
           title="无法打开 FAQ 编辑器"
-          onRetry={() => void reload()}
-          secondary={{
+          primaryAction={{ label: "重试", onClick: () => void reload() }}
+          secondaryAction={{
             label:
               loadErrorStatus === 401 || loadErrorStatus === 403
                 ? "重新登录"
@@ -757,7 +775,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
     <div className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
       {/* Editor Action Bar */}
       <div className="editor-actionbar">
-        <button
+        <Button
+          variant="ghost"
+          size="xs"
           type="button"
           onClick={() => {
             if (
@@ -769,11 +789,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           }}
           className="editor-action"
         >
-          <span className="material-symbols-outlined text-[16px]">
-            arrow_back
-          </span>
+          <ConsoleIcon name="arrow_back" size={16} />
           返回 FAQ 列表
-        </button>
+        </Button>
         <span className="editor-toolbar-title">{draft.question}</span>
         <span data-testid="faq-save-status" className="editor-toolbar-status">
           {saveState === "saving" ? (
@@ -796,57 +814,66 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           revision={approvedRevision}
           reviewRevision={reviewRevision}
         />
-        <select
-          aria-label="编辑语言"
+        <Select
           value={locale}
-          onChange={(e) => {
+          onValueChange={(value) => {
             if (
               dirty &&
               !window.confirm("切换语言将离开当前未保存草稿，确定继续？")
             )
               return;
-            setLocale(e.target.value);
+            setLocale(value);
           }}
-          className="editor-action-select"
         >
-          {(faq?.locales ?? [locale]).map((l) => (
-            <option key={l} value={l}>
-              {l}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="编辑语言"
+            size="sm"
+            className="editor-action-select"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(faq?.locales ?? [locale]).map((l) => (
+              <SelectItem key={l} value={l}>
+                {l}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <div className="flex-1" />
-        <button
+        <Button
           type="button"
           aria-pressed={previewMode}
           onClick={() => setPreviewMode(!previewMode)}
           className="editor-action"
         >
-          <span className="material-symbols-outlined text-[15px]">
-            visibility
-          </span>
+          <ConsoleIcon name="visibility" size={15} />
           预览
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={!writable}
           onClick={() => setSubmitOpen(true)}
           title="把已保存草稿冻结为不可变修订并提交审核"
           className="editor-primary"
         >
-          <span className="material-symbols-outlined text-[15px]">send</span>
+          <ConsoleIcon name="send" size={15} />
           提交审核
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
           type="button"
           aria-expanded={historyOpen}
           onClick={() => setHistoryOpen(!historyOpen)}
           className="editor-action"
         >
-          <span className="material-symbols-outlined text-[15px]">history</span>
+          <ConsoleIcon name="history" size={15} />
           修订历史
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
           type="button"
           disabled={editorial?.value.editorialState === "archived"}
           onClick={() => setArchiveOpen(true)}
@@ -858,8 +885,8 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           className="editor-action"
           aria-label="归档此 FAQ 语言变体"
         >
-          <span className="material-symbols-outlined text-[15px]">archive</span>
-        </button>
+          <ConsoleIcon name="archive" size={15} />
+        </Button>
         <EditorPropertiesToggle panel={properties} />
       </div>
 
@@ -869,14 +896,16 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           className="mx-4 mt-2 text-xs text-brand-900 bg-brand-50 border border-brand-200 rounded-md px-3 py-2 flex items-start justify-between gap-3"
         >
           <span>{notice}</span>
-          <button
+          <Button
+            variant="ghost"
+            size="xs"
             type="button"
             className="text-slate-400 hover:text-slate-600"
             onClick={() => setNotice("")}
             aria-label="关闭提示"
           >
-            <span className="material-symbols-outlined text-[15px]">close</span>
-          </button>
+            <ConsoleIcon name="close" size={15} />
+          </Button>
         </div>
       )}
       {invalidContent && (
@@ -897,14 +926,14 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
                 问题（QUESTION · 纯文本）
               </div>
-              <input
+              <Input
                 type="text"
                 aria-label="FAQ 问题"
                 value={question}
                 maxLength={200}
                 disabled={!writable || previewMode}
                 onChange={(e) => updateQuestion(e.target.value)}
-                className="w-full text-lg font-semibold text-slate-900 bg-transparent border-b border-slate-200 focus:border-brand-600 outline-none pb-1 disabled:opacity-60"
+                className="h-auto w-full border-0 border-b border-border bg-transparent px-0 text-lg font-semibold shadow-none focus:border-primary"
                 placeholder="建议使用简洁明了的疑问句式"
               />
             </div>
@@ -918,22 +947,26 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               引用/步骤。
             </p>
             <div className="mb-2 flex items-center gap-2">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 disabled={!writable || previewMode}
                 onClick={() => setDocumentPickerOpen(true)}
                 className="h-7 px-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 disabled:opacity-40"
               >
                 + 相关文档
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 disabled={approvedRevision === null || answer === null}
                 onClick={() => setCompareOpen(true)}
                 className="h-7 px-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 disabled:opacity-40"
               >
                 与已批准修订对比
-              </button>
+              </Button>
             </div>
             {parsedAnswer.ok ? (
               <div
@@ -1034,31 +1067,37 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               )}
             </dl>
             <div className="flex gap-1.5 mt-2">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => setHistoryOpen(true)}
                 className="flex-1 h-7 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium"
               >
                 查看历史
-              </button>
+              </Button>
               {reviewRevision !== null && (
                 <>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     type="button"
                     disabled={busy}
                     onClick={approveReview}
                     className="flex-1 h-7 rounded bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold disabled:opacity-40"
                   >
                     批准 #{reviewRevision}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     type="button"
                     disabled={busy}
                     onClick={() => setReturnOpen(true)}
                     className="flex-1 h-7 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-medium disabled:opacity-40"
                   >
                     退回
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -1080,7 +1119,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 >
                   {c.name}
                   {writable && (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="xs"
                       type="button"
                       aria-label={`移除分类 ${c.name}`}
                       disabled={busy}
@@ -1088,7 +1129,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       className="text-slate-400 hover:text-rose-600"
                     >
                       ×
-                    </button>
+                    </Button>
                   )}
                 </span>
               ))}
@@ -1097,22 +1138,29 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               )}
             </div>
             {writable && categoriesNotAssigned.length > 0 && (
-              <select
-                aria-label="添加分类"
-                value=""
+              <Select
+                value="__add"
                 disabled={busy}
-                onChange={(e) => {
-                  if (e.target.value) void toggleCategory(e.target.value);
+                onValueChange={(value) => {
+                  if (value !== "__add") void toggleCategory(value);
                 }}
-                className="mt-2 w-full h-7 px-2 text-[11px] border border-slate-200 rounded-md bg-white outline-none"
               >
-                <option value="">+ 添加分类…</option>
-                {categoriesNotAssigned.map((c) => (
-                  <option key={c.categoryId} value={c.categoryId}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label="添加分类"
+                  size="sm"
+                  className="mt-2 w-full text-[11px] bg-surface"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__add">+ 添加分类…</SelectItem>
+                  {categoriesNotAssigned.map((c) => (
+                    <SelectItem key={c.categoryId} value={c.categoryId}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
             <p className="text-[11px] text-slate-400 mt-1.5">
               分类仅用于组织与筛选；分类归档会解除其全部 FAQ 关联。
@@ -1125,19 +1173,26 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             <label className="block text-[11px] text-slate-500 mb-1">
               目标受众（Audience）
             </label>
-            <select
-              aria-label="目标受众"
+            <Select
               value={audience}
               disabled={!writable || previewMode}
-              onChange={(e) => updateAudience(e.target.value)}
-              className="w-full h-7 px-2 text-[11px] border border-slate-200 rounded-md bg-white outline-none disabled:opacity-50"
+              onValueChange={updateAudience}
             >
-              {AUDIENCES.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label="目标受众"
+                size="sm"
+                className="w-full text-[11px] bg-surface"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {AUDIENCES.map((a) => (
+                  <SelectItem key={a} value={a}>
+                    {a}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <div className="mt-2">
               <span className="block text-[11px] text-slate-500 mb-1">
                 适用产品版本（空 = 不选，不是 latest）
@@ -1202,7 +1257,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 >
                   <span className="text-slate-400">{l}（缺失）</span>
                   {writable && (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="xs"
                       type="button"
                       disabled={busy}
                       onClick={() => {
@@ -1212,7 +1269,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       className="text-brand-700 hover:underline"
                     >
                       + 添加实体
-                    </button>
+                    </Button>
                   )}
                 </li>
               ))}
@@ -1227,9 +1284,11 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           <section>
             <h3 className="editor-properties-label mb-2">站点使用</h3>
             <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-500 flex items-center gap-2">
-              <span className="material-symbols-outlined text-[15px] text-slate-400">
-                link_off
-              </span>
+              <ConsoleIcon
+                name="link_off"
+                size={15}
+                className="text-muted-foreground"
+              />
               未接入（FAQ 发布与站点消费将在后续阶段开放）
             </div>
           </section>
@@ -1284,13 +1343,15 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                       </div>
                     )}
                     {item.state === "available" && (
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="xs"
                         type="button"
                         className="text-[11px] text-brand-700 hover:underline mt-1"
                         onClick={() => onOpenDocument?.(item.documentId)}
                       >
                         打开文档
-                      </button>
+                      </Button>
                     )}
                   </li>
                 ))}
@@ -1311,7 +1372,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             : null;
           const currentAnswer = answer ? parseFaqAnswer(answer) : null;
           return (
-            <OverlayDialog
+            <ModalDialog
               label="与已批准修订对比"
               onClose={() => setCompareOpen(false)}
               panelClassName="w-full max-w-4xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
@@ -1320,16 +1381,16 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 <h3 className="font-semibold text-slate-800 text-sm">
                   当前草稿 vs 已批准修订（{locale}）
                 </h3>
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
                   type="button"
                   onClick={() => setCompareOpen(false)}
                   className="text-slate-400 hover:text-slate-600"
                   aria-label="关闭内容对比"
                 >
-                  <span className="material-symbols-outlined text-[18px]">
-                    close
-                  </span>
-                </button>
+                  <ConsoleIcon name="close" size={18} />
+                </Button>
               </div>
               <div className="p-4 overflow-y-auto text-xs space-y-3">
                 {approvedRevision === null ? (
@@ -1359,13 +1420,13 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   />
                 )}
               </div>
-            </OverlayDialog>
+            </ModalDialog>
           );
         })()}
 
       {/* 修订历史（只读全文 + 对审核目标显式批准/退回） */}
       {historyOpen && (
-        <OverlayDialog
+        <ModalDialog
           label="修订历史"
           onClose={() => setHistoryOpen(false)}
           panelClassName="w-full max-w-2xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
@@ -1374,16 +1435,16 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             <h3 className="font-semibold text-slate-800 text-sm">
               修订历史（{locale}）
             </h3>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               type="button"
               onClick={() => setHistoryOpen(false)}
               className="text-slate-400 hover:text-slate-600"
               aria-label="关闭修订历史"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
+              <ConsoleIcon name="close" size={18} />
+            </Button>
           </div>
           <div className="overflow-y-auto p-4 space-y-3">
             {revisions.length === 0 ? (
@@ -1462,15 +1523,12 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           <div className="px-5 py-3 border-t border-slate-100 text-[10px] text-slate-400 flex-shrink-0">
             批准/退回只针对当前审核目标（精确修订）；历史修订与既有发布制品不被追写。
           </div>
-        </OverlayDialog>
+        </ModalDialog>
       )}
 
       {/* 提交审核确认 */}
       {submitOpen && (
-        <OverlayDialog
-          label="提交审核确认"
-          onClose={() => setSubmitOpen(false)}
-        >
+        <ModalDialog label="提交审核确认" onClose={() => setSubmitOpen(false)}>
           <div className="px-5 py-3.5 border-b border-slate-100">
             <h3 className="font-semibold text-slate-800 text-sm">
               提交审核：冻结不可变修订
@@ -1486,29 +1544,33 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               审核中的后续保存仍更新工作副本，但不会移动审核目标；批准需对审核目标显式操作。
             </p>
             <div className="flex justify-end gap-2 pt-1">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => setSubmitOpen(false)}
                 className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
               >
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => void submitForReview()}
                 disabled={busy}
                 className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-40"
               >
                 冻结并提交
-              </button>
+              </Button>
             </div>
           </div>
-        </OverlayDialog>
+        </ModalDialog>
       )}
 
       {/* 退回（需理由） */}
       {returnOpen && (
-        <OverlayDialog label="退回审核" onClose={() => setReturnOpen(false)}>
+        <ModalDialog label="退回审核" onClose={() => setReturnOpen(false)}>
           <div className="px-5 py-3.5 border-b border-slate-100">
             <h3 className="font-semibold text-slate-800 text-sm">
               退回审核目标 #{reviewRevision}
@@ -1516,23 +1578,26 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           </div>
           <div className="p-5 text-xs text-slate-600 space-y-3">
             <p>退回把该语言变体置回草稿；审核目标清空，必须填写理由。</p>
-            <textarea
+            <Textarea
               aria-label="退回理由"
               value={returnReason}
               onChange={(e) => setReturnReason(e.target.value)}
               rows={3}
               placeholder="说明退回原因（1..4000 字）"
-              className="w-full px-2 py-1.5 border border-slate-200 rounded-md outline-none focus:border-brand-600"
             />
             <div className="flex justify-end gap-2 pt-1">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => setReturnOpen(false)}
                 className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
               >
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 disabled={!returnReason.trim() || busy}
                 onClick={() => {
@@ -1550,15 +1615,15 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 className="h-8 px-3.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold disabled:opacity-40"
               >
                 确认退回
-              </button>
+              </Button>
             </div>
           </div>
-        </OverlayDialog>
+        </ModalDialog>
       )}
 
       {/* 归档确认 */}
       {archiveOpen && (
-        <OverlayDialog label="归档确认" onClose={() => setArchiveOpen(false)}>
+        <ModalDialog label="归档确认" onClose={() => setArchiveOpen(false)}>
           <div className="px-5 py-3.5 border-b border-slate-100">
             <h3 className="font-semibold text-slate-800 text-sm">
               归档此语言变体（{locale}，单向操作）
@@ -1571,24 +1636,28 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               的其他语言变体不受影响。归档不可撤销。
             </p>
             <div className="flex justify-end gap-2 pt-1">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => setArchiveOpen(false)}
                 className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
               >
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 disabled={busy}
                 onClick={() => void archiveFaq()}
                 className="h-8 px-3.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-40"
               >
                 确认归档
-              </button>
+              </Button>
             </div>
           </div>
-        </OverlayDialog>
+        </ModalDialog>
       )}
 
       {/* 添加语言实体 */}
@@ -1604,7 +1673,7 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
 
       {/* 并发冲突面板：保留本地输入 + 三条出路 */}
       {conflict && (
-        <OverlayDialog
+        <ModalDialog
           label="保存冲突"
           onClose={() => setConflict(null)}
           panelClassName="w-full max-w-3xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
@@ -1613,16 +1682,16 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
             <h3 className="font-semibold text-slate-800 text-sm">
               FAQ 已被其他会话修改（{conflict.locale}）
             </h3>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               type="button"
               onClick={() => setConflict(null)}
               className="text-slate-400 hover:text-slate-600"
               aria-label="关闭冲突面板"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
+              <ConsoleIcon name="close" size={18} />
+            </Button>
           </div>
           <div className="p-4 space-y-3 overflow-y-auto text-xs">
             <p className="text-slate-600">
@@ -1665,7 +1734,9 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2 pt-1">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => {
                   void navigator.clipboard
@@ -1679,8 +1750,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 title="复制本地问题文本，然后放弃本地修改并载入服务器最新版本"
               >
                 复制本地并重新载入
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => {
                   setConflict(null);
@@ -1690,8 +1763,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 title="放弃本地输入，载入服务器最新工作副本"
               >
                 重新载入（服务器为准）
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 disabled={busy}
                 onClick={async () => {
@@ -1743,10 +1818,10 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                 title="以服务器最新 ETag 重新提交本地内容（覆盖服务器草稿）"
               >
                 保留本地（覆盖服务器草稿）
-              </button>
+              </Button>
             </div>
           </div>
-        </OverlayDialog>
+        </ModalDialog>
       )}
 
       {/* 图片选择（复用素材库选择器）；插入/更换结果经统一 handle 回填 */}
@@ -1831,7 +1906,7 @@ const AddLocaleDialog: React.FC<{
   const [firstParagraph, setFirstParagraph] = useState("");
   const valid = question.trim().length > 0 && firstParagraph.trim().length > 0;
   return (
-    <OverlayDialog label="添加语言实体" onClose={onClose}>
+    <ModalDialog label="添加语言实体" onClose={onClose}>
       <div className="px-5 py-3.5 border-b border-slate-100">
         <h3 className="font-semibold text-slate-800 text-sm">
           添加语言实体（{targetLocale}）
@@ -1844,63 +1919,69 @@ const AddLocaleDialog: React.FC<{
         </p>
         <label className="block space-y-1">
           <span className="text-[11px] font-medium text-slate-500">语言</span>
-          <select
-            aria-label="新语言"
-            value={locale}
-            onChange={(e) => setLocale(e.target.value)}
-            className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none"
-          >
-            <option value="zh-CN">简体中文 (zh-CN)</option>
-            <option value="en-US">English (en-US)</option>
-          </select>
+          <Select value={locale} onValueChange={setLocale}>
+            <SelectTrigger
+              aria-label="新语言"
+              size="sm"
+              className="w-full bg-surface"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
+              <SelectItem value="en-US">English (en-US)</SelectItem>
+            </SelectContent>
+          </Select>
         </label>
         <label className="block space-y-1">
           <span className="text-[11px] font-medium text-slate-500">
             问题（必填）
           </span>
-          <input
+          <Input
             type="text"
             aria-label="新语言问题"
             value={question}
             maxLength={200}
             onChange={(e) => setQuestion(e.target.value)}
-            className="w-full h-8 px-2 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
           />
         </label>
         <label className="block space-y-1">
           <span className="text-[11px] font-medium text-slate-500">
             答案首段（必填）
           </span>
-          <textarea
+          <Textarea
             aria-label="新语言答案首段"
             value={firstParagraph}
             onChange={(e) => setFirstParagraph(e.target.value)}
             rows={3}
-            className="w-full px-2 py-1.5 border border-slate-200 rounded-md bg-white outline-none focus:border-brand-600"
           />
         </label>
         <p className="text-[10px] text-slate-400">
           受众沿用当前值（{defaultAudience}）；可在保存后按语言分别调整。
         </p>
         <div className="flex justify-end gap-2 pt-1">
-          <button
+          <Button
+            variant="ghost"
+            size="xs"
             type="button"
             onClick={onClose}
             className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
           >
             取消
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
             type="button"
             disabled={!valid || busy}
             onClick={() => onConfirm(locale, question, firstParagraph)}
             className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-40"
           >
             添加实体
-          </button>
+          </Button>
         </div>
       </div>
-    </OverlayDialog>
+    </ModalDialog>
   );
 };
 
@@ -1942,30 +2023,31 @@ const RelatedDocumentPicker: React.FC<{
     d.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
-    <OverlayDialog
+    <ModalDialog
       label="选择相关文档"
       onClose={onClose}
       panelClassName="w-full max-w-md max-h-[70vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
     >
       <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
         <h3 className="font-semibold text-slate-800 text-sm">插入相关文档</h3>
-        <button
+        <Button
+          variant="ghost"
+          size="xs"
           type="button"
           onClick={onClose}
           className="text-slate-400 hover:text-slate-600"
           aria-label="关闭文档选择"
         >
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
+          <ConsoleIcon name="close" size={18} />
+        </Button>
       </div>
       <div className="p-3 border-b border-slate-100">
-        <input
+        <Input
           type="text"
           aria-label="搜索文档"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索同 Project 文档标题"
-          className="w-full h-8 px-2 text-xs border border-slate-200 rounded-md outline-none focus:border-brand-600"
         />
       </div>
       <div className="overflow-y-auto p-3 space-y-1">
@@ -1988,7 +2070,9 @@ const RelatedDocumentPicker: React.FC<{
           </div>
         )}
         {filtered.map((d) => (
-          <button
+          <Button
+            variant="ghost"
+            size="xs"
             key={d.id}
             type="button"
             onClick={() => onPick(d.id)}
@@ -1997,12 +2081,12 @@ const RelatedDocumentPicker: React.FC<{
             <span className="font-medium text-slate-800">
               {d.title || d.id}
             </span>
-          </button>
+          </Button>
         ))}
       </div>
       <div className="px-5 py-2.5 border-t border-slate-100 text-[10px] text-slate-400">
         相关文档引用固定同 Project；unavailable/missing 状态不显示标题与摘要。
       </div>
-    </OverlayDialog>
+    </ModalDialog>
   );
 };

@@ -1,6 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { EditorIcon } from "@docfabric/kdoc-editor/react";
-import { useDialogAccessibility } from "../common/dialogA11y.ts";
+import { Button } from "@docfabric/ui/components/button";
+import { ConsoleIcon } from "@docfabric/ui/components/icon";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@docfabric/ui/components/sheet";
 
 const drawerQuery = "(max-width: 1279px)";
 
@@ -44,8 +49,10 @@ type PropertiesState = ReturnType<typeof useEditorProperties>;
 
 export function EditorPropertiesToggle({ panel }: { panel: PropertiesState }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       className="editor-action"
       aria-expanded={panel.open}
       aria-controls={panel.open ? panel.id : undefined}
@@ -53,7 +60,7 @@ export function EditorPropertiesToggle({ panel }: { panel: PropertiesState }) {
       ref={panel.trigger}
     >
       属性
-    </button>
+    </Button>
   );
 }
 
@@ -66,44 +73,57 @@ export function EditorProperties({
   title: string;
   children: ReactNode;
 }) {
-  const contentRef = useDialogAccessibility({
-    active: panel.drawer,
-    onClose: panel.close,
-  });
-
   if (!panel.open) return null;
 
-  return (
-    <>
-      {panel.drawer && (
-        <div
-          aria-hidden="true"
-          className="editor-properties-backdrop"
-          onClick={panel.close}
-        />
-      )}
-      <div
-        ref={contentRef}
-        id={panel.id}
-        role={panel.drawer ? "dialog" : "complementary"}
-        aria-modal={panel.drawer || undefined}
-        aria-labelledby={`${panel.id}-title`}
-        className="editor-properties"
-        data-drawer={panel.drawer || undefined}
+  const header = (
+    <header className="editor-properties-header">
+      <h2 id={`${panel.id}-title`}>{title}</h2>
+      <Button
+        className="editor-icon-button"
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`收起${title}`}
+        onClick={panel.close}
       >
-        <header className="editor-properties-header">
-          <h2 id={`${panel.id}-title`}>{title}</h2>
-          <button
-            className="editor-icon-button"
-            type="button"
-            aria-label={`收起${title}`}
-            onClick={panel.close}
-          >
-            <EditorIcon name="x" size={16} />
-          </button>
-        </header>
-        <div className="editor-properties-body">{children}</div>
-      </div>
-    </>
+        <ConsoleIcon name="close" size={16} />
+      </Button>
+    </header>
+  );
+
+  if (panel.drawer) {
+    return (
+      <Sheet
+        open
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) panel.close();
+        }}
+      >
+        <SheetContent
+          id={panel.id}
+          side="right"
+          showCloseButton={false}
+          className="editor-properties"
+          data-drawer=""
+          aria-labelledby={`${panel.id}-title`}
+        >
+          <SheetTitle className="sr-only">{title}</SheetTitle>
+          {header}
+          <div className="editor-properties-body">{children}</div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <div
+      id={panel.id}
+      role="complementary"
+      aria-labelledby={`${panel.id}-title`}
+      className="editor-properties"
+    >
+      {header}
+      <div className="editor-properties-body">{children}</div>
+    </div>
   );
 }

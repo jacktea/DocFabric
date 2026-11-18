@@ -5,8 +5,17 @@ import {
 } from "../editor/EditorProperties.tsx";
 import { hasRetiredAssetIssue } from "../../services/http.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ViewErrorState, ViewSkeleton } from "../common/ListStates.tsx";
-import { OverlayDialog } from "../common/OverlayDialog.tsx";
+import { AsyncState } from "../patterns/AsyncState.tsx";
+import { ModalDialog } from "../patterns/ModalDialog.tsx";
+import { Button } from "@docfabric/ui/components/button";
+import { ConsoleIcon } from "@docfabric/ui/components/icon";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@docfabric/ui/components/select";
 
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { errorStatus } from "../common/listStates.ts";
@@ -353,11 +362,18 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
   };
 
   if (loading)
-    return <ViewSkeleton variant="compact" label="正在加载复用内容编辑器…" />;
+    return (
+      <AsyncState
+        state="loading"
+        variant="compact"
+        loadingLabel="正在加载复用内容编辑器…"
+      />
+    );
   if (!draft)
     return (
       <div className="flex-1 flex flex-col bg-white">
-        <ViewErrorState
+        <AsyncState
+          variant="page"
           error={{
             message: error || "片段不存在或不可见",
             err:
@@ -366,8 +382,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 : undefined,
           }}
           title="无法打开复用内容编辑器"
-          onRetry={() => void reload()}
-          secondary={{
+          primaryAction={{ label: "重试", onClick: () => void reload() }}
+          secondaryAction={{
             label:
               loadErrorStatus === 401 || loadErrorStatus === 403
                 ? "重新登录"
@@ -395,12 +411,16 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
     <div className="editor-workspace console-palette flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
       {/* Editor Action Bar */}
       <div className="editor-actionbar">
-        <button type="button" onClick={onBack} className="editor-action">
-          <span className="material-symbols-outlined text-[16px]">
-            arrow_back
-          </span>
+        <Button
+          variant="ghost"
+          size="xs"
+          type="button"
+          onClick={onBack}
+          className="editor-action"
+        >
+          <ConsoleIcon name="arrow_back" size={16} />
           返回复用内容列表
-        </button>
+        </Button>
         <span className="editor-toolbar-title">
           《{snippet?.name ?? snippetId}》
         </span>
@@ -423,53 +443,62 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           )}
         </span>
         {display && <StatusChip state={display} size="sm" />}
-        <select
-          aria-label="编辑语言"
+        <Select
           value={locale}
-          onChange={(e) => {
+          onValueChange={(value) => {
             if (
               dirty &&
               !window.confirm("切换语言将离开当前未保存草稿，确定继续？")
             )
               return;
-            setLocale(e.target.value);
+            setLocale(value);
           }}
-          className="editor-action-select"
         >
-          <option value="zh-CN">简体中文 (zh-CN)</option>
-          <option value="en-US">English (en-US)</option>
-        </select>
+          <SelectTrigger
+            aria-label="编辑语言"
+            size="sm"
+            className="editor-action-select"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
+            <SelectItem value="en-US">English (en-US)</SelectItem>
+          </SelectContent>
+        </Select>
         <div className="flex-1" />
-        <button
+        <Button
           type="button"
           aria-pressed={previewMode}
           onClick={() => setPreviewMode(!previewMode)}
           className="editor-action"
         >
-          <span className="material-symbols-outlined text-[15px]">
-            visibility
-          </span>
+          <ConsoleIcon name="visibility" size={15} />
           预览
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={!writable}
           onClick={() => setSubmitOpen(true)}
           className="editor-primary"
         >
-          <span className="material-symbols-outlined text-[15px]">send</span>
+          <ConsoleIcon name="send" size={15} />
           提交审核
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
           type="button"
           aria-expanded={historyOpen}
           onClick={() => setHistoryOpen(!historyOpen)}
           className="editor-action"
         >
-          <span className="material-symbols-outlined text-[15px]">history</span>
+          <ConsoleIcon name="history" size={15} />
           历史修订
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
           type="button"
           disabled={display?.lifecycle === "archived"}
           onClick={() => setArchiveOpen(true)}
@@ -481,8 +510,8 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           className="editor-action"
           aria-label="归档此复用内容"
         >
-          <span className="material-symbols-outlined text-[15px]">archive</span>
-        </button>
+          <ConsoleIcon name="archive" size={15} />
+        </Button>
         <EditorPropertiesToggle panel={properties} />
       </div>
 
@@ -492,14 +521,16 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           className="mx-4 mt-2 text-xs text-brand-900 bg-brand-50 border border-brand-200 rounded-md px-3 py-2 flex items-start justify-between gap-3"
         >
           <span>{notice}</span>
-          <button
+          <Button
+            variant="ghost"
+            size="xs"
             type="button"
             className="text-slate-400 hover:text-slate-600"
             onClick={() => setNotice("")}
             aria-label="关闭提示"
           >
-            <span className="material-symbols-outlined text-[15px]">close</span>
-          </button>
+            <ConsoleIcon name="close" size={15} />
+          </Button>
         </div>
       )}
       {invalidContent && (
@@ -596,9 +627,11 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                 被引用情况（{new Set(references.map((r) => r.documentId)).size}{" "}
                 篇文档）
               </h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400">
-                link
-              </span>
+              <ConsoleIcon
+                name="link"
+                size={15}
+                className="text-muted-foreground"
+              />
             </div>
             <div className="space-y-1.5">
               {references.length === 0 ? (
@@ -648,13 +681,15 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                         · {ref.locale}
                       </div>
                       {upgrade?.state === "upgradable" && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="xs"
                           type="button"
                           className="text-[11px] text-brand-700 hover:underline"
                           onClick={() => openDocumentEditor(ref.documentId)}
                         >
                           打开文档草稿更新引用
-                        </button>
+                        </Button>
                       )}
                     </div>
                   );
@@ -668,34 +703,34 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
 
           <section className="space-y-2">
             <h3 className="editor-properties-label">操作</h3>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               type="button"
               onClick={() => setHistoryOpen(true)}
               className="w-full h-8 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center justify-center gap-1.5"
             >
-              <span className="material-symbols-outlined text-[15px]">
-                history
-              </span>
+              <ConsoleIcon name="history" size={15} />
               查看修订历史 {latestRevision > 0 && `(#1 ~ #${latestRevision})`}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
               type="button"
               disabled={display?.lifecycle === "archived"}
               onClick={() => setArchiveOpen(true)}
               className="w-full h-8 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-40"
             >
-              <span className="material-symbols-outlined text-[15px]">
-                archive
-              </span>
+              <ConsoleIcon name="archive" size={15} />
               归档此复用内容
-            </button>
+            </Button>
           </section>
         </EditorProperties>
       </div>
 
       {/* Revision history panel */}
       {historyOpen && (
-        <OverlayDialog
+        <ModalDialog
           label="修订历史与批准"
           onClose={() => setHistoryOpen(false)}
           panelClassName="w-full max-w-2xl max-h-[85vh] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col"
@@ -704,16 +739,16 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
             <h3 className="font-semibold text-slate-800 text-sm">
               修订历史与批准（{locale}）
             </h3>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               type="button"
               onClick={() => setHistoryOpen(false)}
               className="text-slate-400 hover:text-slate-600"
               aria-label="关闭修订历史"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                close
-              </span>
-            </button>
+              <ConsoleIcon name="close" size={18} />
+            </Button>
           </div>
           <div className="overflow-y-auto p-4 space-y-3">
             {revisions.length === 0 ? (
@@ -766,7 +801,9 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                           ；修订一经创建不可修改
                         </span>
                         {canApprove && (
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="xs"
                             type="button"
                             disabled={approving !== null}
                             onClick={() => void approveRevision(rev.revision)}
@@ -775,7 +812,7 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                             {approving === rev.revision
                               ? "批准中…"
                               : `批准此修订 (#${rev.revision})`}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -786,15 +823,12 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           <div className="px-5 py-3 border-t border-slate-100 text-[10px] text-slate-400 flex-shrink-0">
             批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。
           </div>
-        </OverlayDialog>
+        </ModalDialog>
       )}
 
       {/* Submit-for-review confirmation */}
       {submitOpen && (
-        <OverlayDialog
-          label="提交审核确认"
-          onClose={() => setSubmitOpen(false)}
-        >
+        <ModalDialog label="提交审核确认" onClose={() => setSubmitOpen(false)}>
           <div className="px-5 py-3.5 border-b border-slate-100">
             <h3 className="font-semibold text-slate-800 text-sm">
               提交审核：冻结不可变修订
@@ -810,29 +844,33 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               消费者文档引用的既有已批准修订保持不变；升级引用只在消费者草稿显式进行。
             </p>
             <div className="flex justify-end gap-2 pt-1">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => setSubmitOpen(false)}
                 className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
               >
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => void submitForReview()}
                 disabled={busy}
                 className="h-8 px-3.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-semibold disabled:opacity-40"
               >
                 冻结为新修订
-              </button>
+              </Button>
             </div>
           </div>
-        </OverlayDialog>
+        </ModalDialog>
       )}
 
       {/* Archive confirmation */}
       {archiveOpen && (
-        <OverlayDialog label="归档确认" onClose={() => setArchiveOpen(false)}>
+        <ModalDialog label="归档确认" onClose={() => setArchiveOpen(false)}>
           <div className="px-5 py-3.5 border-b border-slate-100">
             <h3 className="font-semibold text-slate-800 text-sm">
               归档此复用内容（单向操作）
@@ -844,24 +882,28 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               既有精确已批准引用仍可正常读取，已发布内容不受影响。归档不可撤销。
             </p>
             <div className="flex justify-end gap-2 pt-1">
-              <button
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => setArchiveOpen(false)}
                 className="h-8 px-3 border border-slate-200 rounded-md bg-white text-slate-700 hover:bg-slate-50 font-medium"
               >
                 取消
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => void archiveSnippet()}
                 disabled={busy}
                 className="h-8 px-3.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-40"
               >
                 确认归档
-              </button>
+              </Button>
             </div>
           </div>
-        </OverlayDialog>
+        </ModalDialog>
       )}
     </div>
   );

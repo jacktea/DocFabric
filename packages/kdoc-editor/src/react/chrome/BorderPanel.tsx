@@ -19,6 +19,7 @@ import {
   isContractOpacity,
   normalizeHex,
 } from "../../core/index.ts";
+import { Button } from "@docfabric/ui/components/button";
 import { CustomColorPanel, FloatingCards } from "./ColorPickerPanels.tsx";
 import { EditorIcon } from "./EditorIcon.tsx";
 
@@ -46,7 +47,8 @@ function Swatch({
   onSelect: () => void;
 }) {
   return (
-    <button
+    <Button
+      variant="ghost"
       type="button"
       title={label}
       aria-label={label}
@@ -93,7 +95,8 @@ export function BorderPanelContent({
     >
       <div className="mb-2 flex items-center justify-between">
         <div className="text-[11px] font-medium text-slate-500">{label}</div>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           className="text-[11px] text-slate-400 hover:text-indigo-600"
           onClick={() => {
@@ -102,12 +105,13 @@ export function BorderPanelContent({
           }}
         >
           恢复默认
-        </button>
+        </Button>
       </div>
 
       <div className="flex gap-1">
         {STYLE_OPTIONS.map((option) => (
-          <button
+          <Button
+            variant="ghost"
             key={option.value}
             type="button"
             aria-pressed={value.style === option.value}
@@ -119,14 +123,15 @@ export function BorderPanelContent({
             onClick={() => onChange(withPatch(value, { style: option.value }))}
           >
             {option.label}
-          </button>
+          </Button>
         ))}
       </div>
 
       <div className="mt-3 text-[11px] text-slate-500">粗细</div>
       <div className="mt-1 flex gap-1">
         {BORDER_WIDTH_OPTIONS.map((width) => (
-          <button
+          <Button
+            variant="ghost"
             key={width}
             type="button"
             disabled={!enabled}
@@ -139,7 +144,7 @@ export function BorderPanelContent({
             onClick={() => onChange(withPatch(value, { width }))}
           >
             {width}px
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -163,7 +168,8 @@ export function BorderPanelContent({
             onSelect={() => setColor(preset.value)}
           />
         ))}
-        <button
+        <Button
+          variant="ghost"
           type="button"
           title="自定义边框颜色"
           aria-label="自定义边框颜色"
@@ -176,7 +182,7 @@ export function BorderPanelContent({
           onClick={() => setCustomOpen((prev) => !prev)}
         >
           +
-        </button>
+        </Button>
       </div>
 
       <div className="mt-3 flex items-center gap-2">
@@ -272,7 +278,8 @@ export function BorderControl({
   };
   return (
     <>
-      <button
+      <Button
+        variant="ghost"
         ref={anchorRef}
         type="button"
         title={label}
@@ -288,7 +295,7 @@ export function BorderControl({
           size={8}
           className="editor-icon-chevron"
         />
-      </button>
+      </Button>
       {open && anchorRef.current && (
         <FloatingCards anchor={anchorRef.current} onClose={close} deps={null}>
           <BorderPanelContent

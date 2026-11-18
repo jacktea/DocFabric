@@ -1,11 +1,16 @@
 // 图片 lightbox（P2-T025）。能力吸收自 air-editor 的 ImagePreview
 // （portal 浮层 + Esc + body 滚动锁 + 焦点还原），实现走 DocFabric 自研
-// 组件约定：useDialogAccessibility 承担焦点循环/Esc/焦点恢复；字节经共享
+// 组件约定：共享 @docfabric/ui Dialog 承担焦点循环/Esc/焦点恢复；字节经共享
 // assetPreviews store 的 (assetId, version) 引用计数取 Blob URL，关闭即
 // release，绝不把端点 URL 直接塞进 <img src>。解析逻辑复用 imageDisplay
 // 的 resolveImageDisplay（会话 pin 版本口径与 NodeView 一致）。
 import { useEffect, useState } from "react";
-import { useDialogAccessibility } from "./dialogA11y.ts";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@docfabric/ui/components/dialog";
+import { Button } from "@docfabric/ui/components/button";
 import { assetPreviews } from "../../core/assetPreviewStore.ts";
 import { resolveImageDisplay, type ImageDisplayRef } from "../../core/index.ts";
 
@@ -26,7 +31,6 @@ export function ImageLightbox({
   imageDisplay,
   onClose,
 }: ImageLightboxProps) {
-  const overlayRef = useDialogAccessibility({ onClose });
   const [state, setState] = useState<{
     url?: string;
     version?: number;
@@ -83,58 +87,59 @@ export function ImageLightbox({
     };
   }, [acquired]);
 
-  // body 滚动锁：lightbox 存续期间页面不可滚动（关闭还原）。
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
-
   return (
-    <div
-      className="image-lightbox"
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="图片预览"
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
     >
-      <button
-        type="button"
-        className="image-lightbox-backdrop"
-        aria-label="关闭图片预览"
-        onClick={onClose}
-      />
-      <figure className="image-lightbox-stage">
-        {state.url ? (
-          <img
-            src={state.url}
-            alt={state.alt ?? ""}
-            className="image-lightbox-img"
-            data-image-lightbox-version={state.version}
-          />
-        ) : (
-          <div className="image-lightbox-fallback" role="status">
-            {state.error ?? "正在读取图片…"}
-          </div>
-        )}
-        <figcaption className="image-lightbox-caption">
-          <span>{state.alt || "(无 AltText)"}</span>
-          <span className="image-lightbox-caliber">
-            {state.version !== undefined
-              ? `素材版本 v${state.version}${state.pinned ? "（本次所选）" : "（最新版本口径）"}`
-              : ""}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="image-lightbox-close"
-          >
-            关闭 (Esc)
-          </button>
-        </figcaption>
-      </figure>
-    </div>
+      <DialogContent
+        unpositioned
+        showCloseButton={false}
+        overlayClassName="bg-transparent backdrop-blur-none"
+        className="console-palette image-lightbox border-0 bg-transparent p-0 shadow-none"
+        aria-describedby={undefined}
+      >
+        <DialogTitle className="sr-only">图片预览</DialogTitle>
+        <button
+          type="button"
+          className="image-lightbox-backdrop"
+          aria-label="关闭图片预览"
+          onClick={onClose}
+        />
+        <figure className="image-lightbox-stage">
+          {state.url ? (
+            <img
+              src={state.url}
+              alt={state.alt ?? ""}
+              className="image-lightbox-img"
+              data-image-lightbox-version={state.version}
+            />
+          ) : (
+            <div className="image-lightbox-fallback" role="status">
+              {state.error ?? "正在读取图片…"}
+            </div>
+          )}
+          <figcaption className="image-lightbox-caption">
+            <span>{state.alt || "(无 AltText)"}</span>
+            <span className="image-lightbox-caliber">
+              {state.version !== undefined
+                ? `素材版本 v${state.version}${state.pinned ? "（本次所选）" : "（最新版本口径）"}`
+                : ""}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              className="image-lightbox-close"
+            >
+              关闭 (Esc)
+            </Button>
+          </figcaption>
+        </figure>
+      </DialogContent>
+    </Dialog>
   );
 }
