@@ -73,7 +73,7 @@ func (s *projectSession) buildScope(site, publication string, write bool) (publi
 }
 
 const buildJSON = `SELECT jsonb_build_object('buildId',b.id,'publicationId',b.publication_id,'siteId',b.site_id,'projectId',b.project_id,
- 'createdByUserId',b.created_by,'createdAt',b.created_at,'updatedAt',b.updated_at,'retryOf',b.retry_of,
+ 'buildNo',b.build_no,'createdByUserId',b.created_by,'createdAt',b.created_at,'updatedAt',b.updated_at,'retryOf',b.retry_of,
  'state',b.state,'history',b.history,'warnings',b.warnings,'error',b.error,
  'artifact',CASE WHEN a.build_id IS NULL THEN NULL ELSE jsonb_build_object('sha256',a.sha256,'byteSize',a.byte_size,'mediaType',a.media_type) END)
  FROM publication_builds b LEFT JOIN publication_build_artifacts a ON a.build_id=b.id`
@@ -116,6 +116,14 @@ func (s *projectSession) createBuild(site, publication string) (*projectResponse
 		var v map[string]any
 		if err = json.Unmarshal(saved, &v); err != nil {
 			return nil, err
+		}
+		if v["buildNo"] == nil {
+			if bid, ok := v["buildId"].(string); ok && bid != "" {
+				var buildNo int
+				if e := s.tx.QueryRow(s.ctx, `SELECT build_no FROM publication_builds WHERE id=$1 AND site_id=$2`, bid, site).Scan(&buildNo); e == nil {
+					v["buildNo"] = buildNo
+				}
+			}
 		}
 		return &projectResponse{status: 201, body: v}, nil
 	}
@@ -162,8 +170,12 @@ func (s *projectSession) createBuild(site, publication string) (*projectResponse
 	}
 	encoded, _ := json.Marshal(warnings)
 	id := "bld_" + randomToken()
-	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,metadata_version,retry_of,warnings,history)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,jsonb_build_array(jsonb_build_object('state','queued','at',clock_timestamp())))`, id, publication, site, row.project, s.principal, randomToken(), retry, encoded)
+	var buildNo int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(MAX(build_no), 0) + 1 FROM publication_builds WHERE site_id=$1`, site).Scan(&buildNo); err != nil {
+		return nil, err
+	}
+	_, err = s.tx.Exec(s.ctx, `INSERT INTO publication_builds(id,publication_id,site_id,project_id,build_no,created_by,metadata_version,retry_of,warnings,history)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,jsonb_build_array(jsonb_build_object('state','queued','at',clock_timestamp())))`, id, publication, site, row.project, buildNo, s.principal, randomToken(), retry, encoded)
 	if err != nil {
 		return nil, err
 	}

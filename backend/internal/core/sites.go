@@ -24,7 +24,7 @@ type siteRow struct {
 	version string
 }
 
-const selectSite = `SELECT id,project_id,owner_user_id,lifecycle,serving_state,current_publication_id,draft,metadata_version FROM sites`
+const selectSite = `SELECT id,project_id,owner_user_id,lifecycle,serving_state,current_publication_id,(SELECT p.snapshot_no FROM publications p WHERE p.id=sites.current_publication_id AND p.site_id=sites.id),draft,metadata_version FROM sites`
 
 var sitePathPattern = regexp.MustCompile(`^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$`)
 var siteThemePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -32,9 +32,10 @@ var siteThemePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	var r siteRow
 	var publication *string
+	var snapshotNo *int
 	var draft []byte
 	var serving string
-	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &r.site.Lifecycle, &serving, &publication, &draft, &r.version)
+	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &r.site.Lifecycle, &serving, &publication, &snapshotNo, &draft, &r.version)
 	if err != nil {
 		return r, err
 	}
@@ -45,6 +46,10 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	r.site.CurrentPublicationId = nullable.NewNullNullable[string]()
 	if publication != nil {
 		r.site.CurrentPublicationId = nullable.NewNullableWithValue(*publication)
+	}
+	r.site.CurrentSnapshotNo = nullable.NewNullNullable[int]()
+	if snapshotNo != nil {
+		r.site.CurrentSnapshotNo = nullable.NewNullableWithValue(*snapshotNo)
 	}
 	r.site.Authorization = p.Authorization
 	return r, nil

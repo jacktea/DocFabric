@@ -8904,6 +8904,7 @@ type PublicationActivationMode string
 type PublicationBuild struct {
 	Artifact        nullable.Nullable[PublicationBuildArtifact] `json:"artifact"`
 	BuildId         Id                                          `json:"buildId"`
+	BuildNo         *int                                        `json:"buildNo,omitempty"`
 	CreatedAt       time.Time                                   `json:"createdAt"`
 	CreatedByUserId Id                                          `json:"createdByUserId"`
 	Error           nullable.Nullable[PublicationBuildError]    `json:"error"`
@@ -8999,7 +9000,9 @@ type PublicationHealthReferenceType string
 // PublicationHistory defines model for PublicationHistory.
 type PublicationHistory struct {
 	CurrentBuildId       nullable.Nullable[NullableId] `json:"currentBuildId"`
+	CurrentBuildNo       nullable.Nullable[int]        `json:"currentBuildNo,omitempty"`
 	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
+	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
 	Items                []PublicationHistoryEntry     `json:"items"`
 	NextCursor           nullable.Nullable[string]     `json:"nextCursor"`
 	ProjectId            Id                            `json:"projectId"`
@@ -9132,6 +9135,7 @@ type PublicationSnapshot struct {
 	ProjectId       Id                         `json:"projectId"`
 	PublicationId   Id                         `json:"publicationId"`
 	SiteId          Id                         `json:"siteId"`
+	SnapshotNo      *int                       `json:"snapshotNo,omitempty"`
 	Summary         PublicationSnapshotSummary `json:"summary"`
 }
 
@@ -9158,6 +9162,7 @@ type PublicationSnapshotDetail struct {
 	ProjectId     Id                         `json:"projectId"`
 	PublicationId Id                         `json:"publicationId"`
 	SiteId        Id                         `json:"siteId"`
+	SnapshotNo    *int                       `json:"snapshotNo,omitempty"`
 	Summary       PublicationSnapshotSummary `json:"summary"`
 }
 
@@ -9494,6 +9499,7 @@ type Site struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
 	Authorization        AuthorizationContext          `json:"authorization"`
 	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
+	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
 	Draft                SiteDraft                     `json:"draft"`
 	Lifecycle            Lifecycle                     `json:"lifecycle"`
 	OwnerUserId          Id                            `json:"ownerUserId"`
@@ -9676,6 +9682,7 @@ type SitePreview struct {
 	PublicationId Id                        `json:"publicationId"`
 	SiteId        Id                        `json:"siteId"`
 	Snapshot      PublicationSnapshotDetail `json:"snapshot"`
+	SnapshotNo    *int                      `json:"snapshotNo,omitempty"`
 	Stale         bool                      `json:"stale"`
 	StaleReasons  []SitePreviewStaleReasons `json:"staleReasons"`
 }
@@ -9691,6 +9698,7 @@ type SitePreviewSummary struct {
 	ProjectId       Id                               `json:"projectId"`
 	PublicationId   Id                               `json:"publicationId"`
 	SiteId          Id                               `json:"siteId"`
+	SnapshotNo      *int                             `json:"snapshotNo,omitempty"`
 	Stale           bool                             `json:"stale"`
 	StaleReasons    []SitePreviewSummaryStaleReasons `json:"staleReasons"`
 }
@@ -9866,6 +9874,7 @@ type SiteTheme struct {
 // SiteThemeResolution defines model for SiteThemeResolution.
 type SiteThemeResolution struct {
 	ActivePublicationId nullable.Nullable[NullableId]    `json:"activePublicationId"`
+	ActiveSnapshotNo    nullable.Nullable[int]           `json:"activeSnapshotNo,omitempty"`
 	ActiveTokens        nullable.Nullable[ThemeTokenSet] `json:"activeTokens"`
 	Contrast            []ThemeContrastCheck             `json:"contrast"`
 	EffectiveTokens     ThemeTokenSet                    `json:"effectiveTokens"`
@@ -9878,7 +9887,9 @@ type SiteThemeResolution struct {
 // SiteThemeResolutionV2 defines model for SiteThemeResolutionV2.
 type SiteThemeResolutionV2 struct {
 	ActiveBuildId       nullable.Nullable[NullableId]    `json:"activeBuildId"`
+	ActiveBuildNo       nullable.Nullable[int]           `json:"activeBuildNo,omitempty"`
 	ActivePublicationId nullable.Nullable[NullableId]    `json:"activePublicationId"`
+	ActiveSnapshotNo    nullable.Nullable[int]           `json:"activeSnapshotNo,omitempty"`
 	ActiveTokens        nullable.Nullable[ThemeTokenSet] `json:"activeTokens"`
 	Contrast            []ThemeContrastCheck             `json:"contrast"`
 	EffectiveTokens     ThemeTokenSet                    `json:"effectiveTokens"`

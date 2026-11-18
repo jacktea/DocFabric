@@ -191,6 +191,9 @@ func TestSitePreviewsIntegration(t *testing.T) {
 	first := fresh()
 	firstID := first.body["previewId"].(string)
 	pub := first.body["publicationId"].(string)
+	if first.body["snapshotNo"] != float64(1) || first.body["snapshot"].(map[string]any)["snapshotNo"] != float64(1) {
+		t.Fatalf("expected preview snapshotNo=1, got %v / %v", first.body["snapshotNo"], first.body["snapshot"].(map[string]any)["snapshotNo"])
+	}
 	frozen := scalar(`SELECT manifest::text FROM publications WHERE id=$1`, pub)
 	stateBefore := scalar(`SELECT draft::text||'|'||coalesce(current_publication_id,'none') FROM sites WHERE id=$1`, site)
 	firstPath := base + "/previews/" + firstID
@@ -226,7 +229,7 @@ func TestSitePreviewsIntegration(t *testing.T) {
 	adminList := request("GET", listPath, "pvadmin", nil, nil)
 	want(adminList, 200, "")
 	items := adminList.body["items"].([]any)
-	if len(items) != 1 || items[0].(map[string]any)["previewId"] != firstID || items[0].(map[string]any)["stale"] != false {
+	if len(items) != 1 || items[0].(map[string]any)["previewId"] != firstID || items[0].(map[string]any)["stale"] != false || items[0].(map[string]any)["snapshotNo"] != float64(1) {
 		t.Fatal(adminList.body)
 	}
 

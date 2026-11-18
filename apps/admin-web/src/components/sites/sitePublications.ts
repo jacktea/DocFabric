@@ -11,7 +11,8 @@ export interface SummaryRow {
 
 /**
  * Assigns deterministic 1-based chronological sequence numbers (`#1` = oldest)
- * for frontend transitional snapshot/build numbering prior to P2-T070.
+ * for frontend fallback numbering when server `snapshotNo` / `buildNo` is absent
+ * in offline or legacy fixtures.
  */
 export function chronologicalIndexMap<T extends { createdAt: string }>(
   items: readonly T[],
@@ -33,6 +34,62 @@ export function chronologicalIndexMap<T extends { createdAt: string }>(
     map.set(getId(item), index + 1);
   });
   return map;
+}
+
+/**
+ * Resolves display sequence numbers for Publication snapshots, prioritizing
+ * server-authoritative `snapshotNo` over the transitional fallback map.
+ */
+export function snapshotSequenceMap<
+  T extends { publicationId: string; snapshotNo?: number },
+>(
+  items: readonly T[],
+  fallbackMap: ReadonlyMap<string, number>,
+): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const item of items) {
+    const seq =
+      typeof item.snapshotNo === "number" && item.snapshotNo >= 1
+        ? item.snapshotNo
+        : fallbackMap.get(item.publicationId);
+    if (seq !== undefined) map.set(item.publicationId, seq);
+  }
+  return map;
+}
+
+/**
+ * Resolves display sequence numbers for Publication builds, prioritizing
+ * server-authoritative `buildNo` over the transitional fallback map.
+ */
+export function buildSequenceMap<
+  T extends { buildId: string; buildNo?: number },
+>(
+  items: readonly T[],
+  fallbackMap: ReadonlyMap<string, number>,
+): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const item of items) {
+    const seq =
+      typeof item.buildNo === "number" && item.buildNo >= 1
+        ? item.buildNo
+        : fallbackMap.get(item.buildId);
+    if (seq !== undefined) map.set(item.buildId, seq);
+  }
+  return map;
+}
+
+export function formatSnapshotPrefix(
+  snapshotNo: number | null | undefined,
+): string {
+  return typeof snapshotNo === "number" && snapshotNo >= 1
+    ? `快照 #${snapshotNo}`
+    : "快照";
+}
+
+export function formatBuildPrefix(buildNo: number | null | undefined): string {
+  return typeof buildNo === "number" && buildNo >= 1
+    ? `构建 #${buildNo}`
+    : "构建";
 }
 
 /** Rows for the snapshot summary card. Values come only from the stored

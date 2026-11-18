@@ -2578,10 +2578,11 @@
       "phase": 2,
       "epic": "P2-E17",
       "title": "发布快照与构建单调业务序号契约与持久化",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": ["P2-T069", "P3-EXIT"],
-      "owner": null,
+      "owner": "Antigravity (Gemini 4 Hydrogen High)",
+      "baseline": "codex/admin-ui-shadcn@cff5901f4616f756091f91661b757aaba5a4541b",
       "path": "phase-2/P2-T070.md"
     },
     {

@@ -1,5 +1,6 @@
 import { Card, ConsoleIcon as Icon, Button } from "@docfabric/ui";
 import { CopyableId } from "../patterns/CopyableId.tsx";
+import { formatSnapshotPrefix } from "../sites/sitePublications.ts";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { PageHeader, PageShell } from "../patterns/PageHeader.tsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -116,6 +117,11 @@ function SiteSlotCard({
               <CopyableId
                 value={slot.site.currentPublicationId}
                 label={`${slot.site.draft.name} 当前快照 ID`}
+                prefix={
+                  slot.site.currentSnapshotNo
+                    ? formatSnapshotPrefix(slot.site.currentSnapshotNo)
+                    : undefined
+                }
               />
             </>
           ) : (

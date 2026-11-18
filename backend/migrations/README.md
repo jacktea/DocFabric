@@ -306,3 +306,14 @@ The upgrade preserves existing names, permission generation, sessions and
 content and does not backfill events. Apply this forward migration before
 enabling the new OpenAPI 0.66.0 endpoints. See
 [ADR-050](../../docs/adr/ADR-050-space-organization-settings.md).
+
+## P2-T070 Publication snapshot and build sequence numbers
+
+0049 adds Site-scoped monotonically increasing `snapshot_no` (`publications`) and
+`build_no` (`publication_builds`), each with `CHECK (... >= 1)`,
+`UNIQUE (site_id, ...)`, and a `BEFORE INSERT` guard under the `sites` row lock.
+Existing rows are backfilled `1..N` per `site_id` ordered by `(created_at, id COLLATE "C")`
+without touching `manifest`, `effective_theme`, `summary`, or any stored build
+artifacts, and without emitting spurious change events. Schema remains **127 public
+tables across 49 ordered migrations**. See
+[ADR-052](../../docs/adr/ADR-052-entity-id-readability-slugs.md).

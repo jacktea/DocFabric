@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -576,6 +577,80 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		want(listed, 200, "")
 		if items := listed.body["items"].([]any); len(items) != 3 {
 			t.Fatalf("reads stay available after archive, got %d", len(items))
+		}
+	})
+
+	t.Run("concurrent_snapshot_sequence_numbers_and_replay", func(t *testing.T) {
+		exec(`INSERT INTO spaces(id,project_id,name) VALUES('pbsp2','pbp2','Main 2'),('pbsp2_pub','pbp2','Public 2');
+		 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('pbdoc2_1','pbp2','pbsp2','m2_1'),('pbdoc2_2','pbp2','pbsp2_pub','m2_2');
+		 INSERT INTO document_variants(document_id,locale,editorial_state) VALUES('pbdoc2_1','en','draft'),('pbdoc2_2','en','draft');
+		 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
+		   ('pbdoc2_1','en',1,'w2_1','Seq customer doc','Customer','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc2-p1","content":[{"type":"text","text":"Seq"}]}]}'::jsonb),
+		   ('pbdoc2_2','en',1,'w2_2','Seq public doc','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc2-p2","content":[{"type":"text","text":"Seq pub"}]}]}'::jsonb);
+		 UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('pbdoc2_1','pbdoc2_2');`)
+		seqSite := request("POST", "/projects/pbp2/sites", "pbad", map[string]any{"name": "SeqSite", "template": "blank", "ownerUserId": "pbad"}, map[string]string{"Idempotency-Key": "pb-seq-site-0001"})
+		want(seqSite, 201, "")
+		if seqSite.body["currentSnapshotNo"] != nil {
+			t.Fatalf("new site must have null currentSnapshotNo, got %v", seqSite.body["currentSnapshotNo"])
+		}
+		seqSiteID := seqSite.body["siteId"].(string)
+		seqBase := "/sites/" + seqSiteID
+		seqSrc := request("PUT", seqBase+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Main 2", "spaceId": "pbsp2", "collectionId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", seqBase+"/sources", "pbad", nil, nil))})
+		want(seqSrc, 200, "")
+		// Rejected unconfirmed Customer audience snapshot must not consume snapshotNo 1.
+		want(request("POST", seqBase+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-seq-reject-0001"}), 422, "VALIDATION_FAILED")
+		want(request("PUT", seqBase+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Public 2", "spaceId": "pbsp2_pub", "collectionId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", seqBase+"/sources", "pbad", nil, nil))}), 200, "")
+		first := request("POST", seqBase+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-seq-snap-0001"})
+		want(first, 201, "")
+		if first.body["snapshotNo"] != float64(1) {
+			t.Fatalf("expected snapshotNo=1 after prior 422 rejection, got %v", first.body["snapshotNo"])
+		}
+		replay := request("POST", seqBase+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-seq-snap-0001"})
+		want(replay, 201, "")
+		if replay.body["publicationId"] != first.body["publicationId"] || replay.body["snapshotNo"] != float64(1) {
+			t.Fatalf("idempotent replay changed snapshot or snapshotNo: %v", replay.body)
+		}
+		// 4 concurrent snapshot creations serialize under the Site row lock and get 2..5.
+		var wg sync.WaitGroup
+		results := make(chan liveProjectResult, 4)
+		for i := range 4 {
+			wg.Add(1)
+			go func(idx int) {
+				defer wg.Done()
+				results <- request("POST", seqBase+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": fmt.Sprintf("pb-seq-conc-000%d", idx)})
+			}(i)
+		}
+		wg.Wait()
+		close(results)
+		seen := map[int]bool{}
+		for res := range results {
+			want(res, 201, "")
+			no := int(res.body["snapshotNo"].(float64))
+			if seen[no] {
+				t.Fatalf("duplicate snapshotNo %d", no)
+			}
+			seen[no] = true
+		}
+		for n := 2; n <= 5; n++ {
+			if !seen[n] {
+				t.Fatalf("missing snapshotNo %d in concurrent batch: %v", n, seen)
+			}
+		}
+		listedSeq := request("GET", seqBase+"/publications", "pbad", nil, nil)
+		want(listedSeq, 200, "")
+		if len(listedSeq.body["items"].([]any)) != 5 {
+			t.Fatalf("expected 5 snapshots, got %d", len(listedSeq.body["items"].([]any)))
+		}
+		for _, item := range listedSeq.body["items"].([]any) {
+			m := item.(map[string]any)
+			if m["snapshotNo"] == nil || m["snapshotNo"].(float64) < 1 {
+				t.Fatalf("list item missing snapshotNo: %v", m)
+			}
+		}
+		detailSeq := request("GET", seqBase+"/publications/"+first.body["publicationId"].(string), "pbad", nil, nil)
+		want(detailSeq, 200, "")
+		if detailSeq.body["snapshotNo"] != float64(1) {
+			t.Fatalf("detail expected snapshotNo=1, got %v", detailSeq.body["snapshotNo"])
 		}
 	})
 }

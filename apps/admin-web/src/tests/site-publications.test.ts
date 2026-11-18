@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildSequenceMap,
   chronologicalIndexMap,
+  formatBuildPrefix,
+  formatSnapshotPrefix,
   issueLabel,
   manifestOutline,
   snapshotKey,
+  snapshotSequenceMap,
   summaryRows,
 } from "../components/sites/sitePublications.ts";
 import type { PublicationSnapshotDetail } from "../services/siteService.ts";
@@ -136,4 +140,49 @@ test("P2-T069: chronologicalIndexMap assigns 1-based sequence numbers by created
   const tiedMap = chronologicalIndexMap(tied, (item) => item.id);
   assert.equal(tiedMap.get("bld_a"), 1);
   assert.equal(tiedMap.get("bld_b"), 2);
+});
+
+test("P2-T070: snapshotSequenceMap and buildSequenceMap prioritize server sequence numbers over list fallback", () => {
+  const snapshots = [
+    {
+      publicationId: "pub_single_page",
+      snapshotNo: 5,
+      createdAt: "2026-11-18T12:00:00Z",
+    },
+    {
+      publicationId: "pub_legacy",
+      createdAt: "2026-11-18T11:00:00Z",
+    },
+  ];
+  const snapFallback = chronologicalIndexMap(
+    snapshots,
+    (item) => item.publicationId,
+  );
+  const snapResolved = snapshotSequenceMap(snapshots, snapFallback);
+  assert.equal(snapFallback.get("pub_single_page"), 2);
+  assert.equal(snapResolved.get("pub_single_page"), 5);
+  assert.equal(snapResolved.get("pub_legacy"), 1);
+  assert.equal(
+    formatSnapshotPrefix(snapResolved.get("pub_single_page")),
+    "快照 #5",
+  );
+  assert.equal(formatSnapshotPrefix(undefined), "快照");
+
+  const builds = [
+    {
+      buildId: "bld_retry_4",
+      buildNo: 4,
+      createdAt: "2026-11-18T12:05:00Z",
+    },
+    {
+      buildId: "bld_legacy",
+      createdAt: "2026-11-18T11:05:00Z",
+    },
+  ];
+  const buildFallback = chronologicalIndexMap(builds, (item) => item.buildId);
+  const buildResolved = buildSequenceMap(builds, buildFallback);
+  assert.equal(buildResolved.get("bld_retry_4"), 4);
+  assert.equal(buildResolved.get("bld_legacy"), 1);
+  assert.equal(formatBuildPrefix(buildResolved.get("bld_retry_4")), "构建 #4");
+  assert.equal(formatBuildPrefix(null), "构建");
 });

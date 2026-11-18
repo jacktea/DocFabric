@@ -249,6 +249,22 @@ func TestPublicationHistoryIntegration(t *testing.T) {
 	want(request("GET", base+"/history", "rxviewer", nil, nil), 403, "FORBIDDEN")
 	c := compare(second, "rxowner")
 	want(c, 200, "")
+	if c.body["current"].(map[string]any)["snapshotNo"] != float64(1) || c.body["currentBuild"].(map[string]any)["buildNo"] != float64(1) ||
+		c.body["target"].(map[string]any)["snapshotNo"] != float64(1) || c.body["targetBuild"].(map[string]any)["buildNo"] != float64(2) {
+		t.Fatalf("rollback comparison sequence numbers mismatch: %v", c.body)
+	}
+	hist := request("GET", base+"/history", "rxowner", nil, nil)
+	want(hist, 200, "")
+	if hist.body["currentSnapshotNo"] != float64(1) || hist.body["currentBuildNo"] != float64(1) {
+		t.Fatalf("history header missing current sequence numbers: %v", hist.body)
+	}
+	for _, rawEntry := range hist.body["items"].([]any) {
+		entry := rawEntry.(map[string]any)
+		if entry["snapshot"].(map[string]any)["snapshotNo"] == nil || entry["build"].(map[string]any)["buildNo"] == nil {
+			t.Fatalf("history item missing sequence numbers: %v", entry)
+		}
+	}
+	want(c, 200, "")
 	if c.body["policyChanged"] != false {
 		t.Fatal("fabricated policy change")
 	}

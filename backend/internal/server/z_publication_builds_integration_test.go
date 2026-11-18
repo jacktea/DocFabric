@@ -404,6 +404,104 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 	if scalar(`SELECT count(*)::text FROM outbox_events e LEFT JOIN core_change_audit a ON a.event_id=e.id WHERE e.payload->'target'->>'kind'='publication_build' AND (a.event_id IS NULL OR e.payload ? 'manifest' OR e.payload ? 'objectKey')`) != "0" {
 		t.Fatal("event/audit boundary")
 	}
+
+	t.Run("concurrent_build_sequence_replay_and_retry", func(t *testing.T) {
+		exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('bdp2','bdo','Builds 2','en','bd2');
+		 INSERT INTO project_memberships VALUES('bdp2','bdadmin','administrator');
+		 INSERT INTO spaces(id,project_id,name) VALUES('bdspace2','bdp2','Guides 2');
+		 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('bddoc2','bdp2','bdspace2','bdm2');
+		 INSERT INTO document_variants(document_id,locale) VALUES('bddoc2','en');
+		 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES('bddoc2','en',1,'bdw2','Build guide 2','Public','[]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"bd2-p1","content":[{"type":"text","text":"ok"}]}]}');
+		 UPDATE document_variants SET approved_revision=1,editorial_state='approved' WHERE document_id='bddoc2';`)
+		s1 := request("POST", "/projects/bdp2/sites", "bdadmin", map[string]any{"name": "SeqBuild1", "template": "blank", "ownerUserId": "bdadmin"}, headers("seq-s1"))
+		want(s1, 201, "")
+		s1ID := s1.body["siteId"].(string)
+		s1Src := request("GET", "/sites/"+s1ID+"/sources", "bdadmin", nil, nil)
+		want(request("PUT", "/sites/"+s1ID+"/sources", "bdadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "G2", "spaceId": "bdspace2", "collectionId": nil}}}, map[string]string{"If-Match": s1Src.etag}), 200, "")
+		snap1 := request("POST", "/sites/"+s1ID+"/publications", "bdadmin", map[string]any{}, headers("seq-snap1"))
+		want(snap1, 201, "")
+		pub1 := snap1.body["publicationId"].(string)
+		snap2 := request("POST", "/sites/"+s1ID+"/publications", "bdadmin", map[string]any{}, headers("seq-snap2"))
+		want(snap2, 201, "")
+		pub2 := snap2.body["publicationId"].(string)
+		if snap1.body["snapshotNo"] != float64(1) || snap2.body["snapshotNo"] != float64(2) {
+			t.Fatalf("expected snapshots 1 & 2, got %v & %v", snap1.body["snapshotNo"], snap2.body["snapshotNo"])
+		}
+		// Build #1 on pub1, verify replay returns buildNo=1.
+		b1 := request("POST", "/sites/"+s1ID+"/publications/"+pub1+"/builds", "bdadmin", map[string]any{"retryOf": nil}, headers("seq-b1"))
+		want(b1, 201, "")
+		if b1.body["buildNo"] != float64(1) {
+			t.Fatalf("expected buildNo=1, got %v", b1.body["buildNo"])
+		}
+		b1Replay := request("POST", "/sites/"+s1ID+"/publications/"+pub1+"/builds", "bdadmin", map[string]any{"retryOf": nil}, headers("seq-b1"))
+		want(b1Replay, 201, "")
+		if b1Replay.body["buildId"] != b1.body["buildId"] || b1Replay.body["buildNo"] != float64(1) {
+			t.Fatalf("build replay altered buildId/buildNo: %v", b1Replay.body)
+		}
+		// Fail build #1 in DB/worker simulation, then retry -> must allocate buildNo=2 (never reuse 1).
+		b1ID := b1.body["buildId"].(string)
+		exec(`UPDATE publication_builds SET state='failed', error='ARTIFACT_STORAGE' WHERE id=$1`, b1ID)
+		b2 := request("POST", "/sites/"+s1ID+"/publications/"+pub1+"/builds", "bdadmin", map[string]any{"retryOf": b1ID}, headers("seq-b2-retry"))
+		want(b2, 201, "")
+		if b2.body["buildNo"] != float64(2) {
+			t.Fatalf("retry must allocate new buildNo=2, got %v", b2.body["buildNo"])
+		}
+		// 4 concurrent builds across pub1 and pub2 on the same Site must get 3..6 with zero collisions.
+		var wg sync.WaitGroup
+		ch := make(chan liveProjectResult, 4)
+		for i := range 4 {
+			wg.Add(1)
+			go func(idx int) {
+				defer wg.Done()
+				targetPub := pub1
+				if idx%2 == 1 {
+					targetPub = pub2
+				}
+				ch <- request("POST", "/sites/"+s1ID+"/publications/"+targetPub+"/builds", "bdadmin", map[string]any{"retryOf": nil}, headers(fmt.Sprintf("seq-conc-b-%d", idx)))
+			}(i)
+		}
+		wg.Wait()
+		close(ch)
+		seen := map[int]bool{}
+		for res := range ch {
+			want(res, 201, "")
+			no := int(res.body["buildNo"].(float64))
+			if seen[no] {
+				t.Fatalf("duplicate buildNo %d", no)
+			}
+			seen[no] = true
+		}
+		for n := 3; n <= 6; n++ {
+			if !seen[n] {
+				t.Fatalf("missing buildNo %d in concurrent batch: %v", n, seen)
+			}
+		}
+		// Rolled-back build insert consumes no buildNo -> next build gets 7.
+		exec(`CREATE FUNCTION bd_seq_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected seq fault'; END $$;CREATE TRIGGER bd_seq_fault BEFORE INSERT ON publication_build_requests FOR EACH ROW EXECUTE FUNCTION bd_seq_fault()`)
+		want(request("POST", "/sites/"+s1ID+"/publications/"+pub2+"/builds", "bdadmin", map[string]any{"retryOf": nil}, headers("seq-b-rollback")), 500, "")
+		exec(`DROP TRIGGER bd_seq_fault ON publication_build_requests;DROP FUNCTION bd_seq_fault()`)
+		b7 := request("POST", "/sites/"+s1ID+"/publications/"+pub2+"/builds", "bdadmin", map[string]any{"retryOf": nil}, headers("seq-b7"))
+		want(b7, 201, "")
+		if b7.body["buildNo"] != float64(7) {
+			t.Fatalf("expected buildNo=7 after rollback, got %v", b7.body["buildNo"])
+		}
+		// Separate site gets independent sequence starting at 1.
+		s2 := request("POST", "/projects/bdp2/sites", "bdadmin", map[string]any{"name": "SeqBuild2", "template": "blank", "ownerUserId": "bdadmin"}, headers("seq-s2"))
+		want(s2, 201, "")
+		s2ID := s2.body["siteId"].(string)
+		s2Src := request("GET", "/sites/"+s2ID+"/sources", "bdadmin", nil, nil)
+		want(request("PUT", "/sites/"+s2ID+"/sources", "bdadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "G2", "spaceId": "bdspace2", "collectionId": nil}}}, map[string]string{"If-Match": s2Src.etag}), 200, "")
+		s2Snap := request("POST", "/sites/"+s2ID+"/publications", "bdadmin", map[string]any{}, headers("seq-s2-snap"))
+		want(s2Snap, 201, "")
+		if s2Snap.body["snapshotNo"] != float64(1) {
+			t.Fatalf("independent site expected snapshotNo=1, got %v", s2Snap.body["snapshotNo"])
+		}
+		s2B1 := request("POST", "/sites/"+s2ID+"/publications/"+s2Snap.body["publicationId"].(string)+"/builds", "bdadmin", map[string]any{"retryOf": nil}, headers("seq-s2-b1"))
+		want(s2B1, 201, "")
+		if s2B1.body["buildNo"] != float64(1) {
+			t.Fatalf("independent site expected buildNo=1, got %v", s2B1.body["buildNo"])
+		}
+	})
 	t.Log(fmt.Sprintf("builds keep exact snapshot, old resource bytes, draft and retained-active pointer; per-event inbox, visible stages, safe failures, retries, revocation and archive verified"))
 }
 

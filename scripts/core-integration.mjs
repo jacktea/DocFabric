@@ -359,6 +359,73 @@ try {
       .filter((line) => !line.includes("LIVE_CONTRACT "))
       .join("\n") || previewTests.stderr,
   );
+  const seqDatabase = "docfabric_publication_seq_upgrade_integration";
+  query(`CREATE DATABASE ${seqDatabase};`);
+  const seqBoundary = migrations.findIndex(
+    (migration) => migration.name === "0049_publication_sequence_numbers.sql",
+  );
+  assert(seqBoundary > 0, "0049 publication sequence migration missing");
+  query(migrationSQL(migrations.slice(0, seqBoundary)), seqDatabase);
+  query(
+    `INSERT INTO organizations(id,name) VALUES('legacy-seq-org','Legacy Seq Org');
+    INSERT INTO users(id,display_name) VALUES('legacy-seq-user','Legacy Seq User');
+    INSERT INTO organization_memberships VALUES('legacy-seq-org','legacy-seq-user','administrator');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('legacy-seq-project','legacy-seq-org','Legacy Seq Project','en','lp0');
+    INSERT INTO project_memberships VALUES('legacy-seq-project','legacy-seq-user','administrator');
+    INSERT INTO sites(id,project_id,owner_user_id,draft,metadata_version)
+      VALUES('legacy-seq-site','legacy-seq-project','legacy-seq-user','{"name":"Legacy Seq","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"help-center"}','ls0');
+    INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES
+      ('legacy-seq-pub-1','legacy-seq-site','legacy-seq-project','{"schema":"publication","version":1,"marker":"one"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":1}'::jsonb,'legacy-seq-user','2026-11-01T00:00:00Z','lp1'),
+      ('legacy-seq-pub-2','legacy-seq-site','legacy-seq-project','{"schema":"publication","version":1,"marker":"two"}'::jsonb,'{"brandPrimary":"#4338CA"}'::jsonb,'{"visible":2}'::jsonb,'legacy-seq-user','2026-11-02T00:00:00Z','lp2');
+    INSERT INTO publication_builds(id,publication_id,site_id,project_id,created_by,created_at,metadata_version) VALUES
+      ('legacy-seq-bld-1','legacy-seq-pub-1','legacy-seq-site','legacy-seq-project','legacy-seq-user','2026-11-01T01:00:00Z','lb1'),
+      ('legacy-seq-bld-2','legacy-seq-pub-2','legacy-seq-site','legacy-seq-project','legacy-seq-user','2026-11-02T01:00:00Z','lb2');
+    INSERT INTO publication_build_artifacts(build_id,object_key,sha256,byte_size,media_type)
+      VALUES('legacy-seq-bld-1','legacy-seq/a1',repeat('a',64),128,'application/zip');
+    UPDATE publication_builds SET state='resolving' WHERE id='legacy-seq-bld-1';
+    UPDATE publication_builds SET state='validating' WHERE id='legacy-seq-bld-1';
+    UPDATE publication_builds SET state='building' WHERE id='legacy-seq-bld-1';
+    UPDATE publication_builds SET state='succeeded' WHERE id='legacy-seq-bld-1';
+    UPDATE sites SET current_publication_id='legacy-seq-pub-1' WHERE id='legacy-seq-site';
+    INSERT INTO site_activation_heads(site_id,build_id,metadata_version) VALUES('legacy-seq-site','legacy-seq-bld-1','lh1');`,
+    seqDatabase,
+  );
+  const legacySeqBaseline = query(
+    `SELECT string_agg(id||':'||md5(manifest::text||effective_theme::text||summary::text),'|' ORDER BY id)
+       || '##' || (SELECT sha256||':'||byte_size FROM publication_build_artifacts WHERE build_id='legacy-seq-bld-1')
+       || '##' || (SELECT count(*) FROM outbox_events)
+     FROM publications WHERE site_id='legacy-seq-site';`,
+    seqDatabase,
+  );
+  query(migrationSQL(migrations), seqDatabase);
+  assert.equal(
+    query(
+      `SELECT string_agg(id||':'||md5(manifest::text||effective_theme::text||summary::text),'|' ORDER BY id)
+         || '##' || (SELECT sha256||':'||byte_size FROM publication_build_artifacts WHERE build_id='legacy-seq-bld-1')
+         || '##' || (SELECT count(*) FROM outbox_events)
+       FROM publications WHERE site_id='legacy-seq-site';`,
+      seqDatabase,
+    ),
+    legacySeqBaseline,
+  );
+  assert.equal(
+    query(
+      `SELECT string_agg(id||':'||snapshot_no,',' ORDER BY snapshot_no) FROM publications WHERE site_id='legacy-seq-site';`,
+      seqDatabase,
+    ),
+    "legacy-seq-pub-1:1,legacy-seq-pub-2:2",
+  );
+  assert.equal(
+    query(
+      `SELECT string_agg(id||':'||build_no,',' ORDER BY build_no) FROM publication_builds WHERE site_id='legacy-seq-site';`,
+      seqDatabase,
+    ),
+    "legacy-seq-bld-1:1,legacy-seq-bld-2:2",
+  );
+  query(migrationSQL(migrations), seqDatabase);
+  console.log(
+    "PASS: isolated pre-0049 -> 0049 upgrade backfills snapshot_no/build_no 1..N with zero ActivePublication SHA-256 or manifest drift.",
+  );
   const validator = compileAPI(await loadOpenAPI());
   // The frozen Publication manifest validator (schema + snapshot-integrity
   // checks incl. embedded KDoc) judges every real generated manifest that the

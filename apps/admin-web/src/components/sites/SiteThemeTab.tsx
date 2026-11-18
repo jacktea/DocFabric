@@ -25,6 +25,7 @@ import {
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
+import { formatSnapshotPrefix } from "./sitePublications.ts";
 import {
   THEME_HEX_PATTERN,
   THEME_TOKEN_KEYS,
@@ -423,6 +424,11 @@ export function SiteThemeTab({ site }: { site: Tagged<Site> }) {
                 <CopyableId
                   value={resolution.activePublicationId}
                   label="当前线上快照 ID"
+                  prefix={
+                    resolution.activeSnapshotNo
+                      ? formatSnapshotPrefix(resolution.activeSnapshotNo)
+                      : undefined
+                  }
                 />
               ) : null}
               <span>相比，有 {unpublished.length} 项颜色差异。</span>

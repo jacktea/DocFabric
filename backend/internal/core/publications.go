@@ -23,11 +23,12 @@ import (
 // rolls back (P3-T006..T009) and the Site's current Publication pointer never
 // changes; the stored effective theme keeps the full eight-token set for the
 // future activation baseline while the V1 manifest carries its frozen subset.
-const selectPublication = `SELECT id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version FROM publications`
+const selectPublication = `SELECT id,site_id,project_id,snapshot_no,manifest,effective_theme,summary,created_by,created_at,metadata_version FROM publications`
 
 type publicationRow struct {
 	id                       string
 	site, project            string
+	snapshotNo               int
 	manifest, theme, summary []byte
 	createdBy                string
 	createdAt                time.Time
@@ -37,7 +38,7 @@ type publicationRow struct {
 func (s *projectSession) loadPublication(site, id string) (publicationRow, error) {
 	var r publicationRow
 	err := s.tx.QueryRow(s.ctx, selectPublication+" WHERE site_id=$1 AND id=$2", site, id).
-		Scan(&r.id, &r.site, &r.project, &r.manifest, &r.theme, &r.summary, &r.createdBy, &r.createdAt, &r.version)
+		Scan(&r.id, &r.site, &r.project, &r.snapshotNo, &r.manifest, &r.theme, &r.summary, &r.createdBy, &r.createdAt, &r.version)
 	return r, err
 }
 
@@ -605,6 +606,12 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		var original coreapi.PublicationSnapshot
 		if e := json.Unmarshal(savedBody, &original); e != nil {
 			return nil, e
+		}
+		if original.SnapshotNo == nil {
+			var snapshotNo int
+			if e := s.tx.QueryRow(s.ctx, `SELECT snapshot_no FROM publications WHERE site_id=$1 AND id=$2`, id, savedPublication).Scan(&snapshotNo); e == nil {
+				original.SnapshotNo = &snapshotNo
+			}
 		}
 		return &projectResponse{status: 201, body: original, etag: `"` + digest(savedPublication) + `"`}, nil
 	}
@@ -1362,8 +1369,12 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	}
 	summaryJSON, _ := json.Marshal(summary)
 	version := randomToken()
-	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publications(id,site_id,project_id,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-		publicationID, id, project, manifestJSON, themeRow, summaryJSON, s.principal, happened, version); err != nil {
+	var snapshotNo int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(MAX(snapshot_no), 0) + 1 FROM publications WHERE site_id=$1`, id).Scan(&snapshotNo); err != nil {
+		return nil, err
+	}
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publications(id,site_id,project_id,snapshot_no,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+		publicationID, id, project, snapshotNo, manifestJSON, themeRow, summaryJSON, s.principal, happened, version); err != nil {
 		return nil, err
 	}
 	if crossSiteArtifact {
@@ -1385,7 +1396,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	}
 	response := coreapi.PublicationSnapshot{
 		PublicationId: coreapi.Id(publicationID), SiteId: coreapi.Id(id), ProjectId: coreapi.Id(project),
-		CreatedByUserId: coreapi.Id(s.principal), CreatedAt: happened, Summary: summary,
+		SnapshotNo: &snapshotNo, CreatedByUserId: coreapi.Id(s.principal), CreatedAt: happened, Summary: summary,
 	}
 	encoded, _ := json.Marshal(response)
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_create_requests(principal_id,site_id,request_key,fingerprint,publication_id,response_body,completed_at) VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()) ON CONFLICT(principal_id,site_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,publication_id=excluded.publication_id,response_body=excluded.response_body,completed_at=clock_timestamp()`,
@@ -1491,13 +1502,14 @@ func (s *projectSession) listPublications(id string, q url.Values) (*projectResp
 		}
 		for rows.Next() {
 			var row publicationRow
-			if e := rows.Scan(&row.id, &row.site, &row.project, &row.manifest, &row.theme, &row.summary, &row.createdBy, &row.createdAt, &row.version); e != nil {
+			if e := rows.Scan(&row.id, &row.site, &row.project, &row.snapshotNo, &row.manifest, &row.theme, &row.summary, &row.createdBy, &row.createdAt, &row.version); e != nil {
 				rows.Close()
 				return nil, e
 			}
+			snapshotNo := row.snapshotNo
 			item := coreapi.PublicationSnapshot{
 				PublicationId: coreapi.Id(row.id), SiteId: coreapi.Id(row.site), ProjectId: coreapi.Id(row.project),
-				CreatedByUserId: coreapi.Id(row.createdBy), CreatedAt: row.createdAt,
+				SnapshotNo: &snapshotNo, CreatedByUserId: coreapi.Id(row.createdBy), CreatedAt: row.createdAt,
 			}
 			if e := json.Unmarshal(row.summary, &item.Summary); e != nil {
 				rows.Close()
@@ -1561,9 +1573,10 @@ func (s *projectSession) getPublication(site, id string) (*projectResponse, erro
 	if err != nil {
 		return nil, err
 	}
+	snapshotNo := row.snapshotNo
 	detail := coreapi.PublicationSnapshotDetail{
 		PublicationId: coreapi.Id(row.id), SiteId: coreapi.Id(row.site), ProjectId: coreapi.Id(row.project),
-		CreatedByUserId: coreapi.Id(row.createdBy), CreatedAt: row.createdAt,
+		SnapshotNo: &snapshotNo, CreatedByUserId: coreapi.Id(row.createdBy), CreatedAt: row.createdAt,
 	}
 	if err = json.Unmarshal(row.summary, &detail.Summary); err != nil {
 		return nil, err

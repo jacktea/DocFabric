@@ -199,7 +199,7 @@ func (s *projectSession) activationCandidate(site, id string) (publicationRow, m
 	return row, v, nil, nil
 }
 func activationDetail(row publicationRow) map[string]any {
-	return map[string]any{"publicationId": row.id, "siteId": row.site, "projectId": row.project, "createdByUserId": row.createdBy, "createdAt": row.createdAt, "summary": json.RawMessage(row.summary), "effectiveTheme": json.RawMessage(row.theme), "manifest": json.RawMessage(row.manifest)}
+	return map[string]any{"publicationId": row.id, "siteId": row.site, "projectId": row.project, "snapshotNo": row.snapshotNo, "createdByUserId": row.createdBy, "createdAt": row.createdAt, "summary": json.RawMessage(row.summary), "effectiveTheme": json.RawMessage(row.theme), "manifest": json.RawMessage(row.manifest)}
 }
 func (s *projectSession) compareActivation(site, build string) (*projectResponse, error) {
 	_, reject, err := s.activationScope(site, false)
@@ -360,6 +360,14 @@ func (s *projectSession) createActivationBuild(site, publication string) (*proje
 		}
 		var v map[string]any
 		err = json.Unmarshal(raw, &v)
+		if err == nil && v["buildNo"] == nil {
+			if bid, ok := v["buildId"].(string); ok && bid != "" {
+				var buildNo int
+				if e := s.tx.QueryRow(s.ctx, `SELECT build_no FROM publication_builds WHERE id=$1 AND site_id=$2`, bid, site).Scan(&buildNo); e == nil {
+					v["buildNo"] = buildNo
+				}
+			}
+		}
 		return &projectResponse{status: 201, body: v}, err
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -480,6 +488,8 @@ func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, e
 	}
 	v["version"] = 2
 	v["activeBuildId"] = nil
+	v["activeSnapshotNo"] = nil
+	v["activeBuildNo"] = nil
 	if h.publication != "" {
 		if h.build == "" {
 			return problem("STORAGE_UNAVAILABLE"), nil
@@ -488,8 +498,14 @@ func (s *projectSession) siteThemeResolutionV2(site string) (*projectResponse, e
 		if err != nil {
 			return nil, err
 		}
+		var buildNo int
+		if err := s.tx.QueryRow(s.ctx, `SELECT build_no FROM publication_builds WHERE id=$1 AND site_id=$2`, h.build, site).Scan(&buildNo); err != nil {
+			return nil, err
+		}
 		v["activeTokens"] = json.RawMessage(row.theme)
 		v["activeBuildId"] = h.build
+		v["activeSnapshotNo"] = row.snapshotNo
+		v["activeBuildNo"] = buildNo
 	}
 	response.body = v
 	return response, nil

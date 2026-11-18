@@ -129,6 +129,15 @@ export function checkResponseSemantics(operation, status, input) {
           body[key] === body.snapshot[key],
           "preview snapshot identity mismatch",
         );
+      if (
+        body.snapshotNo !== undefined &&
+        body.snapshot?.snapshotNo !== undefined
+      ) {
+        fail(
+          body.snapshotNo === body.snapshot.snapshotNo,
+          "preview snapshotNo mismatch",
+        );
+      }
     }
     if (operation === "getSiteRollbackComparison") {
       for (const side of ["current", "target"]) {
@@ -215,12 +224,26 @@ export function checkResponseSemantics(operation, status, input) {
         "automatic outcome without queue-time intent",
       );
     }
-    if (operation === "resolveSiteThemeV2")
+    if (operation === "resolveSiteThemeV2") {
       fail(
         (body.activePublicationId === null) === (body.activeTokens === null) &&
           (body.activePublicationId === null) === (body.activeBuildId === null),
         "active theme/build must pair with pointer",
       );
+      if (body.activeSnapshotNo !== undefined) {
+        fail(
+          (body.activePublicationId === null) ===
+            (body.activeSnapshotNo === null),
+          "active theme snapshotNo must pair with pointer",
+        );
+      }
+      if (body.activeBuildNo !== undefined) {
+        fail(
+          (body.activeBuildId === null) === (body.activeBuildNo === null),
+          "active theme buildNo must pair with build pointer",
+        );
+      }
+    }
     if (operation === "searchProject") {
       fail(
         body.total >= body.items.length,

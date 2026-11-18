@@ -33,6 +33,7 @@ import {
   chronologicalIndexMap,
   issueLabel,
   manifestOutline,
+  snapshotSequenceMap,
   summaryRows,
 } from "./sitePublications.ts";
 
@@ -77,16 +78,20 @@ export function SitePublicationTab({
   const [showManifest, setShowManifest] = useState(false);
   const seq = useRef(0);
   const activeRef = useRef(activePublication);
-  const snapshotSeq = useMemo(
+  const fallbackSnapshotSeq = useMemo(
     () => chronologicalIndexMap(snapshots, (item) => item.publicationId),
     [snapshots],
+  );
+  const snapshotSeq = useMemo(
+    () => snapshotSequenceMap(snapshots, fallbackSnapshotSeq),
+    [snapshots, fallbackSnapshotSeq],
   );
   const orderedSnapshots = useMemo(
     () =>
       [...snapshots].sort(
         (a, b) =>
-          (snapshotSeq.get(b.publicationId) ?? 0) -
-          (snapshotSeq.get(a.publicationId) ?? 0),
+          (b.snapshotNo ?? snapshotSeq.get(b.publicationId) ?? 0) -
+          (a.snapshotNo ?? snapshotSeq.get(a.publicationId) ?? 0),
       ),
     [snapshots, snapshotSeq],
   );
@@ -125,11 +130,14 @@ export function SitePublicationTab({
       ]);
       if (n !== seq.current) return;
       setActivePublication(current.value.currentPublicationId);
-      const seqMap = chronologicalIndexMap(items, (item) => item.publicationId);
+      const seqMap = snapshotSequenceMap(
+        items,
+        chronologicalIndexMap(items, (item) => item.publicationId),
+      );
       const sortedItems = [...items].sort(
         (a, b) =>
-          (seqMap.get(b.publicationId) ?? 0) -
-          (seqMap.get(a.publicationId) ?? 0),
+          (b.snapshotNo ?? seqMap.get(b.publicationId) ?? 0) -
+          (a.snapshotNo ?? seqMap.get(a.publicationId) ?? 0),
       );
       setSnapshots(sortedItems);
       if (sortedItems.length > 0) {
@@ -243,12 +251,13 @@ export function SitePublicationTab({
   const activeSnapshot = snapshots.find(
     (item) => item.publicationId === activePublication,
   );
-  const activeSeq = activePublication
-    ? snapshotSeq.get(activePublication)
-    : undefined;
-  const selectedSeq = selected
-    ? snapshotSeq.get(selected.publicationId)
-    : undefined;
+  const activeSeq =
+    site.value.currentSnapshotNo ??
+    activeSnapshot?.snapshotNo ??
+    (activePublication ? snapshotSeq.get(activePublication) : undefined);
+  const selectedSeq =
+    selected?.snapshotNo ??
+    (selected ? snapshotSeq.get(selected.publicationId) : undefined);
   return (
     <div className="space-y-5">
       <Section
@@ -405,7 +414,9 @@ export function SitePublicationTab({
                   const isSelected =
                     selected?.publicationId === snapshot.publicationId;
                   const isActive = snapshot.publicationId === activePublication;
-                  const number = snapshotSeq.get(snapshot.publicationId);
+                  const number =
+                    snapshot.snapshotNo ??
+                    snapshotSeq.get(snapshot.publicationId);
                   return (
                     <li
                       key={snapshot.publicationId}

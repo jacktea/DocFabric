@@ -16,6 +16,7 @@ import { SitePreviewTab } from "./SitePreviewTab.tsx";
 import { SitePublicationTab } from "./SitePublicationTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
 import { SiteAccessTab } from "./SiteAccessTab.tsx";
+import { formatSnapshotPrefix } from "./sitePublications.ts";
 import {
   deactivationRequestEnabled,
   servingBadge,
@@ -398,6 +399,11 @@ export function SiteManagementView({
               <CopyableId
                 value={s.currentPublicationId}
                 label={`${s.draft.name} 当前快照 ID`}
+                prefix={
+                  s.currentSnapshotNo
+                    ? formatSnapshotPrefix(s.currentSnapshotNo)
+                    : undefined
+                }
               />
             </div>
           ) : (
@@ -761,6 +767,11 @@ export function SiteManagementView({
                 <CopyableId
                   value={selected.value.currentPublicationId}
                   label="当前快照 ID"
+                  prefix={
+                    selected.value.currentSnapshotNo
+                      ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
+                      : undefined
+                  }
                 />
               </div>
             ) : (
@@ -1065,6 +1076,11 @@ export function SiteManagementView({
                   <CopyableId
                     value={selected.value.currentPublicationId}
                     label="归属快照 ID"
+                    prefix={
+                      selected.value.currentSnapshotNo
+                        ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
+                        : undefined
+                    }
                   />
                 ) : (
                   "尚无当前 Publication"
@@ -1258,6 +1274,11 @@ export function SiteManagementView({
                   <CopyableId
                     value={selected.value.currentPublicationId}
                     label="当前快照 ID"
+                    prefix={
+                      selected.value.currentSnapshotNo
+                        ? formatSnapshotPrefix(selected.value.currentSnapshotNo)
+                        : undefined
+                    }
                   />
                 ) : (
                   <span className="text-secondary-foreground">尚无</span>

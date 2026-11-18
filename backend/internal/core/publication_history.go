@@ -311,12 +311,24 @@ func (s *projectSession) publicationHistory(site string, q url.Values) (*project
 	if _, err = s.tx.Exec(s.ctx, `DELETE FROM publication_history_list_snapshots WHERE expires_at<clock_timestamp()`); err != nil {
 		return nil, err
 	}
-	var pub, build any
+	var pub, build, curSnapNo, curBuildNo any
 	if h.publication != "" {
 		pub = h.publication
+		var snapNo int
+		if err = s.tx.QueryRow(s.ctx, `SELECT snapshot_no FROM publications WHERE site_id=$1 AND id=$2`, site, h.publication).Scan(&snapNo); err == nil {
+			curSnapNo = snapNo
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
 	}
 	if h.build != "" {
 		build = h.build
+		var buildNo int
+		if err = s.tx.QueryRow(s.ctx, `SELECT build_no FROM publication_builds WHERE site_id=$1 AND id=$2`, site, h.build).Scan(&buildNo); err == nil {
+			curBuildNo = buildNo
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
 	}
-	return &projectResponse{status: 200, body: map[string]any{"siteId": site, "projectId": r.site.ProjectId, "currentPublicationId": pub, "currentBuildId": build, "items": items, "nextCursor": cursor}}, nil
+	return &projectResponse{status: 200, body: map[string]any{"siteId": site, "projectId": r.site.ProjectId, "currentPublicationId": pub, "currentBuildId": build, "currentSnapshotNo": curSnapNo, "currentBuildNo": curBuildNo, "items": items, "nextCursor": cursor}}, nil
 }

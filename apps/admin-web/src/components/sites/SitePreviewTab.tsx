@@ -23,7 +23,12 @@ import {
   previewManifest,
   staleReasonLabels,
 } from "./sitePreview.ts";
-import { issueLabel, summaryRows } from "./sitePublications.ts";
+import {
+  formatBuildPrefix,
+  formatSnapshotPrefix,
+  issueLabel,
+  summaryRows,
+} from "./sitePublications.ts";
 import { Button, ConsoleIcon } from "@docfabric/ui";
 import {
   AsyncState,
@@ -330,6 +335,11 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
               <CopyableId
                 value={site.value.currentPublicationId}
                 label="当前线上快照 ID"
+                prefix={
+                  site.value.currentSnapshotNo
+                    ? formatSnapshotPrefix(site.value.currentSnapshotNo)
+                    : undefined
+                }
               />
             </span>
           ) : (
@@ -578,6 +588,9 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
                     <CopyableId
                       value={preview.publicationId}
                       label="关联快照 ID"
+                      prefix={formatSnapshotPrefix(
+                        preview.snapshotNo ?? preview.snapshot.snapshotNo,
+                      )}
                     />
                   </div>
                   <div className="flex items-center justify-between border-t border-border pt-1 text-[11px] text-muted-foreground">
@@ -632,12 +645,14 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
                       <CopyableId
                         value={build.buildId}
                         label="构建 ID"
-                        prefix="构建"
+                        prefix={formatBuildPrefix(build.buildNo)}
                       />
                       <CopyableId
                         value={build.publicationId}
                         label="快照 ID"
-                        prefix="快照"
+                        prefix={formatSnapshotPrefix(
+                          preview.snapshotNo ?? preview.snapshot.snapshotNo,
+                        )}
                       />
                     </div>
                   </div>

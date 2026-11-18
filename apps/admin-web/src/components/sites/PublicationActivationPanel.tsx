@@ -19,7 +19,11 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { activationChanges, ACTIVATION_WARNINGS } from "./siteActivation.ts";
-import { summaryRows } from "./sitePublications.ts";
+import {
+  formatBuildPrefix,
+  formatSnapshotPrefix,
+  summaryRows,
+} from "./sitePublications.ts";
 const autoLabels: Record<string, string> = {
   not_requested: "排队时未选择自动激活",
   pending: "已勾选，等待构建成功后检查",
@@ -66,13 +70,13 @@ function snapshotCard({
             <CopyableId
               value={snapshot.publicationId}
               label={`${label}快照 ID`}
-              prefix="快照"
+              prefix={formatSnapshotPrefix(snapshot.snapshotNo)}
             />
             {candidate ? (
               <CopyableId
                 value={candidate.buildId}
                 label={`${label}构建 ID`}
-                prefix="构建"
+                prefix={formatBuildPrefix(candidate.buildNo)}
               />
             ) : (
               <span className="text-[10px] text-muted-foreground">
@@ -362,7 +366,9 @@ export function PublicationActivationPanel({
                     <CopyableId
                       value={comparison.current.publicationId}
                       label="当前线上快照 ID"
-                      prefix="快照"
+                      prefix={formatSnapshotPrefix(
+                        comparison.current.snapshotNo,
+                      )}
                     />
                   ) : (
                     <span>无</span>
@@ -373,7 +379,7 @@ export function PublicationActivationPanel({
                   <CopyableId
                     value={comparison.target.publicationId}
                     label="目标快照 ID"
-                    prefix="快照"
+                    prefix={formatSnapshotPrefix(comparison.target.snapshotNo)}
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-secondary-foreground">
@@ -381,7 +387,7 @@ export function PublicationActivationPanel({
                   <CopyableId
                     value={comparison.targetBuild.buildId}
                     label="目标构建 ID"
-                    prefix="构建"
+                    prefix={formatBuildPrefix(comparison.targetBuild.buildNo)}
                   />
                 </div>
               </div>

@@ -24,7 +24,11 @@ import {
 } from "../patterns/index.ts";
 import { activationChanges } from "./siteActivation.ts";
 import { rollbackDocumentChanges } from "./siteRollback.ts";
-import { summaryRows } from "./sitePublications.ts";
+import {
+  formatBuildPrefix,
+  formatSnapshotPrefix,
+  summaryRows,
+} from "./sitePublications.ts";
 const reasons: Record<string, string> = {
   current: "当前激活制品",
   no_current: "尚无当前激活制品",
@@ -238,7 +242,10 @@ export function PublicationHistoryPanel({
                         <CopyableId
                           value={history.currentPublicationId}
                           label="当前激活快照 ID"
-                          prefix="快照"
+                          prefix={formatSnapshotPrefix(
+                            history.currentSnapshotNo ??
+                              currentItem?.snapshot.snapshotNo,
+                          )}
                         />
                       </span>
                       {history.currentBuildId ? (
@@ -246,7 +253,10 @@ export function PublicationHistoryPanel({
                           <CopyableId
                             value={history.currentBuildId}
                             label="当前激活构建 ID"
-                            prefix="构建"
+                            prefix={formatBuildPrefix(
+                              history.currentBuildNo ??
+                                currentItem?.build.buildNo,
+                            )}
                           />
                         </span>
                       ) : null}
@@ -318,12 +328,14 @@ export function PublicationHistoryPanel({
                             <CopyableId
                               value={item.build.buildId}
                               label="构建 ID"
-                              prefix="构建"
+                              prefix={formatBuildPrefix(item.build.buildNo)}
                             />
                             <CopyableId
                               value={item.snapshot.publicationId}
                               label="快照 ID"
-                              prefix="快照"
+                              prefix={formatSnapshotPrefix(
+                                item.snapshot.snapshotNo,
+                              )}
                             />
                           </div>
                           <p className="text-[11px] text-secondary-foreground">
@@ -482,12 +494,12 @@ export function PublicationHistoryPanel({
                     <CopyableId
                       value={p.publicationId}
                       label={`${label}快照 ID`}
-                      prefix="快照"
+                      prefix={formatSnapshotPrefix(p.snapshotNo)}
                     />
                     <CopyableId
                       value={b.buildId}
                       label={`${label}构建 ID`}
-                      prefix="构建"
+                      prefix={formatBuildPrefix(b.buildNo)}
                     />
                     {b.artifact?.sha256 ? (
                       <CopyableId
@@ -617,7 +629,7 @@ export function PublicationHistoryPanel({
                   <CopyableId
                     value={comparison.currentBuild.buildId}
                     label="当前构建 ID"
-                    prefix="构建"
+                    prefix={formatBuildPrefix(comparison.currentBuild.buildNo)}
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
@@ -631,7 +643,7 @@ export function PublicationHistoryPanel({
                   <CopyableId
                     value={comparison.targetBuild.buildId}
                     label="目标历史构建 ID"
-                    prefix="构建"
+                    prefix={formatBuildPrefix(comparison.targetBuild.buildNo)}
                   />
                 </div>
               </div>

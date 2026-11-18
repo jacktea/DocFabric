@@ -2737,6 +2737,8 @@ export interface components {
       projectId: components["schemas"]["Id"];
       currentPublicationId: components["schemas"]["NullableId"];
       currentBuildId: components["schemas"]["NullableId"];
+      currentSnapshotNo?: number | null;
+      currentBuildNo?: number | null;
       items: components["schemas"]["PublicationHistoryEntry"][];
       nextCursor: string | null;
     };
@@ -2844,10 +2846,12 @@ export interface components {
       effectiveTokens: components["schemas"]["ThemeTokenSet"];
       contrast: components["schemas"]["ThemeContrastCheck"][];
       activePublicationId: components["schemas"]["NullableId"];
+      activeSnapshotNo?: number | null;
       activeTokens: components["schemas"]["ThemeTokenSet"] | null;
       /** @constant */
       version: 2;
       activeBuildId: components["schemas"]["NullableId"];
+      activeBuildNo?: number | null;
     };
     CreateSitePreview: Record<string, never>;
     PreviewStaleProblem: {
@@ -2867,6 +2871,7 @@ export interface components {
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
       publicationId: components["schemas"]["Id"];
+      snapshotNo?: number;
       /** Format: date-time */
       createdAt: string;
       createdByUserId: components["schemas"]["Id"];
@@ -2887,6 +2892,7 @@ export interface components {
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
       publicationId: components["schemas"]["Id"];
+      snapshotNo?: number;
       /** Format: date-time */
       createdAt: string;
       createdByUserId: components["schemas"]["Id"];
@@ -2928,6 +2934,7 @@ export interface components {
       publicationId: components["schemas"]["Id"];
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
+      buildNo?: number;
       createdByUserId: components["schemas"]["Id"];
       /** Format: date-time */
       createdAt: string;
@@ -4365,6 +4372,7 @@ export interface components {
       lifecycle: components["schemas"]["Lifecycle"];
       servingState: components["schemas"]["ServingState"];
       currentPublicationId: components["schemas"]["NullableId"];
+      currentSnapshotNo?: number | null;
       draft: components["schemas"]["SiteDraft"];
       authorization: components["schemas"]["AuthorizationContext"];
     };
@@ -4494,6 +4502,7 @@ export interface components {
       publicationId: components["schemas"]["Id"];
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
+      snapshotNo?: number;
       createdByUserId: components["schemas"]["Id"];
       /** Format: date-time */
       createdAt: string;
@@ -4503,6 +4512,7 @@ export interface components {
       publicationId: components["schemas"]["Id"];
       siteId: components["schemas"]["Id"];
       projectId: components["schemas"]["Id"];
+      snapshotNo?: number;
       createdByUserId: components["schemas"]["Id"];
       /** Format: date-time */
       createdAt: string;
@@ -4780,6 +4790,7 @@ export interface components {
       effectiveTokens: components["schemas"]["ThemeTokenSet"];
       contrast: components["schemas"]["ThemeContrastCheck"][];
       activePublicationId: components["schemas"]["NullableId"];
+      activeSnapshotNo?: number | null;
       activeTokens: components["schemas"]["ThemeTokenSet"] | null;
     };
     SearchUnavailableProblem: {

@@ -49,6 +49,7 @@
     "0045_cross_site_navigation.sql",
     "0046_cross_site_authoring.sql",
     "0047_space_metadata.sql",
-    "0048_organization_profile.sql"
+    "0048_organization_profile.sql",
+    "0049_publication_sequence_numbers.sql"
   ]
 }

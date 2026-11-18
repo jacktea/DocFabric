@@ -155,7 +155,7 @@ func (s *projectSession) previewResponse(site, id string, status int) (*projectR
 	if err != nil || detail.status != 200 {
 		return detail, err
 	}
-	response := map[string]any{"previewId": id, "siteId": site, "projectId": project, "publicationId": publication, "createdByUserId": creator, "createdAt": at, "stale": len(reasons) > 0, "staleReasons": reasons, "snapshot": detail.body}
+	response := map[string]any{"previewId": id, "siteId": site, "projectId": project, "publicationId": publication, "snapshotNo": detail.body.(coreapi.PublicationSnapshotDetail).SnapshotNo, "createdByUserId": creator, "createdAt": at, "stale": len(reasons) > 0, "staleReasons": reasons, "snapshot": detail.body}
 	// Load only write-once payloads from this exact preview Publication.
 	rows, err := s.tx.Query(s.ctx, "SELECT content FROM publication_faq_payloads WHERE publication_id=$1 ORDER BY faq_id,locale", publication)
 	if err != nil {
@@ -191,7 +191,7 @@ func (s *projectSession) listPreviews(site string) (*projectResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT id,publication_id,project_id,created_by,created_at,configuration_digest,content_generation,permission_generation,lifecycle_context FROM site_previews WHERE site_id=$1 ORDER BY id COLLATE "C"`, site)
+	rows, err := s.tx.Query(s.ctx, `SELECT sp.id,sp.publication_id,p.snapshot_no,sp.project_id,sp.created_by,sp.created_at,sp.configuration_digest,sp.content_generation,sp.permission_generation,sp.lifecycle_context FROM site_previews sp JOIN publications p ON p.id=sp.publication_id WHERE sp.site_id=$1 ORDER BY sp.id COLLATE "C"`, site)
 	if err != nil {
 		return nil, err
 	}
@@ -199,9 +199,10 @@ func (s *projectSession) listPreviews(site string) (*projectResponse, error) {
 	items := []coreapi.SitePreviewSummary{}
 	for rows.Next() {
 		var id, publication, project, creator string
+		var snapshotNo int
 		var at time.Time
 		var stored previewBasis
-		if err = rows.Scan(&id, &publication, &project, &creator, &at, &stored.configuration, &stored.content, &stored.permission, &stored.lifecycle); err != nil {
+		if err = rows.Scan(&id, &publication, &snapshotNo, &project, &creator, &at, &stored.configuration, &stored.content, &stored.permission, &stored.lifecycle); err != nil {
 			return nil, err
 		}
 		reasons := []coreapi.SitePreviewSummaryStaleReasons{}
@@ -217,7 +218,7 @@ func (s *projectSession) listPreviews(site string) (*projectResponse, error) {
 		if current.lifecycle != stored.lifecycle {
 			reasons = append(reasons, coreapi.SitePreviewSummaryStaleReasonsArchived)
 		}
-		items = append(items, coreapi.SitePreviewSummary{PreviewId: coreapi.Id(id), SiteId: coreapi.Id(site), ProjectId: coreapi.Id(project), PublicationId: coreapi.Id(publication), CreatedAt: at, CreatedByUserId: coreapi.Id(creator), Stale: len(reasons) > 0, StaleReasons: reasons})
+		items = append(items, coreapi.SitePreviewSummary{PreviewId: coreapi.Id(id), SiteId: coreapi.Id(site), ProjectId: coreapi.Id(project), PublicationId: coreapi.Id(publication), SnapshotNo: &snapshotNo, CreatedAt: at, CreatedByUserId: coreapi.Id(creator), Stale: len(reasons) > 0, StaleReasons: reasons})
 	}
 	if err = rows.Err(); err != nil {
 		return nil, err

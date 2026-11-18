@@ -11,7 +11,7 @@ import {
   StatusBadge,
 } from "../patterns/index.ts";
 import { PublicationActivationPanel } from "./PublicationActivationPanel.tsx";
-import { chronologicalIndexMap } from "./sitePublications.ts";
+import { buildSequenceMap, chronologicalIndexMap } from "./sitePublications.ts";
 
 const labels: Record<PublicationBuild["state"], string> = {
   queued: "排队中",
@@ -175,21 +175,28 @@ export function PublicationBuildPanel({
       if (alive.current) setBusy(false);
     }
   };
-  const buildSeq = useMemo(
+  const fallbackBuildSeq = useMemo(
     () => chronologicalIndexMap(items, (item) => item.buildId),
     [items],
+  );
+  const buildSeq = useMemo(
+    () => buildSequenceMap(items, fallbackBuildSeq),
+    [items, fallbackBuildSeq],
   );
   const orderedItems = useMemo(
     () =>
       [...items].sort(
         (a, b) =>
-          (buildSeq.get(b.buildId) ?? 0) - (buildSeq.get(a.buildId) ?? 0),
+          (b.buildNo ?? buildSeq.get(b.buildId) ?? 0) -
+          (a.buildNo ?? buildSeq.get(a.buildId) ?? 0),
       ),
     [items, buildSeq],
   );
   const current =
     orderedItems.find((x) => x.buildId === selected) ?? orderedItems[0];
-  const currentSeq = current ? buildSeq.get(current.buildId) : undefined;
+  const currentSeq = current
+    ? (current.buildNo ?? buildSeq.get(current.buildId))
+    : undefined;
   return (
     <Section
       title="候选构建"
@@ -280,7 +287,7 @@ export function PublicationBuildPanel({
             >
               {orderedItems.map((item) => {
                 const isCurrent = item.buildId === current?.buildId;
-                const number = buildSeq.get(item.buildId);
+                const number = item.buildNo ?? buildSeq.get(item.buildId);
                 return (
                   <div
                     key={item.buildId}

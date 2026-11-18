@@ -1175,3 +1175,35 @@ The new routes and response schemas are additive. `GET /auth/session` and
 Organization rows without changing existing response shapes or session identity.
 Migration 0048 supplies an empty description and initial version for existing rows.
 Apply migration 0048 before starting Core with these routes.
+
+## P2-T070 Site-scoped Publication Snapshot and Build Sequence Numbers (OpenAPI 0.67.0)
+
+OpenAPI 0.67.0 additively exposes authoritative, Site-scoped 1-based monotonic
+sequence numbers (`snapshotNo` / `buildNo`, plus `currentSnapshotNo` /
+`currentBuildNo` / `activeSnapshotNo` / `activeBuildNo`) on `PublicationSnapshot`,
+`PublicationSnapshotDetail`, `PublicationBuild`, `SitePreviewSummary`,
+`SitePreview`, `PublicationHistory` (whose items carry `PublicationSnapshot` and
+`PublicationBuild`), `ActivationComparison` and `RollbackComparison` (via their
+snapshot and build objects), `Site`, `SiteThemeResolution`, and
+`SiteThemeResolutionV2`.
+
+- **Atomic allocation**: `POST /sites/{siteId}/publications` (and
+  `POST /sites/{siteId}/previews` via the shared generator) acquires the Site
+  row lock (`FOR UPDATE`) and assigns `snapshot_no = COALESCE(MAX(snapshot_no), 0) + 1`
+  per `site_id`, guarded by `UNIQUE (site_id, snapshot_no)` and a `BEFORE INSERT`
+  monotonic trigger. `POST .../builds`, `POST .../builds-with-activation`, and
+  `POST .../previews/{previewId}/builds` acquire the Site row lock and assign
+  `build_no = COALESCE(MAX(build_no), 0) + 1` per `site_id`, guarded by
+  `UNIQUE (site_id, build_no)` and `core_publication_build_guard`.
+- **Idempotency & retry invariants**: 24-hour idempotent replay returns the
+  original response with the same `snapshotNo` / `buildNo`. A failed snapshot
+  or build admission before commit consumes no sequence number; a Worker-failed
+  build retains its `buildNo`, and an explicit `retryOf` allocates a new higher
+  `buildNo` rather than reusing the failed build's number.
+- **Immutability & zero artifact drift**: Migration `0049` backfills existing
+  `publications` and `publication_builds` rows per `site_id` ordered by
+  `(created_at, id COLLATE "C")` without altering `manifest`, `effective_theme`,
+  `summary`, or `Publication V1` schemas, and without modifying any existing build
+  ZIP bytes or `ActivePublication` digests. Public anonymous reader responses
+  (`PublicSitePublication`) remain unchanged. See
+  [ADR-052](../docs/adr/ADR-052-entity-id-readability-slugs.md).

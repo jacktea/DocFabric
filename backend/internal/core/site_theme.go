@@ -316,6 +316,7 @@ func (s *projectSession) siteThemeResolution(id string) (*projectResponse, error
 		Preset: preset, Overrides: overrides, EffectiveTokens: effective,
 		Contrast:            contrast,
 		ActivePublicationId: r.site.CurrentPublicationId,
+		ActiveSnapshotNo:    r.site.CurrentSnapshotNo,
 		ActiveTokens:        nullable.NewNullNullable[coreapi.ThemeTokenSet](),
 	}}, nil
 }

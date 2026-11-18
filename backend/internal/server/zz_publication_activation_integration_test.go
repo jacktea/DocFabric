@@ -229,6 +229,9 @@ func TestPublicationActivationIntegration(t *testing.T) {
 	if c.body["current"] != nil || c.body["autoActivate"] != false {
 		t.Fatal("fabricated active/auto")
 	}
+	if c.body["target"].(map[string]any)["snapshotNo"] != float64(1) || c.body["targetBuild"].(map[string]any)["buildNo"] != float64(1) {
+		t.Fatalf("activation comparison missing sequence numbers: %v", c.body)
+	}
 	want(request("GET", base+"/theme/resolution-v2", "axadmin", nil, nil), 200, "")
 	startAudit := scalar(`SELECT count(*)::text FROM core_change_audit WHERE project_id='axp'`)
 	want(request("POST", base+"/builds/"+first+"/activation", "axowner", map[string]any{"confirmed": false, "comparisonToken": c.body["comparisonToken"]}, headers("no-confirm")), 422, "VALIDATION_FAILED")
@@ -248,8 +251,13 @@ func TestPublicationActivationIntegration(t *testing.T) {
 	}
 	theme := request("GET", base+"/theme/resolution-v2", "axowner", nil, nil)
 	want(theme, 200, "")
-	if theme.body["activeBuildId"] != first || theme.body["activeTokens"] == nil {
-		t.Fatal("missing full active theme")
+	if theme.body["activeBuildId"] != first || theme.body["activeTokens"] == nil || theme.body["activeSnapshotNo"] != float64(1) || theme.body["activeBuildNo"] != float64(1) {
+		t.Fatal("missing full active theme or active sequence numbers", theme.body)
+	}
+	siteRead := request("GET", base, "axowner", nil, nil)
+	want(siteRead, 200, "")
+	if siteRead.body["currentSnapshotNo"] != float64(1) {
+		t.Fatalf("expected Site.currentSnapshotNo=1, got %v", siteRead.body["currentSnapshotNo"])
 	}
 	// Queue-time opt-in is explicit and replay/shape safe. No checkbox means no switch.
 	second := autoQueue("no-auto", "axadmin", false)
