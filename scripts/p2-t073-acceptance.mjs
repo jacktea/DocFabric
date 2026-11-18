@@ -655,6 +655,8 @@ export async function verifyContentSlugs({
         {
           confirmed: true,
           comparisonToken: rollback.comparisonToken,
+          policyConfirmed: rollback.policyChanged,
+          reason: "P2-T073 联合验收",
         },
         key(),
       ),
