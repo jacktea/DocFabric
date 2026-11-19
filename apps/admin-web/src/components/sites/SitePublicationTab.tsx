@@ -17,6 +17,7 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -30,6 +31,13 @@ import {
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
+import { InlineAudienceRiskBlock } from "./SiteAccessTab.tsx";
+import {
+  coverageFromFlagged,
+  hasAudienceRiskIssue,
+  riskState,
+} from "./siteAccess.ts";
+import type { SiteAudienceRisk } from "../../services/siteService.ts";
 import {
   chronologicalIndexMap,
   issueLabel,
@@ -55,9 +63,11 @@ const TOKEN_LABELS: Record<string, string> = {
 export function SitePublicationTab({
   site,
   onSiteUpdated,
+  onOpenAccessTab,
 }: {
   site: Tagged<Site>;
   onSiteUpdated?: (updated: Tagged<Site>) => void;
+  onOpenAccessTab?: () => void;
 }) {
   const client: SiteService = useMemo(
     () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
@@ -75,9 +85,14 @@ export function SitePublicationTab({
     null,
   );
   const [confirming, setConfirming] = useState(false);
+  const [pendingRisk, setPendingRisk] = useState<SiteAudienceRisk | null>(null);
+  const [riskLoading, setRiskLoading] = useState(false);
+  const [riskError, setRiskError] = useState<string | null>(null);
+  const [riskAcknowledged, setRiskAcknowledged] = useState(false);
   const [historyNonce, setHistoryNonce] = useState(0);
   const [showManifest, setShowManifest] = useState(false);
   const seq = useRef(0);
+  const riskSeq = useRef(0);
   const activeRef = useRef(activePublication);
   const fallbackSnapshotSeq = useMemo(
     () => chronologicalIndexMap(snapshots, (item) => item.publicationId),
@@ -103,9 +118,11 @@ export function SitePublicationTab({
   // or reloaded view: reusing a previous session's key would replay an older
   // snapshot instead of generating from the current draft context.
   const pendingSnapshotKey = useRef<string | null>(null);
+  const pendingRiskConfirmKey = useRef<string | null>(null);
   const siteId = site.value.siteId;
+  const administrator = site.value.authorization.role === "administrator";
   const canPublish =
-    site.value.authorization.role === "administrator" ||
+    administrator ||
     site.value.ownerUserId === site.value.authorization.principalId;
   const archived = site.value.lifecycle === "archived";
   useEffect(() => {
@@ -194,14 +211,77 @@ export function SitePublicationTab({
       seq.current++;
     };
   }, [load]);
+  const loadPendingRisk = useCallback(async () => {
+    if (site.value.draft.accessMode !== "public") {
+      setPendingRisk(null);
+      setRiskError(null);
+      setRiskLoading(false);
+      return;
+    }
+    const n = ++riskSeq.current;
+    setRiskLoading(true);
+    setRiskError(null);
+    try {
+      const res = await client.audienceRisk(siteId);
+      if (n !== riskSeq.current) return;
+      setPendingRisk(res.value);
+    } catch (e) {
+      if (n !== riskSeq.current) return;
+      setPendingRisk(null);
+      setRiskError(e instanceof Error ? e.message : "检查失败");
+    } finally {
+      if (n === riskSeq.current) setRiskLoading(false);
+    }
+  }, [client, site.value.draft.accessMode, siteId]);
+
   const generate = useCallback(async () => {
     setBusy(true);
     setError(null);
     setIssues([]);
-    pendingSnapshotKey.current ??= `pb-snap-${siteId}-${crypto.randomUUID()}`
-      .replace(/[^A-Za-z0-9_-]/g, "")
-      .slice(0, 128);
+    const riskKind = pendingRisk ? riskState(pendingRisk).kind : null;
+    const mustConfirmRisk =
+      site.value.draft.accessMode === "public" &&
+      (riskKind === "unconfirmed" || riskKind === "stale") &&
+      pendingRisk !== null;
     try {
+      if (mustConfirmRisk) {
+        if (!administrator || !riskAcknowledged) {
+          setBusy(false);
+          return;
+        }
+        pendingRiskConfirmKey.current ??=
+          `pub-risk-${siteId}-${crypto.randomUUID()}`
+            .replace(/[^A-Za-z0-9_-]/g, "")
+            .slice(0, 128);
+        try {
+          await client.confirmAudienceRisk(
+            siteId,
+            coverageFromFlagged(pendingRisk.flagged),
+            pendingRiskConfirmKey.current,
+          );
+          pendingRiskConfirmKey.current = null;
+        } catch (confirmErr) {
+          const cStatus = (confirmErr as Error & { status?: number }).status;
+          if (cStatus !== undefined && cStatus < 500) {
+            pendingRiskConfirmKey.current = null;
+          }
+          setRiskError(
+            confirmErr instanceof Error
+              ? confirmErr.message
+              : "公开风险确认失败",
+          );
+          if (cStatus === 422 || cStatus === 409) {
+            setRiskAcknowledged(false);
+            void loadPendingRisk();
+          }
+          setBusy(false);
+          return;
+        }
+      }
+
+      pendingSnapshotKey.current ??= `pb-snap-${siteId}-${crypto.randomUUID()}`
+        .replace(/[^A-Za-z0-9_-]/g, "")
+        .slice(0, 128);
       const created = await client.createPublication(
         siteId,
         pendingSnapshotKey.current,
@@ -223,13 +303,30 @@ export function SitePublicationTab({
       const status = (e as Error & { status?: number }).status;
       if (status !== undefined && status < 500)
         pendingSnapshotKey.current = null;
+      if (status === 422 && hasAudienceRiskIssue(err.issues)) {
+        // Concurrent exposure change between risk confirmation and snapshot
+        // lock: keep the dialog open and refresh the exact exposure scope.
+        setRiskAcknowledged(false);
+        setConfirming(true);
+        void loadPendingRisk();
+        return;
+      }
       setIssues(err.issues ?? []);
       if (e instanceof Error) setError(e);
       setConfirming(false);
     } finally {
       setBusy(false);
     }
-  }, [client, load, siteId]);
+  }, [
+    administrator,
+    client,
+    load,
+    loadPendingRisk,
+    pendingRisk,
+    riskAcknowledged,
+    site.value.draft.accessMode,
+    siteId,
+  ]);
   const status = (error as (Error & { status?: number }) | null)?.status;
   if (loading)
     return (
@@ -290,7 +387,11 @@ export function SitePublicationTab({
               onClick={() => {
                 setIssues([]);
                 setError(null);
+                setRiskAcknowledged(false);
+                setRiskError(null);
+                pendingRiskConfirmKey.current = null;
                 setConfirming(true);
+                void loadPendingRisk();
               }}
             >
               <ConsoleIcon name="add_photo_alternate" size={15} />
@@ -607,57 +708,107 @@ export function SitePublicationTab({
         onChanged={() => syncActive(false)}
       />
 
-      {confirming ? (
-        <Dialog
-          open={confirming}
-          onOpenChange={(open) => {
-            if (!busy) setConfirming(open);
-          }}
-        >
-          <DialogContent
-            size="md"
-            showCloseButton={!busy}
-            aria-describedby={undefined}
-          >
-            <OverlayFocusRestorer />
-            <DialogHeader>
-              <DialogTitle>确认生成发布快照</DialogTitle>
-              <DialogDescription>
-                将按当前来源、导航、主题与语言策略冻结一份不可变
-                Publication，并固定精确已批准修订。生成不会激活，线上指针保持{" "}
-                {activePublication ? (
-                  <CopyableId
-                    value={activePublication}
-                    label="当前线上快照 ID"
-                    prefix={activeSeq ? `快照 #${activeSeq}` : undefined}
-                    className="align-middle"
-                  />
-                ) : (
-                  "无"
-                )}
-                。
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => setConfirming(false)}
+      {confirming
+        ? (() => {
+            const pendingRiskKind = pendingRisk
+              ? riskState(pendingRisk).kind
+              : null;
+            const needsRiskConfirm =
+              site.value.draft.accessMode === "public" &&
+              (pendingRiskKind === "unconfirmed" ||
+                pendingRiskKind === "stale");
+            const showRiskBody =
+              site.value.draft.accessMode === "public" &&
+              (riskLoading ||
+                riskError !== null ||
+                needsRiskConfirm ||
+                pendingRiskKind === "confirmed");
+            return (
+              <Dialog
+                open={confirming}
+                onOpenChange={(open) => {
+                  if (!busy) setConfirming(open);
+                }}
               >
-                取消
-              </Button>
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={() => void generate()}
-              >
-                {busy ? "生成中…" : "确认生成"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : null}
+                <DialogContent
+                  layout="panel"
+                  size={needsRiskConfirm ? "lg" : "md"}
+                  showCloseButton={!busy}
+                  aria-describedby={undefined}
+                >
+                  <OverlayFocusRestorer />
+                  <DialogHeader>
+                    <DialogTitle>确认生成发布快照</DialogTitle>
+                    <DialogDescription>
+                      将按当前来源、导航、主题与语言策略冻结一份不可变
+                      Publication，并固定精确已批准修订。生成不会激活，线上指针保持{" "}
+                      {activePublication ? (
+                        <CopyableId
+                          value={activePublication}
+                          label="当前线上快照 ID"
+                          prefix={activeSeq ? `快照 #${activeSeq}` : undefined}
+                          className="align-middle"
+                        />
+                      ) : (
+                        "无"
+                      )}
+                      。
+                    </DialogDescription>
+                  </DialogHeader>
+                  {showRiskBody && (
+                    <DialogBody>
+                      <InlineAudienceRiskBlock
+                        risk={pendingRisk}
+                        loading={riskLoading}
+                        error={riskError}
+                        administrator={administrator}
+                        acknowledged={riskAcknowledged}
+                        disabled={busy}
+                        ackId="pub-snapshot-risk-ack"
+                        onAcknowledgeChange={setRiskAcknowledged}
+                        onRetry={() => void loadPendingRisk()}
+                        onOpenAccessTab={
+                          onOpenAccessTab
+                            ? () => {
+                                setConfirming(false);
+                                onOpenAccessTab();
+                              }
+                            : undefined
+                        }
+                      />
+                    </DialogBody>
+                  )}
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => setConfirming(false)}
+                    >
+                      取消
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={
+                        busy ||
+                        riskLoading ||
+                        (needsRiskConfirm &&
+                          (!administrator || !riskAcknowledged))
+                      }
+                      onClick={() => void generate()}
+                    >
+                      {busy
+                        ? "处理中…"
+                        : needsRiskConfirm
+                          ? "确认风险并生成快照"
+                          : "确认生成"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            );
+          })()
+        : null}
     </div>
   );
 }

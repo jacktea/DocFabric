@@ -189,3 +189,38 @@ cookie (ADR-040, unchanged).
 - Session idle timeout, device listing, remember-me and per-session revocation UI are future work.
 - SCIM, group-to-role mapping, JIT and multiple providers per Organization remain out of scope per
   ADR-040.
+
+## Amendment 2026-11-19 — globally unique usernames and eight-character passwords
+
+Users asked for a shorter login identifier than an email address and for a lower password floor.
+This amendment supersedes only the password-length sentence in section 1 and adds the username
+identifier; the account, Organization-scope, session, throttle and administration boundaries above
+remain unchanged.
+
+`users.username` is an optional, globally unique, lowercase login identifier of 3–32 characters
+(`[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]`). It is independent of the generated `users.id` and of the
+optional email. Existing users with an email are backfilled from the email local part, with `-2`,
+`-3`, … suffixes on collision; users without an email remain `NULL` until an administrator assigns
+one. New local accounts accept an explicit username or derive one from the email local part.
+Organization administrators may change it under the same "target belongs only to this Organization"
+boundary as email, status and password. A duplicate explicit username returns 409
+`USERNAME_EXISTS`; a derived name is suffixed automatically.
+
+`POST /auth/login` accepts exactly one of `username` or `email` plus the password. Sending both or
+neither is invalid. Login throttling is keyed by the resolved account identity rather than by the
+submitted identifier, so alternating between username and email shares one lockout bucket; unknown
+identifiers and password-less (OIDC-only) accounts still perform the dummy Argon2id verification and
+return the uniform 401 without creating a throttle row.
+
+The password policy is now 8–256 bytes, no NUL, and not equal (case-insensitively) to the account
+email, display name or username. There are still no composition rules. The admin console shows a
+non-blocking weak/medium/strong hint and recommends mixing letters, digits and symbols, but never
+blocks submission on composition. Argon2id parameters, the generated temporary password, session
+rotation and revocation semantics are unchanged.
+
+Contract: OpenAPI 0.70.0 (additive request/response fields, `username` added and `email` no longer
+required on `PasswordLoginRequest`, password `minLength` 8); data: forward
+`0051_user_usernames.sql` (still 127 tables). The Organization member ETag now covers `username`, so
+ETags minted before the upgrade no longer match and clients re-read the roster. No email
+infrastructure, invitation, verification, self-service registration or OIDC username mapping is
+introduced.

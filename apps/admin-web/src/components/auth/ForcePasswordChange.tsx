@@ -13,6 +13,7 @@ import {
 } from "@docfabric/ui";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import { FormField } from "../patterns/FormField.tsx";
+import { PasswordStrengthHint } from "../patterns/PasswordStrengthHint.tsx";
 
 /**
  * Temporary-password gate (P7-T008). The backend rejects every business
@@ -36,8 +37,8 @@ export const ForcePasswordChange: React.FC = () => {
       confirmRef.current?.focus();
       return;
     }
-    if (newPassword.length < 12) {
-      setError("新密码至少需要 12 个字符。");
+    if (newPassword.length < 8) {
+      setError("新密码至少需要 8 个字符。");
       newPasswordRef.current?.focus();
       return;
     }
@@ -84,7 +85,7 @@ export const ForcePasswordChange: React.FC = () => {
 
             <FormField
               id="force-new-password"
-              label="新密码（至少 12 个字符）"
+              label="新密码（至少 8 个字符）"
               disabled={busy}
             >
               {(controlProps) => (
@@ -94,7 +95,7 @@ export const ForcePasswordChange: React.FC = () => {
                   required
                   type="password"
                   autoComplete="new-password"
-                  minLength={12}
+                  minLength={8}
                   maxLength={256}
                   value={newPassword}
                   disabled={busy}
@@ -102,6 +103,7 @@ export const ForcePasswordChange: React.FC = () => {
                 />
               )}
             </FormField>
+            <PasswordStrengthHint value={newPassword} />
 
             <FormField
               id="force-confirm-password"
@@ -115,7 +117,7 @@ export const ForcePasswordChange: React.FC = () => {
                   required
                   type="password"
                   autoComplete="new-password"
-                  minLength={12}
+                  minLength={8}
                   maxLength={256}
                   value={confirmation}
                   disabled={busy}

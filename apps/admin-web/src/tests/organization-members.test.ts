@@ -353,3 +353,44 @@ test("P7-T002: the only effective project administrator is reported as protected
   assert.equal(explanation.effectiveProjectRole, "administrator");
   assert.equal(explanation.lastAdministrator, true);
 });
+
+test("2026-11-19: fixture usernames are derived, unique and editable", async () => {
+  const service = new FixtureOrganizationMemberService({
+    organizationId: "org-1",
+  });
+  const first = await service.createMember("org-1", {
+    email: "new@example.com",
+    displayName: "New User",
+    initialPassword: "password 1",
+    role: "editor",
+  });
+  assert.equal(first.value.username, "new");
+
+  const second = await service.createMember("org-1", {
+    email: "new@example.org",
+    displayName: "Second New",
+    initialPassword: "password 1",
+    role: "viewer",
+  });
+  assert.equal(second.value.username, "new-2");
+
+  const duplicate = await statusError(() =>
+    service.createMember("org-1", {
+      email: "third@example.com",
+      displayName: "Third",
+      initialPassword: "password 1",
+      username: "new",
+      role: "viewer",
+    }),
+  );
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.code, "USERNAME_EXISTS");
+
+  const updated = await service.updateMember(
+    "org-1",
+    second.value.userId,
+    { username: "second-new" },
+    second.etag,
+  );
+  assert.equal(updated.value.username, "second-new");
+});

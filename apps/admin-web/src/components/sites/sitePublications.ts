@@ -212,12 +212,13 @@ export function summaryRows(summary: PublicationSnapshotSummary): SummaryRow[] {
 /** Human labels for the closed generation-rejection pointers. Unknown
  * pointers fall back to the raw pointer so nothing is silently dropped. */
 const POINTER_LABELS: [RegExp, string][] = [
-  [/^\/accessMode$/, "访问模式受限：受限站点的访问策略契约属后续阶段"],
+  [/^\/accessMode$/, "访问模式受限：当前仅支持公开或受限模式"],
   [/^\/fallbackLocale$/, "回退语言必须等于默认语言"],
   [/^\/productVersionId$/, "产品版本上下文不可用"],
   [/^\/routes$/, "读者路由冲突"],
   [/^\/snippets$/, "Snippet 依赖无法固定（未批准或成环）"],
   [/^\/documents\/([^/]+)\/audience$/, "文档 $1 的 Audience 需管理员风险确认"],
+  [/^\/faqs\/([^/]+)\/audience$/, "FAQ $1 的受众分类需项目管理员风险确认"],
   [/^\/documents\/([^/]+)\/blocks\/(.+)$/, "文档 $1 的引用块 $2 无法固定"],
   [/^\/snippets\/([^/]+)\/revision$/, "Snippet $1 的修订无法固定"],
 ];

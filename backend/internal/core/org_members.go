@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
+	usernames "github.com/jacktea/DocFabric/backend/internal/username"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -28,6 +29,7 @@ type memberProfile struct {
 	UserID      string
 	DisplayName string
 	Email       *string
+	Username    *string
 	Status      string
 	HasPassword bool
 	MustChange  bool
@@ -37,7 +39,8 @@ type memberProfile struct {
 func organizationMemberETag(org string, profile memberProfile) string {
 	payload := strings.Join([]string{
 		"orgmember", org, profile.UserID, profile.DisplayName,
-		derefString(profile.Email), profile.Status, profile.Role,
+		derefString(profile.Email), derefString(profile.Username),
+		profile.Status, profile.Role,
 	}, "\x1f")
 	return `"` + digest(payload) + `"`
 }
@@ -52,6 +55,7 @@ func organizationMember(org string, profile memberProfile, administratorCount in
 	}
 	if includeProfile {
 		member.Email = profile.Email
+		member.Username = profile.Username
 		member.Status = authPtr(coreapi.OrganizationMemberStatus(profile.Status))
 		member.MustChangePassword = authPtr(profile.MustChange)
 		member.HasPassword = authPtr(profile.HasPassword)
@@ -60,7 +64,7 @@ func organizationMember(org string, profile memberProfile, administratorCount in
 }
 
 func loadMemberProfile(ctx context.Context, q rowQuerier, org, user string, forUpdate bool) (*memberProfile, error) {
-	query := `SELECT m.role::text,u.display_name,u.email,u.status,u.must_change_password,
+	query := `SELECT m.role::text,u.display_name,u.email,u.username,u.status,u.must_change_password,
   (u.password_hash IS NOT NULL)
   FROM organization_memberships m JOIN users u ON u.id=m.user_id
   WHERE m.organization_id=$1 AND m.user_id=$2`
@@ -69,8 +73,8 @@ func loadMemberProfile(ctx context.Context, q rowQuerier, org, user string, forU
 	}
 	var profile memberProfile
 	err := q.QueryRow(ctx, query, org, user).Scan(
-		&profile.Role, &profile.DisplayName, &profile.Email, &profile.Status,
-		&profile.MustChange, &profile.HasPassword)
+		&profile.Role, &profile.DisplayName, &profile.Email, &profile.Username,
+		&profile.Status, &profile.MustChange, &profile.HasPassword)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -93,6 +97,30 @@ func (s *projectSession) targetOrganizationCount(user string) (int64, error) {
 	return count, err
 }
 
+// allocateUsername returns an explicit username after a global uniqueness
+// check, or the first free derived candidate. The unique index remains the
+// final authority for concurrent inserts.
+func (s *projectSession) allocateUsername(base string, explicit bool) (string, bool, error) {
+	if explicit {
+		var exists bool
+		if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE username=$1)", base).Scan(&exists); err != nil {
+			return "", false, err
+		}
+		return base, !exists, nil
+	}
+	for suffix := 1; suffix <= 1000; suffix++ {
+		candidate := usernames.Candidate(base, suffix)
+		var exists bool
+		if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM users WHERE username=$1)", candidate).Scan(&exists); err != nil {
+			return "", false, err
+		}
+		if !exists {
+			return candidate, true, nil
+		}
+	}
+	return "", false, nil
+}
+
 func (s *projectSession) listOrganizationMembers(org string, q url.Values) (*projectResponse, error) {
 	if !idPattern.MatchString(org) {
 		return invalid("/organizationId"), nil
@@ -113,7 +141,7 @@ func (s *projectSession) listOrganizationMembers(org string, q url.Values) (*pro
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.tx.Query(s.ctx, `SELECT o.user_id,u.display_name,u.email,u.status,u.must_change_password,
+	rows, err := s.tx.Query(s.ctx, `SELECT o.user_id,u.display_name,u.email,u.username,u.status,u.must_change_password,
   (u.password_hash IS NOT NULL),o.role::text
   FROM organization_memberships o JOIN users u ON u.id=o.user_id
   WHERE o.organization_id=$1 AND ($2='' OR o.user_id COLLATE "C" > $2 COLLATE "C")
@@ -133,7 +161,7 @@ func (s *projectSession) listOrganizationMembers(org string, q url.Values) (*pro
 			break
 		}
 		var profile memberProfile
-		if err := rows.Scan(&profile.UserID, &profile.DisplayName, &profile.Email,
+		if err := rows.Scan(&profile.UserID, &profile.DisplayName, &profile.Email, &profile.Username,
 			&profile.Status, &profile.MustChange, &profile.HasPassword, &profile.Role); err != nil {
 			return nil, err
 		}
@@ -162,7 +190,7 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 	body := s.wire.body
 	for k := range body {
 		switch k {
-		case "userId", "email", "displayName", "initialPassword", "role":
+		case "userId", "email", "displayName", "username", "initialPassword", "role":
 		default:
 			return invalid(""), nil
 		}
@@ -182,7 +210,7 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 		if !idPattern.MatchString(userID) {
 			return invalid("/userId"), nil
 		}
-		if field(body, "displayName") != "" || field(body, "initialPassword") != "" {
+		if field(body, "displayName") != "" || field(body, "initialPassword") != "" || field(body, "username") != "" {
 			return invalid("/userId"), nil
 		}
 		existing, err := loadMemberProfile(s.ctx, s.tx, org, userID, false)
@@ -192,8 +220,12 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 		if existing != nil {
 			return problem("MEMBERSHIP_EXISTS"), nil
 		}
-		var displayName string
-		err = s.tx.QueryRow(s.ctx, "SELECT display_name FROM users WHERE id=$1", userID).Scan(&displayName)
+		var displayName, status string
+		var existingEmail, existingUsername *string
+		var mustChange, hasPassword bool
+		err = s.tx.QueryRow(s.ctx, `SELECT display_name,email,username,status,must_change_password,
+  (password_hash IS NOT NULL) FROM users WHERE id=$1`, userID).
+			Scan(&displayName, &existingEmail, &existingUsername, &status, &mustChange, &hasPassword)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return invalid("/userId"), nil
 		}
@@ -201,7 +233,8 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 			return nil, err
 		}
 		profile = memberProfile{
-			UserID: userID, DisplayName: displayName, Status: "active", Role: memberRole,
+			UserID: userID, DisplayName: displayName, Email: existingEmail, Username: existingUsername,
+			Status: status, HasPassword: hasPassword, MustChange: mustChange, Role: memberRole,
 		}
 	} else {
 		if !validEmail(email) {
@@ -212,7 +245,23 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 			return invalid("/displayName"), nil
 		}
 		initialPassword := field(body, "initialPassword")
-		if !validatePassword(initialPassword, email, displayName) {
+		requestedUsername := usernames.Normalize(field(body, "username"))
+		if requestedUsername != "" && !usernames.Valid(requestedUsername) {
+			return invalid("/username"), nil
+		}
+		base := requestedUsername
+		explicit := base != ""
+		if !explicit {
+			base = usernames.DeriveFromEmail(email)
+		}
+		loginName, allocated, err := s.allocateUsername(base, explicit)
+		if err != nil {
+			return nil, err
+		}
+		if !allocated {
+			return problem("USERNAME_EXISTS"), nil
+		}
+		if !validatePassword(initialPassword, email, displayName, loginName) {
 			return invalid("/initialPassword"), nil
 		}
 		hash, err := hashPassword(initialPassword)
@@ -220,16 +269,20 @@ func (s *projectSession) createOrganizationMember(org string) (*projectResponse,
 			return nil, err
 		}
 		userID = newEntityID("usr")
-		_, err = s.tx.Exec(s.ctx, `INSERT INTO users(id,display_name,email,password_hash,must_change_password,status)
-  VALUES($1,$2,$3,$4,true,'active')`, userID, displayName, email, hash)
+		_, err = s.tx.Exec(s.ctx, `INSERT INTO users(id,display_name,email,username,password_hash,must_change_password,status)
+  VALUES($1,$2,$3,$4,$5,true,'active')`, userID, displayName, email, loginName, hash)
 		if err != nil {
 			if pgUniqueViolation(err) {
+				var pgErr *pgconn.PgError
+				if errors.As(err, &pgErr) && pgErr.ConstraintName == "users_username_unique" {
+					return problem("USERNAME_EXISTS"), nil
+				}
 				return problem("EMAIL_EXISTS"), nil
 			}
 			return nil, err
 		}
 		profile = memberProfile{
-			UserID: userID, DisplayName: displayName, Email: &email,
+			UserID: userID, DisplayName: displayName, Email: &email, Username: &loginName,
 			Status: "active", HasPassword: true, MustChange: true, Role: memberRole,
 		}
 	}
@@ -265,7 +318,7 @@ func (s *projectSession) updateOrganizationMember(org, user string) (*projectRes
 	body := s.wire.body
 	for k := range body {
 		switch k {
-		case "role", "displayName", "email", "status":
+		case "role", "displayName", "email", "username", "status":
 		default:
 			return invalid(""), nil
 		}
@@ -323,6 +376,23 @@ func (s *projectSession) updateOrganizationMember(org, user string) (*projectRes
 		}
 		nextEmail = &normalized
 	}
+	nextUsername := current.Username
+	if _, ok := body["username"]; ok {
+		normalized := usernames.Normalize(field(body, "username"))
+		if !usernames.Valid(normalized) {
+			return invalid("/username"), nil
+		}
+		var exists bool
+		if err := s.tx.QueryRow(s.ctx,
+			"SELECT EXISTS(SELECT 1 FROM users WHERE username=$1 AND id<>$2)",
+			normalized, user).Scan(&exists); err != nil {
+			return nil, err
+		}
+		if exists {
+			return problem("USERNAME_EXISTS"), nil
+		}
+		nextUsername = &normalized
+	}
 	nextStatus := current.Status
 	if _, ok := body["status"]; ok {
 		nextStatus = field(body, "status")
@@ -335,7 +405,8 @@ func (s *projectSession) updateOrganizationMember(org, user string) (*projectRes
 	}
 
 	profileChange := nextDisplayName != current.DisplayName || nextStatus != current.Status ||
-		derefString(nextEmail) != derefString(current.Email)
+		derefString(nextEmail) != derefString(current.Email) ||
+		derefString(nextUsername) != derefString(current.Username)
 	if profileChange {
 		count, err := s.targetOrganizationCount(user)
 		if err != nil {
@@ -356,13 +427,20 @@ func (s *projectSession) updateOrganizationMember(org, user string) (*projectRes
 		}
 	}
 	if profileChange {
-		var emailValue any
+		var emailValue, usernameValue any
 		if nextEmail != nil {
 			emailValue = *nextEmail
 		}
-		if _, err := s.tx.Exec(s.ctx, `UPDATE users SET display_name=$1,email=$2,status=$3,updated_at=clock_timestamp()
-  WHERE id=$4`, nextDisplayName, emailValue, nextStatus, user); err != nil {
+		if nextUsername != nil {
+			usernameValue = *nextUsername
+		}
+		if _, err := s.tx.Exec(s.ctx, `UPDATE users SET display_name=$1,email=$2,username=$3,status=$4,updated_at=clock_timestamp()
+  WHERE id=$5`, nextDisplayName, emailValue, usernameValue, nextStatus, user); err != nil {
 			if pgUniqueViolation(err) {
+				var pgErr *pgconn.PgError
+				if errors.As(err, &pgErr) && pgErr.ConstraintName == "users_username_unique" {
+					return problem("USERNAME_EXISTS"), nil
+				}
 				return problem("EMAIL_EXISTS"), nil
 			}
 			return nil, err
@@ -433,10 +511,8 @@ func (s *projectSession) resetOrganizationMemberPassword(org, user string) (*pro
 	password := supplied
 	if generated {
 		password = randomSecretToken()
-	} else if !validatePassword(password, derefString(profile.Email), profile.DisplayName) {
-		return invalid("/password"), nil
 	}
-	if !validatePassword(password, derefString(profile.Email), profile.DisplayName) {
+	if !validatePassword(password, derefString(profile.Email), profile.DisplayName, derefString(profile.Username)) {
 		return invalid("/password"), nil
 	}
 	hash, err := hashPassword(password)

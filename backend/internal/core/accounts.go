@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/password"
+	usernames "github.com/jacktea/DocFabric/backend/internal/username"
 )
 
 // ADR-043 login throttling and multi-Organization selection policy. Password
@@ -46,8 +47,8 @@ func validEmail(value string) bool {
 	return len(value) >= 3 && len(value) <= 320 && emailPattern.MatchString(value)
 }
 
-func validatePassword(value, email, displayName string) bool {
-	return password.Validate(value, email, displayName)
+func validatePassword(value, email, displayName, username string) bool {
+	return password.Validate(value, email, displayName, username)
 }
 
 func hashPassword(value string) (string, error) {
@@ -70,7 +71,7 @@ func (a *API) tooManyAttempts(retry time.Duration) *projectResponse {
 
 // createPasswordSession inserts one Organization-scoped password session and
 // returns the raw cookie token plus the response representation.
-func (a *API) createPasswordSession(ctx context.Context, tx pgx.Tx, userID, displayName string, email *string, organizationID, organizationName, role string, mustChange bool) (string, coreapi.AuthSession, error) {
+func (a *API) createPasswordSession(ctx context.Context, tx pgx.Tx, userID, displayName string, email, username *string, organizationID, organizationName, role string, mustChange bool) (string, coreapi.AuthSession, error) {
 	token := randomSecretToken()
 	sessionID := newEntityID("sess")
 	var expires time.Time
@@ -87,6 +88,7 @@ func (a *API) createPasswordSession(ctx context.Context, tx pgx.Tx, userID, disp
 		PrincipalId:        coreapi.Id(userID),
 		DisplayName:        displayName,
 		Email:              email,
+		Username:           username,
 		OrganizationId:     coreapi.Id(organizationID),
 		OrganizationName:   authPtr(organizationName),
 		Role:               authPtr(coreapi.PermissionRole(role)),
@@ -101,21 +103,33 @@ type localAccount struct {
 	ID           string
 	DisplayName  string
 	Email        *string
+	Username     *string
 	PasswordHash *string
 	Status       string
 	MustChange   bool
 }
 
-func loadLocalAccount(ctx context.Context, q rowQuerier, byEmail string, forUpdate bool) (*localAccount, error) {
-	query := `SELECT id,display_name,email,password_hash,status,must_change_password
-  FROM users WHERE email=$1`
+type loginIdentifierKind int
+
+const (
+	loginByEmail loginIdentifierKind = iota
+	loginByUsername
+)
+
+func loadLocalAccount(ctx context.Context, q rowQuerier, kind loginIdentifierKind, value string, forUpdate bool) (*localAccount, error) {
+	column := "email"
+	if kind == loginByUsername {
+		column = "username"
+	}
+	query := `SELECT id,display_name,email,username,password_hash,status,must_change_password
+  FROM users WHERE ` + column + `=$1`
 	if forUpdate {
 		query += " FOR UPDATE"
 	}
 	var account localAccount
-	err := q.QueryRow(ctx, query, byEmail).Scan(
-		&account.ID, &account.DisplayName, &account.Email, &account.PasswordHash,
-		&account.Status, &account.MustChange)
+	err := q.QueryRow(ctx, query, value).Scan(
+		&account.ID, &account.DisplayName, &account.Email, &account.Username,
+		&account.PasswordHash, &account.Status, &account.MustChange)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -150,8 +164,10 @@ func loadMemberships(ctx context.Context, q rowQuerier, userID string) ([]member
 	return result, rows.Err()
 }
 
-// passwordLogin is the anonymous email/password entry point. A failed login
-// commits its throttle row through authTx; a successful one clears it.
+// passwordLogin is the anonymous username-or-email/password entry point. A
+// failed login commits its throttle row through authTx; a successful one
+// clears it. The throttle bucket is keyed by the resolved account identity so
+// alternating between username and email cannot bypass the lockout.
 func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage, request *http.Request) (*projectResponse, error) {
 	if a.db == nil {
 		return nil, ErrNotImplemented
@@ -161,22 +177,41 @@ func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage
 	}
 	for key := range body {
 		switch key {
-		case "email", "password", "organizationId":
+		case "email", "username", "password", "organizationId":
 		default:
 			return invalid(""), nil
 		}
 	}
 	email := normalizeEmail(field(body, "email"))
+	loginName := usernames.Normalize(field(body, "username"))
 	plain := field(body, "password")
 	requestedOrganization := field(body, "organizationId")
-	if !validEmail(email) || plain == "" || len(plain) > password.Max {
+	if (email == "") == (loginName == "") {
+		return invalid("/email"), nil
+	}
+	kind := loginByEmail
+	if email != "" {
+		if !validEmail(email) {
+			return invalid("/email"), nil
+		}
+	} else {
+		if !usernames.Valid(loginName) {
+			return invalid("/username"), nil
+		}
+		kind = loginByUsername
+	}
+	identifier := email
+	if kind == loginByUsername {
+		identifier = loginName
+	}
+	if plain == "" || len(plain) > password.Max {
 		return invalid("/email"), nil
 	}
 	if requestedOrganization != "" && !idPattern.MatchString(requestedOrganization) {
 		return invalid("/organizationId"), nil
 	}
 	return a.authTx(ctx, func(tx pgx.Tx) (*projectResponse, error) {
-		account, err := loadLocalAccount(ctx, tx, email, true)
+		account, err := loadLocalAccount(ctx, tx, kind, identifier, true)
 		if err != nil {
 			return nil, err
 		}
@@ -185,7 +220,7 @@ func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage
 			return problem("UNAUTHENTICATED"), nil
 		}
 
-		throttleKey := digest("login\x1f" + email)
+		throttleKey := digest("login\x1fuser\x1f" + account.ID)
 		var failedCount int
 		var windowStarted time.Time
 		var lockedUntil *time.Time
@@ -194,7 +229,7 @@ func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage
 			return nil, err
 		}
 		err = tx.QueryRow(ctx, `SELECT failed_count,window_started_at,locked_until
-  FROM auth_login_throttles WHERE email_hash=$1 FOR UPDATE`, throttleKey).
+  FROM auth_login_throttles WHERE identifier_hash=$1 FOR UPDATE`, throttleKey).
 			Scan(&failedCount, &windowStarted, &lockedUntil)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
@@ -217,9 +252,9 @@ func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage
 				lock = &value
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO auth_login_throttles
-  (email_hash,failed_count,window_started_at,locked_until,updated_at)
+  (identifier_hash,failed_count,window_started_at,locked_until,updated_at)
   VALUES ($1,$2,$3,$4,clock_timestamp())
-  ON CONFLICT (email_hash) DO UPDATE SET
+  ON CONFLICT (identifier_hash) DO UPDATE SET
     failed_count=EXCLUDED.failed_count,
     window_started_at=EXCLUDED.window_started_at,
     locked_until=EXCLUDED.locked_until,
@@ -231,7 +266,7 @@ func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage
 			}
 			return problem("UNAUTHENTICATED"), nil
 		}
-		if _, err := tx.Exec(ctx, "DELETE FROM auth_login_throttles WHERE email_hash=$1", throttleKey); err != nil {
+		if _, err := tx.Exec(ctx, "DELETE FROM auth_login_throttles WHERE identifier_hash=$1", throttleKey); err != nil {
 			return nil, err
 		}
 
@@ -246,7 +281,7 @@ func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage
 			for _, membership := range memberships {
 				if membership.OrganizationID == requestedOrganization {
 					token, session, err := a.createPasswordSession(ctx, tx,
-						account.ID, account.DisplayName, account.Email,
+						account.ID, account.DisplayName, account.Email, account.Username,
 						membership.OrganizationID, membership.OrganizationName,
 						membership.Role, account.MustChange)
 					if err != nil {
@@ -264,7 +299,7 @@ func (a *API) passwordLogin(ctx context.Context, body map[string]json.RawMessage
 		if len(memberships) == 1 {
 			membership := memberships[0]
 			token, session, err := a.createPasswordSession(ctx, tx,
-				account.ID, account.DisplayName, account.Email,
+				account.ID, account.DisplayName, account.Email, account.Username,
 				membership.OrganizationID, membership.OrganizationName,
 				membership.Role, account.MustChange)
 			if err != nil {
@@ -337,10 +372,10 @@ func (a *API) selectLoginOrganization(ctx context.Context, body map[string]json.
 			return nil, err
 		}
 		var displayName, status string
-		var email *string
+		var email, loginName *string
 		var mustChange bool
-		err = tx.QueryRow(ctx, `SELECT display_name,email,status,must_change_password
-  FROM users WHERE id=$1 FOR UPDATE`, userID).Scan(&displayName, &email, &status, &mustChange)
+		err = tx.QueryRow(ctx, `SELECT display_name,email,username,status,must_change_password
+  FROM users WHERE id=$1 FOR UPDATE`, userID).Scan(&displayName, &email, &loginName, &status, &mustChange)
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && status != "active") {
 			return problem("LOGIN_SELECTION_INVALID"), nil
 		}
@@ -358,7 +393,7 @@ func (a *API) selectLoginOrganization(ctx context.Context, body map[string]json.
 			return nil, err
 		}
 		token, session, err := a.createPasswordSession(ctx, tx,
-			userID, displayName, email, organizationID, organizationName, role, mustChange)
+			userID, displayName, email, loginName, organizationID, organizationName, role, mustChange)
 		if err != nil {
 			return nil, err
 		}
@@ -440,14 +475,14 @@ func (s *projectSession) switchAuthOrganization() (*projectResponse, error) {
   WHERE id=$1 AND revoked_at IS NULL`, s.auth.SessionID); err != nil {
 		return nil, err
 	}
-	var email *string
+	var email, loginName *string
 	var displayName string
-	if err := s.tx.QueryRow(s.ctx, "SELECT display_name,email FROM users WHERE id=$1", s.principal).
-		Scan(&displayName, &email); err != nil {
+	if err := s.tx.QueryRow(s.ctx, "SELECT display_name,email,username FROM users WHERE id=$1", s.principal).
+		Scan(&displayName, &email, &loginName); err != nil {
 		return nil, err
 	}
 	token, session, err := s.api.createPasswordSession(s.ctx, s.tx,
-		s.principal, displayName, email, organizationID, organizationName, role, false)
+		s.principal, displayName, email, loginName, organizationID, organizationName, role, false)
 	if err != nil {
 		return nil, err
 	}
@@ -477,9 +512,9 @@ func (s *projectSession) changeAuthPassword() (*projectResponse, error) {
 	}
 	var hash *string
 	var displayName string
-	var email *string
-	err := s.tx.QueryRow(s.ctx, `SELECT password_hash,display_name,email FROM users
-  WHERE id=$1 FOR UPDATE`, s.principal).Scan(&hash, &displayName, &email)
+	var email, loginName *string
+	err := s.tx.QueryRow(s.ctx, `SELECT password_hash,display_name,email,username FROM users
+  WHERE id=$1 FOR UPDATE`, s.principal).Scan(&hash, &displayName, &email, &loginName)
 	if err != nil {
 		return nil, err
 	}
@@ -489,7 +524,7 @@ func (s *projectSession) changeAuthPassword() (*projectResponse, error) {
 	if !verifyPassword(*hash, currentPassword) {
 		return problem("UNAUTHENTICATED"), nil
 	}
-	if !validatePassword(newPassword, derefString(email), displayName) {
+	if !validatePassword(newPassword, derefString(email), displayName, derefString(loginName)) {
 		return invalid("/newPassword"), nil
 	}
 	if newPassword == currentPassword {
@@ -527,6 +562,7 @@ func (s *projectSession) changeAuthPassword() (*projectResponse, error) {
 		PrincipalId:        coreapi.Id(s.principal),
 		DisplayName:        displayName,
 		Email:              email,
+		Username:           loginName,
 		OrganizationId:     coreapi.Id(*s.auth.OrganizationScope),
 		OrganizationName:   authPtr(organizationName),
 		Role:               authPtr(coreapi.PermissionRole(role)),

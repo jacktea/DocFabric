@@ -61,6 +61,7 @@ import {
   type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
+import { PasswordStrengthHint } from "../patterns/PasswordStrengthHint.tsx";
 
 const ROLE_TONE: Record<PermissionRole, StatusTone> = {
   administrator: "success",
@@ -110,6 +111,7 @@ export const OrganizationMembersView: React.FC<
   const [addUserId, setAddUserId] = useState("");
   const [addEmail, setAddEmail] = useState("");
   const [addDisplayName, setAddDisplayName] = useState("");
+  const [addUsername, setAddUsername] = useState("");
   const [addPassword, setAddPassword] = useState("");
   const [addRole, setAddRole] = useState<PermissionRole>("viewer");
   const [addBusy, setAddBusy] = useState(false);
@@ -120,6 +122,7 @@ export const OrganizationMembersView: React.FC<
   );
   const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
+  const [profileUsername, setProfileUsername] = useState("");
   const [profileError, setProfileError] = useState<string | null>(null);
 
   const [resetTarget, setResetTarget] = useState<CoreOrganizationMember | null>(
@@ -331,6 +334,9 @@ export const OrganizationMembersView: React.FC<
           ? {
               email: addEmail.trim(),
               displayName: addDisplayName.trim(),
+              ...(addUsername.trim()
+                ? { username: addUsername.trim().toLowerCase() }
+                : {}),
               initialPassword: addPassword,
               role: addRole,
             }
@@ -343,6 +349,7 @@ export const OrganizationMembersView: React.FC<
       setAddUserId("");
       setAddEmail("");
       setAddDisplayName("");
+      setAddUsername("");
       setAddPassword("");
       setAddRole("viewer");
       flashNotice(
@@ -363,6 +370,7 @@ export const OrganizationMembersView: React.FC<
       setProfileEdit(member);
       setProfileName(member.displayName);
       setProfileEmail(member.email ?? "");
+      setProfileUsername(member.username ?? "");
       setProfileError(null);
     }, 0);
   };
@@ -403,6 +411,9 @@ export const OrganizationMembersView: React.FC<
         {
           displayName: profileName.trim(),
           ...(profileEmail.trim() ? { email: profileEmail.trim() } : {}),
+          ...(profileUsername.trim()
+            ? { username: profileUsername.trim().toLowerCase() }
+            : {}),
         },
         profileEdit.etag,
       );
@@ -471,6 +482,7 @@ export const OrganizationMembersView: React.FC<
               {member.displayName}
             </div>
             <div className="text-xs text-muted-foreground">
+              {member.username ? `@${member.username} · ` : ""}
               {member.email ?? "未设置邮箱"}
             </div>
             <div className="font-mono text-[11px] text-muted-foreground">
@@ -873,6 +885,23 @@ export const OrganizationMembersView: React.FC<
                   </FormField>
 
                   <FormField
+                    id="org-add-username"
+                    label="用户名"
+                    description="可选，3–32 位小写字母、数字或 . _ -；留空则由邮箱前缀自动生成，用于用户名登录。"
+                    disabled={addBusy}
+                  >
+                    {(controlProps) => (
+                      <Input
+                        {...controlProps}
+                        value={addUsername}
+                        disabled={addBusy}
+                        onChange={(event) => setAddUsername(event.target.value)}
+                        placeholder="留空自动生成"
+                      />
+                    )}
+                  </FormField>
+
+                  <FormField
                     id="org-add-display-name"
                     label="姓名"
                     required
@@ -896,41 +925,44 @@ export const OrganizationMembersView: React.FC<
                     id="org-add-password"
                     label="初始密码"
                     required
-                    description="至少 12 个字符；只在此处输入或生成一次，本版本不发送邮件。"
+                    description="至少 8 个字符；只在此处输入或生成一次，本版本不发送邮件。"
                     disabled={addBusy}
                   >
                     {(controlProps) => (
-                      <div className="flex gap-2">
-                        <Input
-                          {...controlProps}
-                          required
-                          type="text"
-                          value={addPassword}
-                          disabled={addBusy}
-                          onChange={(event) =>
-                            setAddPassword(event.target.value)
-                          }
-                          minLength={12}
-                          placeholder="至少 12 个字符"
-                          className="font-mono"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={addBusy}
-                          className="shrink-0"
-                          onClick={() => {
-                            const bytes = new Uint8Array(18);
-                            crypto.getRandomValues(bytes);
-                            setAddPassword(
-                              Array.from(bytes, (byte) =>
-                                byte.toString(36).padStart(2, "0"),
-                              ).join(""),
-                            );
-                          }}
-                        >
-                          生成
-                        </Button>
+                      <div className="space-y-1.5">
+                        <div className="flex gap-2">
+                          <Input
+                            {...controlProps}
+                            required
+                            type="text"
+                            value={addPassword}
+                            disabled={addBusy}
+                            onChange={(event) =>
+                              setAddPassword(event.target.value)
+                            }
+                            minLength={8}
+                            placeholder="至少 8 个字符"
+                            className="font-mono"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={addBusy}
+                            className="shrink-0"
+                            onClick={() => {
+                              const bytes = new Uint8Array(18);
+                              crypto.getRandomValues(bytes);
+                              setAddPassword(
+                                Array.from(bytes, (byte) =>
+                                  byte.toString(36).padStart(2, "0"),
+                                ).join(""),
+                              );
+                            }}
+                          >
+                            生成
+                          </Button>
+                        </div>
+                        <PasswordStrengthHint value={addPassword} />
                       </div>
                     )}
                   </FormField>
@@ -1008,7 +1040,7 @@ export const OrganizationMembersView: React.FC<
                   (addMode === "create"
                     ? !addEmail.trim() ||
                       !addDisplayName.trim() ||
-                      addPassword.length < 12
+                      addPassword.length < 8
                     : !addUserId.trim())
                 }
               >
@@ -1098,6 +1130,22 @@ export const OrganizationMembersView: React.FC<
                   />
                 )}
               </FormField>
+
+              <FormField
+                id="org-profile-edit-username"
+                label="用户名"
+                description="3–32 位小写字母、数字或 . _ -；用于用户名登录，全局唯一。"
+                disabled={rowBusy}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    value={profileUsername}
+                    disabled={rowBusy}
+                    onChange={(event) => setProfileUsername(event.target.value)}
+                  />
+                )}
+              </FormField>
             </DialogBody>
 
             <DialogFooter>
@@ -1181,12 +1229,13 @@ export const OrganizationMembersView: React.FC<
                     value={resetPassword}
                     disabled={rowBusy}
                     onChange={(event) => setResetPassword(event.target.value)}
-                    minLength={resetPassword ? 12 : undefined}
+                    minLength={resetPassword ? 8 : undefined}
                     className="font-mono"
                     placeholder="留空自动生成"
                   />
                 )}
               </FormField>
+              <PasswordStrengthHint value={resetPassword} />
 
               {temporaryPassword && (
                 <Alert variant="success" role="status">

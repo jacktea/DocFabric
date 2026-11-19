@@ -13,6 +13,13 @@ import {
   Button,
   Combobox,
   ConsoleIcon,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Label,
   RadioGroup,
   RadioGroupItem,
@@ -21,6 +28,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   Table,
   TableBody,
   TableCell,
@@ -51,18 +63,15 @@ import type {
 } from "../../services/permissionService.ts";
 import {
   actionLabel,
-  ADMIN_ONLY_ACTIONS,
   blockedReasonLabel,
-  explainSourceLabel,
   FixturePermissionService,
+  higherRole,
   HttpPermissionService,
   MATRIX_ACTIONS,
   MATRIX_ROLES,
-  modeChoicesForScope,
   modeLabel,
   roleLabel,
   scopeKind,
-  sourceExplanation,
 } from "../../services/permissionService.ts";
 import {
   FixtureTeamService,
@@ -83,12 +92,17 @@ import {
 } from "../../services/documentService.ts";
 import {
   AsyncState,
+  ConfirmAction,
   CopyableId,
+  DataTable,
+  FilterToolbar,
   FormField,
+  OverlayFocusRestorer,
   PageHeader,
   PageShell,
   Section,
   StatusBadge,
+  type DataTableColumn,
   type StatusTone,
 } from "../patterns/index.ts";
 import {
@@ -105,7 +119,80 @@ const ROLE_TONE: Record<PermissionRole, StatusTone> = {
   viewer: "neutral",
 };
 
-type ScopeLevel = "project" | "space" | "document";
+const ROLE_DESCRIPTION: Record<PermissionRole, string> = {
+  administrator: "项目全权治理：成员授权、项目管理及站点构建/激活/回滚",
+  reviewer: "内容编校与审批：阅读、编辑、提审及批准修订",
+  editor: "内容创作：阅读、编辑草稿及提交审核",
+  viewer: "只读访问：查看项目内的知识空间与文档",
+};
+
+const ACTION_GROUPS: readonly {
+  title: string;
+  actions: readonly PermissionAction[];
+}[] = [
+  {
+    title: "内容编校",
+    actions: ["read", "edit", "submit_review", "approve"],
+  },
+  {
+    title: "权限与项目管理",
+    actions: ["manage_permissions", "manage_project"],
+  },
+  {
+    title: "站点发布运营（仅项目管理员）",
+    actions: ["build", "activate", "rollback"],
+  },
+];
+
+const SCOPE_MODE_OPTIONS: Record<
+  ScopeLevel,
+  readonly {
+    value: PermissionMode;
+    label: string;
+    badge: string;
+    description: string;
+  }[]
+> = {
+  space: [
+    {
+      value: "inherit",
+      label: "继承项目权限",
+      badge: "默认",
+      description:
+        "所有项目成员按其在项目中的角色自动获得访问权限，也可在下方为个别成员补充更高级别角色。",
+    },
+    {
+      value: "restricted",
+      label: "受限访问",
+      badge: "仅授权成员",
+      description:
+        "普通项目成员无法自动进入该空间；仅项目管理员与下方明确授权的成员/团队可访问。",
+    },
+  ],
+  document: [
+    {
+      value: "inherit",
+      label: "继承上级权限",
+      badge: "默认",
+      description: "按照所属知识空间与项目的权限规则自动计算成员可执行操作。",
+    },
+    {
+      value: "custom",
+      label: "自定义权限",
+      badge: "切断上级继承",
+      description:
+        "切断普通成员的项目与空间继承权限；仅项目管理员与下方明确授权的成员可访问本文档。",
+    },
+  ],
+};
+
+function orgRoleLabel(role: PermissionRole): string {
+  if (role === "administrator") return "组织管理员";
+  return roleLabel(role);
+}
+
+type MainTab = "members" | "scopes";
+type ScopeLevel = "space" | "document";
 
 interface ScopeQuery {
   spaceId?: string;
@@ -119,10 +206,104 @@ interface MembersPermissionsViewProps {
   demo?: boolean;
 }
 
-interface ActionCheckResult {
-  action: string;
-  ok: boolean;
-  detail: string;
+interface TeamGrantSummary {
+  teamId: string;
+  teamName: string;
+  role: PermissionRole;
+  memberCount: number;
+}
+
+interface EditRoleTarget {
+  kind: "user" | "team";
+  id: string;
+  name: string;
+  currentDirectRole: PermissionRole | null;
+  effectiveRole: PermissionRole;
+  teamSummary: string[];
+}
+
+interface RemoveConfirmTarget {
+  kind: "user" | "team";
+  id: string;
+  name: string;
+  teamSummary: string[];
+}
+
+interface ExplainSubject {
+  userId: string;
+  displayName: string;
+  scopeQuery: ScopeQuery;
+  scopeTitle: string;
+}
+
+function actionsForRoleRow(role: PermissionRole, action: PermissionAction) {
+  const row: Record<PermissionRole, PermissionAction[]> = {
+    administrator: [
+      "read",
+      "edit",
+      "submit_review",
+      "approve",
+      "manage_permissions",
+      "manage_project",
+      "build",
+      "activate",
+      "rollback",
+    ],
+    reviewer: ["read", "edit", "submit_review", "approve"],
+    editor: ["read", "edit", "submit_review"],
+    viewer: ["read"],
+  };
+  return row[role].includes(action);
+}
+
+function highestRoleOfView(
+  view: CorePermissionView | null,
+): PermissionRole | null {
+  if (!view) return null;
+  let best: PermissionRole | null = null;
+  for (const src of view.sources) {
+    best = higherRole(best, src.role);
+  }
+  return best;
+}
+
+function scopeModeBadgeText(
+  scope: "space" | "document",
+  mode: PermissionMode,
+): { label: string; tone: StatusTone } {
+  if (scope === "space") {
+    return mode === "restricted"
+      ? { label: "受限访问（仅授权成员可见）", tone: "warning" }
+      : { label: "继承项目权限", tone: "accent" };
+  }
+  return mode === "custom"
+    ? { label: "自定义权限（仅文档直接授权可见）", tone: "warning" }
+    : { label: "继承上级权限", tone: "accent" };
+}
+
+function formatExplainSourceLabel(
+  source: CoreEffectivePermissionExplanation["sources"][number],
+  projectName: string,
+  spaceName?: string,
+  docTitle?: string,
+): string {
+  if (source.kind === "organization") {
+    return `组织准入（${orgRoleLabel(source.role)} · 仅后台准入，不授予项目权限）`;
+  }
+  if (source.kind === "team") {
+    const scopeText =
+      source.scope === "space"
+        ? `空间「${spaceName ?? shortIdentifierHint(source.scopeId)}」`
+        : `项目「${projectName}」`;
+    return `团队「${source.teamName ?? shortIdentifierHint(source.teamId ?? source.scopeId)}」在${scopeText}${source.inherited ? "继承" : "授予"} · ${roleLabel(source.role)}`;
+  }
+  if (source.scope === "document") {
+    return `文档「${docTitle ?? shortIdentifierHint(source.scopeId)}」直接授予 · ${roleLabel(source.role)}`;
+  }
+  if (source.scope === "space") {
+    return `空间「${spaceName ?? shortIdentifierHint(source.scopeId)}」${source.inherited ? "继承" : "直接授予"} · ${roleLabel(source.role)}`;
+  }
+  return `项目「${projectName}」${source.inherited ? "继承" : "直接授予"} · ${roleLabel(source.role)}`;
 }
 
 export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
@@ -131,7 +312,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
   demo = false,
 }) => {
   const demoMode = demo;
-  const baseService = useMemo(
+  const perms = useMemo(
     () =>
       service ??
       (demoMode
@@ -139,63 +320,6 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         : new HttpPermissionService(DEFAULT_API_BASE_URL, NO_HEADERS)),
     [service, demoMode],
   );
-  const [perms, setPerms] = useState<PermissionService>(baseService);
-  useEffect(() => setPerms(baseService), [baseService]);
-
-  const fixtureSpaces = useMemo(
-    () =>
-      perms instanceof FixturePermissionService ? perms.knownSpaces() : [],
-    [perms],
-  );
-  const fixtureDocuments = useMemo(
-    () =>
-      perms instanceof FixturePermissionService ? perms.knownDocuments() : [],
-    [perms],
-  );
-
-  const documentCatalogService = useMemo<DocumentService | null>(
-    () =>
-      perms instanceof FixturePermissionService
-        ? null
-        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
-    [perms, currentProject.id],
-  );
-  const [liveSpaces, setLiveSpaces] = useState<{ id: string; name: string }[]>(
-    [],
-  );
-  const [liveDocuments, setLiveDocuments] = useState<
-    { id: string; title: string; spaceId: string; spaceName: string }[]
-  >([]);
-  const [catalogLoading, setCatalogLoading] = useState(false);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-
-  const [scopeLevel, setScopeLevel] = useState<ScopeLevel>("project");
-  const [spaceId, setSpaceId] = useState("");
-  const [documentId, setDocumentId] = useState("");
-  const [view, setView] = useState<CorePermissionView | null>(null);
-  const [etag, setEtag] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ViewError | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-
-  // 动作检查（GET ?action= → 200/403/422 全部如实呈现）
-  const [checkAction, setCheckAction] = useState<string>("edit");
-  const [checkResult, setCheckResult] = useState<ActionCheckResult | null>(
-    null,
-  );
-
-  // 直接/团队授权表单（提交后由服务器判定权限，不靠前端隐藏）
-  const [grantTarget, setGrantTarget] = useState<"user" | "team">("user");
-  const [grantUser, setGrantUser] = useState("");
-  const [grantTeam, setGrantTeam] = useState("");
-  const [grantRole, setGrantRole] = useState<"remove" | PermissionRole>(
-    "editor",
-  );
-  const [grantMode, setGrantMode] = useState<"" | PermissionMode>("");
-  const [grantBusy, setGrantBusy] = useState(false);
-  const [grantError, setGrantError] = useState<string | null>(null);
-  const [grantErrorCode, setGrantErrorCode] = useState<string | null>(null);
-
   const teamService = useMemo<TeamService>(
     () =>
       demoMode
@@ -212,38 +336,191 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         : new HttpOrganizationMemberService(DEFAULT_API_BASE_URL, NO_HEADERS),
     [demoMode, currentProject.orgId],
   );
+  const documentCatalogService = useMemo<DocumentService | null>(
+    () =>
+      perms instanceof FixturePermissionService
+        ? null
+        : new HttpDocumentService(DEFAULT_API_BASE_URL, NO_HEADERS),
+    [perms, currentProject.id],
+  );
+
+  const fixtureSpaces = useMemo(
+    () =>
+      perms instanceof FixturePermissionService ? perms.knownSpaces() : [],
+    [perms],
+  );
+  const fixtureDocuments = useMemo(
+    () =>
+      perms instanceof FixturePermissionService ? perms.knownDocuments() : [],
+    [perms],
+  );
+
+  // 顶层视图与全局状态
+  const [activeTab, setActiveTab] = useState<MainTab>("members");
+  const [projectView, setProjectView] = useState<CorePermissionView | null>(
+    null,
+  );
+  const [projectEtag, setProjectEtag] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<ViewError | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  // 项目成员名册、组织成员与团队
   const [roster, setRoster] = useState<CoreProjectMember[]>([]);
   const [orgMembers, setOrgMembers] = useState<CoreOrganizationMember[]>([]);
   const [teams, setTeams] = useState<CoreTeamSummary[]>([]);
+  const [rosterLoading, setRosterLoading] = useState(true);
   const [rosterError, setRosterError] = useState<string | null>(null);
 
-  // P7-T002 目标用户解释：只能读取服务器合成结果，不在前端推断来源。
-  const [explainTarget, setExplainTarget] = useState("");
+  // 成员表筛选
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"all" | PermissionRole>("all");
+
+  // 角色说明弹窗
+  const [roleGuideOpen, setRoleGuideOpen] = useState(false);
+
+  // 添加成员 / 团队弹窗
+  const [addOpen, setAddOpen] = useState(false);
+  const [grantTarget, setGrantTarget] = useState<"user" | "team">("user");
+  const [grantUser, setGrantUser] = useState("");
+  const [grantTeam, setGrantTeam] = useState("");
+  const [grantRole, setGrantRole] = useState<PermissionRole>("editor");
+  const [addBusy, setAddBusy] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [addErrorCode, setAddErrorCode] = useState<string | null>(null);
+
+  // 行内修改角色弹窗
+  const [editTarget, setEditTarget] = useState<EditRoleTarget | null>(null);
+  const [editRoleValue, setEditRoleValue] = useState<PermissionRole>("editor");
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editErrorCode, setEditErrorCode] = useState<string | null>(null);
+
+  // 移除直接授权二次确认
+  const [removeTarget, setRemoveTarget] = useState<RemoveConfirmTarget | null>(
+    null,
+  );
+  const [removeBusy, setRemoveBusy] = useState(false);
+
+  // 权限详情抽屉
+  const [explainSubject, setExplainSubject] = useState<ExplainSubject | null>(
+    null,
+  );
   const [explainResult, setExplainResult] =
     useState<CoreEffectivePermissionExplanation | null>(null);
   const [explainBusy, setExplainBusy] = useState(false);
   const [explainError, setExplainError] = useState<string | null>(null);
 
-  const loadSeqRef = useRef(0);
+  // Tab 2：空间与文档权限
+  const [scopeLevel, setScopeLevel] = useState<ScopeLevel>("space");
+  const [spaceId, setSpaceId] = useState("");
+  const [documentId, setDocumentId] = useState("");
+  const [liveSpaces, setLiveSpaces] = useState<{ id: string; name: string }[]>(
+    [],
+  );
+  const [liveDocuments, setLiveDocuments] = useState<
+    { id: string; title: string; spaceId: string; spaceName: string }[]
+  >([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [scopeView, setScopeView] = useState<CorePermissionView | null>(null);
+  const [scopeEtag, setScopeEtag] = useState("");
+  const [scopeLoading, setScopeLoading] = useState(false);
+  const [scopeError, setScopeError] = useState<ViewError | null>(null);
 
+  // 空间/文档访问模式独立配置状态与例外授权表单
+  const [pendingScopeMode, setPendingScopeMode] =
+    useState<PermissionMode>("inherit");
+  const [scopeModeBusy, setScopeModeBusy] = useState(false);
+  const [scopeModeError, setScopeModeError] = useState<string | null>(null);
+  const [scopeGrantTarget, setScopeGrantTarget] = useState<"user" | "team">(
+    "user",
+  );
+  const [scopeGrantUser, setScopeGrantUser] = useState("");
+  const [scopeGrantTeam, setScopeGrantTeam] = useState("");
+  const [scopeGrantRole, setScopeGrantRole] = useState<
+    "remove" | PermissionRole
+  >("editor");
+  const [scopeBusy, setScopeBusy] = useState(false);
+  const [scopeFormError, setScopeFormError] = useState<string | null>(null);
+  const [scopeFormErrorCode, setScopeFormErrorCode] = useState<string | null>(
+    null,
+  );
+
+  // 并发序号锁
+  const loadSeqRef = useRef(0);
+  const rosterSeqRef = useRef(0);
+  const scopeSeqRef = useRef(0);
+  const explainSeqRef = useRef(0);
+
+  const clearPrivateState = useCallback(() => {
+    setProjectView(null);
+    setProjectEtag("");
+    setScopeView(null);
+    setScopeEtag("");
+    setRoster([]);
+    setTeams([]);
+    setOrgMembers([]);
+    setExplainResult(null);
+    setExplainSubject(null);
+  }, []);
+
+  // 切换项目时重置全部本地状态
   useEffect(() => {
-    setScopeLevel("project");
+    setActiveTab("members");
+    setScopeLevel("space");
     setSpaceId("");
     setDocumentId("");
-    setView(null);
-    setEtag("");
+    setSearch("");
+    setRoleFilter("all");
     setError(null);
     setFeedback(null);
-    setCheckResult(null);
-    setGrantError(null);
-    setGrantErrorCode(null);
-    setExplainResult(null);
+    setAddOpen(false);
+    setEditTarget(null);
+    setRemoveTarget(null);
+    setScopeFormError(null);
+    setScopeFormErrorCode(null);
     setExplainError(null);
-  }, [currentProject.id]);
+    clearPrivateState();
+  }, [currentProject.id, clearPrivateState]);
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
+  const flashFeedback = useCallback((message: string) => {
+    setFeedback(message);
+    window.setTimeout(
+      () => setFeedback((cur) => (cur === message ? null : cur)),
+      6000,
+    );
+  }, []);
+
+  // 加载项目级权限视图
+  const loadProjectPermissions = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const tagged = await perms.getPermissions(currentProject.id, {});
+      if (seq !== loadSeqRef.current) return;
+      setProjectView(tagged.value);
+      setProjectEtag(tagged.etag);
+    } catch (err) {
+      if (seq !== loadSeqRef.current) return;
+      if (errorStatus(err) === 401 || errorStatus(err) === 404) {
+        clearPrivateState();
+      } else {
+        setProjectView(null);
+        setProjectEtag("");
+      }
+      setError(viewErrorFrom(err));
+    } finally {
+      if (seq === loadSeqRef.current) setLoading(false);
+    }
+  }, [perms, currentProject.id, clearPrivateState]);
+
+  // 加载/刷新项目成员名册、团队及组织成员
+  const reloadRoster = useCallback(async () => {
+    const seq = ++rosterSeqRef.current;
+    setRosterLoading(true);
+    try {
       const [projectResult, orgResult] = await Promise.allSettled([
         Promise.all([
           teamService.listProjectMembers(currentProject.id, { limit: 100 }),
@@ -251,32 +528,44 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         ]),
         orgMemberService.listMembers(currentProject.orgId, undefined, 100),
       ]);
-      if (cancelled) return;
+      if (seq !== rosterSeqRef.current) return;
       if (projectResult.status === "fulfilled") {
         const [membersPage, teamsPage] = projectResult.value;
         setRoster(membersPage.items);
         setTeams(teamsPage.items);
         setRosterError(null);
       } else {
-        setRoster([]);
-        setTeams([]);
-        setRosterError(
-          projectResult.reason instanceof Error
-            ? projectResult.reason.message
-            : String(projectResult.reason),
-        );
+        const err = projectResult.reason;
+        if (errorStatus(err) === 401 || errorStatus(err) === 404) {
+          clearPrivateState();
+        } else {
+          setRoster([]);
+          setTeams([]);
+        }
+        setRosterError(err instanceof Error ? err.message : String(err));
       }
       if (orgResult.status === "fulfilled") {
         setOrgMembers(orgResult.value.items);
       } else {
         setOrgMembers([]);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [teamService, orgMemberService, currentProject.id, currentProject.orgId]);
+    } finally {
+      if (seq === rosterSeqRef.current) setRosterLoading(false);
+    }
+  }, [
+    teamService,
+    orgMemberService,
+    currentProject.id,
+    currentProject.orgId,
+    clearPrivateState,
+  ]);
 
+  useEffect(() => {
+    void loadProjectPermissions();
+    void reloadRoster();
+  }, [loadProjectPermissions, reloadRoster]);
+
+  // 加载空间与文档目录（供 Tab 2 与权限来源可读名称映射使用）
   useEffect(() => {
     if (!documentCatalogService) {
       setLiveSpaces([]);
@@ -410,6 +699,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     }));
   }, [filteredDocuments]);
 
+  // 用户候选项：组织成员 + 项目成员名册，避免重复
   const userOptions = useMemo(() => {
     const raw: {
       userId: string;
@@ -438,7 +728,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
           userId: member.userId,
           displayName: member.displayName,
           secondary: email,
-          suffix: "组织成员",
+          suffix: "尚未加入项目",
         });
       }
     }
@@ -455,14 +745,6 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
       label: `${labels.get(item.userId) ?? item.displayName}（${item.suffix}）`,
     }));
   }, [roster, orgMembers]);
-
-  const rosterLabels = useMemo(
-    () =>
-      buildDisambiguatedLabels(
-        roster.map((m) => ({ id: m.userId, label: m.displayName })),
-      ),
-    [roster],
-  );
 
   const duplicateRosterNames = useMemo(() => {
     const counts = new Map<string, number>();
@@ -485,194 +767,392 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     [teams],
   );
 
-  useEffect(() => {
-    if (explainTarget && roster.some((m) => m.userId === explainTarget)) return;
-    setExplainTarget(roster[0]?.userId ?? "");
-    setExplainResult(null);
-  }, [roster, explainTarget]);
+  // 从成员来源聚合出“已授权项目团队”摘要
+  const activeTeamGrants = useMemo<TeamGrantSummary[]>(() => {
+    const map = new Map<string, TeamGrantSummary>();
+    for (const member of roster) {
+      for (const source of member.sources) {
+        if (source.kind !== "team" || !source.teamId) continue;
+        const existing = map.get(source.teamId);
+        if (existing) {
+          existing.memberCount += 1;
+        } else {
+          const teamInfo = teams.find((t) => t.teamId === source.teamId);
+          map.set(source.teamId, {
+            teamId: source.teamId,
+            teamName: source.teamName ?? teamInfo?.name ?? source.teamId,
+            role: source.role,
+            memberCount: 1,
+          });
+        }
+      }
+    }
+    return [...map.values()].sort((a, b) =>
+      a.teamName.localeCompare(b.teamName, "zh-CN"),
+    );
+  }, [roster, teams]);
 
-  const scopeQuery: ScopeQuery = useMemo(() => {
-    if (scopeLevel === "document" && documentId.trim()) {
-      return { documentId: documentId.trim() };
+  // 成员过滤
+  const filteredRoster = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return roster.filter((member) => {
+      if (roleFilter !== "all" && member.role !== roleFilter) return false;
+      if (!q) return true;
+      const matchesName = member.displayName.toLowerCase().includes(q);
+      const matchesTeam = member.sources.some(
+        (s) =>
+          s.kind === "team" &&
+          (s.teamName ?? s.teamId ?? "").toLowerCase().includes(q),
+      );
+      return matchesName || matchesTeam;
+    });
+  }, [roster, search, roleFilter]);
+
+  // Tab 2 选中空间或文档的查询参数
+  const selectedScopeQuery: ScopeQuery | null = useMemo(() => {
+    if (scopeLevel === "document") {
+      return documentId.trim() ? { documentId: documentId.trim() } : null;
     }
-    if (scopeLevel === "space" && spaceId.trim()) {
-      return { spaceId: spaceId.trim() };
-    }
-    return {};
+    return spaceId.trim() ? { spaceId: spaceId.trim() } : null;
   }, [scopeLevel, spaceId, documentId]);
 
-  useEffect(() => {
-    setExplainResult(null);
-    setExplainError(null);
-  }, [scopeQuery]);
-
-  const scope = scopeKind(scopeQuery);
-  useEffect(() => {
-    if (scope === "document") setGrantTarget("user");
-  }, [scope]);
-
-  const modeChoices = modeChoicesForScope(scope);
-
-  const load = useCallback(async () => {
-    const seq = ++loadSeqRef.current;
-    setLoading(true);
-    setError(null);
-    setCheckResult(null);
-    try {
-      const tagged = await perms.getPermissions(currentProject.id, scopeQuery);
-      if (seq !== loadSeqRef.current) return;
-      setView(tagged.value);
-      setEtag(tagged.etag);
-    } catch (err) {
-      if (seq !== loadSeqRef.current) return;
-      setView(null);
-      setEtag("");
-      setError(viewErrorFrom(err));
-    } finally {
-      if (seq === loadSeqRef.current) setLoading(false);
+  const loadScopePermissions = useCallback(async () => {
+    if (!selectedScopeQuery) {
+      setScopeView(null);
+      setScopeEtag("");
+      setScopeError(null);
+      setScopeLoading(false);
+      return;
     }
-  }, [perms, currentProject.id, scopeQuery]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const flashFeedback = (message: string) => {
-    setFeedback(message);
-    window.setTimeout(
-      () => setFeedback((cur) => (cur === message ? null : cur)),
-      6000,
-    );
-  };
-
-  const runActionCheck = async () => {
-    setCheckResult(null);
-    setError(null);
+    const seq = ++scopeSeqRef.current;
+    setScopeLoading(true);
+    setScopeError(null);
     try {
-      await perms.getPermissions(currentProject.id, {
-        ...scopeQuery,
-        action: checkAction,
-      });
-      setCheckResult({
-        action: checkAction,
-        ok: true,
-        detail: `服务器允许：当前主体在该作用域具备「${actionLabel(checkAction as PermissionAction)}」动作（HTTP 200）。检查不会执行任何编辑或发布。`,
-      });
-    } catch (err) {
-      const status = (err as { status?: number }).status;
-      setCheckResult({
-        action: checkAction,
-        ok: false,
-        detail:
-          err instanceof Error
-            ? err.message
-            : `检查失败（HTTP ${status ?? "?"}）。`,
-      });
-    }
-  };
-
-  const runPermissionExplanation = async () => {
-    if (!explainTarget || explainBusy) return;
-    setExplainBusy(true);
-    setExplainError(null);
-    setExplainResult(null);
-    try {
-      const explanation = await perms.explainPermissions(
+      const tagged = await perms.getPermissions(
         currentProject.id,
-        explainTarget,
-        scopeQuery,
+        selectedScopeQuery,
       );
-      setExplainResult(explanation);
+      if (seq !== scopeSeqRef.current) return;
+      setScopeView(tagged.value);
+      setScopeEtag(tagged.etag);
+      setPendingScopeMode(tagged.value.mode);
     } catch (err) {
+      if (seq !== scopeSeqRef.current) return;
       if (errorStatus(err) === 401) {
-        setView(null);
-        setExplainResult(null);
-        setError(viewErrorFrom(err));
+        clearPrivateState();
       } else {
-        setExplainError(
-          err instanceof Error ? err.message : "解释请求失败，请稍后重试。",
-        );
+        setScopeView(null);
+        setScopeEtag("");
       }
+      setScopeError(viewErrorFrom(err));
     } finally {
-      setExplainBusy(false);
+      if (seq === scopeSeqRef.current) setScopeLoading(false);
     }
-  };
+  }, [perms, currentProject.id, selectedScopeQuery, clearPrivateState]);
 
-  const submitGrant = async (event: React.FormEvent) => {
+  useEffect(() => {
+    if (scopeLevel === "document") setScopeGrantTarget("user");
+  }, [scopeLevel]);
+
+  useEffect(() => {
+    setScopeModeError(null);
+    setScopeFormError(null);
+    setScopeFormErrorCode(null);
+    void loadScopePermissions();
+  }, [loadScopePermissions]);
+
+  // 打开并查询成员权限详情抽屉
+  const openExplainDrawer = useCallback(
+    async (
+      userId: string,
+      displayName: string,
+      query: ScopeQuery,
+      scopeTitle: string,
+    ) => {
+      const seq = ++explainSeqRef.current;
+      setExplainSubject({ userId, displayName, scopeQuery: query, scopeTitle });
+      setExplainBusy(true);
+      setExplainError(null);
+      setExplainResult(null);
+      try {
+        const result = await perms.explainPermissions(
+          currentProject.id,
+          userId,
+          query,
+        );
+        if (seq !== explainSeqRef.current) return;
+        setExplainResult(result);
+      } catch (err) {
+        if (seq !== explainSeqRef.current) return;
+        if (errorStatus(err) === 401) {
+          clearPrivateState();
+          setError(viewErrorFrom(err));
+        } else {
+          setExplainError(
+            err instanceof Error
+              ? err.message
+              : "暂无法获取该成员的权限详情，请稍后重试。",
+          );
+        }
+      } finally {
+        if (seq === explainSeqRef.current) setExplainBusy(false);
+      }
+    },
+    [perms, currentProject.id, clearPrivateState],
+  );
+
+  // 添加成员 / 团队提交
+  const submitAddMember = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (grantBusy) return;
-    const target = grantTarget === "team" ? grantTeam.trim() : grantUser.trim();
-    if (!target) return;
-    setGrantBusy(true);
-    setGrantError(null);
-    setGrantErrorCode(null);
+    if (addBusy) return;
+    const targetId =
+      grantTarget === "team" ? grantTeam.trim() : grantUser.trim();
+    if (!targetId) return;
+    setAddBusy(true);
+    setAddError(null);
+    setAddErrorCode(null);
     try {
-      const patch = {
-        role: grantRole === "remove" ? null : grantRole,
-        ...(grantMode !== "" && modeChoices.includes(grantMode)
-          ? { mode: grantMode }
-          : {}),
-      };
       const tagged = await perms.updatePermissions(
         currentProject.id,
         grantTarget === "team"
-          ? { ...patch, teamId: target }
-          : { ...patch, userId: target },
-        etag,
-        scopeQuery,
+          ? { teamId: targetId, role: grantRole }
+          : { userId: targetId, role: grantRole },
+        projectEtag,
+        {},
       );
-      setView(tagged.value);
-      setEtag(tagged.etag);
-      const targetDisplayName =
+      setProjectView(tagged.value);
+      setProjectEtag(tagged.etag);
+      const targetName =
         grantTarget === "team"
-          ? (teams.find((t) => t.teamId === target)?.name ?? target)
-          : (userOptions.find((u) => u.userId === target)?.displayName ??
-            target);
+          ? (teams.find((t) => t.teamId === targetId)?.name ?? targetId)
+          : (userOptions.find((u) => u.userId === targetId)?.displayName ??
+            targetId);
+      setAddOpen(false);
+      setGrantUser("");
+      setGrantTeam("");
+      await reloadRoster();
       flashFeedback(
-        grantRole === "remove"
-          ? `已移除 ${targetDisplayName} 在该作用域的直接${grantTarget === "team" ? "团队" : ""}授权（服务器已确认）。移除仅取消该来源，不剥夺其他直接或继承权限。`
-          : `已将${grantTarget === "team" ? `团队 ${targetDisplayName}` : targetDisplayName} 的该作用域直接角色设为「${roleLabel(grantRole)}」（服务器已确认，permission generation 已失效并轮换）。`,
+        `已将${grantTarget === "team" ? `团队「${targetName}」` : targetName}设为「${roleLabel(grantRole)}」。`,
       );
     } catch (err) {
       const status = errorStatus(err);
       if (status === 401 || status === 404) {
-        setView(null);
-        setExplainResult(null);
+        clearPrivateState();
+        setAddOpen(false);
         setError(viewErrorFrom(err));
       } else {
-        setGrantError(err instanceof Error ? err.message : String(err));
-        const code = (err as { code?: string }).code;
-        setGrantErrorCode(code ?? null);
+        setAddError(err instanceof Error ? err.message : String(err));
+        setAddErrorCode((err as { code?: string }).code ?? null);
         if (status === 412) {
-          await load();
-          flashFeedback(
-            "权限表示已被并发修改，已重新加载最新数据，请核对后重试。",
-          );
+          await Promise.all([loadProjectPermissions(), reloadRoster()]);
         }
       }
     } finally {
-      setGrantBusy(false);
+      setAddBusy(false);
     }
   };
 
-  if (loading && !view) {
+  // 行内修改角色提交
+  const submitEditRole = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (editBusy || !editTarget) return;
+    setEditBusy(true);
+    setEditError(null);
+    setEditErrorCode(null);
+    try {
+      const tagged = await perms.updatePermissions(
+        currentProject.id,
+        editTarget.kind === "team"
+          ? { teamId: editTarget.id, role: editRoleValue }
+          : { userId: editTarget.id, role: editRoleValue },
+        projectEtag,
+        {},
+      );
+      setProjectView(tagged.value);
+      setProjectEtag(tagged.etag);
+      const targetName = editTarget.name;
+      const targetKind = editTarget.kind;
+      setEditTarget(null);
+      await reloadRoster();
+      flashFeedback(
+        `已更新${targetKind === "team" ? `团队「${targetName}」` : targetName}的项目角色为「${roleLabel(editRoleValue)}」。`,
+      );
+    } catch (err) {
+      const status = errorStatus(err);
+      if (status === 401 || status === 404) {
+        clearPrivateState();
+        setEditTarget(null);
+        setError(viewErrorFrom(err));
+      } else {
+        setEditError(err instanceof Error ? err.message : String(err));
+        setEditErrorCode((err as { code?: string }).code ?? null);
+        if (status === 412) {
+          await Promise.all([loadProjectPermissions(), reloadRoster()]);
+        }
+      }
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  // 移除直接授权提交
+  const confirmRemoveDirect = async () => {
+    if (removeBusy || !removeTarget) return;
+    setRemoveBusy(true);
+    setError(null);
+    try {
+      const tagged = await perms.updatePermissions(
+        currentProject.id,
+        removeTarget.kind === "team"
+          ? { teamId: removeTarget.id, role: null }
+          : { userId: removeTarget.id, role: null },
+        projectEtag,
+        {},
+      );
+      setProjectView(tagged.value);
+      setProjectEtag(tagged.etag);
+      const removed = removeTarget;
+      setRemoveTarget(null);
+      await reloadRoster();
+      flashFeedback(
+        removed.kind === "team"
+          ? `已移除团队「${removed.name}」在本项目的授权。`
+          : removed.teamSummary.length > 0
+            ? `已移除 ${removed.name} 的个人直接授权（其仍通过团队继承保留对应权限）。`
+            : `已将 ${removed.name} 移出本项目。`,
+      );
+    } catch (err) {
+      const status = errorStatus(err);
+      setRemoveTarget(null);
+      if (status === 401 || status === 404) {
+        clearPrivateState();
+      } else if (status === 412) {
+        await Promise.all([loadProjectPermissions(), reloadRoster()]);
+      }
+      setError(viewErrorFrom(err));
+    } finally {
+      setRemoveBusy(false);
+    }
+  };
+
+  // Tab 2：保存空间或文档的整体访问模式（独立提交，不绑定任何成员）
+  const submitScopeMode = async () => {
+    if (
+      scopeModeBusy ||
+      !selectedScopeQuery ||
+      !scopeView ||
+      pendingScopeMode === scopeView.mode
+    ) {
+      return;
+    }
+    const scope = scopeKind(selectedScopeQuery);
+    setScopeModeBusy(true);
+    setScopeModeError(null);
+    try {
+      const tagged = await perms.updatePermissions(
+        currentProject.id,
+        { mode: pendingScopeMode },
+        scopeEtag,
+        selectedScopeQuery,
+      );
+      setScopeView(tagged.value);
+      setScopeEtag(tagged.etag);
+      setPendingScopeMode(tagged.value.mode);
+      flashFeedback(
+        `已将${scope === "space" ? "空间" : "文档"}「${currentScopeTargetName}」的访问模式调整为「${modeLabel(tagged.value.mode)}」。`,
+      );
+    } catch (err) {
+      const status = errorStatus(err);
+      if (status === 401 || status === 404) {
+        clearPrivateState();
+        setError(viewErrorFrom(err));
+      } else {
+        setScopeModeError(err instanceof Error ? err.message : String(err));
+        if (status === 412) {
+          await loadScopePermissions();
+        }
+      }
+    } finally {
+      setScopeModeBusy(false);
+    }
+  };
+
+  // Tab 2：保存空间或文档内的单个成员/团队例外授权（仅调整该授权对象，不改变整体访问模式）
+  const submitScopeGrant = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (scopeBusy || !selectedScopeQuery) return;
+    const scope = scopeKind(selectedScopeQuery);
+    const targetId =
+      scopeGrantTarget === "team"
+        ? scopeGrantTeam.trim()
+        : scopeGrantUser.trim();
+    if (!targetId) return;
+    setScopeBusy(true);
+    setScopeFormError(null);
+    setScopeFormErrorCode(null);
+    try {
+      const role = scopeGrantRole === "remove" ? null : scopeGrantRole;
+      const tagged = await perms.updatePermissions(
+        currentProject.id,
+        scopeGrantTarget === "team"
+          ? { teamId: targetId, role }
+          : { userId: targetId, role },
+        scopeEtag,
+        selectedScopeQuery,
+      );
+      setScopeView(tagged.value);
+      setScopeEtag(tagged.etag);
+      const targetName =
+        scopeGrantTarget === "team"
+          ? (teams.find((t) => t.teamId === targetId)?.name ?? targetId)
+          : (userOptions.find((u) => u.userId === targetId)?.displayName ??
+            targetId);
+      flashFeedback(
+        scopeGrantRole === "remove"
+          ? `已移除 ${targetName} 在「${currentScopeTargetName}」的例外授权。`
+          : `已将 ${targetName} 在${scope === "space" ? "空间" : "文档"}「${currentScopeTargetName}」的角色设为「${roleLabel(scopeGrantRole)}」。`,
+      );
+    } catch (err) {
+      const status = errorStatus(err);
+      if (status === 401 || status === 404) {
+        clearPrivateState();
+        setError(viewErrorFrom(err));
+      } else {
+        setScopeFormError(err instanceof Error ? err.message : String(err));
+        setScopeFormErrorCode((err as { code?: string }).code ?? null);
+        if (status === 412) {
+          await loadScopePermissions();
+        }
+      }
+    } finally {
+      setScopeBusy(false);
+    }
+  };
+
+  if (loading && !projectView) {
     return (
       <AsyncState
         state="loading"
         variant="page"
-        loadingLabel="正在加载有效权限"
+        loadingLabel="正在加载项目成员与权限…"
       />
     );
   }
 
-  if (error && !view) {
+  if (error && !projectView) {
     return (
       <AsyncState
         state="error"
         variant="page"
         error={error}
         title="无法打开成员与权限"
-        primaryAction={{ label: "重试加载", onClick: () => void load() }}
+        primaryAction={{
+          label: "重试加载",
+          onClick: () => {
+            void loadProjectPermissions();
+            void reloadRoster();
+          },
+        }}
         secondaryAction={{
           label: "重新登录",
           onClick: () => {
@@ -683,313 +1163,210 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
     );
   }
 
-  if (!view) return null;
+  if (!projectView) return null;
 
-  const scopeTitle =
-    scope === "project"
-      ? "项目作用域"
-      : scope === "space"
-        ? "空间作用域"
-        : "文档作用域";
+  const canManageProject = projectView.actions.includes("manage_permissions");
+  const myProjectRole = highestRoleOfView(projectView);
+  const currentScopeTargetName =
+    scopeLevel === "space"
+      ? (spaceNameById.get(spaceId) ?? "知识空间")
+      : (docTitleById.get(documentId) ?? "目标文档");
+  const canManageScope = Boolean(
+    scopeView?.actions.includes("manage_permissions"),
+  );
+
+  const memberColumns: readonly DataTableColumn<CoreProjectMember>[] = [
+    {
+      id: "member",
+      header: "成员",
+      cell: (member) => (
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
+            <ConsoleIcon name="person" size={14} />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-medium text-foreground">
+                {member.displayName}
+              </span>
+              {duplicateRosterNames.has(member.displayName.trim()) && (
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {shortIdentifierHint(member.userId)}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "role",
+      header: "生效角色",
+      cell: (member) => (
+        <StatusBadge tone={ROLE_TONE[member.role]}>
+          {roleLabel(member.role)}
+        </StatusBadge>
+      ),
+    },
+    {
+      id: "sources",
+      header: "授权来源",
+      cell: (member) => (
+        <div className="flex flex-wrap gap-1.5">
+          {member.sources.map((source, index) => (
+            <StatusBadge
+              key={`${source.kind}-${source.teamId ?? index}`}
+              tone={source.kind === "team" ? "info" : "neutral"}
+              variant="outline"
+              className="px-2 py-0 text-[11px]"
+            >
+              {source.kind === "team"
+                ? `团队：${source.teamName ?? shortIdentifierHint(source.teamId ?? "")} · ${roleLabel(source.role)}`
+                : `直接授权 · ${roleLabel(source.role)}`}
+            </StatusBadge>
+          ))}
+        </div>
+      ),
+    },
+    {
+      id: "actions",
+      header: "操作",
+      align: "right",
+      cell: (member) => {
+        const directSource = member.sources.find((s) => s.kind === "direct");
+        const teamSummary = member.sources
+          .filter((s) => s.kind === "team")
+          .map(
+            (s) =>
+              `${s.teamName ?? shortIdentifierHint(s.teamId ?? "")}（${roleLabel(s.role)}）`,
+          );
+        return (
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {canManageProject && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() =>
+                  void openExplainDrawer(
+                    member.userId,
+                    member.displayName,
+                    {},
+                    "项目范围",
+                  )
+                }
+              >
+                权限详情
+              </Button>
+            )}
+            {canManageProject && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  setEditTarget({
+                    kind: "user",
+                    id: member.userId,
+                    name: member.displayName,
+                    currentDirectRole: directSource?.role ?? null,
+                    effectiveRole: member.role,
+                    teamSummary,
+                  });
+                  setEditRoleValue(directSource?.role ?? member.role);
+                  setEditError(null);
+                  setEditErrorCode(null);
+                }}
+              >
+                修改角色
+              </Button>
+            )}
+            {canManageProject && directSource && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="text-destructive hover:text-destructive"
+                onClick={() =>
+                  setRemoveTarget({
+                    kind: "user",
+                    id: member.userId,
+                    name: member.displayName,
+                    teamSummary,
+                  })
+                }
+              >
+                {teamSummary.length > 0 ? "移除直接授权" : "移除"}
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
+
+  const hasActiveMemberFilters = Boolean(search.trim()) || roleFilter !== "all";
 
   return (
     <PageShell as="main">
       <PageHeader
         title="成员与权限"
-        meta={<StatusBadge tone="neutral">{currentProject.code}</StatusBadge>}
-        description={
+        meta={
           <>
-            管理 {currentProject.name}
-            项目内生产协同人员与角色职能。项目授权独立于发布站点读者鉴权；以下有效权限均为
-            <span className="font-semibold text-foreground">
-              服务器合成结果
-            </span>
-            ，角色标签单独不构成授权。
+            <StatusBadge tone="neutral">{currentProject.code}</StatusBadge>
+            {myProjectRole && (
+              <StatusBadge tone={ROLE_TONE[myProjectRole]}>
+                我的角色：{roleLabel(myProjectRole)}
+              </StatusBadge>
+            )}
+          </>
+        }
+        description={`管理 ${currentProject.name} 的项目成员、团队角色与知识空间访问权限。`}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setRoleGuideOpen(true)}
+            >
+              <ConsoleIcon name="menu_book" size={14} />
+              角色说明
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!canManageProject}
+              title={
+                !canManageProject
+                  ? "仅项目管理员可添加或调整项目成员"
+                  : undefined
+              }
+              onClick={() => {
+                setGrantTarget("user");
+                setGrantUser("");
+                setGrantTeam("");
+                setGrantRole("editor");
+                setAddError(null);
+                setAddErrorCode(null);
+                setAddOpen(true);
+              }}
+            >
+              <ConsoleIcon name="person_add" size={14} />
+              添加成员 / 团队
+            </Button>
           </>
         }
       />
 
-      {/* 项目成员名册（listProjectMembers，P7-T001） */}
-      <Section
-        title={
-          <span className="inline-flex items-center gap-1.5">
-            <ConsoleIcon name="group" size={16} className="text-primary" />
-            项目成员名册
-          </span>
-        }
-        description="有效项目角色 = 直接成员 ∪ 团队授权（取最高）；来源分列，移除直接授权不会删除团队继承。"
-        actions={
-          <StatusBadge tone="neutral">
-            {roster.length} 人 · listProjectMembers
-          </StatusBadge>
-        }
-        variant="flush"
-      >
-        {rosterError ? (
-          <div className="p-4">
-            <Alert variant="destructive">
-              <ConsoleIcon name="error" size={16} />
-              <AlertDescription>
-                成员名册不可用：{rosterError}（可直接选择或输入目标授权）
-              </AlertDescription>
-            </Alert>
-          </div>
-        ) : roster.length === 0 ? (
-          <AsyncState
-            state="empty"
-            variant="compact"
-            icon="group"
-            title="暂无可列出的项目成员"
-            description="该项目暂无可列出的成员；团队授权仍可由下方表单直接写入。"
-          />
-        ) : (
-          <ul className="max-h-64 divide-y divide-border overflow-y-auto">
-            {roster.map((member) => (
-              <li
-                key={member.userId}
-                className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-foreground">
-                      {member.displayName}
-                    </span>
-                    {duplicateRosterNames.has(member.displayName.trim()) && (
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {shortIdentifierHint(member.userId)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {member.sources.map((source, index) => (
-                      <StatusBadge
-                        key={`${source.kind}-${source.teamId ?? index}`}
-                        tone={source.kind === "team" ? "info" : "neutral"}
-                        className="px-2 py-0 text-[11px]"
-                      >
-                        {source.kind === "team"
-                          ? `团队 ${source.teamName ?? source.teamId} · ${roleLabel(source.role)}`
-                          : `直接 · ${roleLabel(source.role)}`}
-                      </StatusBadge>
-                    ))}
-                  </div>
-                </div>
-                <StatusBadge tone={ROLE_TONE[member.role]} className="shrink-0">
-                  {roleLabel(member.role)}
-                </StatusBadge>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      {/* P7-T002 目标成员有效权限解释（explainEffectivePermissions） */}
-      <Section
-        title={
-          <span className="inline-flex items-center gap-1.5">
-            <ConsoleIcon name="search" size={16} className="text-primary" />
-            有效权限解释
-          </span>
-        }
-        description="选择目标成员与当前作用域，由服务器解释“为什么拥有这些操作”。组织来源只表示准入，不产生项目角色。"
-        actions={
-          <span className="font-mono text-[11px] text-muted-foreground">
-            explainEffectivePermissions
-          </span>
-        }
-      >
-        {rosterError ? (
-          <Alert variant="destructive">
-            <ConsoleIcon name="error" size={16} />
-            <AlertDescription>
-              无法解释：成员名册不可用（{rosterError}）。
-            </AlertDescription>
-          </Alert>
-        ) : roster.length === 0 ? (
-          <AsyncState
-            state="empty"
-            variant="compact"
-            icon="search"
-            title="暂无可解释的项目成员"
-            description="请先通过下方表单授予项目或空间角色。"
-          />
-        ) : (
-          <div className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="w-full sm:w-64">
-                <FormField id="perm-explain-target" label="目标成员">
-                  {(controlProps) => (
-                    <Select
-                      value={explainTarget || undefined}
-                      onValueChange={setExplainTarget}
-                      disabled={explainBusy}
-                    >
-                      <SelectTrigger
-                        id={controlProps.id}
-                        aria-label="选择要解释权限的成员"
-                        className="w-full"
-                      >
-                        <SelectValue placeholder="选择成员…" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {roster.map((member) => (
-                          <SelectItem key={member.userId} value={member.userId}>
-                            {rosterLabels.get(member.userId) ??
-                              member.displayName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </FormField>
-              </div>
-              <span className="text-xs text-muted-foreground sm:pb-2">
-                作用域：{scopeTitle}
-                {scopeQuery.spaceId
-                  ? ` · ${spaceNameById.get(scopeQuery.spaceId) ?? shortIdentifierHint(scopeQuery.spaceId)}`
-                  : ""}
-                {scopeQuery.documentId
-                  ? ` · ${docTitleById.get(scopeQuery.documentId) ?? shortIdentifierHint(scopeQuery.documentId)}`
-                  : ""}
-              </span>
-              <Button
-                type="button"
-                className="sm:ml-auto"
-                loading={explainBusy}
-                loadingText="解释中…"
-                disabled={!explainTarget || explainBusy}
-                onClick={() => void runPermissionExplanation()}
-              >
-                解释该成员
-              </Button>
-            </div>
-
-            {explainError && (
-              <Alert variant="destructive">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{explainError}</AlertDescription>
-              </Alert>
-            )}
-
-            {explainResult && (
-              <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
-                <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-secondary-foreground">
-                  <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <span>
-                      目标：
-                      <span className="font-medium text-foreground">
-                        {explainResult.displayName}
-                      </span>
-                    </span>
-                    <CopyableId value={explainResult.userId} label="成员 ID" />
-                  </span>
-                  <span>
-                    组织角色：{roleLabel(explainResult.organizationRole)}
-                    <span className="ml-1 text-muted-foreground">
-                      （仅准入，不产生项目操作）
-                    </span>
-                  </span>
-                  <span>
-                    生效项目角色：
-                    <span className="font-medium text-foreground">
-                      {explainResult.effectiveProjectRole
-                        ? roleLabel(explainResult.effectiveProjectRole)
-                        : "无"}
-                    </span>
-                  </span>
-                </div>
-
-                {explainResult.blockedReason && (
-                  <Alert variant="warning" role="status">
-                    <ConsoleIcon name="lock" size={16} />
-                    <AlertDescription>
-                      {blockedReasonLabel(explainResult.blockedReason)}
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                {explainResult.lastAdministrator && (
-                  <Alert variant="destructive" role="status">
-                    <ConsoleIcon name="shield" size={16} />
-                    <AlertDescription>
-                      该成员是最后一名有效项目管理员；服务器会拒绝移除或降级。
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-medium text-muted-foreground">
-                    权限来源
-                  </div>
-                  <ul className="flex flex-wrap gap-1.5">
-                    {explainResult.sources.map((source, index) => {
-                      const scopeLabel =
-                        source.scope === "project" &&
-                        source.scopeId === currentProject.id
-                          ? currentProject.name
-                          : source.scope === "space"
-                            ? spaceNameById.get(source.scopeId)
-                            : source.scope === "document"
-                              ? docTitleById.get(source.scopeId)
-                              : undefined;
-                      return (
-                        <li key={`${source.kind}-${source.scopeId}-${index}`}>
-                          <StatusBadge
-                            tone={
-                              source.kind === "organization"
-                                ? "neutral"
-                                : source.kind === "team"
-                                  ? "info"
-                                  : "success"
-                            }
-                            className="gap-1 px-2 py-0.5 text-[11px]"
-                          >
-                            <span>{explainSourceLabel(source)}</span>
-                            <span>
-                              ·{" "}
-                              {scopeLabel ??
-                                shortIdentifierHint(source.scopeId)}
-                            </span>
-                            {source.kind !== "organization" && (
-                              <span>· {roleLabel(source.role)}</span>
-                            )}
-                            {source.inherited && <span>· 继承</span>}
-                          </StatusBadge>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-secondary-foreground">
-                  <span>生效操作：</span>
-                  {explainResult.effectiveActions.length === 0 ? (
-                    <span className="text-muted-foreground">无</span>
-                  ) : (
-                    explainResult.effectiveActions.map((action) => (
-                      <Badge
-                        key={action}
-                        variant="outline"
-                        className="px-2 py-0 text-[11px]"
-                      >
-                        {actionLabel(action)}
-                      </Badge>
-                    ))
-                  )}
-                </div>
-
-                {explainResult.directRole && (
-                  <p className="text-[11px] text-muted-foreground">
-                    当前作用域存在直接授权（
-                    {roleLabel(explainResult.directRole)}
-                    ）。移除直接授权只会取消该来源；团队继承和其他范围来源仍按服务器结果生效。
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </Section>
+      {!canManageProject && (
+        <Alert role="status">
+          <ConsoleIcon name="lock" size={16} />
+          <AlertDescription>
+            当前账号仅支持查看项目成员；如需添加成员或修改权限角色，请联系项目管理员。
+          </AlertDescription>
+        </Alert>
+      )}
 
       {error && (
         <Alert variant="destructive">
@@ -1000,7 +1377,10 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
               type="button"
               size="xs"
               variant="outline"
-              onClick={() => void load()}
+              onClick={() => {
+                void loadProjectPermissions();
+                void reloadRoster();
+              }}
             >
               重新加载
             </Button>
@@ -1015,427 +1395,855 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
-        {/* 左列：生效权限检查器与授权管理 */}
-        <div className="space-y-5 xl:col-span-2">
+      <Tabs
+        value={activeTab}
+        onValueChange={(next) => setActiveTab(next as MainTab)}
+      >
+        <TabsList aria-label="成员与权限分类">
+          <TabsTrigger value="members">项目成员（{roster.length}）</TabsTrigger>
+          <TabsTrigger value="scopes">空间与文档权限</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="members" className="mt-4 space-y-5">
+          <FilterToolbar
+            searchValue={search}
+            onSearchChange={setSearch}
+            searchAriaLabel="搜索项目成员或团队"
+            searchPlaceholder="按成员姓名或团队名称搜索…"
+            hasActiveFilters={hasActiveMemberFilters}
+            onReset={() => {
+              setSearch("");
+              setRoleFilter("all");
+            }}
+            resetLabel="清除筛选"
+            filters={[
+              {
+                id: "member-role-filter",
+                label: "按角色筛选",
+                value: roleFilter,
+                onChange: (value) =>
+                  setRoleFilter(value as "all" | PermissionRole),
+                options: [
+                  { value: "all", label: "全部角色" },
+                  ...MATRIX_ROLES.map((role) => ({
+                    value: role,
+                    label: roleLabel(role),
+                  })),
+                ],
+              },
+            ]}
+            extraFilters={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={rosterLoading}
+                onClick={() => {
+                  void loadProjectPermissions();
+                  void reloadRoster();
+                }}
+              >
+                <ConsoleIcon name="refresh" size={14} />
+                刷新
+              </Button>
+            }
+          />
+
           <Section
             title={
               <span className="inline-flex items-center gap-1.5">
-                <ConsoleIcon
-                  name="shield_person"
-                  size={16}
-                  className="text-primary"
-                />
-                生效权限检查器（当前主体）
+                <ConsoleIcon name="group" size={16} className="text-primary" />
+                项目成员
               </span>
             }
+            description="成员最终角色取个人直接授权与所属团队授权中的最高级别；移除个人直接授权不会取消团队继承。"
+            variant="flush"
+          >
+            <DataTable
+              ariaLabel="项目成员列表"
+              columns={memberColumns}
+              rows={filteredRoster}
+              getRowKey={(member) => member.userId}
+              loading={rosterLoading && roster.length === 0}
+              loadingLabel="正在加载项目成员…"
+              error={rosterError ? viewErrorFrom(rosterError) : null}
+              onRetry={() => void reloadRoster()}
+              filtered={hasActiveMemberFilters && roster.length > 0}
+              emptyTitle="暂无项目成员"
+              emptyDescription="点击右上角「添加成员 / 团队」即可将组织成员或团队加入本项目。"
+              emptyAction={
+                canManageProject
+                  ? {
+                      label: "添加成员 / 团队",
+                      onClick: () => {
+                        setGrantTarget("user");
+                        setAddOpen(true);
+                      },
+                    }
+                  : undefined
+              }
+              noResultsTitle="没有匹配的成员"
+              noResultsDescription="请尝试调整搜索关键字或角色筛选条件。"
+              onResetFilters={() => {
+                setSearch("");
+                setRoleFilter("all");
+              }}
+            />
+          </Section>
+
+          {activeTeamGrants.length > 0 && (
+            <Section
+              title={
+                <span className="inline-flex items-center gap-1.5">
+                  <ConsoleIcon
+                    name="verified_user"
+                    size={16}
+                    className="text-primary"
+                  />
+                  已授权团队（{activeTeamGrants.length}）
+                </span>
+              }
+              description="团队成员在组织内调整后，项目访问权限将自动同步生效。"
+              variant="flush"
+            >
+              <ul className="divide-y divide-border">
+                {activeTeamGrants.map((teamGrant) => (
+                  <li
+                    key={teamGrant.teamId}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-foreground">
+                          {teamGrant.teamName}
+                        </span>
+                        <StatusBadge tone={ROLE_TONE[teamGrant.role]}>
+                          {roleLabel(teamGrant.role)}
+                        </StatusBadge>
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        当前为 {teamGrant.memberCount} 位成员提供此角色权限
+                      </p>
+                    </div>
+                    {canManageProject && (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={() => {
+                            setEditTarget({
+                              kind: "team",
+                              id: teamGrant.teamId,
+                              name: teamGrant.teamName,
+                              currentDirectRole: teamGrant.role,
+                              effectiveRole: teamGrant.role,
+                              teamSummary: [],
+                            });
+                            setEditRoleValue(teamGrant.role);
+                            setEditError(null);
+                            setEditErrorCode(null);
+                          }}
+                        >
+                          修改角色
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() =>
+                            setRemoveTarget({
+                              kind: "team",
+                              id: teamGrant.teamId,
+                              name: teamGrant.teamName,
+                              teamSummary: [],
+                            })
+                          }
+                        >
+                          移除团队
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </TabsContent>
+
+        <TabsContent value="scopes" className="mt-4 space-y-5">
+          <Section
+            title="空间与文档权限覆盖"
+            description="默认情况下，知识空间和文档自动继承项目角色。如需将某个空间设为受限，或为单篇文档配置例外权限，请先选择目标。"
           >
             <div className="space-y-4">
-              <Tabs
+              <RadioGroup
                 value={scopeLevel}
-                onValueChange={(nextLevel) => {
-                  const level = nextLevel as ScopeLevel;
-                  setScopeLevel(level);
-                  setGrantMode("");
-                  setGrantError(null);
-                  setGrantErrorCode(null);
-                  setCheckResult(null);
-                }}
+                onValueChange={(val) => setScopeLevel(val as ScopeLevel)}
+                aria-label="选择权限配置范围"
+                className="flex flex-wrap items-center gap-4"
               >
-                <TabsList aria-label="权限作用域">
-                  <TabsTrigger value="project">项目作用域</TabsTrigger>
-                  <TabsTrigger value="space">空间作用域</TabsTrigger>
-                  <TabsTrigger value="document">文档作用域</TabsTrigger>
-                </TabsList>
-                <TabsContent value="project" className="sr-only" />
-                <TabsContent value="space" className="sr-only" />
-                <TabsContent value="document" className="sr-only" />
-              </Tabs>
+                <div className="flex items-center gap-2">
+                  <RadioGroupItem value="space" id="scope-level-space" />
+                  <Label
+                    htmlFor="scope-level-space"
+                    className="cursor-pointer text-sm font-medium"
+                  >
+                    知识空间权限
+                  </Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <RadioGroupItem value="document" id="scope-level-document" />
+                  <Label
+                    htmlFor="scope-level-document"
+                    className="cursor-pointer text-sm font-medium"
+                  >
+                    单篇文档权限
+                  </Label>
+                </div>
+              </RadioGroup>
 
-              {(scopeLevel === "space" || scopeLevel === "document") && (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <FormField
+                  id="perm-space-id"
+                  label="知识空间"
+                  description={
+                    scopeLevel === "document"
+                      ? "可选：先选知识空间以缩小文档列表范围。"
+                      : "选择要设置访问模式或例外授权的知识空间。"
+                  }
+                >
+                  {(controlProps) => (
+                    <Combobox
+                      id={controlProps.id}
+                      aria-describedby={controlProps["aria-describedby"]}
+                      options={spaceComboboxOptions}
+                      value={spaceId}
+                      onValueChange={(nextSpaceId) => {
+                        setSpaceId(nextSpaceId);
+                        if (
+                          scopeLevel === "document" &&
+                          nextSpaceId &&
+                          documentId
+                        ) {
+                          const selectedDoc = availableDocuments.find(
+                            (doc) => doc.id === documentId,
+                          );
+                          if (
+                            selectedDoc &&
+                            selectedDoc.spaceId !== nextSpaceId
+                          ) {
+                            setDocumentId("");
+                          }
+                        }
+                      }}
+                      allowClear
+                      clearLabel="清除已选知识空间"
+                      placeholder="请选择知识空间…"
+                      searchPlaceholder="搜索知识空间…"
+                      emptyText={
+                        catalogLoading
+                          ? "正在加载知识空间…"
+                          : "暂无可用知识空间"
+                      }
+                      loading={catalogLoading}
+                    />
+                  )}
+                </FormField>
+
+                {scopeLevel === "document" && (
                   <FormField
-                    id="perm-space-id"
-                    label="知识空间"
-                    description={
-                      scopeLevel === "document"
-                        ? "可选：先选知识空间可缩小目标文档范围。"
-                        : "选择要检查或配置直接授权的知识空间。"
-                    }
+                    id="perm-document-id"
+                    label="目标文档"
+                    description="选择需要单独控制访问模式或例外成员权限的文档。"
                   >
                     {(controlProps) => (
                       <Combobox
                         id={controlProps.id}
                         aria-describedby={controlProps["aria-describedby"]}
-                        options={spaceComboboxOptions}
-                        value={spaceId}
-                        onValueChange={(nextSpaceId) => {
-                          setSpaceId(nextSpaceId);
-                          if (
-                            scopeLevel === "document" &&
-                            nextSpaceId &&
-                            documentId
-                          ) {
-                            const selectedDoc = availableDocuments.find(
-                              (doc) => doc.id === documentId,
-                            );
-                            if (
-                              selectedDoc &&
-                              selectedDoc.spaceId !== nextSpaceId
-                            ) {
-                              setDocumentId("");
-                            }
-                          }
-                        }}
+                        options={documentComboboxOptions}
+                        value={documentId}
+                        onValueChange={(nextDocId) => setDocumentId(nextDocId)}
                         allowClear
-                        clearLabel="清除已选知识空间"
-                        placeholder="选择知识空间（留空表示项目作用域）…"
-                        searchPlaceholder="搜索知识空间…"
+                        clearLabel="清除已选文档"
+                        placeholder="请搜索并选择目标文档…"
+                        searchPlaceholder="按文档标题搜索…"
                         emptyText={
                           catalogLoading
-                            ? "正在加载知识空间…"
-                            : "暂无可用知识空间"
+                            ? "正在加载文档目录…"
+                            : catalogError
+                              ? "文档目录暂不可用，请稍后重试"
+                              : "没有可选文档"
                         }
                         loading={catalogLoading}
                       />
                     )}
                   </FormField>
-
-                  {scopeLevel === "document" && (
-                    <FormField
-                      id="perm-document-id"
-                      label="目标文档"
-                      description="选择要查询或配置权限的文档；跨作用域/不可见目标与缺失目标由服务器返回 404。"
-                    >
-                      {(controlProps) => (
-                        <Combobox
-                          id={controlProps.id}
-                          aria-describedby={controlProps["aria-describedby"]}
-                          options={documentComboboxOptions}
-                          value={documentId}
-                          onValueChange={(nextDocId) => {
-                            setDocumentId(nextDocId);
-                          }}
-                          allowClear
-                          clearLabel="清除已选文档"
-                          placeholder="选择或搜索目标文档…"
-                          searchPlaceholder="按文档标题搜索…"
-                          emptyText={
-                            catalogLoading
-                              ? "正在加载文档目录…"
-                              : catalogError
-                                ? "文档目录不可用，请重试"
-                                : "没有可选文档"
-                          }
-                          loading={catalogLoading}
-                        />
-                      )}
-                    </FormField>
-                  )}
-                </div>
-              )}
-
-              {/* 生效视图 */}
-              <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
-                    <span>{scopeTitle}</span>
-                    {scope !== "project" && view.spaceId && (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
-                        <span>
-                          {spaceNameById.get(view.spaceId) ?? "知识空间"}
-                        </span>
-                        <CopyableId value={view.spaceId} label="空间 ID" />
-                      </span>
-                    )}
-                    {scope === "document" && view.documentId && (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
-                        <span>
-                          {docTitleById.get(view.documentId) ?? "目标文档"}
-                        </span>
-                        <CopyableId value={view.documentId} label="文档 ID" />
-                      </span>
-                    )}
-                  </div>
-                  <StatusBadge
-                    tone={
-                      scope === "project"
-                        ? "neutral"
-                        : view.mode === "inherit"
-                          ? "accent"
-                          : "warning"
-                    }
-                  >
-                    {scope === "project"
-                      ? "模式固定：继承"
-                      : `${scope === "space" ? "空间模式" : "文档模式"}：${modeLabel(view.mode)}`}
-                  </StatusBadge>
-                </div>
-
-                <div>
-                  <p className="mb-1.5 text-[11px] text-muted-foreground">
-                    生效动作（服务器合成，已排序）
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {view.actions.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">
-                        无任何生效动作（操作者自身直接授权已被移除的确认表示）。
-                      </span>
-                    ) : (
-                      view.actions.map((action) => (
-                        <StatusBadge
-                          key={action}
-                          tone={
-                            ADMIN_ONLY_ACTIONS.includes(action)
-                              ? "info"
-                              : "neutral"
-                          }
-                          variant={
-                            ADMIN_ONLY_ACTIONS.includes(action)
-                              ? "info"
-                              : "outline"
-                          }
-                          className="gap-1.5 px-2 py-0.5 text-[11px]"
-                        >
-                          <span>{actionLabel(action)}</span>
-                          <span className="font-mono text-[10px]">
-                            {action}
-                          </span>
-                        </StatusBadge>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="mb-1.5 text-[11px] text-muted-foreground">
-                    权限来源（scope / role / 直接或继承）
-                  </p>
-                  {view.sources.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
-                      无适用来源。
-                    </p>
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="hover:bg-transparent">
-                          <TableHead>来源</TableHead>
-                          <TableHead>范围 ID</TableHead>
-                          <TableHead>角色</TableHead>
-                          <TableHead>类型</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {view.sources.map((source) => (
-                          <TableRow
-                            key={`${source.scope}-${source.scopeId}-${source.role}`}
-                          >
-                            <TableCell className="text-foreground">
-                              {sourceExplanation(source)}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              <CopyableId
-                                value={source.scopeId}
-                                label="范围 ID"
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <StatusBadge tone={ROLE_TONE[source.role]}>
-                                {roleLabel(source.role)}
-                              </StatusBadge>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {source.inherited ? "继承" : "直接"}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </div>
-              </div>
-
-              {/* 动作检查 */}
-              <div className="space-y-2.5 border-t border-border pt-4">
-                <p className="text-xs font-semibold text-foreground">
-                  显式动作检查（GET ?action=；可见但不足 → 403）
-                </p>
-                <div className="flex flex-wrap items-end gap-2.5">
-                  <div className="w-56">
-                    <FormField id="perm-check-action" label="检查动作">
-                      {(controlProps) => (
-                        <Select
-                          value={checkAction}
-                          onValueChange={setCheckAction}
-                        >
-                          <SelectTrigger
-                            id={controlProps.id}
-                            size="sm"
-                            className="w-full"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {MATRIX_ACTIONS.map((action) => (
-                              <SelectItem key={action} value={action}>
-                                {actionLabel(action)} ({action})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
-                    </FormField>
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => void runActionCheck()}
-                  >
-                    检查动作
-                  </Button>
-                </div>
-
-                {checkResult && (
-                  <Alert
-                    variant={checkResult.ok ? "success" : "destructive"}
-                    role="status"
-                  >
-                    <ConsoleIcon
-                      name={checkResult.ok ? "check_circle" : "error"}
-                      size={16}
-                    />
-                    <AlertDescription>{checkResult.detail}</AlertDescription>
-                  </Alert>
                 )}
               </div>
             </div>
           </Section>
 
-          {/* 直接授权管理 */}
-          <Section
-            title={
-              <span className="inline-flex items-center gap-1.5">
-                <ConsoleIcon
-                  name="verified_user"
-                  size={16}
-                  className="text-primary"
-                />
-                直接 / 团队授权管理（updatePermissions）
-              </span>
-            }
-            description={
-              <>
-                设置或移除一个直接用户或团队授权，可同时显式切换作用域访问模式。团队授权是独立来源，移除直接授权不会删除团队继承；提交后由
-                <span className="font-semibold text-foreground">
-                  服务器判定权限
-                </span>
-                （403/409/412 如实反馈）；成功返回操作者更新后的自身生效视图。
-              </>
-            }
+          {!selectedScopeQuery ? (
+            <AsyncState
+              state="empty"
+              variant="compact"
+              icon="shield"
+              title={
+                scopeLevel === "space"
+                  ? "请先选择一个知识空间"
+                  : "请先选择一篇目标文档"
+              }
+              description="选中目标后，即可调整其访问模式、单独授权成员，或排查具体成员在此范围的生效权限。"
+            />
+          ) : scopeLoading && !scopeView ? (
+            <AsyncState
+              state="loading"
+              variant="compact"
+              loadingLabel="正在读取目标范围权限配置…"
+            />
+          ) : scopeError && !scopeView ? (
+            <AsyncState
+              state="error"
+              variant="compact"
+              error={scopeError}
+              title="无法读取该目标的权限配置"
+              primaryAction={{
+                label: "重试加载",
+                onClick: () => void loadScopePermissions(),
+              }}
+            />
+          ) : scopeView ? (
+            <div className="space-y-5">
+              {/* 目标抬头 */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 sm:px-5">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <ConsoleIcon
+                    name={scopeLevel === "space" ? "folder" : "article"}
+                    size={16}
+                    className="shrink-0 text-primary"
+                  />
+                  <span className="font-semibold text-foreground">
+                    {currentScopeTargetName}
+                  </span>
+                  <CopyableId
+                    value={
+                      scopeLevel === "document"
+                        ? (scopeView.documentId ?? documentId)
+                        : (scopeView.spaceId ?? spaceId)
+                    }
+                    label={scopeLevel === "document" ? "文档 ID" : "空间 ID"}
+                    truncate={{ head: 8, tail: 4 }}
+                  />
+                </div>
+                <StatusBadge
+                  tone={scopeModeBadgeText(scopeLevel, scopeView.mode).tone}
+                >
+                  {scopeModeBadgeText(scopeLevel, scopeView.mode).label}
+                </StatusBadge>
+              </div>
+
+              {/* 区块 1：整体访问模式（作用于整个空间或整篇文档，与个人授权无关） */}
+              <Section
+                title={
+                  scopeLevel === "space"
+                    ? `空间访问模式（作用于整个空间「${currentScopeTargetName}」）`
+                    : `文档访问模式（作用于整篇文档「${currentScopeTargetName}」）`
+                }
+                description={
+                  scopeLevel === "space"
+                    ? "此设置决定整个空间对普通项目成员的基础可见性，不针对单个成员。"
+                    : "此设置决定整篇文档是否继承上级权限，不针对单个成员。"
+                }
+              >
+                {scopeModeError && (
+                  <Alert variant="destructive" className="mb-4">
+                    <ConsoleIcon name="error" size={16} />
+                    <AlertDescription>{scopeModeError}</AlertDescription>
+                  </Alert>
+                )}
+
+                <RadioGroup
+                  value={pendingScopeMode}
+                  onValueChange={(val) => {
+                    if (canManageScope && !scopeModeBusy) {
+                      setPendingScopeMode(val as PermissionMode);
+                      setScopeModeError(null);
+                    }
+                  }}
+                  aria-label="选择访问模式"
+                  className="grid gap-3 sm:grid-cols-2"
+                >
+                  {SCOPE_MODE_OPTIONS[scopeLevel].map((option) => {
+                    const selected = pendingScopeMode === option.value;
+                    const savedActive = scopeView.mode === option.value;
+                    const inputId = `scope-mode-card-${scopeLevel}-${option.value}`;
+                    return (
+                      <Label
+                        key={option.value}
+                        htmlFor={inputId}
+                        className={cn(
+                          "flex flex-col items-stretch gap-0 rounded-xl border p-4 font-normal transition-colors",
+                          canManageScope && !scopeModeBusy
+                            ? "cursor-pointer hover:border-primary/40"
+                            : "cursor-not-allowed opacity-75",
+                          selected
+                            ? "border-primary/50 bg-accent/40 ring-1 ring-primary/30"
+                            : "border-border bg-surface",
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <RadioGroupItem
+                              id={inputId}
+                              value={option.value}
+                              disabled={!canManageScope || scopeModeBusy}
+                            />
+                            <span className="text-sm font-semibold text-foreground">
+                              {option.label}
+                            </span>
+                            <StatusBadge
+                              tone={
+                                option.value === "inherit"
+                                  ? "neutral"
+                                  : "warning"
+                              }
+                              variant="outline"
+                              className="px-2 py-0 text-[11px]"
+                            >
+                              {option.badge}
+                            </StatusBadge>
+                          </div>
+                          {savedActive && (
+                            <StatusBadge tone="accent">当前生效</StatusBadge>
+                          )}
+                        </div>
+                        <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+                          {option.description}
+                        </p>
+                      </Label>
+                    );
+                  })}
+                </RadioGroup>
+
+                {!canManageScope ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    仅项目管理员可修改此
+                    {scopeLevel === "space" ? "空间" : "文档"}的访问模式。
+                  </p>
+                ) : pendingScopeMode !== scopeView.mode ? (
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      loading={scopeModeBusy}
+                      loadingText="保存中…"
+                      disabled={scopeModeBusy}
+                      onClick={() => void submitScopeMode()}
+                    >
+                      <ConsoleIcon name="check" size={14} />
+                      保存访问模式
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={scopeModeBusy}
+                      onClick={() => {
+                        setPendingScopeMode(scopeView.mode);
+                        setScopeModeError(null);
+                      }}
+                    >
+                      取消
+                    </Button>
+                  </div>
+                ) : null}
+              </Section>
+
+              {/* 区块 2：成员与团队例外授权（仅作用于下方选中的单个成员或团队） */}
+              <Section
+                title="成员与团队例外授权"
+                description={
+                  scopeLevel === "space"
+                    ? `仅作用于下方选中的单个成员或团队，调整其在空间「${currentScopeTargetName}」内的例外角色；不影响上方空间访问模式。`
+                    : `仅作用于下方选中的单个成员，调整其在文档「${currentScopeTargetName}」内的例外角色；不影响上方文档访问模式。`
+                }
+              >
+                {!canManageScope ? (
+                  <Alert role="status">
+                    <ConsoleIcon name="lock" size={16} />
+                    <AlertDescription>
+                      你在此{scopeLevel === "space" ? "空间" : "文档"}
+                      仅具备只读权限，无法修改例外授权。
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <form onSubmit={submitScopeGrant} className="space-y-4">
+                    {scopeFormError && (
+                      <Alert
+                        variant={
+                          scopeFormErrorCode === "LAST_ADMINISTRATOR"
+                            ? "warning"
+                            : "destructive"
+                        }
+                      >
+                        <ConsoleIcon
+                          name={
+                            scopeFormErrorCode === "LAST_ADMINISTRATOR"
+                              ? "shield"
+                              : "error"
+                          }
+                          size={16}
+                        />
+                        <AlertTitle>
+                          {scopeFormErrorCode === "ARCHIVED"
+                            ? "目标已归档，无法修改"
+                            : scopeFormErrorCode === "FORBIDDEN"
+                              ? "无权限执行此更改"
+                              : "保存失败"}
+                        </AlertTitle>
+                        <AlertDescription>{scopeFormError}</AlertDescription>
+                      </Alert>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                      <div className="space-y-1.5">
+                        <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
+                          <Label
+                            htmlFor={
+                              scopeGrantTarget === "team"
+                                ? "scope-grant-team"
+                                : "scope-grant-user"
+                            }
+                            className="text-[13px] font-medium"
+                          >
+                            授权对象{" "}
+                            <span
+                              aria-hidden="true"
+                              className="text-destructive"
+                            >
+                              *
+                            </span>
+                          </Label>
+                          <RadioGroup
+                            value={scopeGrantTarget}
+                            onValueChange={(value) =>
+                              setScopeGrantTarget(value as "user" | "team")
+                            }
+                            aria-label="范围授权对象类型"
+                            className="flex items-center gap-3"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <RadioGroupItem
+                                value="user"
+                                id="scope-target-user"
+                              />
+                              <Label
+                                htmlFor="scope-target-user"
+                                className="cursor-pointer text-xs font-normal"
+                              >
+                                成员
+                              </Label>
+                            </div>
+                            <div
+                              className={cn(
+                                "flex items-center gap-1.5",
+                                scopeLevel === "document" && "opacity-50",
+                              )}
+                              title={
+                                scopeLevel === "document"
+                                  ? "文档级权限仅支持授予个人成员"
+                                  : "为整个团队授予此空间权限"
+                              }
+                            >
+                              <RadioGroupItem
+                                value="team"
+                                id="scope-target-team"
+                                disabled={scopeLevel === "document"}
+                              />
+                              <Label
+                                htmlFor="scope-target-team"
+                                className={cn(
+                                  "text-xs font-normal",
+                                  scopeLevel === "document"
+                                    ? "cursor-not-allowed"
+                                    : "cursor-pointer",
+                                )}
+                              >
+                                团队
+                              </Label>
+                            </div>
+                          </RadioGroup>
+                        </div>
+
+                        {scopeGrantTarget === "team" ? (
+                          <Select
+                            value={scopeGrantTeam || EMPTY_SELECT_SENTINEL}
+                            onValueChange={(val) =>
+                              setScopeGrantTeam(
+                                val === EMPTY_SELECT_SENTINEL ? "" : val,
+                              )
+                            }
+                            disabled={scopeBusy}
+                          >
+                            <SelectTrigger
+                              id="scope-grant-team"
+                              className="w-full"
+                            >
+                              <SelectValue placeholder="选择组织团队…" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={EMPTY_SELECT_SENTINEL}>
+                                选择组织团队…
+                              </SelectItem>
+                              {teams.map((team) => (
+                                <SelectItem
+                                  key={team.teamId}
+                                  value={team.teamId}
+                                >
+                                  {teamLabels.get(team.teamId) ?? team.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Select
+                            value={scopeGrantUser || EMPTY_SELECT_SENTINEL}
+                            onValueChange={(val) =>
+                              setScopeGrantUser(
+                                val === EMPTY_SELECT_SENTINEL ? "" : val,
+                              )
+                            }
+                            disabled={scopeBusy}
+                          >
+                            <SelectTrigger
+                              id="scope-grant-user"
+                              className="w-full"
+                            >
+                              <SelectValue placeholder="选择项目成员…" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={EMPTY_SELECT_SENTINEL}>
+                                选择项目成员…
+                              </SelectItem>
+                              {userOptions.map((member) => (
+                                <SelectItem
+                                  key={member.userId}
+                                  value={member.userId}
+                                >
+                                  {member.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                          {scopeLevel === "document"
+                            ? "文档级例外授权仅支持授予已有项目成员。"
+                            : "空间例外授权可授予已有项目成员或组织团队。"}
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex min-h-6 items-center">
+                          <Label
+                            htmlFor="scope-grant-role"
+                            className="text-[13px] font-medium"
+                          >
+                            在此{scopeLevel === "space" ? "空间" : "文档"}的角色
+                          </Label>
+                        </div>
+                        <Select
+                          value={scopeGrantRole}
+                          onValueChange={(val) =>
+                            setScopeGrantRole(val as "remove" | PermissionRole)
+                          }
+                          disabled={scopeBusy}
+                        >
+                          <SelectTrigger
+                            id="scope-grant-role"
+                            className="w-full"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="remove">
+                              移除此{scopeLevel === "space" ? "空间" : "文档"}
+                              的单独授权
+                            </SelectItem>
+                            {MATRIX_ROLES.map((role) => (
+                              <SelectItem key={role} value={role}>
+                                {roleLabel(role)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          移除仅取消该{scopeLevel === "space" ? "空间" : "文档"}
+                          的单独授权，不影响上级继承或团队角色。
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <Button
+                        type="submit"
+                        loading={scopeBusy}
+                        loadingText="保存中…"
+                        disabled={
+                          scopeBusy ||
+                          (scopeGrantTarget === "team"
+                            ? !scopeGrantTeam.trim()
+                            : !scopeGrantUser.trim())
+                        }
+                      >
+                        <ConsoleIcon name="check" size={14} />
+                        保存成员授权
+                      </Button>
+                      {scopeGrantTarget === "user" && scopeGrantUser.trim() && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={scopeBusy}
+                          onClick={() => {
+                            const uid = scopeGrantUser.trim();
+                            const targetName =
+                              userOptions.find((u) => u.userId === uid)
+                                ?.displayName ?? uid;
+                            if (!selectedScopeQuery) return;
+                            void openExplainDrawer(
+                              uid,
+                              targetName,
+                              selectedScopeQuery,
+                              `${scopeLevel === "space" ? "空间" : "文档"}：${currentScopeTargetName}`,
+                            );
+                          }}
+                        >
+                          <ConsoleIcon name="search" size={14} />
+                          查看该成员当前权限
+                        </Button>
+                      )}
+                    </div>
+                  </form>
+                )}
+              </Section>
+            </div>
+          ) : null}
+        </TabsContent>
+      </Tabs>
+
+      {perms.demo && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <StatusBadge tone="warning">● 离线演示数据</StatusBadge>
+          <span>当前为离线演示环境，权限改动仅在本地会话内生效。</span>
+        </div>
+      )}
+
+      {/* 弹窗 1：添加项目成员 / 团队 */}
+      <Dialog
+        open={addOpen}
+        onOpenChange={(open) => {
+          if (!addBusy) setAddOpen(open);
+        }}
+      >
+        <DialogContent
+          layout="panel"
+          size="md"
+          showCloseButton={!addBusy}
+          aria-describedby={undefined}
+        >
+          <OverlayFocusRestorer />
+          <DialogHeader>
+            <DialogTitle>添加项目成员或团队</DialogTitle>
+            <DialogDescription>
+              将同组织内的成员或团队加入「{currentProject.name}
+              」并分配默认角色。
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            onSubmit={submitAddMember}
           >
-            <form onSubmit={submitGrant} className="space-y-4">
-              {grantError && (
+            <DialogBody>
+              {addError && (
                 <Alert
                   variant={
-                    grantErrorCode === "LAST_ADMINISTRATOR"
+                    addErrorCode === "LAST_ADMINISTRATOR"
                       ? "warning"
                       : "destructive"
                   }
                 >
                   <ConsoleIcon
                     name={
-                      grantErrorCode === "LAST_ADMINISTRATOR"
-                        ? "shield"
-                        : "error"
+                      addErrorCode === "LAST_ADMINISTRATOR" ? "shield" : "error"
                     }
                     size={16}
                   />
                   <AlertTitle>
-                    {grantErrorCode === "LAST_ADMINISTRATOR"
-                      ? "最后一名合资格项目管理员保护（409）"
-                      : grantErrorCode === "ARCHIVED"
-                        ? "归档冻结（409）"
-                        : grantErrorCode === "FORBIDDEN"
-                          ? "服务器拒绝（403）"
-                          : "提交被拒绝"}
+                    {addErrorCode === "LAST_ADMINISTRATOR"
+                      ? "最后一名项目管理员不可移除或降级"
+                      : addErrorCode === "ARCHIVED"
+                        ? "项目已归档，无法修改成员"
+                        : "添加失败"}
                   </AlertTitle>
-                  <AlertDescription>{grantError}</AlertDescription>
+                  <AlertDescription>{addError}</AlertDescription>
                 </Alert>
               )}
 
-              {/* 上半部分：授权目标与直接角色，两列水平对齐 */}
+              <div className="space-y-2">
+                <Label className="text-[13px] font-medium">授权对象类型</Label>
+                <RadioGroup
+                  value={grantTarget}
+                  onValueChange={(value) =>
+                    setGrantTarget(value as "user" | "team")
+                  }
+                  aria-label="授权目标类型"
+                  className="flex items-center gap-4"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <RadioGroupItem value="user" id="perm-target-user" />
+                    <Label
+                      htmlFor="perm-target-user"
+                      className="cursor-pointer text-sm font-normal"
+                    >
+                      组织成员
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <RadioGroupItem value="team" id="perm-target-team" />
+                    <Label
+                      htmlFor="perm-target-team"
+                      className="cursor-pointer text-sm font-normal"
+                    >
+                      组织团队
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                 <div className="space-y-1.5">
-                  <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
-                    <Label
-                      htmlFor={
-                        grantTarget === "team"
-                          ? "perm-grant-team"
-                          : "perm-grant-user"
-                      }
-                      className="text-[13px] font-medium"
-                    >
-                      授权目标{" "}
-                      <span aria-hidden="true" className="text-destructive">
-                        *
-                      </span>
-                    </Label>
-                    <RadioGroup
-                      value={grantTarget}
-                      onValueChange={(value) =>
-                        setGrantTarget(value as "user" | "team")
-                      }
-                      aria-label="授权目标类型"
-                      className="flex items-center gap-3"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <RadioGroupItem value="user" id="perm-target-user" />
-                        <Label
-                          htmlFor="perm-target-user"
-                          className="cursor-pointer text-xs font-normal"
-                        >
-                          用户
-                        </Label>
-                      </div>
-                      <div
-                        className={cn(
-                          "flex items-center gap-1.5",
-                          scope === "document" && "opacity-50",
-                        )}
-                        title={
-                          scope === "document"
-                            ? "文档作用域不接受团队授权（422 /teamId）"
-                            : "团队授权是独立来源"
-                        }
-                      >
-                        <RadioGroupItem
-                          value="team"
-                          id="perm-target-team"
-                          disabled={scope === "document"}
-                        />
-                        <Label
-                          htmlFor="perm-target-team"
-                          className={cn(
-                            "text-xs font-normal",
-                            scope === "document"
-                              ? "cursor-not-allowed"
-                              : "cursor-pointer",
-                          )}
-                        >
-                          团队
-                        </Label>
-                      </div>
-                    </RadioGroup>
-                  </div>
-
+                  <Label
+                    htmlFor={
+                      grantTarget === "team"
+                        ? "perm-grant-team"
+                        : "perm-grant-user"
+                    }
+                    className="text-[13px] font-medium"
+                  >
+                    {grantTarget === "team" ? "选择团队" : "选择成员"}{" "}
+                    <span aria-hidden="true" className="text-destructive">
+                      *
+                    </span>
+                  </Label>
                   {grantTarget === "team" ? (
                     <Select
                       value={grantTeam || EMPTY_SELECT_SENTINEL}
                       onValueChange={(val) =>
                         setGrantTeam(val === EMPTY_SELECT_SENTINEL ? "" : val)
                       }
-                      disabled={grantBusy}
+                      disabled={addBusy}
                     >
                       <SelectTrigger id="perm-grant-team" className="w-full">
                         <SelectValue placeholder="选择组织团队…" />
@@ -1457,7 +2265,7 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                       onValueChange={(val) =>
                         setGrantUser(val === EMPTY_SELECT_SENTINEL ? "" : val)
                       }
-                      disabled={grantBusy}
+                      disabled={addBusy}
                     >
                       <SelectTrigger id="perm-grant-user" className="w-full">
                         <SelectValue placeholder="选择组织成员…" />
@@ -1474,143 +2282,231 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                       </SelectContent>
                     </Select>
                   )}
-
-                  <p className="text-xs text-muted-foreground">
-                    {grantTarget === "team"
-                      ? "团队授权独立计入项目/空间；文档作用域不支持团队。"
-                      : "候选列表来自组织成员与当前项目成员名册。"}
-                  </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex min-h-6 items-center">
-                    <Label
-                      htmlFor="perm-grant-role"
-                      className="text-[13px] font-medium"
-                    >
-                      直接角色
-                    </Label>
-                  </div>
+                  <Label
+                    htmlFor="perm-grant-role"
+                    className="text-[13px] font-medium"
+                  >
+                    项目角色
+                  </Label>
                   <Select
                     value={grantRole}
-                    onValueChange={(val) =>
-                      setGrantRole(val as "remove" | PermissionRole)
-                    }
-                    disabled={grantBusy}
+                    onValueChange={(val) => setGrantRole(val as PermissionRole)}
+                    disabled={addBusy}
                   >
                     <SelectTrigger id="perm-grant-role" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="remove">
-                        移除直接授权（role=null）
-                      </SelectItem>
                       {MATRIX_ROLES.map((role) => (
                         <SelectItem key={role} value={role}>
-                          {roleLabel(role)}（{role}）
+                          {roleLabel(role)}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">
-                    仅四类默认角色；移除只取消直接授予，不剥夺适用继承。
-                  </p>
                 </div>
               </div>
 
-              {/* 下半部分：作用域级访问模式 */}
-              <div className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3.5 md:flex-row md:items-center">
-                <div className="min-w-0">
-                  <Label
-                    htmlFor={
-                      modeChoices.length > 0 ? "perm-grant-mode" : undefined
+              <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                <strong className="text-foreground">
+                  {roleLabel(grantRole)}：
+                </strong>
+                {ROLE_DESCRIPTION[grantRole]}
+              </p>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={addBusy}
+                onClick={() => setAddOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="submit"
+                loading={addBusy}
+                loadingText="提交中…"
+                disabled={
+                  addBusy ||
+                  (grantTarget === "team"
+                    ? !grantTeam.trim()
+                    : !grantUser.trim())
+                }
+              >
+                确认添加
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* 弹窗 2：修改成员或团队角色 */}
+      <Dialog
+        open={Boolean(editTarget)}
+        onOpenChange={(open) => {
+          if (!open && !editBusy) setEditTarget(null);
+        }}
+      >
+        <DialogContent
+          layout="panel"
+          size="md"
+          showCloseButton={!editBusy}
+          aria-describedby={undefined}
+        >
+          <OverlayFocusRestorer />
+          <DialogHeader>
+            <DialogTitle>
+              修改{editTarget?.kind === "team" ? "团队" : "成员"}角色
+            </DialogTitle>
+            <DialogDescription>
+              调整「{editTarget?.name}」在当前项目中的直接授予角色。
+            </DialogDescription>
+          </DialogHeader>
+          {editTarget && (
+            <form
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+              onSubmit={submitEditRole}
+            >
+              <DialogBody>
+                {editError && (
+                  <Alert
+                    variant={
+                      editErrorCode === "LAST_ADMINISTRATOR"
+                        ? "warning"
+                        : "destructive"
                     }
-                    className="block text-[13px] font-medium"
                   >
-                    当前{scopeTitle}访问模式（可选）
-                  </Label>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {scope === "space"
-                      ? "作用于整个空间而非单个目标：inherit（继承项目）/ restricted（受限）；不选择则保持当前模式。"
-                      : scope === "document"
-                        ? "作用于整个文档而非单个目标：inherit（继承）/ custom（仅文档直接授权，阻断普通成员上级继承）；不选择则保持当前模式。"
-                        : "作用于项目范围本身；Project 模式固定为继承，不可经此操作更改（契约 422）。"}
-                  </p>
-                </div>
-                <div className="w-full shrink-0 md:w-72">
-                  {modeChoices.length > 0 ? (
-                    <Select
-                      value={grantMode || EMPTY_SELECT_SENTINEL}
-                      onValueChange={(val) =>
-                        setGrantMode(
-                          val === EMPTY_SELECT_SENTINEL
-                            ? ""
-                            : (val as PermissionMode),
-                        )
+                    <ConsoleIcon
+                      name={
+                        editErrorCode === "LAST_ADMINISTRATOR"
+                          ? "shield"
+                          : "error"
                       }
-                      disabled={grantBusy}
+                      size={16}
+                    />
+                    <AlertTitle>
+                      {editErrorCode === "LAST_ADMINISTRATOR"
+                        ? "最后一名项目管理员保护"
+                        : "更新失败"}
+                    </AlertTitle>
+                    <AlertDescription>{editError}</AlertDescription>
+                  </Alert>
+                )}
+
+                {editTarget.kind === "user" &&
+                  editTarget.teamSummary.length > 0 && (
+                    <Alert role="status">
+                      <ConsoleIcon name="info" size={16} />
+                      <AlertDescription>
+                        {editTarget.currentDirectRole
+                          ? `该成员当前同时通过团队 ${editTarget.teamSummary.join("、")} 继承角色，最终生效角色取最高值。`
+                          : `该成员目前仅通过团队 ${editTarget.teamSummary.join("、")} 继承「${roleLabel(editTarget.effectiveRole)}」；保存后将新增一条个人直接授权。`}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                <FormField id="perm-edit-role" label="目标角色">
+                  {(controlProps) => (
+                    <Select
+                      value={editRoleValue}
+                      onValueChange={(val) =>
+                        setEditRoleValue(val as PermissionRole)
+                      }
+                      disabled={editBusy}
                     >
-                      <SelectTrigger id="perm-grant-mode" className="w-full">
+                      <SelectTrigger id={controlProps.id} className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={EMPTY_SELECT_SENTINEL}>
-                          保持当前模式（不发送 mode）
-                        </SelectItem>
-                        {modeChoices.map((mode) => (
-                          <SelectItem key={mode} value={mode}>
-                            {modeLabel(mode)}（{mode}）
+                        {MATRIX_ROLES.map((role) => (
+                          <SelectItem key={role} value={role}>
+                            {roleLabel(role)}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                  ) : (
-                    <div className="flex min-h-9 w-full items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-muted-foreground">
-                      <ConsoleIcon name="lock" size={14} className="shrink-0" />
-                      <span>项目范围模式固定为继承，不可更改</span>
-                    </div>
                   )}
-                </div>
-              </div>
+                </FormField>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                  <strong className="text-foreground">
+                    {roleLabel(editRoleValue)}：
+                  </strong>
+                  {ROLE_DESCRIPTION[editRoleValue]}
+                </p>
+              </DialogBody>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={editBusy}
+                  onClick={() => setEditTarget(null)}
+                >
+                  取消
+                </Button>
                 <Button
                   type="submit"
-                  loading={grantBusy}
-                  loadingText="提交中…"
-                  disabled={
-                    grantBusy ||
-                    (grantTarget === "team"
-                      ? !grantTeam.trim()
-                      : !grantUser.trim())
-                  }
+                  loading={editBusy}
+                  loadingText="保存中…"
+                  disabled={editBusy}
                 >
-                  <ConsoleIcon name="check" size={14} />
-                  提交授权变更
+                  保存角色
                 </Button>
-                <span className="text-xs text-muted-foreground">
-                  携带当前 If-Match 提交；缺头 428、过期 412、归档
-                  409、最后管理员 409。
-                </span>
-              </div>
+              </DialogFooter>
             </form>
-          </Section>
-        </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
-        {/* 右列：角色动作矩阵与原则 */}
-        <div className="space-y-5">
-          <Section
-            title="角色与动作矩阵（ROLE-ACTION）"
-            description="严格四类默认角色；构建/激活/回滚归项目管理员，不设第五角色。"
-            footer={
-              <p className="text-[11px] text-muted-foreground">
-                矩阵为 ADR-010
-                基准，服务器为唯一裁决者；此处仅作解释，不构成前端授权。
-              </p>
-            }
-          >
-            <div role="region" aria-label="项目授权表格">
-              <Table className="min-w-[420px]">
+      {/* 弹窗 3：移除直接授权二次确认 */}
+      <ConfirmAction
+        open={Boolean(removeTarget)}
+        onOpenChange={(open) => {
+          if (!open && !removeBusy) setRemoveTarget(null);
+        }}
+        title={
+          removeTarget?.kind === "team"
+            ? `移除团队「${removeTarget.name}」的项目授权？`
+            : removeTarget && removeTarget.teamSummary.length > 0
+              ? `移除 ${removeTarget.name} 的个人直接授权？`
+              : `将 ${removeTarget?.name ?? ""} 移出当前项目？`
+        }
+        description={
+          removeTarget?.kind === "team"
+            ? "移除后，通过该团队获得本项目角色的成员将失去团队继承权限（若另有个人直接授权则仍保留）。"
+            : removeTarget && removeTarget.teamSummary.length > 0
+              ? `移除个人直接授权后，${removeTarget.name} 仍会通过团队 ${removeTarget.teamSummary.join("、")} 保留对应权限。`
+              : `移除后，${removeTarget?.name ?? "该成员"} 将无法继续访问「${currentProject.name}」的项目内容。`
+        }
+        confirmLabel={
+          removeTarget?.kind === "team" ? "确认移除团队" : "确认移除"
+        }
+        confirming={removeBusy}
+        onConfirm={() => void confirmRemoveDirect()}
+      />
+
+      {/* 弹窗 4：角色权限说明 */}
+      <Dialog open={roleGuideOpen} onOpenChange={setRoleGuideOpen}>
+        <DialogContent layout="panel" size="xl" aria-describedby={undefined}>
+          <OverlayFocusRestorer />
+          <DialogHeader>
+            <DialogTitle>项目角色与权限说明</DialogTitle>
+            <DialogDescription>
+              项目内置四类固定角色。知识空间和文档默认继承项目角色，也可在「空间与文档权限」中单独收窄。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="space-y-4">
+            <div
+              role="region"
+              aria-label="项目角色与可执行操作对照表"
+              tabIndex={0}
+              className="overflow-x-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+            >
+              <Table className="min-w-[540px]">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>角色</TableHead>
@@ -1649,85 +2545,195 @@ export const MembersPermissionsView: React.FC<MembersPermissionsViewProps> = ({
                 </TableBody>
               </Table>
             </div>
-          </Section>
 
-          <Section
-            title={
-              <span className="inline-flex items-center gap-1.5">
-                <ConsoleIcon
-                  name="menu_book"
-                  size={15}
-                  className="text-primary"
-                />
-                关键权限隔离原则
-              </span>
-            }
-            variant="muted"
-          >
-            <div className="space-y-2 text-xs leading-relaxed text-secondary-foreground">
+            <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-4 text-xs leading-relaxed text-secondary-foreground">
               <p>
-                <strong className="text-foreground">继承链：</strong>
-                Project → Space（inherit/restricted）→
-                Document（inherit/custom）；custom
-                文档切断普通成员上级继承，仅按文档直接授权计算，项目管理员保留治理。
+                <strong className="text-foreground">1. 权限继承规则：</strong>
+                项目权限会自动向下继承到知识空间和文档；若将知识空间设为「受限访问」或将文档设为「自定义权限」，普通成员的上级继承会被阻断，仅项目管理员与该范围明确授权的成员可访问。
               </p>
               <p>
-                <strong className="text-foreground">标签不是授权：</strong>
-                Audience、Collection、负责人与组织角色均不参与权限计算；Collection
-                不形成 ACL。
+                <strong className="text-foreground">
+                  2. 组织角色与项目权限隔离：
+                </strong>
+                组织成员身份仅代表允许进入后台工作区，不会自动授予任何项目的读写权限；成员必须由项目管理员显式加入项目或通过已授权的团队进入。
               </p>
               <p>
-                <strong className="text-foreground">准入边界：</strong>
-                组织成员身份 +
-                显式项目成员身份；组织角色不自动进入项目。团队授权只取自同组织团队，团队成员须为组织成员，且不构成文档级
-                ACL。
+                <strong className="text-foreground">
+                  3. 发布与站点运营边界：
+                </strong>
+                发布站点的构建、激活、回滚仅项目管理员和站点负责人可执行；文档的「受众分类（Audience）」仅用于内容标识，不充当权限控制。
               </p>
               <p>
-                <strong className="text-foreground">最后管理员保护：</strong>
-                移除/降级最后一名合资格项目管理员被 409 拒绝，须先晋升替补。
+                <strong className="text-foreground">4. 最后管理员保护：</strong>
+                每个项目至少保留一名有效项目管理员，无法直接移除或降级最后一名管理员。
               </p>
             </div>
-          </Section>
-        </div>
-      </div>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" onClick={() => setRoleGuideOpen(false)}>
+              知道了
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {/* 状态指示 footer */}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        {perms.demo ? (
-          <>
-            <StatusBadge tone="warning">● DEMO_FIXTURE</StatusBadge>
-            <span>
-              当前为离线演示数据（与真实 Core
-              合成语义一致），可经「?demo=fixture」固定。
-            </span>
-          </>
-        ) : (
-          <span>
-            已连接正式 Core API（OpenAPI 0.11.0：getPermissions /
-            updatePermissions）。
-          </span>
-        )}
-      </div>
+      {/* 抽屉：成员生效权限详情 */}
+      <Sheet
+        open={Boolean(explainSubject)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setExplainSubject(null);
+            setExplainResult(null);
+            setExplainError(null);
+          }
+        }}
+      >
+        <SheetContent
+          side="right"
+          className="w-full overflow-y-auto sm:max-w-md"
+        >
+          <SheetHeader className="border-b border-border">
+            <SheetTitle>成员权限详情</SheetTitle>
+            <SheetDescription>
+              {explainSubject
+                ? `${explainSubject.displayName} · ${explainSubject.scopeTitle}`
+                : ""}
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="space-y-4 p-4">
+            {explainBusy ? (
+              <AsyncState
+                state="loading"
+                variant="compact"
+                loadingLabel="正在核算生效权限…"
+              />
+            ) : explainError ? (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{explainError}</AlertDescription>
+              </Alert>
+            ) : explainResult ? (
+              <>
+                <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-foreground">
+                      {explainResult.displayName}
+                    </span>
+                    <CopyableId
+                      value={explainResult.userId}
+                      label="成员 ID"
+                      truncate={{ head: 8, tail: 4 }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
+                    <span>生效项目角色</span>
+                    {explainResult.effectiveProjectRole ? (
+                      <StatusBadge
+                        tone={ROLE_TONE[explainResult.effectiveProjectRole]}
+                      >
+                        {roleLabel(explainResult.effectiveProjectRole)}
+                      </StatusBadge>
+                    ) : (
+                      <span className="font-medium text-foreground">无</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
+                    <span>组织工作区角色</span>
+                    <span className="text-foreground">
+                      {orgRoleLabel(explainResult.organizationRole)}（仅准入）
+                    </span>
+                  </div>
+                </div>
+
+                {explainResult.blockedReason && (
+                  <Alert variant="warning" role="status">
+                    <ConsoleIcon name="lock" size={16} />
+                    <AlertDescription>
+                      {blockedReasonLabel(explainResult.blockedReason)}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {explainResult.lastAdministrator && (
+                  <Alert variant="warning" role="status">
+                    <ConsoleIcon name="shield" size={16} />
+                    <AlertDescription>
+                      该成员是当前项目最后一名有效管理员，系统不允许直接移除或降级。
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="space-y-2">
+                  <h3 className="text-xs font-semibold text-foreground">
+                    权限来源明细
+                  </h3>
+                  <ul className="space-y-1.5">
+                    {explainResult.sources.map((source, index) => (
+                      <li
+                        key={`${source.kind}-${source.scopeId}-${index}`}
+                        className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-secondary-foreground"
+                      >
+                        {formatExplainSourceLabel(
+                          source,
+                          currentProject.name,
+                          spaceNameById.get(source.scopeId),
+                          docTitleById.get(source.scopeId),
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="space-y-3">
+                  <h3 className="text-xs font-semibold text-foreground">
+                    当前范围可执行操作
+                  </h3>
+                  {explainResult.effectiveActions.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      无任何可执行操作
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {ACTION_GROUPS.map((group) => {
+                        const visibleActions = group.actions.filter((action) =>
+                          explainResult.effectiveActions.includes(action),
+                        );
+                        if (visibleActions.length === 0) return null;
+                        return (
+                          <div key={group.title} className="space-y-1.5">
+                            <p className="text-[11px] text-muted-foreground">
+                              {group.title}
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {visibleActions.map((action) => (
+                                <Badge
+                                  key={action}
+                                  variant="outline"
+                                  className="px-2 py-0.5 text-[11px] font-normal"
+                                >
+                                  {actionLabel(action)}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {explainResult.directRole && (
+                  <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                    当前范围存在直接授权（{roleLabel(explainResult.directRole)}
+                    ）。移除该直接授权不会影响通过团队或其他层级继承而来的权限。
+                  </p>
+                )}
+              </>
+            ) : null}
+          </div>
+        </SheetContent>
+      </Sheet>
     </PageShell>
   );
 };
-
-function actionsForRoleRow(role: PermissionRole, action: PermissionAction) {
-  const row: Record<PermissionRole, PermissionAction[]> = {
-    administrator: [
-      "read",
-      "edit",
-      "submit_review",
-      "approve",
-      "manage_permissions",
-      "manage_project",
-      "build",
-      "activate",
-      "rollback",
-    ],
-    reviewer: ["read", "edit", "submit_review", "approve"],
-    editor: ["read", "edit", "submit_review"],
-    viewer: ["read"],
-  };
-  return row[role].includes(action);
-}

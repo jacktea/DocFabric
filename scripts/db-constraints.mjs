@@ -1333,14 +1333,31 @@ INSERT INTO organization_memberships(organization_id,user_id,role) VALUES ('org_
   assert.match(
     query(
       db,
-      "INSERT INTO auth_login_throttles(email_hash,failed_count,window_started_at) VALUES (repeat('a',64),-1,now())",
+      "INSERT INTO auth_login_throttles(identifier_hash,failed_count,window_started_at) VALUES (repeat('a',64),-1,now())",
       false,
     ),
     /check constraint/,
   );
   query(
     db,
-    "INSERT INTO auth_login_throttles(email_hash,failed_count,window_started_at) VALUES (repeat('a',64),0,now())",
+    "INSERT INTO auth_login_throttles(identifier_hash,failed_count,window_started_at) VALUES (repeat('a',64),0,now())",
+  );
+  assert.match(
+    query(db, "UPDATE users SET username='Bad' WHERE id='local_user'", false),
+    /check constraint/,
+  );
+  query(db, "UPDATE users SET username='local_user' WHERE id='local_user'");
+  assert.match(
+    query(
+      db,
+      "INSERT INTO users(id,display_name,username) VALUES ('username_dup','Dup','local_user')",
+      false,
+    ),
+    /duplicate key|unique/,
+  );
+  query(
+    db,
+    "INSERT INTO users(id,display_name) VALUES ('username_null','Null')",
   );
   assert.match(
     query(

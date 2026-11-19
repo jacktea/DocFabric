@@ -212,7 +212,10 @@ test("S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409", 
       return json({ ...space, lifecycle: "archived" }, 200, {
         ETag: '"space-etag-3"',
       });
-    if (url.pathname === "/api/v1/projects/project-airplm/permissions")
+    if (
+      url.pathname === "/api/v1/projects/project-airplm/permissions" &&
+      call.method === "GET"
+    )
       return json(
         {
           principalId: "user-admin",
@@ -234,6 +237,35 @@ test("S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409", 
         200,
         { ETag: '"perm-etag-1"' },
       );
+    if (
+      url.pathname === "/api/v1/projects/project-airplm/permissions" &&
+      call.method === "PUT"
+    ) {
+      assert.equal(url.searchParams.get("spaceId"), "space-1");
+      assert.equal(call.headers["if-match"], '"perm-etag-1"');
+      assert.deepEqual(call.body, { mode: "restricted" });
+      return json(
+        {
+          principalId: "user-admin",
+          organizationId: "org-1",
+          projectId: "project-airplm",
+          spaceId: "space-1",
+          documentId: null,
+          mode: "restricted",
+          actions: ["read", "edit", "manage_permissions"],
+          sources: [
+            {
+              scope: "project",
+              scopeId: "project-airplm",
+              role: "administrator",
+              inherited: true,
+            },
+          ],
+        },
+        200,
+        { ETag: '"perm-etag-2"' },
+      );
+    }
     return undefined;
   });
   try {
@@ -270,6 +302,15 @@ test("S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409", 
     assert.equal(perms.documentExceptionsCount, null);
     assert.equal(perms.grants.length, 0);
     assert.equal(perms.sources?.[0].scope, "project");
+
+    const updatedPerms = await service.updateSpacePermissionMode(
+      "project-airplm",
+      "space-1",
+      "restricted",
+      perms.etag,
+    );
+    assert.equal(updatedPerms.mode, "restricted");
+    assert.equal(updatedPerms.etag, '"perm-etag-2"');
 
     const docs = await service.getSpaceDocuments("space-1");
     assert.equal(docs.length, 1);

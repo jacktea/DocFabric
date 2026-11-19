@@ -53,6 +53,7 @@ export interface OperatorUser {
   initials: string;
   englishName: string;
   email: string;
+  username?: string;
   title: string;
   role: "admin" | "editor" | "reviewer" | "viewer";
 }

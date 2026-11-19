@@ -317,3 +317,15 @@ without touching `manifest`, `effective_theme`, `summary`, or any stored build
 artifacts, and without emitting spurious change events. Schema remains **127 public
 tables across 49 ordered migrations**. See
 [ADR-052](../../docs/adr/ADR-052-entity-id-readability-slugs.md).
+
+## Global usernames and identifier-keyed login throttling
+
+0051 adds an optional, globally unique, lowercase `users.username` (3–32
+characters, `[a-z0-9._-]` with alphanumeric ends). Existing rows with an email
+are backfilled from the email local part, resolving collisions with `-2`,
+`-3`, …; users without an email stay NULL. The password-login throttle column
+is renamed from `email_hash` to `identifier_hash` because the counter is now
+keyed by the resolved account identity, so email and username attempts share
+one lockout bucket. Schema remains **127 public tables across 50 ordered
+migrations**. See the 2026-11-19 amendment in
+[ADR-043](../../docs/adr/ADR-043-local-accounts-console-sessions.md).

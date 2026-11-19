@@ -60,6 +60,7 @@ function operatorUser(session: AuthSession): OperatorUser {
     initials: initialsOf(session.displayName),
     englishName: session.displayName,
     email: session.email ?? "",
+    username: session.username,
     title: organizationRoleLabel(session.role),
     role,
   };
@@ -109,7 +110,7 @@ interface AuthContextValue {
   user: OperatorUser;
   demo: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<PasswordLoginResult>;
+  login: (identifier: string, password: string) => Promise<PasswordLoginResult>;
   selectOrganization: (
     selectionToken: string,
     organizationId: string,
@@ -259,8 +260,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [clearSession, demo]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      const result = await authService.login(email, password);
+    async (identifier: string, password: string) => {
+      const result = await authService.login(identifier, password);
       if (result.status === "authenticated") {
         applySession(result.session);
         await loadOrganizations();

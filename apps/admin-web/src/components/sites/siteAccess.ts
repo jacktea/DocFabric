@@ -4,39 +4,29 @@ import type {
   SiteAudienceRisk,
 } from "../../services/siteService.ts";
 
-/** Frozen decision B.4 / ADR-003 rule 7: Audience is a classification label,
- * never an ACL, an access mode or authentication. The access-policy selector
- * of the approved prototype is Phase 7 scope — only the draft access mode is
- * real today, everything else stays an explicit not-open entry. */
+/** Frozen decision B.4 / ADR-003 rule 7 + ADR-041 (Phase 7):
+ * Audience is a classification label, never an ACL, an access mode or
+ * authentication. Both `public` and `restricted` are real deliverable modes. */
 export const ACCESS_POLICY_MODES: {
-  key: string;
+  key: "public" | "restricted";
   label: string;
+  badge: string;
   note: string;
   requirement: string;
 }[] = [
   {
     key: "public",
-    label: "公开访问（Public Access）",
+    label: "公开访问",
+    badge: "匿名可读",
     note: "任何知道站点地址的读者均可自由访问，无需身份凭证。",
-    requirement: "无需登录凭证",
-  },
-  {
-    key: "authenticated",
-    label: "登录后访问（Authenticated Only）",
-    note: "访问者必须持有有效账号并建立认证会话。",
-    requirement: "未开放 · Phase 7",
-  },
-  {
-    key: "sso",
-    label: "企业 SSO（Enterprise OIDC SSO）",
-    note: "通过企业统一身份供强制定向单点登录。",
-    requirement: "未开放 · Phase 7",
+    requirement: "无需登录，适合帮助中心与公开文档",
   },
   {
     key: "restricted",
-    label: "受限用户组（Restricted Audience）",
-    note: "仅限经过授权的企业客户白名单或内部员工访问。",
-    requirement: "未开放 · Phase 7",
+    label: "受限访问",
+    badge: "需登录鉴权",
+    note: "仅限已登录的当前组织成员且具备本项目访问权限的用户阅读，权限收回即时生效。",
+    requirement: "需登录并实时校验项目成员身份，适合内部知识库",
   },
 ];
 
@@ -113,6 +103,15 @@ export function coverageFromFlagged(
       return { documentId: entry.documentId, audience: entry.audience };
     throw new Error("audience exposure requires exactly one identity");
   });
+}
+
+export function hasAudienceRiskIssue(
+  issues?: readonly { pointer: string; code: string }[],
+): boolean {
+  if (!issues || issues.length === 0) return false;
+  return issues.some((issue) =>
+    /^\/(?:documents|faqs)\/[^/]+\/audience$/.test(issue.pointer),
+  );
 }
 
 export function audienceLabel(audience: string): string {

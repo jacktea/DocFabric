@@ -2212,6 +2212,47 @@
       "expect": "valid"
     },
     {
+      "id": "updatePermissions-mode-only-request",
+      "operationId": "updatePermissions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v2\""
+        },
+        "body": {
+          "mode": "restricted"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updatePermissions-mode-with-role-no-target-invalid",
+      "operationId": "updatePermissions",
+      "direction": "request",
+      "input": {
+        "path": {
+          "projectId": "project-1"
+        },
+        "query": {
+          "spaceId": "space-1"
+        },
+        "headers": {
+          "if-match": "\"permissions-v2\""
+        },
+        "body": {
+          "role": "editor",
+          "mode": "restricted"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
       "id": "getSpace-request",
       "operationId": "getSpace",
       "direction": "request",
@@ -12401,6 +12442,18 @@
       "expect": "valid"
     },
     {
+      "id": "loginWithPassword-username-request",
+      "operationId": "loginWithPassword",
+      "direction": "request",
+      "input": {
+        "body": {
+          "username": "admin",
+          "password": "correct horse battery staple"
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "loginWithPassword-response",
       "operationId": "loginWithPassword",
       "direction": "response",
@@ -12417,6 +12470,7 @@
             "principalId": "user-admin",
             "displayName": "Admin User",
             "email": "admin@example.com",
+            "username": "admin",
             "organizationId": "org-1",
             "organizationName": "Acme Docs",
             "role": "administrator",
@@ -12460,11 +12514,12 @@
       "expect": "valid"
     },
     {
-      "id": "loginWithPassword-missing-email",
+      "id": "loginWithPassword-invalid-username",
       "operationId": "loginWithPassword",
       "direction": "request",
       "input": {
         "body": {
+          "username": "A",
           "password": "correct horse battery staple"
         }
       },
@@ -12847,11 +12902,32 @@
         "body": {
           "email": "local@example.com",
           "displayName": "Local User",
+          "username": "local-user",
           "initialPassword": "initial password 1",
           "role": "editor"
         }
       },
       "expect": "valid"
+    },
+    {
+      "id": "createOrganizationMember-short-password",
+      "operationId": "createOrganizationMember",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "org-member-create-email-02"
+        },
+        "body": {
+          "email": "short@example.com",
+          "displayName": "Short Password",
+          "initialPassword": "1234567",
+          "role": "editor"
+        }
+      },
+      "expect": "invalid"
     },
     {
       "id": "createOrganizationMember-email-response",
@@ -12871,6 +12947,7 @@
           "lastAdministrator": false,
           "etag": "orgmember-local",
           "email": "local@example.com",
+          "username": "local-user",
           "status": "active",
           "mustChangePassword": true,
           "hasPassword": true
@@ -12893,6 +12970,7 @@
         "body": {
           "displayName": "Local User",
           "email": "local@example.com",
+          "username": "local-user",
           "status": "active"
         }
       },
@@ -12916,6 +12994,7 @@
           "lastAdministrator": false,
           "etag": "orgmember-local",
           "email": "local@example.com",
+          "username": "local-user",
           "status": "active",
           "mustChangePassword": true,
           "hasPassword": true

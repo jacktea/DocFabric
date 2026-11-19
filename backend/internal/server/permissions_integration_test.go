@@ -425,4 +425,36 @@ INSERT INTO team_memberships(team_id,organization_id,user_id) VALUES('ptadm','po
 		exec("UPDATE identity_credentials SET revoked_at=clock_timestamp() WHERE user_id='pe'")
 		want(get("?documentId=pd", "pe"), 401, "UNAUTHENTICATED")
 	})
+	t.Run("mode_only_scope_updates", func(t *testing.T) {
+		beforeSpace := get("?spaceId=ps", "pa")
+		want(beforeSpace, 200, "")
+		restrictedSpace := put("?spaceId=ps", "pa", `{"mode":"restricted"}`)
+		want(restrictedSpace, 200, "")
+		if restrictedSpace.body["mode"] != "restricted" || restrictedSpace.etag == beforeSpace.etag {
+			t.Fatalf("expected restricted space mode and rotated etag, got %s", restrictedSpace.raw)
+		}
+		want(get("?spaceId=ps", "pv"), 404, "NOT_FOUND")
+		inheritSpace := put("?spaceId=ps", "pa", `{"mode":"inherit"}`)
+		want(inheritSpace, 200, "")
+		if inheritSpace.body["mode"] != "inherit" {
+			t.Fatalf("expected inherit space mode, got %s", inheritSpace.raw)
+		}
+		want(get("?spaceId=ps", "pv"), 200, "")
+
+		customDoc := put("?documentId=pd", "pa", `{"mode":"custom"}`)
+		want(customDoc, 200, "")
+		if customDoc.body["mode"] != "custom" {
+			t.Fatalf("expected custom document mode, got %s", customDoc.raw)
+		}
+		want(get("?documentId=pd", "pv"), 404, "NOT_FOUND")
+		inheritDoc := put("?documentId=pd", "pa", `{"mode":"inherit"}`)
+		want(inheritDoc, 200, "")
+		if inheritDoc.body["mode"] != "inherit" {
+			t.Fatalf("expected inherit document mode, got %s", inheritDoc.raw)
+		}
+
+		want(put("", "pa", `{"mode":"inherit"}`), 422, "VALIDATION_FAILED")
+		want(put("?spaceId=ps", "pa", `{}`), 422, "VALIDATION_FAILED")
+		want(put("?spaceId=ps", "pa", `{"role":"editor","mode":"restricted"}`), 422, "VALIDATION_FAILED")
+	})
 }

@@ -789,10 +789,20 @@ export class FixturePermissionService implements PermissionService {
     }
     const userId = "userId" in input ? input.userId : undefined;
     const teamId = "teamId" in input ? input.teamId : undefined;
-    if ((userId ? 1 : 0) + (teamId ? 1 : 0) !== 1) {
+    const hasTarget = Boolean(userId || teamId);
+    const hasRole = "role" in input && input.role !== undefined;
+    const hasMode = "mode" in input && input.mode !== undefined;
+    if (userId && teamId) {
       throw permissionHttpError(
         422,
         { code: "VALIDATION_FAILED", errors: [{ pointer: "/teamId" }] },
+        "fixture",
+      );
+    }
+    if (!hasTarget && (!hasMode || hasRole)) {
+      throw permissionHttpError(
+        422,
+        { code: "VALIDATION_FAILED", errors: [{ pointer: "/mode" }] },
         "fixture",
       );
     }
@@ -819,12 +829,18 @@ export class FixturePermissionService implements PermissionService {
         "fixture",
       );
     }
-    if (input.role !== null && !(input.role in BASE_ACTIONS)) {
-      throw permissionHttpError(
-        422,
-        { code: "VALIDATION_FAILED", errors: [{ pointer: "/role" }] },
-        "fixture",
-      );
+    const roleValue = "role" in input ? input.role : undefined;
+    if (hasTarget) {
+      if (
+        !hasRole ||
+        (roleValue !== null && !(String(roleValue) in BASE_ACTIONS))
+      ) {
+        throw permissionHttpError(
+          422,
+          { code: "VALIDATION_FAILED", errors: [{ pointer: "/role" }] },
+          "fixture",
+        );
+      }
     }
     if (
       input.mode !== undefined &&
@@ -850,7 +866,7 @@ export class FixturePermissionService implements PermissionService {
     // Admission: Project scope needs organization membership; Space/Document
     // scope additionally needs effective Project access. Team grants must
     // reference an Organization team that is visible in this Organization.
-    if (input.role !== null) {
+    if (hasTarget && roleValue !== null && roleValue !== undefined) {
       if (teamId) {
         if (!targetTeam) {
           throw permissionHttpError(
@@ -875,77 +891,80 @@ export class FixturePermissionService implements PermissionService {
     // remains. Removing one source never deletes the other.
     const lastAdministrator = () =>
       this.orgMembers.size > 0 && this.effectiveAdministrators().length === 0;
-    if (kind === "project") {
-      if (teamId) {
-        const previous = this.projectTeamGrants.get(teamId);
-        if (input.role === null) this.projectTeamGrants.delete(teamId);
-        else this.projectTeamGrants.set(teamId, input.role);
-        if (lastAdministrator()) {
-          if (previous) this.projectTeamGrants.set(teamId, previous);
-          throw permissionHttpError(
-            409,
-            {
-              type: "urn:docfabric:problem:last-administrator",
-              title: "Last administrator required",
-              status: 409,
-              code: "LAST_ADMINISTRATOR",
-              traceId: "fixture-trace",
-            },
-            "fixture",
-          );
+    if (hasTarget) {
+      const nextRole = roleValue ?? null;
+      if (kind === "project") {
+        if (teamId) {
+          const previous = this.projectTeamGrants.get(teamId);
+          if (nextRole === null) this.projectTeamGrants.delete(teamId);
+          else this.projectTeamGrants.set(teamId, nextRole);
+          if (lastAdministrator()) {
+            if (previous) this.projectTeamGrants.set(teamId, previous);
+            throw permissionHttpError(
+              409,
+              {
+                type: "urn:docfabric:problem:last-administrator",
+                title: "Last administrator required",
+                status: 409,
+                code: "LAST_ADMINISTRATOR",
+                traceId: "fixture-trace",
+              },
+              "fixture",
+            );
+          }
+        } else {
+          const previous = this.projectMemberships.get(userId!);
+          if (nextRole === null) this.projectMemberships.delete(userId!);
+          else this.projectMemberships.set(userId!, nextRole);
+          if (lastAdministrator()) {
+            if (previous === undefined) this.projectMemberships.delete(userId!);
+            else this.projectMemberships.set(userId!, previous);
+            throw permissionHttpError(
+              409,
+              {
+                type: "urn:docfabric:problem:last-administrator",
+                title: "Last administrator required",
+                status: 409,
+                code: "LAST_ADMINISTRATOR",
+                traceId: "fixture-trace",
+              },
+              "fixture",
+            );
+          }
+        }
+      } else if (kind === "space") {
+        if (teamId) {
+          const row = this.spaceTeamGrants.get(query.spaceId ?? "");
+          if (nextRole === null) row?.delete(teamId);
+          else
+            this.grant(
+              this.spaceTeamGrants,
+              query.spaceId ?? "",
+              teamId,
+              nextRole,
+            );
+        } else {
+          const row = this.spaceGrants.get(query.spaceId ?? "");
+          if (nextRole === null) row?.delete(userId!);
+          else
+            this.grant(
+              this.spaceGrants,
+              query.spaceId ?? "",
+              userId!,
+              nextRole,
+            );
         }
       } else {
-        const previous = this.projectMemberships.get(userId!);
-        if (input.role === null) this.projectMemberships.delete(userId!);
-        else this.projectMemberships.set(userId!, input.role);
-        if (lastAdministrator()) {
-          if (previous === undefined) this.projectMemberships.delete(userId!);
-          else this.projectMemberships.set(userId!, previous);
-          throw permissionHttpError(
-            409,
-            {
-              type: "urn:docfabric:problem:last-administrator",
-              title: "Last administrator required",
-              status: 409,
-              code: "LAST_ADMINISTRATOR",
-              traceId: "fixture-trace",
-            },
-            "fixture",
-          );
-        }
-      }
-    } else if (kind === "space") {
-      if (teamId) {
-        const row = this.spaceTeamGrants.get(query.spaceId ?? "");
-        if (input.role === null) row?.delete(teamId);
+        const row = this.documentGrants.get(query.documentId ?? "");
+        if (nextRole === null) row?.delete(userId!);
         else
           this.grant(
-            this.spaceTeamGrants,
-            query.spaceId ?? "",
-            teamId,
-            input.role,
-          );
-      } else {
-        const row = this.spaceGrants.get(query.spaceId ?? "");
-        if (input.role === null) row?.delete(userId!);
-        else
-          this.grant(
-            this.spaceGrants,
-            query.spaceId ?? "",
+            this.documentGrants,
+            query.documentId ?? "",
             userId!,
-            input.role,
+            nextRole,
           );
       }
-    } else {
-      const row = this.documentGrants.get(query.documentId ?? "");
-      if (input.role === null) row?.delete(userId!);
-      else
-        this.grant(
-          this.documentGrants,
-          query.documentId ?? "",
-          userId!,
-          input.role,
-        );
     }
     if (input.mode !== undefined) {
       if (kind === "space") {

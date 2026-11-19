@@ -1162,8 +1162,8 @@ export interface paths {
      */
     get: operations["getPermissions"];
     /**
-     * Set or remove one direct role and optionally change the explicit scope mode
-     * @description Requires effective manage_permissions, admission membership for the target user or a Team of the same Organization, an unarchived scope and the current permission-view If-Match. Exactly one of userId/teamId. Null role removes only that source and never deletes an inherited source. Document scope rejects teamId. Project mode cannot be changed. Last eligible Project administrator cannot be removed/demoted.
+     * Set or remove one direct role or update the explicit scope mode
+     * @description Requires effective manage_permissions, an unarchived scope and the current permission-view If-Match. Supports either setting/removing one direct userId/teamId role (requiring admission membership for the target user or a Team of the same Organization, and optionally changing Space/Document mode), or updating Space/Document mode alone without changing any direct grant. Null role removes only that source and never deletes an inherited source. Document scope rejects teamId. Project mode cannot be changed. Last eligible Project administrator cannot be removed/demoted.
      */
     put: operations["updatePermissions"];
     post?: never;
@@ -2156,8 +2156,8 @@ export interface paths {
     get: operations["listOrganizationMembers"];
     put?: never;
     /**
-     * Admit an existing identity to the Organization
-     * @description Requires Organization administrator. The target user must already exist as an identity; this repository's identity contract has no email invitation, pending-invite or JIT provisioning state (ADR-040), so this operation grants admission rather than creating an invitation. A duplicate membership returns 409 MEMBERSHIP_EXISTS. The Organization role never grants a Project role.
+     * Admit an existing identity or create a local account in the Organization
+     * @description Requires Organization administrator. Exactly one of userId or the email form creates the membership: userId admits an existing identity; email + displayName + initialPassword creates a local account and admits it atomically. This repository's identity contract has no email invitation, pending-invite or JIT provisioning state (ADR-040). A duplicate membership returns 409 MEMBERSHIP_EXISTS, a taken email returns EMAIL_EXISTS and a taken explicit username returns USERNAME_EXISTS. The Organization role never grants a Project role.
      */
     post: operations["createOrganizationMember"];
     delete?: never;
@@ -2178,8 +2178,8 @@ export interface paths {
     };
     get?: never;
     /**
-     * Change one Organization role
-     * @description Requires Organization administrator and the current membership ETag. Only the Organization role changes; Project, Space and Document sources are untouched, and the new role still never becomes a Project role. The last remaining Organization administrator cannot be demoted.
+     * Change one Organization membership profile or role
+     * @description Requires Organization administrator and the current membership ETag. Role changes stay Organization-scoped; Project, Space and Document sources are untouched, and the new role still never becomes a Project role. Profile, email, username and status changes are limited to a target whose only Organization is this one. The last remaining Organization administrator cannot be demoted.
      */
     put: operations["updateOrganizationMember"];
     post?: never;
@@ -2532,8 +2532,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Sign in with a global email and password
-     * @description Anonymous. Verifies a global local account. Exactly one Organization (or a valid explicit organizationId) creates the Organization-scoped session and sets docfabric_session. A user with several Organizations receives a five-minute single-use selectionToken and no cookie until selectLoginOrganization consumes it. Wrong password, unknown email, disabled account and no admitted Organization share one 401 body. Repeated failures return 429 with Retry-After.
+     * Sign in with a global username or email and password
+     * @description Anonymous. Verifies a global local account by exactly one of username or email. Exactly one Organization (or a valid explicit organizationId) creates the Organization-scoped session and sets docfabric_session. A user with several Organizations receives a five-minute single-use selectionToken and no cookie until selectLoginOrganization consumes it. Wrong password, unknown identifier, disabled account and no admitted Organization share one 401 body. Repeated failures return 429 with Retry-After and are counted per account, so switching between username and email does not reset the lockout.
      */
     post: operations["loginWithPassword"];
     delete?: never;
@@ -2613,7 +2613,7 @@ export interface paths {
     put?: never;
     /**
      * Change the current account password
-     * @description Cookie-only. Requires the current password and a new password of 12-256 characters. On success the current session is rotated, every other session of the account is revoked, and must_change_password is cleared. A user without a local password receives PASSWORD_NOT_SET; an Organization administrator must reset it or the user continues with OIDC.
+     * @description Cookie-only. Requires the current password and a new password of 8-256 characters. On success the current session is rotated, every other session of the account is revoked, and must_change_password is cleared. A user without a local password receives PASSWORD_NOT_SET; an Organization administrator must reset it or the user continues with OIDC.
      */
     post: operations["changeAuthPassword"];
     delete?: never;
@@ -3073,21 +3073,25 @@ export interface components {
       /** @description Target is the only effective Project administrator. */
       lastAdministrator: boolean;
     };
-    PermissionUpdate: {
-      userId?: components["schemas"]["Id"];
-      /** @description Team grant target. Rejected at Document scope; Team must belong to the Project Organization. */
-      teamId?: components["schemas"]["Id"];
-      role: components["schemas"]["PermissionRole"] | null;
-      /** @enum {string} */
-      mode?: "inherit" | "restricted" | "custom";
-    } & (
+    /** @description Either set/remove one direct user or team role (optionally updating Space/Document mode), or update Space/Document mode alone without changing any direct grant. */
+    PermissionUpdate:
       | {
           userId: components["schemas"]["Id"];
+          role: components["schemas"]["PermissionRole"] | null;
+          /** @enum {string} */
+          mode?: "inherit" | "restricted" | "custom";
         }
       | {
+          /** @description Team grant target. Rejected at Document scope; Team must belong to the Project Organization. */
           teamId: components["schemas"]["Id"];
+          role: components["schemas"]["PermissionRole"] | null;
+          /** @enum {string} */
+          mode?: "inherit" | "restricted" | "custom";
         }
-    );
+      | {
+          /** @enum {string} */
+          mode: "inherit" | "restricted" | "custom";
+        };
     LastAdministratorProblem: {
       /** @constant */
       type: "urn:docfabric:problem:last-administrator";
@@ -3114,6 +3118,8 @@ export interface components {
     StrongETag: string;
     CursorToken: string;
     Id: string;
+    /** @description Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one. */
+    Username: string;
     /** @description BCP47 shape only; producer normalizes casing, not an IANA registry validator */
     Locale: string;
     RevisionNumber: number;
@@ -3588,6 +3594,7 @@ export interface components {
       displayName: string;
       /** @description Local login email. Returned only to Organization administrators. */
       email?: string;
+      username?: components["schemas"]["Username"];
       /**
        * @description Account status. Returned only to Organization administrators.
        * @enum {string}
@@ -3608,11 +3615,13 @@ export interface components {
       nextCursor: components["schemas"]["CursorToken"] | null;
       items: components["schemas"]["OrganizationMember"][];
     };
-    /** @description Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword. There is no invitation mail or pending state. */
+    /** @description Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword and accepts an optional username; when omitted, a valid username is derived from the email local part and suffixed on collision. A supplied username that is already taken returns 409 USERNAME_EXISTS. There is no invitation mail or pending state. */
     CreateOrganizationMember: {
       userId?: components["schemas"]["Id"];
       /** @description New local account email; must not already exist. */
       email?: string;
+      /** @description Optional explicit username for the email form; derived from the email local part when omitted. */
+      username?: components["schemas"]["Username"];
       /** @description Required when creating by email. */
       displayName?: string;
       /** @description Initial local password shown once by the administrator. The account must change it on first login. */
@@ -3620,12 +3629,13 @@ export interface components {
       /** @description Organization role only; it grants no Project action. */
       role: components["schemas"]["PermissionRole"];
     };
-    /** @description At least one of role, displayName, email or status. Profile, email and status changes are limited to a target whose only Organization is this one. The current ETag is required. */
+    /** @description At least one of role, displayName, email, username or status. Profile, email, username and status changes are limited to a target whose only Organization is this one. The current ETag is required. */
     UpdateOrganizationMember: {
       /** @description Organization role only; it grants no Project action. */
       role?: components["schemas"]["PermissionRole"];
       displayName?: string;
       email?: string;
+      username?: components["schemas"]["Username"];
       /** @enum {string} */
       status?: "active" | "disabled";
     };
@@ -5503,8 +5513,10 @@ export interface components {
       items: components["schemas"]["IdentityProviderAccount"][];
       nextCursor: null | components["schemas"]["CursorToken"];
     };
+    /** @description Exactly one of username or email identifies the global account. Sending both or neither is invalid (/email). The password bound is checked by the password policy at runtime. */
     PasswordLoginRequest: {
-      email: string;
+      username?: components["schemas"]["Username"];
+      email?: string;
       password: string;
       organizationId?: components["schemas"]["Id"];
     };
@@ -5558,6 +5570,7 @@ export interface components {
       principalId: components["schemas"]["Id"];
       displayName: string;
       email?: string;
+      username?: components["schemas"]["Username"];
       organizationId: components["schemas"]["Id"];
       organizationName?: string;
       /** @description Organization role of the current session. */
@@ -12357,7 +12370,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      /** @description The identity already holds an Organization membership, or the email already belongs to an account (EMAIL_EXISTS). */
+      /** @description The identity already holds an Organization membership, the email already belongs to an account (EMAIL_EXISTS), or the explicit username is taken (USERNAME_EXISTS). */
       409: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
@@ -12404,7 +12417,7 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
-      /** @description LAST_ADMINISTRATOR, USER_HAS_OTHER_ORGANIZATIONS, CANNOT_DISABLE_SELF or EMAIL_EXISTS. */
+      /** @description LAST_ADMINISTRATOR, USER_HAS_OTHER_ORGANIZATIONS, CANNOT_DISABLE_SELF, EMAIL_EXISTS or USERNAME_EXISTS. */
       409: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];

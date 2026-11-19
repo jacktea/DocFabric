@@ -20,13 +20,15 @@ const (
 	argonKeyLen         = 32
 	argonSaltLen        = 16
 	// Min and Max are the wire-visible password length bounds.
-	Min = 12
+	Min = 8
 	Max = 256
 )
 
-// Validate applies the password policy: 12-256 bytes, no NUL, and not equal
-// (case-insensitively) to the account email or display name.
-func Validate(value, email, displayName string) bool {
+// Validate applies the password policy: 8-256 bytes, no NUL, and not equal
+// (case-insensitively) to the account email, display name or username. There
+// are deliberately no composition rules; the console only shows a
+// non-blocking strength hint.
+func Validate(value, email, displayName, username string) bool {
 	if len(value) < Min || len(value) > Max {
 		return false
 	}
@@ -34,6 +36,9 @@ func Validate(value, email, displayName string) bool {
 		return false
 	}
 	if strings.EqualFold(value, email) || strings.EqualFold(value, displayName) {
+		return false
+	}
+	if username != "" && strings.EqualFold(value, username) {
 		return false
 	}
 	return true

@@ -55,8 +55,17 @@ const DEFAULT_MEMBERS: CoreOrganizationMember[] = [
     etag: '"orgmember-fixture-administrator"',
   },
   {
+    userId: "user-admin",
+    displayName: "组织管理员",
+    username: "admin",
+    role: "administrator",
+    lastAdministrator: false,
+    etag: '"orgmember-fixture-administrator"',
+  },
+  {
     userId: "user-reviewer",
     displayName: "内容审核",
+    username: "reviewer",
     role: "reviewer",
     lastAdministrator: false,
     etag: '"orgmember-fixture-reviewer"',
@@ -64,6 +73,7 @@ const DEFAULT_MEMBERS: CoreOrganizationMember[] = [
   {
     userId: "user-editor",
     displayName: "内容编辑",
+    username: "editor",
     role: "editor",
     lastAdministrator: false,
     etag: '"orgmember-fixture-editor"',
@@ -71,6 +81,7 @@ const DEFAULT_MEMBERS: CoreOrganizationMember[] = [
   {
     userId: "user-viewer",
     displayName: "只读成员",
+    username: "viewer",
     role: "viewer",
     lastAdministrator: false,
     etag: '"orgmember-fixture-viewer"',
@@ -82,6 +93,19 @@ export interface FixtureOrganizationMemberOptions {
   members?: CoreOrganizationMember[];
   /** Demo the 403 path without changing the visible roster. */
   readOnly?: boolean;
+}
+
+const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$/;
+
+function derivedUsername(email: string): string {
+  const base = email
+    .split("@")[0]
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^[._-]+|[._-]+$/g, "")
+    .slice(0, 32)
+    .replace(/[._-]+$/g, "");
+  return base.length >= 3 ? base : "user";
 }
 
 /**
@@ -121,7 +145,7 @@ export class FixtureOrganizationMemberService implements OrganizationMemberServi
   }
 
   private etag(member: CoreOrganizationMember): string {
-    return `"orgmember-fixture-${member.role}-${member.displayName}-${member.email ?? ""}-${member.status ?? "active"}"`;
+    return `"orgmember-fixture-${member.role}-${member.displayName}-${member.email ?? ""}-${member.username ?? ""}-${member.status ?? "active"}"`;
   }
 
   private fail(
@@ -140,6 +164,26 @@ export class FixtureOrganizationMemberService implements OrganizationMemberServi
     if (this.readOnly) {
       this.fail(403, { code: "FORBIDDEN" });
     }
+  }
+
+  private usernameTaken(username: string, exceptUserId?: string): boolean {
+    for (const member of this.members.values()) {
+      if (member.userId !== exceptUserId && member.username === username) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private allocateUsername(base: string): string {
+    for (let suffix = 1; suffix <= 1000; suffix += 1) {
+      const tail = suffix === 1 ? "" : `-${suffix}`;
+      const candidate = `${base.slice(0, Math.max(3, 32 - tail.length))}${tail}`;
+      if (!this.usernameTaken(candidate)) {
+        return candidate;
+      }
+    }
+    return base;
   }
 
   private requireMember(userId: string): CoreOrganizationMember {
@@ -194,6 +238,23 @@ export class FixtureOrganizationMemberService implements OrganizationMemberServi
     const userId = byEmail
       ? `usr-${input.email!.replace(/[^a-zA-Z0-9]/g, "-")}`
       : (input.userId ?? "");
+    const requestedUsername = input.username?.trim().toLowerCase() ?? "";
+    if (
+      byEmail &&
+      requestedUsername &&
+      !USERNAME_PATTERN.test(requestedUsername)
+    ) {
+      this.fail(422, {
+        code: "VALIDATION_FAILED",
+        errors: [{ pointer: "/username" }],
+      });
+    }
+    if (!byEmail && requestedUsername) {
+      this.fail(422, {
+        code: "VALIDATION_FAILED",
+        errors: [{ pointer: "/userId" }],
+      });
+    }
     if (!ID_PATTERN.test(userId)) {
       this.fail(422, {
         code: "VALIDATION_FAILED",
@@ -212,10 +273,22 @@ export class FixtureOrganizationMemberService implements OrganizationMemberServi
         errors: [{ pointer: "/displayName" }],
       });
     }
+    let username: string | undefined;
+    if (byEmail) {
+      if (requestedUsername) {
+        if (this.usernameTaken(requestedUsername)) {
+          this.fail(409, { code: "USERNAME_EXISTS" });
+        }
+        username = requestedUsername;
+      } else {
+        username = this.allocateUsername(derivedUsername(input.email!));
+      }
+    }
     const member: CoreOrganizationMember = {
       userId,
       displayName: byEmail ? input.displayName! : userId,
       email: byEmail ? input.email : undefined,
+      username,
       status: "active",
       hasPassword: byEmail,
       mustChangePassword: byEmail,
@@ -263,6 +336,19 @@ export class FixtureOrganizationMemberService implements OrganizationMemberServi
     if (input.role !== undefined) member.role = input.role;
     if (input.displayName !== undefined) member.displayName = input.displayName;
     if (input.email !== undefined) member.email = input.email;
+    if (input.username !== undefined) {
+      const next = input.username.trim().toLowerCase();
+      if (!USERNAME_PATTERN.test(next)) {
+        this.fail(422, {
+          code: "VALIDATION_FAILED",
+          errors: [{ pointer: "/username" }],
+        });
+      }
+      if (this.usernameTaken(next, userId)) {
+        this.fail(409, { code: "USERNAME_EXISTS" });
+      }
+      member.username = next;
+    }
     if (input.status !== undefined) member.status = input.status;
     member.etag = this.etag(member);
     this.refreshLastAdministrator();
@@ -318,6 +404,8 @@ export function describeOrganizationMemberProblem(
       return "该身份已经是组织成员，请直接调整角色。";
     case "EMAIL_EXISTS":
       return "该邮箱已存在账号；请使用“添加已有身份”或换一个邮箱。";
+    case "USERNAME_EXISTS":
+      return "该用户名已被占用，请换一个用户名。";
     case "USER_HAS_OTHER_ORGANIZATIONS":
       return "该账号还属于其他组织；资料、状态与密码只能由本人或平台运维处理。";
     case "CANNOT_DISABLE_SELF":

@@ -446,18 +446,18 @@ func (a *API) authSession(request *http.Request) (*projectResponse, error) {
 		var body coreapi.AuthSession
 		var method string
 		var role string
-		var email *string
+		var email, loginName *string
 		var organizationName string
 		var mustChange bool
 		var status string
-		err := tx.QueryRow(request.Context(), `SELECT s.user_id,u.display_name,u.email,u.status,
+		err := tx.QueryRow(request.Context(), `SELECT s.user_id,u.display_name,u.email,u.username,u.status,
   s.organization_id,o.name,m.role::text,s.auth_method,s.expires_at,u.must_change_password
   FROM auth_sessions s
   JOIN users u ON u.id=s.user_id
   JOIN organizations o ON o.id=s.organization_id
   JOIN organization_memberships m ON m.organization_id=s.organization_id AND m.user_id=s.user_id
   WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()`,
-			digest(token)).Scan(&body.PrincipalId, &body.DisplayName, &email, &status,
+			digest(token)).Scan(&body.PrincipalId, &body.DisplayName, &email, &loginName, &status,
 			&body.OrganizationId, &organizationName, &role, &method, &body.ExpiresAt, &mustChange)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem("UNAUTHENTICATED"), nil
@@ -469,6 +469,7 @@ func (a *API) authSession(request *http.Request) (*projectResponse, error) {
 			return problem("UNAUTHENTICATED"), nil
 		}
 		body.Email = email
+		body.Username = loginName
 		body.OrganizationName = authPtr(organizationName)
 		body.Role = authPtr(coreapi.PermissionRole(role))
 		body.AuthMethod = authPtr(coreapi.AuthSessionAuthMethod(method))

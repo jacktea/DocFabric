@@ -10,6 +10,7 @@ import type { Tagged } from "../../services/editorService.ts";
 import {
   HttpSiteService,
   type Site,
+  type SiteAudienceRisk,
   type SitePreview,
   type SiteRequestError,
   type PublicationBuild,
@@ -18,6 +19,12 @@ import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnostics.tsx";
 import { PreviewReader } from "./PreviewReader.tsx";
+import { InlineAudienceRiskBlock } from "./SiteAccessTab.tsx";
+import {
+  coverageFromFlagged,
+  hasAudienceRiskIssue,
+  riskState,
+} from "./siteAccess.ts";
 import {
   previewFaqs,
   previewManifest,
@@ -29,16 +36,33 @@ import {
   issueLabel,
   summaryRows,
 } from "./sitePublications.ts";
-import { Button, ConsoleIcon } from "@docfabric/ui";
+import {
+  Button,
+  ConsoleIcon,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@docfabric/ui";
 import {
   AsyncState,
   CopyableId,
+  OverlayFocusRestorer,
   Section,
   StatusBadge,
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 
-export function SitePreviewTab({ site }: { site: Tagged<Site> }) {
+export function SitePreviewTab({
+  site,
+  onOpenAccessTab,
+}: {
+  site: Tagged<Site>;
+  onOpenAccessTab?: () => void;
+}) {
   // Remount before rendering a different identity/Site, so previous read-only
   // content cannot flash while the next admission request is pending.
   const auth = useAuth();
@@ -50,10 +74,22 @@ export function SitePreviewTab({ site }: { site: Tagged<Site> }) {
       auth.session?.organizationId,
     ],
   );
-  return <SitePreviewSession key={session} site={site} />;
+  return (
+    <SitePreviewSession
+      key={session}
+      site={site}
+      onOpenAccessTab={onOpenAccessTab}
+    />
+  );
 }
 
-function SitePreviewSession({ site }: { site: Tagged<Site> }) {
+function SitePreviewSession({
+  site,
+  onOpenAccessTab,
+}: {
+  site: Tagged<Site>;
+  onOpenAccessTab?: () => void;
+}) {
   const auth = useAuth();
   const client = useMemo(
     () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
@@ -87,10 +123,18 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
   const [mobile, setMobile] = useState(false);
   const [resources, setResources] = useState<Record<string, string>>({});
   const [resourceError, setResourceError] = useState(false);
+  const [riskDialogOpen, setRiskDialogOpen] = useState(false);
+  const [pendingRisk, setPendingRisk] = useState<SiteAudienceRisk | null>(null);
+  const [riskLoading, setRiskLoading] = useState(false);
+  const [riskError, setRiskError] = useState<string | null>(null);
+  const [riskAcknowledged, setRiskAcknowledged] = useState(false);
   const seq = useRef(0),
+    riskSeq = useRef(0),
     creating = useRef(false),
     previewKey = useRef<string | null>(null),
+    riskConfirmKey = useRef<string | null>(null),
     buildKey = useRef<string | null>(null);
+  const administrator = site.value.authorization.role === "administrator";
   const refresh = useRef<HTMLButtonElement>(null);
   const previewRef = useRef<SitePreview | null>(null);
   const rejectedCandidate = useRef(false);
@@ -220,19 +264,21 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
       active = false;
     };
   }, [client, id, previewId, fail]);
-  const generate = async () => {
+  const executeCreatePreview = async () => {
     creating.current = true;
     const n = ++seq.current;
     setBusy(true);
     setError(null);
     setVerified(false);
     previewKey.current ??= "preview-" + crypto.randomUUID();
+    let openedRiskDialog = false;
     try {
       const r = await client.createPreview(id, previewKey.current);
       if (n !== seq.current) return;
       previewKey.current = null;
       buildKey.current = null;
       rejectedCandidate.current = false;
+      setRiskDialogOpen(false);
       accept(r.value);
       setBuild(null);
       setLocale("");
@@ -244,20 +290,106 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
       }
     } catch (e) {
       if (n === seq.current) {
-        fail(e);
-        if (
-          ((e as SiteRequestError).status ?? 0) >= 400 &&
-          ((e as SiteRequestError).status ?? 0) < 500
-        )
+        const err = e as SiteRequestError;
+        if (err.status === 422 && hasAudienceRiskIssue(err.issues)) {
           previewKey.current = null;
+          openedRiskDialog = true;
+          setRiskAcknowledged(false);
+          setRiskError(null);
+          setRiskDialogOpen(true);
+          void refreshPendingRisk();
+        } else {
+          fail(e);
+          if ((err.status ?? 0) >= 400 && (err.status ?? 0) < 500)
+            previewKey.current = null;
+        }
       }
     } finally {
       if (n === seq.current) {
         setBusy(false);
         creating.current = false;
-        requestAnimationFrame(() => refresh.current?.focus());
+        if (!openedRiskDialog) {
+          requestAnimationFrame(() => refresh.current?.focus());
+        }
       }
     }
+  };
+
+  const refreshPendingRisk = async () => {
+    const rSeq = ++riskSeq.current;
+    setRiskLoading(true);
+    setRiskError(null);
+    try {
+      const res = await client.audienceRisk(id);
+      if (rSeq === riskSeq.current) setPendingRisk(res.value);
+    } catch (e) {
+      if (rSeq === riskSeq.current) {
+        setPendingRisk(null);
+        setRiskError(e instanceof Error ? e.message : "检查公开风险失败");
+      }
+    } finally {
+      if (rSeq === riskSeq.current) setRiskLoading(false);
+    }
+  };
+
+  const generate = async () => {
+    if (site.value.draft.accessMode === "public") {
+      setBusy(true);
+      setError(null);
+      try {
+        const riskRes = await client.audienceRisk(id);
+        const stateKind = riskState(riskRes.value).kind;
+        if (stateKind === "unconfirmed" || stateKind === "stale") {
+          setPendingRisk(riskRes.value);
+          setRiskAcknowledged(false);
+          setRiskError(null);
+          riskConfirmKey.current = null;
+          setRiskDialogOpen(true);
+          setBusy(false);
+          return;
+        }
+      } catch (e) {
+        const status = (e as SiteRequestError).status;
+        if (status === 401) {
+          fail(e);
+          setBusy(false);
+          return;
+        }
+        // 403 or transient risk-check failure falls through to createPreview,
+        // which remains the server authority and returns exact diagnostics.
+      }
+    }
+    await executeCreatePreview();
+  };
+
+  const confirmRiskAndPreview = async () => {
+    if (!pendingRisk || !administrator || !riskAcknowledged || busy) return;
+    setBusy(true);
+    setRiskError(null);
+    riskConfirmKey.current ??= `preview-risk-${id}-${crypto.randomUUID()}`
+      .replace(/[^A-Za-z0-9_-]/g, "")
+      .slice(0, 128);
+    try {
+      await client.confirmAudienceRisk(
+        id,
+        coverageFromFlagged(pendingRisk.flagged),
+        riskConfirmKey.current,
+      );
+      riskConfirmKey.current = null;
+    } catch (e) {
+      const status = (e as SiteRequestError).status;
+      if (status !== undefined && status < 500) {
+        riskConfirmKey.current = null;
+      }
+      setRiskError(e instanceof Error ? e.message : "公开风险确认失败");
+      if (status === 422 || status === 409) {
+        setRiskAcknowledged(false);
+        void refreshPendingRisk();
+      }
+      setBusy(false);
+      return;
+    }
+    await executeCreatePreview();
   };
   const queue = async () => {
     if (!preview || !verified || preview.stale) return;
@@ -662,6 +794,71 @@ function SitePreviewSession({ site }: { site: Tagged<Site> }) {
           </>
         ) : null}
       </Section>
+
+      {riskDialogOpen && (
+        <Dialog
+          open={riskDialogOpen}
+          onOpenChange={(open) => {
+            if (!busy) setRiskDialogOpen(open);
+          }}
+        >
+          <DialogContent
+            layout="panel"
+            size="lg"
+            showCloseButton={!busy}
+            aria-describedby={undefined}
+          >
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>确认公开范围并生成预览</DialogTitle>
+              <DialogDescription>
+                当前站点为公开访问模式，包含非 Public
+                受众内容。确认公开范围后将立即生成草稿预览（不会影响线上服务）。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <InlineAudienceRiskBlock
+                risk={pendingRisk}
+                loading={riskLoading}
+                error={riskError}
+                administrator={administrator}
+                acknowledged={riskAcknowledged}
+                disabled={busy}
+                ackId="preview-risk-ack"
+                onAcknowledgeChange={setRiskAcknowledged}
+                onRetry={() => void refreshPendingRisk()}
+                onOpenAccessTab={
+                  onOpenAccessTab
+                    ? () => {
+                        setRiskDialogOpen(false);
+                        onOpenAccessTab();
+                      }
+                    : undefined
+                }
+              />
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => setRiskDialogOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                disabled={
+                  busy || riskLoading || !administrator || !riskAcknowledged
+                }
+                onClick={() => void confirmRiskAndPreview()}
+              >
+                {busy ? "处理中…" : "确认风险并生成预览"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

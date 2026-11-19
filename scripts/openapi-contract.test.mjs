@@ -42,12 +42,14 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P3-T019 registers the cross-site target selection read and two exchanges.
   // P2-T050 adds the Space owner candidate read and eleven Space contract cases.
   // P7-T010 adds two Organization profile operations and eleven cases.
+  // 2026-11-19 adds the username login request and a short-password rejection.
+  // 2026-11-19 adds mode-only valid/invalid PermissionUpdate cases (0.71.0).
   assert.equal(report.operations, 175);
-  assert.equal(report.cases, 559);
+  assert.equal(report.cases, 563);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    154,
+    156,
   );
 });
 

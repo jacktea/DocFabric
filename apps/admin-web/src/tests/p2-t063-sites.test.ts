@@ -90,6 +90,8 @@ test("P2-T063: risk confirmation, locale policy and stale candidate guards remai
   const access = readAdminSrc("components/sites/SiteAccessTab.tsx");
   assert.match(access, /coverageFromFlagged/);
   assert.match(access, /confirmAudienceRisk\(/);
+  assert.match(access, /client\.save\(/);
+  assert.doesNotMatch(access, /Phase 7/);
   assert.match(access, /该防线不能被跳过/);
   assert.match(access, /分类过滤元数据/);
 
@@ -99,11 +101,16 @@ test("P2-T063: risk confirmation, locale policy and stale candidate guards remai
   assert.match(management, /当前 Publication 保持不变/);
   assert.match(management, /停用线上服务/);
   assert.match(management, /ConfirmAction/);
+  assert.doesNotMatch(management, /id="site-access-mode"/);
+
+  const publication = readAdminSrc("components/sites/SitePublicationTab.tsx");
+  assert.match(publication, /confirmAudienceRisk\(/);
 
   const preview = readAdminSrc("components/sites/SitePreviewTab.tsx");
   assert.match(preview, /preview\.stale/);
   assert.match(preview, /rejectedCandidate\.current/);
   assert.match(preview, /seq\.current/);
+  assert.match(preview, /confirmAudienceRisk\(/);
   // Reader body rendering stays in the shared kdoc renderer; the preview shell
   // must not rewrite KDoc content.
   const reader = readAdminSrc("components/sites/PreviewReader.tsx");

@@ -925,25 +925,29 @@ migration, event source or mutation count is added. See
 [ADR-022](../docs/adr/ADR-022-publication-snapshot-generation.md) amendment and
 [ADR-041](../docs/adr/ADR-041-private-site-runtime-access.md) follow-up.
 
-## Local accounts, console sessions and Organization API tokens (P7-T008/P7-T009, OpenAPI 0.47.0)
+## Local accounts, console sessions and Organization API tokens (P7-T008/P7-T009, OpenAPI 0.47.0; amended 2026-11-19 at 0.70.0)
 
-`POST /auth/login` verifies a global email/password account (Argon2id; 12–256
-characters). One Organization — or a valid explicit `organizationId` — creates
-an Organization-scoped `docfabric_session`; a user with several Organizations
-receives a five-minute single-use `selectionToken` and no cookie until
-`POST /auth/login/organization` consumes it. Wrong password, unknown email,
-disabled account and missing admission share one 401; five failures in fifteen
-minutes lock the login and answer 429 with `Retry-After`.
+`POST /auth/login` verifies a global account by exactly one of `username` or
+`email` plus its password (Argon2id; 8–256 characters, no composition rules,
+not equal to the account email, display name or username). One Organization —
+or a valid explicit `organizationId` — creates an Organization-scoped
+`docfabric_session`; a user with several Organizations receives a five-minute
+single-use `selectionToken` and no cookie until
+`POST /auth/login/organization` consumes it. Sending both identifiers or
+neither is invalid. Wrong password, unknown identifier, disabled account and
+missing admission share one 401; five failures in fifteen minutes lock the
+account and answer 429 with `Retry-After`. The counter is keyed by the resolved
+account, so alternating between username and email does not reset it.
 
-`GET /auth/session` now also exposes `email`, `organizationName`, `role`,
-`authMethod` and `mustChangePassword` (only a password session can be gated).
-`POST /auth/session/organization` switches a password session and rotates the
-cookie; an OIDC session answers 409 `ORGANIZATION_SWITCH_REQUIRES_LOGIN`.
-`POST /auth/password` requires the current password, rotates the current
-session and revokes the account's other sessions. A password session with
-`must_change_password` can only call session/logout/organizations/switch/password;
-every other operation answers 403 `PASSWORD_CHANGE_REQUIRED`. OIDC sessions are
-not gated.
+`GET /auth/session` also exposes `email`, `username`, `organizationName`,
+`role`, `authMethod` and `mustChangePassword` (only a password session can be
+gated). `POST /auth/session/organization` switches a password session and
+rotates the cookie; an OIDC session answers 409
+`ORGANIZATION_SWITCH_REQUIRES_LOGIN`. `POST /auth/password` requires the
+current password, rotates the current session and revokes the account's other
+sessions. A password session with `must_change_password` can only call
+session/logout/organizations/switch/password; every other operation answers 403
+`PASSWORD_CHANGE_REQUIRED`. OIDC sessions are not gated.
 
 The global OpenAPI security declaration is now the truthful
 `[{bearerAuth: []}, {cookieAuth: []}]`: authenticated operations accept either
@@ -953,9 +957,12 @@ paths reject a cross-Organization target exactly like an absent one. Trusted
 CLI bootstrap tokens remain global.
 
 `POST /organizations/{organizationId}/members` accepts either an existing
-`userId` or `email` + `displayName` + `initialPassword`; the email form creates
-the local account and membership atomically (409 `EMAIL_EXISTS` otherwise).
-`PUT` adds `displayName`/`email`/`status`; profile, status and password reset
+`userId` or `email` + `displayName` + `initialPassword` with an optional
+`username`; the email form creates the local account and membership atomically.
+An omitted username is derived from the email local part and suffixed on
+collision; a taken explicit username returns 409 `USERNAME_EXISTS` and a taken
+email returns 409 `EMAIL_EXISTS`. `PUT` adds
+`displayName`/`email`/`username`/`status`; profile, status and password reset
 are limited to a target whose only Organization is the requesting one (409
 `USER_HAS_OTHER_ORGANIZATIONS`), and self-disable/self-reset are refused.
 `POST .../members/{userId}/password-reset` revokes the target's sessions,

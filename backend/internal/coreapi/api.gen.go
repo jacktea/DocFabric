@@ -3151,21 +3151,63 @@ func (e PermissionSourceScope) Valid() bool {
 	}
 }
 
-// Defines values for PermissionUpdateMode.
+// Defines values for PermissionUpdate0Mode.
 const (
-	PermissionUpdateModeCustom     PermissionUpdateMode = "custom"
-	PermissionUpdateModeInherit    PermissionUpdateMode = "inherit"
-	PermissionUpdateModeRestricted PermissionUpdateMode = "restricted"
+	PermissionUpdate0ModeCustom     PermissionUpdate0Mode = "custom"
+	PermissionUpdate0ModeInherit    PermissionUpdate0Mode = "inherit"
+	PermissionUpdate0ModeRestricted PermissionUpdate0Mode = "restricted"
 )
 
-// Valid indicates whether the value is a known member of the PermissionUpdateMode enum.
-func (e PermissionUpdateMode) Valid() bool {
+// Valid indicates whether the value is a known member of the PermissionUpdate0Mode enum.
+func (e PermissionUpdate0Mode) Valid() bool {
 	switch e {
-	case PermissionUpdateModeCustom:
+	case PermissionUpdate0ModeCustom:
 		return true
-	case PermissionUpdateModeInherit:
+	case PermissionUpdate0ModeInherit:
 		return true
-	case PermissionUpdateModeRestricted:
+	case PermissionUpdate0ModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PermissionUpdate1Mode.
+const (
+	PermissionUpdate1ModeCustom     PermissionUpdate1Mode = "custom"
+	PermissionUpdate1ModeInherit    PermissionUpdate1Mode = "inherit"
+	PermissionUpdate1ModeRestricted PermissionUpdate1Mode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the PermissionUpdate1Mode enum.
+func (e PermissionUpdate1Mode) Valid() bool {
+	switch e {
+	case PermissionUpdate1ModeCustom:
+		return true
+	case PermissionUpdate1ModeInherit:
+		return true
+	case PermissionUpdate1ModeRestricted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PermissionUpdate2Mode.
+const (
+	PermissionUpdate2ModeCustom     PermissionUpdate2Mode = "custom"
+	PermissionUpdate2ModeInherit    PermissionUpdate2Mode = "inherit"
+	PermissionUpdate2ModeRestricted PermissionUpdate2Mode = "restricted"
+)
+
+// Valid indicates whether the value is a known member of the PermissionUpdate2Mode enum.
+func (e PermissionUpdate2Mode) Valid() bool {
+	switch e {
+	case PermissionUpdate2ModeCustom:
+		return true
+	case PermissionUpdate2ModeInherit:
+		return true
+	case PermissionUpdate2ModeRestricted:
 		return true
 	default:
 		return false
@@ -6023,6 +6065,9 @@ type AuthSession struct {
 
 	// Role Organization role of the current session.
 	Role *PermissionRole `json:"role,omitempty"`
+
+	// Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
+	Username *Username `json:"username,omitempty"`
 }
 
 // AuthSessionAuthMethod defines model for AuthSession.AuthMethod.
@@ -6278,7 +6323,7 @@ type CreateOrganizationApiToken struct {
 	UserId        Id     `json:"userId"`
 }
 
-// CreateOrganizationMember Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword. There is no invitation mail or pending state.
+// CreateOrganizationMember Exactly one of userId or email. userId admits an existing identity; email creates a local account and admits it in the same transaction. The email form requires displayName and initialPassword and accepts an optional username; when omitted, a valid username is derived from the email local part and suffixed on collision. A supplied username that is already taken returns 409 USERNAME_EXISTS. There is no invitation mail or pending state.
 type CreateOrganizationMember struct {
 	// DisplayName Required when creating by email.
 	DisplayName *string `json:"displayName,omitempty"`
@@ -6292,6 +6337,9 @@ type CreateOrganizationMember struct {
 	// Role Organization role only; it grants no Project action.
 	Role   PermissionRole `json:"role"`
 	UserId *Id            `json:"userId,omitempty"`
+
+	// Username Optional explicit username for the email form; derived from the email local part when omitted.
+	Username *Username `json:"username,omitempty"`
 }
 
 // CreateProject defines model for CreateProject.
@@ -8571,6 +8619,9 @@ type OrganizationMember struct {
 	// Status Account status. Returned only to Organization administrators.
 	Status *OrganizationMemberStatus `json:"status,omitempty"`
 	UserId Id                        `json:"userId"`
+
+	// Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
+	Username *Username `json:"username,omitempty"`
 }
 
 // OrganizationMemberStatus Account status. Returned only to Organization administrators.
@@ -8595,11 +8646,14 @@ type OrganizationProfile struct {
 	OrganizationId Id                      `json:"organizationId"`
 }
 
-// PasswordLoginRequest defines model for PasswordLoginRequest.
+// PasswordLoginRequest Exactly one of username or email identifies the global account. Sending both or neither is invalid (/email). The password bound is checked by the password policy at runtime.
 type PasswordLoginRequest struct {
-	Email          string `json:"email"`
-	OrganizationId *Id    `json:"organizationId,omitempty"`
-	Password       string `json:"password"`
+	Email          *string `json:"email,omitempty"`
+	OrganizationId *Id     `json:"organizationId,omitempty"`
+	Password       string  `json:"password"`
+
+	// Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
+	Username *Username `json:"username,omitempty"`
 }
 
 // PasswordLoginResult defines model for PasswordLoginResult.
@@ -8638,29 +8692,40 @@ type PermissionSource struct {
 // PermissionSourceScope defines model for PermissionSource.Scope.
 type PermissionSourceScope string
 
-// PermissionUpdate defines model for PermissionUpdate.
+// PermissionUpdate Either set/remove one direct user or team role (optionally updating Space/Document mode), or update Space/Document mode alone without changing any direct grant.
 type PermissionUpdate struct {
-	Mode *PermissionUpdateMode             `json:"mode,omitempty"`
-	Role nullable.Nullable[PermissionRole] `json:"role"`
-
-	// TeamId Team grant target. Rejected at Document scope; Team must belong to the Project Organization.
-	TeamId *Id `json:"teamId,omitempty"`
-	UserId *Id `json:"userId,omitempty"`
-	union  json.RawMessage
+	union json.RawMessage
 }
-
-// PermissionUpdateMode defines model for PermissionUpdate.Mode.
-type PermissionUpdateMode string
 
 // PermissionUpdate0 defines model for PermissionUpdate.0.
 type PermissionUpdate0 struct {
-	UserId Id `json:"userId"`
+	Mode   *PermissionUpdate0Mode            `json:"mode,omitempty"`
+	Role   nullable.Nullable[PermissionRole] `json:"role"`
+	UserId Id                                `json:"userId"`
 }
+
+// PermissionUpdate0Mode defines model for PermissionUpdate.0.Mode.
+type PermissionUpdate0Mode string
 
 // PermissionUpdate1 defines model for PermissionUpdate.1.
 type PermissionUpdate1 struct {
+	Mode *PermissionUpdate1Mode            `json:"mode,omitempty"`
+	Role nullable.Nullable[PermissionRole] `json:"role"`
+
+	// TeamId Team grant target. Rejected at Document scope; Team must belong to the Project Organization.
 	TeamId Id `json:"teamId"`
 }
+
+// PermissionUpdate1Mode defines model for PermissionUpdate.1.Mode.
+type PermissionUpdate1Mode string
+
+// PermissionUpdate2 defines model for PermissionUpdate.2.
+type PermissionUpdate2 struct {
+	Mode PermissionUpdate2Mode `json:"mode"`
+}
+
+// PermissionUpdate2Mode defines model for PermissionUpdate.2.Mode.
+type PermissionUpdate2Mode string
 
 // PermissionView defines model for PermissionView.
 type PermissionView struct {
@@ -10300,7 +10365,7 @@ type UpdateFaqCategory struct {
 	SortOrder *int  `json:"sortOrder,omitempty"`
 }
 
-// UpdateOrganizationMember At least one of role, displayName, email or status. Profile, email and status changes are limited to a target whose only Organization is this one. The current ETag is required.
+// UpdateOrganizationMember At least one of role, displayName, email, username or status. Profile, email, username and status changes are limited to a target whose only Organization is this one. The current ETag is required.
 type UpdateOrganizationMember struct {
 	DisplayName *string `json:"displayName,omitempty"`
 	Email       *string `json:"email,omitempty"`
@@ -10308,6 +10373,9 @@ type UpdateOrganizationMember struct {
 	// Role Organization role only; it grants no Project action.
 	Role   *PermissionRole                 `json:"role,omitempty"`
 	Status *UpdateOrganizationMemberStatus `json:"status,omitempty"`
+
+	// Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
+	Username *Username `json:"username,omitempty"`
 }
 
 // UpdateOrganizationMemberStatus defines model for UpdateOrganizationMember.Status.
@@ -10363,6 +10431,9 @@ type UpdateTeam struct {
 	Description *string `json:"description,omitempty"`
 	Name        *string `json:"name,omitempty"`
 }
+
+// Username Lowercase global login name. It is separate from the generated user identity and from the optional email; two accounts cannot share one.
+type Username = string
 
 // VariantSummary defines model for VariantSummary.
 type VariantSummary struct {
@@ -14703,87 +14774,39 @@ func (t *PermissionUpdate) MergePermissionUpdate1(v PermissionUpdate1) error {
 	return err
 }
 
+// AsPermissionUpdate2 returns the union data inside the PermissionUpdate as a PermissionUpdate2
+func (t PermissionUpdate) AsPermissionUpdate2() (PermissionUpdate2, error) {
+	var body PermissionUpdate2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPermissionUpdate2 overwrites any union data inside the PermissionUpdate as the provided PermissionUpdate2
+func (t *PermissionUpdate) FromPermissionUpdate2(v PermissionUpdate2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePermissionUpdate2 performs a merge with any union data inside the PermissionUpdate, using the provided PermissionUpdate2
+func (t *PermissionUpdate) MergePermissionUpdate2(v PermissionUpdate2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t PermissionUpdate) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	object := make(map[string]json.RawMessage)
-	if t.union != nil {
-		err = json.Unmarshal(b, &object)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if t.Mode != nil {
-		object["mode"], err = json.Marshal(t.Mode)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'mode': %w", err)
-		}
-	}
-
-	object["role"], err = json.Marshal(t.Role)
-	if err != nil {
-		return nil, fmt.Errorf("error marshaling 'role': %w", err)
-	}
-
-	if t.TeamId != nil {
-		object["teamId"], err = json.Marshal(t.TeamId)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'teamId': %w", err)
-		}
-	}
-
-	if t.UserId != nil {
-		object["userId"], err = json.Marshal(t.UserId)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'userId': %w", err)
-		}
-	}
-	b, err = json.Marshal(object)
 	return b, err
 }
 
 func (t *PermissionUpdate) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
-	if err != nil {
-		return err
-	}
-	object := make(map[string]json.RawMessage)
-	err = json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["mode"]; found {
-		err = json.Unmarshal(raw, &t.Mode)
-		if err != nil {
-			return fmt.Errorf("error reading 'mode': %w", err)
-		}
-	}
-
-	if raw, found := object["role"]; found {
-		err = json.Unmarshal(raw, &t.Role)
-		if err != nil {
-			return fmt.Errorf("error reading 'role': %w", err)
-		}
-	}
-
-	if raw, found := object["teamId"]; found {
-		err = json.Unmarshal(raw, &t.TeamId)
-		if err != nil {
-			return fmt.Errorf("error reading 'teamId': %w", err)
-		}
-	}
-
-	if raw, found := object["userId"]; found {
-		err = json.Unmarshal(raw, &t.UserId)
-		if err != nil {
-			return fmt.Errorf("error reading 'userId': %w", err)
-		}
-	}
-
 	return err
 }
 
@@ -17733,7 +17756,7 @@ type ServerInterface interface {
 	// GetAssetVersionPreview Read a bounded PNG preview of an exact Asset version
 	// (GET /assets/{assetId}/versions/{version}/previews/{variant})
 	GetAssetVersionPreview(w http.ResponseWriter, r *http.Request, assetId AssetId, version AssetVersionPath, variant AssetPreviewVariant)
-	// LoginWithPassword Sign in with a global email and password
+	// LoginWithPassword Sign in with a global username or email and password
 	// (POST /auth/login)
 	LoginWithPassword(w http.ResponseWriter, r *http.Request)
 	// SelectLoginOrganization Finish a multi-Organization password login
@@ -17877,13 +17900,13 @@ type ServerInterface interface {
 	// ListOrganizationMembers List Organization members and their Organization roles
 	// (GET /organizations/{organizationId}/members)
 	ListOrganizationMembers(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params ListOrganizationMembersParams)
-	// CreateOrganizationMember Admit an existing identity to the Organization
+	// CreateOrganizationMember Admit an existing identity or create a local account in the Organization
 	// (POST /organizations/{organizationId}/members)
 	CreateOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, params CreateOrganizationMemberParams)
 	// RemoveOrganizationMember Remove one Organization membership and its in-Organization grants
 	// (DELETE /organizations/{organizationId}/members/{userId})
 	RemoveOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId)
-	// UpdateOrganizationMember Change one Organization role
+	// UpdateOrganizationMember Change one Organization membership profile or role
 	// (PUT /organizations/{organizationId}/members/{userId})
 	UpdateOrganizationMember(w http.ResponseWriter, r *http.Request, organizationId OrganizationId, userId UserId, params UpdateOrganizationMemberParams)
 	// ResetOrganizationMemberPassword Reset one member's local password
@@ -17976,7 +17999,7 @@ type ServerInterface interface {
 	// GetPermissions Explain the current principal's effective permissions
 	// (GET /projects/{projectId}/permissions)
 	GetPermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params GetPermissionsParams)
-	// UpdatePermissions Set or remove one direct role and optionally change the explicit scope mode
+	// UpdatePermissions Set or remove one direct role or update the explicit scope mode
 	// (PUT /projects/{projectId}/permissions)
 	UpdatePermissions(w http.ResponseWriter, r *http.Request, projectId ProjectId, params UpdatePermissionsParams)
 	// ExplainEffectivePermissions Explain one user's effective permissions and their sources
@@ -50392,7 +50415,7 @@ type StrictServerInterface interface {
 	// GetAssetVersionPreview Read a bounded PNG preview of an exact Asset version
 	// (GET /assets/{assetId}/versions/{version}/previews/{variant})
 	GetAssetVersionPreview(ctx context.Context, request GetAssetVersionPreviewRequestObject) (GetAssetVersionPreviewResponseObject, error)
-	// LoginWithPassword Sign in with a global email and password
+	// LoginWithPassword Sign in with a global username or email and password
 	// (POST /auth/login)
 	LoginWithPassword(ctx context.Context, request LoginWithPasswordRequestObject) (LoginWithPasswordResponseObject, error)
 	// SelectLoginOrganization Finish a multi-Organization password login
@@ -50536,13 +50559,13 @@ type StrictServerInterface interface {
 	// ListOrganizationMembers List Organization members and their Organization roles
 	// (GET /organizations/{organizationId}/members)
 	ListOrganizationMembers(ctx context.Context, request ListOrganizationMembersRequestObject) (ListOrganizationMembersResponseObject, error)
-	// CreateOrganizationMember Admit an existing identity to the Organization
+	// CreateOrganizationMember Admit an existing identity or create a local account in the Organization
 	// (POST /organizations/{organizationId}/members)
 	CreateOrganizationMember(ctx context.Context, request CreateOrganizationMemberRequestObject) (CreateOrganizationMemberResponseObject, error)
 	// RemoveOrganizationMember Remove one Organization membership and its in-Organization grants
 	// (DELETE /organizations/{organizationId}/members/{userId})
 	RemoveOrganizationMember(ctx context.Context, request RemoveOrganizationMemberRequestObject) (RemoveOrganizationMemberResponseObject, error)
-	// UpdateOrganizationMember Change one Organization role
+	// UpdateOrganizationMember Change one Organization membership profile or role
 	// (PUT /organizations/{organizationId}/members/{userId})
 	UpdateOrganizationMember(ctx context.Context, request UpdateOrganizationMemberRequestObject) (UpdateOrganizationMemberResponseObject, error)
 	// ResetOrganizationMemberPassword Reset one member's local password
@@ -50635,7 +50658,7 @@ type StrictServerInterface interface {
 	// GetPermissions Explain the current principal's effective permissions
 	// (GET /projects/{projectId}/permissions)
 	GetPermissions(ctx context.Context, request GetPermissionsRequestObject) (GetPermissionsResponseObject, error)
-	// UpdatePermissions Set or remove one direct role and optionally change the explicit scope mode
+	// UpdatePermissions Set or remove one direct role or update the explicit scope mode
 	// (PUT /projects/{projectId}/permissions)
 	UpdatePermissions(ctx context.Context, request UpdatePermissionsRequestObject) (UpdatePermissionsResponseObject, error)
 	// ExplainEffectivePermissions Explain one user's effective permissions and their sources

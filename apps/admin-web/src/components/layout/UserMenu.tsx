@@ -20,6 +20,7 @@ import {
 import type { OperatorUser } from "../../types.ts";
 import { useAuth } from "../../auth/AuthProvider.tsx";
 import { FormField } from "../patterns/FormField.tsx";
+import { PasswordStrengthHint } from "../patterns/PasswordStrengthHint.tsx";
 import { ThemeOptionList } from "./ThemeSwitcher.tsx";
 
 /**
@@ -148,6 +149,7 @@ export const UserMenu: React.FC<{
               {user.name}
             </div>
             <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+              {user.username ? `@${user.username} · ` : ""}
               {user.email || "未设置邮箱"}
             </div>
             <div className="mt-1 text-[10px] text-muted-foreground">
@@ -248,7 +250,7 @@ export const UserMenu: React.FC<{
 
               <FormField
                 id="user-menu-new-password"
-                label="新密码（至少 12 个字符）"
+                label="新密码（至少 8 个字符）"
                 disabled={busy}
               >
                 {(controlProps) => (
@@ -257,7 +259,7 @@ export const UserMenu: React.FC<{
                     required
                     type="password"
                     autoComplete="new-password"
-                    minLength={12}
+                    minLength={8}
                     maxLength={256}
                     value={newPassword}
                     disabled={busy}
@@ -265,6 +267,7 @@ export const UserMenu: React.FC<{
                   />
                 )}
               </FormField>
+              <PasswordStrengthHint value={newPassword} />
 
               <FormField
                 id="user-menu-confirm-password"
@@ -277,7 +280,7 @@ export const UserMenu: React.FC<{
                     required
                     type="password"
                     autoComplete="new-password"
-                    minLength={12}
+                    minLength={8}
                     maxLength={256}
                     value={confirmation}
                     disabled={busy}

@@ -7,6 +7,7 @@ import {
 import {
   ACCESS_POLICY_MODES,
   coverageFromFlagged,
+  hasAudienceRiskIssue,
   riskState,
 } from "../components/sites/siteAccess.ts";
 
@@ -88,17 +89,39 @@ test("the confirmation payload attests exactly the flagged classification pairs"
   );
 });
 
-test("only the public mode is deliverable; other prototype modes stay Phase 7", () => {
-  const open = ACCESS_POLICY_MODES.filter(
-    (m) => !m.requirement.includes("Phase 7"),
-  );
+test("access policy modes expose only deliverable public and restricted modes", () => {
   assert.deepEqual(
-    open.map((m) => m.key),
-    ["public"],
+    ACCESS_POLICY_MODES.map((m) => m.key),
+    ["public", "restricted"],
   );
   assert.equal(
-    ACCESS_POLICY_MODES.filter((m) => m.requirement.includes("Phase 7")).length,
-    3,
+    ACCESS_POLICY_MODES.some(
+      (m) =>
+        m.requirement.includes("Phase 7") || m.requirement.includes("未开放"),
+    ),
+    false,
+  );
+});
+
+test("hasAudienceRiskIssue detects document and faq audience pointers without false positives", () => {
+  assert.equal(hasAudienceRiskIssue([]), false);
+  assert.equal(
+    hasAudienceRiskIssue([
+      { pointer: "/documents/doc_1/audience", code: "inconsistent" },
+    ]),
+    true,
+  );
+  assert.equal(
+    hasAudienceRiskIssue([
+      { pointer: "/faqs/faq_2/audience", code: "inconsistent" },
+    ]),
+    true,
+  );
+  assert.equal(
+    hasAudienceRiskIssue([
+      { pointer: "/fallbackLocale", code: "inconsistent" },
+    ]),
+    false,
   );
 });
 

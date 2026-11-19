@@ -1182,17 +1182,17 @@ export class HttpSpaceService implements SpaceService {
     mode: "inherit" | "restricted",
     ifMatch?: string,
   ): Promise<SpacePermissionsData> {
-    // PermissionUpdate requires [userId, role]; the contract has no member
-    // roster to pick a target from, and creating a direct grant for the actor
-    // just to change the mode would change effective semantics. The explicit
-    // user-id path lives on the Members & Permissions page (T012).
-    void projectId;
-    void spaceId;
-    void mode;
-    void ifMatch;
-    throw new Error(
-      "空间访问策略切换需要显式的目标 userId + role（PermissionUpdate 必填）；请在「成员与权限」页以显式用户 ID 提交，本页不伪造目标成员。",
+    const etag =
+      ifMatch || (await this.permissionView(projectId, spaceId)).etag;
+    const { data, headers } = await this.request<CorePermissionView>(
+      `/projects/${encodeURIComponent(projectId)}/permissions?spaceId=${encodeURIComponent(spaceId)}`,
+      {
+        method: "PUT",
+        headers: { "If-Match": etag },
+        body: JSON.stringify({ mode }),
+      },
     );
+    return permissionViewToSpace(data, headers.get("ETag") ?? "");
   }
 
   async addSpaceDirectGrant(

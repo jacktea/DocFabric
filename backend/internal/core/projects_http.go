@@ -1289,6 +1289,7 @@ func problem(code string) *projectResponse {
 		"PASSWORD_CHANGE_REQUIRED":           {403, "Password change required", "password-change-required"},
 		"PASSWORD_NOT_SET":                   {409, "No local password", "password-not-set"},
 		"EMAIL_EXISTS":                       {409, "Email already exists", "email-exists"},
+		"USERNAME_EXISTS":                    {409, "Username already exists", "username-exists"},
 		"USER_HAS_OTHER_ORGANIZATIONS":       {409, "Account belongs to another Organization", "user-has-other-organizations"},
 		"CANNOT_DISABLE_SELF":                {409, "Cannot disable the current account", "cannot-disable-self"},
 		"SELF_PASSWORD_RESET":                {409, "Use self-service password change", "self-password-reset"},

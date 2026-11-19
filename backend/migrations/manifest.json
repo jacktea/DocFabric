@@ -51,6 +51,7 @@
     "0047_space_metadata.sql",
     "0048_organization_profile.sql",
     "0049_publication_sequence_numbers.sql",
-    "0050_document_collection_slugs.sql"
+    "0050_document_collection_slugs.sql",
+    "0051_user_usernames.sql"
   ]
 }

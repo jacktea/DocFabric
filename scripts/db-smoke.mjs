@@ -308,8 +308,8 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
       "-c",
       sql,
     ]);
-  const previous = migrations.filter((migration) => migration.version <= 49);
-  assert.equal(previous.at(-1)?.version, 49);
+  const previous = migrations.filter((migration) => migration.version <= 50);
+  assert.equal(previous.at(-1)?.version, 50);
   // migrationSQL uses psql meta-commands and requires stdin.
   const applyUpgrade = (/** @type {typeof migrations} */ set) => {
     const result = spawnSync(
@@ -343,6 +343,11 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
       VALUES ('c_LegacyIdentifier000000000000000000000000001','old-space','Collection','collection-basis');
     INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary)
       VALUES ('old-space','c_LegacyIdentifier000000000000000000000000001','d_LegacyIdentifier000000000000000000000000001',true);
+    INSERT INTO users(id,display_name,email) VALUES
+      ('legacy-user-1','One','jane.doe@example.test'),
+      ('legacy-user-2','Two','jane.doe@other.test'),
+      ('legacy-user-3','Three','+tag@example.test'),
+      ('legacy-user-4','Four',NULL);
   `);
   const membershipQuery = `SELECT d.id||':'||d.metadata_version||':'||c.id||':'||c.metadata_version||':'||m.is_primary
     FROM collection_documents m JOIN documents d ON m.document_id=d.id
@@ -353,7 +358,13 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   applyUpgrade(migrations);
   assert.equal(
     upgradeQuery("SELECT max(version) FROM schema_migrations"),
-    "50",
+    "51",
+  );
+  assert.equal(
+    upgradeQuery(
+      "SELECT string_agg(id||':'||coalesce(username,'NULL'), ',' ORDER BY id COLLATE \"C\") FROM users WHERE id LIKE 'legacy-user-%'",
+    ),
+    "legacy-user-1:jane.doe,legacy-user-2:jane.doe-2,legacy-user-3:tag,legacy-user-4:NULL",
   );
   assert.equal(upgradeQuery(membershipQuery), legacyMembership);
   assert.equal(upgradeQuery("SELECT count(*) FROM outbox_events"), events);
@@ -364,7 +375,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     "t",
   );
   console.log(
-    "PASS: 0049 to 0050 upgrade and replay preserve old IDs, membership, metadata bases and outbox. Legacy Slugs remain optional.",
+    "PASS: 0050 to 0051 upgrade and replay preserve old IDs, membership, metadata bases, outbox and derived usernames. Legacy Slugs remain optional.",
   );
   console.log(
     `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,

@@ -146,6 +146,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
     "inherit",
   );
   const [submittingMode, setSubmittingMode] = useState(false);
+  const [switchModeError, setSwitchModeError] = useState<string | null>(null);
 
   // 过滤直接授权列表
   const filteredGrants = grants.filter((g) => {
@@ -186,8 +187,13 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
   const handleConfirmSwitchMode = async () => {
     try {
       setSubmittingMode(true);
+      setSwitchModeError(null);
       await onUpdateMode(pendingMode);
       setSwitchModeModalOpen(false);
+    } catch (err) {
+      setSwitchModeError(
+        err instanceof Error ? err.message : "切换访问策略失败，请重试",
+      );
     } finally {
       setSubmittingMode(false);
     }
@@ -377,19 +383,24 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               type="button"
               onClick={() => {
                 setPendingMode(mode === "inherit" ? "restricted" : "inherit");
+                setSwitchModeError(null);
                 setSwitchModeModalOpen(true);
               }}
-              disabled={contractMode}
+              disabled={
+                contractMode &&
+                Boolean(permView) &&
+                !permView?.actions.includes("manage_permissions")
+              }
               title={
-                contractMode
-                  ? "PermissionUpdate 必填 userId+role；请在成员与权限页以显式用户 ID 提交策略切换"
+                contractMode &&
+                permView &&
+                !permView.actions.includes("manage_permissions")
+                  ? "仅项目管理员可切换空间访问策略"
                   : undefined
               }
               className="disabled:cursor-not-allowed"
             >
-              {contractMode
-                ? "策略切换请在成员与权限页执行"
-                : "切换访问策略..."}
+              切换访问策略...
             </Button>
           )}
         </div>
@@ -727,6 +738,14 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               <DialogTitle>确认切换空间访问策略？</DialogTitle>
             </DialogHeader>
             <DialogBody>
+              {switchModeError && (
+                <div
+                  role="alert"
+                  className="mb-3 rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground"
+                >
+                  {switchModeError}
+                </div>
+              )}
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 shrink-0 rounded-full bg-warning-surface text-warning-surface-foreground flex items-center justify-center">
                   <Icon name="warning" size={20} />

@@ -57,13 +57,13 @@ func TestLocalAccountsIntegration(t *testing.T) {
 	exec("DELETE FROM users WHERE id IN ('accadmin','multiuser','tempuser','singleuser','lockeduser','oidcuser','newuser')")
 
 	exec(`INSERT INTO organizations(id,name) VALUES ('acc-a','Acme A'),('acc-b','Acme B')`)
-	exec(`INSERT INTO users(id,display_name,email,password_hash,must_change_password,status) VALUES
-  ('accadmin','Admin A','admin@acme.test',$1,false,'active'),
-  ('multiuser','Multi User','multi@acme.test',$2,false,'active'),
-  ('tempuser','Temp User','temp@acme.test',$3,true,'active'),
-  ('singleuser','Single User','single@acme.test',$4,false,'active'),
-  ('lockeduser','Locked User','locked@acme.test',$5,false,'active'),
-  ('oidcuser','OIDC User',NULL,NULL,false,'active')`,
+	exec(`INSERT INTO users(id,display_name,email,username,password_hash,must_change_password,status) VALUES
+  ('accadmin','Admin A','admin@acme.test','admin',$1,false,'active'),
+  ('multiuser','Multi User','multi@acme.test','multi',$2,false,'active'),
+  ('tempuser','Temp User','temp@acme.test','temp',$3,true,'active'),
+  ('singleuser','Single User','single@acme.test','single',$4,false,'active'),
+  ('lockeduser','Locked User','locked@acme.test','locked',$5,false,'active'),
+  ('oidcuser','OIDC User',NULL,NULL,NULL,false,'active')`,
 		hash("administrator password 1"), hash("multi user password 1"),
 		hash("temporary password 1"), hash("single user password 1"),
 		hash("locked user password 1"))
@@ -173,13 +173,19 @@ func TestLocalAccountsIntegration(t *testing.T) {
 		return map[string]string{"Cookie": "docfabric_session=" + value}
 	}
 
-	login := func(operation, email, plain, organization string, extra map[string]string) result {
-		payload := map[string]any{"email": email, "password": plain}
+	loginWith := func(operation, key, value, plain, organization string, extra map[string]string) result {
+		payload := map[string]any{key: value, "password": plain}
 		if organization != "" {
 			payload["organizationId"] = organization
 		}
 		encoded, _ := json.Marshal(payload)
 		return call(operation, "POST", "/auth/login", string(encoded), extra)
+	}
+	login := func(operation, email, plain, organization string, extra map[string]string) result {
+		return loginWith(operation, "email", email, plain, organization, extra)
+	}
+	loginByUsername := func(operation, username, plain, organization string, extra map[string]string) result {
+		return loginWith(operation, "username", username, plain, organization, extra)
 	}
 
 	t.Run("password_login_sets_an_organization_scoped_session", func(t *testing.T) {
@@ -193,7 +199,7 @@ func TestLocalAccountsIntegration(t *testing.T) {
 		session := call("getAuthSession", "GET", "/auth/session", "", cookie(ok.cookie))
 		expect(session, 200, "")
 		for key, want := range map[string]any{
-			"principalId": "accadmin", "email": "admin@acme.test",
+			"principalId": "accadmin", "email": "admin@acme.test", "username": "admin",
 			"organizationId": "acc-a", "organizationName": "Acme A",
 			"role": "administrator", "authMethod": "password",
 			"mustChangePassword": false,
@@ -202,6 +208,21 @@ func TestLocalAccountsIntegration(t *testing.T) {
 				t.Fatalf("session %s = %v, want %v: %s", key, session.body[key], want, session.raw)
 			}
 		}
+		byUsername := loginByUsername("loginWithPassword", "Admin", "administrator password 1", "", nil)
+		expect(byUsername, 200, "")
+		if byUsername.body["session"].(map[string]any)["username"] != "admin" {
+			t.Fatalf("username login %s", byUsername.raw)
+		}
+		usernameSession := call("getAuthSession", "GET", "/auth/session", "", cookie(byUsername.cookie))
+		expect(usernameSession, 200, "")
+		if usernameSession.body["username"] != "admin" {
+			t.Fatalf("username session %s", usernameSession.raw)
+		}
+		expect(call("loginWithPassword", "POST", "/auth/login",
+			`{"email":"admin@acme.test","username":"admin","password":"administrator password 1"}`, nil),
+			422, "VALIDATION_FAILED")
+		expect(call("loginWithPassword", "POST", "/auth/login",
+			`{"password":"administrator password 1"}`, nil), 422, "VALIDATION_FAILED")
 		orgs := call("listAuthOrganizations", "GET", "/auth/organizations", "", cookie(ok.cookie))
 		expect(orgs, 200, "")
 		items := orgs.body["items"].([]any)
@@ -300,9 +321,16 @@ func TestLocalAccountsIntegration(t *testing.T) {
 			map[string]string{"Cookie": "docfabric_session=" + adminCookie, "Idempotency-Key": "local-member-create-1"})
 		expect(created, 201, "")
 		if created.body["email"] != "new@acme.test" || created.body["status"] != "active" ||
-			created.body["hasPassword"] != true || created.body["mustChangePassword"] != true {
+			created.body["hasPassword"] != true || created.body["mustChangePassword"] != true ||
+			created.body["username"] != "new" {
 			t.Fatalf("created member %s", created.raw)
 		}
+		expect(call("createOrganizationMember", "POST", "/organizations/acc-a/members",
+			`{"email":"short-password@acme.test","displayName":"Short","initialPassword":"1234567","role":"viewer"}`,
+			map[string]string{"Cookie": "docfabric_session=" + adminCookie, "Idempotency-Key": "local-member-create-short"}), 422, "VALIDATION_FAILED")
+		expect(call("createOrganizationMember", "POST", "/organizations/acc-a/members",
+			`{"email":"dup-name@acme.test","displayName":"Dup Name","initialPassword":"initial password 2","username":"new","role":"viewer"}`,
+			map[string]string{"Cookie": "docfabric_session=" + adminCookie, "Idempotency-Key": "local-member-create-dup-name"}), 409, "USERNAME_EXISTS")
 		expect(call("createOrganizationMember", "POST", "/organizations/acc-a/members",
 			`{"email":"new@acme.test","displayName":"Dup","initialPassword":"initial password 2","role":"viewer"}`,
 			map[string]string{"Cookie": "docfabric_session=" + adminCookie, "Idempotency-Key": "local-member-create-2"}), 409, "EMAIL_EXISTS")
@@ -330,6 +358,15 @@ func TestLocalAccountsIntegration(t *testing.T) {
 		if updated.body["displayName"] != "Renamed User" {
 			t.Fatalf("profile update %s", updated.raw)
 		}
+		profile = member(newUser)
+		renamed := call("updateOrganizationMember", "PUT", "/organizations/acc-a/members/"+newUser,
+			`{"username":"renamed-user"}`, map[string]string{"Cookie": "docfabric_session=" + adminCookie, "If-Match": profile["etag"].(string)})
+		expect(renamed, 200, "")
+		if renamed.body["username"] != "renamed-user" {
+			t.Fatalf("username update %s", renamed.raw)
+		}
+		expect(call("updateOrganizationMember", "PUT", "/organizations/acc-a/members/"+newUser,
+			`{"username":"admin"}`, map[string]string{"Cookie": "docfabric_session=" + adminCookie, "If-Match": renamed.body["etag"].(string)}), 409, "USERNAME_EXISTS")
 		multi := member("multiuser")
 		expect(call("updateOrganizationMember", "PUT", "/organizations/acc-a/members/multiuser",
 			`{"displayName":"Cross Org"}`, map[string]string{"Cookie": "docfabric_session=" + adminCookie, "If-Match": multi["etag"].(string)}), 409, "USER_HAS_OTHER_ORGANIZATIONS")
@@ -339,6 +376,8 @@ func TestLocalAccountsIntegration(t *testing.T) {
 		expect(call("updateOrganizationMember", "PUT", "/organizations/acc-a/members/accadmin",
 			`{"status":"disabled"}`, map[string]string{"Cookie": "docfabric_session=" + adminCookie, "If-Match": self["etag"].(string)}), 409, "CANNOT_DISABLE_SELF")
 
+		expect(call("resetOrganizationMemberPassword", "POST", "/organizations/acc-a/members/"+newUser+"/password-reset",
+			`{"password":"1234567"}`, cookie(adminCookie)), 422, "VALIDATION_FAILED")
 		reset := call("resetOrganizationMemberPassword", "POST", "/organizations/acc-a/members/"+newUser+"/password-reset",
 			`{}`, cookie(adminCookie))
 		expect(reset, 200, "")
@@ -362,6 +401,22 @@ func TestLocalAccountsIntegration(t *testing.T) {
 		expect(call("updateOrganizationMember", "PUT", "/organizations/acc-a/members/"+newUser,
 			`{"status":"active"}`, map[string]string{"Cookie": "docfabric_session=" + adminCookie, "If-Match": profile["etag"].(string)}), 200, "")
 		expect(login("loginWithPassword", "new@acme.test", temporary, "", nil), 200, "")
+		expect(loginByUsername("loginWithPassword", "renamed-user", temporary, "", nil), 200, "")
+	})
+
+	t.Run("password_policy_minimum_is_eight_characters", func(t *testing.T) {
+		session := login("loginWithPassword", "single@acme.test", "single user password 1", "", nil)
+		expect(session, 200, "")
+		expect(call("changeAuthPassword", "POST", "/auth/password",
+			`{"currentPassword":"single user password 1","newPassword":"1234567"}`,
+			cookie(session.cookie)), 422, "VALIDATION_FAILED")
+		changed := call("changeAuthPassword", "POST", "/auth/password",
+			`{"currentPassword":"single user password 1","newPassword":"abc12345"}`,
+			cookie(session.cookie))
+		expect(changed, 200, "")
+		expect(login("loginWithPassword", "single@acme.test", "single user password 1", "", nil), 401, "UNAUTHENTICATED")
+		expect(login("loginWithPassword", "single@acme.test", "abc12345", "", nil), 200, "")
+		expect(loginByUsername("loginWithPassword", "single", "abc12345", "", nil), 200, "")
 	})
 
 	t.Run("organization_api_tokens_are_scoped_and_revocable", func(t *testing.T) {
@@ -397,6 +452,7 @@ func TestLocalAccountsIntegration(t *testing.T) {
 			t.Fatalf("missing Retry-After: %s", throttled.raw)
 		}
 		expect(login("loginWithPassword", "locked@acme.test", "locked user password 1", "", nil), 429, "TOO_MANY_ATTEMPTS")
+		expect(loginByUsername("loginWithPassword", "locked", "wrong password", "", nil), 429, "TOO_MANY_ATTEMPTS")
 		exec("DELETE FROM auth_login_throttles")
 		expect(login("loginWithPassword", "locked@acme.test", "locked user password 1", "", nil), 200, "")
 	})

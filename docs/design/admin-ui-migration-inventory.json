@@ -569,6 +569,12 @@
       "evidence": "docs/issues/evidence/P2-T056.md"
     },
     {
+      "path": "apps/admin-web/src/components/patterns/PasswordStrengthHint.tsx",
+      "issue": "ADR-043-amendment-2026-11-19",
+      "status": "Done",
+      "evidence": "docs/adr/ADR-043-local-accounts-console-sessions.md"
+    },
+    {
       "path": "apps/admin-web/src/components/patterns/PaginationBar.tsx",
       "issue": "P2-T056",
       "status": "Done",

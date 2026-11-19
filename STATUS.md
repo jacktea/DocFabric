@@ -9,6 +9,7 @@ Last updated: 2026-11-19
 - **V1 八个阶段（Phase 0～8）全部完成**：164/164 Issue 与 9/9 Gate（P0-EXIT～P8-EXIT）均为 Done / self_review_passed（自审，非独立审查）。V1 发布准备为单独评估：候选 `fdd941b` 复判结果 **not_ready**（证据 [P8-EXIT-release-readiness-r2](./docs/issues/evidence/P8-EXIT-release-readiness-r2.md)）。
 - **主线**：2026-11-17 经用户授权快进合并并推送 `origin/main@3b1b1b9`。Phase 9（协同/AI）保持 Deferred。
 - **主线已更新（2026-11-19）**：经用户授权，`codex/admin-ui-shadcn`（管理端 shadcn/ui 统一改造批次 P2-E16：P2-T053～T067；实体短 ID/可读性治理批次 P2-E17：P2-T068～T073，收口契约 OpenAPI **0.69.0 / 175 操作**、迁移 **0050（50 迁移 / 127 表）**，[ADR-052](./docs/adr/ADR-052-entity-id-readability-slugs.md) Accepted）与文档治理分支 `codex/docs-reorg`（文档地图/重组、时效与规划-实现分歧修正）一并快进合并并推送 `origin/main`；合并提交通过根六项 + codegen:check（全 exit 0）。此前 main@3b1b1b9（2026-11-17）。
+- **身份可用性修订（2026-11-19，本地未推送）**：新增全局唯一 `users.username` 与用户名/邮箱双入口登录；密码下限 12→8，管理端仅显示非阻断强度提示。契约 OpenAPI **0.70.0 / 175 操作**、迁移 **0051（51 迁移 / 127 表）**，[ADR-043](./docs/adr/ADR-043-local-accounts-console-sessions.md) 追加修订；用户直接授权，未新建 registry Issue。
 - 当前契约事实以 [api/openapi.yaml](./api/openapi.yaml) 版本与 `pnpm validate-contracts` 为准；任务级交付事实以各 Issue Execution Record 与 evidence 为准。
 
 ## Immediate Next Steps

@@ -65,6 +65,41 @@ test("P7-T008: password login uses the same-origin session API and keeps cookies
   }
 });
 
+test("2026-11-19: a username identifier is sent as username, not email", async () => {
+  const { calls } = stubFetch(
+    () =>
+      new Response(
+        JSON.stringify({
+          status: "authenticated",
+          session: {
+            principalId: "user-1",
+            displayName: "Admin",
+            username: "admin",
+            organizationId: "org-1",
+            organizationName: "Acme",
+            authMethod: "password",
+            mustChangePassword: false,
+            expiresAt: "2026-11-09T20:00:00Z",
+          },
+        }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      ),
+  );
+  try {
+    const result = await authService.login("Admin", "password 1");
+    assert.equal(result.status, "authenticated");
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), {
+      username: "admin",
+      password: "password 1",
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("P7-T008: session bootstrap maps 401 to anonymous and keeps no bearer token", async () => {
   const { calls } = stubFetch(
     () =>

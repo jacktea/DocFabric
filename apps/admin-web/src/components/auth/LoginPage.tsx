@@ -27,7 +27,7 @@ import { FormField } from "../patterns/FormField.tsx";
  */
 export const LoginPage: React.FC = () => {
   const auth = useAuth();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [selectionToken, setSelectionToken] = useState<string | null>(null);
   const [organizations, setOrganizations] = useState<AuthOrganization[]>([]);
@@ -40,7 +40,7 @@ export const LoginPage: React.FC = () => {
     setError(null);
     setBusy(true);
     try {
-      const result = await auth.login(email.trim(), password);
+      const result = await auth.login(identifier.trim(), password);
       if (result.status === "organization_selection_required") {
         setSelectionToken(result.selectionToken);
         setOrganizations(result.organizations);
@@ -166,17 +166,21 @@ export const LoginPage: React.FC = () => {
                   className="space-y-4"
                   onSubmit={(event) => void submit(event)}
                 >
-                  <FormField id="login-email" label="邮箱" disabled={busy}>
+                  <FormField
+                    id="login-identifier"
+                    label="用户名或邮箱"
+                    disabled={busy}
+                  >
                     {(controlProps) => (
                       <Input
                         {...controlProps}
                         required
-                        type="email"
+                        type="text"
                         autoComplete="username"
-                        value={email}
+                        value={identifier}
                         disabled={busy}
-                        onChange={(event) => setEmail(event.target.value)}
-                        placeholder="admin@example.com"
+                        onChange={(event) => setIdentifier(event.target.value)}
+                        placeholder="admin 或 admin@example.com"
                       />
                     )}
                   </FormField>
@@ -191,7 +195,7 @@ export const LoginPage: React.FC = () => {
                         value={password}
                         disabled={busy}
                         onChange={(event) => setPassword(event.target.value)}
-                        placeholder="至少 12 个字符"
+                        placeholder="输入密码"
                       />
                     )}
                   </FormField>

@@ -251,12 +251,19 @@ try {
       "Operator",
       "--organization-name",
       "Bootstrap",
+      "--email",
+      "bootstrap@example.test",
+      "--username",
+      "bootstrap-admin",
+      "--password",
+      "bootstrap-pass-1",
     ],
     { cwd: new URL("../backend", import.meta.url), env, encoding: "utf8" },
   );
   assert.equal(bootstrap.status, 0, bootstrap.stderr);
   const credential = JSON.parse(bootstrap.stdout);
   assert.equal(credential.principalId, "bootstrap-user");
+  assert.equal(credential.username, "bootstrap-admin");
   assert.match(credential.bearerToken, /^[A-Za-z0-9_-]{43}$/);
   assert.equal(
     query(
@@ -264,8 +271,12 @@ try {
     ),
     "1",
   );
+  assert.equal(
+    query("SELECT username FROM users WHERE id='bootstrap-user';"),
+    "bootstrap-admin",
+  );
   console.log(
-    "PASS: actual identity-bootstrap CLI commits user, organization, explicit membership and hashed random credential; token omitted from logs.",
+    "PASS: actual identity-bootstrap CLI commits user, explicit username, organization, explicit membership and hashed random credential; token omitted from logs.",
   );
   const tests = spawnSync(
     "go",

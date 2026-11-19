@@ -8,6 +8,7 @@ export interface AuthSession {
   principalId: string;
   displayName: string;
   email?: string;
+  username?: string;
   organizationId: string;
   organizationName?: string;
   role?: OrganizationRole;
@@ -39,7 +40,7 @@ export interface AuthServiceError extends Error {
 export function authError(status: number, body: unknown): AuthServiceError {
   const problem = (body ?? {}) as { code?: string };
   const messages: Record<string, string> = {
-    UNAUTHENTICATED: "邮箱或密码不正确，或账号已被停用。",
+    UNAUTHENTICATED: "用户名、邮箱或密码不正确，或账号已被停用。",
     TOO_MANY_ATTEMPTS: "尝试次数过多，请稍后重试。",
     ORGANIZATION_ACCESS_DENIED: "该账号不属于所选组织。",
     LOGIN_SELECTION_INVALID: "组织选择已失效，请重新登录。",
@@ -47,6 +48,7 @@ export function authError(status: number, body: unknown): AuthServiceError {
     PASSWORD_NOT_SET: "该账号没有本地密码，请使用组织 SSO。",
     ORGANIZATION_SWITCH_REQUIRES_LOGIN: "该组织需要通过 SSO 重新登录。",
     EMAIL_EXISTS: "该邮箱已存在账号。",
+    USERNAME_EXISTS: "该用户名已被占用。",
     USER_HAS_OTHER_ORGANIZATIONS:
       "该账号还属于其他组织，资料、状态与密码只能由本人或平台运维处理。",
     CANNOT_DISABLE_SELF: "不能停用当前登录账号。",
@@ -119,14 +121,18 @@ export const authService = {
   },
 
   async login(
-    email: string,
+    identifier: string,
     password: string,
     organizationId?: string,
   ): Promise<PasswordLoginResult> {
+    const trimmed = identifier.trim();
+    const credential = trimmed.includes("@")
+      ? { email: trimmed.toLowerCase() }
+      : { username: trimmed.toLowerCase() };
     const { data } = await request<PasswordLoginResult>("/auth/login", {
       method: "POST",
       body: JSON.stringify({
-        email,
+        ...credential,
         password,
         ...(organizationId ? { organizationId } : {}),
       }),

@@ -298,7 +298,10 @@ test("TopBar removes dead notification/help buttons and duplicate theme switcher
     /grid-cols-1 md:grid-cols-2 gap-4 items-start/,
     "grant target and direct role should sit in a symmetric 2-column row",
   );
-  assert.match(membersPerms, /当前\{scopeTitle\}访问模式（可选）/);
+  assert.doesNotMatch(membersPerms, /GET \?action=/);
+  assert.doesNotMatch(membersPerms, /OpenAPI 0\.11\.0/);
+  assert.doesNotMatch(membersPerms, /explainEffectivePermissions/);
+  assert.doesNotMatch(membersPerms, /显式动作检查/);
   assert.doesNotMatch(membersPerms, /<datalist\b/);
   assert.match(membersPerms, /<SelectTrigger[\s\S]{0,120}id="perm-grant-user"/);
   assert.match(membersPerms, /<SelectTrigger[\s\S]{0,120}id="perm-grant-team"/);

@@ -186,6 +186,40 @@ export function SiteManagementView({
       if (n === seq.current) setBusy(false);
     }
   };
+  const syncSiteUpdate = (updated: Tagged<Site>, nextMessage?: string) => {
+    const isSelectedDirty = Boolean(
+      selected &&
+      draft &&
+      JSON.stringify(selected.value.draft) !== JSON.stringify(draft),
+    );
+    setSelected((prev) =>
+      prev?.value.siteId === updated.value.siteId ? updated : prev,
+    );
+    setDraft((prevDraft) => {
+      if (selected?.value.siteId !== updated.value.siteId) return prevDraft;
+      if (!isSelectedDirty || !prevDraft) {
+        return structuredClone(updated.value.draft);
+      }
+      return {
+        ...prevDraft,
+        accessMode: updated.value.draft.accessMode,
+      };
+    });
+    if (selected?.value.siteId === updated.value.siteId) {
+      setOwner(updated.value.ownerUserId);
+    }
+    setContext((c) =>
+      c
+        ? {
+            ...c,
+            sites: c.sites.map((s) =>
+              s.siteId === updated.value.siteId ? updated.value : s,
+            ),
+          }
+        : c,
+    );
+    if (nextMessage) setMessage(nextMessage);
+  };
   const applySaved = (result: Tagged<Site>) => {
     setSelected(result);
     setDraft(structuredClone(result.value.draft));
@@ -796,7 +830,12 @@ export function SiteManagementView({
           {[
             ["默认语言", selected.value.draft.defaultLocale],
             ["基础路径", selected.value.draft.basePath],
-            ["访问模式", selected.value.draft.accessMode],
+            [
+              "访问模式",
+              selected.value.draft.accessMode === "public"
+                ? "公开访问"
+                : "受限访问",
+            ],
             [
               "产品版本",
               resolvedProductVersion ? (
@@ -1010,19 +1049,32 @@ export function SiteManagementView({
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="site-access-mode">访问草稿模式</FieldLabel>
-                <SelectControl
-                  id="site-access-mode"
-                  aria-label="访问草稿模式"
-                  value={draft.accessMode}
-                  onChange={(val) =>
-                    patch("accessMode", val as SiteDraft["accessMode"])
-                  }
-                  options={[
-                    { value: "public", label: "公开" },
-                    { value: "restricted", label: "受限" },
-                  ]}
-                />
+                <FieldLabel>访问模式</FieldLabel>
+                <div className="flex min-h-9 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5">
+                  <StatusBadge
+                    tone={
+                      selected.value.draft.accessMode === "public"
+                        ? "info"
+                        : "warning"
+                    }
+                  >
+                    {selected.value.draft.accessMode === "public"
+                      ? "公开访问"
+                      : "受限访问"}
+                  </StatusBadge>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    className="h-auto p-0"
+                    onClick={() => setTab("access")}
+                  >
+                    前往「访问与鉴权」修改 →
+                  </Button>
+                </div>
+                <FieldDescription>
+                  公开与受限模式切换、以及公开站点的受众风险确认统一在「访问与鉴权」配置。
+                </FieldDescription>
               </Field>
               <FormField id="site-theme-preset" label="主题初始预设" required>
                 {(controlProps) => (
@@ -1036,8 +1088,7 @@ export function SiteManagementView({
               </FormField>
             </div>
             <p className="text-xs text-muted-foreground">
-              语言解析与告警在「预览与解析」核对；公开站点包含非 Public 内容时的
-              Audience 风险确认在「内容来源」完成；主题令牌在「主题」页签编辑。
+              访问模式与公开风险确认统一在「访问与鉴权」管理（也可在「发布」或「预览与解析」弹窗中就地确认）；语言解析在「预览与解析」核对；主题令牌在「主题」页签编辑。
             </p>
           </fieldset>
           <FormActions
@@ -1367,31 +1418,26 @@ export function SiteManagementView({
             versions={context.versions}
           />
         ) : tab === "access" ? (
-          <SiteAccessTab site={selected} />
+          <SiteAccessTab
+            site={selected}
+            canEdit={canEdit}
+            frozen={frozen}
+            onSiteUpdated={(updated) => syncSiteUpdate(updated)}
+          />
         ) : tab === "navigation" ? (
           <SiteNavigationTab projectId={currentProject.id} site={selected} />
         ) : tab === "theme" ? (
           <SiteThemeTab site={selected} />
         ) : tab === "preview" ? (
-          <SitePreviewTab site={selected} />
+          <SitePreviewTab
+            site={selected}
+            onOpenAccessTab={() => setTab("access")}
+          />
         ) : tab === "publications" ? (
           <SitePublicationTab
             site={selected}
-            onSiteUpdated={(updated) => {
-              setSelected((prev) =>
-                prev?.value.siteId === updated.value.siteId ? updated : prev,
-              );
-              setContext((c) =>
-                c
-                  ? {
-                      ...c,
-                      sites: c.sites.map((s) =>
-                        s.siteId === updated.value.siteId ? updated.value : s,
-                      ),
-                    }
-                  : c,
-              );
-            }}
+            onSiteUpdated={(updated) => syncSiteUpdate(updated)}
+            onOpenAccessTab={() => setTab("access")}
           />
         ) : tab === "overview" ? (
           overviewPanel

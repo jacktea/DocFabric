@@ -207,8 +207,16 @@ func (s *projectSession) permissions(project string, q url.Values, write bool) (
 	user, team := field(body, "userId"), field(body, "teamId")
 	_, hasUser := body["userId"]
 	_, hasTeam := body["teamId"]
-	if hasUser == hasTeam {
+	_, hasRole := body["role"]
+	_, hasMode := body["mode"]
+	hasTarget := hasUser || hasTeam
+	if hasUser && hasTeam {
 		return invalid(""), nil
+	}
+	if !hasTarget {
+		if hasRole || !hasMode {
+			return invalid(""), nil
+		}
 	}
 	if hasUser && (string(body["userId"]) == "null" || !idPattern.MatchString(user)) {
 		return invalid("/userId"), nil
@@ -217,16 +225,18 @@ func (s *projectSession) permissions(project string, q url.Values, write bool) (
 		return invalid("/teamId"), nil
 	}
 	role := field(body, "role")
-	raw, exists := body["role"]
-	if !exists || (string(raw) != "null" && len(actionsFor(role)) == 0) {
-		return invalid("/role"), nil
+	if hasTarget {
+		raw := body["role"]
+		if !hasRole || (string(raw) != "null" && len(actionsFor(role)) == 0) {
+			return invalid("/role"), nil
+		}
 	}
 	if scope.document != "" && hasTeam {
 		return invalid("/teamId"), nil
 	}
 	mode := field(body, "mode")
-	if _, present := body["mode"]; present {
-		if scope.space == "" || (scope.document == "" && mode != "inherit" && mode != "restricted") || (scope.document != "" && mode != "inherit" && mode != "custom") {
+	if hasMode {
+		if string(body["mode"]) == "null" || scope.space == "" || (scope.document == "" && mode != "inherit" && mode != "restricted") || (scope.document != "" && mode != "inherit" && mode != "custom") {
 			return invalid("/mode"), nil
 		}
 	}
@@ -240,60 +250,62 @@ func (s *projectSession) permissions(project string, q url.Values, write bool) (
 	if conditions[0] != tag {
 		return problem("RESOURCE_CONFLICT"), nil
 	}
-	if role != "" {
-		var eligible bool
+	if hasTarget {
+		if role != "" {
+			var eligible bool
+			if hasTeam {
+				err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM teams WHERE id=$1 AND organization_id=$2)", team, scope.organization).Scan(&eligible)
+			} else if scope.space != "" {
+				err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM organization_memberships o WHERE o.organization_id=$1 AND o.user_id=$2 AND core_project_role($3,$2) IS NOT NULL)", scope.organization, user, scope.project).Scan(&eligible)
+			} else {
+				err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id=$1 AND user_id=$2)", scope.organization, user).Scan(&eligible)
+			}
+			if err != nil {
+				return nil, err
+			}
+			if !eligible {
+				if hasTeam {
+					return invalid("/teamId"), nil
+				}
+				return invalid("/userId"), nil
+			}
+		}
+		subject := "user_id"
+		table, column, id := "project_memberships", "project_id", scope.project
 		if hasTeam {
-			err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM teams WHERE id=$1 AND organization_id=$2)", team, scope.organization).Scan(&eligible)
+			subject = "team_id"
+			table = "project_team_role_grants"
+		}
+		if scope.document != "" {
+			table, column, id = "document_role_grants", "document_id", scope.document
 		} else if scope.space != "" {
-			err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM organization_memberships o WHERE o.organization_id=$1 AND o.user_id=$2 AND core_project_role($3,$2) IS NOT NULL)", scope.organization, user, scope.project).Scan(&eligible)
+			if hasTeam {
+				table, column = "space_team_role_grants", "space_id"
+			} else {
+				table, column = "space_role_grants", "space_id"
+			}
+			id = scope.space
+		}
+		subjectID := user
+		if hasTeam {
+			subjectID = team
+		}
+		if role == "" {
+			_, err = s.tx.Exec(s.ctx, "DELETE FROM "+table+" WHERE "+column+"=$1 AND "+subject+"=$2", id, subjectID)
+		} else if hasTeam && scope.space != "" {
+			_, err = s.tx.Exec(s.ctx, "INSERT INTO space_team_role_grants(space_id,organization_id,project_id,team_id,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT (space_id,team_id) DO UPDATE SET role=excluded.role", id, scope.organization, scope.project, team, role)
+		} else if hasTeam {
+			_, err = s.tx.Exec(s.ctx, "INSERT INTO project_team_role_grants(project_id,organization_id,team_id,role) VALUES($1,$2,$3,$4) ON CONFLICT (project_id,team_id) DO UPDATE SET role=excluded.role", id, scope.organization, team, role)
 		} else {
-			err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM organization_memberships WHERE organization_id=$1 AND user_id=$2)", scope.organization, user).Scan(&eligible)
+			_, err = s.tx.Exec(s.ctx, "INSERT INTO "+table+"("+column+",user_id,role) VALUES($1,$2,$3) ON CONFLICT ("+column+",user_id) DO UPDATE SET role=excluded.role", id, user, role)
 		}
 		if err != nil {
+			var pgerr *pgconn.PgError
+			if errors.As(err, &pgerr) && pgerr.Code == "23514" && pgerr.Message == "LAST_ADMINISTRATOR" {
+				return problem("LAST_ADMINISTRATOR"), nil
+			}
 			return nil, err
 		}
-		if !eligible {
-			if hasTeam {
-				return invalid("/teamId"), nil
-			}
-			return invalid("/userId"), nil
-		}
-	}
-	subject := "user_id"
-	table, column, id := "project_memberships", "project_id", scope.project
-	if hasTeam {
-		subject = "team_id"
-		table = "project_team_role_grants"
-	}
-	if scope.document != "" {
-		table, column, id = "document_role_grants", "document_id", scope.document
-	} else if scope.space != "" {
-		if hasTeam {
-			table, column = "space_team_role_grants", "space_id"
-		} else {
-			table, column = "space_role_grants", "space_id"
-		}
-		id = scope.space
-	}
-	subjectID := user
-	if hasTeam {
-		subjectID = team
-	}
-	if role == "" {
-		_, err = s.tx.Exec(s.ctx, "DELETE FROM "+table+" WHERE "+column+"=$1 AND "+subject+"=$2", id, subjectID)
-	} else if hasTeam && scope.space != "" {
-		_, err = s.tx.Exec(s.ctx, "INSERT INTO space_team_role_grants(space_id,organization_id,project_id,team_id,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT (space_id,team_id) DO UPDATE SET role=excluded.role", id, scope.organization, scope.project, team, role)
-	} else if hasTeam {
-		_, err = s.tx.Exec(s.ctx, "INSERT INTO project_team_role_grants(project_id,organization_id,team_id,role) VALUES($1,$2,$3,$4) ON CONFLICT (project_id,team_id) DO UPDATE SET role=excluded.role", id, scope.organization, team, role)
-	} else {
-		_, err = s.tx.Exec(s.ctx, "INSERT INTO "+table+"("+column+",user_id,role) VALUES($1,$2,$3) ON CONFLICT ("+column+",user_id) DO UPDATE SET role=excluded.role", id, user, role)
-	}
-	if err != nil {
-		var pgerr *pgconn.PgError
-		if errors.As(err, &pgerr) && pgerr.Code == "23514" && pgerr.Message == "LAST_ADMINISTRATOR" {
-			return problem("LAST_ADMINISTRATOR"), nil
-		}
-		return nil, err
 	}
 	if mode != "" {
 		if scope.document != "" {

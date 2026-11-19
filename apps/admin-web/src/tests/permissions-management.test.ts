@@ -729,7 +729,78 @@ test("P2-T012: HTTP service composes the two formal operations with scope query,
       "/api/v1/projects/p/permissions",
       "project scope sends no query",
     );
+
+    const modeOnly = await http.updatePermissions(
+      "p",
+      { mode: "inherit" },
+      '"fresh"',
+      { spaceId: "s" },
+    );
+    assert.equal(modeOnly.etag, '"fresh"');
+    assert.deepEqual(JSON.parse(String(calls[4].init.body)), {
+      mode: "inherit",
+    });
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("updatePermissions supports mode-only scope switches without modifying grants", async () => {
+  const admin = new FixturePermissionService({ actorId: "user-admin" });
+  const initialSpace = await admin.getPermissions("project-airplm", {
+    spaceId: "space-user-guide",
+  });
+  assert.equal(initialSpace.value.mode, "inherit");
+
+  const restricted = await admin.updatePermissions(
+    "project-airplm",
+    { mode: "restricted" },
+    initialSpace.etag,
+    { spaceId: "space-user-guide" },
+  );
+  assert.equal(restricted.value.mode, "restricted");
+  assert.notEqual(restricted.etag, initialSpace.etag);
+
+  const restored = await admin.updatePermissions(
+    "project-airplm",
+    { mode: "inherit" },
+    restricted.etag,
+    { spaceId: "space-user-guide" },
+  );
+  assert.equal(restored.value.mode, "inherit");
+
+  const initialDoc = await admin.getPermissions("project-airplm", {
+    documentId: "doc-getting-started",
+  });
+  const customDoc = await admin.updatePermissions(
+    "project-airplm",
+    { mode: "custom" },
+    initialDoc.etag,
+    { documentId: "doc-getting-started" },
+  );
+  assert.equal(customDoc.value.mode, "custom");
+
+  // Project scope rejects mode-only updates (422)
+  const projectHead = await admin.getPermissions("project-airplm");
+  const projectErr = await statusError(() =>
+    admin.updatePermissions(
+      "project-airplm",
+      { mode: "inherit" },
+      projectHead.etag,
+    ),
+  );
+  assert.equal(projectErr.status, 422);
+
+  // role without userId/teamId is rejected even when mode is provided
+  const malformedErr = await statusError(() =>
+    admin.updatePermissions(
+      "project-airplm",
+      { role: "editor", mode: "restricted" } as unknown as {
+        mode: "restricted";
+      },
+      customDoc.etag,
+      { spaceId: "space-user-guide" },
+    ),
+  );
+  assert.equal(malformedErr.status, 422);
 });
