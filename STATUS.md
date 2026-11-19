@@ -1,6 +1,6 @@
 # DocFabric Status
 
-Last updated: 2026-11-19
+Last updated: 2026-11-20
 
 本文件只保留当前状态快照。任务交付的过程记录不在此追加：执行证据归目标 Issue 的 Execution Record 与 [docs/issues/evidence/](./docs/issues/evidence/)，历史流水账见 [docs/history/status-log.md](./docs/history/status-log.md)。任务状态唯一权威来源为 [docs/issues/registry.json](./docs/issues/registry.json)。
 
@@ -10,12 +10,12 @@ Last updated: 2026-11-19
 - **主线**：2026-11-17 经用户授权快进合并并推送 `origin/main@3b1b1b9`。Phase 9（协同/AI）保持 Deferred。
 - **主线已更新（2026-11-19）**：经用户授权，`codex/admin-ui-shadcn`（管理端 shadcn/ui 统一改造批次 P2-E16：P2-T053～T067；实体短 ID/可读性治理批次 P2-E17：P2-T068～T073，收口契约 OpenAPI **0.69.0 / 175 操作**、迁移 **0050（50 迁移 / 127 表）**，[ADR-052](./docs/adr/ADR-052-entity-id-readability-slugs.md) Accepted）与文档治理分支 `codex/docs-reorg`（文档地图/重组、时效与规划-实现分歧修正）一并快进合并并推送 `origin/main`；合并提交通过根六项 + codegen:check（全 exit 0）。此前 main@3b1b1b9（2026-11-17）。
 - **身份可用性修订（2026-11-19，已合入 main @ `ef662ba`）**：新增全局唯一 `users.username` 与用户名/邮箱双入口登录；密码下限 12→8，管理端仅显示非阻断强度提示。契约 OpenAPI **0.71.0**、迁移 **0051（51 迁移 / 127 表）**，[ADR-043](./docs/adr/ADR-043-local-accounts-console-sessions.md) 追加修订；用户直接授权，未新建 registry Issue。
-- **统一站点运行时与受管入口批次（2026-11-19，`codex/site-runtime-delivery` 进行中）**：已冻结 [ADR-053](./docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md)、[统一站点运行时 Spec](./docs/design/site-runtime-and-entrypoints-spec.md) 与 [实施计划](./docs/plans/site-runtime-delivery-plan.md)；Stage A [P3-T020](./docs/issues/phase-3/P3-T020.md) 已完成（Done / 自审通过：OpenAPI **0.72.0 / 187 操作**、迁移 **0052（52 迁移 / 130 表）**、组织级 `SiteRuntime` 与站点 `SiteEntrypoint`/`slug` Core API、`/api/v1/internal/runtime/resolve` 及异步 `/_internal/invalidate` 失效推送）；Stage B-1 [P3-T021](./docs/issues/phase-3/P3-T021.md) 已完成（Done / 自审通过：`apps/site-renderer` 默认无状态多站点 server、`/_healthz` 与令牌失效端点、2～5s 解析缓存、SHA-256 single-flight Public 物化与 `/_pub` immutable 缓存、Restricted 零缓存、全站 `mountPrefix` 与历史 `basePath` 兼容、fixture/export/private 回归）；不重开历史 Gate，V1 发布准备继续独立评估。
+- **统一站点运行时与受管入口批次（2026-11-20，`codex/site-runtime-delivery` 进行中）**：已冻结 [ADR-053](./docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md)、[统一站点运行时 Spec](./docs/design/site-runtime-and-entrypoints-spec.md) 与 [实施计划](./docs/plans/site-runtime-delivery-plan.md)；Stage A [P3-T020](./docs/issues/phase-3/P3-T020.md) 已完成（Done / 自审通过：OpenAPI **0.72.0 / 187 操作**、迁移 **0052（52 迁移 / 130 表）**、组织级 `SiteRuntime` 与站点 `SiteEntrypoint`/`slug` Core API、`/api/v1/internal/runtime/resolve` 及异步 `/_internal/invalidate` 失效推送）；Stage B-1 [P3-T021](./docs/issues/phase-3/P3-T021.md) 已完成（Done / 自审通过：`apps/site-renderer` 默认无状态多站点 server、`/_healthz` 与令牌失效端点、2～5s 解析缓存、SHA-256 single-flight Public 物化与 `/_pub` immutable 缓存、Restricted 零缓存、全站 `mountPrefix` 与历史 `basePath` 兼容、fixture/export/private 回归）；Stage B-2 [P3-T022](./docs/issues/phase-3/P3-T022.md) 已完成（Done / 自审通过：`{mountPrefix}/_gateway/{search,analytics/*}` 同源代理与公开忽略/受限透传凭证、`/_docfabric/follow|arrive` 原 Host/全路径透明转发与单次消费、受限 401 OIDC+本地账号双入口/多组织选择/站内 `returnTo`/会话 Cookie 回种、managed 公开 HTML 零 `siteId`/`coreBaseUrl`；site-renderer 104 tests）；不重开历史 Gate，V1 发布准备继续独立评估。
 - 当前契约事实以 [api/openapi.yaml](./api/openapi.yaml) 版本与 `pnpm validate-contracts` 为准；任务级交付事实以各 Issue Execution Record 与 evidence 为准。
 
 ## Immediate Next Steps
 
-1. **`P3-E05` 下一可执行候选为 [P3-T022](./docs/issues/phase-3/P3-T022.md)**（读者端全链路同源网关与受限站点本地账号登录；前置 `P3-T021` 已 Done，接力说明见 [P3-T022-next-session.md](./docs/issues/handoffs/P3-T022-next-session.md)），当前标 `Planned`，待用户授权后按 [docs/issues/README.md](./docs/issues/README.md) 流程置 `Ready → In Progress` 开工。
+1. **`P3-E05` 下一可执行候选为 [P3-T023](./docs/issues/phase-3/P3-T023.md)**（管理端组织设置：站点渲染器管理与健康诊断；前置 `P3-T020`、`P2-T067` 已 Done，接力说明见 [P3-T023-next-session.md](./docs/issues/handoffs/P3-T023-next-session.md)），当前标 `Planned`，待用户授权后按 [docs/issues/README.md](./docs/issues/README.md) 流程置 `Ready → In Progress` 开工。
 2. P2-E16/P2-E17 与文档治理分支已于 2026-11-19 合并推送 main；V1 发布准备维持单独评估口径，不因批次收口或新批次规划自动改判。
 3. 登记或开启新批次任务时：计划文档放 [docs/plans/](./docs/plans/)，Spec 放 [docs/design/](./docs/design/)，交付记录只写 Issue Execution Record 与 evidence（见 [docs/README.md](./docs/README.md) 文档地图）。
 
@@ -26,7 +26,7 @@ Last updated: 2026-11-19
 | Phase 0 Architecture Bootstrap | Done | P0-T001～T021（21/21）+ P0-EXIT；已合并 main |
 | Phase 1 Knowledge Core | Done | P1-T001～T012（12/12）+ P1-EXIT（[证据](./docs/issues/evidence/P1-EXIT.md)） |
 | Phase 2 Editor & Admin | Done | 原批 T001～T015 + P2-EXIT；post-gate 批次 P2-E05～E17（用户实测反馈与管理端治理）陆续收口，末批 P2-E17 于 2026-11-18 Done |
-| Phase 3 Publishing | Done | P3-T001～T014 + P3-E04 跨站点引用（T015～T019）+ P3-EXIT（[证据](./docs/issues/evidence/P3-EXIT.md)）；增补 `P3-E05` 进行中（`P3-T020`、`P3-T021` Done，`P3-T022`～`P3-T025` Planned） |
+| Phase 3 Publishing | Done | P3-T001～T014 + P3-E04 跨站点引用（T015～T019）+ P3-EXIT（[证据](./docs/issues/evidence/P3-EXIT.md)）；增补 `P3-E05` 进行中（`P3-T020`、`P3-T021`、`P3-T022` Done，`P3-T023`～`P3-T025` Planned） |
 | Phase 4 Search | Done | P4-T001～T008 + P4-EXIT；双索引物理隔离落地（[证据](./docs/issues/evidence/P4-EXIT.md)） |
 | Phase 5 FAQ | Done | P5-T001～T005 + P5-EXIT（[证据](./docs/issues/evidence/P5-EXIT.md)） |
 | Phase 6 Developer Portal | Done | P6-T001～T007 + P6-EXIT；已合并 main@5511229（[证据](./docs/issues/evidence/P6-EXIT.md)） |

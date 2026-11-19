@@ -322,6 +322,10 @@ function startMockCore(): Promise<number> {
             json(response, 401, { code: "UNAUTHENTICATED" });
             return;
           }
+          if (cookie.includes("docfabric_session=forbidden")) {
+            json(response, 403, { code: "FORBIDDEN" });
+            return;
+          }
           json(response, 200, {
             siteId: RESTRICTED_SITE_ID,
             publicationId: RESTRICTED_PUBLICATION_ID,
@@ -816,6 +820,22 @@ test("restricted 401 page has dual login and leaks no Site content", async () =>
   assert.ok(!html.includes("Secret Site"));
   assert.ok(!html.includes(RESTRICTED_SITE_ID));
   assert.ok(!html.includes("Secret Guide"));
+  assert.ok(!html.includes("siteId"));
+  assert.ok(!html.includes("coreBaseUrl"));
+  assert.equal(headerOf(result, "cache-control")[0], "no-store, private");
+});
+
+test("restricted 403 stays a generic denial without login or Site content", async () => {
+  const result = await httpRequest(rendererPort, "/s/secret/en/v1/guide", {
+    host: "secret.example.test",
+    headers: { cookie: "docfabric_session=forbidden-user" },
+  });
+  assert.equal(result.status, 403);
+  const html = result.body.toString("utf8");
+  assert.ok(!html.includes("Secret Site"));
+  assert.ok(!html.includes(RESTRICTED_SITE_ID));
+  assert.ok(!html.includes("Secret Guide"));
+  assert.ok(!html.includes("/s/secret/_auth/login"));
   assert.ok(!html.includes("siteId"));
   assert.ok(!html.includes("coreBaseUrl"));
   assert.equal(headerOf(result, "cache-control")[0], "no-store, private");
