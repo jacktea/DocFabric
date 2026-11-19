@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-18",
-  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Phase 3, Phase 4, Phase 5 and Phase 6 are complete: P3-EXIT Done / self_review_passed on 2026-10-30; P4-EXIT Done / self_review_passed on 2026-11-07; P5-EXIT Done / self_review_passed on 2026-11-07; Phase 6 P6-T001..P6-T007 Done / self_review_passed and P6-EXIT Done / self_review_passed on 2026-11-08 (r4 after the ADR-038/traceId resolution and the zero-Revision delete amendment; evidence docs/issues/evidence/P6-EXIT.md), at OpenAPI 0.40.0 / 120 operations / 370 cases / 893 protocol cases / 34 migrations / 91 tables / 40 source kinds / 54 core mutation operations. P6-EXIT is merged into main and origin/main at 5511229. Phase 7 started on local codex/phase-7-internal-knowledge-access: P7-T001 through P7-T007 are Done / self_review_passed (self-review, not independent review); P7-EXIT was first judged Blocked / blocked_pending_decision on 2026-11-09 because the official snapshot path rejected restricted drafts, hardcoded the manifest access mode to public, and RollbackPolicy.access.mode accepted only public. P7-T007 closed both gaps on 2026-11-09 with scheme A: createSitePublication accepts public|restricted and writes the draft mode, Publication V1 accepts a restricted access object without a policy (policy remains optional metadata, never authorization), and OpenAPI 0.46.0 accepts public|restricted for RollbackPolicy. P7-EXIT was re-judged Done / self_review_passed (self-review, not independent review) on 2026-11-09: criteria 1/2/3 all pass, with restricted Publications created through the official path and built/activated by the real Worker; no SQL-synthesized restricted row is used as product evidence. Phase 7 closeout contract: OpenAPI 0.47.0 / 150 operations / 449 fixture cases / 1069 protocol cases / 37 migrations / 101 tables / 40 source kinds / 54 core mutation operations. P7-T008 and P7-T009 are Done / self_review_passed on 2026-11-09: local email/password accounts, Organization-scoped console sessions, member account lifecycle and Organization-scoped API tokens; the admin console now uses the session cookie and no longer accepts an API base URL or Bearer token. On 2026-11-09 the user directed a pre-Phase-8 console identity extension: P7-E03 adds P7-T008 (local email/password accounts, Organization-scoped console sessions, removal of the manual bearer connection) and P7-T009 (member account lifecycle and Organization-scoped API tokens); these are post-exit extensions and do not reopen the P7-EXIT judgment for T001–T007. Phase 7 changes are local only; no push/merge/deploy. P2-T035 is Done / self_review_passed on 2026-11-12. P2-T036 is Done / self_review_passed on 2026-11-12. P2-T037 is Done / self_review_passed on 2026-11-12: exact-version image inspection, bounded thumbnail/large previews, resumable backfill and retirement-aware derived object cleanup. P2-T039 is Done / self_review_passed on 2026-11-12: flat Project Asset folders and all-or-nothing batch moves. P2-T040 is Done / self_review_passed on 2026-11-12: strict console upload validation (adminMedia), full-screen exact-version viewer, batch upload retry/idempotency, PDF attachment flow and joint acceptance. Phase 2 P2-E12 is complete. Current contract: OpenAPI 0.55.0 / 167 operations / 514 fixture cases / 1183 protocol cases / 43 migrations / 114 tables / 41 source kinds / 60 core mutation operations. Phase 8 started on local codex/phase-7-internal-knowledge-access: P8-T001 is Done / self_review_passed (self-review, not independent review) on 2026-11-15 at baseline 92eb8b4: Document owner/review-date/expiration governance metadata, UTC-derived needsReview/expired markers, official governance get/replace operations, and editor governance panel; health markers do not change editorial state, Revisions, Site Draft or the Active Publication. P8-T002 is Done / self_review_passed (self-review, not independent review) on 2026-11-15 at baseline f663a26: current-content broken-link/dependency health for WorkingCopy plus current review/approved Revisions, masked target resolution, unverified external links, and a frozen-Publication closure audit that reads only the stored manifest and write-once payloads; no migration, health table or Core event. P8-T003 is Done / self_review_passed (self-review, not independent review) on 2026-11-15 at baseline ba1ec11: the project governance dashboard reads a complete visible summary and filtered Document rows over P8-T001 metadata and P8-T002 current-content health; urgency/date ordering, short-lived cursor snapshots bound to principal/scope/permission generation, masked hidden Documents/Spaces and a review entry that reuses the existing WorkingCopy→Revision→editorial submit path. OpenAPI 0.55.0 / 167 operations / 514 fixture cases / 1183 protocol cases; migration 0043 adds only the cursor snapshot table (43/114). P8-T004 is Done / self_review_passed (self-review, not independent review) on 2026-11-15 at baseline a3b6a0a: reader page-view/UV and helpful-vote events, explicit zero-denominator feedback, 90-day raw detail, long-term daily aggregates, Worker-scheduled retention and an idempotent retention command; the admin Analytics read API/dashboard remains P8-T005. Contract is OpenAPI 0.56.0 / 170 operations / 524 fixture cases / 1202 protocol cases; migration 0044 adds six analytics tables (44/120); Core Events stay 41 source kinds / 60 mutation operations. P8-T005 is Done / self_review_passed on 2026-11-15 at baseline 1818d61: direct Project administrators can read single-Site UTC Analytics with retained failed query text and current manifest ranking. OpenAPI 0.57.0 / 171 operations / 529 fixture cases / 1210 protocol cases; 44 migrations / 120 tables / 41 source kinds / 60 core mutation operations. P8-T006 is Done / self_review_passed on 2026-11-15 with V1 traceability and real integration evidence. P8-EXIT is Done / self_review_passed on 2026-11-15 for the local Phase 8 exit; V1 release readiness at fdd941b completed self-review with a not_ready result. See docs/issues/evidence/P8-EXIT-release-readiness.md. 2026-11-16: document-link planning only; P2-E14 (P2-T047..P2-T049) and P3-E04 (P3-T015..P3-T016) registered Planned, unassigned. Spec: docs/design/document-links-spec.md. No implementation or historical gate reopening. 2026-11-16: P3-T017 is Done / self_review_passed (self-review, not independent review) at baseline 4dfcadf: formal KDoc V2, Publication Reader V2, FAQ payload V2, server-only candidate V2 and handoff V1, OpenAPI 0.62.0 planned path shapes (171 operations unchanged), shared TS/Go fixtures (25 candidate / 5 editorial / 9 handoff) and closed writes; no runtime navigation, deployment or historical rewrite. 2026-11-16: P3-T018 is Done / self_review_passed (self-review, not independent review) at baseline 4f01fdf, candidate 199d969: managed follow/arrive entrypoints, candidate freezing, Worker fixed-binding verification, Reader projection and cross_site_text_only warnings; runtime documentation docs/design/cross-site-reader-runtime.md. P3-T019 is Done / self_review_passed (self-review, not independent review) at baseline 7c84d17: the registered listCrossSiteDocumentTargets read (server-side joint filtering and opaque cursor), the default-closed DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS write switch with same-Project Site plus target-Document read admission, the editor block/inline cross-site authoring path with the real target picker, the approval path, preview/health feedback, and the real two-station plus stopped-write acceptance (X01-X14, L01-L12 and P3-T018 regressions); OpenAPI 0.64.0 / 172 operations / EditorialKDoc union; migration 0046 -> 46 migrations / 124 tables. Phase 3 P3-E04 is complete. No push/merge/deploy. 2026-11-17 latest update: original development branch fast-forward merged into main and pushed to origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093 with user authorization; earlier local-only statements are historical. New local branch codex/admin-ui-shadcn prepares P2-E16 / P2-T053..P2-T067, all execution / Planned / unassigned. ADR-051 accepts the shadcn/Radix and latest-stable frontend direction, but no UI migration is implemented. Spec docs/design/admin-ui-system-spec.md; plan docs/plans/admin-ui-system-plan.md. No deployment or V1 release-readiness approval. 2026-11-18 update: P2-E16 (P2-T053..P2-T067) is Done / self_review_passed; added post-exit planning P2-E17 (P2-T068..P2-T073, all execution / Planned / unassigned) for short entity IDs, business sequence numbers, readable display names and Document/Collection slugs (Spec docs/design/id-readability-and-slug-spec.md, plan docs/plans/id-readability-plan.md, proposed ADR-052). Planning only; no product code or contract changed. Later on 2026-11-18, P2-E17 completed local joint acceptance and self-review on codex/admin-ui-shadcn. P2-T073 is Done / self_review_passed with OpenAPI 0.69.0 (175 operations) and migration 0050 (50 migrations / 127 tables). ADR-052 is Accepted for the local implementation. V1 readiness retains its separate assessment.",
+  "updated_at": "2026-11-19",
+  "scope": "Phase 2 fast-forward merged and main pushed to f38fa437e92bf12bde30180accd355ad0681c6c8 with user authorization on 2026-10-23. Phase 3, Phase 4, Phase 5 and Phase 6 are complete: P3-EXIT Done / self_review_passed on 2026-10-30; P4-EXIT Done / self_review_passed on 2026-11-07; P5-EXIT Done / self_review_passed on 2026-11-07; Phase 6 P6-T001..P6-T007 Done / self_review_passed and P6-EXIT Done / self_review_passed on 2026-11-08 (r4 after the ADR-038/traceId resolution and the zero-Revision delete amendment; evidence docs/issues/evidence/P6-EXIT.md), at OpenAPI 0.40.0 / 120 operations / 370 cases / 893 protocol cases / 34 migrations / 91 tables / 40 source kinds / 54 core mutation operations. P6-EXIT is merged into main and origin/main at 5511229. Phase 7 started on local codex/phase-7-internal-knowledge-access: P7-T001 through P7-T007 are Done / self_review_passed (self-review, not independent review); P7-EXIT was first judged Blocked / blocked_pending_decision on 2026-11-09 because the official snapshot path rejected restricted drafts, hardcoded the manifest access mode to public, and RollbackPolicy.access.mode accepted only public. P7-T007 closed both gaps on 2026-11-09 with scheme A: createSitePublication accepts public|restricted and writes the draft mode, Publication V1 accepts a restricted access object without a policy (policy remains optional metadata, never authorization), and OpenAPI 0.46.0 accepts public|restricted for RollbackPolicy. P7-EXIT was re-judged Done / self_review_passed (self-review, not independent review) on 2026-11-09: criteria 1/2/3 all pass, with restricted Publications created through the official path and built/activated by the real Worker; no SQL-synthesized restricted row is used as product evidence. Phase 7 closeout contract: OpenAPI 0.47.0 / 150 operations / 449 fixture cases / 1069 protocol cases / 37 migrations / 101 tables / 40 source kinds / 54 core mutation operations. P7-T008 and P7-T009 are Done / self_review_passed on 2026-11-09: local email/password accounts, Organization-scoped console sessions, member account lifecycle and Organization-scoped API tokens; the admin console now uses the session cookie and no longer accepts an API base URL or Bearer token. On 2026-11-09 the user directed a pre-Phase-8 console identity extension: P7-E03 adds P7-T008 (local email/password accounts, Organization-scoped console sessions, removal of the manual bearer connection) and P7-T009 (member account lifecycle and Organization-scoped API tokens); these are post-exit extensions and do not reopen the P7-EXIT judgment for T001–T007. Phase 7 changes are local only; no push/merge/deploy. P2-T035 is Done / self_review_passed on 2026-11-12. P2-T036 is Done / self_review_passed on 2026-11-12. P2-T037 is Done / self_review_passed on 2026-11-12: exact-version image inspection, bounded thumbnail/large previews, resumable backfill and retirement-aware derived object cleanup. P2-T039 is Done / self_review_passed on 2026-11-12: flat Project Asset folders and all-or-nothing batch moves. P2-T040 is Done / self_review_passed on 2026-11-12: strict console upload validation (adminMedia), full-screen exact-version viewer, batch upload retry/idempotency, PDF attachment flow and joint acceptance. Phase 2 P2-E12 is complete. Current contract: OpenAPI 0.55.0 / 167 operations / 514 fixture cases / 1183 protocol cases / 43 migrations / 114 tables / 41 source kinds / 60 core mutation operations. Phase 8 started on local codex/phase-7-internal-knowledge-access: P8-T001 is Done / self_review_passed (self-review, not independent review) on 2026-11-15 at baseline 92eb8b4: Document owner/review-date/expiration governance metadata, UTC-derived needsReview/expired markers, official governance get/replace operations, and editor governance panel; health markers do not change editorial state, Revisions, Site Draft or the Active Publication. P8-T002 is Done / self_review_passed (self-review, not independent review) on 2026-11-15 at baseline f663a26: current-content broken-link/dependency health for WorkingCopy plus current review/approved Revisions, masked target resolution, unverified external links, and a frozen-Publication closure audit that reads only the stored manifest and write-once payloads; no migration, health table or Core event. P8-T003 is Done / self_review_passed (self-review, not independent review) on 2026-11-15 at baseline ba1ec11: the project governance dashboard reads a complete visible summary and filtered Document rows over P8-T001 metadata and P8-T002 current-content health; urgency/date ordering, short-lived cursor snapshots bound to principal/scope/permission generation, masked hidden Documents/Spaces and a review entry that reuses the existing WorkingCopy→Revision→editorial submit path. OpenAPI 0.55.0 / 167 operations / 514 fixture cases / 1183 protocol cases; migration 0043 adds only the cursor snapshot table (43/114). P8-T004 is Done / self_review_passed (self-review, not independent review) on 2026-11-15 at baseline a3b6a0a: reader page-view/UV and helpful-vote events, explicit zero-denominator feedback, 90-day raw detail, long-term daily aggregates, Worker-scheduled retention and an idempotent retention command; the admin Analytics read API/dashboard remains P8-T005. Contract is OpenAPI 0.56.0 / 170 operations / 524 fixture cases / 1202 protocol cases; migration 0044 adds six analytics tables (44/120); Core Events stay 41 source kinds / 60 mutation operations. P8-T005 is Done / self_review_passed on 2026-11-15 at baseline 1818d61: direct Project administrators can read single-Site UTC Analytics with retained failed query text and current manifest ranking. OpenAPI 0.57.0 / 171 operations / 529 fixture cases / 1210 protocol cases; 44 migrations / 120 tables / 41 source kinds / 60 core mutation operations. P8-T006 is Done / self_review_passed on 2026-11-15 with V1 traceability and real integration evidence. P8-EXIT is Done / self_review_passed on 2026-11-15 for the local Phase 8 exit; V1 release readiness at fdd941b completed self-review with a not_ready result. See docs/issues/evidence/P8-EXIT-release-readiness.md. 2026-11-16: document-link planning only; P2-E14 (P2-T047..P2-T049) and P3-E04 (P3-T015..P3-T016) registered Planned, unassigned. Spec: docs/design/document-links-spec.md. No implementation or historical gate reopening. 2026-11-16: P3-T017 is Done / self_review_passed (self-review, not independent review) at baseline 4dfcadf: formal KDoc V2, Publication Reader V2, FAQ payload V2, server-only candidate V2 and handoff V1, OpenAPI 0.62.0 planned path shapes (171 operations unchanged), shared TS/Go fixtures (25 candidate / 5 editorial / 9 handoff) and closed writes; no runtime navigation, deployment or historical rewrite. 2026-11-16: P3-T018 is Done / self_review_passed (self-review, not independent review) at baseline 4f01fdf, candidate 199d969: managed follow/arrive entrypoints, candidate freezing, Worker fixed-binding verification, Reader projection and cross_site_text_only warnings; runtime documentation docs/design/cross-site-reader-runtime.md. P3-T019 is Done / self_review_passed (self-review, not independent review) at baseline 7c84d17: the registered listCrossSiteDocumentTargets read (server-side joint filtering and opaque cursor), the default-closed DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS write switch with same-Project Site plus target-Document read admission, the editor block/inline cross-site authoring path with the real target picker, the approval path, preview/health feedback, and the real two-station plus stopped-write acceptance (X01-X14, L01-L12 and P3-T018 regressions); OpenAPI 0.64.0 / 172 operations / EditorialKDoc union; migration 0046 -> 46 migrations / 124 tables. Phase 3 P3-E04 is complete. No push/merge/deploy. 2026-11-17 latest update: original development branch fast-forward merged into main and pushed to origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093 with user authorization; earlier local-only statements are historical. New local branch codex/admin-ui-shadcn prepares P2-E16 / P2-T053..P2-T067, all execution / Planned / unassigned. ADR-051 accepts the shadcn/Radix and latest-stable frontend direction, but no UI migration is implemented. Spec docs/design/admin-ui-system-spec.md; plan docs/plans/admin-ui-system-plan.md. No deployment or V1 release-readiness approval. 2026-11-18 update: P2-E16 (P2-T053..P2-T067) is Done / self_review_passed; added post-exit planning P2-E17 (P2-T068..P2-T073, all execution / Planned / unassigned) for short entity IDs, business sequence numbers, readable display names and Document/Collection slugs (Spec docs/design/id-readability-and-slug-spec.md, plan docs/plans/id-readability-plan.md, proposed ADR-052). Planning only; no product code or contract changed. Later on 2026-11-18, P2-E17 completed local joint acceptance and self-review on codex/admin-ui-shadcn. P2-T073 is Done / self_review_passed with OpenAPI 0.69.0 (175 operations) and migration 0050 (50 migrations / 127 tables). ADR-052 is Accepted for the local implementation. V1 readiness retains its separate assessment. 2026-11-19: with user authorization, codex/admin-ui-shadcn (P2-E16 admin UI system delivery, P2-E17 short-ID/readability batch and follow-ups incl. document-link write switches and clipboard paste sanitation) plus the docs-governance branch codex/docs-reorg (doc map + layered reading protocol, archives, stale-status refresh, planning-vs-implementation corrections) are fast-forward merged into main and pushed to origin/main; the merge commit passes the root checks (toolchain:check/lint/validate-contracts/test/build/codegen:check all exit 0). No task status changed.",
   "state_source": "This file is authoritative for status/owner/dependencies; execution evidence lives in each issue and gate.",
   "statuses": [
     "Planned",
@@ -17,119 +17,184 @@
       "id": "P0-E01",
       "phase": 0,
       "title": "Repository Bootstrap",
-      "issue_ids": ["P0-T001", "P0-T002"],
+      "issue_ids": [
+        "P0-T001",
+        "P0-T002"
+      ],
       "path": "phase-0/README.md#p0-e01"
     },
     {
       "id": "P0-E02",
       "phase": 0,
       "title": "Architecture Decisions",
-      "issue_ids": ["P0-T003"],
+      "issue_ids": [
+        "P0-T003"
+      ],
       "path": "phase-0/README.md#p0-e02"
     },
     {
       "id": "P0-E03",
       "phase": 0,
       "title": "KDoc Contract",
-      "issue_ids": ["P0-T004", "P0-T005", "P0-T006"],
+      "issue_ids": [
+        "P0-T004",
+        "P0-T005",
+        "P0-T006"
+      ],
       "path": "phase-0/README.md#p0-e03"
     },
     {
       "id": "P0-E04",
       "phase": 0,
       "title": "Publication Contract",
-      "issue_ids": ["P0-T007", "P0-T008"],
+      "issue_ids": [
+        "P0-T007",
+        "P0-T008"
+      ],
       "path": "phase-0/README.md#p0-e04"
     },
     {
       "id": "P0-E05",
       "phase": 0,
       "title": "REST/OpenAPI Contract",
-      "issue_ids": ["P0-T009", "P0-T010", "P0-T011"],
+      "issue_ids": [
+        "P0-T009",
+        "P0-T010",
+        "P0-T011"
+      ],
       "path": "phase-0/README.md#p0-e05"
     },
     {
       "id": "P0-E06",
       "phase": 0,
       "title": "Database Foundation",
-      "issue_ids": ["P0-T012", "P0-T013"],
+      "issue_ids": [
+        "P0-T012",
+        "P0-T013"
+      ],
       "path": "phase-0/README.md#p0-e06"
     },
     {
       "id": "P0-E07",
       "phase": 0,
       "title": "Runtime Foundation",
-      "issue_ids": ["P0-T014", "P0-T015", "P0-T016", "P0-T017"],
+      "issue_ids": [
+        "P0-T014",
+        "P0-T015",
+        "P0-T016",
+        "P0-T017"
+      ],
       "path": "phase-0/README.md#p0-e07"
     },
     {
       "id": "P0-E08",
       "phase": 0,
       "title": "Local Infrastructure",
-      "issue_ids": ["P0-T018", "P0-T019"],
+      "issue_ids": [
+        "P0-T018",
+        "P0-T019"
+      ],
       "path": "phase-0/README.md#p0-e08"
     },
     {
       "id": "P0-E09",
       "phase": 0,
       "title": "CI & Contract Tests",
-      "issue_ids": ["P0-T020", "P0-T021"],
+      "issue_ids": [
+        "P0-T020",
+        "P0-T021"
+      ],
       "path": "phase-0/README.md#p0-e09"
     },
     {
       "id": "P1-E01",
       "phase": 1,
       "title": "Scope & Authorization",
-      "issue_ids": ["P1-T001", "P1-T002", "P1-T010"],
+      "issue_ids": [
+        "P1-T001",
+        "P1-T002",
+        "P1-T010"
+      ],
       "path": "phase-1/README.md#p1-e01"
     },
     {
       "id": "P1-E02",
       "phase": 1,
       "title": "Documents & Editorial Lifecycle",
-      "issue_ids": ["P1-T003", "P1-T004", "P1-T005", "P1-T006"],
+      "issue_ids": [
+        "P1-T003",
+        "P1-T004",
+        "P1-T005",
+        "P1-T006"
+      ],
       "path": "phase-1/README.md#p1-e02"
     },
     {
       "id": "P1-E03",
       "phase": 1,
       "title": "Assets, Snippets & Versions",
-      "issue_ids": ["P1-T007", "P1-T008", "P1-T009"],
+      "issue_ids": [
+        "P1-T007",
+        "P1-T008",
+        "P1-T009"
+      ],
       "path": "phase-1/README.md#p1-e03"
     },
     {
       "id": "P1-E04",
       "phase": 1,
       "title": "Events & Core Acceptance",
-      "issue_ids": ["P1-T011", "P1-T012"],
+      "issue_ids": [
+        "P1-T011",
+        "P1-T012"
+      ],
       "path": "phase-1/README.md#p1-e04"
     },
     {
       "id": "P2-E01",
       "phase": 2,
       "title": "Shell & Content Management",
-      "issue_ids": ["P2-T001", "P2-T002", "P2-T003", "P2-T004"],
+      "issue_ids": [
+        "P2-T001",
+        "P2-T002",
+        "P2-T003",
+        "P2-T004"
+      ],
       "path": "phase-2/README.md#p2-e01"
     },
     {
       "id": "P2-E02",
       "phase": 2,
       "title": "Structured Editing & Recovery",
-      "issue_ids": ["P2-T005", "P2-T006", "P2-T007", "P2-T008"],
+      "issue_ids": [
+        "P2-T005",
+        "P2-T006",
+        "P2-T007",
+        "P2-T008"
+      ],
       "path": "phase-2/README.md#p2-e02"
     },
     {
       "id": "P2-E03",
       "phase": 2,
       "title": "Resources & Administration",
-      "issue_ids": ["P2-T009", "P2-T010", "P2-T011", "P2-T012"],
+      "issue_ids": [
+        "P2-T009",
+        "P2-T010",
+        "P2-T011",
+        "P2-T012"
+      ],
       "path": "phase-2/README.md#p2-e03"
     },
     {
       "id": "P2-E04",
       "phase": 2,
       "title": "Shared States & Acceptance",
-      "issue_ids": ["P2-T013", "P2-T014", "P2-T015"],
+      "issue_ids": [
+        "P2-T013",
+        "P2-T014",
+        "P2-T015"
+      ],
       "path": "phase-2/README.md#p2-e04"
     },
     {
@@ -150,49 +215,75 @@
       "id": "P2-E06",
       "phase": 2,
       "title": "Post-gate UX Remediation II (2026-10-24 user field report)",
-      "issue_ids": ["P2-T022", "P2-T023"],
+      "issue_ids": [
+        "P2-T022",
+        "P2-T023"
+      ],
       "path": "phase-2/README.md#p2-e06"
     },
     {
       "id": "P2-E07",
       "phase": 2,
       "title": "Editor capability absorption from air-editor — batch 1, zero contract change (2026-11-02 user request)",
-      "issue_ids": ["P2-T024", "P2-T025", "P2-T026", "P2-T027", "P2-T028"],
+      "issue_ids": [
+        "P2-T024",
+        "P2-T025",
+        "P2-T026",
+        "P2-T027",
+        "P2-T028"
+      ],
       "path": "phase-2/README.md#p2-e07"
     },
     {
       "id": "P2-E08",
       "phase": 2,
       "title": "Editor capability absorption from air-editor — batch 2, KDoc contract extensions (2026-11-03 prepared)",
-      "issue_ids": ["P2-T029", "P2-T030", "P2-T031", "P2-T032"],
+      "issue_ids": [
+        "P2-T029",
+        "P2-T030",
+        "P2-T031",
+        "P2-T032"
+      ],
       "path": "phase-2/README.md#p2-e08"
     },
     {
       "id": "P2-E09",
       "phase": 2,
       "title": "Editor color/background/border contract extension (2026-11-05 user request)",
-      "issue_ids": ["P2-T033"],
+      "issue_ids": [
+        "P2-T033"
+      ],
       "path": "phase-2/README.md#p2-e09"
     },
     {
       "id": "P2-E10",
       "phase": 2,
       "title": "Unified KDoc presentation — WYSIWYG across editor, revision, preview and reader (2026-11-06 user request)",
-      "issue_ids": ["P2-T034"],
+      "issue_ids": [
+        "P2-T034"
+      ],
       "path": "phase-2/README.md#p2-e10"
     },
     {
       "id": "P2-E11",
       "phase": 2,
       "title": "Asset Library Cleanup",
-      "issue_ids": ["P2-T035"],
+      "issue_ids": [
+        "P2-T035"
+      ],
       "path": "phase-2/README.md#p2-e11"
     },
     {
       "id": "P2-E12",
       "phase": 2,
       "title": "Project 素材库重构",
-      "issue_ids": ["P2-T036", "P2-T037", "P2-T038", "P2-T039", "P2-T040"],
+      "issue_ids": [
+        "P2-T036",
+        "P2-T037",
+        "P2-T038",
+        "P2-T039",
+        "P2-T040"
+      ],
       "path": "phase-2/README.md#p2-e12"
     },
     {
@@ -213,105 +304,171 @@
       "id": "P3-E01",
       "phase": 3,
       "title": "Site Configuration & Resolution",
-      "issue_ids": ["P3-T001", "P3-T002", "P3-T003", "P3-T004", "P3-T005"],
+      "issue_ids": [
+        "P3-T001",
+        "P3-T002",
+        "P3-T003",
+        "P3-T004",
+        "P3-T005"
+      ],
       "path": "phase-3/README.md#p3-e01"
     },
     {
       "id": "P3-E02",
       "phase": 3,
       "title": "Build, Preview & Activation",
-      "issue_ids": ["P3-T006", "P3-T007", "P3-T008", "P3-T009"],
+      "issue_ids": [
+        "P3-T006",
+        "P3-T007",
+        "P3-T008",
+        "P3-T009"
+      ],
       "path": "phase-3/README.md#p3-e02"
     },
     {
       "id": "P3-E03",
       "phase": 3,
       "title": "Reader & Publishing Acceptance",
-      "issue_ids": ["P3-T010", "P3-T011", "P3-T012", "P3-T013", "P3-T014"],
+      "issue_ids": [
+        "P3-T010",
+        "P3-T011",
+        "P3-T012",
+        "P3-T013",
+        "P3-T014"
+      ],
       "path": "phase-3/README.md#p3-e03"
     },
     {
       "id": "P4-E01",
       "phase": 4,
       "title": "Isolated Search Projections",
-      "issue_ids": ["P4-T001", "P4-T002", "P4-T003", "P4-T004"],
+      "issue_ids": [
+        "P4-T001",
+        "P4-T002",
+        "P4-T003",
+        "P4-T004"
+      ],
       "path": "phase-4/README.md#p4-e01"
     },
     {
       "id": "P4-E02",
       "phase": 4,
       "title": "Queries, Metrics & Acceptance",
-      "issue_ids": ["P4-T005", "P4-T006", "P4-T007", "P4-T008", "P4-T009"],
+      "issue_ids": [
+        "P4-T005",
+        "P4-T006",
+        "P4-T007",
+        "P4-T008",
+        "P4-T009"
+      ],
       "path": "phase-4/README.md#p4-e02"
     },
     {
       "id": "P5-E01",
       "phase": 5,
       "title": "FAQ Content & Administration",
-      "issue_ids": ["P5-T001", "P5-T002", "P5-T003"],
+      "issue_ids": [
+        "P5-T001",
+        "P5-T002",
+        "P5-T003"
+      ],
       "path": "phase-5/README.md#p5-e01"
     },
     {
       "id": "P5-E02",
       "phase": 5,
       "title": "Publication & Search",
-      "issue_ids": ["P5-T004", "P5-T005"],
+      "issue_ids": [
+        "P5-T004",
+        "P5-T005"
+      ],
       "path": "phase-5/README.md#p5-e02"
     },
     {
       "id": "P6-E01",
       "phase": 6,
       "title": "API Definition & Import",
-      "issue_ids": ["P6-T001", "P6-T002", "P6-T003"],
+      "issue_ids": [
+        "P6-T001",
+        "P6-T002",
+        "P6-T003"
+      ],
       "path": "phase-6/README.md#p6-e01"
     },
     {
       "id": "P6-E02",
       "phase": 6,
       "title": "Contract Reading & Publication",
-      "issue_ids": ["P6-T004", "P6-T005", "P6-T006"],
+      "issue_ids": [
+        "P6-T004",
+        "P6-T005",
+        "P6-T006"
+      ],
       "path": "phase-6/README.md#p6-e02"
     },
     {
       "id": "P6-E03",
       "phase": 6,
       "title": "API Search & Acceptance",
-      "issue_ids": ["P6-T007"],
+      "issue_ids": [
+        "P6-T007"
+      ],
       "path": "phase-6/README.md#p6-e03"
     },
     {
       "id": "P7-E01",
       "phase": 7,
       "title": "Membership & Identity",
-      "issue_ids": ["P7-T001", "P7-T002", "P7-T003"],
+      "issue_ids": [
+        "P7-T001",
+        "P7-T002",
+        "P7-T003"
+      ],
       "path": "phase-7/README.md#p7-e01"
     },
     {
       "id": "P7-E02",
       "phase": 7,
       "title": "Private Runtime & Acceptance",
-      "issue_ids": ["P7-T004", "P7-T005", "P7-T006", "P7-T007"],
+      "issue_ids": [
+        "P7-T004",
+        "P7-T005",
+        "P7-T006",
+        "P7-T007"
+      ],
       "path": "phase-7/README.md#p7-e02"
     },
     {
       "id": "P7-E03",
       "phase": 7,
       "title": "Console Accounts & Sessions",
-      "issue_ids": ["P7-T008", "P7-T009"],
+      "issue_ids": [
+        "P7-T008",
+        "P7-T009"
+      ],
       "path": "phase-7/README.md#p7-e03"
     },
     {
       "id": "P8-E01",
       "phase": 8,
       "title": "Content Governance",
-      "issue_ids": ["P8-T001", "P8-T002", "P8-T003"],
+      "issue_ids": [
+        "P8-T001",
+        "P8-T002",
+        "P8-T003"
+      ],
       "path": "phase-8/README.md#p8-e01"
     },
     {
       "id": "P8-E02",
       "phase": 8,
       "title": "Analytics & V1 Evidence",
-      "issue_ids": ["P8-T004", "P8-T005", "P8-T006", "P8-T007"],
+      "issue_ids": [
+        "P8-T004",
+        "P8-T005",
+        "P8-T006",
+        "P8-T007"
+      ],
       "path": "phase-8/README.md#p8-e02"
     },
     {
@@ -327,28 +484,45 @@
       "id": "P2-E14",
       "phase": 2,
       "title": "文档引用编辑与行内契约",
-      "issue_ids": ["P2-T047", "P2-T048", "P2-T049"],
+      "issue_ids": [
+        "P2-T047",
+        "P2-T048",
+        "P2-T049"
+      ],
       "path": "phase-2/README.md#p2-e14"
     },
     {
       "id": "P3-E04",
       "phase": 3,
       "title": "文档链接发布与跨站设计",
-      "issue_ids": ["P3-T015", "P3-T016", "P3-T017", "P3-T018", "P3-T019"],
+      "issue_ids": [
+        "P3-T015",
+        "P3-T016",
+        "P3-T017",
+        "P3-T018",
+        "P3-T019"
+      ],
       "path": "phase-3/README.md#p3-e04"
     },
     {
       "id": "P2-E15",
       "phase": 2,
       "title": "知识空间元数据与设置联合验收",
-      "issue_ids": ["P2-T050", "P2-T051", "P2-T052"],
+      "issue_ids": [
+        "P2-T050",
+        "P2-T051",
+        "P2-T052"
+      ],
       "path": "phase-2/README.md#p2-e15"
     },
     {
       "id": "P7-E04",
       "phase": 7,
       "title": "组织基本资料与设置闭环",
-      "issue_ids": ["P7-T010", "P7-T011"],
+      "issue_ids": [
+        "P7-T010",
+        "P7-T011"
+      ],
       "path": "phase-7/README.md#p7-e04"
     },
     {
@@ -409,7 +583,9 @@
       "title": "开发工具链基线",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T001"],
+      "depends_on": [
+        "P0-T001"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T002.md"
@@ -421,7 +597,9 @@
       "title": "建立 ADR",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T002"],
+      "depends_on": [
+        "P0-T002"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T003.md"
@@ -433,7 +611,9 @@
       "title": "定义 KDoc V1 JSON Schema",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T003"],
+      "depends_on": [
+        "P0-T003"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T004.md"
@@ -445,7 +625,9 @@
       "title": "KDoc Fixture 与 Validator",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T004"],
+      "depends_on": [
+        "P0-T004"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T005.md"
@@ -457,7 +639,9 @@
       "title": "KDoc Migration Framework",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T005"],
+      "depends_on": [
+        "P0-T005"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T006.md"
@@ -469,7 +653,9 @@
       "title": "定义 Publication Schema V1",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T004"],
+      "depends_on": [
+        "P0-T004"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T007.md"
@@ -481,7 +667,10 @@
       "title": "Publication Fixture",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T005", "P0-T007"],
+      "depends_on": [
+        "P0-T005",
+        "P0-T007"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T008.md"
@@ -493,7 +682,10 @@
       "title": "创建 `api/openapi.yaml`",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T003", "P0-T004"],
+      "depends_on": [
+        "P0-T003",
+        "P0-T004"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T009.md"
@@ -505,7 +697,9 @@
       "title": "统一错误与并发协议",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T009"],
+      "depends_on": [
+        "P0-T009"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T010.md"
@@ -517,7 +711,9 @@
       "title": "Client/Server Codegen Spike",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T010"],
+      "depends_on": [
+        "P0-T010"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T011.md"
@@ -529,7 +725,9 @@
       "title": "第一批 PostgreSQL Migration",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T010"],
+      "depends_on": [
+        "P0-T010"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T012.md"
@@ -541,7 +739,9 @@
       "title": "数据约束",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T012"],
+      "depends_on": [
+        "P0-T012"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T013.md"
@@ -553,7 +753,10 @@
       "title": "Go Server Skeleton",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T011", "P0-T013"],
+      "depends_on": [
+        "P0-T011",
+        "P0-T013"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T014.md"
@@ -565,7 +768,9 @@
       "title": "Worker Skeleton",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T013"],
+      "depends_on": [
+        "P0-T013"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T015.md"
@@ -577,7 +782,9 @@
       "title": "Admin Web Skeleton",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T003"],
+      "depends_on": [
+        "P0-T003"
+      ],
       "owner": "Codex (Gemini 3.8 Flash)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T016.md"
@@ -589,7 +796,9 @@
       "title": "Astro Renderer Skeleton",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T008"],
+      "depends_on": [
+        "P0-T008"
+      ],
       "owner": "Codex (Gemini 3.8 Flash)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T017.md"
@@ -601,7 +810,9 @@
       "title": "Docker Compose",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T012"],
+      "depends_on": [
+        "P0-T012"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T018.md"
@@ -613,7 +824,13 @@
       "title": "Local Developer Workflow",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T014", "P0-T015", "P0-T016", "P0-T017", "P0-T018"],
+      "depends_on": [
+        "P0-T014",
+        "P0-T015",
+        "P0-T016",
+        "P0-T017",
+        "P0-T018"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T019.md"
@@ -625,7 +842,9 @@
       "title": "CI Baseline",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T019"],
+      "depends_on": [
+        "P0-T019"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T020.md"
@@ -637,7 +856,9 @@
       "title": "Contract Compatibility Tests",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-T020"],
+      "depends_on": [
+        "P0-T020"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-0/P0-T021.md"
@@ -649,7 +870,9 @@
       "title": "组织/项目作用域与基础身份",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT"],
+      "depends_on": [
+        "P0-EXIT"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T001.md"
@@ -661,7 +884,11 @@
       "title": "Space 生命周期与归档约束",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T001", "P1-T010"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001",
+        "P1-T010"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T002.md"
@@ -673,7 +900,10 @@
       "title": "Collection membership 与结构操作",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T002"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T002"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T003.md"
@@ -685,7 +915,11 @@
       "title": "Document identity、Variant 与元数据",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T003", "P1-T009"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T003",
+        "P1-T009"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T004.md"
@@ -697,7 +931,10 @@
       "title": "WorkingCopy 保存与乐观并发",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T004"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T004"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T005.md"
@@ -709,7 +946,11 @@
       "title": "精确 Revision 提审与批准/退回",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T005", "P1-T010"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T005",
+        "P1-T010"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T006.md"
@@ -721,7 +962,11 @@
       "title": "Asset 存储、版本与默认 AltText",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T001", "P1-T010"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001",
+        "P1-T010"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T007.md"
@@ -733,7 +978,10 @@
       "title": "Snippet 修订与消费者引用 API",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T006"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T006"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T008.md"
@@ -745,7 +993,11 @@
       "title": "产品版本与默认初始值",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T001", "P1-T010"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001",
+        "P1-T010"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T009.md"
@@ -757,7 +1009,10 @@
       "title": "四类角色与基础有效权限",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT", "P1-T001"],
+      "depends_on": [
+        "P0-EXIT",
+        "P1-T001"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-1/P1-T010.md"
@@ -814,7 +1069,9 @@
       "title": "KDoc ↔ Tiptap Adapter",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P0-EXIT"],
+      "depends_on": [
+        "P0-EXIT"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T001.md"
@@ -826,7 +1083,9 @@
       "title": "Project Hub、Shell 与切换",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT"],
+      "depends_on": [
+        "P1-EXIT"
+      ],
       "owner": "Gemini 3.8 Flash",
       "review": "self_review_passed",
       "path": "phase-2/P2-T002.md"
@@ -838,7 +1097,10 @@
       "title": "文档管理聚合列表",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T002"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002"
+      ],
       "owner": "Gemini 3.8 Flash",
       "review": "self_review_passed",
       "path": "phase-2/P2-T003.md"
@@ -850,7 +1112,10 @@
       "title": "Space 管理与内容结构四页",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T002"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002"
+      ],
       "owner": "Gemini 3.8 Flash",
       "review": "self_review_passed",
       "path": "phase-2/P2-T004.md"
@@ -862,7 +1127,11 @@
       "title": "Block-first Document Editor",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T001", "P2-T003"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T001",
+        "P2-T003"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T005.md"
@@ -874,7 +1143,11 @@
       "title": "Properties、Locale 与引用编辑",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005", "P2-T004"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005",
+        "P2-T004"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T006.md"
@@ -886,7 +1159,10 @@
       "title": "自动保存、离线恢复与冲突",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T007.md"
@@ -898,7 +1174,10 @@
       "title": "精确修订审阅与差异",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T008.md"
@@ -910,7 +1189,10 @@
       "title": "素材库、上传与选择器",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T009.md"
@@ -922,7 +1204,11 @@
       "title": "Snippet 管理、编辑与引用升级",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005", "P2-T008"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005",
+        "P2-T008"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T010.md"
@@ -934,7 +1220,10 @@
       "title": "产品版本与项目设置",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T002"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T011.md"
@@ -946,7 +1235,11 @@
       "title": "基础成员与有效权限 UI",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T002", "P2-T004"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002",
+        "P2-T004"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T012.md"
@@ -958,7 +1251,10 @@
       "title": "共享状态、键盘焦点与响应式",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T002"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T002"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T013.md"
@@ -970,7 +1266,12 @@
       "title": "Project Overview 与真实聚合",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T003", "P2-T004", "P2-T011"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T003",
+        "P2-T004",
+        "P2-T011"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T014.md"
@@ -1010,7 +1311,9 @@
       "title": "素材库与选择器图片真实预览",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT"],
+      "depends_on": [
+        "P1-EXIT"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T016.md"
@@ -1022,7 +1325,9 @@
       "title": "编辑器图片引用显示真实图片",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT"],
+      "depends_on": [
+        "P1-EXIT"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T017.md"
@@ -1034,7 +1339,10 @@
       "title": "空间结构页快捷操作接线与只读预览",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T004"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T004"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T018.md"
@@ -1046,7 +1354,10 @@
       "title": "任务列表块复选框与交互",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T019.md"
@@ -1058,7 +1369,11 @@
       "title": "提示块（Callout）类型视觉区分与切换生效",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005", "P2-T006"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005",
+        "P2-T006"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T020.md"
@@ -1070,7 +1385,10 @@
       "title": "编辑器菜单对齐冻结基线与交互走查",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T021.md"
@@ -1082,7 +1400,11 @@
       "title": "修订全文只读查看",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T005", "P2-T008"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T005",
+        "P2-T008"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T022.md"
@@ -1094,7 +1416,10 @@
       "title": "审阅页返回按钮双箭头修复",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P2-T008"],
+      "depends_on": [
+        "P1-EXIT",
+        "P2-T008"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T023.md"
@@ -1106,7 +1431,10 @@
       "title": "表格编辑增强（行列操作/表头切换/CellSelection/表格气泡菜单）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T005", "P2-T021"],
+      "depends_on": [
+        "P2-T005",
+        "P2-T021"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T024.md"
@@ -1118,7 +1446,11 @@
       "title": "图片处理优化（编辑器内直传/预览/懒加载/替换版本）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T005", "P2-T009", "P2-T017"],
+      "depends_on": [
+        "P2-T005",
+        "P2-T009",
+        "P2-T017"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T025.md"
@@ -1130,7 +1462,10 @@
       "title": "附件块 UI（文件卡片/下载/插入入口）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T005", "P2-T009"],
+      "depends_on": [
+        "P2-T005",
+        "P2-T009"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T026.md"
@@ -1142,7 +1477,10 @@
       "title": "块拖拽排序（手柄拖拽 + 内部 NodeRangeSelection 多块移动）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T005", "P2-T021"],
+      "depends_on": [
+        "P2-T005",
+        "P2-T021"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T027.md"
@@ -1154,7 +1492,12 @@
       "title": "斜杠插入面板 + 上下文气泡菜单（text/link/table/image）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T021", "P2-T024", "P2-T025", "P2-T026"],
+      "depends_on": [
+        "P2-T021",
+        "P2-T024",
+        "P2-T025",
+        "P2-T026"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T028.md"
@@ -1166,7 +1509,9 @@
       "title": "文字格式契约扩展（textStyle color/fontSize + align/indent）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-E07"],
+      "depends_on": [
+        "P2-E07"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T029.md"
@@ -1178,7 +1523,9 @@
       "title": "图片显示契约扩展（width/height/align + 拖拽缩放）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-E07"],
+      "depends_on": [
+        "P2-E07"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T030.md"
@@ -1190,7 +1537,9 @@
       "title": "表格显示契约扩展（colspan/rowspan/colwidth/backgroundColor）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-E07"],
+      "depends_on": [
+        "P2-E07"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T031.md"
@@ -1202,7 +1551,9 @@
       "title": "P2-E07 遗留小修复（F4/F5/F6，零契约变更）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-E07"],
+      "depends_on": [
+        "P2-E07"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T032.md"
@@ -1214,7 +1565,9 @@
       "title": "颜色/背景/边框合同扩展（highlight attrs、底色透明度、单元格/表格边框）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T031"],
+      "depends_on": [
+        "P2-T031"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T033.md"
@@ -1226,7 +1579,12 @@
       "title": "KDoc 四端统一渲染（所见即所得）",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T033", "P3-T004", "P3-T007", "P3-T010"],
+      "depends_on": [
+        "P2-T033",
+        "P3-T004",
+        "P3-T007",
+        "P3-T010"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T034.md"
@@ -1258,7 +1616,10 @@
       "title": "素材服务端查询与当前版本摘要",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P2-T035"],
+      "depends_on": [
+        "P2-EXIT",
+        "P2-T035"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T036.md"
@@ -1270,7 +1631,10 @@
       "title": "精确版本图片元数据与衍生预览",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T036", "P2-T035"],
+      "depends_on": [
+        "P2-T036",
+        "P2-T035"
+      ],
       "owner": "Codex (GPT-6) → ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-2/P2-T037.md"
@@ -1283,7 +1647,12 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "codex/phase-7-internal-knowledge-access @ 53796e0f97f8f8e210df28ced3a3939d06a27db5；OpenAPI 0.52.0 / 162 操作 / 41 迁移 / 113 表",
-      "depends_on": ["P2-T037", "P2-T016", "P2-T026", "P7-T008"],
+      "depends_on": [
+        "P2-T037",
+        "P2-T016",
+        "P2-T026",
+        "P7-T008"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "evidence": "evidence/P2-T038.md",
@@ -1296,7 +1665,9 @@
       "title": "一级文件夹与素材批量整理",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T038"],
+      "depends_on": [
+        "P2-T038"
+      ],
       "owner": "Codex (GPT-6)",
       "baseline": "codex/phase-7-internal-knowledge-access @ c9439efc1766c54adbfdf08baa4052f615624efe；OpenAPI 0.52.0 / 162 操作 / 41 迁移 / 113 表",
       "review": "self_review_passed",
@@ -1310,7 +1681,9 @@
       "title": "全屏预览、图片与 PDF 文件流程、联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T039"],
+      "depends_on": [
+        "P2-T039"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access @ 4fbef30f28812a6cd8727b7534757c9a67746e9f; OpenAPI 0.52.0 / 162 operations / 41 migrations / 113 tables",
       "review": "self_review_passed",
@@ -1371,7 +1744,12 @@
       "title": "编辑器工具与属性面板视觉收敛",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P2-T034", "P2-T042", "P5-T003"],
+      "depends_on": [
+        "P2-EXIT",
+        "P2-T034",
+        "P2-T042",
+        "P5-T003"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access @ 5cbbdc12c591af2ca84d390bb1e55d40e75678ce",
       "review": "self_review_passed",
@@ -1459,7 +1837,9 @@
       "title": "Site 管理、概览与草稿设置",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT"],
+      "depends_on": [
+        "P2-EXIT"
+      ],
       "owner": "Codex",
       "review": "self_review_passed",
       "path": "phase-3/P3-T001.md"
@@ -1492,7 +1872,10 @@
       "title": "独立 Site Navigation Builder",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T002"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T002"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T003.md"
@@ -1504,7 +1887,10 @@
       "title": "主题与读者呈现配置",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T001"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T004.md"
@@ -1516,7 +1902,12 @@
       "title": "不可变 Publication 快照生成",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T002", "P3-T003", "P3-T004"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T002",
+        "P3-T003",
+        "P3-T004"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T005.md"
@@ -1528,7 +1919,10 @@
       "title": "Outbox 构建任务与候选制品",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T005"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T005"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T006.md"
@@ -1540,7 +1934,10 @@
       "title": "草稿预览与过期检测",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T005"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T005"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T007.md"
@@ -1552,7 +1949,12 @@
       "title": "显式激活与无告警自动激活",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T006", "P3-T007", "P3-T011"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T006",
+        "P3-T007",
+        "P3-T011"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T008.md"
@@ -1564,7 +1966,10 @@
       "title": "发布历史与历史制品回滚",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T008"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T008"
+      ],
       "owner": "Codex (GPT-6)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T009.md"
@@ -1576,7 +1981,11 @@
       "title": "公开 Help Center 与文档阅读",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T004", "P3-T005"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T004",
+        "P3-T005"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T010.md"
@@ -1588,7 +1997,11 @@
       "title": "公开访问与 Audience 风险确认",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T001", "P3-T002"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001",
+        "P3-T002"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T011.md"
@@ -1600,7 +2013,12 @@
       "title": "归档影响、站点停用与读者访问",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T001", "P3-T006", "P3-T010"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T001",
+        "P3-T006",
+        "P3-T010"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T012.md"
@@ -1612,7 +2030,11 @@
       "title": "首次使用引导闭环",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P3-T008", "P3-T010"],
+      "depends_on": [
+        "P2-EXIT",
+        "P3-T008",
+        "P3-T010"
+      ],
       "owner": "ZCode (GLM-5.3)",
       "review": "self_review_passed",
       "path": "phase-3/P3-T013.md"
@@ -1651,7 +2073,10 @@
       "title": "管理/读者搜索隔离契约",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P3-EXIT"],
+      "depends_on": [
+        "P1-EXIT",
+        "P3-EXIT"
+      ],
       "owner": "Lead (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-4/P4-T001.md"
@@ -1663,7 +2088,10 @@
       "title": "管理端内容投影与权限",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P4-T001"],
+      "depends_on": [
+        "P1-EXIT",
+        "P4-T001"
+      ],
       "owner": "Lead (glm-5.3 / deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-4/P4-T002.md"
@@ -1675,7 +2103,10 @@
       "title": "管理端搜索 API 与页面",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P1-EXIT", "P4-T002"],
+      "depends_on": [
+        "P1-EXIT",
+        "P4-T002"
+      ],
       "owner": "Lead (glm-5.3 / deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-4/P4-T003.md"
@@ -1687,7 +2118,10 @@
       "title": "读者 Publication 索引与切换",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-EXIT", "P4-T001"],
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T001"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "path": "phase-4/P4-T004.md"
@@ -1699,7 +2133,10 @@
       "title": "读者搜索 API 与界面",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-EXIT", "P4-T004"],
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T004"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-4/P4-T005.md"
@@ -1711,7 +2148,11 @@
       "title": "基础搜索指标",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-EXIT", "P4-T003", "P4-T005"],
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T003",
+        "P4-T005"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash-eco)",
       "review": "self_review_passed",
       "path": "phase-4/P4-T006.md"
@@ -1723,7 +2164,11 @@
       "title": "索引重建、事件重试与授权变更",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-EXIT", "P4-T002", "P4-T004"],
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T002",
+        "P4-T004"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash-eco)",
       "review": "self_review_passed",
       "path": "phase-4/P4-T007.md"
@@ -1735,7 +2180,13 @@
       "title": "首个文档闭环与搜索联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-EXIT", "P4-T003", "P4-T005", "P4-T006", "P4-T007"],
+      "depends_on": [
+        "P3-EXIT",
+        "P4-T003",
+        "P4-T005",
+        "P4-T006",
+        "P4-T007"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash-eco)",
       "review": "self_review_passed",
       "path": "phase-4/P4-T008.md"
@@ -1747,7 +2198,11 @@
       "title": "管理端搜索入口与文档结果跳转",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P4-T003", "P2-T003"],
+      "depends_on": [
+        "P4-EXIT",
+        "P4-T003",
+        "P2-T003"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@50f6f1b36fb59edbbc7a6db2b730d43b66e2bde7",
       "review": "self_review_passed",
@@ -1760,7 +2215,9 @@
       "title": "Project 级 FAQ 与编校修订",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT"],
+      "depends_on": [
+        "P4-EXIT"
+      ],
       "owner": "Codex",
       "review": "self_review_passed",
       "path": "phase-5/P5-T001.md"
@@ -1772,7 +2229,10 @@
       "title": "普通多分类与关联文档",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P5-T001"],
+      "depends_on": [
+        "P4-EXIT",
+        "P5-T001"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash-eco)",
       "review": "self_review_passed",
       "path": "phase-5/P5-T002.md"
@@ -1784,7 +2244,10 @@
       "title": "FAQ 管理与结构化编辑",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P5-T002"],
+      "depends_on": [
+        "P4-EXIT",
+        "P5-T002"
+      ],
       "owner": "ZCode (GLM-5.3-Flash)",
       "review": "self_review_passed",
       "path": "phase-5/P5-T003.md"
@@ -1796,7 +2259,10 @@
       "title": "FAQ 发布来源与读者页面",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P5-T003"],
+      "depends_on": [
+        "P4-EXIT",
+        "P5-T003"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash-eco)",
       "review": "self_review_passed",
       "path": "phase-5/P5-T004.md"
@@ -1808,7 +2274,10 @@
       "title": "FAQ 搜索与端到端验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P5-T004"],
+      "depends_on": [
+        "P4-EXIT",
+        "P5-T004"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash-eco)",
       "review": "self_review_passed",
       "path": "phase-5/P5-T005.md"
@@ -1820,7 +2289,9 @@
       "title": "API Definition 版本与修订模型",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT"],
+      "depends_on": [
+        "P4-EXIT"
+      ],
       "owner": "Codex",
       "review": "self_review_passed",
       "path": "phase-6/P6-T001.md"
@@ -1832,7 +2303,10 @@
       "title": "OpenAPI 导入与验证",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P6-T001"],
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T001"
+      ],
       "owner": "Codex",
       "review": "self_review_passed",
       "path": "phase-6/P6-T002.md"
@@ -1844,7 +2318,10 @@
       "title": "API 管理、概览、设置与修订",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P6-T002"],
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T002"
+      ],
       "owner": "Codex (DeepSeek-V4.1-Flash)",
       "review": "self_review_passed",
       "path": "phase-6/P6-T003.md"
@@ -1856,7 +2333,10 @@
       "title": "接口/模型/安全契约阅读",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P6-T002"],
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T002"
+      ],
       "owner": "Codex (DeepSeek-V4.1-Flash)",
       "review": "self_review_passed",
       "path": "phase-6/P6-T004.md"
@@ -1868,7 +2348,10 @@
       "title": "API 来源解析与精确发布",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P6-T003"],
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T003"
+      ],
       "owner": "Codex (DeepSeek-V4.1-Flash)",
       "review": "self_review_passed",
       "path": "phase-6/P6-T005.md"
@@ -1880,7 +2363,11 @@
       "title": "Developer Portal 读者页面",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P6-T004", "P6-T005"],
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T004",
+        "P6-T005"
+      ],
       "owner": "Codex (DeepSeek-V4.1-Flash)",
       "review": "self_review_passed",
       "path": "phase-6/P6-T006.md"
@@ -1892,7 +2379,10 @@
       "title": "API 搜索与版本联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P6-T006"],
+      "depends_on": [
+        "P4-EXIT",
+        "P6-T006"
+      ],
       "owner": "Codex (DeepSeek-V4.1-Flash)",
       "review": "self_review_passed",
       "path": "phase-6/P6-T007.md"
@@ -1905,7 +2395,9 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "OpenAPI 0.40.0 / 120 操作 / 34 迁移 / 91 表 / 40 事件来源 / 54 写操作",
-      "depends_on": ["P4-EXIT"],
+      "depends_on": [
+        "P4-EXIT"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T001.md"
@@ -1918,7 +2410,10 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "OpenAPI 0.44.0 / 136 操作 / 36 迁移 / 99 表 / 40 事件来源 / 54 写操作；fixture cases 409 / protocol 981",
-      "depends_on": ["P4-EXIT", "P7-T001"],
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T001"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T002.md"
@@ -1931,7 +2426,10 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "OpenAPI 0.41.0 / 126 操作 / 35 迁移 / 95 表 / 40 事件来源 / 54 写操作",
-      "depends_on": ["P4-EXIT", "P7-T001"],
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T001"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T003.md"
@@ -1944,7 +2442,10 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "OpenAPI 0.42.0 / 136 操作 / 36 迁移 / 99 表 / 40 事件来源 / 54 写操作；fixture cases 403 / protocol 975",
-      "depends_on": ["P4-EXIT", "P7-T003"],
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T003"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T004.md"
@@ -1957,7 +2458,10 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "OpenAPI 0.43.0 / 136 操作 / 36 迁移 / 99 表 / 40 事件来源 / 54 写操作；fixture cases 407 / protocol 979",
-      "depends_on": ["P4-EXIT", "P7-T004"],
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T004"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T005.md"
@@ -1970,7 +2474,11 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "OpenAPI 0.45.0 / 141 操作 / 36 迁移 / 99 表 / 40 事件来源 / 54 写操作；fixture cases 420 / protocol 1015；分支 codex/phase-7-internal-knowledge-access @ 3987d9b",
-      "depends_on": ["P4-EXIT", "P7-T002", "P7-T005"],
+      "depends_on": [
+        "P4-EXIT",
+        "P7-T002",
+        "P7-T005"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T006.md"
@@ -1983,7 +2491,9 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "OpenAPI 0.45.0 / 141 操作 / 36 迁移 / 99 表 / 40 事件来源 / 54 写操作；fixture cases 420 / protocol 1015；分支 codex/phase-7-internal-knowledge-access @ 3987d9b",
-      "depends_on": ["P7-T006"],
+      "depends_on": [
+        "P7-T006"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T007.md"
@@ -1996,7 +2506,9 @@
       "status": "Done",
       "specification": "execution",
       "baseline": "OpenAPI 0.46.0 / 141 操作 / 36 迁移 / 99 表；fixture cases 421 / protocol 1016；分支 codex/phase-7-internal-knowledge-access @ 3987d9b + P7-T007 未提交工作树",
-      "depends_on": ["P7-EXIT"],
+      "depends_on": [
+        "P7-EXIT"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T008.md"
@@ -2008,7 +2520,9 @@
       "title": "组织成员账号与第三方 API 令牌管理",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P7-T008"],
+      "depends_on": [
+        "P7-T008"
+      ],
       "owner": "DeepSeek-V4.1-Flash",
       "review": "self_review_passed",
       "path": "phase-7/P7-T009.md",
@@ -2021,7 +2535,9 @@
       "title": "负责人、复审日期与过期规则",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT"],
+      "depends_on": [
+        "P4-EXIT"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "baseline": "codex/phase-7-internal-knowledge-access @ 92eb8b4acdce0e7fbcbe28709e88eb223a88c2c2",
       "review": "self_review_passed",
@@ -2035,7 +2551,10 @@
       "title": "坏链与依赖健康检测",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P8-T001"],
+      "depends_on": [
+        "P4-EXIT",
+        "P8-T001"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "baseline": "codex/phase-7-internal-knowledge-access @ f663a26",
       "review": "self_review_passed",
@@ -2049,7 +2568,10 @@
       "title": "治理列表、详情与发起复核",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P8-T002"],
+      "depends_on": [
+        "P4-EXIT",
+        "P8-T002"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "baseline": "codex/phase-7-internal-knowledge-access @ ba1ec11",
       "review": "self_review_passed",
@@ -2063,7 +2585,9 @@
       "title": "访问/反馈事件与保留期",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT"],
+      "depends_on": [
+        "P4-EXIT"
+      ],
       "owner": "ZCode (deepseek-v4.1-flash)",
       "review": "self_review_passed",
       "baseline": "codex/phase-7-internal-knowledge-access @ a3b6a0a",
@@ -2077,7 +2601,10 @@
       "title": "Analytics 展示与统计一致性",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P4-EXIT", "P8-T004"],
+      "depends_on": [
+        "P4-EXIT",
+        "P8-T004"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access @ 1818d61",
       "review": "self_review_passed",
@@ -2112,7 +2639,10 @@
       "title": "V1 发布阻塞：恢复干净 CI 与根检查",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P8-EXIT", "P2-T052"],
+      "depends_on": [
+        "P8-EXIT",
+        "P2-T052"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@52eb142cc53258e0972c21771c3b970842408616",
       "review": "self_review_passed",
@@ -2126,7 +2656,13 @@
       "title": "文档引用选择、章节定位与编辑闭环",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P2-T034", "P2-T046", "P4-T009", "P8-T002"],
+      "depends_on": [
+        "P2-EXIT",
+        "P2-T034",
+        "P2-T046",
+        "P4-T009",
+        "P8-T002"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@828418c5d42a426817f045479a7292ea1537e470",
       "review": "self_review_passed",
@@ -2140,7 +2676,12 @@
       "title": "发布引用诊断与站内跳转联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T047", "P3-EXIT", "P7-EXIT", "P8-T002"],
+      "depends_on": [
+        "P2-T047",
+        "P3-EXIT",
+        "P7-EXIT",
+        "P8-T002"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@b2b0cba0045528ab041aeba8e681bd4a23ac5f06",
       "review": "self_review_passed",
@@ -2175,7 +2716,11 @@
       "title": "行内文档引用端到端实现",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T048", "P2-T047", "P3-T015"],
+      "depends_on": [
+        "P2-T048",
+        "P2-T047",
+        "P3-T015"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@5d938f486327c2dd94190fbfacb225447dd77744",
       "review": "self_review_passed",
@@ -2189,7 +2734,9 @@
       "title": "跨站点文档引用规则与契约设计",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-T015"],
+      "depends_on": [
+        "P3-T015"
+      ],
       "owner": "Codex",
       "review": "self_review_passed",
       "path": "phase-3/P3-T016.md",
@@ -2203,7 +2750,10 @@
       "title": "跨站点文档引用正式合同与消费兼容",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-T016", "P2-T049"],
+      "depends_on": [
+        "P3-T016",
+        "P2-T049"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@4dfcadf2bd54468a04b346f15a3a4d230e757cce",
       "review": "self_review_passed",
@@ -2217,7 +2767,10 @@
       "title": "跨站点发布解析与受控读者导航",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-T017", "P7-EXIT"],
+      "depends_on": [
+        "P3-T017",
+        "P7-EXIT"
+      ],
       "owner": "ZCode (DeepSeek-V4.1-Flash)",
       "baseline": "codex/phase-7-internal-knowledge-access@4f01fdf2a979fba1b26999d4f949b023363fa628",
       "review": "self_review_passed",
@@ -2231,7 +2784,9 @@
       "title": "跨站点作者入口与端到端联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P3-T018"],
+      "depends_on": [
+        "P3-T018"
+      ],
       "owner": "ZCode (DeepSeek-V4.1-Flash)",
       "baseline": "codex/phase-7-internal-knowledge-access@7c84d17bf3ff9023c6fff6af0bdaf400b3724612",
       "review": "self_review_passed",
@@ -2245,7 +2800,12 @@
       "title": "空间元数据正式契约与持久化",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-EXIT", "P1-T002", "P7-T001", "P2-T046"],
+      "depends_on": [
+        "P2-EXIT",
+        "P1-T002",
+        "P7-T001",
+        "P2-T046"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@07ee3c57a02735745bb4fa71771e7484aadc8f72",
       "review": "self_review_passed",
@@ -2259,7 +2819,9 @@
       "title": "空间表单与新建文档默认值接入",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T050"],
+      "depends_on": [
+        "P2-T050"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@526a9fc595a653fd029ec63f2afbd8e0cae33fbb",
       "review": "self_review_passed",
@@ -2273,7 +2835,11 @@
       "title": "组织基本资料正式契约与持久化",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P7-EXIT", "P7-T009", "P2-T046"],
+      "depends_on": [
+        "P7-EXIT",
+        "P7-T009",
+        "P2-T046"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@bf827cb48e1de41b85b342b2a160b45611715356",
       "review": "self_review_passed",
@@ -2287,7 +2853,9 @@
       "title": "组织设置页面与导航闭环",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P7-T010"],
+      "depends_on": [
+        "P7-T010"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@82e9fbad37cab1b8d5d4f14191c9cc58cda1611b",
       "review": "self_review_passed",
@@ -2301,7 +2869,10 @@
       "title": "空间与组织设置联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T051", "P7-T011"],
+      "depends_on": [
+        "P2-T051",
+        "P7-T011"
+      ],
       "owner": "Codex",
       "baseline": "codex/phase-7-internal-knowledge-access@4b4f8d9838c9376ffde2e3410a10760b65f6f943",
       "review": "self_review_passed",
@@ -2336,7 +2907,9 @@
       "title": "Tailwind CSS 4 构建与样式兼容迁移",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T053"],
+      "depends_on": [
+        "P2-T053"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@ea9955350e9dbcb5bb5c86c379a478013d3c1e56",
       "review": "self_review_passed",
@@ -2350,7 +2923,9 @@
       "title": "shadcn 共享组件包与语义主题",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T054"],
+      "depends_on": [
+        "P2-T054"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen XHigh)",
       "baseline": "codex/admin-ui-shadcn@47da583c3b9d279f16f516a3ff08b8afb03f7b47",
       "review": "self_review_passed",
@@ -2364,7 +2939,9 @@
       "title": "管理端页面模式与表单列表样板",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T055"],
+      "depends_on": [
+        "P2-T055"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen XHigh)",
       "baseline": "codex/admin-ui-shadcn@930071022a4964fec56055bbd2f14cd062cb1c03",
       "review": "self_review_passed",
@@ -2378,7 +2955,9 @@
       "title": "登录 Shell Hub 引导与搜索迁移",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T056"],
+      "depends_on": [
+        "P2-T056"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@24c148bafa61262a4108d6f3c9e2a189c21c04f8",
       "review": "self_review_passed",
@@ -2393,7 +2972,11 @@
       "status": "Done",
       "review": "self_review_passed",
       "specification": "execution",
-      "depends_on": ["P2-T056", "P7-EXIT", "P7-T011"],
+      "depends_on": [
+        "P2-T056",
+        "P7-EXIT",
+        "P7-T011"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@e96437ca6dd34c01feaa746994de2c5be298c0e3",
       "candidate": "108ab31227253c545ac6374c65b05bda050f0637",
@@ -2408,7 +2991,10 @@
       "status": "Done",
       "review": "self_review_passed",
       "specification": "execution",
-      "depends_on": ["P2-T056", "P5-EXIT"],
+      "depends_on": [
+        "P2-T056",
+        "P5-EXIT"
+      ],
       "owner": "Codex",
       "baseline": "codex/admin-ui-shadcn@aaf7558a44f96913e7704d21b58876259f6fe120",
       "candidate": "56ee0f6ae295c4eaa80d7597adc7f1f0c1d9db6a",
@@ -2423,7 +3009,11 @@
       "status": "Done",
       "review": "self_review_passed",
       "specification": "execution",
-      "depends_on": ["P2-T056", "P2-T052", "P8-EXIT"],
+      "depends_on": [
+        "P2-T056",
+        "P2-T052",
+        "P8-EXIT"
+      ],
       "owner": "Codex",
       "baseline": "codex/admin-ui-shadcn@9e605fb76ecba81bb6d5c37af48f8efca08628cd",
       "candidate": "ef6de2ce5bad23b633fb2f75471b80de6041c543",
@@ -2438,7 +3028,10 @@
       "status": "Done",
       "review": "self_review_passed",
       "specification": "execution",
-      "depends_on": ["P2-T056", "P2-T040"],
+      "depends_on": [
+        "P2-T056",
+        "P2-T040"
+      ],
       "owner": "ZCode (GLM 5.3 Flash)",
       "baseline": "codex/admin-ui-shadcn@1f6cbd9d7ba341ee5d8ebc46d4689a54b2151b55",
       "candidate": "50823b8c3e9cb2e061c5a283cf7f483846f2f528",
@@ -2452,7 +3045,10 @@
       "status": "Done",
       "review": "self_review_passed",
       "specification": "execution",
-      "depends_on": ["P2-T056", "P6-EXIT"],
+      "depends_on": [
+        "P2-T056",
+        "P6-EXIT"
+      ],
       "owner": "ZCode (GLM 5.3 Flash)",
       "baseline": "codex/admin-ui-shadcn@b0cca9d7f51b724dfeceb49526b30ab35d94e862",
       "candidate": "01a623fec7e3e2cc6a08d0363e9707d19b329154",
@@ -2465,7 +3061,11 @@
       "title": "站点配置构建激活与回滚迁移",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T056", "P3-EXIT", "P3-T019"],
+      "depends_on": [
+        "P2-T056",
+        "P3-EXIT",
+        "P3-T019"
+      ],
       "owner": "ZCode (DeepSeek-V4.1-Flash-eco)",
       "baseline": "codex/admin-ui-shadcn@f39901eca8ccbe17868080b2f75cb1f5618d3765",
       "candidate": "abb3b0efcf5cd23df8ad70f97cf18efbd2aebba4",
@@ -2480,7 +3080,11 @@
       "title": "三类编辑器工具栏属性与选择器迁移",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T057", "P2-T059", "P2-T061"],
+      "depends_on": [
+        "P2-T057",
+        "P2-T059",
+        "P2-T061"
+      ],
       "owner": "ZCode (DeepSeek-V4.1-Flash-eco)",
       "baseline": "codex/admin-ui-shadcn@dbf80ac5a4fd85e7fcb35773fc3adf538ad3d629",
       "candidate": "a1d3c834fbb7b4e95ffbde3fc5e793d47068189a",
@@ -2495,7 +3099,11 @@
       "title": "精确审阅修订比较与恢复迁移",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T064", "P2-T063", "P2-T062"],
+      "depends_on": [
+        "P2-T064",
+        "P2-T063",
+        "P2-T062"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@0f3aae13b2cad65ee4d00f1d8811a934800cf8db",
       "candidate": "ca308d38a9da984201ad4f985a3ed6e284bb6b17",
@@ -2535,7 +3143,9 @@
       "title": "管理端改造联合验收与退出评审",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T066"],
+      "depends_on": [
+        "P2-T066"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@71b73f9494d1624aa70a55544c6c187ab4caa57d",
       "candidate": "e112e7bbaaba95836d36bb48fa90da4588a040b2",
@@ -2550,7 +3160,9 @@
       "title": "共享 CopyableId 原语与成员/团队/空间/内容列表去噪",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T067"],
+      "depends_on": [
+        "P2-T067"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@3b9ee54ba9f4c06438b7cd4d6bbce5a2582e4a1a",
       "candidate": "0faf38e99d7dc325046d9402153ff083089dfadd",
@@ -2565,7 +3177,9 @@
       "title": "站点发布/快照前端视觉反转与导航中文 Slug 兜底修复",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T068"],
+      "depends_on": [
+        "P2-T068"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@4602d894edac437e620e7dcac2ca69502de9eec9",
       "candidate": "ed7de6d5b7f0720797533b29880dad94ad780aa8",
@@ -2580,7 +3194,10 @@
       "title": "发布快照与构建单调业务序号契约与持久化",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T069", "P3-EXIT"],
+      "depends_on": [
+        "P2-T069",
+        "P3-EXIT"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@cff5901f4616f756091f91661b757aaba5a4541b",
       "candidate": "e6323f3b5ab0afc675902d50c76c1612ca43e869",
@@ -2598,7 +3215,10 @@
       "title": "Core 读模型关联显示名补齐与引用/健康诊断可读化",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T068", "P8-EXIT"],
+      "depends_on": [
+        "P2-T068",
+        "P8-EXIT"
+      ],
       "owner": "Antigravity (Gemini 4 Hydrogen High)",
       "baseline": "codex/admin-ui-shadcn@096757f5d009243506647fe94d638d9e0217dfe2",
       "review": "self_review_passed",
@@ -2615,7 +3235,10 @@
       "title": "业务实体短 ID 生成器（newEntityID）与 KDoc/派生短 ID 切换",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T070", "P2-T071"],
+      "depends_on": [
+        "P2-T070",
+        "P2-T071"
+      ],
       "owner": "Codex (GPT-6)",
       "baseline": "codex/admin-ui-shadcn@3d389e32cc0c87a8b81fefd8b3b1261130288fa7",
       "candidate": "a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6",
@@ -2633,7 +3256,10 @@
       "title": "Document/Collection 可读 Slug 体系、动态集合路由与联合验收",
       "status": "Done",
       "specification": "execution",
-      "depends_on": ["P2-T069", "P2-T072"],
+      "depends_on": [
+        "P2-T069",
+        "P2-T072"
+      ],
       "owner": "Codex (GPT-6)",
       "baseline": "codex/admin-ui-shadcn@d5fe23fbd89b974c8399ef566905c836714c124a",
       "candidate": "dd6149193063e2cca25ac64ce9e8d58c4fbf24f8",
@@ -2776,7 +3402,13 @@
       "phase": 5,
       "title": "FAQ Exit",
       "status": "Done",
-      "depends_on": ["P5-T001", "P5-T002", "P5-T003", "P5-T004", "P5-T005"],
+      "depends_on": [
+        "P5-T001",
+        "P5-T002",
+        "P5-T003",
+        "P5-T004",
+        "P5-T005"
+      ],
       "path": "GATES.md#p5-exit",
       "owner": "Codex",
       "review": "self_review_passed"
