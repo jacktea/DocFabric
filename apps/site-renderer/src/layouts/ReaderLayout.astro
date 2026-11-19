@@ -9,6 +9,7 @@ import TOC from "../components/TOC.astro";
 import Footer from "../components/Footer.astro";
 import ReaderFeedback from "../components/ReaderFeedback.astro";
 import { remoteReaderConfig } from "../lib/loader";
+import { gatewayAnalyticsEndpoint } from "../lib/sameOriginGateway";
 import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
 import "@docfabric/kdoc-renderer/styles.css";
 import "../styles/reader.css";
@@ -65,22 +66,22 @@ const pageTitle = currentRoute
 // open either.
 const showNav = !hideNav && navSections(manifest, currentLocale).length > 0;
 
-// P8-T004 analytics (ADR-047): remote static exports call Core cross-origin;
-// private SSR calls the same-origin middleware proxy so the reader credential
-// never leaves this origin. The offline fixture records nothing and says so.
+// P8-T004 analytics (ADR-047) / P3-T022 same-origin gateway: the managed
+// multi-site and restricted runtimes only serialize a mount-prefixed relative
+// endpoint, so the public HTML carries neither a Site id nor a Core base URL.
+// The standalone static export keeps its explicit cross-origin configuration;
+// the offline fixture records nothing and says so.
 const remote = remoteReaderConfig();
 const analyticsConfig: ReaderAnalyticsConfig | null = disableAnalytics
   ? null
-  : source.mode === "remote" && remote
+  : source.managed
     ? {
-        siteId: manifest.site.siteId,
-        coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
+        analyticsEndpoint: gatewayAnalyticsEndpoint(mountPrefix),
       }
-    : source.mode === "private"
+    : source.mode === "remote" && remote
       ? {
           siteId: manifest.site.siteId,
-          coreBaseUrl: "",
-          mountPrefix,
+          coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
         }
       : null;
 const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(

@@ -758,6 +758,7 @@ export function materializedReaderSource(
     payloads: publication.payloads,
     links: readerLinkMap(publication.links),
     mountPrefix: entrypoint.mountPrefix,
+    managed: true,
   };
 }
 

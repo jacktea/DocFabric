@@ -172,7 +172,12 @@ const offlineCopy = demoMode
       setBusy(false);
       if (status) status.textContent = offlineCopy;
     } else {
-      const storageKey = voteStorageKey(config.siteId, route, day);
+      // The storage scope is viewer-side only: origin + reader route keeps two
+      // mount-prefixed Sites apart without serializing any internal Site id.
+      const storageKey = voteStorageKey(
+        `${window.location.host}${window.location.pathname}`,
+        day,
+      );
       const sessionStore = (() => {
         try {
           return window.sessionStorage;

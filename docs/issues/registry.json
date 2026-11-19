@@ -3322,13 +3322,15 @@
       "phase": 3,
       "epic": "P3-E05",
       "title": "读者端全链路同源网关与受限站点本地账号登录",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P3-T021",
         "P7-T009",
         "P8-EXIT"
       ],
+      "owner": "ZCode (Execution)",
+      "baseline": "codex/site-runtime-delivery@e13375aa757c9355da682b0e71e55962f1ceecc9",
       "path": "phase-3/P3-T022.md"
     },
     {

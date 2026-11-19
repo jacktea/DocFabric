@@ -194,6 +194,9 @@ export interface ReaderSource {
   links?: Map<string, PublicationReaderLink>;
   /** Managed entrypoint prefix the Site is mounted under (P3-T021). */
   mountPrefix?: string;
+  /** P3-T022: served by the managed runtime, so the reader page uses the
+   * same-origin `_gateway`/`_auth` endpoints and no Core identity in HTML. */
+  managed?: boolean;
 }
 
 /** Deployment-supplied managed prefix; it must match the entrypoint registry. */

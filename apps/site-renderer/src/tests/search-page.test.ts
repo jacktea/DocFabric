@@ -213,4 +213,15 @@ test("the gateway URL targets the anonymous Core operation, never the engine", (
     searchApiUrl({ siteId: "site-1", coreBaseUrl: "" }, "SSO", null, 0),
     "/api/v1/public/sites/site-1/search?q=SSO&offset=0&limit=10",
   );
+  // P3-T022 managed runtime: the browser only sees the mount-prefixed same-origin
+  // gateway, never a Site id or a Core origin.
+  const managedUrl = searchApiUrl(
+    { searchEndpoint: "/s/help/_gateway/search" },
+    "SSO",
+    null,
+    0,
+  );
+  assert.equal(managedUrl, "/s/help/_gateway/search?q=SSO&offset=0&limit=10");
+  assert.ok(!managedUrl.includes("site-1"));
+  assert.ok(!managedUrl.includes("http"));
 });

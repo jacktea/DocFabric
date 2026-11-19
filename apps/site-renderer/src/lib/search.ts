@@ -18,9 +18,12 @@ export type ReaderSearchKind = (typeof READER_SEARCH_KINDS)[number];
 export const FAQ_CATEGORY_KEY_PATTERN = /^cat-[0-9a-f]{12}$/;
 
 export interface SearchPageConfig {
-  siteId: string;
-  coreBaseUrl: string;
-  /** Managed entrypoint prefix for same-origin (private/multi-site) fetches. */
+  /** P3-T022 managed same-origin gateway, already mount-prefixed. */
+  searchEndpoint?: string;
+  /** Static SSG export only: explicit Core origin and Site identity. */
+  siteId?: string;
+  coreBaseUrl?: string;
+  /** Managed entrypoint prefix for same-origin fetches. */
   mountPrefix?: string;
 }
 
@@ -201,9 +204,9 @@ export function faqCategoryRows(
     }));
 }
 
-/** Build the gateway URL for one search request. `coreBaseUrl` may be empty in
- * private SSR mode, which keeps the browser fetch same-origin and lets the
- * middleware forward the reader credential. */
+/** Build the gateway URL for one search request. The managed runtime only
+ * serializes the mount-prefixed same-origin endpoint; the explicit Core
+ * origin + Site form remains for the standalone static export. */
 export function searchApiUrl(
   config: SearchPageConfig,
   query: string,
@@ -212,8 +215,6 @@ export function searchApiUrl(
   kind: ReaderSearchKind | null = null,
   category: string | null = null,
 ): string {
-  const base = config.coreBaseUrl.replace(/\/$/, "");
-  const mountPrefix = config.mountPrefix ?? "";
   const params = new URLSearchParams();
   params.set("q", query.trim());
   if (locale) params.set("locale", locale);
@@ -221,5 +222,10 @@ export function searchApiUrl(
   if (category) params.set("category", category);
   params.set("offset", String(offset));
   params.set("limit", String(READER_SEARCH_PAGE_SIZE));
+  if (config.searchEndpoint) {
+    return `${config.searchEndpoint}?${params.toString()}`;
+  }
+  const base = (config.coreBaseUrl ?? "").replace(/\/$/, "");
+  const mountPrefix = config.mountPrefix ?? "";
   return `${mountPrefix}${base}/api/v1/public/sites/${config.siteId}/search?${params.toString()}`;
 }

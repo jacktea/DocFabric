@@ -15,6 +15,7 @@ import {
   remoteReaderConfig,
 } from "../lib/loader";
 import { withMountPrefix } from "../lib/routes";
+import { gatewaySearchEndpoint } from "../lib/sameOriginGateway";
 import { faqCategoryCounts, faqCategoryFilterKey } from "../lib/site";
 import ReaderLayout from "../layouts/ReaderLayout.astro";
 
@@ -56,30 +57,26 @@ const faqCategoryTotals = Object.fromEntries(
     category.count,
   ]),
 );
-// DOCFABRIC_CORE_URL follows the reader-loader convention (it includes the
-// /api/v1 prefix for syncRemoteReader); the search page calls the same
-// gateway at its root, so normalize before baking the deployment constant.
-// P7-T005: private SSR mode searches the same origin through the middleware
-// proxy, so the reader's session cookie never leaves this origin. Restricted
-// 401/403/404/503 stay one honest error state in the page.
-const config =
-  source.mode === "remote" && remote
+// P3-T022: the managed runtime (public multi-site and restricted SSR) writes
+// only the mount-prefixed same-origin gateway endpoint; neither siteId nor
+// coreBaseUrl may appear in the page HTML or the inline JSON. The standalone
+// static export keeps its explicit cross-origin configuration.
+const config = source.managed
+  ? {
+      searchEndpoint: gatewaySearchEndpoint(mountPrefix),
+      categoryNames,
+      categoryTotals: faqCategoryTotals,
+    }
+  : source.mode === "remote" && remote
     ? {
         siteId: remote.siteId,
         coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
         mountPrefix: "",
+        categoryNames,
+        categoryTotals: faqCategoryTotals,
       }
-    : source.mode === "private"
-      ? { siteId: manifest.site.siteId, coreBaseUrl: "", mountPrefix }
-      : null;
-const configPayload = config
-  ? {
-      ...config,
-      categoryNames,
-      categoryTotals: faqCategoryTotals,
-    }
-  : null;
-const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
+    : null;
+const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
 ---
 
 <ReaderLayout
@@ -383,8 +380,9 @@ const configJson = JSON.stringify(configPayload).replace(/</g, "\\u003c");
       "[data-search-config]",
     );
     let config: {
-      siteId: string;
-      coreBaseUrl: string;
+      searchEndpoint?: string;
+      siteId?: string;
+      coreBaseUrl?: string;
       mountPrefix?: string;
       categoryNames: Record<string, string>;
       categoryTotals: Record<string, number>;

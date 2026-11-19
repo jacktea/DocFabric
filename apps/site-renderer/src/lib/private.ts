@@ -225,6 +225,7 @@ export function privateReaderSource(
     payloads,
     links,
     mountPrefix,
+    managed: true,
   };
 }
 

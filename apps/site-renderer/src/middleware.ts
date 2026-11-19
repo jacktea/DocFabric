@@ -36,8 +36,20 @@ import {
   type PrivateReaderConfig,
   type PrivateSearchResult,
 } from "./lib/private";
+import { handleAuthGateway, privateLoginResponse } from "./lib/authGateway";
 import { isRenderableReaderPath, stripMountPrefix } from "./lib/routes";
 import { multiSiteConfig, rendererMode } from "./lib/runtime";
+import {
+  GATEWAY_SEARCH_PATH,
+  analyticsGatewaySuffix,
+  isCrossSiteNavigationPath,
+  isSameOriginGatewayPath,
+  proxyCrossSiteNavigation,
+  proxyReaderAnalytics,
+  proxyReaderSearch,
+  type ReaderAccessMode,
+  type ReaderGatewayContext,
+} from "./lib/sameOriginGateway";
 
 function isStaticAsset(pathname: string): boolean {
   return (
@@ -89,6 +101,49 @@ function withPrivateHeaders(response: Response): Response {
   return response;
 }
 
+/** P3-T022 reader gateway context shared by the legacy private runtime and the
+ * multi-site runtime. `requestUrl` still carries the mount prefix, which the
+ * cross-site proxy forwards to Core unchanged. */
+function readerGatewayContext(
+  context: APIContext,
+  config: PrivateReaderConfig,
+  mountPrefix: string,
+  accessMode: ReaderAccessMode,
+): ReaderGatewayContext {
+  return {
+    coreBaseUrl: config.coreBaseUrl,
+    siteId: config.siteId,
+    accessMode,
+    mountPrefix,
+    organizationId: config.organizationId,
+    request: context.request,
+    requestUrl: context.url,
+  };
+}
+
+/** 401 answers get the dual-entry login page; every other denial stays the
+ * fixed generic body. */
+function privateDenialResponse(
+  context: APIContext,
+  config: PrivateReaderConfig,
+  mountPrefix: string,
+  status: number,
+): Response {
+  if (status === 401) {
+    return privateLoginResponse(
+      readerGatewayContext(context, config, mountPrefix, "restricted"),
+      status,
+    );
+  }
+  return new Response(denialHtml(status, config, context.url.toString()), {
+    status,
+    headers: {
+      ...privateResponseHeaders(),
+      "content-type": "text/html; charset=utf-8",
+    },
+  });
+}
+
 /** Public HTML answers are revalidated per request; the exact build identity
  * plus the Site-internal path is the strong validator. */
 function decoratePublicResponse(
@@ -132,6 +187,27 @@ async function handlePrivateRequest(
     });
   }
   const credentials = readerCredentialHeaders(context.request);
+  const gateway = readerGatewayContext(
+    context,
+    config,
+    mountPrefix,
+    "restricted",
+  );
+  // P3-T022 managed entrypoints: Core's Site-root cross-site navigation and the
+  // same-origin search/analytics/auth gateways are handled before any
+  // Publication fetch, so they stay fast and never enter a page cache.
+  if (isCrossSiteNavigationPath(innerPath)) {
+    return proxyCrossSiteNavigation(gateway);
+  }
+  if (innerPath.startsWith("/_auth/")) {
+    return handleAuthGateway(gateway, innerPath);
+  }
+  if (isSameOriginGatewayPath(innerPath)) {
+    if (innerPath === GATEWAY_SEARCH_PATH) return proxyReaderSearch(gateway);
+    const suffix = analyticsGatewaySuffix(innerPath);
+    if (suffix) return proxyReaderAnalytics(gateway, suffix);
+    return genericStatusResponse(404);
+  }
   // P7-T005 same-origin search gateway: the reader page's browser fetch never
   // reaches Core directly, so the reader credential stays on this origin and
   // the Core answer (restricted 401/403 included) is proxied verbatim, no-store.
@@ -261,13 +337,7 @@ async function handlePrivateRequest(
     return withPrivateHeaders(response);
   } catch (error) {
     const status = error instanceof PrivateAccessError ? error.status : 503;
-    return new Response(denialHtml(status, config, context.url.toString()), {
-      status,
-      headers: {
-        ...privateResponseHeaders(),
-        "content-type": "text/html; charset=utf-8",
-      },
-    });
+    return privateDenialResponse(context, config, mountPrefix, status);
   }
 }
 
@@ -336,6 +406,46 @@ async function multiSiteRequest(
 
   const innerPath = stripMountPrefix(entrypoint.mountPrefix, resolvePath);
   if (innerPath === null) return genericStatusResponse(404);
+
+  const gateway: ReaderGatewayContext = {
+    coreBaseUrl: multiSite.config.coreBaseUrl,
+    siteId: entrypoint.siteId,
+    accessMode: entrypoint.accessMode,
+    mountPrefix: entrypoint.mountPrefix,
+    organizationId: entrypoint.organizationId,
+    request: context.request,
+    requestUrl: context.url,
+  };
+
+  // P3-T022: the managed reader entrypoints are resolved before any
+  // Publication materialization. Cross-site navigation and the same-origin
+  // search/analytics gateways work for both Public and Restricted Sites; the
+  // auth gateway exists only where a reader could actually be denied.
+  if (isCrossSiteNavigationPath(innerPath)) {
+    return proxyCrossSiteNavigation(gateway);
+  }
+  if (isSameOriginGatewayPath(innerPath)) {
+    if (innerPath === GATEWAY_SEARCH_PATH) return proxyReaderSearch(gateway);
+    const suffix = analyticsGatewaySuffix(innerPath);
+    if (suffix) return proxyReaderAnalytics(gateway, suffix);
+    return genericStatusResponse(404);
+  }
+  if (innerPath.startsWith("/_auth/")) {
+    if (entrypoint.accessMode === "restricted") {
+      return handlePrivateRequest(
+        context,
+        next,
+        privateReaderConfigForEntrypoint(
+          multiSite.config.coreBaseUrl,
+          entrypoint.siteId,
+          entrypoint.organizationId,
+          entrypoint.canonicalBaseUrl,
+        ),
+        entrypoint.mountPrefix,
+      );
+    }
+    return genericStatusResponse(404);
+  }
 
   // Published resources: Public serves exact verified bytes with long-lived
   // immutable caching; Restricted proxies them with the reader credential.
