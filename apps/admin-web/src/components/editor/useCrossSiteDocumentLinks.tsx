@@ -5,6 +5,7 @@ import {
   HttpEditorService,
   type EditorService,
 } from "../../services/editorService.ts";
+import { isDocumentLinkFlagEnabled } from "../../editor/documentReference.ts";
 import {
   CrossSiteDocumentTargetPicker,
   type CrossSiteDocumentPick,
@@ -16,9 +17,10 @@ export interface CrossSiteBlockPickerState {
 }
 
 /**
- * P3-T019 cross-site author entry. Ships dark behind the console build flag
- * and only talks to a real Core; the engine carries the KDoc V2 language and
- * the server rejects every V2 write until the authorized switch is enabled.
+ * P3-T019 cross-site author entry. Defaults to enabled against a real Core
+ * once all consumers support KDoc V2, and can be disabled via
+ * `VITE_DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS=false` for stop-write rollback.
+ * The server independently enforces `DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS`.
  */
 export function useCrossSiteDocumentLinks(
   service: EditorService,
@@ -38,8 +40,9 @@ export function useCrossSiteDocumentLinks(
   const [blockPicker, setBlockPicker] =
     useState<CrossSiteBlockPickerState | null>(null);
   const enabled =
-    import.meta.env.VITE_DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS === "true" &&
-    service instanceof HttpEditorService;
+    isDocumentLinkFlagEnabled(
+      import.meta.env.VITE_DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS,
+    ) && service instanceof HttpEditorService;
   const linkRequest =
     editable &&
     enabled &&

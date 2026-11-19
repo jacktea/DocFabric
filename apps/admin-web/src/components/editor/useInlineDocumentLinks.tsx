@@ -5,6 +5,10 @@ import {
   HttpEditorService,
   type EditorService,
 } from "../../services/editorService.ts";
+import {
+  isDocumentLinkFlagEnabled,
+  type CurrentDocumentContext,
+} from "../../editor/documentReference.ts";
 import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
 
 export function useInlineDocumentLinks(
@@ -12,6 +16,7 @@ export function useInlineDocumentLinks(
   projectId: string,
   locale: string,
   editable: boolean,
+  getCurrentDocument?: () => CurrentDocumentContext,
 ) {
   const [pending, setPending] = useState<{
     projectId: string;
@@ -19,8 +24,9 @@ export function useInlineDocumentLinks(
     request: DocumentLinkRequest;
   } | null>(null);
   const enabled =
-    import.meta.env.VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS === "true" &&
-    service instanceof HttpEditorService;
+    isDocumentLinkFlagEnabled(
+      import.meta.env.VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS,
+    ) && service instanceof HttpEditorService;
   const request =
     editable &&
     enabled &&
@@ -45,6 +51,7 @@ export function useInlineDocumentLinks(
         service={service}
         projectId={projectId}
         locale={locale}
+        currentDocument={getCurrentDocument?.()}
         replacing={request.replacing}
         onClose={() => setPending(null)}
         onPick={(documentId, blockId) => {

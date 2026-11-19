@@ -59,6 +59,7 @@ import {
   FilterToolbar,
   ListPage,
   OverlayFocusRestorer,
+  Section,
   type DataTableColumn,
 } from "../patterns/index.ts";
 
@@ -437,159 +438,160 @@ export const ApiDefinitionManagementView: React.FC<
         ) : undefined
       }
       summary={
-        <section className="space-y-3 rounded-xl border border-border bg-surface p-4">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
-            <span className="mr-1 text-muted-foreground">已载入范围：</span>
-            {(
-              [
-                ["all", "全部", counts.total],
-                ["active", "使用中", counts.active],
-                ["archived", "已归档", counts.archived],
-                ["valid", "有效", counts.valid],
-                ["warning", "告警", counts.warning],
-                ["invalid", "需要处理", counts.invalid],
-              ] as const
-            ).map(([key, label, count]) => {
-              const kind =
-                key === "valid" || key === "warning" || key === "invalid"
-                  ? "validation"
-                  : "lifecycle";
-              const selected =
-                kind === "lifecycle"
-                  ? filters.lifecycle === key
-                  : filters.validation === key;
-              return (
-                <Button
-                  key={key}
-                  type="button"
-                  size="xs"
-                  variant={selected ? "secondary" : "outline"}
-                  aria-pressed={selected}
-                  onClick={() =>
-                    setFilters({
-                      ...filters,
-                      ...(kind === "lifecycle"
-                        ? {
-                            lifecycle: key as ApiDefinitionFilters["lifecycle"],
-                          }
-                        : {
-                            validation:
-                              key as ApiDefinitionFilters["validation"],
-                          }),
-                    })
-                  }
-                >
-                  {label} {count}
-                </Button>
-              );
-            })}
-            <span className="ml-1 text-muted-foreground">
-              契约未提供集合总数，计数仅覆盖已载入结果
-            </span>
-          </div>
-          <FilterToolbar
-            searchValue={filters.query}
-            onSearchChange={(query) => setFilters({ ...filters, query })}
-            searchPlaceholder="在已载入结果中搜索名称、slug 或描述"
-            searchAriaLabel="搜索 API 定义"
-            filters={[
-              {
-                id: "api-definition-lifecycle-filter",
-                label: "生命周期筛选",
-                value: filters.lifecycle,
-                onChange: (value) =>
+        <Section
+          ariaLabel="已载入范围统计"
+          contentClassName="flex flex-wrap items-center gap-1.5 text-xs tabular-nums"
+        >
+          <span className="mr-1 text-muted-foreground">已载入范围：</span>
+          {(
+            [
+              ["all", "全部", counts.total],
+              ["active", "使用中", counts.active],
+              ["archived", "已归档", counts.archived],
+              ["valid", "有效", counts.valid],
+              ["warning", "告警", counts.warning],
+              ["invalid", "需要处理", counts.invalid],
+            ] as const
+          ).map(([key, label, count]) => {
+            const kind =
+              key === "valid" || key === "warning" || key === "invalid"
+                ? "validation"
+                : "lifecycle";
+            const selected =
+              kind === "lifecycle"
+                ? filters.lifecycle === key
+                : filters.validation === key;
+            return (
+              <Button
+                key={key}
+                type="button"
+                size="xs"
+                variant={selected ? "secondary" : "outline"}
+                aria-pressed={selected}
+                onClick={() =>
                   setFilters({
                     ...filters,
-                    lifecycle: value as ApiDefinitionFilters["lifecycle"],
-                  }),
-                options: [
-                  { value: "all", label: "全部生命周期" },
-                  { value: "active", label: "使用中" },
-                  { value: "archived", label: "已归档" },
-                ],
-              },
-              {
-                id: "api-definition-validation-filter",
-                label: "验证状态筛选",
-                value: filters.validation,
-                onChange: (value) =>
-                  setFilters({
-                    ...filters,
-                    validation: value as ApiDefinitionFilters["validation"],
-                  }),
-                options: [
-                  { value: "all", label: "全部验证状态" },
-                  { value: "valid", label: "有效" },
-                  { value: "warning", label: "告警" },
-                  { value: "invalid", label: "无效" },
-                ],
-              },
-            ]}
-            hasActiveFilters={hasFilter}
-            onReset={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
-            resetLabel="清除筛选"
-          />
-        </section>
+                    ...(kind === "lifecycle"
+                      ? {
+                          lifecycle: key as ApiDefinitionFilters["lifecycle"],
+                        }
+                      : {
+                          validation: key as ApiDefinitionFilters["validation"],
+                        }),
+                  })
+                }
+              >
+                {label} {count}
+              </Button>
+            );
+          })}
+          {nextCursor && (
+            <span className="ml-1 text-muted-foreground">仅统计已载入结果</span>
+          )}
+        </Section>
+      }
+      toolbar={
+        <FilterToolbar
+          searchValue={filters.query}
+          onSearchChange={(query) => setFilters({ ...filters, query })}
+          searchPlaceholder="在已载入结果中搜索名称、slug 或描述"
+          searchAriaLabel="搜索 API 定义"
+          filters={[
+            {
+              id: "api-definition-lifecycle-filter",
+              label: "生命周期筛选",
+              value: filters.lifecycle,
+              onChange: (value) =>
+                setFilters({
+                  ...filters,
+                  lifecycle: value as ApiDefinitionFilters["lifecycle"],
+                }),
+              options: [
+                { value: "all", label: "全部生命周期" },
+                { value: "active", label: "使用中" },
+                { value: "archived", label: "已归档" },
+              ],
+            },
+            {
+              id: "api-definition-validation-filter",
+              label: "验证状态筛选",
+              value: filters.validation,
+              onChange: (value) =>
+                setFilters({
+                  ...filters,
+                  validation: value as ApiDefinitionFilters["validation"],
+                }),
+              options: [
+                { value: "all", label: "全部验证状态" },
+                { value: "valid", label: "有效" },
+                { value: "warning", label: "告警" },
+                { value: "invalid", label: "无效" },
+              ],
+            },
+          ]}
+          hasActiveFilters={hasFilter}
+          onReset={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
+          resetLabel="清除筛选"
+        />
       }
       footer={
-        <>
-          {moreError && (
-            <p
-              role="alert"
-              className="rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground"
-            >
-              加载更多失败：{moreError}
-            </p>
-          )}
-          {nextCursor && (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={loadingMore}
-                onClick={() => void loadMore()}
+        moreError || nextCursor ? (
+          <>
+            {moreError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground"
               >
-                {loadingMore ? "正在加载…" : "加载更多"}
-              </Button>
-            </div>
-          )}
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            提示：契约只提供游标分页，不提供集合总数；以上计数仅覆盖已载入结果。
-            验证状态与修订计数来自冻结的 Definition
-            Revision；本页不展示运行监控、 发布状态或站点使用次数。
-          </p>
-        </>
+                加载更多失败：{moreError}
+              </p>
+            )}
+            {nextCursor && (
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={loadingMore}
+                  onClick={() => void loadMore()}
+                >
+                  {loadingMore ? "正在加载…" : "加载更多"}
+                </Button>
+              </div>
+            )}
+          </>
+        ) : undefined
       }
     >
-      {items.length === 0 ? (
-        <AsyncState
-          state="empty"
-          variant="compact"
-          icon="api"
-          title="还没有 API 定义"
-          description={
-            canWrite
-              ? "创建第一个定义后，可粘贴或选择 OpenAPI 3.0/3.1 文档进行预解析与导入。"
-              : "当前为只读访问；有编辑权限的项目成员创建定义后可在此查看。"
-          }
-          primaryAction={
-            canWrite
-              ? { label: "新建 API 定义", onClick: () => setCreateOpen(true) }
-              : undefined
-          }
-        />
-      ) : (
-        <DataTable
-          ariaLabel="API 定义表格"
-          minWidthClassName="min-w-[980px]"
-          columns={columns}
-          rows={visible}
-          getRowKey={(item) => item.apiDefinitionId}
-          filtered={visible.length !== items.length}
-          onResetFilters={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
-        />
-      )}
+      <Section ariaLabel="API 定义列表" variant="flush">
+        {items.length === 0 ? (
+          <AsyncState
+            state="empty"
+            variant="compact"
+            icon="api"
+            title="还没有 API 定义"
+            description={
+              canWrite
+                ? "创建第一个定义后，可粘贴或选择 OpenAPI 3.0/3.1 文档进行预解析与导入。"
+                : "当前为只读访问；有编辑权限的项目成员创建定义后可在此查看。"
+            }
+            primaryAction={
+              canWrite
+                ? { label: "新建 API 定义", onClick: () => setCreateOpen(true) }
+                : undefined
+            }
+          />
+        ) : (
+          <DataTable
+            ariaLabel="API 定义表格"
+            minWidthClassName="min-w-[980px]"
+            columns={columns}
+            rows={visible}
+            getRowKey={(item) => item.apiDefinitionId}
+            filtered={visible.length !== items.length}
+            onResetFilters={() => setFilters(DEFAULT_API_DEFINITION_FILTERS)}
+          />
+        )}
+      </Section>
 
       {createOpen && canWrite && (
         <CreateApiDefinitionDialog

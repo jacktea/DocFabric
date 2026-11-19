@@ -3,7 +3,6 @@ import { Button } from "@docfabric/ui/components/button";
 import { Input } from "@docfabric/ui/components/input";
 import { ModalDialog } from "../patterns/index.ts";
 import { shortIdentifierHint } from "../patterns/patternHelpers.ts";
-import type { KDocNode } from "@docfabric/kdoc-renderer";
 import {
   EditorError,
   HttpEditorService,
@@ -11,15 +10,20 @@ import {
   type CrossSiteDocumentTargetPage,
   type EditorService,
   type ReferenceDocument,
-  type Revision,
 } from "../../services/editorService.ts";
 import {
+  extractBodyBlockIds,
+  headingsEqual,
   readApprovedReference,
+  readReferenceDraft,
+  readReferenceSections,
   readReferenceTarget,
-  referenceHeadings,
   referenceRefreshMs,
   referenceUnavailable,
   referenceVariant,
+  type ReferenceHeading,
+  type ReferenceSections,
+  type ReferenceSectionSource,
 } from "../../editor/documentReference.ts";
 
 export interface CrossSiteDocumentPick {
@@ -27,6 +31,15 @@ export interface CrossSiteDocumentPick {
   documentId: string;
   blockId?: string;
   label: string;
+}
+
+function crossSiteHeadingsForSource(
+  sections: ReferenceSections | null,
+  source: ReferenceSectionSource | null,
+): ReferenceHeading[] {
+  if (!sections || !source) return [];
+  if (source === "approved") return sections.approvedHeadings;
+  return sections.draftHeadings;
 }
 
 /**
@@ -61,7 +74,9 @@ export function CrossSiteDocumentTargetPicker({
     null,
   );
   const [target, setTarget] = useState<ReferenceDocument | null>(null);
-  const [revision, setRevision] = useState<Revision | null>(null);
+  const [sections, setSections] = useState<ReferenceSections | null>(null);
+  const [activeSource, setActiveSource] =
+    useState<ReferenceSectionSource | null>(null);
   const [sectionState, setSectionState] = useState<
     "loading" | "ready" | "error"
   >("loading");
@@ -169,7 +184,8 @@ export function CrossSiteDocumentTargetPicker({
       } catch (error) {
         if (signal.aborted) return;
         setTarget(null);
-        setRevision(null);
+        setSections(null);
+        setActiveSource(null);
         setChoice("");
         setTargetError(
           error instanceof EditorError && [401, 403, 404].includes(error.status)
@@ -183,26 +199,27 @@ export function CrossSiteDocumentTargetPicker({
         setLabel(variant?.title ?? document_.documentId);
       }
       try {
-        const approved = await readApprovedReference(
+        const loaded = await readReferenceSections(
           service,
           document_,
           locale,
           signal,
         );
         if (signal.aborted) return;
-        setRevision(approved);
+        setSections(loaded);
+        setActiveSource(loaded.defaultSource);
         setSectionState("ready");
+        const nextHeadings = crossSiteHeadingsForSource(
+          loaded,
+          loaded.defaultSource,
+        );
         setChoice((id) =>
-          approved &&
-          referenceHeadings(approved.body.content as KDocNode[]).some(
-            (heading) => heading.id === id,
-          )
-            ? id
-            : "",
+          nextHeadings.some((heading) => heading.id === id) ? id : "",
         );
       } catch (error) {
         if (signal.aborted) return;
-        setRevision(null);
+        setSections(null);
+        setActiveSource(null);
         setChoice("");
         if (
           error instanceof EditorError &&
@@ -217,7 +234,8 @@ export function CrossSiteDocumentTargetPicker({
     };
     const revalidate = () => {
       setTarget(null);
-      setRevision(null);
+      setSections(null);
+      setActiveSource(null);
       if (document.hidden) request?.abort();
       else void refresh();
     };
@@ -258,11 +276,19 @@ export function CrossSiteDocumentTargetPicker({
     confirmation.current?.abort();
     setConfirming(false);
     setTarget(null);
-    setRevision(null);
+    setSections(null);
+    setActiveSource(null);
     setChoice("");
     setTargetError("");
     setSectionState("loading");
     setSelected(item);
+  };
+  const switchSource = (nextSource: ReferenceSectionSource) => {
+    setActiveSource(nextSource);
+    const nextHeadings = crossSiteHeadingsForSource(sections, nextSource);
+    setChoice((id) =>
+      nextHeadings.some((heading) => heading.id === id) ? id : "",
+    );
   };
   const commit = async () => {
     if (!target || confirming || !selectedTarget) return;
@@ -279,18 +305,38 @@ export function CrossSiteDocumentTargetPicker({
         signal,
       );
       if (blockId) {
-        const approved = await readApprovedReference(
-          service,
-          fresh,
-          locale,
-          signal,
-        );
-        if (!approved || approved.revision !== revision?.revision) {
-          if (signal.aborted) return;
-          setChoice("");
-          setRevision(null);
-          retryTarget();
-          return;
+        if (activeSource === "approved") {
+          const approved = await readApprovedReference(
+            service,
+            fresh,
+            locale,
+            signal,
+          );
+          if (
+            !approved ||
+            approved.revision !== sections?.approved?.revision ||
+            !extractBodyBlockIds(approved.body).has(blockId)
+          ) {
+            if (signal.aborted) return;
+            setChoice("");
+            setSections(null);
+            retryTarget();
+            return;
+          }
+        } else {
+          const draft = await readReferenceDraft(
+            service,
+            fresh,
+            locale,
+            signal,
+          );
+          if (!draft || !extractBodyBlockIds(draft.body).has(blockId)) {
+            if (signal.aborted) return;
+            setChoice("");
+            setSections(null);
+            retryTarget();
+            return;
+          }
         }
       }
       if (!signal.aborted)
@@ -303,7 +349,8 @@ export function CrossSiteDocumentTargetPicker({
     } catch (error) {
       if (signal.aborted) return;
       setTarget(null);
-      setRevision(null);
+      setSections(null);
+      setActiveSource(null);
       setChoice("");
       setTargetError(
         error instanceof EditorError && [401, 403, 404].includes(error.status)
@@ -315,9 +362,15 @@ export function CrossSiteDocumentTargetPicker({
     }
   };
 
-  const headings = revision
-    ? referenceHeadings(revision.body.content as KDocNode[])
-    : [];
+  const headings = crossSiteHeadingsForSource(sections, activeSource);
+  const approvedHeadingIds = new Set(
+    (sections?.approvedHeadings ?? []).map((heading) => heading.id),
+  );
+  const canSwitchSource = Boolean(
+    sections?.approved &&
+    sections?.draft &&
+    !headingsEqual(sections.draftHeadings, sections.approvedHeadings),
+  );
   const targetVariant =
     target && (referenceVariant(target, locale) ?? target.variants[0]);
   const dialogTitle = replacing ? "更换跨站点文档引用" : "插入跨站点文档引用";
@@ -411,7 +464,7 @@ export function CrossSiteDocumentTargetPicker({
                     <Button
                       type="button"
                       variant="ghost"
-                      className="w-full break-words rounded px-2 py-2 text-left hover:bg-secondary"
+                      className="h-auto w-full flex-col items-start justify-start gap-0.5 whitespace-normal break-words rounded px-2 py-2 text-left hover:bg-secondary"
                       onClick={() => select(item)}
                     >
                       <span className="block text-sm font-medium">
@@ -500,8 +553,10 @@ export function CrossSiteDocumentTargetPicker({
               </h3>
               <p className="text-xs text-muted-foreground">
                 {selected ? `目标站点 ${selected.siteName} · ` : ""}
-                {locale} · 已批准修订
-                {revision ? ` #${revision.revision}` : "（无）"}
+                {locale} ·{" "}
+                {sections?.approved
+                  ? `已批准修订 #${sections.approved.revision}`
+                  : "草稿"}
               </p>
               <fieldset className="space-y-3 text-sm" disabled={confirming}>
                 <legend className="mb-2 text-xs">引用范围</legend>
@@ -518,7 +573,7 @@ export function CrossSiteDocumentTargetPicker({
                   <p role="status">正在读取 {locale} 章节…</p>
                 ) : sectionState === "error" ? (
                   <div role="alert" className="space-y-2">
-                    <p>无法读取已批准章节。</p>
+                    <p>无法读取目标章节。</p>
                     <Button
                       type="button"
                       variant="outline"
@@ -528,29 +583,77 @@ export function CrossSiteDocumentTargetPicker({
                       重试章节读取
                     </Button>
                   </div>
-                ) : revision ? (
-                  <>
-                    {headings.length === 0 && <p>此修订没有标题章节。</p>}
-                    {headings.map((heading) => (
-                      <label
-                        key={heading.id}
-                        className="flex items-start gap-2 break-words"
-                        style={{
-                          paddingInlineStart: (heading.level - 1) * 8,
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name="cross-site-scope"
-                          checked={choice === heading.id}
-                          onChange={() => setChoice(heading.id)}
-                        />
-                        <span className="min-w-0">{heading.title}</span>
-                      </label>
-                    ))}
-                  </>
+                ) : !sections || !sections.hasVariant ? (
+                  <p>{locale} 尚无该语言变体，可以引用整篇文档。</p>
+                ) : sections.variantArchived ? (
+                  <p>{locale} 变体已归档，可以引用整篇文档。</p>
                 ) : (
-                  <p>{locale} 没有可选的已批准章节。可以引用整篇文档。</p>
+                  <>
+                    {canSwitchSource && sections.approved && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant={
+                            activeSource === "draft" ? "secondary" : "outline"
+                          }
+                          size="xs"
+                          onClick={() => switchSource("draft")}
+                        >
+                          最新草稿
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={
+                            activeSource === "approved"
+                              ? "secondary"
+                              : "outline"
+                          }
+                          size="xs"
+                          onClick={() => switchSource("approved")}
+                        >
+                          已批准修订 #{sections.approved.revision}
+                        </Button>
+                      </div>
+                    )}
+                    {activeSource === "draft" && (
+                      <p className="text-xs text-muted-foreground">
+                        草稿章节可先建立引用，发布与跳转前需批准并发布目标文档。
+                      </p>
+                    )}
+                    {headings.length === 0 && (
+                      <p>当前版本暂无标题章节，可以引用整篇文档。</p>
+                    )}
+                    {headings.map((heading) => {
+                      const isDraftOnly =
+                        activeSource === "draft" &&
+                        Boolean(sections.approved) &&
+                        !approvedHeadingIds.has(heading.id);
+                      return (
+                        <label
+                          key={heading.id}
+                          className="flex items-start gap-2 break-words"
+                          style={{
+                            paddingInlineStart: (heading.level - 1) * 8,
+                          }}
+                        >
+                          <input
+                            type="radio"
+                            name="cross-site-scope"
+                            checked={choice === heading.id}
+                            onChange={() => setChoice(heading.id)}
+                          />
+                          <span className="min-w-0 flex-1">
+                            {heading.title}
+                          </span>
+                          {isDraftOnly && (
+                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                              草稿
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                  </>
                 )}
               </fieldset>
               <label className="block space-y-1.5 text-[13px] font-medium">

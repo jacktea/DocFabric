@@ -388,7 +388,7 @@ export async function verifyDocumentReferences(options) {
     await card(refId).getByRole("button", { name: "更换目标" }).click();
     await choose(same, "同名文档");
     await dialog
-      .getByText("zh 没有可选的已批准章节。可以引用整篇文档。")
+      .getByText("当前版本暂无标题章节，可以引用整篇文档。")
       .waitFor();
     await dialog.getByRole("button", { name: "更换引用" }).click();
     await dialog.waitFor({ state: "hidden" });
@@ -463,9 +463,7 @@ export async function verifyDocumentReferences(options) {
     assert.equal(await editor.locator(".kdoc-snippet").count(), 0);
     await startPicker();
     await choose(english, "English-only");
-    await dialog
-      .getByText("zh 没有可选的已批准章节。可以引用整篇文档。")
-      .waitFor();
+    await dialog.getByText("zh 尚无该语言变体，可以引用整篇文档。").waitFor();
     assert.equal(await dialog.getByRole("radio").count(), 1);
     await dialog.getByRole("button", { name: "插入引用", exact: true }).click();
     await dialog.waitFor({ state: "hidden" });

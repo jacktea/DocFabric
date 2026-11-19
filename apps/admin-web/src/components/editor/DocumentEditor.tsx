@@ -48,7 +48,6 @@ import {
   useState,
 } from "react";
 import type { JSONContent } from "@tiptap/core";
-import type { KDocNode } from "@docfabric/kdoc-renderer";
 import {
   buildBlockLink,
   createAttachmentDisplayRef,
@@ -68,9 +67,10 @@ import { EditorIcon, type EditorIconName } from "@docfabric/kdoc-editor/react";
 import { EditorSession } from "../../editor/editorSession.ts";
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import {
+  extractBodyBlockIds,
   readApprovedReference,
+  readReferenceDraft,
   readReferenceTarget,
-  referenceBlocks,
   referenceRefreshMs,
   referenceUnavailable,
   referenceVariant,
@@ -951,6 +951,13 @@ function EditorWorkspace({
     projectId,
     s.snapshot.draft.value.locale,
     !disabled && !previewMode,
+    () => ({
+      documentId: s.snapshot.document.documentId,
+      title: s.draft.title,
+      locale: s.snapshot.draft.value.locale,
+      spaceName: s.snapshot.spaceName,
+      body: latestValueRef.current,
+    }),
   );
   // P3-T019: block refs and inline links read the current node identity for the
   // 更换目标 flow; the engine keeps the author label unless the picker changes it.
@@ -1014,30 +1021,120 @@ function EditorWorkspace({
     );
     const variant = referenceVariant(document, locale);
     const translatedTitle = document.variants[0];
-    const title =
+    const baseTitle =
       variant?.title ??
       (translatedTitle
         ? `${translatedTitle.title} (${translatedTitle.locale})`
         : documentId);
-    const revision = blockId
-      ? await readApprovedReference(s.service, document, locale, signal)
-      : null;
-    const issue = !blockId
-      ? undefined
-      : !revision
-        ? `${locale} 没有可用的已批准修订`
-        : ![...referenceBlocks(revision.body.content as KDocNode[])].some(
-              (node) => node.id === blockId,
-            )
-          ? "已批准修订中找不到目标块"
-          : undefined;
-    return { title, issue, revision, document, variant };
+    const isSelf =
+      documentId === s.snapshot.document.documentId && locale === d.locale;
+    if (isSelf) {
+      const title = s.draft.title || baseTitle;
+      if (!blockId) {
+        return {
+          title,
+          issue: undefined,
+          revision: null as Revision | null,
+          document,
+          variant,
+          inLiveSelf: true,
+        };
+      }
+      if (extractBodyBlockIds(latestValueRef.current).has(blockId)) {
+        return {
+          title,
+          issue: undefined,
+          revision: null as Revision | null,
+          document,
+          variant,
+          inLiveSelf: true,
+        };
+      }
+      const approved = await readApprovedReference(
+        s.service,
+        document,
+        locale,
+        signal,
+      );
+      if (approved && extractBodyBlockIds(approved.body).has(blockId)) {
+        return {
+          title,
+          issue: undefined,
+          revision: approved,
+          document,
+          variant,
+          inLiveSelf: false,
+        };
+      }
+      return {
+        title,
+        issue: "当前草稿中找不到目标块",
+        revision: null as Revision | null,
+        document,
+        variant,
+        inLiveSelf: false,
+      };
+    }
+    if (!blockId) {
+      return {
+        title: baseTitle,
+        issue: undefined,
+        revision: null as Revision | null,
+        document,
+        variant,
+        inLiveSelf: false,
+      };
+    }
+    const approved = await readApprovedReference(
+      s.service,
+      document,
+      locale,
+      signal,
+    );
+    if (approved && extractBodyBlockIds(approved.body).has(blockId)) {
+      return {
+        title: baseTitle,
+        issue: undefined,
+        revision: approved,
+        document,
+        variant,
+        inLiveSelf: false,
+      };
+    }
+    const draft = await readReferenceDraft(s.service, document, locale, signal);
+    if (draft && extractBodyBlockIds(draft.body).has(blockId)) {
+      return {
+        title: `${baseTitle}（草稿章节）`,
+        issue: undefined,
+        revision: null as Revision | null,
+        document,
+        variant,
+        inLiveSelf: false,
+      };
+    }
+    return {
+      title: baseTitle,
+      issue: !variant ? `${locale} 语言变体不可用` : "目标文档中找不到目标块",
+      revision: null as Revision | null,
+      document,
+      variant,
+      inLiveSelf: false,
+    };
   };
   const openReference = async (
     documentId: string,
     blockId?: string,
     locale = d.locale,
   ) => {
+    if (
+      documentId === s.snapshot.document.documentId &&
+      locale === d.locale &&
+      blockId &&
+      extractBodyBlockIds(latestValueRef.current).has(blockId) &&
+      kdocRef.current?.scrollToBlock(blockId)
+    ) {
+      return;
+    }
     openingReference.current?.abort();
     const { signal } = (openingReference.current = new AbortController());
     setNotice("");
@@ -1605,9 +1702,8 @@ function EditorWorkspace({
               s.snapshot.collections.map((c) => (
                 <Button
                   variant="ghost"
-                  size="xs"
                   key={c.collectionId}
-                  className={`context-occurrence ${s.activeContext === c.collectionId ? "active" : ""}`}
+                  className={`context-occurrence h-auto whitespace-normal ${s.activeContext === c.collectionId ? "active" : ""}`}
                   aria-pressed={s.activeContext === c.collectionId}
                   onClick={() => {
                     s.selectContext(c.collectionId);
@@ -1621,7 +1717,9 @@ function EditorWorkspace({
                       ? " ★ 主"
                       : ""}
                   </span>
-                  <span className="text-sm">▤ {s.draft.title}</span>
+                  <span className="block text-sm leading-snug">
+                    ▤ {s.draft.title}
+                  </span>
                   <small className="block mt-2">
                     {s.activeContext === c.collectionId
                       ? "当前活动上下文"
@@ -1632,8 +1730,7 @@ function EditorWorkspace({
             ) : (
               <Button
                 variant="ghost"
-                size="xs"
-                className="context-occurrence active"
+                className="context-occurrence active h-auto whitespace-normal"
                 onClick={() => {
                   s.selectContext(null);
                   refresh();
@@ -2702,57 +2799,85 @@ function EditorWorkspace({
         </EditorProperties>
       </div>
       {modal === "submit" && (
-        <EditorModalFrame
+        <ModalDialog
+          label="提交精确修订审核"
           title="提交精确修订审核"
+          layout="panel"
+          size="md"
           onClose={() => setModal(null)}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModal(null)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                onClick={() => {
+                  setModal(null);
+                  void run(() => s.submit());
+                }}
+              >
+                确认提交审核
+              </Button>
+            </>
+          }
         >
-          <p className="text-sm text-foreground">
+          <p className="text-[13px] leading-relaxed text-foreground">
             确认后保存当前草稿，创建不可变修订，并以该精确修订作为审核目标。批准后由站点单独发布。
           </p>
           {reviewIntent && (
-            <p
-              className="text-sm text-warning-surface-foreground"
-              data-testid="governance-review-intent"
-            >
-              本次复核发起自内容治理清单：确认后会保存当前草稿、冻结精确修订并提交审核；不创建工单，也不会自动下线或改变当前线上
-              Publication。
-            </p>
+            <Alert variant="warning">
+              <ConsoleIcon name="warning" size={16} />
+              <AlertDescription data-testid="governance-review-intent">
+                本次复核发起自内容治理清单：确认后会保存当前草稿、冻结精确修订并提交审核；不创建工单，也不会自动下线或改变当前线上
+                Publication。
+              </AlertDescription>
+            </Alert>
           )}
-          <p className="font-semibold text-foreground">
+          <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-sm font-semibold text-foreground">
             {s.draft.title} · {d.locale}
-          </p>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => {
-              setModal(null);
-              void run(() => s.submit());
-            }}
-          >
-            确认提交审核
-          </Button>
-        </EditorModalFrame>
+          </div>
+        </ModalDialog>
       )}
       {modal === "archive" && (
-        <EditorModalFrame
+        <ModalDialog
+          label="归档当前语言文档"
           title="归档当前语言文档"
+          layout="panel"
+          size="md"
           onClose={() => setModal(null)}
+          footer={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModal(null)}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  setModal(null);
+                  void run(() => s.archive());
+                }}
+              >
+                确认归档
+              </Button>
+            </>
+          }
         >
-          <p className="text-sm text-foreground">
+          <p className="text-[13px] leading-relaxed text-foreground">
             归档 {d.locale}{" "}
             后冻结编辑与提审，历史修订保留。此操作与移除集合归属不同。
           </p>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => {
-              setModal(null);
-              void run(() => s.archive());
-            }}
-          >
-            确认归档
-          </Button>
-        </EditorModalFrame>
+        </ModalDialog>
       )}
       {modal === "history" && (
         <ModalDialog
@@ -2865,71 +2990,86 @@ function EditorWorkspace({
         />
       )}
       {modal === "add_locale_gap" && (
-        <EditorModalFrame title="添加语言变体" onClose={() => setModal(null)}>
-          <div className="space-y-3 text-xs text-foreground">
-            <p className="font-semibold text-warning-surface-foreground bg-warning-surface p-2.5 rounded border border-warning-border">
-              契约缺口说明：当前 OpenAPI 0.11.0
-              契约缺少为既有文档追加语言变体的正式接口（POST
-              /documents/&#123;id&#125;/variants 尚未定义）。
-            </p>
-            <p>
-              依据 ADR-012
-              架构决定与系统冻结规则，同一文档的所有语言变体必须严格共享唯一
-              Document
-              ID，严禁使用临时私有格式或通过新建文档（createDocument）产生新
-              identity 破坏变体聚合关系。
-            </p>
-            <p className="text-muted-foreground">
-              为保证数据完整性与架构不变量，追加变体功能已受控暂停，待正式契约发布后开放。既有语言变体可正常在上方属性面板中切换编辑。
-            </p>
+        <ModalDialog
+          label="添加语言变体"
+          title="添加语言变体"
+          layout="panel"
+          size="md"
+          onClose={() => setModal(null)}
+          footer={
             <Button
               type="button"
               variant="default"
-              size="sm"
-              className="w-full mt-4"
               onClick={() => setModal(null)}
             >
               我知道了
             </Button>
-          </div>
-        </EditorModalFrame>
+          }
+        >
+          <Alert variant="warning">
+            <ConsoleIcon name="warning" size={16} />
+            <AlertDescription className="font-medium">
+              契约缺口说明：当前 OpenAPI 0.11.0
+              契约缺少为既有文档追加语言变体的正式接口（POST
+              /documents/&#123;id&#125;/variants 尚未定义）。
+            </AlertDescription>
+          </Alert>
+          <p className="text-[13px] leading-relaxed text-foreground">
+            依据 ADR-012
+            架构决定与系统冻结规则，同一文档的所有语言变体必须严格共享唯一
+            Document
+            ID，严禁使用临时私有格式或通过新建文档（createDocument）产生新
+            identity 破坏变体聚合关系。
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            为保证数据完整性与架构不变量，追加变体功能已受控暂停，待正式契约发布后开放。既有语言变体可正常在上方属性面板中切换编辑。
+          </p>
+        </ModalDialog>
       )}
-      {modal === "collection_picker" && (
-        <EditorModalFrame title="添加到集合" onClose={() => setModal(null)}>
-          <div className="space-y-3 text-xs">
-            <p className="text-muted-foreground">
-              选择当前空间下可选的集合加入。同一文档可归属于多个集合，各位置均引用同一文档实体，不形成副本。
-            </p>
-            <div className="space-y-1.5 max-h-60 overflow-y-auto">
-              {(s.snapshot.availableCollections ?? []).filter(
-                (c) =>
-                  !s.snapshot.document.membership.collectionIds.includes(
-                    c.collectionId,
-                  ),
-              ).length === 0 ? (
-                <p className="text-muted-foreground italic py-2">
+      {modal === "collection_picker" &&
+        (() => {
+          const available = (s.snapshot.availableCollections ?? []).filter(
+            (c) =>
+              !s.snapshot.document.membership.collectionIds.includes(
+                c.collectionId,
+              ),
+          );
+          return (
+            <ModalDialog
+              label="添加到集合"
+              title="添加到集合"
+              description="选择当前空间下可选的集合加入。同一文档可归属于多个集合，各位置均引用同一文档实体，不形成副本。"
+              layout="panel"
+              size="md"
+              onClose={() => setModal(null)}
+              footer={
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => setModal(null)}
+                >
+                  取消
+                </Button>
+              }
+            >
+              {available.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-[13px] text-muted-foreground">
                   当前空间下所有集合均已加入，暂无其他可选集合。
-                </p>
+                </div>
               ) : (
-                (s.snapshot.availableCollections ?? [])
-                  .filter(
-                    (c) =>
-                      !s.snapshot.document.membership.collectionIds.includes(
-                        c.collectionId,
-                      ),
-                  )
-                  .map((c) => (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {available.map((c) => (
                     <div
                       key={c.collectionId}
-                      className="p-2 rounded border border-border flex items-center justify-between bg-surface hover:bg-muted/60"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
                     >
-                      <div className="flex items-center space-x-1.5 truncate mr-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <ConsoleIcon
                           name="folder"
-                          size={14}
-                          className="text-muted-foreground"
+                          size={15}
+                          className="shrink-0 text-muted-foreground"
                         />
-                        <span className="font-medium text-foreground truncate">
+                        <span className="truncate text-[13px] font-medium text-foreground">
                           {c.name}
                         </span>
                       </div>
@@ -2948,56 +3088,51 @@ function EditorWorkspace({
                         加入集合
                       </Button>
                     </div>
-                  ))
+                  ))}
+                </div>
               )}
-            </div>
-            <Button
-              variant="outline"
-              size="xs"
-              type="button"
-              className="w-full mt-2"
-              onClick={() => setModal(null)}
+            </ModalDialog>
+          );
+        })()}
+      {modal === "version_picker" &&
+        (() => {
+          const available = (s.snapshot.availableVersions ?? []).filter(
+            (v) => !s.draft.applicableProductVersionIds.includes(v.versionId),
+          );
+          return (
+            <ModalDialog
+              label="添加适用产品版本"
+              title="添加适用产品版本"
+              description="选择此文档适用的产品版本。修改适用版本随当前草稿保存。"
+              layout="panel"
+              size="md"
+              onClose={() => setModal(null)}
+              footer={
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => setModal(null)}
+                >
+                  取消
+                </Button>
+              }
             >
-              取消
-            </Button>
-          </div>
-        </EditorModalFrame>
-      )}
-      {modal === "version_picker" && (
-        <EditorModalFrame
-          title="添加适用产品版本"
-          onClose={() => setModal(null)}
-        >
-          <div className="space-y-3 text-xs">
-            <p className="text-muted-foreground">
-              选择此文档适用的产品版本。修改适用版本随当前草稿保存。
-            </p>
-            <div className="space-y-1.5 max-h-60 overflow-y-auto">
-              {(s.snapshot.availableVersions ?? []).filter(
-                (v) =>
-                  !s.draft.applicableProductVersionIds.includes(v.versionId),
-              ).length === 0 ? (
-                <p className="text-muted-foreground italic py-2">
+              {available.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-[13px] text-muted-foreground">
                   所有项目版本均已添加或暂无可用版本。
-                </p>
+                </div>
               ) : (
-                (s.snapshot.availableVersions ?? [])
-                  .filter(
-                    (v) =>
-                      !s.draft.applicableProductVersionIds.includes(
-                        v.versionId,
-                      ),
-                  )
-                  .map((v) => (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {available.map((v) => (
                     <div
                       key={v.versionId}
-                      className="p-2 rounded border border-border flex items-center justify-between bg-surface hover:bg-muted/60"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
                     >
-                      <div>
-                        <div className="font-semibold text-foreground">
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-semibold text-foreground">
                           {v.key}
                         </div>
-                        <div className="text-[10px] text-muted-foreground">
+                        <div className="truncate text-xs text-muted-foreground">
                           {v.name} ({v.status})
                         </div>
                       </div>
@@ -3015,65 +3150,74 @@ function EditorWorkspace({
                         添加
                       </Button>
                     </div>
-                  ))
+                  ))}
+                </div>
               )}
-            </div>
-            <Button
-              variant="outline"
-              size="xs"
-              type="button"
-              className="w-full mt-2"
-              onClick={() => setModal(null)}
+            </ModalDialog>
+          );
+        })()}
+      {modal === "edit_reference" &&
+        selectedRef &&
+        (() => {
+          const title = `编辑引用 · ${
+            selectedRef.type === "image"
+              ? "图片 Asset"
+              : selectedRef.type === "snippetRef"
+                ? "复用片段"
+                : selectedRef.type
+          }`;
+          return (
+            <ModalDialog
+              label={title}
+              title={title}
+              layout="panel"
+              size="md"
+              flushBody
+              onClose={() => {
+                setModal(null);
+                setSelectedRef(null);
+              }}
             >
-              取消
-            </Button>
-          </div>
-        </EditorModalFrame>
-      )}
-      {modal === "edit_reference" && selectedRef && (
-        <EditorModalFrame
-          title={`编辑引用 · ${selectedRef.type === "image" ? "图片 Asset" : selectedRef.type === "snippetRef" ? "复用片段" : selectedRef.type}`}
-          onClose={() => {
-            setModal(null);
-            setSelectedRef(null);
-          }}
-        >
-          <EditReferenceForm
-            key={
-              selectedRef.id ??
-              selectedRef.assetId ??
-              selectedRef.snippetId ??
-              "ref"
-            }
-            selectedRef={selectedRef}
-            snippetApproved={snippetApproved}
-            onReplaceAsset={() => {
-              setModal(null);
-              setAssetPickerMode("replace");
-            }}
-            onCancel={() => {
-              setModal(null);
-              setSelectedRef(null);
-            }}
-            onSubmitImage={(altText) => {
-              if (typeof selectedRef.id === "string") {
-                kdocRef.current?.replaceAsset(
-                  selectedRef.id,
-                  selectedRef.assetId ?? "",
-                  altText,
-                );
-              }
-              setModal(null);
-              setSelectedRef(null);
-            }}
-            onSubmitSnippet={(revision) => {
-              kdocRef.current?.updateSnippetRevision(selectedRef.id, revision);
-              setModal(null);
-              setSelectedRef(null);
-            }}
-          />
-        </EditorModalFrame>
-      )}
+              <EditReferenceForm
+                key={
+                  selectedRef.id ??
+                  selectedRef.assetId ??
+                  selectedRef.snippetId ??
+                  "ref"
+                }
+                selectedRef={selectedRef}
+                snippetApproved={snippetApproved}
+                onReplaceAsset={() => {
+                  setModal(null);
+                  setAssetPickerMode("replace");
+                }}
+                onCancel={() => {
+                  setModal(null);
+                  setSelectedRef(null);
+                }}
+                onSubmitImage={(altText) => {
+                  if (typeof selectedRef.id === "string") {
+                    kdocRef.current?.replaceAsset(
+                      selectedRef.id,
+                      selectedRef.assetId ?? "",
+                      altText,
+                    );
+                  }
+                  setModal(null);
+                  setSelectedRef(null);
+                }}
+                onSubmitSnippet={(revision) => {
+                  kdocRef.current?.updateSnippetRevision(
+                    selectedRef.id,
+                    revision,
+                  );
+                  setModal(null);
+                  setSelectedRef(null);
+                }}
+              />
+            </ModalDialog>
+          );
+        })()}
       {inlineLinks.picker}
       {crossSite.picker}
       {referencePicker && !disabled && (
@@ -3083,6 +3227,13 @@ function EditorWorkspace({
           locale={d.locale}
           source={s.snapshot.document}
           sourceSpaceName={s.snapshot.spaceName}
+          currentDocument={{
+            documentId: s.snapshot.document.documentId,
+            title: s.draft.title,
+            locale: d.locale,
+            spaceName: s.snapshot.spaceName,
+            body: latestValueRef.current,
+          }}
           replacing={Boolean(referencePicker.referenceId)}
           onClose={() => setReferencePicker(null)}
           onPick={(documentId, blockId) => {
@@ -3097,18 +3248,30 @@ function EditorWorkspace({
         />
       )}
       {referenceLocales && (
-        <EditorModalFrame
+        <ModalDialog
+          label="选择目标文档语言"
           title="选择目标文档语言"
+          layout="panel"
+          size="md"
           onClose={() => setReferenceLocales(null)}
+          footer={
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setReferenceLocales(null)}
+            >
+              取消
+            </Button>
+          }
         >
-          <p className="text-sm text-foreground">
+          <p className="text-[13px] leading-relaxed text-foreground">
             目标缺少当前语言 {d.locale}。请选择要打开的版本。
           </p>
           <div className="flex flex-wrap gap-2">
             {referenceLocales.locales.map((locale) => (
               <Button
                 variant="outline"
-                size="xs"
+                size="sm"
                 key={locale}
                 type="button"
                 onClick={() => {
@@ -3124,7 +3287,7 @@ function EditorWorkspace({
               </Button>
             ))}
           </div>
-        </EditorModalFrame>
+        </ModalDialog>
       )}
       {assetPickerMode && (
         <AssetPickerModal
@@ -3190,29 +3353,6 @@ function EditorWorkspace({
         }}
       />
     </div>
-  );
-}
-
-function EditorModalFrame({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <ModalDialog
-      label={title}
-      title={title}
-      layout="panel"
-      size="md"
-      flushBody
-      onClose={onClose}
-    >
-      {children}
-    </ModalDialog>
   );
 }
 

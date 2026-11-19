@@ -400,7 +400,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         editorial: updated,
       });
       setActionSuccess(
-        `✓ 已批准不可变修订 #${targetRev.revision}。批准只让该修订成为后续快照与构建可选取的候选，不直接发布；线上 Publication 继续使用其原快照。`,
+        `已批准不可变修订 #${targetRev.revision}。批准只让该修订成为后续快照与构建可选取的候选，不直接发布；线上 Publication 继续使用其原快照。`,
       );
     } catch (err: unknown) {
       if (
@@ -453,7 +453,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
         editorial: updated,
       });
       setActionSuccess(
-        `↩ 已退回修订 #${targetRev.revision} 至草稿状态，历史已批准基准保持不变。`,
+        `已退回修订 #${targetRev.revision} 至草稿状态，历史已批准基准保持不变。`,
       );
     } catch (err: unknown) {
       if (
@@ -1093,7 +1093,6 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
           <div className="space-y-4 p-4 sm:p-5">
             {/* Top Section: 审校处置决定 (Review Actions) */}
             <Section
-              variant="flush"
               headingLevel="h3"
               title={
                 <span className="flex items-center gap-1.5 text-sm">
@@ -1205,7 +1204,6 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
             {/* Middle Section: 修订属性与上下文 (Metadata) */}
             <Section
-              variant="flush"
               headingLevel="h3"
               title={
                 <span className="flex items-center gap-1.5 text-sm">
@@ -1230,7 +1228,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                   <dt className="text-muted-foreground shrink-0">
                     来源工作副本
                   </dt>
-                  <dd className="break-all text-right font-mono text-foreground">
+                  <dd className="break-all text-right font-mono text-[11px] leading-relaxed text-foreground">
                     {targetRev?.sourceWorkingCopyVersion ?? "未知"}
                   </dd>
                 </div>
@@ -1322,13 +1320,12 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
             {/* Decision History */}
             {editorial && editorial.decisions.length > 0 && (
               <Section
-                variant="flush"
                 headingLevel="h3"
                 title={
-                  <span className="flex items-center gap-1.5 text-xs">
+                  <span className="flex items-center gap-1.5 text-sm">
                     <ConsoleIcon
                       name="history"
-                      size={16}
+                      size={18}
                       className="text-primary"
                     />
                     历史审核记录 ({editorial.decisions.length})
@@ -1362,7 +1359,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                         </span>
                       </div>
                       {d.reason && (
-                        <p className="mt-0.5 text-muted-foreground italic">
+                        <p className="mt-0.5 text-muted-foreground">
                           “{d.reason}”
                         </p>
                       )}
@@ -1377,7 +1374,6 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
 
             {/* Isolation note: no fabricated site names or revision numbers. */}
             <Section
-              variant="flush"
               headingLevel="h3"
               title={
                 <span className="flex items-center gap-1.5 text-sm">

@@ -35,3 +35,4 @@ Document、Snippet 和固定 FAQ answer payload 继续使用 `bindings.documents
 - 真实联合验收和消费端就绪后，将所有写入 Core 实例的变量设为 `true`，再上线以 `VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS=true` 构建的管理端。部署顺序以所有实例与消费端的就绪状态为依据。
 - 需要停写时先关闭管理端入口，再关闭 Core 准入。保留支持本合同的读取、快照和 Worker 版本。已经写有新语法的草稿仍可读取，也可移除链接后保存。已固定的 Publication 继续构建、读取和回滚。
 - 剪贴板在同一管理端页面内通过短期随机令牌绑定可信 ProseMirror 内容与 Project。跨 Project、跨页面运行实例以及外部 HTML 走原有富文本降级。目标可读性和同 Project 限制由 Core 写入时重新核对。
+- 2026-11-19：全消费端及联合验收就绪后，按用户决策将 `server.LoadConfig` 的 `DOCFABRIC_INLINE_DOCUMENT_LINKS` 与管理端 `VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS` 默认行为切为开启（`true`）；仍保留显式设为 `false` 的停写回退路径。

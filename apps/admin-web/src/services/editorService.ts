@@ -66,6 +66,11 @@ export interface EditorService {
     key: string,
   ): Promise<Tagged<Editorial>>;
   history(documentId: string, locale: string): Promise<Revision[]>;
+  getWorkingCopy?(
+    documentId: string,
+    locale: string,
+    signal?: AbortSignal,
+  ): Promise<WorkingCopy>;
   getRevision(
     documentId: string,
     locale: string,
@@ -411,6 +416,21 @@ export class HttpEditorService implements EditorService {
         this.path(id, locale, "revisions") + "&limit=100",
       )
     ).value.items;
+  }
+  async getWorkingCopy(
+    id: string,
+    locale: string,
+    signal?: AbortSignal,
+  ): Promise<WorkingCopy> {
+    const res = await this.request<WorkingCopy>(
+      this.path(id, locale, "draft"),
+      {
+        signal: signal && referenceRequestSignal(signal),
+        cache: "no-store",
+      },
+      true,
+    );
+    return res.value;
   }
   async getRevision(
     id: string,

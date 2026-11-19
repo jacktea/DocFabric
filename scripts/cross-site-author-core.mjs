@@ -514,7 +514,10 @@ try {
                 DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS: "true",
                 DOCFABRIC_INLINE_DOCUMENT_LINKS: "true",
               }
-            : {}),
+            : {
+                DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS: "false",
+                DOCFABRIC_INLINE_DOCUMENT_LINKS: "false",
+              }),
         },
         stdio: ["ignore", "pipe", "pipe"],
         detached: true,

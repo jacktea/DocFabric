@@ -502,88 +502,83 @@ export function SiteManagementView({
           }}
           banners={listBanners}
           summary={
-            <>
-              <section
-                className="grid grid-cols-2 gap-3 xl:grid-cols-4"
-                aria-label="站点摘要"
-              >
-                {[
-                  ["全部站点", String(context.sites.length)],
-                  [
-                    "当前 Publication",
-                    String(
-                      context.sites.filter(
-                        (s) => s.currentPublicationId !== null,
-                      ).length,
-                    ),
+            <section
+              className="grid grid-cols-2 gap-3 xl:grid-cols-4"
+              aria-label="站点摘要"
+            >
+              {[
+                ["全部站点", String(context.sites.length)],
+                [
+                  "当前 Publication",
+                  String(
+                    context.sites.filter((s) => s.currentPublicationId !== null)
+                      .length,
+                  ),
+                ],
+                ["固定到总览", `${pins.length} / 3`],
+                [
+                  "公开草稿",
+                  String(
+                    context.sites.filter((s) => s.draft.accessMode === "public")
+                      .length,
+                  ),
+                ],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="rounded-xl border border-border bg-surface p-4"
+                >
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="mt-2 text-xl font-semibold tabular-nums text-foreground">
+                    {value}
+                  </p>
+                </div>
+              ))}
+            </section>
+          }
+          toolbar={
+            <FilterToolbar
+              searchValue={search}
+              onSearchChange={setSearch}
+              searchAriaLabel="搜索站点"
+              searchPlaceholder="搜索站点名称、地址或负责人…"
+              hasActiveFilters={Boolean(search) || access !== "all"}
+              onReset={() => {
+                setSearch("");
+                setAccess("all");
+              }}
+              resetLabel="清除筛选"
+              filters={[
+                {
+                  id: "site-access-filter",
+                  label: "访问草稿模式过滤",
+                  value: access,
+                  onChange: setAccess,
+                  options: [
+                    { value: "all", label: "全部访问模式" },
+                    { value: "public", label: "公开草稿" },
+                    { value: "restricted", label: "受限草稿" },
                   ],
-                  ["固定到总览", `${pins.length} / 3`],
-                  [
-                    "公开草稿",
-                    String(
-                      context.sites.filter(
-                        (s) => s.draft.accessMode === "public",
-                      ).length,
-                    ),
-                  ],
-                ].map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="rounded-xl border border-border bg-surface p-4"
-                  >
-                    <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="mt-2 text-xl font-semibold tabular-nums text-foreground">
-                      {value}
-                    </p>
-                  </div>
-                ))}
-              </section>
-              <section className="space-y-3 rounded-xl border border-border bg-surface p-4">
-                <FilterToolbar
-                  searchValue={search}
-                  onSearchChange={setSearch}
-                  searchAriaLabel="搜索站点"
-                  searchPlaceholder="搜索站点名称、地址或负责人…"
-                  hasActiveFilters={Boolean(search) || access !== "all"}
-                  onReset={() => {
-                    setSearch("");
-                    setAccess("all");
-                  }}
-                  resetLabel="清除筛选"
-                  filters={[
-                    {
-                      id: "site-access-filter",
-                      label: "访问草稿模式过滤",
-                      value: access,
-                      onChange: setAccess,
-                      options: [
-                        { value: "all", label: "全部访问模式" },
-                        { value: "public", label: "公开草稿" },
-                        { value: "restricted", label: "受限草稿" },
-                      ],
-                    },
-                  ]}
-                  extraFilters={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void load()}
-                    >
-                      <ConsoleIcon name="refresh" size={14} />
-                      刷新站点
-                    </Button>
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  最多固定 3 个重点站点。
-                  {pins.length
-                    ? "按固定顺序在项目总览展示。"
-                    : "未设置固定项，总览默认展示按站点 ID 排序的前 3 个。"}
-                </p>
-              </section>
-            </>
+                },
+              ]}
+              extraFilters={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void load()}
+                >
+                  <ConsoleIcon name="refresh" size={14} />
+                  刷新站点
+                </Button>
+              }
+              notice={`最多固定 3 个重点站点。${
+                pins.length
+                  ? "按固定顺序在项目总览展示。"
+                  : "未设置固定项，总览默认展示按站点 ID 排序的前 3 个。"
+              }`}
+            />
           }
           footer={
             <p className="text-xs text-muted-foreground">

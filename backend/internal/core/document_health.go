@@ -413,14 +413,24 @@ func healthIssue(ref healthRef, reason coreapi.HealthIssueReason, status coreapi
 }
 
 // checkContext emits only problem references and returns the complete counts.
-func (r *healthResolver) checkContext(body any, locale, sourceTitle string) ([]coreapi.HealthIssue, coreapi.HealthIssueSummary, bool, error) {
+func (r *healthResolver) checkContext(sourceDocID string, body any, locale, sourceTitle string) ([]coreapi.HealthIssue, coreapi.HealthIssueSummary, bool, error) {
 	refs := kdocHealthRefs(body)
+	selfBody := bodyMap(body)
 	issues := []coreapi.HealthIssue{}
 	summary := coreapi.HealthIssueSummary{}
 	for _, ref := range refs {
 		summary.References++
 		switch ref.referenceType {
 		case coreapi.HealthReferenceTypeDocumentReference:
+			if sourceDocID != "" && ref.targetID == sourceDocID {
+				// Self-references inside a working copy or revision resolve
+				// against that exact context body instead of requiring a prior
+				// approved revision.
+				if ref.anchor != "" && !hasBlockId(selfBody, ref.anchor) {
+					issues = append(issues, healthIssue(ref, coreapi.AnchorMissing, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
+				}
+				continue
+			}
 			resolution, err := r.document(ref.targetID, locale)
 			if err != nil {
 				return nil, summary, false, err
@@ -457,7 +467,7 @@ func (r *healthResolver) checkContext(body any, locale, sourceTitle string) ([]c
 				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken, sourceTitle, title, body))
 			}
 		case coreapi.HealthReferenceTypeBlockLink:
-			if ref.targetID == "" || !hasBlockId(bodyMap(body), ref.targetID) {
+			if ref.targetID == "" || !hasBlockId(selfBody, ref.targetID) {
 				issues = append(issues, healthIssue(ref, coreapi.AnchorMissing, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
 			}
 		case coreapi.HealthReferenceTypeExternalLink:
@@ -525,7 +535,7 @@ func (s *projectSession) documentHealth(id string) (*projectResponse, error) {
 	contexts := make([]coreapi.HealthContext, 0, len(sources))
 	total := coreapi.HealthIssueSummary{}
 	for _, source := range sources {
-		issues, summary, truncated, err := resolver.checkContext(source.body, source.locale, source.title)
+		issues, summary, truncated, err := resolver.checkContext(id, source.body, source.locale, source.title)
 		if err != nil {
 			return nil, err
 		}

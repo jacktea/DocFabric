@@ -239,6 +239,7 @@ export interface KdocEditorHandle {
     target?: CrossSiteDocumentRefTarget,
   ): void;
   updateSnippetRevision(blockId: unknown, revision: number): void;
+  scrollToBlock(blockId: string): boolean;
   focus(): void;
   undo(): void;
   redo(): void;
@@ -333,6 +334,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const [menu, setMenu] = useState<"insert" | "block" | null>(null);
     const [uploads, setUploads] = useState<UploadCard[]>([]);
     const uploadInputRef = useRef<HTMLInputElement>(null);
+    const scrollHighlightTimerRef = useRef<number>(0);
     const [lightbox, setLightbox] = useState<ImageLightboxTarget | null>(null);
     const [cropTarget, setCropTarget] = useState<ImageCropTarget | null>(null);
     const [notice, setNotice] = useState("");
@@ -747,6 +749,15 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         clear();
       };
     }, [editor, highlightBlockId]);
+
+    useEffect(() => {
+      return () => {
+        if (scrollHighlightTimerRef.current) {
+          window.clearTimeout(scrollHighlightTimerRef.current);
+          scrollHighlightTimerRef.current = 0;
+        }
+      };
+    }, []);
 
     useEffect(() => {
       if (!blockLinkCopied) return;
@@ -1757,6 +1768,30 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             );
           }
         },
+        scrollToBlock(blockId) {
+          if (!editor || editor.isDestroyed || !blockId) return false;
+          const selector = `[data-block-id="${CSS.escape(blockId)}"]`;
+          const el = editor.view.dom.querySelector<HTMLElement>(selector);
+          if (!el) return false;
+          if (scrollHighlightTimerRef.current) {
+            window.clearTimeout(scrollHighlightTimerRef.current);
+            scrollHighlightTimerRef.current = 0;
+          }
+          editor.view.dispatch(
+            editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+          );
+          el.scrollIntoView({ block: "center" });
+          scrollHighlightTimerRef.current = window.setTimeout(() => {
+            if (editor.isDestroyed) return;
+            editor.view.dispatch(
+              editor.view.state.tr.setMeta(blockHighlightKey, {
+                blockId: null,
+              }),
+            );
+            scrollHighlightTimerRef.current = 0;
+          }, 2600);
+          return true;
+        },
         focus() {
           editor?.chain().focus().run();
         },
@@ -2763,83 +2798,132 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             }}
           />
         )}
-        {linkOpen && (
-          <EditorDialog
-            title="插入链接"
-            size="sm"
-            flushBody
-            onClose={() => {
-              setLinkError("");
-              setLinkOpen(false);
-            }}
-          >
-            <form
-              className="flex min-h-0 flex-1 flex-col overflow-hidden"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const href = String(
-                  new FormData(e.currentTarget).get("href"),
-                ).trim();
-                if (
-                  /^(https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.test(
-                    href,
-                  )
-                ) {
-                  editor.chain().focus().setMark("link", { href }).run();
+        {linkOpen &&
+          (() => {
+            const currentHref = String(editor.getAttributes("link").href ?? "");
+            const linkHeadings = extractDocumentToc(editor.state.doc).filter(
+              (item): item is DocumentTocItem & { blockId: string } =>
+                Boolean(item.blockId),
+            );
+            return (
+              <EditorDialog
+                title="插入链接"
+                size="sm"
+                flushBody
+                onClose={() => {
                   setLinkError("");
                   setLinkOpen(false);
-                } else {
-                  setLinkError("链接仅支持 http、https、mailto 与块锚点");
-                }
-              }}
-            >
-              <DialogBody>
-                <div className="space-y-1.5">
-                  <Label htmlFor="kdoc-insert-link-href">链接地址</Label>
-                  <Input
-                    id="kdoc-insert-link-href"
-                    name="href"
-                    autoFocus
-                    required
-                    defaultValue={String(
-                      editor.getAttributes("link").href ?? "",
-                    )}
-                    placeholder="https://example.com 或 #section-id"
-                    aria-invalid={Boolean(linkError) || undefined}
-                    onChange={() => {
-                      if (linkError) setLinkError("");
-                    }}
-                  />
-                  {linkError ? (
-                    <p
-                      role="alert"
-                      className="text-xs text-destructive-surface-foreground"
-                    >
-                      {linkError}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      支持 http、https、mailto 或同文档 #块锚点。
-                    </p>
-                  )}
-                </div>
-              </DialogBody>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setLinkError("");
-                    setLinkOpen(false);
+                }}
+              >
+                <form
+                  className="flex min-h-0 flex-1 flex-col overflow-hidden"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const href = String(
+                      new FormData(e.currentTarget).get("href"),
+                    ).trim();
+                    if (
+                      /^(https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.test(
+                        href,
+                      )
+                    ) {
+                      editor.chain().focus().setMark("link", { href }).run();
+                      setLinkError("");
+                      setLinkOpen(false);
+                    } else {
+                      setLinkError("链接仅支持 http、https、mailto 与块锚点");
+                    }
                   }}
                 >
-                  取消
-                </Button>
-                <Button type="submit">确认链接</Button>
-              </DialogFooter>
-            </form>
-          </EditorDialog>
-        )}
+                  <DialogBody>
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="kdoc-insert-link-href">链接地址</Label>
+                        <Input
+                          id="kdoc-insert-link-href"
+                          name="href"
+                          autoFocus
+                          required
+                          defaultValue={currentHref}
+                          placeholder="https://example.com"
+                          aria-invalid={Boolean(linkError) || undefined}
+                          onChange={() => {
+                            if (linkError) setLinkError("");
+                          }}
+                        />
+                        {linkError ? (
+                          <p
+                            role="alert"
+                            className="text-xs text-destructive-surface-foreground"
+                          >
+                            {linkError}
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            {linkHeadings.length > 0
+                              ? "输入外部网页（http/https）、邮件地址（mailto:），或直接点击下方本页章节。"
+                              : "输入外部网页（http/https）或邮件地址（mailto:）。"}
+                          </p>
+                        )}
+                      </div>
+                      {linkHeadings.length > 0 && (
+                        <div className="space-y-1.5 pt-1">
+                          <div className="text-xs font-medium text-muted-foreground">
+                            本页章节（点击直接链接）
+                          </div>
+                          <div className="max-h-40 overflow-y-auto rounded-md border border-border p-1 space-y-0.5">
+                            {linkHeadings.map((item) => {
+                              const active = currentHref === `#${item.blockId}`;
+                              return (
+                                <Button
+                                  key={item.id}
+                                  type="button"
+                                  variant={active ? "secondary" : "ghost"}
+                                  size="sm"
+                                  className="h-auto w-full justify-start break-words px-2 py-1 text-left text-xs font-normal"
+                                  style={{
+                                    paddingInlineStart: 8 + item.depth * 12,
+                                  }}
+                                  onClick={() => {
+                                    editor
+                                      .chain()
+                                      .focus()
+                                      .setMark("link", {
+                                        href: `#${item.blockId}`,
+                                      })
+                                      .run();
+                                    setLinkError("");
+                                    setLinkOpen(false);
+                                  }}
+                                >
+                                  <span className="min-w-0 truncate">
+                                    {item.text}
+                                  </span>
+                                </Button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </DialogBody>
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setLinkError("");
+                        setLinkOpen(false);
+                      }}
+                    >
+                      取消
+                    </Button>
+                    <Button type="submit">确认链接</Button>
+                  </DialogFooter>
+                </form>
+              </EditorDialog>
+            );
+          })()}
         {lightbox && chromeOptions.imageLightbox && (
           <ImageLightbox
             target={lightbox}

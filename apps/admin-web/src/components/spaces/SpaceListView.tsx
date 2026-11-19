@@ -246,12 +246,6 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                   />
                   <span>严格归属：1篇文档仅属1个空间</span>
                 </div>
-                {contractMode && (
-                  <div className="text-[11px] text-muted-foreground">
-                    统计来自既有契约读取（listSpaces/listCollections/listProjectDocuments）；
-                    契约未提供的描述、默认值、负责人等字段显示为未提供。
-                  </div>
-                )}
               </div>
 
               <div className="text-xs text-muted-foreground flex items-center gap-1">
@@ -288,50 +282,42 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                   )}
                 </div>
 
-                {/* 受众过滤 */}
-                <div className="w-40">
-                  <SelectControl
-                    aria-label="默认受众"
-                    value={audienceFilter}
-                    disabled={contractMode}
-                    onChange={(val) => setAudienceFilter(val)}
-                    options={[
-                      {
-                        value: "all",
-                        label: contractMode
-                          ? "受众: 未提供（契约无受众字段）"
-                          : "默认受众: 全部",
-                      },
-                      { value: "public", label: "Public" },
-                      { value: "customer", label: "Customer" },
-                      { value: "internal", label: "Internal" },
-                      { value: "partner", label: "Partner" },
-                      { value: "private", label: "Private" },
-                    ]}
-                  />
-                </div>
+                {!contractMode && (
+                  <>
+                    {/* 受众过滤 */}
+                    <div className="w-40">
+                      <SelectControl
+                        aria-label="默认受众"
+                        value={audienceFilter}
+                        onChange={(val) => setAudienceFilter(val)}
+                        options={[
+                          { value: "all", label: "默认受众: 全部" },
+                          { value: "public", label: "Public" },
+                          { value: "customer", label: "Customer" },
+                          { value: "internal", label: "Internal" },
+                          { value: "partner", label: "Partner" },
+                          { value: "private", label: "Private" },
+                        ]}
+                      />
+                    </div>
 
-                {/* 负责人过滤 */}
-                <div className="w-40">
-                  <SelectControl
-                    aria-label="负责人"
-                    value={ownerFilter}
-                    disabled={contractMode}
-                    onChange={(val) => setOwnerFilter(val)}
-                    options={[
-                      {
-                        value: "all",
-                        label: contractMode
-                          ? "负责人筛选不可用"
-                          : "负责人: 全部",
-                      },
-                      { value: "产品知识团队", label: "产品知识团队" },
-                      { value: "API 团队", label: "API 团队" },
-                      { value: "研发效能团队", label: "研发效能团队" },
-                      { value: "运维团队", label: "运维团队" },
-                    ]}
-                  />
-                </div>
+                    {/* 负责人过滤 */}
+                    <div className="w-40">
+                      <SelectControl
+                        aria-label="负责人"
+                        value={ownerFilter}
+                        onChange={(val) => setOwnerFilter(val)}
+                        options={[
+                          { value: "all", label: "负责人: 全部" },
+                          { value: "产品知识团队", label: "产品知识团队" },
+                          { value: "API 团队", label: "API 团队" },
+                          { value: "研发效能团队", label: "研发效能团队" },
+                          { value: "运维团队", label: "运维团队" },
+                        ]}
+                      />
+                    </div>
+                  </>
+                )}
 
                 {/* 状态过滤 */}
                 <div className="w-32">

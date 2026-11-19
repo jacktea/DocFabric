@@ -896,6 +896,35 @@ export class FixtureEditorService implements EditorService {
       throw new EditorError(401, null);
     return structuredClone(this.revisions);
   }
+  async getWorkingCopy(id: string, locale: string): Promise<WorkingCopy> {
+    if (
+      this.snapshot &&
+      this.snapshot.document.documentId === id &&
+      this.snapshot.draft.value.locale === locale
+    ) {
+      return structuredClone(this.snapshot.draft.value);
+    }
+    const d = FIXTURE_DOCUMENTS.find((doc) => doc.id === id);
+    const variant = d?.variants.find((v) => v.locale === locale);
+    if (!d || !variant) throw new EditorError(404, null);
+    const isReview = this.scenario.startsWith("review");
+    return {
+      documentId: id,
+      locale,
+      title: isReview ? "SSO 统一身份认证与 SAML 规范" : variant.title,
+      audience: (variant.audience as WorkingCopy["audience"]) ?? "Customer",
+      applicableProductVersionIds: [
+        ...(variant.applicableProductVersionIds ?? []),
+      ],
+      workingCopyVersion: isReview ? "demo-wc-rev24" : "demo-v1",
+      approvedRevision: isReview ? 23 : variant.approvedRevision,
+      body: (this.scenario === "empty"
+        ? { ...body, content: [] }
+        : isReview
+          ? structuredClone(SSO_REVIEW_BODY)
+          : structuredClone(body)) as WorkingCopy["body"],
+    };
+  }
   async getRevision(
     id: string,
     locale: string,

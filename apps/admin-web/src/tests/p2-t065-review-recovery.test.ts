@@ -53,3 +53,102 @@ test("P2-T065: all three editors replace native confirm/window.confirm with Conf
   assert.match(snippetSrc, /KdocDiffView/);
   assert.match(snippetSrc, /discardConfirmOpen/);
 });
+
+test("DocumentEditor secondary modals use ModalDialog panel body/footer instead of flushBody EditorModalFrame", () => {
+  const docEditorSrc = readAdmin("src/components/editor/DocumentEditor.tsx");
+  assert.doesNotMatch(docEditorSrc, /\bEditorModalFrame\b/);
+
+  const flushMatches = docEditorSrc.match(/\bflushBody\b/g) ?? [];
+  assert.equal(
+    flushMatches.length,
+    1,
+    "flushBody may only be used for EditReferenceForm which supplies its own DialogBody and DialogFooter",
+  );
+  assert.match(
+    docEditorSrc,
+    /modal === "edit_reference"[\s\S]*?<ModalDialog[\s\S]*?\bflushBody\b[\s\S]*?<EditReferenceForm/,
+  );
+
+  for (const title of [
+    "提交精确修订审核",
+    "归档当前语言文档",
+    "添加语言变体",
+    "添加到集合",
+    "添加适用产品版本",
+    "选择目标文档语言",
+  ]) {
+    const titleNeedle = `title="${title}"`;
+    const titleIdx = docEditorSrc.indexOf(titleNeedle);
+    assert.notEqual(titleIdx, -1, `Modal "${title}" not found`);
+    const openIdx = docEditorSrc.lastIndexOf("<ModalDialog", titleIdx);
+    assert.notEqual(openIdx, -1, `Modal "${title}" must use <ModalDialog>`);
+    const nextModalIdx = docEditorSrc.indexOf("<ModalDialog", titleIdx);
+    const footerIdx = docEditorSrc.indexOf("footer={", titleIdx);
+    assert.ok(
+      footerIdx !== -1 && (nextModalIdx === -1 || footerIdx < nextModalIdx),
+      `Modal "${title}" must render with <ModalDialog ... footer={...}>`,
+    );
+    const propsBeforeFooter = docEditorSrc.slice(openIdx, footerIdx);
+    assert.match(
+      propsBeforeFooter,
+      /layout="panel"/,
+      `Modal "${title}" must use layout="panel"`,
+    );
+    assert.doesNotMatch(
+      propsBeforeFooter,
+      /\bflushBody\b/,
+      `Modal "${title}" must not set flushBody`,
+    );
+  }
+});
+
+test("Admin layout polish: padded RevisionReview Sections, auto-height multi-line Buttons, no nested FilterToolbar Cards, and no contract-gap prose", () => {
+  const reviewSrc = readAdmin("src/components/editor/RevisionReview.tsx");
+  assert.doesNotMatch(reviewSrc, /variant="flush"/);
+  assert.doesNotMatch(reviewSrc, /✓ 已批准|↩ 已退回/);
+
+  const docEditorSrc = readAdmin("src/components/editor/DocumentEditor.tsx");
+  const contextOccurLines = docEditorSrc
+    .split("\n")
+    .filter((line) => line.includes("context-occurrence"));
+  assert.equal(contextOccurLines.length, 2);
+  for (const line of contextOccurLines) {
+    assert.match(line, /\bh-auto\b/);
+    assert.match(line, /\bwhitespace-normal\b/);
+  }
+
+  for (const pickerPath of [
+    "src/components/editor/CrossSiteDocumentTargetPicker.tsx",
+    "src/components/editor/DocumentReferencePicker.tsx",
+  ]) {
+    const pickerSrc = readAdmin(pickerPath);
+    const btnLine = pickerSrc
+      .split("\n")
+      .find(
+        (line) =>
+          line.includes("flex-col items-start") &&
+          line.includes("hover:bg-secondary"),
+      );
+    assert.ok(btnLine, `${pickerPath} must contain candidate list button`);
+    assert.match(btnLine, /\bh-auto\b/);
+    assert.match(btnLine, /\bwhitespace-normal\b/);
+  }
+
+  for (const listPath of [
+    "src/components/api/ApiDefinitionManagementView.tsx",
+    "src/components/sites/SiteManagementView.tsx",
+  ]) {
+    const listSrc = readAdmin(listPath);
+    assert.doesNotMatch(
+      listSrc,
+      /<section\s+className="space-y-3 rounded-xl border[\s\S]*?<FilterToolbar/,
+      `${listPath} must not wrap FilterToolbar inside another bordered card section`,
+    );
+  }
+
+  const spaceListSrc = readAdmin("src/components/spaces/SpaceListView.tsx");
+  assert.doesNotMatch(
+    spaceListSrc,
+    /listSpaces\/listCollections\/listProjectDocuments/,
+  );
+});

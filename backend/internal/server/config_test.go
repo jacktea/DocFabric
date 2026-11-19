@@ -58,6 +58,9 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if cfg.SessionTTL != DefaultSessionTTL || !cfg.SessionCookieSecure || cfg.OIDCHTTPTimeout != DefaultOIDCHTTPTimeout {
 		t.Errorf("identity defaults = %+v", cfg)
 	}
+	if !cfg.InlineDocumentLinks || !cfg.CrossSiteDocumentLinks {
+		t.Errorf("document link defaults = (inline=%v, crossSite=%v), want both true", cfg.InlineDocumentLinks, cfg.CrossSiteDocumentLinks)
+	}
 }
 
 func TestLoadConfigRequiresIdentityKey(t *testing.T) {
@@ -76,7 +79,8 @@ func TestLoadConfigOverrides(t *testing.T) {
 	e["DOCFABRIC_LOG_LEVEL"] = "DEBUG"
 	e["PGPORT"] = "5433"
 	e["PGCONNECT_TIMEOUT"] = "2"
-	e["DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"] = "true"
+	e["DOCFABRIC_INLINE_DOCUMENT_LINKS"] = "false"
+	e["DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"] = "false"
 	cfg, err := LoadConfig(e.getenv)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -99,8 +103,20 @@ func TestLoadConfigOverrides(t *testing.T) {
 	if cfg.ConnectTimeout != 2*time.Second {
 		t.Errorf("ConnectTimeout = %s", cfg.ConnectTimeout)
 	}
-	if !cfg.CrossSiteDocumentLinks {
-		t.Error("CrossSiteDocumentLinks = false, want true")
+	if cfg.InlineDocumentLinks {
+		t.Error("InlineDocumentLinks = true, want false")
+	}
+	if cfg.CrossSiteDocumentLinks {
+		t.Error("CrossSiteDocumentLinks = true, want false")
+	}
+	e["DOCFABRIC_INLINE_DOCUMENT_LINKS"] = "true"
+	e["DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"] = "true"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("unexpected error for explicit true: %v", err)
+	}
+	if !cfg.InlineDocumentLinks || !cfg.CrossSiteDocumentLinks {
+		t.Errorf("explicit true = (inline=%v, crossSite=%v), want both true", cfg.InlineDocumentLinks, cfg.CrossSiteDocumentLinks)
 	}
 }
 
@@ -108,12 +124,17 @@ func TestLoadConfigBlankOptionalsFallBackToDefaults(t *testing.T) {
 	e := validEnv()
 	e["DOCFABRIC_SERVER_ADDR"] = "   "
 	e["DOCFABRIC_LOG_LEVEL"] = ""
+	e["DOCFABRIC_INLINE_DOCUMENT_LINKS"] = ""
+	e["DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"] = "   "
 	cfg, err := LoadConfig(e.getenv)
 	if err != nil {
 		t.Fatalf("blank optional rejected: %v", err)
 	}
 	if cfg.Addr != DefaultAddr || cfg.LogLevel != DefaultLogLevel {
 		t.Errorf("blank optional did not fall back: %+v", cfg)
+	}
+	if !cfg.InlineDocumentLinks || !cfg.CrossSiteDocumentLinks {
+		t.Errorf("blank link switches did not fall back to true: (inline=%v, crossSite=%v)", cfg.InlineDocumentLinks, cfg.CrossSiteDocumentLinks)
 	}
 }
 
@@ -183,6 +204,7 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_OIDC_SECRET_KEY", "short", "DOCFABRIC_OIDC_SECRET_KEY"},
 		{"DOCFABRIC_SESSION_TTL", "0s", "DOCFABRIC_SESSION_TTL"},
 		{"DOCFABRIC_SESSION_COOKIE_SECURE", "maybe", "DOCFABRIC_SESSION_COOKIE_SECURE"},
+		{"DOCFABRIC_INLINE_DOCUMENT_LINKS", "maybe", "DOCFABRIC_INLINE_DOCUMENT_LINKS"},
 		{"DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS", "maybe", "DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"},
 		{"DOCFABRIC_OIDC_HTTP_TIMEOUT", "-1s", "DOCFABRIC_OIDC_HTTP_TIMEOUT"},
 	}

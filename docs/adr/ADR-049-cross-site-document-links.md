@@ -80,4 +80,6 @@
 | D5 | 目标不可达时阻断、可人工激活的告警，或继续展示链接 | 冻结时文字加告警，已有入口在运行时通用失败。发布不受独立目标暂时故障牵制；降级候选需显式激活，日后重建才可新增已省略的入口。 |
 | D6 | 新块／mark 和独立内部绑定及 Reader 投影，或扩展既有 attrs 并直接分发目标字段 | 新显式语法配安全投影。上游和 Reader 版本须一起演进，多一项固定投影完整性校验，旧正文及制品可原样继续读取。 |
 
+- 2026-11-19：全消费端及联合验收就绪后，按用户决策将 `server.LoadConfig` 的 `DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` 与管理端 `VITE_DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` 默认行为切为开启（`true`）；仍保留显式设为 `false` 的停写回退路径。
+
 [验收矩阵](../design/cross-site-document-links-acceptance.md) · [合同与兼容](../issues/phase-3/P3-T017.md) · [发布及读者入口](../issues/phase-3/P3-T018.md) · [作者入口及联合验收](../issues/phase-3/P3-T019.md)。

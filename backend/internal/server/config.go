@@ -65,11 +65,15 @@ type Config struct {
 	OIDCHTTPTimeout     time.Duration
 	// ConsoleOrigins is the exact browser Origin allowlist for cookie CSRF
 	// checks and password login (ADR-043). Comma-separated absolute origins.
-	ConsoleOrigins      []string
+	ConsoleOrigins []string
+	// InlineDocumentLinks enables KDoc V1 inline documentLink writes
+	// (ADR-048). It defaults to true in LoadConfig and can be set to false
+	// for stop-write rollback while keeping reads enabled.
 	InlineDocumentLinks bool
 	// CrossSiteDocumentLinks is the authorized KDoc V2 write switch (ADR-049 /
-	// contract V2 §4). It stays off by default and is enabled only by an
-	// isolated acceptance environment after every strict reader understands V2.
+	// contract V2 §4). It defaults to true in LoadConfig once all consumers
+	// support V2 and can be set to false for stop-write rollback while keeping
+	// reads enabled.
 	CrossSiteDocumentLinks bool
 }
 
@@ -78,6 +82,7 @@ type Config struct {
 // the exit log alone. getenv is injected for testing.
 func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 	var cfg Config
+	cfg.InlineDocumentLinks = true
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_INLINE_DOCUMENT_LINKS"); ok {
 		enabled, err := strconv.ParseBool(raw)
 		if err != nil {
@@ -85,6 +90,7 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 		cfg.InlineDocumentLinks = enabled
 	}
+	cfg.CrossSiteDocumentLinks = true
 	if raw, ok := optionalEnv(getenv, "DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"); ok {
 		enabled, err := strconv.ParseBool(raw)
 		if err != nil {

@@ -23,12 +23,14 @@
 .context-occurrence {
   display: block;
   width: 100%;
+  height: auto;
+  white-space: normal;
   text-align: left;
   border: 1px solid var(--console-line, #e4e4ed);
-  border-radius: 5px;
+  border-radius: 8px;
   padding: 12px;
   margin-top: 12px;
-  background: white;
+  background: var(--card, white);
 }
 .context-occurrence.active {
   color: var(--console-accent, #4c34c6);
