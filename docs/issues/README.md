@@ -65,5 +65,5 @@ P0-T002 负责建立根级 `pnpm lint`、`pnpm test`、`pnpm build`、`pnpm vali
 ## 计划边界
 
 - 设计以最终人工确认章节优先；旧候选 JSON、历史 Pending 或自动评审不重开已拍板事项。
-- 本轮仅生成本地任务包，Phase 0 仍未实施，未调用 Gemini 或创建远端 Issue。
+- 初始任务包（2026-10-17 登记）及其后全部 post-gate 批次均已执行收口；本仓库未创建远端 GitHub Issue，任务全程本地登记。后续扩展批次继续在此目录按 Issue 模板登记。
 - 完整 V1 发布按 P8-EXIT 汇总覆盖与证据，Phase 4 只形成首个文档闭环；这不新增发布日期或把 Phase 9 纳入 V1。

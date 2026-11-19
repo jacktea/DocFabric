@@ -1,6 +1,6 @@
 # 管理端改造依赖版本快照
 
-查询日：2026-11-17（Asia/Shanghai）。P2-E16 批次已收口（2026-11-18），本快照转为**历史参考**；实际采用版本以各 `package.json` 与 `pnpm-lock.yaml` 冻结值为准，工具链口径见 [../development/toolchain.md](../development/toolchain.md)。[原始快照](admin-ui-dependency-snapshot.json) 记录官方 npm registry 地址、`dist-tags.latest`、发布时间、engines 与 peers；本次读取全部成功且无预发布版本。仅核实发布元数据，未安装、未声称组合兼容通过。
+查询日：2026-11-17（Asia/Shanghai）。P2-E16 批次已收口（2026-11-18），本快照转为**历史参考**；实际采用版本以各 `package.json` 与 `pnpm-lock.yaml` 冻结值为准，工具链口径见 [../development/toolchain.md](../development/toolchain.md)。**规划与实现的分歧（如实记录）**：本快照提议 Node 升至 26.13.1，实际收口经用户确认**保持 24.12.0**（满足全部升级包 `>=22.x` 要求，见 [P2-T053 证据](../issues/evidence/P2-T053.md) 版本表）；pnpm 由 10.27.0 升至 **12.21.0**，其余依赖按快照表升级。[原始快照](admin-ui-dependency-snapshot.json) 记录官方 npm registry 地址、`dist-tags.latest`、发布时间、engines 与 peers；本次读取全部成功且无预发布版本。仅核实发布元数据，未安装、未声称组合兼容通过。
 
 查询时点的工作指令（历史）：用户已明确采用最新稳定版本，T053 开工须重新核对并冻结精确版本。当时 Node 24.12.0、目标最新稳定 LTS **26.13.1**（27 为 Alpha 不选用），pnpm 当时 10.27.0、目标见下表。
 

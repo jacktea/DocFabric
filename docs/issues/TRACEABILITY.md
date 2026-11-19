@@ -6,7 +6,7 @@ Created: 2026-10-17
 
 ## 52 个页面/状态模板
 
-本轮 = P8-T006 隔离复验。历史 = 前置 Issue/Gate 实际执行结果。fixture = 界面状态证据；权限、并发和发布语义以真实服务结果为准。关联原型的局部缺口和适用边界见各行及 [P8-T006 汇总](evidence/P8-T006.md#缺口与限制)。
+主表最后一轮全量复验 = P8-T006 隔离复验。历史 = 前置 Issue/Gate 实际执行结果。fixture = 界面状态证据；权限、并发和发布语义以真实服务结果为准。关联原型的局部缺口和适用边界见各行及 [P8-T006 汇总](evidence/P8-T006.md#缺口与限制)；其后批次（P2-E14～E17、P3-E04）的覆盖与验收见文末增补节。
 
 | Key / 页面 | 选定 ID | 关联 Issue | 运行证据 |
 |---|---|---|---|
@@ -92,25 +92,25 @@ Created: 2026-10-17
 
 Issue 实现并经 Review 后，将对应行运行证据链接到该 Issue 的 Execution Record 或实际测试/截图/报告。一个 Issue 可能覆盖多行，也可能只覆盖某行的一部分；注明具体状态与尚缺模块。最终 Gate 仍须检查跨模块一致性，不能仅统计已链接的行数。
 
-## 文档链接增补（2026-11-16，仅规划）
+## 文档链接增补（2026-11-16 登记，已交付）
 
 | 设计面 | 新增任务 | 验收范围／证据状态 |
 |---|---|---|
-| document-editor、保存冲突、管理搜索、共享键盘／窄屏状态 | P2-T047、P2-T048、P2-T049 | Spec L01–L03/L10–L12；未实施、未验证 |
-| 内容来源、草稿预览、发布构建、Reader、受限站点、回滚 | P3-T015 | Spec L03–L09/L11/L12；未实施、未验证 |
-| 跨站点引用 | P3-T016 | 仅设计，未冻结新行为，不声称既有原型已批准扩展 |
+| document-editor、保存冲突、管理搜索、共享键盘／窄屏状态 | P2-T047、P2-T048、P2-T049 | Spec L01–L12 已验收（Done / self_review_passed，[P2-T047](evidence/P2-T047.md)～[P2-T049](evidence/P2-T049.md)） |
+| 内容来源、草稿预览、发布构建、Reader、受限站点、回滚 | P3-T015 | Spec L03–L09/L11/L12 已验收（Done，[P3-T015](evidence/P3-T015.md)） |
+| 跨站点引用 | P3-T016、P3-T017～T019 | 合同 V2 与作者入口/端到端验收已交付：X01–X14 全部通过（Done，[P3-T017](evidence/P3-T017.md)～[P3-T019](evidence/P3-T019.md)；见 [跨站点验收矩阵](../design/cross-site-document-links-acceptance.md)），不声称既有原型已批准扩展 |
 
-详见 [文档链接 Spec](../design/document-links-spec.md)；登记不替代历史证据或新功能验收。
+详见 [文档链接 Spec](../design/document-links-spec.md)；L01–L12/X01–X14 为回归基线。
 
-## 空间与组织设置覆盖补齐（2026-11-16）
+## 空间与组织设置覆盖补齐（2026-11-16 登记，已交付）
 
 | 设计 | 缺口承接 | 验收 |
 |---|---|---|
-| 知识空间管理/设置原型 | P2-T050/P2-T051 | S01–S05、U01/U02 |
-| 组织管理导航及新增基本资料页 | P7-T010/P7-T011 | O01–O03、U01/U02 |
-| 真实联合验收 | P2-T052 | 全矩阵 |
+| 知识空间管理/设置原型 | P2-T050/P2-T051 | S01–S05、U01/U02（Done，[P2-T050](evidence/P2-T050.md)/[P2-T051](evidence/P2-T051.md)） |
+| 组织管理导航及新增基本资料页 | P7-T010/P7-T011 | O01–O03、U01/U02（Done，[P7-T010](evidence/P7-T010.md)/[P7-T011](evidence/P7-T011.md)） |
+| 真实联合验收 | P2-T052 | 全矩阵通过（Done / self_review_passed，[P2-T052](evidence/P2-T052.md)） |
 
-[规格](../design/space-organization-settings-spec.md)为新增设计；尚未运行验收，不改历史完成记录。
+[规格](../design/space-organization-settings-spec.md)为新增设计，已按目标 Issue 全部交付；不改历史完成记录。
 
 ## 2026-11-17 管理端 UI 体系改造覆盖（P2-T067 联合验收与退出评审收口）
 
@@ -118,3 +118,7 @@ P2-E16 / P2-T053～T067 覆盖全部管理端与共享编辑器 React 控件；�
 
 - **U01–U12 联合验收结论（2026-11-18，[P2-T067 证据](evidence/P2-T067.md)）**：在冻结候选 SHA（clean `detached worktree` 干净重装、`pnpm peers check` 0 冲突、单一 `react@19.3.1` 与完整根六项）及真实 PostgreSQL 17.2（48 迁移）/ RustFS / Meilisearch / Go Core / Worker / Reader / 浏览器联合栈上全项收口，并已修复 `P2-T064 §5` 文档末尾插表立即撤销的 `KdocEditor.tsx`/`blockRail.ts` `RangeError`（补充 `safeNodeAt` 单测与真实栈复测）及实测图片裁剪/灯箱；`Chromium 157.0.8103.79`（含 `pine`/`slate`/`warm`/`midnight` + `system`、`1440/1024/768/390px`、`@axe-core/playwright@4.14.0` 0 违规）与 `WebKit 27.2` 代表链全部通过；当前 macOS 沙箱中 `Firefox` 无法启动进程（`Could not find profile folder.`），按规则如实登记 `NOT_VERIFIED`。
 - **与 V1 发布就绪边界分离**：P2-E16 退出通过仅证明管理端技术栈与 UI 体系改造达标，**不等于 V1 发布就绪**；既有独立 V1 readiness 缺口（Analytics UTC 23:44 日界测试、Portal `data-reader-analytics-config` 缺 `siteId`、素材目录原件请求复核观察及真实企业 IdP 等）继续独立跟踪，历史已通过的 `P2-EXIT`/`P7-EXIT`/`P8-EXIT` Gate 不重开。
+
+## 2026-11-18 实体短 ID 与管理端可读性治理覆盖（P2-E17）
+
+P2-E17 / P2-T068～T073 为可读性治理批次，不新增页面原型、不扩展冻结基线；沿用既有 52 模板与 U01–U12 口径，交付实体短 ID（`CopyableId` 原语与列表去噪）、业务实体/KDoc 派生短 ID、发布快照与构建单调业务序号、Core 读模型关联显示名、Document/Collection 可读 Slug（ADR-052）。六项均 Done / self_review_passed，本地联合验收证据 [P2-T073](evidence/P2-T073.md)（OpenAPI 0.69.0 / 迁移 0050）；[Spec](../design/id-readability-and-slug-spec.md)、[实施计划](../plans/id-readability-plan.md)。不重开历史 Gate。

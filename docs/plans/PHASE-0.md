@@ -2,7 +2,9 @@
 
 Last calibrated: 2026-10-17
 
-Status: **Not Started — Design Prerequisite Satisfied**
+> 历史注记（2026-11-19）：Phase 0 已全部完成——21/21 Issue 与 P0-EXIT 均 Done / self_review_passed 并合并 main。本文件为启动期计划的历史记录，正文保留当时口径；实时状态以 [registry](../issues/registry.json) 为准。
+
+Status: **Not Started — Design Prerequisite Satisfied**（下行为登记时状态，见上方历史注记）
 
 ## Goal
 

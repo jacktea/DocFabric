@@ -297,23 +297,27 @@ Google Stitch 原型用于冻结：
 
 涉及 UI 或业务规则时，Ticket 还需关联最终设计决策、选定原型与适用状态验收项，并标明所属阶段。优先将当前阶段细化为可执行任务，后续阶段按依赖滚动拆分；本地 Ticket 编号不等于已经创建 GitHub Issue。
 
-本地执行任务已整理到 [docs/issues](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 Deferred Epic），由 [注册表](docs/issues/registry.json)统一维护状态/Owner/依赖，[依赖索引](docs/issues/DEPENDENCIES.md)与 [阶段门禁](docs/issues/GATES.md)决定开放条件。Phase 0 保留 21 项完整执行规格，Phase 1 有 12 项较详细规格并等待正式契约复核，Phase 2～8 的 outline 在进入阶段前细化；当前只有 P0-T001 Ready。
+本地执行任务已整理到 [docs/issues](docs/issues/README.md)：初始任务包为 94 个 Issue / 32 个 Epic，随 post-gate 批次增至 **164 个 Issue / 48 个 Epic**（含 Phase 9 Deferred Epic），由 [注册表](docs/issues/registry.json)统一维护状态/Owner/依赖（实时数字以注册表为准），[依赖索引](docs/issues/DEPENDENCIES.md)与[阶段门禁](docs/issues/GATES.md)决定开放条件。全部 Issue 与 9 个 Gate 均已 Done / self_review_passed（V1 发布准备为单独评估，见 STATUS）。
 
-[设计覆盖表](docs/issues/TRACEABILITY.md)关联全部 52 个页面/状态模板与 10 项规则，运行证据仍待实现后回填。[AGENTS.md](AGENTS.md) 适用于不同执行模型（原首项交接指令已归档至 [docs/history/HANDOFF.md](docs/history/HANDOFF.md)）。生成任务包不代表 Phase 0 已启动、远端 Issue 已创建或已自动派发模型，不指定交付日期。
+[设计覆盖表](docs/issues/TRACEABILITY.md)关联全部 52 个页面/状态模板与 10 项规则，运行证据已随各 Issue/Gate 交付回填至 [evidence](docs/issues/evidence/README.md) 与覆盖表。[AGENTS.md](AGENTS.md) 适用于不同执行模型（原首项交接指令已归档至 [docs/history/HANDOFF.md](docs/history/HANDOFF.md)）。
 
 Agent 每完成一个 Ticket 必须：
 
 1. 更新测试或 Contract Fixture。
-2. 更新相关文档/ADR（如发生架构决策）。
-3. 更新 `STATUS.md`。
+2. 更新相关文档/ADR（如发生架构决策）；批次收口时同步更新关联 Spec 状态行。
+3. 更新目标 Issue 的 Execution Record 与 `registry.json` 状态；`STATUS.md` 只更新快照章节。
 4. 不得顺手扩大 Ticket Scope。
 
-新的会话优先读取：`README.md` → `STATUS.md` → 当前 Phase Plan → ADR → 对应 Ticket。
+新的会话按 [AGENTS.md](AGENTS.md) 的分层阅读协议加载资料（入口：AGENTS → [文档地图](docs/README.md) → 注册表条目 → 目标 Issue）。
 
 ### 2026-11-16 空间与组织设置补齐
 
-Phase 2 增补 P2-E15（P2-T050～T052），Phase 7 增补 P7-E04（P7-T010～T011）；[统一实施计划](docs/plans/settings-completion-plan.md)。先正式合同/持久化，再真实 UI，最后联合验收。当前仅设计与本地任务准备，不改变历史 Gate 或发布判定。
+Phase 2 增补 P2-E15（P2-T050～T052），Phase 7 增补 P7-E04（P7-T010～T011）；[统一实施计划](docs/plans/settings-completion-plan.md)。先正式合同/持久化，再真实 UI，最后联合验收。五项均已交付，[P2-T052](docs/issues/evidence/P2-T052.md) 联合验收通过；不改变历史 Gate 或发布判定。
 
 ### 2026-11-17 管理端 shadcn/ui 体系改造
 
-Phase 2 退出后增补 P2-E16（P2-T053～T067），[统一 Spec](docs/design/admin-ui-system-spec.md)、[实施计划](docs/plans/admin-ui-system-plan.md)、[ADR-051](docs/adr/ADR-051-admin-ui-system.md)。按最新稳定工具链→Tailwind 4→共享基础/样板→全管理端模块→编辑器/审阅→旧实现清退/联合验收交付。全部 execution / Planned / 未认领，当前仅本地规划，不重开历史 Gate，不替代 V1 发布就绪复判。
+Phase 2 退出后增补 P2-E16（P2-T053～T067），[统一 Spec](docs/design/admin-ui-system-spec.md)、[实施计划](docs/plans/admin-ui-system-plan.md)、[ADR-051](docs/adr/ADR-051-admin-ui-system.md)。按最新稳定工具链→Tailwind 4→共享基础/样板→全管理端模块→编辑器/审阅→旧实现清退/联合验收交付。**十五项已全部 Done / self_review_passed（2026-11-18，U01–U12 联合验收收口，[P2-T067 证据](docs/issues/evidence/P2-T067.md)）**；未重开历史 Gate，不替代 V1 发布就绪复判。
+
+### 2026-11-18 实体短 ID 与管理端可读性治理
+
+Phase 2 增补 P2-E17（P2-T068～T073）：共享 `CopyableId` 原语与列表去噪、业务实体/KDoc 派生短 ID、发布快照与构建单调业务序号、Core 读模型关联显示名、短 ID 生成器切换与 Document/Collection 可读 Slug。[Spec](docs/design/id-readability-and-slug-spec.md)、[ADR-052](docs/adr/ADR-052-entity-id-readability-slugs.md)、[实施计划](docs/plans/id-readability-plan.md)。**六项均已 Done / self_review_passed（2026-11-18 本地联合验收，[P2-T073 证据](docs/issues/evidence/P2-T073.md)，OpenAPI 0.69.0 / 迁移 0050）**；不重开历史 Gate。

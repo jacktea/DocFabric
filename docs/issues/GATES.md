@@ -1,6 +1,6 @@
 # Phase Exit Gates
 
-Gate 状态以 [registry.json](registry.json) 为准。每个 Gate 依赖该阶段全部 Issue；依赖 Done 只是必要条件，还需以下联合验证证据。Phase 9 Deferred，不设当前退出门禁。此文件为验收责任清单，所有执行记录目前均未开始。
+Gate 状态以 [registry.json](registry.json) 为准。每个 Gate 依赖该阶段全部 Issue；依赖 Done 只是必要条件，还需以下联合验证证据。Phase 9 Deferred，不设当前退出门禁。**九个 Gate 均已判定 Done / self_review_passed**（自审口径，证据见 [evidence](evidence/P0-EXIT.md)～[P8-EXIT](evidence/P8-EXIT.md) 及各 r2/复判记录）；此文件保留为验收责任与退出标准记录，新增批次不自动重开历史 Gate。
 
 ## P0-EXIT
 
