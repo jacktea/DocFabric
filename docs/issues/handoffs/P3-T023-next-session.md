@@ -2,7 +2,7 @@
 
 - 生成时间：2026-11-20
 - 当前分支：`codex/site-runtime-delivery`
-- 前置完成基线：`P3-T022` Done / `self_review_passed`（实现提交 `335cb17d42ff9fa5d759a7dcb4cde0f8aa73c77c` + 收口提交（403 通用拒绝用例与文档同步））
+- 前置完成基线：`P3-T022` Done / `self_review_passed`（实现提交 `335cb17d42ff9fa5d759a7dcb4cde0f8aa73c77c` + 收口提交 `e0b9f88`（403 通用拒绝用例与文档同步））
 - 目标任务：[P3-T023](../phase-3/P3-T023.md)（`P3-E05` Stage C-1）
 - 后续接力顺序：`P3-T023 → P3-T024 → P3-T025`
 
