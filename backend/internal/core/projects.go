@@ -51,6 +51,10 @@ type projectSession struct {
 	// cleanup compensates side effects outside the transaction (object
 	// writes) when this request does not commit; it is discarded on success.
 	cleanup []func()
+	// afterCommit runs asynchronous notifications (such as SiteRuntime cache
+	// invalidations) strictly after the database transaction commits.
+	afterCommit []func()
+	invalidated map[string]bool
 }
 
 func (a *API) projectOperation(ctx context.Context, operation, id string, request any) (*projectResponse, error) {
@@ -81,9 +85,11 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 			undo()
 		}
 	}()
-	// Organization profile operations take the authorization row before the
-	// credential lock, matching membership removal and token revocation.
-	profileOperation := operation == organizationProfileGet || operation == organizationProfileUpdate
+	// Organization profile and SiteRuntime operations take the authorization row
+	// before the credential lock, matching membership removal and token revocation.
+	profileOperation := operation == organizationProfileGet || operation == organizationProfileUpdate ||
+		operation == "site-runtime-list" || operation == "site-runtime-create" ||
+		operation == "site-runtime-get" || operation == "site-runtime-update"
 	auth, reject, err := readRequestPrincipal(ctx, tx, wire.request, !profileOperation)
 	if reject != nil || err != nil {
 		return reject, err
@@ -473,6 +479,52 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.assetPreview(id, r.Version, r.Variant)
 	case "asset-version-content":
 		response, err = s.assetVersion(id, request.(coreapi.GetAssetVersionContentRequestObject).Version, true)
+	case "site-runtime-list":
+		response, err = s.listOrganizationSiteRuntimes(id)
+	case "site-runtime-create":
+		response, err = s.createOrganizationSiteRuntime(id)
+	case "site-runtime-get":
+		switch req := request.(type) {
+		case string:
+			response, err = s.getOrganizationSiteRuntime(id, req)
+		case coreapi.GetOrganizationSiteRuntimeRequestObject:
+			response, err = s.getOrganizationSiteRuntime(id, req.RuntimeId)
+		default:
+			response = invalid("/runtimeId")
+		}
+	case "site-runtime-update":
+		switch req := request.(type) {
+		case string:
+			response, err = s.updateOrganizationSiteRuntime(id, req)
+		case coreapi.UpdateOrganizationSiteRuntimeRequestObject:
+			response, err = s.updateOrganizationSiteRuntime(id, req.RuntimeId)
+		default:
+			response = invalid("/runtimeId")
+		}
+	case "site-entrypoint-list":
+		response, err = s.listSiteEntrypoints(id)
+	case "site-entrypoint-create":
+		response, err = s.createSiteEntrypoint(id)
+	case "site-entrypoint-set-primary":
+		switch req := request.(type) {
+		case string:
+			response, err = s.setSitePrimaryEntrypoint(id, req)
+		case coreapi.SetSitePrimaryEntrypointRequestObject:
+			response, err = s.setSitePrimaryEntrypoint(id, req.EntrypointId)
+		default:
+			response = invalid("/entrypointId")
+		}
+	case "site-entrypoint-revoke":
+		switch req := request.(type) {
+		case string:
+			response, err = s.revokeSiteEntrypoint(id, req)
+		case coreapi.RevokeSiteEntrypointRequestObject:
+			response, err = s.revokeSiteEntrypoint(id, req.EntrypointId)
+		default:
+			response = invalid("/entrypointId")
+		}
+	case "site-slug-update":
+		response, err = s.updateSiteSlug(id)
 	default:
 		response, err = s.project(id, operation == "update")
 	}
@@ -489,6 +541,9 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		return nil, err
 	}
 	committed = true
+	for _, fn := range s.afterCommit {
+		fn()
+	}
 	return response, nil
 }
 

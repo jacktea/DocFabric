@@ -34,7 +34,7 @@ const (
 )
 
 type navigationEntrypoint struct {
-	id, site, host, basePath, rendererURL string
+	id, site, scheme, host, basePath, rendererURL string
 }
 
 type navigationResponse struct {
@@ -123,8 +123,9 @@ func (a *API) resolveEntrypoint(ctx context.Context, host string, request *http.
 		return nil, "", "", 0, false
 	}
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
-	rows, err := a.db.Query(ctx, `SELECT id,site_id,host,base_path,renderer_url FROM site_entrypoints
- WHERE host=$1 AND state='active' AND verified ORDER BY priority DESC,id`, host)
+	rows, err := a.db.Query(ctx, `SELECT e.id,e.site_id,e.scheme,e.host,e.base_path,COALESCE(NULLIF(r.internal_url,''),NULLIF(e.renderer_url,''),'')
+ FROM site_entrypoints e LEFT JOIN site_runtimes r ON r.id=e.runtime_id AND r.state='active'
+ WHERE e.host=$1 AND e.state='active' AND e.verified ORDER BY length(e.base_path) DESC,e.is_primary DESC,e.priority DESC,e.id COLLATE "C"`, host)
 	if err != nil {
 		navigationDebug("entrypoint-query", err)
 		return nil, "", "", 503, false
@@ -132,7 +133,7 @@ func (a *API) resolveEntrypoint(ctx context.Context, host string, request *http.
 	defer rows.Close()
 	for rows.Next() {
 		var entry navigationEntrypoint
-		if err := rows.Scan(&entry.id, &entry.site, &entry.host, &entry.basePath, &entry.rendererURL); err != nil {
+		if err := rows.Scan(&entry.id, &entry.site, &entry.scheme, &entry.host, &entry.basePath, &entry.rendererURL); err != nil {
 			navigationDebug("entrypoint-scan", err)
 			return nil, "", "", 503, false
 		}
@@ -327,9 +328,10 @@ func (a *API) followCrossSiteDocument(r *http.Request, entry *navigationEntrypoi
 		return navigationFailure(404)
 	}
 	var targetEntry navigationEntrypoint
-	err = a.db.QueryRow(ctx, `SELECT id,site_id,host,base_path,renderer_url FROM site_entrypoints
- WHERE site_id=$1 AND state='active' AND verified ORDER BY priority DESC,id LIMIT 1`, target.targetSite).
-		Scan(&targetEntry.id, &targetEntry.site, &targetEntry.host, &targetEntry.basePath, &targetEntry.rendererURL)
+	err = a.db.QueryRow(ctx, `SELECT e.id,e.site_id,e.scheme,e.host,e.base_path,COALESCE(NULLIF(r.internal_url,''),NULLIF(e.renderer_url,''),'')
+ FROM site_entrypoints e LEFT JOIN site_runtimes r ON r.id=e.runtime_id AND r.state='active'
+ WHERE e.site_id=$1 AND e.state='active' AND e.verified ORDER BY e.is_primary DESC,e.priority DESC,e.id COLLATE "C" LIMIT 1`, target.targetSite).
+		Scan(&targetEntry.id, &targetEntry.site, &targetEntry.scheme, &targetEntry.host, &targetEntry.basePath, &targetEntry.rendererURL)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return navigationFailure(404)
 	}
@@ -360,7 +362,11 @@ func (a *API) followCrossSiteDocument(r *http.Request, entry *navigationEntrypoi
 		navigationDebug("handoff-insert", err)
 		return navigationFailure(503)
 	}
-	location := "https://" + targetEntry.host + targetEntry.basePath + crossSiteManagedPrefix + "/arrive/" + rawTicket
+	scheme := targetEntry.scheme
+	if scheme == "" {
+		scheme = "https"
+	}
+	location := scheme + "://" + targetEntry.host + targetEntry.basePath + crossSiteManagedPrefix + "/arrive/" + rawTicket
 	return navigationRedirect(location)
 }
 

@@ -207,6 +207,13 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		{"DOCFABRIC_INLINE_DOCUMENT_LINKS", "maybe", "DOCFABRIC_INLINE_DOCUMENT_LINKS"},
 		{"DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS", "maybe", "DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"},
 		{"DOCFABRIC_OIDC_HTTP_TIMEOUT", "-1s", "DOCFABRIC_OIDC_HTTP_TIMEOUT"},
+		{"DOCFABRIC_RENDERER_PUBLIC_URL", "ftp://docs.example.test", "DOCFABRIC_RENDERER_PUBLIC_URL"},
+		{"DOCFABRIC_RENDERER_PUBLIC_URL", "https://docs.example.test?x=1", "DOCFABRIC_RENDERER_PUBLIC_URL"},
+		{"DOCFABRIC_RENDERER_INTERNAL_URL", "http://user:pass@127.0.0.1:4321", "DOCFABRIC_RENDERER_INTERNAL_URL"},
+		{"DOCFABRIC_RENDERER_ROUTING_MODE", "wildcard", "DOCFABRIC_RENDERER_ROUTING_MODE"},
+		{"DOCFABRIC_RENDERER_SECRET", "too-short", "DOCFABRIC_RENDERER_SECRET"},
+		{"DOCFABRIC_RENDERER_SECRET", "has whitespace secret 12345", "DOCFABRIC_RENDERER_SECRET"},
+		{"DOCFABRIC_RENDERER_ALLOW_LOOPBACK", "maybe", "DOCFABRIC_RENDERER_ALLOW_LOOPBACK"},
 	}
 	for _, tc := range cases {
 		e := validEnv()
@@ -219,5 +226,45 @@ func TestLoadConfigRejectsInvalidValues(t *testing.T) {
 		if !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("error %q does not name %s", err, tc.want)
 		}
+	}
+}
+
+func TestLoadConfigRendererSettings(t *testing.T) {
+	e := validEnv()
+	cfg, err := LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("default LoadConfig failed: %v", err)
+	}
+	if cfg.RendererRoutingMode != "path" || cfg.RendererPublicURL != "" || cfg.RendererInternalURL != "" || cfg.RendererSecret != "" || cfg.RendererAllowLoopback {
+		t.Fatalf("unexpected default renderer config: %+v", cfg)
+	}
+
+	e["DOCFABRIC_RENDERER_PUBLIC_URL"] = "HTTPS://Docs.Example.Test:8443/prefix/"
+	e["DOCFABRIC_RENDERER_INTERNAL_URL"] = "HTTP://Site-Renderer.Internal:4321/"
+	e["DOCFABRIC_RENDERER_ROUTING_MODE"] = "PATH"
+	e["DOCFABRIC_RENDERER_SECRET"] = "renderer-shared-secret-token-012345"
+	e["DOCFABRIC_RENDERER_ALLOW_LOOPBACK"] = "true"
+	cfg, err = LoadConfig(e.getenv)
+	if err != nil {
+		t.Fatalf("LoadConfig with renderer vars failed: %v", err)
+	}
+	if cfg.RendererPublicURL != "https://docs.example.test:8443/prefix" {
+		t.Errorf("RendererPublicURL = %q", cfg.RendererPublicURL)
+	}
+	if cfg.RendererInternalURL != "http://site-renderer.internal:4321" {
+		t.Errorf("RendererInternalURL = %q", cfg.RendererInternalURL)
+	}
+	if cfg.RendererRoutingMode != "path" || cfg.RendererSecret != "renderer-shared-secret-token-012345" || !cfg.RendererAllowLoopback {
+		t.Errorf("unexpected renderer settings: mode=%q allowLoopback=%v", cfg.RendererRoutingMode, cfg.RendererAllowLoopback)
+	}
+
+	// Subdomain mode must reject a public base URL carrying a base path prefix.
+	e["DOCFABRIC_RENDERER_ROUTING_MODE"] = "subdomain"
+	if _, err := LoadConfig(e.getenv); err == nil || !strings.Contains(err.Error(), "DOCFABRIC_RENDERER_PUBLIC_URL") {
+		t.Fatalf("expected subdomain base path rejection, got %v", err)
+	}
+	e["DOCFABRIC_RENDERER_PUBLIC_URL"] = "https://docs.example.test"
+	if cfg, err = LoadConfig(e.getenv); err != nil || cfg.RendererRoutingMode != "subdomain" {
+		t.Fatalf("subdomain root URL rejected: %v", err)
 	}
 }

@@ -15,6 +15,8 @@ function listIdentity(item) {
     item.publicationId ??
     item.revision ??
     item.version ??
+    item.runtimeId ??
+    item.entrypointId ??
     item.siteId ??
     item.assetId ??
     item.snippetId ??
@@ -359,6 +361,8 @@ export function checkResponseSemantics(operation, status, input) {
         "saveSnippetDraft",
         "approveSnippetRevision",
         "archiveSnippet",
+        "updateOrganizationSiteRuntime",
+        "updateSiteSlug",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -531,6 +535,47 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
   if (response.status === 428 && request.headers?.["if-match"] !== undefined)
     errors.push("428 requires missing If-Match");
   if (response.status < 400) {
+    if (
+      [
+        "listOrganizationSiteRuntimes",
+        "createOrganizationSiteRuntime",
+        "getOrganizationSiteRuntime",
+        "updateOrganizationSiteRuntime",
+        "checkOrganizationSiteRuntimeHealth",
+      ].includes(operationId) &&
+      body.organizationId !== request.path?.organizationId
+    )
+      errors.push("SiteRuntime Organization mismatch");
+    if (
+      [
+        "getOrganizationSiteRuntime",
+        "updateOrganizationSiteRuntime",
+        "checkOrganizationSiteRuntimeHealth",
+      ].includes(operationId) &&
+      body.runtimeId !== request.path?.runtimeId
+    )
+      errors.push("SiteRuntime identity mismatch");
+    if (
+      [
+        "listSiteEntrypoints",
+        "createSiteEntrypoint",
+        "verifySiteEntrypoint",
+        "setSitePrimaryEntrypoint",
+        "revokeSiteEntrypoint",
+        "updateSiteSlug",
+      ].includes(operationId) &&
+      body.siteId !== request.path?.siteId
+    )
+      errors.push("SiteEntrypoint Site mismatch");
+    if (
+      [
+        "verifySiteEntrypoint",
+        "setSitePrimaryEntrypoint",
+        "revokeSiteEntrypoint",
+      ].includes(operationId) &&
+      body.entrypointId !== request.path?.entrypointId
+    )
+      errors.push("SiteEntrypoint identity mismatch");
     if (
       ["getOrganizationProfile", "updateOrganizationProfile"].includes(
         operationId,

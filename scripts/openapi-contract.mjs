@@ -307,6 +307,43 @@ export const routes = {
     "/organizations/{organizationId}/api-tokens/{tokenId}",
     "delete",
   ],
+  // P3-T020 Organization SiteRuntimes, Site Entrypoints/Slug and internal resolve.
+  listOrganizationSiteRuntimes: [
+    "/organizations/{organizationId}/site-runtimes",
+    "get",
+  ],
+  createOrganizationSiteRuntime: [
+    "/organizations/{organizationId}/site-runtimes",
+    "post",
+  ],
+  getOrganizationSiteRuntime: [
+    "/organizations/{organizationId}/site-runtimes/{runtimeId}",
+    "get",
+  ],
+  updateOrganizationSiteRuntime: [
+    "/organizations/{organizationId}/site-runtimes/{runtimeId}",
+    "patch",
+  ],
+  checkOrganizationSiteRuntimeHealth: [
+    "/organizations/{organizationId}/site-runtimes/{runtimeId}/health-check",
+    "post",
+  ],
+  listSiteEntrypoints: ["/sites/{siteId}/entrypoints", "get"],
+  createSiteEntrypoint: ["/sites/{siteId}/entrypoints", "post"],
+  verifySiteEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/verify",
+    "post",
+  ],
+  setSitePrimaryEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/set-primary",
+    "post",
+  ],
+  revokeSiteEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/revoke",
+    "post",
+  ],
+  updateSiteSlug: ["/sites/{siteId}/slug", "patch"],
+  resolveRuntimeEntrypoint: ["/internal/runtime/resolve", "get"],
   loginWithPassword: ["/auth/login", "post"],
   selectLoginOrganization: ["/auth/login/organization", "post"],
   listAuthOrganizations: ["/auth/organizations", "get"],
@@ -358,6 +395,7 @@ const privateReaderWriteOperations = new Set([
   "recordSitePageView",
   "submitSiteFeedback",
 ]);
+const rendererTokenOperations = new Set(["resolveRuntimeEntrypoint"]);
 
 /** @param {any} value @param {(value:any)=>void} visit */
 function walk(value, visit) {
@@ -439,6 +477,13 @@ export async function loadOpenAPI(
             JSON.stringify([{ bearerAuth: [] }, { cookieAuth: [] }]),
           `${op.operationId} must accept bearerAuth or cookieAuth`,
         );
+      } else if (rendererTokenOperations.has(op.operationId)) {
+        assert(
+          method === "get" &&
+            JSON.stringify(op.security) ===
+              JSON.stringify([{ rendererTokenAuth: [] }]),
+          `${op.operationId} must require rendererTokenAuth`,
+        );
       } else if (op.security !== undefined) {
         assert(false, "No anonymous operation override");
       }
@@ -471,7 +516,9 @@ export async function loadOpenAPI(
         // declares 401, and the callback declares its 403 assertion errors.
         ...(identityAuth || (publicReader && !privateReader)
           ? []
-          : ["401", "403"]),
+          : rendererTokenOperations.has(op.operationId)
+            ? ["401", "404"]
+            : ["401", "403"]),
         ...(pathName.includes("{") ? ["404"] : []),
         ...(method !== "get" && !privateReader ? ["422"] : []),
         ...((["put", "patch"].includes(method) &&

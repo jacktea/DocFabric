@@ -221,7 +221,18 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		CookieSecure:   cfg.SessionCookieSecure,
 		HTTPTimeout:    cfg.OIDCHTTPTimeout,
 		ConsoleOrigins: cfg.ConsoleOrigins,
+	}).WithRenderer(core.RendererConfig{
+		PublicURL:     cfg.RendererPublicURL,
+		InternalURL:   cfg.RendererInternalURL,
+		RoutingMode:   cfg.RendererRoutingMode,
+		Secret:        cfg.RendererSecret,
+		AllowLoopback: cfg.RendererAllowLoopback,
 	})
+	if err := coreInstance.SyncBootstrapSiteRuntimes(ctx); err != nil {
+		_ = listener.Close()
+		pool.Close()
+		return fmt.Errorf("sync bootstrap site runtimes: %w", err)
+	}
 	httpServer := &http.Server{
 		Handler:           NewRouter(pool, coreInstance, store),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,

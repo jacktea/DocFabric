@@ -1,5 +1,21 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T020 — SiteRuntime, managed SiteEntrypoints and internal runtime resolution (0.72.0)
+
+See [ADR-053](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md). OpenAPI `0.72.0` adds Organization-scoped `SiteRuntime` administration (`listOrganizationSiteRuntimes`, `createOrganizationSiteRuntime`, `getOrganizationSiteRuntime`, `updateOrganizationSiteRuntime`, `checkOrganizationSiteRuntimeHealth`), Site-scoped `SiteEntrypoint` and readable `slug` management (`listSiteEntrypoints`, `createSiteEntrypoint`, `verifySiteEntrypoint`, `setSitePrimaryEntrypoint`, `revokeSiteEntrypoint`, `updateSiteSlug`), Additive read-model fields on `Site` (`slug`, `primaryEntrypoint`, `servingReady`), and the internal routing resolution endpoint `GET /internal/runtime/resolve` (`resolveRuntimeEntrypoint`).
+
+1. **Organization-scoped SiteRuntimes (`rt_...`)**:
+   - Organization members may list/read runtimes; non-administrators receive `internalUrl: null` to protect internal topology.
+   - Only Organization administrators may create (`Idempotency-Key`, 24h) or patch (`If-Match` strong ETag, 412/428) runtimes. Disabling the sole active default runtime when active sites rely on it is rejected with 409 `DEFAULT_RUNTIME_REQUIRED`.
+   - `internalUrl` accepts `http`/`https` without userinfo/query/fragment; SSRF checks reject unspecified, link-local / cloud metadata (`169.254.0.0/16`, `fe80::/10`, `metadata.google.internal`), multicast and (unless `DOCFABRIC_RENDERER_ALLOW_LOOPBACK=true`) loopback targets before connecting and never follow HTTP redirects during `/_healthz` probes or `/_internal/invalidate` pushes.
+2. **Site-scoped Entrypoints (`ept_...`) and Organization-unique `slug`**:
+   - Creating a Site allocates an Organization-unique `slug` (`^[a-z0-9]+(-[a-z0-9]+)*$`) and, when an active default `managed_multi_site` runtime exists, creates an active verified primary `managed_default` entrypoint.
+   - `site_entrypoints` preserves migration `0045` anti-takeover immutability (`DELETE` and `(id, site_id, host, base_path, created_at)` edits forbidden). Attempting to bind an already claimed or revoked `(host, base_path)` returns 409 `ENTRYPOINT_CONFLICT`. Revocation is irreversible (`state='revoked'`, `is_primary=false`). Only `active` and `verified` entrypoints may be set primary (atomic partial unique index per Site).
+   - `PATCH /sites/{siteId}/slug` requires `If-Match`, enforces Organization uniqueness (409 `SITE_SLUG_EXISTS`), optionally provisions a new `managed_default` entrypoint and revokes the old `managed_default` entrypoint, and never rewrites historical `publications`.
+3. **Internal Runtime Resolution (`rendererTokenAuth`)**:
+   - `GET /api/v1/internal/runtime/resolve?host=...&path=...` authenticates exclusively via `X-DocFabric-Renderer-Token` (`DOCFABRIC_RENDERER_SECRET`); anonymous, Bearer or browser session calls fail with 401.
+   - Returns only active verified entrypoint routing metadata and exact activation head pointers (`servingState`, `accessMode`, `activePublicationId`, `activeBuildId`, `mountPrefix`, `canonicalBaseUrl`); never returns drafts, titles or document content.
+
 ## P4-T003 — Admin Workspace Content Search (0.25.0)
 
 See [ADR-030](../docs/adr/ADR-030-search-projection-isolation.md). `GET /projects/{projectId}/search` delivers project-scoped administrative content search across all four editorial states (`draft`, `in_review`, `approved`, `archived`) with query-time Core permission trimming.

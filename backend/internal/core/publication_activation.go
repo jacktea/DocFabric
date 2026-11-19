@@ -262,6 +262,9 @@ func (s *projectSession) switchActivation(site, build, mode string, h activation
 	}
 	var out map[string]any
 	err = json.Unmarshal(raw, &out)
+	if err == nil {
+		s.scheduleSiteInvalidation(site, "publication-activate")
+	}
 	return out, err
 }
 func (s *projectSession) activatePublication(site, build string) (*projectResponse, error) {

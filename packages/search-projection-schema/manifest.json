@@ -209,6 +209,11 @@
           "reason": "Site 配置属于读者投影域，不改变管理可检索内容。"
         },
         {
+          "kind": "site_entrypoint",
+          "role": "irrelevant",
+          "reason": "站点访问入口是路由绑定元数据，不改变管理端可检索内容。"
+        },
+        {
           "kind": "site_pins",
           "role": "irrelevant",
           "reason": "项目总览置顶是 UI 偏好，不是检索内容。"
@@ -580,6 +585,11 @@
           "kind": "site",
           "role": "irrelevant",
           "reason": "Site 名称/访问模式变更由快照与 serving 状态承载，不改变已激活内容。"
+        },
+        {
+          "kind": "site_entrypoint",
+          "role": "irrelevant",
+          "reason": "站点访问入口是路由绑定元数据，不改变已激活发布内容与读者索引。"
         },
         {
           "kind": "site_pins",

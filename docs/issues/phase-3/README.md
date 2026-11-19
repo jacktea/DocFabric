@@ -51,3 +51,16 @@ Reader & Publishing Acceptance
 - [P3-T019](P3-T019.md)：作者入口与端到端联合验收，Done / self_review_passed（自审），见[证据](../evidence/P3-T019.md)。
 
 ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解析与受控 Reader 导航；P3-T019 已交付作者入口（OpenAPI 0.64.0 / 172 操作、`EditorialKDoc` 联合 V1／V2、`DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` 默认关闭的写入开关、联合权限选择读、真实两站与停写回退联合验收）；P3-E04 全部交付，未 push／merge／deploy。
+
+## P3-E05
+
+### 统一站点渲染运行时、受管访问入口与后台直达闭环（2026-11-19，进行中）
+
+[统一站点运行时 Spec](../../design/site-runtime-and-entrypoints-spec.md) · [ADR-053](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md) · [实施计划](../../plans/site-runtime-delivery-plan.md)。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+
+- [P3-T020](P3-T020.md)：站点运行时（`SiteRuntime`）与受管入口契约、迁移与 Core API（Stage A），Done / `self_review_passed`（自审；OpenAPI `0.72.0` / 187 操作、迁移 `0052` / 130 表、Core `SiteRuntime`/`SiteEntrypoint`/`resolve` 与异步失效推送）
+- [P3-T021](P3-T021.md)：`site-renderer` 升级为无状态多站点统一运行时与不可变缓存（Stage B-1），Planned（下一可执行候选）
+- [P3-T022](P3-T022.md)：读者端全链路同源网关与受限站点本地账号登录（Stage B-2），Planned
+- [P3-T023](P3-T023.md)：管理端组织设置：站点渲染器（Site Runtimes）管理与健康诊断（Stage C-1），Planned
+- [P3-T024](P3-T024.md)：管理端站点域名入口配置与全链路「访问真实站点」直达闭环（Stage C-2），Planned
+- [P3-T025](P3-T025.md)：统一站点运行时全栈联合验收、本地工作流与文档收口（Stage D），Planned

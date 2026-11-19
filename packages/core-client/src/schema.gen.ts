@@ -2642,6 +2642,219 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/organizations/{organizationId}/site-runtimes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List SiteRuntimes configured for an Organization
+     * @description Active Organization members may read configured rendering runtimes. Non-administrators receive `internalUrl: null` to protect internal topology; only Organization administrators see `internalUrl`.
+     */
+    get: operations["listOrganizationSiteRuntimes"];
+    put?: never;
+    /**
+     * Create a SiteRuntime for an Organization
+     * @description Requires Organization administrator role and Idempotency-Key (24h). Validates `publicBaseUrl` and applies SSRF checks to `internalUrl` when provided. Setting `isDefault: true` atomically clears any previous default runtime in the Organization.
+     */
+    post: operations["createOrganizationSiteRuntime"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/organizations/{organizationId}/site-runtimes/{runtimeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    /**
+     * Read one Organization SiteRuntime
+     * @description Active Organization members may read one runtime with strong ETag. `internalUrl` is masked as null for non-administrators.
+     */
+    get: operations["getOrganizationSiteRuntime"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update an Organization SiteRuntime
+     * @description Requires Organization administrator role and exact If-Match strong ETag. Protects against disabling the sole active default runtime when sites depend on it without replacement (`DEFAULT_RUNTIME_REQUIRED`). Never rewrites historical Publications.
+     */
+    patch: operations["updateOrganizationSiteRuntime"];
+    trace?: never;
+  };
+  "/organizations/{organizationId}/site-runtimes/{runtimeId}/health-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Probe health of a configured SiteRuntime
+     * @description Organization administrators or Project members with Site management permissions may trigger an SSRF-validated `/_healthz` probe without following redirects. Never leaks `internalUrl` to non-administrators.
+     */
+    post: operations["checkOrganizationSiteRuntimeHealth"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    /**
+     * List entrypoints bound to a Site
+     * @description Project members may inspect all active, pending and revoked entrypoints ordered by `isPrimary DESC, priority DESC, createdAt ASC`.
+     */
+    get: operations["listSiteEntrypoints"];
+    put?: never;
+    /**
+     * Register a new entrypoint for a Site
+     * @description Project administrator or admitted Site owner only; frozen when Project or Site is archived. Requires Idempotency-Key. Rejects any `(host, basePath)` already claimed by another active or revoked row to prevent domain takeover (`ENTRYPOINT_CONFLICT`).
+     */
+    post: operations["createSiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints/{entrypointId}/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Verify a Site entrypoint
+     * @description Project administrator or Site owner only; frozen on archive. Supports `manual_attest` or SSRF-safe `http_challenge` against `/.well-known/docfabric-verify`.
+     */
+    post: operations["verifySiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints/{entrypointId}/set-primary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Promote an active verified entrypoint to primary
+     * @description Project administrator or Site owner only; frozen on archive. Requires an active, verified entrypoint and atomically swaps `isPrimary` within one transaction.
+     */
+    post: operations["setSitePrimaryEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/entrypoints/{entrypointId}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Irreversibly revoke a Site entrypoint
+     * @description Project administrator or Site owner only; frozen on archive. Marks the entrypoint `revoked` in place and retains the `(host, basePath)` lock to prevent domain takeover.
+     */
+    post: operations["revokeSiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sites/{siteId}/slug": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update a Site Organization-unique readable slug
+     * @description Project administrator or Site owner only; requires If-Match strong ETag and is frozen on archive. Enforces Organization-wide slug uniqueness and optionally provisions a new `managed_default` entrypoint while irreversibly revoking the old `managed_default` entrypoint. Never modifies historical Publications.
+     */
+    patch: operations["updateSiteSlug"];
+    trace?: never;
+  };
+  "/internal/runtime/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Internal read-only runtime routing resolution
+     * @description Internal multi-site renderer endpoint authenticated solely via `X-DocFabric-Renderer-Token` matching `DOCFABRIC_RENDERER_SECRET`. Resolves normalized `(host, path)` to active verified entrypoint routing metadata and exact activation head pointers, without disclosing drafts or document content.
+     */
+    get: operations["resolveRuntimeEntrypoint"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4417,6 +4630,9 @@ export interface components {
       servingState: components["schemas"]["ServingState"];
       currentPublicationId: components["schemas"]["NullableId"];
       currentSnapshotNo?: number | null;
+      slug?: components["schemas"]["SiteSlug"];
+      primaryEntrypoint?: components["schemas"]["SiteEntrypointSummary"] | null;
+      servingReady?: boolean;
       draft: components["schemas"]["SiteDraft"];
       authorization: components["schemas"]["AuthorizationContext"];
     };
@@ -5830,6 +6046,215 @@ export interface components {
       code: "ANALYTICS_UNAVAILABLE";
       traceId: components["schemas"]["Id"];
     };
+    SiteSlug: string;
+    /** @enum {string} */
+    SiteRuntimeKind: "managed_multi_site" | "external_static";
+    /** @enum {string} */
+    SiteRuntimeRoutingMode: "path" | "subdomain";
+    /** @enum {string} */
+    SiteRuntimeState: "active" | "disabled";
+    /** @enum {string} */
+    SiteEntrypointKind: "managed_default" | "custom_domain" | "external";
+    /** @enum {string} */
+    SiteEntrypointScheme: "http" | "https";
+    /** @enum {string} */
+    SiteEntrypointState: "active" | "revoked";
+    /** @enum {string} */
+    SiteRuntimeHealthStatus: "healthy" | "unhealthy" | "external";
+    SiteEntrypointSummary: {
+      entrypointId: components["schemas"]["Id"];
+      url: string;
+      scheme: components["schemas"]["SiteEntrypointScheme"];
+      host: string;
+      basePath: string;
+      kind: components["schemas"]["SiteEntrypointKind"];
+      runtimeId: components["schemas"]["NullableId"];
+      runtimeName: string | null;
+      runtimeKind: components["schemas"]["SiteRuntimeKind"] | null;
+      verified: boolean;
+    };
+    SiteRuntime: {
+      runtimeId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      name: string;
+      kind: components["schemas"]["SiteRuntimeKind"];
+      publicBaseUrl: components["schemas"]["AbsoluteUrl"];
+      routingMode: components["schemas"]["SiteRuntimeRoutingMode"];
+      internalUrl: components["schemas"]["AbsoluteUrl"] | null;
+      isDefault: boolean;
+      state: components["schemas"]["SiteRuntimeState"];
+      siteCount: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    SiteRuntimeList: {
+      organizationId: components["schemas"]["Id"];
+      items: components["schemas"]["SiteRuntime"][];
+    };
+    CreateSiteRuntime: {
+      name: string;
+      kind: components["schemas"]["SiteRuntimeKind"];
+      publicBaseUrl: components["schemas"]["AbsoluteUrl"];
+      routingMode?: components["schemas"]["SiteRuntimeRoutingMode"];
+      internalUrl?: components["schemas"]["AbsoluteUrl"] | null;
+      isDefault?: boolean;
+    };
+    UpdateSiteRuntime: {
+      name?: string;
+      publicBaseUrl?: components["schemas"]["AbsoluteUrl"];
+      routingMode?: components["schemas"]["SiteRuntimeRoutingMode"];
+      internalUrl?: components["schemas"]["AbsoluteUrl"] | null;
+      isDefault?: boolean;
+      state?: components["schemas"]["SiteRuntimeState"];
+    };
+    SiteRuntimeHealthResult: {
+      runtimeId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      status: components["schemas"]["SiteRuntimeHealthStatus"];
+      latencyMs: number | null;
+      rendererMode: string | null;
+      version: string | null;
+      /** Format: date-time */
+      checkedAt: string;
+      diagnosticCode: string | null;
+    };
+    SiteEntrypoint: {
+      entrypointId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      kind: components["schemas"]["SiteEntrypointKind"];
+      scheme: components["schemas"]["SiteEntrypointScheme"];
+      host: string;
+      basePath: string;
+      url: string;
+      runtimeId: components["schemas"]["NullableId"];
+      runtimeName: string | null;
+      runtimeKind: components["schemas"]["SiteRuntimeKind"] | null;
+      runtimeState: components["schemas"]["SiteRuntimeState"] | null;
+      priority: number;
+      verified: boolean;
+      isPrimary: boolean;
+      state: components["schemas"]["SiteEntrypointState"];
+      verificationToken: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      verifiedAt: string | null;
+      revokedAt: string | null;
+    };
+    SiteEntrypointList: {
+      siteId: components["schemas"]["Id"];
+      projectId: components["schemas"]["Id"];
+      siteSlug: components["schemas"]["SiteSlug"];
+      items: components["schemas"]["SiteEntrypoint"][];
+    };
+    CreateSiteEntrypoint: {
+      kind: components["schemas"]["SiteEntrypointKind"];
+      runtimeId?: components["schemas"]["NullableId"];
+      scheme?: components["schemas"]["SiteEntrypointScheme"];
+      host?: string;
+      basePath?: string;
+      priority?: number;
+      setAsPrimary?: boolean;
+    };
+    VerifySiteEntrypoint: {
+      /** @enum {string} */
+      mode: "manual_attest" | "http_challenge";
+    };
+    RevokeSiteEntrypoint: {
+      /** @constant */
+      confirmed: true;
+    };
+    UpdateSiteSlug: {
+      slug: components["schemas"]["SiteSlug"];
+      syncDefaultEntrypoint?: boolean;
+    };
+    RuntimeEntrypointResolution: {
+      /** @constant */
+      matched: true;
+      entrypointId: components["schemas"]["Id"];
+      siteId: components["schemas"]["Id"];
+      organizationId: components["schemas"]["Id"];
+      mountPrefix: string;
+      servingState: components["schemas"]["ServingState"];
+      /** @enum {string} */
+      accessMode: "public" | "restricted";
+      activePublicationId: components["schemas"]["NullableId"];
+      activeBuildId: components["schemas"]["NullableId"];
+      canonicalBaseUrl: string;
+    };
+    DefaultRuntimeRequiredProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:default-runtime-required";
+      /** @constant */
+      title: "Default site runtime required";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "DEFAULT_RUNTIME_REQUIRED";
+      traceId: components["schemas"]["Id"];
+    };
+    EntrypointConflictProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-conflict";
+      /** @constant */
+      title: "Site entrypoint already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_CONFLICT";
+      traceId: components["schemas"]["Id"];
+    };
+    EntrypointRevokedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-revoked";
+      /** @constant */
+      title: "Site entrypoint is revoked";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_REVOKED";
+      traceId: components["schemas"]["Id"];
+    };
+    EntrypointNotVerifiedProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:entrypoint-not-verified";
+      /** @constant */
+      title: "Site entrypoint is not verified";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "ENTRYPOINT_NOT_VERIFIED";
+      traceId: components["schemas"]["Id"];
+    };
+    SiteSlugExistsProblem: {
+      /** @constant */
+      type: "urn:docfabric:problem:site-slug-exists";
+      /** @constant */
+      title: "Site slug already exists";
+      /** @constant */
+      status: 409;
+      /** @constant */
+      code: "SITE_SLUG_EXISTS";
+      traceId: components["schemas"]["Id"];
+    };
+    SiteEntrypointCreateConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["KeyReusedProblem"]
+      | components["schemas"]["KeyPendingProblem"]
+      | components["schemas"]["EntrypointConflictProblem"];
+    SiteEntrypointVerifyConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EntrypointRevokedProblem"];
+    SiteEntrypointPrimaryConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["EntrypointRevokedProblem"]
+      | components["schemas"]["EntrypointNotVerifiedProblem"];
+    SiteSlugConflictProblem:
+      | components["schemas"]["ArchivedProblem"]
+      | components["schemas"]["SiteSlugExistsProblem"]
+      | components["schemas"]["EntrypointConflictProblem"];
     /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
     KDoc_id: string;
     KDoc_block:
@@ -6875,6 +7300,66 @@ export interface components {
         "application/problem+json": components["schemas"]["StorageUnavailableProblem"];
       };
     };
+    /** @description Missing or invalid internal renderer token; no object information. */
+    RendererUnauthenticated: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["UnauthenticatedProblem"];
+      };
+    };
+    /** @description SiteRuntime state conflict; no mutation. */
+    SiteRuntimeConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["DefaultRuntimeRequiredProblem"];
+      };
+    };
+    /** @description Archive, idempotency or domain-conflict rejection; no mutation. */
+    SiteEntrypointCreateConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointCreateConflictProblem"];
+      };
+    };
+    /** @description Archive or revoked entrypoint rejection; no mutation. */
+    SiteEntrypointVerifyConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointVerifyConflictProblem"];
+      };
+    };
+    /** @description Archive, revoked or unverified entrypoint rejection; no mutation. */
+    SiteEntrypointPrimaryConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteEntrypointPrimaryConflictProblem"];
+      };
+    };
+    /** @description Archive, duplicate Organization slug or entrypoint takeover conflict; no mutation. */
+    SiteSlugConflict: {
+      headers: {
+        "Cache-Control": components["headers"]["CacheControl"];
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["SiteSlugConflictProblem"];
+      };
+    };
   };
   parameters: {
     SnippetId: components["schemas"]["Id"];
@@ -6892,6 +7377,8 @@ export interface components {
     IdempotencyKey: string;
     ProjectId: components["schemas"]["Id"];
     OrganizationId: components["schemas"]["Id"];
+    RuntimeId: components["schemas"]["Id"];
+    EntrypointId: components["schemas"]["Id"];
     UserId: components["schemas"]["Id"];
     ApiTokenId: components["schemas"]["Id"];
     TeamId: components["schemas"]["Id"];
@@ -13335,6 +13822,400 @@ export interface operations {
       401: components["responses"]["Unauthenticated"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  listOrganizationSiteRuntimes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SiteRuntimes for this Organization */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRuntimeList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createOrganizationSiteRuntime: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSiteRuntime"];
+      };
+    };
+    responses: {
+      /** @description SiteRuntime created or replayed */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRuntime"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["IdempotencyRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  getOrganizationSiteRuntime: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SiteRuntime representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRuntime"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateOrganizationSiteRuntime: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSiteRuntime"];
+      };
+    };
+    responses: {
+      /** @description SiteRuntime updated */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRuntime"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteRuntimeConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  checkOrganizationSiteRuntimeHealth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        organizationId: components["parameters"]["OrganizationId"];
+        runtimeId: components["parameters"]["RuntimeId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Health probe result */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteRuntimeHealthResult"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  listSiteEntrypoints: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Site entrypoints */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypointList"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  createSiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Required for every POST; client-generated key for one intent, scoped to principal/method/path/query. Success retained 24 hours. See PROTOCOL.md. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateSiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Entrypoint created or replayed */
+      201: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointCreateConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  verifySiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VerifySiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Entrypoint verification result */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointVerifyConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  setSitePrimaryEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Updated primary entrypoint */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteEntrypointPrimaryConflict"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  revokeSiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RevokeSiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Revoked entrypoint */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  updateSiteSlug: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path: {
+        siteId: components["schemas"]["Id"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSiteSlug"];
+      };
+    };
+    responses: {
+      /** @description Updated Site representation */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Site"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["SiteSlugConflict"];
+      412: components["responses"]["MetadataPreconditionFailed"];
+      422: components["responses"]["Invalid"];
+      428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  resolveRuntimeEntrypoint: {
+    parameters: {
+      query: {
+        host: string;
+        path: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Matched entrypoint routing and active head pointers */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuntimeEntrypointResolution"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["RendererUnauthenticated"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["Invalid"];
     };
   };
   followCrossSiteDocumentLink: {

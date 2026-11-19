@@ -140,6 +140,24 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			(r.Method == "GET" || r.Method == "POST")
 		organizationApiToken := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "api-tokens" &&
 			r.Method == "DELETE"
+		// P3-T020 Organization-scoped SiteRuntimes, Site entrypoints/slug and internal runtime resolve.
+		siteRuntimes := len(segment) == 3 && segment[0] == "organizations" && segment[2] == "site-runtimes" &&
+			(r.Method == "GET" || r.Method == "POST")
+		siteRuntimeSingle := len(segment) == 4 && segment[0] == "organizations" && segment[2] == "site-runtimes" &&
+			(r.Method == "GET" || r.Method == "PATCH")
+		siteRuntimeHealthCheck := len(segment) == 5 && segment[0] == "organizations" && segment[2] == "site-runtimes" &&
+			segment[4] == "health-check" && r.Method == "POST"
+		siteEntrypoints := len(segment) == 3 && segment[0] == "sites" && segment[2] == "entrypoints" &&
+			(r.Method == "GET" || r.Method == "POST")
+		siteEntrypointVerify := len(segment) == 5 && segment[0] == "sites" && segment[2] == "entrypoints" &&
+			segment[4] == "verify" && r.Method == "POST"
+		siteEntrypointSetPrimary := len(segment) == 5 && segment[0] == "sites" && segment[2] == "entrypoints" &&
+			segment[4] == "set-primary" && r.Method == "POST"
+		siteEntrypointRevoke := len(segment) == 5 && segment[0] == "sites" && segment[2] == "entrypoints" &&
+			segment[4] == "revoke" && r.Method == "POST"
+		siteSlugUpdate := len(segment) == 3 && segment[0] == "sites" && segment[2] == "slug" &&
+			r.Method == "PATCH"
+		runtimeResolve := path == "/internal/runtime/resolve" && r.Method == "GET"
 		permissionExplain := len(segment) == 4 && segment[0] == "projects" && segment[2] == "permissions" &&
 			segment[3] == "explain" && r.Method == "GET"
 		// P7-T003 Organization identity: management routes carry the usual
@@ -211,11 +229,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
 			organizationProfile || organizationMembers || organizationMember || organizationMemberReset ||
 			organizationApiTokens || organizationApiToken || permissionExplain ||
+			siteRuntimes || siteRuntimeSingle || siteRuntimeHealthCheck ||
+			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteSlugUpdate ||
+			runtimeResolve ||
 			authAuthorize || authCallback || authSession || authLogout ||
 			authLogin || authSelectOrganization || authOrganizations || authSwitchOrganization || authChangePassword ||
 			collection && (r.Method == "GET" || r.Method == "POST") ||
 			single && (r.Method == "GET" || r.Method == "PATCH")) {
 			a.pendingHandler(w, r, fallback)
+			return
+		}
+		if runtimeResolve {
+			a.runtimeResolveHTTP(w, r)
 			return
 		}
 		if authAuthorize || authCallback || authSession || authLogout || authLogin || authSelectOrganization {
@@ -228,7 +253,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		// uploads carry base64 content, so their transport cap sits above the
 		// contract's 8 MiB decoded maximum; every other body stays at 1 MiB.
 		if r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
-			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive {
+			if startAssetCleanup || projectArchive || spaceArchive || snippetArchive || faqCategoryArchive || apiDefinitionArchive || siteRuntimeHealthCheck || siteEntrypointSetPrimary {
 				if body, _ := io.LimitReader(r.Body, 1).Read(make([]byte, 1)); body > 0 {
 					_ = problem("MALFORMED_REQUEST").write(w)
 					return
@@ -433,6 +458,60 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			response, err = a.projectOperation(ctx, op, segment[1], request)
 			if err == nil {
 				err = response.write(w)
+			}
+		case siteRuntimes || siteRuntimeSingle || siteRuntimeHealthCheck ||
+			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteSlugUpdate:
+			switch {
+			case siteRuntimeHealthCheck:
+				result, e := a.CheckOrganizationSiteRuntimeHealth(ctx, coreapi.CheckOrganizationSiteRuntimeHealthRequestObject{
+					OrganizationId: segment[1],
+					RuntimeId:      segment[3],
+				})
+				err = e
+				if err == nil {
+					err = result.VisitCheckOrganizationSiteRuntimeHealthResponse(w)
+				}
+			case siteEntrypointVerify:
+				result, e := a.VerifySiteEntrypoint(ctx, coreapi.VerifySiteEntrypointRequestObject{
+					SiteId:       segment[1],
+					EntrypointId: segment[3],
+				})
+				err = e
+				if err == nil {
+					err = result.VisitVerifySiteEntrypointResponse(w)
+				}
+			default:
+				var op string
+				var request any
+				switch {
+				case siteRuntimes && r.Method == "GET":
+					op = "site-runtime-list"
+				case siteRuntimes && r.Method == "POST":
+					op = "site-runtime-create"
+				case siteRuntimeSingle && r.Method == "GET":
+					op = "site-runtime-get"
+					request = segment[3]
+				case siteRuntimeSingle && r.Method == "PATCH":
+					op = "site-runtime-update"
+					request = segment[3]
+				case siteEntrypoints && r.Method == "GET":
+					op = "site-entrypoint-list"
+				case siteEntrypoints && r.Method == "POST":
+					op = "site-entrypoint-create"
+				case siteEntrypointSetPrimary:
+					op = "site-entrypoint-set-primary"
+					request = segment[3]
+				case siteEntrypointRevoke:
+					op = "site-entrypoint-revoke"
+					request = segment[3]
+				case siteSlugUpdate:
+					op = "site-slug-update"
+				}
+				var response *projectResponse
+				response, err = a.projectOperation(ctx, op, segment[1], request)
+				if err == nil {
+					err = response.write(w)
+				}
 			}
 		case authOrganizations || authSwitchOrganization || authChangePassword:
 			op := "auth-organizations"
@@ -950,9 +1029,10 @@ type projectResponse struct {
 	etag   string
 	// location and setCookie support the OIDC redirect, session login/rotation
 	// and logout responses (P7-T003/P7-T008).
-	location   string
-	setCookie  []string
-	retryAfter int
+	location          string
+	setCookie         []string
+	retryAfter        int
+	noWWWAuthenticate bool
 }
 
 func (p *projectResponse) VisitLoginWithPasswordResponse(w http.ResponseWriter) error {
@@ -1057,7 +1137,7 @@ func (p *projectResponse) write(w http.ResponseWriter) error {
 		media = "application/problem+json"
 	}
 	w.Header().Set("Content-Type", media)
-	if p.status == 401 {
+	if p.status == 401 && !p.noWWWAuthenticate {
 		w.Header().Set("WWW-Authenticate", "Bearer")
 	}
 	if p.etag != "" {
@@ -1295,6 +1375,12 @@ func problem(code string) *projectResponse {
 		"SELF_PASSWORD_RESET":                {409, "Use self-service password change", "self-password-reset"},
 		"ORGANIZATION_SWITCH_REQUIRES_LOGIN": {409, "Re-authentication required", "organization-switch-requires-login"},
 		"OWNER_NOT_MEMBER":                   {409, "Token owner is not a member", "owner-not-member"},
+		// P3-T020 SiteRuntime, SiteEntrypoint and Site slug conflicts (ADR-053).
+		"DEFAULT_RUNTIME_REQUIRED": {409, "Default site runtime required", "default-runtime-required"},
+		"ENTRYPOINT_CONFLICT":      {409, "Site entrypoint already exists", "entrypoint-conflict"},
+		"ENTRYPOINT_REVOKED":       {409, "Site entrypoint is revoked", "entrypoint-revoked"},
+		"ENTRYPOINT_NOT_VERIFIED":  {409, "Site entrypoint is not verified", "entrypoint-not-verified"},
+		"SITE_SLUG_EXISTS":         {409, "Site slug already exists", "site-slug-exists"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}
@@ -1481,5 +1567,41 @@ func (p *projectResponse) VisitRollbackSitePublicationResponse(w http.ResponseWr
 	return p.write(w)
 }
 func (p *projectResponse) VisitDeactivateSiteResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListOrganizationSiteRuntimesResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitGetOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateOrganizationSiteRuntimeResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCheckOrganizationSiteRuntimeHealthResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitListSiteEntrypointsResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateSiteEntrypointResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitVerifySiteEntrypointResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitSetSitePrimaryEntrypointResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

@@ -106,7 +106,7 @@ func TestEntityIDContracts(t *testing.T) {
 			t.Fatalf("ID %q is incompatible with core_id or OpenAPI Id", id)
 		}
 	}
-	prefixes := strings.Fields("p s c d a af ac sn faq fct api pv site pub bld act rb deact prv sac tm usr idp tok sess ed")
+	prefixes := strings.Fields("p s c d a af ac sn faq fct api pv site pub bld act rb deact prv sac tm usr idp tok sess ed rt ept")
 	for _, prefix := range prefixes {
 		id := newEntityID(prefix)
 		if !shape.MatchString(id) || !strings.HasPrefix(id, prefix+"_") {

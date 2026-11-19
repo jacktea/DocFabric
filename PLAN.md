@@ -297,7 +297,7 @@ Google Stitch 原型用于冻结：
 
 涉及 UI 或业务规则时，Ticket 还需关联最终设计决策、选定原型与适用状态验收项，并标明所属阶段。优先将当前阶段细化为可执行任务，后续阶段按依赖滚动拆分；本地 Ticket 编号不等于已经创建 GitHub Issue。
 
-本地执行任务已整理到 [docs/issues](docs/issues/README.md)：初始任务包为 94 个 Issue / 32 个 Epic，随 post-gate 批次增至 **164 个 Issue / 48 个 Epic**（含 Phase 9 Deferred Epic），由 [注册表](docs/issues/registry.json)统一维护状态/Owner/依赖（实时数字以注册表为准），[依赖索引](docs/issues/DEPENDENCIES.md)与[阶段门禁](docs/issues/GATES.md)决定开放条件。全部 Issue 与 9 个 Gate 均已 Done / self_review_passed（V1 发布准备为单独评估，见 STATUS）。
+本地执行任务已整理到 [docs/issues](docs/issues/README.md)：初始任务包为 94 个 Issue / 32 个 Epic，随 post-gate 批次已交付 **164 个 Issue / 48 个 Epic**（全部 Done / self_review_passed，含 Phase 9 Deferred Epic），另有 2026-11-19 新增规划批次 `P3-E05`（6 个 Issue：`P3-T020`～`P3-T025`，`Planned` 待授权开工），当前总计 **170 个 Issue / 49 个 Epic**，由 [注册表](docs/issues/registry.json)统一维护状态/Owner/依赖（实时数字以注册表为准），[依赖索引](docs/issues/DEPENDENCIES.md)与[阶段门禁](docs/issues/GATES.md)决定开放条件。既有的 164 个 Issue 与 9 个 Gate 均已 Done / self_review_passed（V1 发布准备为单独评估，见 STATUS）。
 
 [设计覆盖表](docs/issues/TRACEABILITY.md)关联全部 52 个页面/状态模板与 10 项规则，运行证据已随各 Issue/Gate 交付回填至 [evidence](docs/issues/evidence/README.md) 与覆盖表。[AGENTS.md](AGENTS.md) 适用于不同执行模型（原首项交接指令已归档至 [docs/history/HANDOFF.md](docs/history/HANDOFF.md)）。
 
@@ -321,3 +321,7 @@ Phase 2 退出后增补 P2-E16（P2-T053～T067），[统一 Spec](docs/design/a
 ### 2026-11-18 实体短 ID 与管理端可读性治理
 
 Phase 2 增补 P2-E17（P2-T068～T073）：共享 `CopyableId` 原语与列表去噪、业务实体/KDoc 派生短 ID、发布快照与构建单调业务序号、Core 读模型关联显示名、短 ID 生成器切换与 Document/Collection 可读 Slug。[Spec](docs/design/id-readability-and-slug-spec.md)、[ADR-052](docs/adr/ADR-052-entity-id-readability-slugs.md)、[实施计划](docs/plans/id-readability-plan.md)。**六项均已 Done / self_review_passed（2026-11-18 本地联合验收，[P2-T073 证据](docs/issues/evidence/P2-T073.md)，OpenAPI 0.69.0 / 迁移 0050）**；不重开历史 Gate。
+
+### 2026-11-19 统一站点渲染运行时与受管访问入口
+
+Phase 3 增补规划 Epic **`P3-E05`（`P3-T020`～`P3-T025`）**：[统一站点运行时 Spec](docs/design/site-runtime-and-entrypoints-spec.md)、[ADR-053](docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md)、[实施计划](docs/plans/site-runtime-delivery-plan.md)。引入组织级渲染运行时注册表（`SiteRuntime`）、无状态多站点 `site-renderer`（按 `buildId` 不可变缓存 + 受限实时鉴权）、扶正 `SiteEntrypoint` 与站点 `slug`、全链路同源网关（同时消除公开 HTML 内部 `siteId` 泄露）、受限站本地账号登录及后台「访问真实站点」直达闭环。**当前状态为 Planned（待用户逐项授权执行，不修改既有代码与契约，不重开历史 Gate）。**

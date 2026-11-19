@@ -1,0 +1,93 @@
+# ADR-053 — 统一站点渲染运行时、受管访问入口与后台直达闭环
+
+- Status: Accepted（2026-11-19 用户确认四项关键决策；正式合同与实现由 `P3-E05` 逐项授权交付）
+- Date: 2026-11-19
+- Scope: `SiteRuntime` 运行时注册表、多站点无状态渲染器、扶正 `SiteEntrypoint`、全链路同源网关、受限站点本地账号登录及管理端直达闭环
+
+## Context
+
+在当前实现中，控制面（Admin Web + Core Server）与交付渲染面（`apps/site-renderer`）之间存在结构性断层：
+
+1. **一进程绑一站点**：[astro.config.mjs](../../apps/site-renderer/astro.config.mjs)、[loader.ts](../../apps/site-renderer/src/lib/loader.ts) 与 [private.ts](../../apps/site-renderer/src/lib/private.ts) 要求按站点预设 `DOCFABRIC_SITE_ID`、`DOCFABRIC_CORE_URL`、`DOCFABRIC_SITE_MODE`、`DOCFABRIC_ORGANIZATION_ID`、`DOCFABRIC_MANAGED_PREFIX`。每新增一个 Site 就需要手工获取 `siteId`、维护一组环境变量并重跑构建或另起进程；后台激活新快照、历史回滚或停用站点时，已运行的公开站点无法自动感知。
+2. **对外地址概念分裂**：
+   - `SiteDraft.canonicalUrl`（[sites.go](../../backend/internal/core/sites.go)）只是草稿文本备注，既不参与路由也不形成入口控制权；
+   - `SiteDraft.basePath` 混入 Manifest 路由生成，但渲染器首页与搜索页默认按根路径假设；
+   - `site_entrypoints`（[0045_cross_site_navigation.sql](../../backend/migrations/0045_cross_site_navigation.sql)）虽已持久化 `(site_id, host, base_path, renderer_url, verified, state)` 与防域名接管触发器，但目前仅用于跨站文档导航（[cross_site_navigation.go](../../backend/internal/core/cross_site_navigation.go)），只能通过运维命令行 [site-entrypoint](../../backend/cmd/site-entrypoint/main.go) 手工录入，后台完全不可见、不可配置。
+3. **后台缺少直达真实站点的闭环**：[ProjectOverviewView.tsx](../../apps/admin-web/src/components/overview/ProjectOverviewView.tsx)、[SiteManagementView.tsx](../../apps/admin-web/src/components/sites/SiteManagementView.tsx) 与 [SitePublicationTab.tsx](../../apps/admin-web/src/components/sites/SitePublicationTab.tsx) 激活发布后只能看到快照 ID，无法一键访问真实站点，也看不到渲染器运行时健康状态。
+4. **受限站点本地登录与跨域割裂**：Admin Web（`5173`）、Core Server（`8080`）与 Site Renderer（`4321`）跨 Origin，Cookie 不共享；[private.ts](../../apps/site-renderer/src/lib/private.ts) 的 401 拒绝页仅提供 OIDC SSO 入口，尚未支持基于用户名/邮箱的本地账号登录（[ADR-043](ADR-043-local-accounts-console-sessions.md)），导致未接企业 IdP 的组织或本地开发无法直连受限站点。
+5. **公开 HTML 内部标识暴露冲突**：静态导出页因浏览器直连 Core 搜索与分析接口，[ReaderLayout.astro](../../apps/site-renderer/src/layouts/ReaderLayout.astro) 与 [search.astro](../../apps/site-renderer/src/pages/search.astro) 将内部 `siteId` 与 `coreBaseUrl` 写入 HTML `data-reader-analytics-config` / 配置脚本中，导致 [P8-EXIT-release-readiness-r2](../issues/evidence/P8-EXIT-release-readiness-r2.md) 记录的 Portal 公开制品无内部标识检查失败。
+
+2026-11-19，用户确认了统一架构方向与四项关键决策，现以本 ADR 正式锁定架构边界。
+
+## Decision
+
+### 1. 四层正交职责分离
+
+明确将「内容配置」「基础设施运行时」「路由访问入口」「不可变发布制品」拆分为四个正交层次，防止模型混用：
+
+1. **内容与表现配置（`SiteDraft` → 不可变 `Publication`）**：站点名称、说明、内容来源、导航、主题、语言策略、产品版本上下文、访问模式（`public` / `restricted`）。继续严格遵循「保存草稿不改线上、快照 → 构建 → 显式激活生效」（[ADR-003](ADR-003-publication-manifest.md)、[ADR-020](ADR-020-site-draft-governance.md)、[ADR-026](ADR-026-publication-activation.md)）。
+2. **渲染运行时（`SiteRuntime`，平台/组织级共享资源）**：表示承载多站点渲染的 `site-renderer` 服务实例或集群（`rt_...`），由**组织管理员**在**组织设置**中维护（类型 `managed_multi_site` | `external_static`、对外基址 `public_base_url`、路由模式 `path` | `subdomain`、内网服务地址 `internal_url`、默认标记、状态及健康探测）。支持 Core Server 通过启动环境变量自动引导/同步默认运行时，实现本地与自托管零配置开箱即用。
+3. **访问入口（`SiteEntrypoint`，站点级路由绑定）**：扶正并扩展 [0045_cross_site_navigation.sql](../../backend/migrations/0045_cross_site_navigation.sql) 的 `site_entrypoints` 表作为站点真实访问地址的唯一权威来源。每个 Site 在创建时基于新增的组织内唯一 `sites.slug` 自动分配一条挂载在组织默认 `SiteRuntime` 下的 `managed_default` 入口；负责人与项目管理员可在后台管理默认路径、新增自定义域名（`custom_domain`）或外部静态地址（`external`）、切换主入口（`is_primary`）及撤销旧入口。修改入口仅影响运行时路由，不改写任何历史不可变 `Publication`。
+4. **不可变交付快照（`Active Publication`）**：继续由 `sites.current_publication_id` 与 `site_activation_heads.build_id` 原子锁定；激活、回滚历史制品或显式停用后，统一运行时自动切换生效，无需重建或重启进程。
+
+### 2. Multi-Site Runtime 作为默认交付模式（保留 SSG Export）
+
+1. **`apps/site-renderer` 默认以无状态多站点服务端模式运行**：使用 Astro `output: "server"` + `@astrojs/node`（standalone），启动仅依赖 `DOCFABRIC_CORE_URL` 与内部通信密钥 `DOCFABRIC_RENDERER_SECRET`，彻底解除单站点 `DOCFABRIC_SITE_ID` 绑定。离线 AirPLM 演示收口为显式 `DOCFABRIC_RENDERER_MODE=fixture`。
+2. **Public 站点的按需物化与不可变缓存**：
+   - 当请求通过 Core 解析命中 `accessMode === "public"` 时，Renderer 以 `(siteId, activePublicationId, activeBuildId)` 为不可变缓存键，首次访问时经正式公开读取接口拉取 Manifest、完整 8 令牌主题与全部资源字节并逐一校验 SHA-256，物化到本地缓存；后续请求直接命中已验缓存并支持响应级 `ETag` 与资源长效缓存。
+   - 当后台执行激活、历史回滚或显式停用时，Core 除更新指针外，可异步通知对应 `SiteRuntime.internal_url` 的 `/_internal/invalidate` 端点立刻驱逐解析缓存，同时解析接口本身保持极短 TTL（2～5 秒）作为兜底，确保无需人工重跑构建即可实时切换或停服（停服即时返回通用 404，严守 [ADR-029](ADR-029-site-deactivation-archive-reader.md)）。
+3. **Restricted 站点保持实时鉴权零缓存**：
+   - 当请求命中 `accessMode === "restricted"` 时，严守 [ADR-041](ADR-041-private-site-runtime-access.md)，绝不写入跨身份共享 HTML 缓存；每次请求原样透传读者的 `Cookie` / `Authorization` 给 Core 实时查权，响应固定携带 `Cache-Control: no-store, private` 与 `Vary: Cookie, Authorization`，401/403 拒绝页保持零内容泄露。
+4. **保留纯静态导出通道（SSG Export）**：继续保留独立构建命令（`DOCFABRIC_RENDERER_MODE=export` / CLI 参数指定 `--site`）用于将公开站点推送至外部 CDN/OSS（对应 `external_static` 运行时类型），消费同一套 Manifest 校验与 Astro 页面模板。
+
+### 3. `SiteDraft.basePath` 与 `canonicalUrl` 语义收口
+
+1. **挂载路径与对外域名统一收口至 `SiteEntrypoint`**：站点的外部域（`scheme` + `host`）与挂载前缀（`SiteEntrypoint.base_path`，下文称 `mountPrefix`）由入口表统一决定；新建 Site 的 `SiteDraft.basePath` 固定为 `/`（站内路由均以站点根 `/` 为相对基准），Renderer 所有站内导航、文档/FAQ/API 链接、面包屑、资源 URL 与表单 `action` 统一经 `withMountPrefix(mountPrefix, innerPath)` 组装。历史冻结快照中已存在的非 `/` `basePath` 路由在 Renderer 路由匹配层向后兼容，不改写既有不可变制品。
+2. **`SiteDraft.canonicalUrl` 退化为可选 SEO 规范链接覆写**：后台呈现的站点访问地址与「访问真实站点」跳转目标一律取自 `SiteEntrypoint` 主入口（API 在 `Site` 读模型直接派生 `slug`、`primaryEntrypoint` 与 `servingReady`）；`SiteDraft.canonicalUrl` 留空时页面自动使用主入口 URL，消除「草稿填假地址但无法访问」的语义误导。
+
+### 4. 受控内部解析、SSRF 防护与域名防接管
+
+1. **严格维持 [ADR-007](ADR-007-renderer-isolation.md) 隔离边界**：`site-renderer` 永不连接 PostgreSQL、RustFS 或 Meilisearch。新增仅面向内部运行时的只读解析端点 `GET /api/v1/internal/runtime/resolve?host=...&path=...`，必须校验请求头 `X-DocFabric-Renderer-Token` 与配置密钥 `DOCFABRIC_RENDERER_SECRET` 一致（独立于用户 Bearer/Session 与匿名公开端点），且仅返回路由绑定、组织 ID、`servingState`、`accessMode` 与精确激活头 `(activePublicationId, activeBuildId)`，绝不返回草稿、标题或正文。
+2. **`SiteRuntime.internal_url` 权限与 SSRF 防护**：仅组织管理员可创建/编辑 `SiteRuntime`；对普通组织成员及项目列表查询隐藏 `internal_url`。Core 发起健康探活（`/_healthz`）与缓存失效通知（`/_internal/invalidate`）前，校验 URL 协议（仅 `http`/`https`）、禁止内嵌凭据、拒绝链路本地与云元数据网段（如 `169.254.0.0/16`、`fe80::/10`）、拒绝重定向跳转；本地环回地址（`127.0.0.1`、`localhost`、`::1`）仅在显式开启配置开关（`DOCFABRIC_RENDERER_ALLOW_LOOPBACK=true`）时允许探活，生产默认拒绝。
+3. **保留并延续 [ADR-049](ADR-049-cross-site-document-links.md) 防域名接管**：`site_entrypoints` 严格保留迁移 `0045` 的 `site_entrypoints_identity` 触发器——禁止 `DELETE` 与修改 `(id, site_id, host, base_path, created_at)`；域名变更或 `slug` 修改产生新记录时只能新增并**不可逆撤销（`revoke`）**旧记录，防止旧域名被其他站点恶意抢注接管。跨站回源查找优先经入口绑定的 `SiteRuntime.internal_url`（兼容历史 `renderer_url`）。
+
+### 5. 全链路同源代理网关与受限站点本地账号登录
+
+1. **统一同源代理网关**：无论 Public 还是 Restricted 站点，Renderer middleware 统一拦截并代理站内固定保留前缀下的端点（自动带 `mountPrefix`）：
+   - `{mountPrefix}/_gateway/search`：服务端按已解析 `siteId` 代理 Core Reader Search，浏览器仅请求同源路径，**公开与受限 HTML 彻底不再内嵌 `siteId` 与 `coreBaseUrl`**，从根本上解决 [P8-EXIT-release-readiness-r2](../issues/evidence/P8-EXIT-release-readiness-r2.md) 记录的 Portal 公开 HTML 内部标识检查冲突；
+   - `{mountPrefix}/_gateway/analytics/page-views` 与 `feedback`：同源代理 PV 与反馈投票；
+   - `{mountPrefix}/_docfabric/follow/{handle}` 与 `{mountPrefix}/_docfabric/arrive/{ticket}`：透传原始 `Host`、路径与本域凭证给 Core `ServeCrossSiteNavigation`，保留 `Cache-Control: no-store` 与 `Referrer-Policy: no-referrer`，使跨站文档跳转在默认架构下无需手工另建反代即可工作；
+   - `{mountPrefix}/_auth/*`：同源认证网关。
+2. **受限站点 401 双入口登录**：在保留组织 OIDC SSO 登录按钮（[ADR-040](ADR-040-oidc-sso-identity.md)）的同时，于受限站点 401 页面补齐基于 [ADR-043](ADR-043-local-accounts-console-sessions.md) 的**本地账号（用户名/邮箱 + 密码）同源登录表单**与多组织选择步骤，经 `{mountPrefix}/_auth/login` 转发 Core `/api/v1/auth/login`（`/login/organization`），由 Renderer 把 Core 返回的 `Set-Cookie`（`HttpOnly` `docfabric_session`）原样回种到当前站点域并回到请求路径；页面仍不输出站点名、标题、计数或路由列表。
+
+### 6. 与既有 ADR 的演进关系
+
+本 ADR 不重写既有已接受的 ADR 正文，增量演进关系明确如下：
+- 增补 [ADR-020](ADR-020-site-draft-governance.md)：站点新增组织内唯一 `slug`，`canonicalUrl` 定位收口为可选 SEO 覆写；
+- 增补 [ADR-028](ADR-028-public-reader-serving.md)：Public 站点由「每次手动构建纯静态」升级为「多站点运行时按 `buildId` 不可变缓存（默认）+ SSG Export CLI（可选）」，搜索与分析经同源网关代理、HTML 零内部标识；
+- 增补 [ADR-041](ADR-041-private-site-runtime-access.md)：受限站点 `organizationId` 由 Core 解析上下文自动提供，401 页面增加本地账号同源登录，仍维持零内容泄露与逐请求鉴权；
+- 增补 [ADR-049](ADR-049-cross-site-document-links.md)：`site_entrypoints` 升级为一等后台可管理资源，`SiteRuntime` 统一提供内网回源地址，保留不可删/不可改绑防接管约束。
+
+## Consequences
+
+- **正面收益**：
+  - 后台建站 → 编写/批准 → 预览 → 构建 → 激活 → **点击「访问真实站点 ↗」**形成完整连贯闭环；
+  - 1 个无状态 `site-renderer` 进程即可服务全部公开与受限站点，本地开发与中小自托管部署极大幅简化；
+  - 激活、回滚、停用实时生效，无需人工同步环境变量和重跑构建；
+  - 彻底清除公开 HTML 中的 `siteId`/`coreBaseUrl` 泄露，并使跨站导航、Reader 搜索、Analytics 和受限站点本地登录全链路开箱即用。
+- **代价与约束**：
+  - 引入两张新/扩表（`site_runtimes`、`sites.slug` + `site_entrypoints` 扩展）、一套组织/站点管理 OpenAPI 扩展与一个内部密钥保护的 `resolve` 接口，增加契约、并发安全与 SSRF 测试矩阵；
+  - Multi-Site Server 模式意味着即便是 Public 站点也需要运行一个无状态的 Node 服务（或前置 CDN），需要纯粹无服务器静态托管的用户可继续显式使用保留的 SSG Export CLI；
+  - 站点名称/路径解析有极短缓存窗口（通过 Core 主动失效推送缩短至近零），需在集成测试中明确验证停用/撤权/回滚的即时性。
+
+## Alternatives Considered
+
+1. **维持现状，仅在后台增加手动填写的「外部预览链接」输入框并保留 `DOCFABRIC_SITE_ID` 进程模型**：无法解决新站需要手工起进程、激活回滚不自动生效、Portal HTML 暴露 `siteId` 与受限站点缺本地登录等问题，拒绝。
+2. **让 Core Go 进程直接替代 Astro 在服务端拼接/渲染读者 HTML**：违背 [ADR-007](ADR-007-renderer-isolation.md) 与 [ADR-028](ADR-028-public-reader-serving.md)「Renderer 与 Core 解耦、只由 Astro 渲染 Publication Manifest」的原则，且需在 Go 中重写全部 KDoc/API/FAQ 模板，拒绝。
+3. **仅支持单域名同路径（不支持自定义域名或子域名）**：无法满足产品外部帮助中心绑定独立品牌域名及 [ADR-049](ADR-049-cross-site-document-links.md) 跨域场景，拒绝；采用 `SiteRuntime.routing_mode`（`path` / `subdomain`）加 `SiteEntrypoint` 自定义域名的统一抽象。
+
+## Follow-ups
+
+1. 规格与计划：[统一站点渲染运行时与受管访问入口 Spec](../design/site-runtime-and-entrypoints-spec.md) · [交付实施计划](../plans/site-runtime-delivery-plan.md)。
+2. 实施批次：`P3-E05`（`P3-T020`～`P3-T025`），待用户逐项授权后从 `P3-T020` 起依次实施。
+3. 二期可选扩展（不阻塞 `P3-E05`）：在 `site-renderer` 增加受管理员凭证保护的 `/_preview/{previewId}` 渲染路由，用于将后台 `SitePreviewTab` 从双份 React 预览统一为 Astro 实渲染画面。

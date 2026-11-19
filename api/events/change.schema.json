@@ -73,6 +73,11 @@
         "site-create",
         "site-save",
         "site-update",
+        "site-slug-update",
+        "site-entrypoint-create",
+        "site-entrypoint-verify",
+        "site-entrypoint-set-primary",
+        "site-entrypoint-revoke",
         "site-pins-replace",
         "site-sources-replace",
         "site-navigation-replace",
@@ -135,6 +140,7 @@
             "document_grant",
             "project_version",
             "site",
+            "site_entrypoint",
             "site_pins",
             "site_sources",
             "site_navigation",
@@ -683,6 +689,31 @@
                 "$ref": "#/$defs/revision"
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "kind": {
+                "const": "site_entrypoint"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "target": {
+            "required": ["relatedId"],
+            "maxProperties": 3
+          },
+          "versions": {
+            "required": ["metadataVersion"],
+            "maxProperties": 1
           }
         }
       }

@@ -625,7 +625,11 @@
         "path": {
           "projectId": "project-1"
         },
-        "query": { "q": "设置", "spaceId": "space-1", "limit": 2 }
+        "query": {
+          "q": "设置",
+          "spaceId": "space-1",
+          "limit": 2
+        }
       },
       "expect": "valid"
     },
@@ -15301,6 +15305,672 @@
         },
         "headers": {
           "if-match": "W/\"metadata-1\""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "listOrganizationSiteRuntimes-request",
+      "operationId": "listOrganizationSiteRuntimes",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listOrganizationSiteRuntimes-response",
+      "operationId": "listOrganizationSiteRuntimes",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "organizationId": "org-1",
+          "items": [
+            {
+              "runtimeId": "rt_0123456789abcdef",
+              "organizationId": "org-1",
+              "name": "Default Multi-Site Renderer",
+              "kind": "managed_multi_site",
+              "publicBaseUrl": "https://docs.example.test",
+              "routingMode": "path",
+              "internalUrl": "http://renderer.internal:4321",
+              "isDefault": true,
+              "state": "active",
+              "siteCount": 1,
+              "createdAt": "2026-11-19T00:00:00Z",
+              "updatedAt": "2026-11-19T00:00:00Z"
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationSiteRuntime-request",
+      "operationId": "createOrganizationSiteRuntime",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "runtime-create-key-0001"
+        },
+        "body": {
+          "name": "Default Multi-Site Renderer",
+          "kind": "managed_multi_site",
+          "publicBaseUrl": "https://docs.example.test",
+          "routingMode": "path",
+          "internalUrl": "http://renderer.internal:4321",
+          "isDefault": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationSiteRuntime-response",
+      "operationId": "createOrganizationSiteRuntime",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"runtime-ver-1\""
+        },
+        "body": {
+          "runtimeId": "rt_0123456789abcdef",
+          "organizationId": "org-1",
+          "name": "Default Multi-Site Renderer",
+          "kind": "managed_multi_site",
+          "publicBaseUrl": "https://docs.example.test",
+          "routingMode": "path",
+          "internalUrl": "http://renderer.internal:4321",
+          "isDefault": true,
+          "state": "active",
+          "siteCount": 1,
+          "createdAt": "2026-11-19T00:00:00Z",
+          "updatedAt": "2026-11-19T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationSiteRuntime-request",
+      "operationId": "getOrganizationSiteRuntime",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "runtimeId": "rt_0123456789abcdef"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "getOrganizationSiteRuntime-response",
+      "operationId": "getOrganizationSiteRuntime",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"runtime-ver-1\""
+        },
+        "body": {
+          "runtimeId": "rt_0123456789abcdef",
+          "organizationId": "org-1",
+          "name": "Default Multi-Site Renderer",
+          "kind": "managed_multi_site",
+          "publicBaseUrl": "https://docs.example.test",
+          "routingMode": "path",
+          "internalUrl": "http://renderer.internal:4321",
+          "isDefault": true,
+          "state": "active",
+          "siteCount": 1,
+          "createdAt": "2026-11-19T00:00:00Z",
+          "updatedAt": "2026-11-19T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationSiteRuntime-request",
+      "operationId": "updateOrganizationSiteRuntime",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "runtimeId": "rt_0123456789abcdef"
+        },
+        "headers": {
+          "if-match": "\"runtime-ver-1\""
+        },
+        "body": {
+          "name": "Updated Renderer",
+          "state": "active"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateOrganizationSiteRuntime-response",
+      "operationId": "updateOrganizationSiteRuntime",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"runtime-ver-2\""
+        },
+        "body": {
+          "runtimeId": "rt_0123456789abcdef",
+          "organizationId": "org-1",
+          "name": "Updated Renderer",
+          "kind": "managed_multi_site",
+          "publicBaseUrl": "https://docs.example.test",
+          "routingMode": "path",
+          "internalUrl": "http://renderer.internal:4321",
+          "isDefault": true,
+          "state": "active",
+          "siteCount": 1,
+          "createdAt": "2026-11-19T00:00:00Z",
+          "updatedAt": "2026-11-19T00:00:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "checkOrganizationSiteRuntimeHealth-request",
+      "operationId": "checkOrganizationSiteRuntimeHealth",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1",
+          "runtimeId": "rt_0123456789abcdef"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "checkOrganizationSiteRuntimeHealth-response",
+      "operationId": "checkOrganizationSiteRuntimeHealth",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "runtimeId": "rt_0123456789abcdef",
+          "organizationId": "org-1",
+          "status": "healthy",
+          "latencyMs": 12,
+          "rendererMode": "multi-site",
+          "version": "0.72.0",
+          "checkedAt": "2026-11-19T00:00:00Z",
+          "diagnosticCode": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSiteEntrypoints-request",
+      "operationId": "listSiteEntrypoints",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "listSiteEntrypoints-response",
+      "operationId": "listSiteEntrypoints",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "siteSlug": "help-center",
+          "items": [
+            {
+              "entrypointId": "ept_0123456789abcdef",
+              "siteId": "site-1",
+              "projectId": "project-1",
+              "kind": "custom_domain",
+              "scheme": "https",
+              "host": "help.example.test",
+              "basePath": "",
+              "url": "https://help.example.test",
+              "runtimeId": "rt_0123456789abcdef",
+              "runtimeName": "Default Multi-Site Renderer",
+              "runtimeKind": "managed_multi_site",
+              "runtimeState": "active",
+              "priority": 10,
+              "verified": false,
+              "isPrimary": false,
+              "state": "active",
+              "verificationToken": "verify_token_0123456789abcdef",
+              "createdAt": "2026-11-19T00:00:00Z",
+              "verifiedAt": null,
+              "revokedAt": null
+            }
+          ]
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSiteEntrypoint-request",
+      "operationId": "createSiteEntrypoint",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "entrypoint-create-key-0001"
+        },
+        "body": {
+          "kind": "custom_domain",
+          "runtimeId": "rt_0123456789abcdef",
+          "scheme": "https",
+          "host": "help.example.test",
+          "basePath": "",
+          "priority": 10
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createSiteEntrypoint-response",
+      "operationId": "createSiteEntrypoint",
+      "direction": "response",
+      "status": 201,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"entrypoint-ver-1\""
+        },
+        "body": {
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "kind": "custom_domain",
+          "scheme": "https",
+          "host": "help.example.test",
+          "basePath": "",
+          "url": "https://help.example.test",
+          "runtimeId": "rt_0123456789abcdef",
+          "runtimeName": "Default Multi-Site Renderer",
+          "runtimeKind": "managed_multi_site",
+          "runtimeState": "active",
+          "priority": 10,
+          "verified": false,
+          "isPrimary": false,
+          "state": "active",
+          "verificationToken": "verify_token_0123456789abcdef",
+          "createdAt": "2026-11-19T00:00:00Z",
+          "verifiedAt": null,
+          "revokedAt": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "verifySiteEntrypoint-request",
+      "operationId": "verifySiteEntrypoint",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {
+          "mode": "manual_attest"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "verifySiteEntrypoint-response",
+      "operationId": "verifySiteEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "kind": "custom_domain",
+          "scheme": "https",
+          "host": "help.example.test",
+          "basePath": "",
+          "url": "https://help.example.test",
+          "runtimeId": "rt_0123456789abcdef",
+          "runtimeName": "Default Multi-Site Renderer",
+          "runtimeKind": "managed_multi_site",
+          "runtimeState": "active",
+          "priority": 10,
+          "verified": true,
+          "isPrimary": false,
+          "state": "active",
+          "verificationToken": null,
+          "createdAt": "2026-11-19T00:00:00Z",
+          "verifiedAt": "2026-11-19T00:01:00Z",
+          "revokedAt": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "setSitePrimaryEntrypoint-request",
+      "operationId": "setSitePrimaryEntrypoint",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "setSitePrimaryEntrypoint-response",
+      "operationId": "setSitePrimaryEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "kind": "custom_domain",
+          "scheme": "https",
+          "host": "help.example.test",
+          "basePath": "",
+          "url": "https://help.example.test",
+          "runtimeId": "rt_0123456789abcdef",
+          "runtimeName": "Default Multi-Site Renderer",
+          "runtimeKind": "managed_multi_site",
+          "runtimeState": "active",
+          "priority": 10,
+          "verified": true,
+          "isPrimary": true,
+          "state": "active",
+          "verificationToken": null,
+          "createdAt": "2026-11-19T00:00:00Z",
+          "verifiedAt": "2026-11-19T00:01:00Z",
+          "revokedAt": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "revokeSiteEntrypoint-request",
+      "operationId": "revokeSiteEntrypoint",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {
+          "confirmed": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "revokeSiteEntrypoint-response",
+      "operationId": "revokeSiteEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "kind": "custom_domain",
+          "scheme": "https",
+          "host": "help.example.test",
+          "basePath": "",
+          "url": "https://help.example.test",
+          "runtimeId": "rt_0123456789abcdef",
+          "runtimeName": "Default Multi-Site Renderer",
+          "runtimeKind": "managed_multi_site",
+          "runtimeState": "active",
+          "priority": 10,
+          "verified": false,
+          "isPrimary": false,
+          "state": "revoked",
+          "verificationToken": "verify_token_0123456789abcdef",
+          "createdAt": "2026-11-19T00:00:00Z",
+          "verifiedAt": null,
+          "revokedAt": "2026-11-19T00:02:00Z"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSiteSlug-request",
+      "operationId": "updateSiteSlug",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ver-1\""
+        },
+        "body": {
+          "slug": "help-center",
+          "syncDefaultEntrypoint": true
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "updateSiteSlug-response",
+      "operationId": "updateSiteSlug",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"site-ver-2\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "ownerUserId": "user-1",
+          "ownerDisplayName": "Site Owner",
+          "lifecycle": "active",
+          "servingState": "serving",
+          "currentPublicationId": "pub-1",
+          "currentSnapshotNo": 1,
+          "slug": "help-center",
+          "primaryEntrypoint": {
+            "entrypointId": "ept_0123456789abcdef",
+            "url": "https://docs.example.test/s/help-center",
+            "scheme": "https",
+            "host": "docs.example.test",
+            "basePath": "/s/help-center",
+            "kind": "managed_default",
+            "runtimeId": "rt_0123456789abcdef",
+            "runtimeName": "Default Multi-Site Renderer",
+            "runtimeKind": "managed_multi_site",
+            "verified": true
+          },
+          "servingReady": true,
+          "draft": {
+            "name": "Help Center",
+            "description": "Product documentation",
+            "basePath": "/",
+            "canonicalUrl": "",
+            "defaultLocale": "en-US",
+            "enabledLocales": ["en-US"],
+            "missingLocalePolicy": "hide",
+            "fallbackLocale": null,
+            "productVersionId": null,
+            "accessMode": "public",
+            "themePreset": "help-center"
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "role": "administrator",
+            "spaceId": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveRuntimeEntrypoint-request",
+      "operationId": "resolveRuntimeEntrypoint",
+      "direction": "request",
+      "input": {
+        "query": {
+          "host": "docs.example.test",
+          "path": "/s/help-center/getting-started"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "resolveRuntimeEntrypoint-response",
+      "operationId": "resolveRuntimeEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        },
+        "body": {
+          "matched": true,
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "organizationId": "org-1",
+          "mountPrefix": "/s/help-center",
+          "servingState": "serving",
+          "accessMode": "public",
+          "activePublicationId": "pub-1",
+          "activeBuildId": "bld-1",
+          "canonicalBaseUrl": "https://docs.example.test/s/help-center"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "createOrganizationSiteRuntime-invalid-kind",
+      "operationId": "createOrganizationSiteRuntime",
+      "direction": "request",
+      "input": {
+        "path": {
+          "organizationId": "org-1"
+        },
+        "headers": {
+          "idempotency-key": "runtime-create-key-0001"
+        },
+        "body": {
+          "name": "Invalid",
+          "kind": "legacy_ssg",
+          "publicBaseUrl": "https://docs.example.test"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "createSiteEntrypoint-invalid-host",
+      "operationId": "createSiteEntrypoint",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "idempotency-key": "entrypoint-create-key-0001"
+        },
+        "body": {
+          "kind": "custom_domain",
+          "host": "HTTPS://BadHost!"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "revokeSiteEntrypoint-unconfirmed",
+      "operationId": "revokeSiteEntrypoint",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {
+          "confirmed": false
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "updateSiteSlug-invalid-slug",
+      "operationId": "updateSiteSlug",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ver-1\""
+        },
+        "body": {
+          "slug": "Invalid--Slug"
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "resolveRuntimeEntrypoint-missing-query",
+      "operationId": "resolveRuntimeEntrypoint",
+      "direction": "request",
+      "input": {
+        "query": {
+          "host": "docs.example.test"
         }
       },
       "expect": "invalid"

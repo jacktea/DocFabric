@@ -194,3 +194,16 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P2-T071](phase-2/P2-T071.md) | P2-T068, P8-EXIT |
 | [P2-T072](phase-2/P2-T072.md) | P2-T070, P2-T071 |
 | [P2-T073](phase-2/P2-T073.md) | P2-T069, P2-T072 |
+
+## 2026-11-19 P3-E05 统一站点渲染运行时、受管访问入口与后台直达闭环
+
+六项均为 `Planned / execution`，待逐项授权开工；首项可执行候选为 `P3-T020`（全部前置已 Done）。[实施计划](../plans/site-runtime-delivery-plan.md) · [Spec](../design/site-runtime-and-entrypoints-spec.md) · [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T020](phase-3/P3-T020.md) | P3-EXIT, P3-T018, P7-EXIT, P2-T073 |
+| [P3-T021](phase-3/P3-T021.md) | P3-T020 |
+| [P3-T022](phase-3/P3-T022.md) | P3-T021, P7-T009, P8-EXIT |
+| [P3-T023](phase-3/P3-T023.md) | P3-T020, P2-T067 |
+| [P3-T024](phase-3/P3-T024.md) | P3-T020, P3-T023, P2-T067 |
+| [P3-T025](phase-3/P3-T025.md) | P3-T022, P3-T024 |

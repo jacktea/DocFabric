@@ -147,3 +147,5 @@ Follow-ups
 - [ADR-051 — 管理端 shadcn/ui 组件体系与稳定版本升级](ADR-051-admin-ui-system.md)：Accepted（用户确认方向）；P2-E16 已收口。
 
 - [ADR-052 — 实体短 ID 策略、业务序列号与可读展示/路由规范](ADR-052-entity-id-readability-slugs.md)：Proposed；规划 `P2-E17`（`P2-T068`～`P2-T073`），实现与契约扩展待逐项授权。
+
+- [ADR-053 — 统一站点渲染运行时、受管访问入口与后台直达闭环](ADR-053-unified-site-runtime-and-entrypoints.md)：Accepted（2026-11-19 用户确认四项关键决策）；规划 `P3-E05`（`P3-T020`～`P3-T025`），具体合同与实现待逐项授权。

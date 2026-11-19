@@ -56,8 +56,24 @@ export function validateCoreEventFixtures() {
     validate.organizationProfileAudit(fixture.organizationProfileAudit),
     JSON.stringify(validate.organizationProfileAudit.errors),
   );
+  assert(
+    validate.event?.(fixture.siteEntrypointEvent),
+    JSON.stringify(validate.event?.errors),
+  );
+  assert(
+    validate.audit(fixture.siteEntrypointAudit),
+    JSON.stringify(validate.audit.errors),
+  );
+  assert(
+    validate.organizationProfileEvent?.(fixture.siteRuntimeEvent),
+    JSON.stringify(validate.organizationProfileEvent?.errors),
+  );
+  assert(
+    validate.organizationProfileAudit(fixture.siteRuntimeAudit),
+    JSON.stringify(validate.organizationProfileAudit.errors),
+  );
   console.log(
-    "Core Events V1 and Organization profile: event/audit schemas and fixtures valid.",
+    "Core Events V1 and Organization profile / SiteRuntime: event/audit schemas and fixtures valid.",
   );
 }
 

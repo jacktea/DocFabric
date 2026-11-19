@@ -75,6 +75,14 @@ type Config struct {
 	// support V2 and can be set to false for stop-write rollback while keeping
 	// reads enabled.
 	CrossSiteDocumentLinks bool
+	// RendererPublicURL/InternalURL/RoutingMode/Secret/AllowLoopback configure
+	// the default SiteRuntime bootstrap and /api/v1/internal/runtime/resolve
+	// authentication (ADR-053 / P3-T020). Secret is never logged.
+	RendererPublicURL     string
+	RendererInternalURL   string
+	RendererRoutingMode   string
+	RendererSecret        string
+	RendererAllowLoopback bool
 }
 
 // LoadConfig reads and validates the environment. Every failure names the
@@ -245,7 +253,74 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 		}
 	}
 
+	cfg.RendererRoutingMode = "path"
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_RENDERER_PUBLIC_URL"); ok {
+		normalized, err := validateRendererURL("DOCFABRIC_RENDERER_PUBLIC_URL", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.RendererPublicURL = normalized
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_RENDERER_INTERNAL_URL"); ok {
+		normalized, err := validateRendererURL("DOCFABRIC_RENDERER_INTERNAL_URL", raw)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.RendererInternalURL = normalized
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_RENDERER_ROUTING_MODE"); ok {
+		mode := strings.ToLower(raw)
+		if mode != "path" && mode != "subdomain" {
+			return cfg, fmt.Errorf("DOCFABRIC_RENDERER_ROUTING_MODE %q is invalid: want path or subdomain", raw)
+		}
+		cfg.RendererRoutingMode = mode
+	}
+	if cfg.RendererRoutingMode == "subdomain" && cfg.RendererPublicURL != "" {
+		if parsed, parseErr := url.Parse(cfg.RendererPublicURL); parseErr == nil && parsed.Path != "" && parsed.Path != "/" {
+			return cfg, fmt.Errorf("DOCFABRIC_RENDERER_PUBLIC_URL %q cannot carry a base path when DOCFABRIC_RENDERER_ROUTING_MODE is subdomain", cfg.RendererPublicURL)
+		}
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_RENDERER_SECRET"); ok {
+		if len(raw) < 16 || len(raw) > 256 || hasWhitespaceOrControl(raw) {
+			return cfg, fmt.Errorf("DOCFABRIC_RENDERER_SECRET must be 16..256 non-whitespace printable characters")
+		}
+		cfg.RendererSecret = raw
+	}
+	if raw, ok := optionalEnv(getenv, "DOCFABRIC_RENDERER_ALLOW_LOOPBACK"); ok {
+		allow, err := strconv.ParseBool(raw)
+		if err != nil {
+			return cfg, fmt.Errorf("DOCFABRIC_RENDERER_ALLOW_LOOPBACK must be a boolean: %w", err)
+		}
+		cfg.RendererAllowLoopback = allow
+	}
+
 	return cfg, nil
+}
+
+func validateRendererURL(name, raw string) (string, error) {
+	if hasWhitespaceOrControl(raw) {
+		return "", fmt.Errorf("%s %q must not contain whitespace or control characters", name, raw)
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("%s %q must be an http(s) URL without userinfo, query or fragment", name, raw)
+	}
+	parsed.Scheme = strings.ToLower(parsed.Scheme)
+	parsed.Host = strings.ToLower(parsed.Host)
+	normalized := strings.TrimRight(parsed.String(), "/")
+	if len(normalized) > 2048 {
+		return "", fmt.Errorf("%s exceeds 2048 characters", name)
+	}
+	return normalized, nil
+}
+
+func hasWhitespaceOrControl(value string) bool {
+	for _, r := range value {
+		if r <= 0x20 || r == 0x7f {
+			return true
+		}
+	}
+	return false
 }
 
 // parseIdentityKey accepts a 32-byte key as base64url/base64 or 64 hex digits.

@@ -66,6 +66,39 @@ type API struct {
 	// entrypoint during cross-site arrival (P3-T018). The zero value falls back
 	// to a bounded default client.
 	navigationClient *http.Client
+	// renderer configures default SiteRuntime provisioning and internal runtime
+	// resolution/invalidation authentication (P3-T020/ADR-053).
+	renderer           RendererConfig
+	rendererHTTPClient *http.Client
+}
+
+// RendererConfig configures default managed SiteRuntime provisioning and the
+// shared secret for internal renderer resolution and invalidation callbacks
+// (P3-T020/ADR-053).
+type RendererConfig struct {
+	PublicURL     string
+	InternalURL   string
+	RoutingMode   string
+	Secret        string
+	AllowLoopback bool
+}
+
+// WithRenderer attaches the multi-site renderer bootstrap and internal token
+// policy. RoutingMode defaults to "path".
+func (a *API) WithRenderer(cfg RendererConfig) *API {
+	if cfg.RoutingMode == "" {
+		cfg.RoutingMode = "path"
+	}
+	a.renderer = cfg
+	return a
+}
+
+// WithRendererHTTPClient overrides the HTTP client used for outbound health
+// probes, HTTP domain challenges and internal invalidation pushes (testing
+// only). Production callers keep the default SSRF-safe client.
+func (a *API) WithRendererHTTPClient(client *http.Client) *API {
+	a.rendererHTTPClient = client
+	return a
 }
 
 // IdentityConfig is the server-only identity integration policy. SecretKey is
@@ -562,4 +595,52 @@ func (a *API) RollbackSitePublication(ctx context.Context, r coreapi.RollbackSit
 
 func (a *API) SearchProject(ctx context.Context, r coreapi.SearchProjectRequestObject) (coreapi.SearchProjectResponseObject, error) {
 	return a.searchProject(ctx, r)
+}
+
+func (a *API) ListOrganizationSiteRuntimes(ctx context.Context, r coreapi.ListOrganizationSiteRuntimesRequestObject) (coreapi.ListOrganizationSiteRuntimesResponseObject, error) {
+	return a.projectOperation(ctx, "site-runtime-list", r.OrganizationId, r)
+}
+
+func (a *API) CreateOrganizationSiteRuntime(ctx context.Context, r coreapi.CreateOrganizationSiteRuntimeRequestObject) (coreapi.CreateOrganizationSiteRuntimeResponseObject, error) {
+	return a.projectOperation(ctx, "site-runtime-create", r.OrganizationId, r)
+}
+
+func (a *API) GetOrganizationSiteRuntime(ctx context.Context, r coreapi.GetOrganizationSiteRuntimeRequestObject) (coreapi.GetOrganizationSiteRuntimeResponseObject, error) {
+	return a.projectOperation(ctx, "site-runtime-get", r.OrganizationId, r)
+}
+
+func (a *API) UpdateOrganizationSiteRuntime(ctx context.Context, r coreapi.UpdateOrganizationSiteRuntimeRequestObject) (coreapi.UpdateOrganizationSiteRuntimeResponseObject, error) {
+	return a.projectOperation(ctx, "site-runtime-update", r.OrganizationId, r)
+}
+
+func (a *API) CheckOrganizationSiteRuntimeHealth(ctx context.Context, r coreapi.CheckOrganizationSiteRuntimeHealthRequestObject) (coreapi.CheckOrganizationSiteRuntimeHealthResponseObject, error) {
+	return a.checkOrganizationSiteRuntimeHealth(ctx, r)
+}
+
+func (a *API) ListSiteEntrypoints(ctx context.Context, r coreapi.ListSiteEntrypointsRequestObject) (coreapi.ListSiteEntrypointsResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-list", r.SiteId, r)
+}
+
+func (a *API) CreateSiteEntrypoint(ctx context.Context, r coreapi.CreateSiteEntrypointRequestObject) (coreapi.CreateSiteEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-create", r.SiteId, r)
+}
+
+func (a *API) VerifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntrypointRequestObject) (coreapi.VerifySiteEntrypointResponseObject, error) {
+	return a.verifySiteEntrypoint(ctx, r)
+}
+
+func (a *API) SetSitePrimaryEntrypoint(ctx context.Context, r coreapi.SetSitePrimaryEntrypointRequestObject) (coreapi.SetSitePrimaryEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-set-primary", r.SiteId, r)
+}
+
+func (a *API) RevokeSiteEntrypoint(ctx context.Context, r coreapi.RevokeSiteEntrypointRequestObject) (coreapi.RevokeSiteEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-revoke", r.SiteId, r)
+}
+
+func (a *API) UpdateSiteSlug(ctx context.Context, r coreapi.UpdateSiteSlugRequestObject) (coreapi.UpdateSiteSlugResponseObject, error) {
+	return a.projectOperation(ctx, "site-slug-update", r.SiteId, r)
+}
+
+func (a *API) ResolveRuntimeEntrypoint(ctx context.Context, r coreapi.ResolveRuntimeEntrypointRequestObject) (coreapi.ResolveRuntimeEntrypointResponseObject, error) {
+	return a.resolveRuntimeEntrypoint(ctx, r)
 }

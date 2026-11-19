@@ -109,6 +109,9 @@ func (s *projectSession) deactivateSite(id string) (*projectResponse, error) {
 		return nil, err
 	}
 	_, err = s.tx.Exec(s.ctx, `INSERT INTO site_deactivate_requests(principal_id,site_id,request_key,fingerprint,response_body) VALUES($1,$2,$3,$4,$5) ON CONFLICT(principal_id,site_id,request_key) DO UPDATE SET fingerprint=excluded.fingerprint,response_body=excluded.response_body,completed_at=clock_timestamp()`, s.principal, id, key, fingerprint, raw)
+	if err == nil {
+		s.scheduleSiteInvalidation(id, "site-deactivate")
+	}
 	return &projectResponse{status: 201, body: out}, err
 }
 

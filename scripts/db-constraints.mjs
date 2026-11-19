@@ -66,6 +66,9 @@ const guards = [
   "faq_category_identity_guard",
   "faq_category_write_guard",
   "faq_category_assignment_guard",
+  "site_runtimes_identity_guard",
+  "sites_org_slug_guard",
+  "site_entrypoints_scope_guard",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -1677,17 +1680,18 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b127\b/, // Includes the Organization profile outbox and audit.
+      /\b130\b/, // Includes SiteRuntimes and create-request idempotency tables.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source
-    // kinds and never re-index content).
+    // kinds and never re-index content); 0052 adds site_entrypoint on
+    // site_entrypoints.
     assert.equal(
       query(
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "43",
+      "44",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.
@@ -2127,6 +2131,109 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
       ),
       /check constraint/,
     );
+
+    // P3-T020: 0052 SiteRuntimes, Site org/slug uniqueness and SiteEntrypoint guards.
+    query(
+      db,
+      `INSERT INTO organizations(id,name) VALUES ('org2','Org 2');
+       INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES ('proj_org2','org2','Proj Org2','en-US','mo2');
+       INSERT INTO site_runtimes(id,organization_id,name,kind,public_base_url,routing_mode,internal_url,is_default,state,metadata_version) VALUES
+         ('rt_org1_def','org','Default Org1','managed_multi_site','https://docs.org1.test','path','http://127.0.0.1:4321',true,'active','rtm1'),
+         ('rt_org2_def','org2','Default Org2','managed_multi_site','https://docs.org2.test','subdomain',NULL,true,'active','rtm2');
+       INSERT INTO sites(id,project_id,owner_user_id,slug,draft,metadata_version) VALUES
+         ('site_org2','proj_org2','user','shared-slug','{}','sorg2'),
+         ('site_org1_slug','project','user','shared-slug','{}','sorg1');`,
+    );
+    assert.equal(
+      query(db, `SELECT organization_id FROM sites WHERE id='site_org1_slug';`),
+      "org",
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `INSERT INTO site_runtimes(id,organization_id,name,kind,public_base_url,routing_mode,is_default,state,metadata_version) VALUES ('rt_dup_def','org','Dup Default','managed_multi_site','https://other.org1.test','path',true,'active','rtm3')`,
+        /site_runtimes_one_active_default/,
+      ],
+      [
+        `INSERT INTO site_runtimes(id,organization_id,name,kind,public_base_url,routing_mode,is_default,state,metadata_version) VALUES ('rt_dis_def','org','Disabled Default','managed_multi_site','https://other.org1.test','path',true,'disabled','rtm4')`,
+        /check constraint/,
+      ],
+      [
+        `DELETE FROM site_runtimes WHERE id='rt_org1_def'`,
+        /Site runtimes are retained/,
+      ],
+      [
+        `UPDATE site_runtimes SET organization_id='org2' WHERE id='rt_org1_def'`,
+        /Site runtime identity is immutable/,
+      ],
+      [
+        `UPDATE site_runtimes SET kind='external_static' WHERE id='rt_org1_def'`,
+        /Site runtime kind is immutable/,
+      ],
+      [
+        `UPDATE sites SET organization_id='org2' WHERE id='site_org1_slug'`,
+        /Site organization is immutable/,
+      ],
+      [
+        `INSERT INTO sites(id,project_id,owner_user_id,slug,draft,metadata_version) VALUES ('site_dup_slug','project2','user','shared-slug','{}','sd1')`,
+        /sites_org_slug_key/,
+      ],
+      [
+        `INSERT INTO sites(id,project_id,owner_user_id,slug,draft,metadata_version) VALUES ('site_bad_slug','project','user','Bad--Slug','{}','sb1')`,
+        /sites_slug_shape/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    query(
+      db,
+      `INSERT INTO site_entrypoints(id,site_id,runtime_id,kind,scheme,host,base_path,renderer_url,priority,verified,is_primary,verified_at,metadata_version) VALUES
+         ('ept_a1','site_org1_slug','rt_org1_def','managed_default','https','docs.org1.test','/s/shared-slug',NULL,0,true,true,clock_timestamp(),'em1'),
+         ('ept_a2','site_org1_slug','rt_org1_def','custom_domain','https','custom.org1.test','',NULL,5,false,false,NULL,'em2');`,
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `INSERT INTO site_entrypoints(id,site_id,runtime_id,kind,scheme,host,base_path,verified,is_primary,metadata_version) VALUES ('ept_bad_rt','site_org1_slug','rt_org2_def','custom_domain','https','cross.org1.test','',false,false,'em3')`,
+        /Site entrypoint runtime must belong to the Site Organization/,
+      ],
+      [
+        `UPDATE site_entrypoints SET is_primary=true WHERE id='ept_a2'`,
+        /site_entrypoints_primary_active_verified/,
+      ],
+      [
+        `UPDATE site_entrypoints SET verified=true,verified_at=clock_timestamp(),is_primary=true WHERE id='ept_a2'`,
+        /site_entrypoints_one_primary/,
+      ],
+      [
+        `DELETE FROM site_entrypoints WHERE id='ept_a1'`,
+        /Site entrypoints are retained/,
+      ],
+      [
+        `UPDATE site_entrypoints SET host='hijack.org1.test' WHERE id='ept_a1'`,
+        /Site entrypoint identity is immutable/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    query(
+      db,
+      `UPDATE site_entrypoints SET state='revoked',revoked_at=clock_timestamp(),metadata_version='em_rev' WHERE id='ept_a1';`,
+    );
+    assert.equal(
+      query(db, `SELECT is_primary FROM site_entrypoints WHERE id='ept_a1';`),
+      "f",
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `UPDATE site_entrypoints SET state='active',revoked_at=NULL WHERE id='ept_a1'`,
+        /Revoked site entrypoint cannot be reactivated/,
+      ],
+      [
+        `INSERT INTO site_entrypoints(id,site_id,runtime_id,kind,scheme,host,base_path,verified,is_primary,verified_at,metadata_version) VALUES ('ept_hijack','site_org2','rt_org2_def','custom_domain','https','docs.org1.test','/s/shared-slug',true,false,clock_timestamp(),'em4')`,
+        /duplicate key value violates unique constraint/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
 
     console.log(
       `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.`,
