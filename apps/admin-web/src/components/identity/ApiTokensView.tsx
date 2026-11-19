@@ -12,6 +12,7 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -416,7 +417,9 @@ export const ApiTokensView: React.FC<{
         }}
       >
         <DialogContent
-          className="sm:max-w-lg"
+          layout="panel"
+          size="lg"
+          showCloseButton={!busy}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             nameInputRef.current?.focus();
@@ -440,96 +443,101 @@ export const ApiTokensView: React.FC<{
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={(event) => void create(event)} className="space-y-4">
-            {formError && (
-              <Alert variant="destructive">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{formError}</AlertDescription>
-              </Alert>
-            )}
-
-            <FormField
-              id="api-token-name"
-              label="名称"
-              required
-              disabled={busy}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  ref={nameInputRef}
-                  required
-                  maxLength={120}
-                  value={name}
-                  disabled={busy}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="例如：文档同步机器人"
-                />
+          <form
+            onSubmit={(event) => void create(event)}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <DialogBody>
+              {formError && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{formError}</AlertDescription>
+                </Alert>
               )}
-            </FormField>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <FormField
-                id="api-token-owner"
-                label="所属成员"
+                id="api-token-name"
+                label="名称"
                 required
                 disabled={busy}
               >
                 {(controlProps) => (
-                  <Select
-                    value={owner || undefined}
-                    onValueChange={setOwner}
-                    disabled={busy || members.length === 0}
-                  >
-                    <SelectTrigger
-                      id={controlProps.id}
-                      aria-required={controlProps["aria-required"]}
-                      className="w-full"
-                    >
-                      <SelectValue placeholder="选择组织成员…" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {members.map((member) => (
-                        <SelectItem key={member.userId} value={member.userId}>
-                          {member.displayName}（{member.role}）
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </FormField>
-
-              <FormField
-                id="api-token-days"
-                label="有效期"
-                required
-                disabled={busy}
-              >
-                {(controlProps) => (
-                  <Select
-                    value={String(days)}
-                    onValueChange={(val) => setDays(Number(val))}
+                  <Input
+                    {...controlProps}
+                    ref={nameInputRef}
+                    required
+                    maxLength={120}
+                    value={name}
                     disabled={busy}
-                  >
-                    <SelectTrigger
-                      id={controlProps.id}
-                      aria-required={controlProps["aria-required"]}
-                      className="w-full"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="30">30 天</SelectItem>
-                      <SelectItem value="90">90 天</SelectItem>
-                      <SelectItem value="180">180 天</SelectItem>
-                      <SelectItem value="365">365 天</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="例如：文档同步机器人"
+                  />
                 )}
               </FormField>
-            </div>
 
-            <DialogFooter className="border-t border-border pt-3">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  id="api-token-owner"
+                  label="所属成员"
+                  required
+                  disabled={busy}
+                >
+                  {(controlProps) => (
+                    <Select
+                      value={owner || undefined}
+                      onValueChange={setOwner}
+                      disabled={busy || members.length === 0}
+                    >
+                      <SelectTrigger
+                        id={controlProps.id}
+                        aria-required={controlProps["aria-required"]}
+                        className="w-full"
+                      >
+                        <SelectValue placeholder="选择组织成员…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {members.map((member) => (
+                          <SelectItem key={member.userId} value={member.userId}>
+                            {member.displayName}（{member.role}）
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </FormField>
+
+                <FormField
+                  id="api-token-days"
+                  label="有效期"
+                  required
+                  disabled={busy}
+                >
+                  {(controlProps) => (
+                    <Select
+                      value={String(days)}
+                      onValueChange={(val) => setDays(Number(val))}
+                      disabled={busy}
+                    >
+                      <SelectTrigger
+                        id={controlProps.id}
+                        aria-required={controlProps["aria-required"]}
+                        className="w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="30">30 天</SelectItem>
+                        <SelectItem value="90">90 天</SelectItem>
+                        <SelectItem value="180">180 天</SelectItem>
+                        <SelectItem value="365">365 天</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                </FormField>
+              </div>
+            </DialogBody>
+
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"

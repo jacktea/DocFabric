@@ -6,7 +6,10 @@ import {
 import {
   Card,
   Dialog,
+  DialogBody,
   DialogContent,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
   ConsoleIcon as Icon,
   Input,
@@ -1121,87 +1124,77 @@ export const SpaceContentStructureTab: React.FC<
         >
           <DialogContent
             {...collectionFocus}
-            showCloseButton={false}
+            layout="panel"
+            size="md"
+            showCloseButton={!submittingCol}
             aria-describedby={undefined}
-            className="gap-0 p-0"
           >
-            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <DialogHeader>
               <DialogTitle>
                 {newColParentId ? "新建子集合" : "新建顶级集合"}
               </DialogTitle>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                onClick={() => setNewColModalOpen(false)}
-                aria-label="关闭"
-                disabled={submittingCol}
-                className="text-muted-foreground hover:text-muted-foreground"
-              >
-                <Icon name="close" size={16} />
-              </Button>
-            </div>
+            </DialogHeader>
             <form
               onSubmit={handleCreateCollectionSubmit}
-              className="p-5 space-y-4"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
-              <div>
-                <Label
-                  htmlFor="collection-name"
-                  className="block text-xs font-medium text-foreground mb-1"
-                >
-                  集合名称{" "}
-                  <span className="text-destructive-surface-foreground">*</span>
-                </Label>
-                <Input
-                  type="text"
-                  required
-                  id="collection-name"
-                  disabled={submittingCol}
-                  value={newColName}
-                  onChange={(e) => setNewColName(e.target.value)}
-                  placeholder="例如：快速入门、管理员手册、API 规范"
-                  className="w-full"
-                />
-              </div>
+              <DialogBody>
+                <div className="space-y-1.5">
+                  <Label htmlFor="collection-name">
+                    集合名称{" "}
+                    <span className="text-destructive-surface-foreground">
+                      *
+                    </span>
+                  </Label>
+                  <Input
+                    type="text"
+                    required
+                    id="collection-name"
+                    disabled={submittingCol}
+                    value={newColName}
+                    onChange={(e) => setNewColName(e.target.value)}
+                    placeholder="例如：快速入门、管理员手册、API 规范"
+                    className="w-full"
+                  />
+                </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="collection-create-slug">
-                  集合 Slug（可选）
-                </Label>
-                <Input
-                  id="collection-create-slug"
-                  aria-describedby="collection-create-slug-hint"
-                  value={newColSlug}
-                  onChange={(event) => setNewColSlug(event.target.value)}
-                  pattern={contentSlugPattern}
-                  maxLength={maxContentSlugLength}
-                  placeholder="留空时根据名称生成"
-                  disabled={submittingCol}
-                />
-                <p
-                  id="collection-create-slug-hint"
-                  className="text-xs text-muted-foreground"
-                >
-                  {contentSlugHint}
-                </p>
-              </div>
-              {collectionError && (
-                <p
-                  role="alert"
-                  className="text-sm text-destructive-surface-foreground"
-                >
-                  {collectionError}
-                </p>
-              )}
-              <div className="text-[11px] text-muted-foreground leading-relaxed bg-secondary p-2.5 rounded border border-border">
-                集合仅用于组织同空间内的文档引用，不形成权限边界，也不直接等于发布站点导航。
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="collection-create-slug">
+                    集合 Slug（可选）
+                  </Label>
+                  <Input
+                    id="collection-create-slug"
+                    aria-describedby="collection-create-slug-hint"
+                    value={newColSlug}
+                    onChange={(event) => setNewColSlug(event.target.value)}
+                    pattern={contentSlugPattern}
+                    maxLength={maxContentSlugLength}
+                    placeholder="留空时根据名称生成"
+                    disabled={submittingCol}
+                  />
+                  <p
+                    id="collection-create-slug-hint"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {contentSlugHint}
+                  </p>
+                </div>
+                {collectionError && (
+                  <p
+                    role="alert"
+                    className="text-[13px] text-destructive-surface-foreground"
+                  >
+                    {collectionError}
+                  </p>
+                )}
+                <div className="text-xs text-muted-foreground leading-relaxed bg-secondary p-3 rounded-lg border border-border">
+                  集合仅用于组织同空间内的文档引用，不形成权限边界，也不直接等于发布站点导航。
+                </div>
+              </DialogBody>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <DialogFooter>
                 <Button
                   variant="outline"
-                  size="sm"
                   type="button"
                   onClick={() => setNewColModalOpen(false)}
                   disabled={submittingCol}
@@ -1209,13 +1202,12 @@ export const SpaceContentStructureTab: React.FC<
                   取消
                 </Button>
                 <Button
-                  size="sm"
                   type="submit"
                   disabled={submittingCol || !newColName.trim()}
                 >
                   {submittingCol ? "创建中..." : "确认创建"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>

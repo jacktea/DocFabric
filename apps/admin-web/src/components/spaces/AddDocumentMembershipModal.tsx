@@ -1,6 +1,9 @@
 import {
   Dialog,
+  DialogBody,
   DialogContent,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
   DialogDescription,
   Checkbox,
@@ -73,149 +76,131 @@ export const AddDocumentMembershipModal: React.FC<
     >
       <DialogContent
         {...dialogFocus}
-        showCloseButton={false}
-        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0"
+        layout="panel"
+        size="lg"
+        showCloseButton={!submitting}
       >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-accent text-primary flex items-center justify-center border border-primary/30">
-              <Icon name="add_link" size={18} />
-            </div>
-            <div>
-              <DialogTitle>添加已有文档到集合</DialogTitle>
-              <DialogDescription>
-                目标集合：
-                <span className="font-semibold text-foreground">
-                  {targetCollection.name}
-                </span>
-              </DialogDescription>
-            </div>
+        <DialogHeader className="flex-row items-center gap-3 space-y-0">
+          <div className="w-9 h-9 rounded-lg bg-accent text-primary flex items-center justify-center border border-primary/30 shrink-0">
+            <Icon name="add_link" size={18} />
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="text-muted-foreground hover:text-muted-foreground"
-          >
-            <Icon name="close" size={18} />
-          </Button>
-        </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <DialogTitle>添加已有文档到集合</DialogTitle>
+            <DialogDescription>
+              目标集合：
+              <span className="font-semibold text-foreground">
+                {targetCollection.name}
+              </span>
+            </DialogDescription>
+          </div>
+        </DialogHeader>
 
-        {/* Body */}
         <form
           onSubmit={handleSubmit}
-          className="p-6 space-y-4 flex-1 overflow-y-auto"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          {error && (
-            <div
-              role="alert"
-              className="p-3 bg-destructive-surface border border-destructive-border rounded-lg text-xs text-destructive-surface-foreground flex items-start gap-2"
-            >
-              <Icon name="error" size={16} className="shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div>
-            <Label
-              htmlFor="membership-document"
-              className="block text-xs font-medium text-foreground mb-1.5"
-            >
-              选择本空间内的已有文档{" "}
-              <span className="text-destructive-surface-foreground">*</span>
-            </Label>
-            {eligibleDocs.length === 0 ? (
-              <div className="p-4 bg-muted rounded-lg border border-border text-xs text-muted-foreground text-center">
-                当前空间内的所有文档均已属于该集合
+          <DialogBody>
+            {error && (
+              <div
+                role="alert"
+                className="p-3 bg-destructive-surface border border-destructive-border rounded-lg text-[13px] text-destructive-surface-foreground flex items-start gap-2"
+              >
+                <Icon name="error" size={16} className="shrink-0 mt-0.5" />
+                <span>{error}</span>
               </div>
-            ) : (
-              <SelectControl
-                id="membership-document"
-                value={selectedDocId}
-                onChange={setSelectedDocId}
-                disabled={submitting}
-                options={eligibleDocs.map((doc) => ({
-                  value: doc.id,
-                  label: `${doc.title}（${doc.editorialState === "approved" ? "已批准" : "草稿"} · ${
-                    doc.collections.length === 0
-                      ? "根级直接文档"
-                      : `已属 ${doc.collections.length} 集合`
-                  }）`,
-                }))}
-                placeholder="请选择文档"
-                required
-              />
             )}
-          </div>
 
-          <div className="flex items-start gap-2.5 p-3 rounded-lg bg-muted border border-border">
-            <Checkbox
-              id="set-primary"
-              checked={asPrimary}
-              onCheckedChange={(checked) => setAsPrimary(checked === true)}
-              disabled={submitting}
-              className="mt-0.5"
-            />
-            <Label
-              htmlFor="set-primary"
-              className="text-xs text-foreground cursor-pointer"
-            >
-              <span className="font-semibold block text-foreground">
-                设为该文档的主集合 (Primary Collection)
+            <div className="space-y-1.5">
+              <Label htmlFor="membership-document">
+                选择本空间内的已有文档{" "}
+                <span className="text-destructive-surface-foreground">*</span>
+              </Label>
+              {eligibleDocs.length === 0 ? (
+                <div className="p-4 bg-muted rounded-lg border border-border text-[13px] text-muted-foreground text-center">
+                  当前空间内的所有文档均已属于该集合
+                </div>
+              ) : (
+                <SelectControl
+                  id="membership-document"
+                  value={selectedDocId}
+                  onChange={setSelectedDocId}
+                  disabled={submitting}
+                  options={eligibleDocs.map((doc) => ({
+                    value: doc.id,
+                    label: `${doc.title}（${doc.editorialState === "approved" ? "已批准" : "草稿"} · ${
+                      doc.collections.length === 0
+                        ? "根级直接文档"
+                        : `已属 ${doc.collections.length} 集合`
+                    }）`,
+                  }))}
+                  placeholder="请选择文档"
+                  required
+                />
+              )}
+            </div>
+
+            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-muted border border-border">
+              <Checkbox
+                id="set-primary"
+                checked={asPrimary}
+                onCheckedChange={(checked) => setAsPrimary(checked === true)}
+                disabled={submitting}
+                className="mt-0.5"
+              />
+              <Label
+                htmlFor="set-primary"
+                className="block text-[13px] text-foreground cursor-pointer"
+              >
+                <span className="font-semibold block text-foreground">
+                  设为该文档的主集合 (Primary Collection)
+                </span>
+                <span className="text-muted-foreground text-xs leading-relaxed block mt-0.5 font-normal">
+                  主集合用于管理端组织文档。每篇文档最多有 1
+                  个主集合；若取消勾选，则作为次级引用归属。
+                </span>
+              </Label>
+            </div>
+
+            <div className="p-3 bg-accent border border-primary/30 rounded-lg text-xs text-primary leading-relaxed space-y-1">
+              <span className="font-semibold flex items-center gap-1">
+                <Icon name="info" size={14} className="text-primary" />
+                架构与业务不变量提示：
               </span>
-              <span className="text-muted-foreground text-[11px] leading-relaxed block mt-0.5">
-                主集合用于管理端组织文档。每篇文档最多有 1
-                个主集合；若取消勾选，则作为次级引用归属。
-              </span>
-            </Label>
-          </div>
+              <p>
+                同一文档在多个集合中出现仅增加 membership 引用，
+                <strong>绝不复制文档内容或分叉版本</strong>
+                。后续对该文档的任何编辑或提审都作用于同一个文档实体。
+              </p>
+            </div>
+          </DialogBody>
 
-          <div className="p-3 bg-accent border border-primary/30 rounded-lg text-[11px] text-primary leading-relaxed space-y-1">
-            <span className="font-semibold flex items-center gap-1">
-              <Icon name="info" size={14} className="text-primary" />
-              架构与业务不变量提示：
-            </span>
-            <p>
-              同一文档在多个集合中出现仅增加 membership 引用，
-              <strong>绝不复制文档内容或分叉版本</strong>
-              。后续对该文档的任何编辑或提审都作用于同一个文档实体。
-            </p>
-          </div>
-
-          {/* Footer */}
-          <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
+          <DialogFooter>
             <Button
               variant="outline"
-              size="sm"
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="text-foreground hover:bg-muted"
             >
               取消
             </Button>
             <Button
-              size="sm"
               type="submit"
               disabled={submitting || eligibleDocs.length === 0}
-              className="hover:bg-primary flex items-center gap-1.5"
+              className="flex items-center gap-1.5"
             >
               {submitting ? (
                 <>
-                  <Icon name="refresh" size={14} className="animate-spin" />
+                  <Icon name="refresh" size={16} className="animate-spin" />
                   保存中...
                 </>
               ) : (
                 <>
-                  <Icon name="link" size={14} />
+                  <Icon name="link" size={16} />
                   确认添加归属
                 </>
               )}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

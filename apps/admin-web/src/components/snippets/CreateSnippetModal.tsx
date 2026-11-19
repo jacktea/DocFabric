@@ -3,8 +3,10 @@ import {
   Alert,
   AlertDescription,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Input,
@@ -93,8 +95,9 @@ export function CreateSnippetModal({
     >
       <DialogContent
         {...dialogFocus}
+        layout="panel"
+        size="md"
         showCloseButton={!busy}
-        className="max-h-[90dvh] overflow-y-auto"
         onInteractOutside={(event) => {
           if (dirty || busy) event.preventDefault();
         }}
@@ -103,50 +106,63 @@ export function CreateSnippetModal({
           <DialogTitle>新建复用内容</DialogTitle>
           <DialogDescription>创建初始语言的 KDoc 工作副本。</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <FormField id="create-snippet-name" label="复用内容名称" required>
-            {(control) => (
-              <Input
-                {...control}
-                ref={nameInput}
-                required
-                value={name}
-                disabled={busy}
-                placeholder="例如：企业安全与合规提示"
-                onChange={(event) => setName(event.target.value)}
-              />
+        <form
+          onSubmit={submit}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <DialogBody>
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
-          </FormField>
-          <FormField
-            id="create-snippet-locale"
-            label="初始语言"
-            required
-            description="每个语言拥有独立工作副本与批准指针。"
-          >
-            {(control) => (
-              <Select value={locale} onValueChange={setLocale} disabled={busy}>
-                <SelectTrigger {...control} className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
-                  <SelectItem value="en-US">English (en-US)</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
-          <FormActions
-            saving={busy}
-            submitDisabled={!name.trim()}
-            submitLabel="创建并进入编辑器"
-            cancelLabel="取消"
-            onCancel={requestClose}
-          />
+            <FormField id="create-snippet-name" label="复用内容名称" required>
+              {(control) => (
+                <Input
+                  {...control}
+                  ref={nameInput}
+                  required
+                  value={name}
+                  disabled={busy}
+                  placeholder="例如：企业安全与合规提示"
+                  onChange={(event) => setName(event.target.value)}
+                />
+              )}
+            </FormField>
+            <FormField
+              id="create-snippet-locale"
+              label="初始语言"
+              required
+              description="每个语言拥有独立工作副本与批准指针。"
+            >
+              {(control) => (
+                <Select
+                  value={locale}
+                  onValueChange={setLocale}
+                  disabled={busy}
+                >
+                  <SelectTrigger {...control} className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
+                    <SelectItem value="en-US">English (en-US)</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+          </DialogBody>
+          <DialogFooter>
+            <FormActions
+              borderless
+              className="w-full"
+              saving={busy}
+              submitDisabled={!name.trim()}
+              submitLabel="创建并进入编辑器"
+              cancelLabel="取消"
+              onCancel={requestClose}
+            />
+          </DialogFooter>
         </form>
       </DialogContent>
       <ConfirmAction

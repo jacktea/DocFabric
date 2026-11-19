@@ -165,7 +165,7 @@ function DatePicker({
           aria-invalid={invalid || undefined}
           onKeyDown={handleTriggerKeyDown}
           className={cn(
-            "flex w-full items-center justify-between gap-2 rounded-lg border border-input bg-surface text-left text-foreground shadow-xs transition-[color,box-shadow,border-color] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20",
+            "flex w-full items-center justify-between gap-2 rounded-lg border border-input bg-surface text-left text-foreground shadow-xs transition-[color,box-shadow,border-color] outline-none focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/20 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20",
             size === "sm"
               ? "h-8 px-2.5 py-1 text-xs"
               : "h-9 px-3 py-1.5 text-[13px]",

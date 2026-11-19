@@ -33,8 +33,10 @@ import {
   ConsoleIcon,
   DatePicker,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -668,12 +670,18 @@ test("Dialog, AlertDialog, Sheet, Popover, Select, DropdownMenu, Tabs, Tooltip, 
               ),
               React.createElement(
                 DialogContent,
-                null,
+                { layout: "panel", size: "sm" },
                 React.createElement(
                   DialogHeader,
                   null,
                   React.createElement(DialogTitle, null, "对话标题"),
                   React.createElement(DialogDescription, null, "对话内容"),
+                ),
+                React.createElement(DialogBody, null, "正文区"),
+                React.createElement(
+                  DialogFooter,
+                  null,
+                  React.createElement(Button, { variant: "outline" }, "取消"),
                 ),
               ),
             ),
@@ -781,7 +789,12 @@ test("Dialog, AlertDialog, Sheet, Popover, Select, DropdownMenu, Tabs, Tooltip, 
         ) as HTMLButtonElement
       ).click();
     });
-    assert.ok(dom.document.querySelector('[role="dialog"]'));
+    const dialogNode = dom.document.querySelector('[role="dialog"]');
+    assert.ok(dialogNode);
+    assert.equal(dialogNode.getAttribute("data-layout"), "panel");
+    assert.equal(dialogNode.getAttribute("data-size"), "sm");
+    assert.ok(dom.document.querySelector('[data-slot="dialog-body"]'));
+    assert.ok(dom.document.querySelector('[data-slot="dialog-footer"]'));
 
     // Open AlertDialog portal
     await act(async () => {

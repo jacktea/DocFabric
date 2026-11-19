@@ -12,6 +12,7 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -791,7 +792,9 @@ export const OrganizationMembersView: React.FC<
         }}
       >
         <DialogContent
-          className="sm:max-w-lg"
+          layout="panel"
+          size="lg"
+          showCloseButton={!addBusy}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             addFirstInputRef.current?.focus();
@@ -819,38 +822,123 @@ export const OrganizationMembersView: React.FC<
 
           <form
             onSubmit={(event) => void addMember(event)}
-            className="space-y-4"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <div className="flex flex-wrap gap-2">
-              {(["create", "admit"] as const).map((mode) => (
-                <Button
-                  key={mode}
-                  type="button"
-                  size="sm"
-                  variant={addMode === mode ? "default" : "outline"}
-                  disabled={addBusy}
-                  onClick={() => {
-                    setAddMode(mode);
-                    setAddError(null);
-                  }}
-                >
-                  {mode === "create" ? "创建新账号" : "添加已有身份"}
-                </Button>
-              ))}
-            </div>
+            <DialogBody>
+              <div className="flex flex-wrap gap-2">
+                {(["create", "admit"] as const).map((mode) => (
+                  <Button
+                    key={mode}
+                    type="button"
+                    size="sm"
+                    variant={addMode === mode ? "default" : "outline"}
+                    disabled={addBusy}
+                    onClick={() => {
+                      setAddMode(mode);
+                      setAddError(null);
+                    }}
+                  >
+                    {mode === "create" ? "创建新账号" : "添加已有身份"}
+                  </Button>
+                ))}
+              </div>
 
-            {addError && (
-              <Alert variant="destructive">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{addError}</AlertDescription>
-              </Alert>
-            )}
+              {addError && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{addError}</AlertDescription>
+                </Alert>
+              )}
 
-            {addMode === "create" ? (
-              <div className="space-y-3">
+              {addMode === "create" ? (
+                <div className="space-y-3">
+                  <FormField
+                    id="org-add-email"
+                    label="邮箱"
+                    required
+                    disabled={addBusy}
+                  >
+                    {(controlProps) => (
+                      <Input
+                        {...controlProps}
+                        ref={addFirstInputRef}
+                        required
+                        type="email"
+                        value={addEmail}
+                        disabled={addBusy}
+                        onChange={(event) => setAddEmail(event.target.value)}
+                        placeholder="member@example.com"
+                      />
+                    )}
+                  </FormField>
+
+                  <FormField
+                    id="org-add-display-name"
+                    label="姓名"
+                    required
+                    disabled={addBusy}
+                  >
+                    {(controlProps) => (
+                      <Input
+                        {...controlProps}
+                        required
+                        value={addDisplayName}
+                        disabled={addBusy}
+                        onChange={(event) =>
+                          setAddDisplayName(event.target.value)
+                        }
+                        placeholder="成员姓名"
+                      />
+                    )}
+                  </FormField>
+
+                  <FormField
+                    id="org-add-password"
+                    label="初始密码"
+                    required
+                    description="至少 12 个字符；只在此处输入或生成一次，本版本不发送邮件。"
+                    disabled={addBusy}
+                  >
+                    {(controlProps) => (
+                      <div className="flex gap-2">
+                        <Input
+                          {...controlProps}
+                          required
+                          type="text"
+                          value={addPassword}
+                          disabled={addBusy}
+                          onChange={(event) =>
+                            setAddPassword(event.target.value)
+                          }
+                          minLength={12}
+                          placeholder="至少 12 个字符"
+                          className="font-mono"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={addBusy}
+                          className="shrink-0"
+                          onClick={() => {
+                            const bytes = new Uint8Array(18);
+                            crypto.getRandomValues(bytes);
+                            setAddPassword(
+                              Array.from(bytes, (byte) =>
+                                byte.toString(36).padStart(2, "0"),
+                              ).join(""),
+                            );
+                          }}
+                        >
+                          生成
+                        </Button>
+                      </div>
+                    )}
+                  </FormField>
+                </div>
+              ) : (
                 <FormField
-                  id="org-add-email"
-                  label="邮箱"
+                  id="org-add-user-id"
+                  label="身份 ID"
                   required
                   disabled={addBusy}
                 >
@@ -859,128 +947,47 @@ export const OrganizationMembersView: React.FC<
                       {...controlProps}
                       ref={addFirstInputRef}
                       required
-                      type="email"
-                      value={addEmail}
+                      value={addUserId}
                       disabled={addBusy}
-                      onChange={(event) => setAddEmail(event.target.value)}
-                      placeholder="member@example.com"
+                      onChange={(event) => setAddUserId(event.target.value)}
+                      placeholder="必须是已存在的身份（如 user-2）"
                     />
                   )}
                 </FormField>
+              )}
 
-                <FormField
-                  id="org-add-display-name"
-                  label="姓名"
-                  required
-                  disabled={addBusy}
-                >
-                  {(controlProps) => (
-                    <Input
-                      {...controlProps}
-                      required
-                      value={addDisplayName}
-                      disabled={addBusy}
-                      onChange={(event) =>
-                        setAddDisplayName(event.target.value)
-                      }
-                      placeholder="成员姓名"
-                    />
-                  )}
-                </FormField>
-
-                <FormField
-                  id="org-add-password"
-                  label="初始密码"
-                  required
-                  description="至少 12 个字符；只在此处输入或生成一次，本版本不发送邮件。"
-                  disabled={addBusy}
-                >
-                  {(controlProps) => (
-                    <div className="flex gap-2">
-                      <Input
-                        {...controlProps}
-                        required
-                        type="text"
-                        value={addPassword}
-                        disabled={addBusy}
-                        onChange={(event) => setAddPassword(event.target.value)}
-                        minLength={12}
-                        placeholder="至少 12 个字符"
-                        className="font-mono"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={addBusy}
-                        className="shrink-0"
-                        onClick={() => {
-                          const bytes = new Uint8Array(18);
-                          crypto.getRandomValues(bytes);
-                          setAddPassword(
-                            Array.from(bytes, (byte) =>
-                              byte.toString(36).padStart(2, "0"),
-                            ).join(""),
-                          );
-                        }}
-                      >
-                        生成
-                      </Button>
-                    </div>
-                  )}
-                </FormField>
-              </div>
-            ) : (
               <FormField
-                id="org-add-user-id"
-                label="身份 ID"
+                id="org-add-role"
+                label="组织角色"
                 required
                 disabled={addBusy}
               >
                 {(controlProps) => (
-                  <Input
-                    {...controlProps}
-                    ref={addFirstInputRef}
-                    required
-                    value={addUserId}
+                  <Select
+                    value={addRole}
+                    onValueChange={(val) => setAddRole(val as PermissionRole)}
                     disabled={addBusy}
-                    onChange={(event) => setAddUserId(event.target.value)}
-                    placeholder="必须是已存在的身份（如 user-2）"
-                  />
+                  >
+                    <SelectTrigger
+                      id={controlProps.id}
+                      aria-required={controlProps["aria-required"]}
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MATRIX_ROLES.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {organizationRoleLabel(role)}（{role}）
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 )}
               </FormField>
-            )}
+            </DialogBody>
 
-            <FormField
-              id="org-add-role"
-              label="组织角色"
-              required
-              disabled={addBusy}
-            >
-              {(controlProps) => (
-                <Select
-                  value={addRole}
-                  onValueChange={(val) => setAddRole(val as PermissionRole)}
-                  disabled={addBusy}
-                >
-                  <SelectTrigger
-                    id={controlProps.id}
-                    aria-required={controlProps["aria-required"]}
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MATRIX_ROLES.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {organizationRoleLabel(role)}（{role}）
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </FormField>
-
-            <DialogFooter className="border-t border-border pt-3">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -1020,7 +1027,9 @@ export const OrganizationMembersView: React.FC<
         }}
       >
         <DialogContent
-          className="sm:max-w-md"
+          layout="panel"
+          size="md"
+          showCloseButton={!rowBusy}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             profileNameInputRef.current?.focus();
@@ -1045,51 +1054,53 @@ export const OrganizationMembersView: React.FC<
           </DialogHeader>
 
           <form
-            className="space-y-4"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
             onSubmit={(event) => void saveProfile(event)}
           >
-            {profileError && (
-              <Alert variant="destructive">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{profileError}</AlertDescription>
-              </Alert>
-            )}
-
-            <FormField
-              id="org-profile-edit-name"
-              label="姓名"
-              required
-              disabled={rowBusy}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  ref={profileNameInputRef}
-                  required
-                  value={profileName}
-                  disabled={rowBusy}
-                  onChange={(event) => setProfileName(event.target.value)}
-                />
+            <DialogBody>
+              {profileError && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{profileError}</AlertDescription>
+                </Alert>
               )}
-            </FormField>
 
-            <FormField
-              id="org-profile-edit-email"
-              label="邮箱"
-              disabled={rowBusy}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  type="email"
-                  value={profileEmail}
-                  disabled={rowBusy}
-                  onChange={(event) => setProfileEmail(event.target.value)}
-                />
-              )}
-            </FormField>
+              <FormField
+                id="org-profile-edit-name"
+                label="姓名"
+                required
+                disabled={rowBusy}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    ref={profileNameInputRef}
+                    required
+                    value={profileName}
+                    disabled={rowBusy}
+                    onChange={(event) => setProfileName(event.target.value)}
+                  />
+                )}
+              </FormField>
 
-            <DialogFooter className="border-t border-border pt-3">
+              <FormField
+                id="org-profile-edit-email"
+                label="邮箱"
+                disabled={rowBusy}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    type="email"
+                    value={profileEmail}
+                    disabled={rowBusy}
+                    onChange={(event) => setProfileEmail(event.target.value)}
+                  />
+                )}
+              </FormField>
+            </DialogBody>
+
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -1122,7 +1133,9 @@ export const OrganizationMembersView: React.FC<
         }}
       >
         <DialogContent
-          className="sm:max-w-md"
+          layout="panel"
+          size="md"
+          showCloseButton={!rowBusy}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             resetInputRef.current?.focus();
@@ -1151,59 +1164,61 @@ export const OrganizationMembersView: React.FC<
           </DialogHeader>
 
           <form
-            className="space-y-4"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
             onSubmit={(event) => void submitReset(event)}
           >
-            <FormField
-              id="org-reset-temp-password"
-              label="临时密码（可选）"
-              disabled={rowBusy}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  ref={resetInputRef}
-                  type="text"
-                  value={resetPassword}
-                  disabled={rowBusy}
-                  onChange={(event) => setResetPassword(event.target.value)}
-                  minLength={resetPassword ? 12 : undefined}
-                  className="font-mono"
-                  placeholder="留空自动生成"
-                />
+            <DialogBody>
+              <FormField
+                id="org-reset-temp-password"
+                label="临时密码（可选）"
+                disabled={rowBusy}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    ref={resetInputRef}
+                    type="text"
+                    value={resetPassword}
+                    disabled={rowBusy}
+                    onChange={(event) => setResetPassword(event.target.value)}
+                    minLength={resetPassword ? 12 : undefined}
+                    className="font-mono"
+                    placeholder="留空自动生成"
+                  />
+                )}
+              </FormField>
+
+              {temporaryPassword && (
+                <Alert variant="success" role="status">
+                  <ConsoleIcon name="key" size={16} />
+                  <AlertTitle>临时密码只显示一次</AlertTitle>
+                  <AlertDescription className="w-full space-y-2">
+                    <div className="flex w-full items-center gap-2">
+                      <code className="flex-1 rounded-md border border-success-border bg-surface px-2.5 py-1.5 font-mono text-xs break-all text-foreground">
+                        {temporaryPassword}
+                      </code>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => void copyTemporaryPassword()}
+                      >
+                        复制
+                      </Button>
+                    </div>
+                  </AlertDescription>
+                </Alert>
               )}
-            </FormField>
 
-            {temporaryPassword && (
-              <Alert variant="success" role="status">
-                <ConsoleIcon name="key" size={16} />
-                <AlertTitle>临时密码只显示一次</AlertTitle>
-                <AlertDescription className="w-full space-y-2">
-                  <div className="flex w-full items-center gap-2">
-                    <code className="flex-1 rounded-md border border-success-border bg-surface px-2.5 py-1.5 font-mono text-xs break-all text-foreground">
-                      {temporaryPassword}
-                    </code>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={() => void copyTemporaryPassword()}
-                    >
-                      复制
-                    </Button>
-                  </div>
-                </AlertDescription>
-              </Alert>
-            )}
+              {resetError && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{resetError}</AlertDescription>
+                </Alert>
+              )}
+            </DialogBody>
 
-            {resetError && (
-              <Alert variant="destructive">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{resetError}</AlertDescription>
-              </Alert>
-            )}
-
-            <DialogFooter className="border-t border-border pt-3">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"

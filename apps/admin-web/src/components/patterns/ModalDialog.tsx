@@ -1,8 +1,14 @@
 import * as React from "react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
+  type DialogLayout,
+  type DialogSize,
 } from "@docfabric/ui/components/dialog";
 import { OverlayFocusRestorer } from "./OverlayFocusRestorer.tsx";
 
@@ -11,23 +17,44 @@ import { OverlayFocusRestorer } from "./OverlayFocusRestorer.tsx";
  *
  * Replaces the legacy `common/OverlayDialog` compatibility adapter for the
  * editor surfaces: the panel is a `@docfabric/ui` Radix Dialog, the opener is
- * restored on close, and callers keep the historical `panelClassName` /
- * `overlayClassName` contracts while using semantic console tokens.
+ * restored on close, and callers can opt into `layout="panel"` and `size`
+ * while keeping `panelClassName` / `overlayClassName` backwards compatibility.
  */
 export function ModalDialog({
   label,
+  title,
+  description,
+  footer,
+  flushBody = false,
   onClose,
-  panelClassName = "w-full max-w-md bg-card text-card-foreground rounded-xl shadow-2xl border border-border overflow-hidden",
+  size = "md",
+  layout = "default",
+  showCloseButton,
+  panelClassName,
   overlayClassName = "fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4",
   children,
 }: {
   label: string;
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  footer?: React.ReactNode;
+  flushBody?: boolean;
   onClose: () => void;
+  size?: DialogSize;
+  layout?: DialogLayout;
+  showCloseButton?: boolean;
   panelClassName?: string;
   overlayClassName?: string;
   children: React.ReactNode;
 }) {
   const contentRef = React.useRef<HTMLDivElement>(null);
+  const isPanel = layout === "panel";
+  const resolvedShowClose = showCloseButton ?? isPanel;
+  const resolvedPanelClassName =
+    panelClassName ??
+    (isPanel
+      ? "console-palette shadow-2xl"
+      : "w-full max-w-md bg-card text-card-foreground rounded-xl shadow-2xl border border-border overflow-hidden");
 
   return (
     <Dialog
@@ -39,9 +66,11 @@ export function ModalDialog({
       <DialogContent
         ref={contentRef}
         unpositioned
-        showCloseButton={false}
+        layout={layout}
+        size={size}
+        showCloseButton={resolvedShowClose}
         overlayClassName={`console-palette ${overlayClassName}`}
-        className={`console-palette ${panelClassName}`}
+        className={`console-palette ${resolvedPanelClassName}`}
         aria-describedby={undefined}
         onEscapeKeyDown={(event) => {
           event.preventDefault();
@@ -61,8 +90,31 @@ export function ModalDialog({
         }}
       >
         <OverlayFocusRestorer />
-        <DialogTitle className="sr-only">{label}</DialogTitle>
-        {children}
+        {isPanel ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>{title ?? label}</DialogTitle>
+              {description && (
+                <DialogDescription>{description}</DialogDescription>
+              )}
+            </DialogHeader>
+            {flushBody ? (
+              children
+            ) : (
+              <>
+                <DialogBody className="overflow-x-hidden">
+                  {children}
+                </DialogBody>
+                {footer && <DialogFooter>{footer}</DialogFooter>}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <DialogTitle className="sr-only">{label}</DialogTitle>
+            {children}
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

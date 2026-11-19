@@ -19,6 +19,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@docfabric/ui";
@@ -613,7 +614,11 @@ export function SitePublicationTab({
             if (!busy) setConfirming(open);
           }}
         >
-          <DialogContent aria-describedby={undefined}>
+          <DialogContent
+            size="md"
+            showCloseButton={!busy}
+            aria-describedby={undefined}
+          >
             <OverlayFocusRestorer />
             <DialogHeader>
               <DialogTitle>确认生成发布快照</DialogTitle>
@@ -633,7 +638,7 @@ export function SitePublicationTab({
                 。
               </DialogDescription>
             </DialogHeader>
-            <div className="flex justify-end gap-2">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -649,7 +654,7 @@ export function SitePublicationTab({
               >
                 {busy ? "生成中…" : "确认生成"}
               </Button>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       ) : null}

@@ -106,10 +106,8 @@ export function SpaceDescription({
 }: FieldsProps) {
   const id = useId();
   return (
-    <div>
-      <Label className="block text-xs font-medium mb-1" htmlFor={id}>
-        空间描述
-      </Label>
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>空间描述</Label>
       <Textarea
         id={id}
         rows={3}
@@ -139,13 +137,8 @@ export function SpaceDefaultFields({
   const id = useId();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <Label
-          className="block text-xs font-medium mb-1"
-          htmlFor={id + "-audience"}
-        >
-          默认受众分类
-        </Label>
+      <div className="space-y-1.5">
+        <Label htmlFor={id + "-audience"}>默认受众分类</Label>
         <SelectControl
           id={id + "-audience"}
           aria-invalid={!!fields?.defaultAudience}
@@ -168,13 +161,8 @@ export function SpaceDefaultFields({
           message={fields?.defaultAudience}
         />
       </div>
-      <div>
-        <Label
-          className="block text-xs font-medium mb-1"
-          htmlFor={id + "-locale"}
-        >
-          默认主语言
-        </Label>
+      <div className="space-y-1.5">
+        <Label htmlFor={id + "-locale"}>默认主语言</Label>
         <Input
           id={id + "-locale"}
           className="w-full"
@@ -317,13 +305,8 @@ export function SpaceMaintenanceFields({
             candidates &&
             !candidates.some((candidate) => candidate.id === selected);
           return (
-            <div key={kind}>
-              <Label
-                className="block text-xs font-medium mb-1"
-                htmlFor={id + kind}
-              >
-                {label}
-              </Label>
+            <div key={kind} className="space-y-1.5">
+              <Label htmlFor={id + kind}>{label}</Label>
               {canList ? (
                 <SelectControl
                   id={id + kind}

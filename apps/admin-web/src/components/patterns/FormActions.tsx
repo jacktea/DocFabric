@@ -52,19 +52,22 @@ export const FormActions: React.FC<FormActionsProps> = ({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-3 sm:flex-row sm:items-center",
+        showStatus ? "sm:justify-between" : "sm:justify-end",
         !borderless && "border-t border-border pt-4",
         className,
       )}
     >
-      <div className="min-h-5 text-xs text-muted-foreground">
-        {status && <div role="status">{status}</div>}
-        {!status && dirty && dirtyHint && (
-          <div role="status" className="text-warning-surface-foreground">
-            {dirtyHint}
-          </div>
-        )}
-      </div>
+      {showStatus && (
+        <div className="min-h-5 text-xs text-muted-foreground">
+          {status && <div role="status">{status}</div>}
+          {!status && dirty && dirtyHint && (
+            <div role="status" className="text-warning-surface-foreground">
+              {dirtyHint}
+            </div>
+          )}
+        </div>
+      )}
 
       {!hideActions && (
         <div className="flex flex-wrap items-center justify-end gap-2">

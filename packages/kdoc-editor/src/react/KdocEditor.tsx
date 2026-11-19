@@ -11,7 +11,9 @@ import {
 } from "react";
 import { EditorContent } from "@tiptap/react";
 import { Button } from "@docfabric/ui/components/button";
+import { DialogBody, DialogFooter } from "@docfabric/ui/components/dialog";
 import { Input } from "@docfabric/ui/components/input";
+import { Label } from "@docfabric/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -335,6 +337,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
     const [cropTarget, setCropTarget] = useState<ImageCropTarget | null>(null);
     const [notice, setNotice] = useState("");
     const [linkOpen, setLinkOpen] = useState(false);
+    const [linkError, setLinkError] = useState("");
     const [selection, setSelection] = useState(false);
     const [colorPickerOpen, setColorPickerOpen] = useState(false);
     const [blockLinkCopied, setBlockLinkCopied] = useState(false);
@@ -2357,7 +2360,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
                       editor.schema.marks.documentLink,
                     ) || Boolean(documentLinkRange?.occurrenceId)
                   }
-                  onClick={() => setLinkOpen(true)}
+                  onClick={() => {
+                    setLinkError("");
+                    setLinkOpen(true);
+                  }}
                 />
                 {documentLinkRange && onRequestDocumentLink && (
                   <IconButton
@@ -2758,28 +2764,79 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           />
         )}
         {linkOpen && (
-          <EditorDialog title="插入链接" onClose={() => setLinkOpen(false)}>
+          <EditorDialog
+            title="插入链接"
+            size="sm"
+            flushBody
+            onClose={() => {
+              setLinkError("");
+              setLinkOpen(false);
+            }}
+          >
             <form
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
               onSubmit={(e) => {
                 e.preventDefault();
-                const href = String(new FormData(e.currentTarget).get("href"));
+                const href = String(
+                  new FormData(e.currentTarget).get("href"),
+                ).trim();
                 if (
                   /^(https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.test(
                     href,
                   )
                 ) {
                   editor.chain().focus().setMark("link", { href }).run();
+                  setLinkError("");
                   setLinkOpen(false);
-                } else setNotice("链接仅支持 http、https、mailto 与块锚点");
+                } else {
+                  setLinkError("链接仅支持 http、https、mailto 与块锚点");
+                }
               }}
             >
-              <label className="block space-y-1.5 text-sm font-medium text-foreground">
-                链接地址
-                <Input name="href" autoFocus required />
-              </label>
-              <Button type="submit" className="mt-4">
-                确认链接
-              </Button>
+              <DialogBody>
+                <div className="space-y-1.5">
+                  <Label htmlFor="kdoc-insert-link-href">链接地址</Label>
+                  <Input
+                    id="kdoc-insert-link-href"
+                    name="href"
+                    autoFocus
+                    required
+                    defaultValue={String(
+                      editor.getAttributes("link").href ?? "",
+                    )}
+                    placeholder="https://example.com 或 #section-id"
+                    aria-invalid={Boolean(linkError) || undefined}
+                    onChange={() => {
+                      if (linkError) setLinkError("");
+                    }}
+                  />
+                  {linkError ? (
+                    <p
+                      role="alert"
+                      className="text-xs text-destructive-surface-foreground"
+                    >
+                      {linkError}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      支持 http、https、mailto 或同文档 #块锚点。
+                    </p>
+                  )}
+                </div>
+              </DialogBody>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setLinkError("");
+                    setLinkOpen(false);
+                  }}
+                >
+                  取消
+                </Button>
+                <Button type="submit">确认链接</Button>
+              </DialogFooter>
             </form>
           </EditorDialog>
         )}

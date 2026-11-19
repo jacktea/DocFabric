@@ -3,7 +3,10 @@ import {
   RadioGroupItem,
   Card,
   Dialog,
+  DialogBody,
   DialogContent,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
   ConsoleIcon as Icon,
   Button,
@@ -715,40 +718,41 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         >
           <DialogContent
             {...modeFocus}
-            showCloseButton={false}
+            layout="panel"
+            size="md"
+            showCloseButton={!submittingMode}
             aria-describedby={undefined}
           >
-            <DialogTitle className="sr-only">确认切换空间访问策略</DialogTitle>
-            <div className="w-10 h-10 rounded-full bg-warning-surface text-warning-surface-foreground flex items-center justify-center">
-              <Icon name="warning" size={20} />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-foreground">
-                确认切换空间访问策略？
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                切换为{" "}
-                <span className="font-semibold text-foreground">
-                  {pendingMode === "restricted"
-                    ? "受限访问 (Restricted)"
-                    : "继承项目权限 (Inherit)"}
-                </span>{" "}
-                将改变所有项目成员的基础可见性。受限模式下未获得直接授权的普通项目成员将无法访问该空间内容。
-              </p>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            <DialogHeader>
+              <DialogTitle>确认切换空间访问策略？</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 shrink-0 rounded-full bg-warning-surface text-warning-surface-foreground flex items-center justify-center">
+                  <Icon name="warning" size={20} />
+                </div>
+                <p className="text-[13px] text-muted-foreground leading-relaxed">
+                  切换为{" "}
+                  <span className="font-semibold text-foreground">
+                    {pendingMode === "restricted"
+                      ? "受限访问 (Restricted)"
+                      : "继承项目权限 (Inherit)"}
+                  </span>{" "}
+                  将改变所有项目成员的基础可见性。受限模式下未获得直接授权的普通项目成员将无法访问该空间内容。
+                </p>
+              </div>
+            </DialogBody>
+            <DialogFooter>
               <Button
                 variant="outline"
-                size="sm"
                 type="button"
+                disabled={submittingMode}
                 onClick={() => setSwitchModeModalOpen(false)}
               >
                 取消
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
                 type="button"
                 onClick={handleConfirmSwitchMode}
                 disabled={submittingMode}
@@ -756,7 +760,7 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
               >
                 {submittingMode ? "切换中..." : "确认切换"}
               </Button>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
@@ -771,129 +775,126 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
         >
           <DialogContent
             {...grantFocus}
-            showCloseButton={false}
+            layout="panel"
+            size="md"
+            showCloseButton={!submittingGrant}
             aria-describedby={undefined}
-            className="gap-0 p-0"
           >
-            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+            <DialogHeader>
               <DialogTitle>添加空间直接授权</DialogTitle>
-              <Button
-                variant="ghost"
-                size="sm"
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                aria-label="关闭"
-                disabled={submittingGrant}
-                className="text-muted-foreground hover:text-muted-foreground"
-              >
-                <Icon name="close" size={16} />
-              </Button>
-            </div>
-            <form onSubmit={handleAddSubmit} className="p-5 space-y-3.5">
-              <div className="space-y-1.5">
-                <span id="space-grant-type" className="text-xs font-medium">
-                  授权目标类型
-                </span>
-                <RadioGroup
-                  aria-labelledby="space-grant-type"
-                  className="flex flex-wrap gap-4"
-                  value={targetType}
-                  onValueChange={(value) =>
-                    setTargetType(value === "team" ? "team" : "user")
-                  }
-                  disabled={submittingGrant}
-                >
-                  <Label
-                    className="flex items-center gap-1.5"
-                    htmlFor="space-grant-user-type"
+            </DialogHeader>
+            <form
+              onSubmit={handleAddSubmit}
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+              <DialogBody>
+                <div className="space-y-1.5">
+                  <span
+                    id="space-grant-type"
+                    className="block text-[13px] font-medium text-foreground"
                   >
-                    <RadioGroupItem id="space-grant-user-type" value="user" />{" "}
-                    成员用户
-                  </Label>
-                  <Label
-                    className="flex items-center gap-1.5"
-                    htmlFor="space-grant-team-type"
+                    授权目标类型
+                  </span>
+                  <RadioGroup
+                    aria-labelledby="space-grant-type"
+                    className="flex flex-wrap gap-4"
+                    value={targetType}
+                    onValueChange={(value) =>
+                      setTargetType(value === "team" ? "team" : "user")
+                    }
+                    disabled={submittingGrant}
                   >
-                    <RadioGroupItem id="space-grant-team-type" value="team" />{" "}
-                    团队
+                    <Label
+                      className="flex items-center gap-1.5"
+                      htmlFor="space-grant-user-type"
+                    >
+                      <RadioGroupItem id="space-grant-user-type" value="user" />{" "}
+                      成员用户
+                    </Label>
+                    <Label
+                      className="flex items-center gap-1.5"
+                      htmlFor="space-grant-team-type"
+                    >
+                      <RadioGroupItem id="space-grant-team-type" value="team" />{" "}
+                      团队
+                    </Label>
+                  </RadioGroup>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="space-grant-target-name">
+                    目标名称{" "}
+                    <span className="text-destructive-surface-foreground">
+                      *
+                    </span>
                   </Label>
-                </RadioGroup>
-              </div>
+                  <Input
+                    id="space-grant-target-name"
+                    type="text"
+                    required
+                    value={targetName}
+                    onChange={(e) => setTargetName(e.target.value)}
+                    placeholder={
+                      targetType === "team" ? "例如：研发效能组" : "例如：张华"
+                    }
+                    className="w-full"
+                  />
+                </div>
 
-              <div>
-                <Label className="block text-xs font-medium text-foreground mb-1">
-                  目标名称{" "}
-                  <span className="text-destructive-surface-foreground">*</span>
-                </Label>
-                <Input
-                  type="text"
-                  required
-                  value={targetName}
-                  onChange={(e) => setTargetName(e.target.value)}
-                  placeholder={
-                    targetType === "team" ? "例如：研发效能组" : "例如：张华"
-                  }
-                  className="w-full"
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="space-grant-target-email">邮箱 (可选)</Label>
+                  <Input
+                    id="space-grant-target-email"
+                    type="email"
+                    value={targetEmail}
+                    onChange={(e) => setTargetEmail(e.target.value)}
+                    placeholder="name@company.com"
+                    className="w-full"
+                  />
+                </div>
 
-              <div>
-                <Label className="block text-xs font-medium text-foreground mb-1">
-                  邮箱 (可选)
-                </Label>
-                <Input
-                  type="email"
-                  value={targetEmail}
-                  onChange={(e) => setTargetEmail(e.target.value)}
-                  placeholder="name@company.com"
-                  className="w-full"
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="space-grant-role">空间角色</Label>
+                  <SelectControl
+                    id="space-grant-role"
+                    aria-label="空间角色"
+                    value={targetRole}
+                    onChange={(next) =>
+                      setTargetRole(
+                        next as
+                          "administrator" | "editor" | "reviewer" | "viewer",
+                      )
+                    }
+                    className="w-full"
+                    options={[
+                      { value: "editor", label: "编辑者 (可创建并修改文档)" },
+                      { value: "reviewer", label: "审核者 (可审阅批准修订)" },
+                      { value: "viewer", label: "查看者 (仅只读浏览)" },
+                      {
+                        value: "administrator",
+                        label: "空间负责人 (完整空间内容管理)",
+                      },
+                    ]}
+                  />
+                </div>
+              </DialogBody>
 
-              <div>
-                <Label className="block text-xs font-medium text-foreground mb-1">
-                  空间角色
-                </Label>
-                <SelectControl
-                  aria-label="空间角色"
-
-                  value={targetRole}
-                  onChange={(next) =>
-                    setTargetRole(
-                      next as
-                        "administrator" | "editor" | "reviewer" | "viewer",
-                    )
-                  }
-                  className="w-full"
-                  options={[
-                    { value: "editor", label: "编辑者 (可创建并修改文档)" },
-                    { value: "reviewer", label: "审核者 (可审阅批准修订)" },
-                    { value: "viewer", label: "查看者 (仅只读浏览)" },
-                    {
-                      value: "administrator",
-                      label: "空间负责人 (完整空间内容管理)",
-                    },
-                  ]}
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-border">
+              <DialogFooter>
                 <Button
                   variant="outline"
-                  size="sm"
                   type="button"
+                  disabled={submittingGrant}
                   onClick={() => setAddModalOpen(false)}
                 >
                   取消
                 </Button>
                 <Button
-                  size="sm"
                   type="submit"
                   disabled={submittingGrant || !targetName.trim()}
                 >
                   {submittingGrant ? "添加中..." : "确认授权"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>

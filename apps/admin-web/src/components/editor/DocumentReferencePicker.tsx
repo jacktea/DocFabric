@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@docfabric/ui/components/button";
-import { ConsoleIcon } from "@docfabric/ui/components/icon";
 import { Input } from "@docfabric/ui/components/input";
 import {
   Select,
@@ -317,275 +316,268 @@ export function DocumentReferencePicker({
   return (
     <ModalDialog
       label={dialogTitle}
+      title={dialogTitle}
+      layout="panel"
+      size="lg"
       onClose={onClose}
-      panelClassName="console-palette w-[min(560px,90vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border p-0 overflow-hidden flex flex-col"
-    >
-      <div className="p-5 border-b border-border flex justify-between items-center shrink-0">
-        <h2 className="font-semibold text-foreground">{dialogTitle}</h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="关闭对话框"
-          onClick={onClose}
-        >
-          <ConsoleIcon name="close" size={14} />
-        </Button>
-      </div>
-      <div className="p-5 space-y-4 overflow-y-auto overflow-x-hidden min-h-0 flex-1">
-        {!selectedId ? (
-          <>
-            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-              <label className="min-w-0 space-y-1 text-xs">
-                <span>关键词</span>
-                <Input
-                  ref={search}
-                  className="w-full min-w-0"
-                  type="search"
-                  maxLength={160}
-                  placeholder="搜索标题或文档 ID"
-                  value={q}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === "Escape" &&
-                      !event.nativeEvent.isComposing
-                    ) {
-                      event.preventDefault();
-                      onClose();
-                    }
-                  }}
-                  onChange={(event) => {
-                    setQ(event.target.value);
-                    firstPage();
-                  }}
-                />
-              </label>
-              <label className="min-w-0 space-y-1 text-xs">
-                <span>知识空间</span>
-                <Select
-                  value={spaceId}
-                  onValueChange={(value) => {
-                    setSpaceId(value);
-                    firstPage();
-                  }}
-                >
-                  <SelectTrigger
-                    aria-label="知识空间"
-                    className="w-full min-w-0"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__all">全部空间</SelectItem>
-                    {spaces.map((space) => (
-                      <SelectItem key={space.spaceId} value={space.spaceId}>
-                        {space.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
-            </div>
-            {listError ? (
-              <div role="alert" className="space-y-2 text-sm">
-                <p>无法读取文档列表或此页已失效。</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setListError(false);
-                    setSpaceId("");
-                    firstPage();
-                  }}
-                >
-                  重试
-                </Button>
-              </div>
-            ) : !page ? (
-              <p role="status" className="text-sm">
-                正在读取文档…
-              </p>
-            ) : page.items.length === 0 ? (
-              <p role="status" className="text-sm">
-                没有匹配的文档
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {page.items.map((item) => {
-                  const variant =
-                    referenceVariant(item, locale) ?? item.variants[0];
-                  const space = spaces.find(
-                    (candidate) => candidate.spaceId === item.spaceId,
-                  );
-                  const titleText = variant?.title ?? item.documentId;
-                  const hasDuplicate =
-                    page.items.filter((candidate) => {
-                      const candVariant =
-                        referenceVariant(candidate, locale) ??
-                        candidate.variants[0];
-                      return (
-                        (candVariant?.title ?? candidate.documentId) ===
-                          titleText && candidate.spaceId === item.spaceId
-                      );
-                    }).length > 1;
-                  return (
-                    <li key={item.documentId}>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="w-full break-words rounded text-left hover:bg-secondary px-2 py-2"
-                        onClick={() => select(item.documentId)}
-                      >
-                        <span className="block text-sm font-medium">
-                          {titleText}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {space?.name ?? item.spaceId} · {variant?.locale} ·{" "}
-                          {variant && editorialLabel[variant.editorialState]}
-                          {hasDuplicate
-                            ? ` · ${shortIdentifierHint(item.documentId)}`
-                            : ""}
-                        </span>
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {page && (cursors.length > 1 || page.nextCursor) && (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={cursors.length < 2}
-                  onClick={() => {
-                    setPage(null);
-                    setCursors(cursors.slice(0, -1));
-                  }}
-                >
-                  上一页
-                </Button>
-                <span>第 {cursors.length} 页</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!page.nextCursor}
-                  onClick={() => {
-                    setPage(null);
-                    setCursors([...cursors, page.nextCursor]);
-                  }}
-                >
-                  下一页
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <>
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={confirming}
+            onClick={onClose}
+          >
+            取消
+          </Button>
+          {selectedId && (
             <Button
               type="button"
-              ref={back}
-              variant="outline"
-              size="sm"
-              onClick={() => select("")}
+              disabled={confirming}
+              onClick={() => void commit()}
             >
-              返回文档列表
+              {confirming ? "正在确认…" : replacing ? "更换引用" : "插入引用"}
             </Button>
-            {targetError ? (
-              <div role="alert" className="space-y-2 text-sm">
-                <p>{targetError}</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={retryTarget}
-                >
-                  重试
-                </Button>
-              </div>
-            ) : !target ? (
-              <p role="status" className="text-sm">
-                正在读取目标文档…
-              </p>
-            ) : (
-              <>
-                <h3 className="break-words font-medium">
-                  {targetVariant?.title}
-                </h3>
-                <fieldset className="space-y-3 text-sm" disabled={confirming}>
-                  <legend className="mb-2 text-xs">引用范围</legend>
-                  <label className="flex items-start gap-2">
-                    <input
-                      type="radio"
-                      name="reference-scope"
-                      checked={!choice}
-                      onChange={() => setChoice("")}
-                    />
-                    整篇文档
-                  </label>
-                  {sectionState === "loading" ? (
-                    <p role="status">正在读取 {locale} 章节…</p>
-                  ) : sectionState === "error" ? (
-                    <div role="alert" className="space-y-2">
-                      <p>无法读取已批准章节。</p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={retryTarget}
+          )}
+        </>
+      }
+    >
+      {!selectedId ? (
+        <>
+          <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+            <label className="min-w-0 space-y-1 text-xs">
+              <span>关键词</span>
+              <Input
+                ref={search}
+                className="w-full min-w-0"
+                type="search"
+                maxLength={160}
+                placeholder="搜索标题或文档 ID"
+                value={q}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Escape" &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault();
+                    onClose();
+                  }
+                }}
+                onChange={(event) => {
+                  setQ(event.target.value);
+                  firstPage();
+                }}
+              />
+            </label>
+            <label className="min-w-0 space-y-1 text-xs">
+              <span>知识空间</span>
+              <Select
+                value={spaceId}
+                onValueChange={(value) => {
+                  setSpaceId(value);
+                  firstPage();
+                }}
+              >
+                <SelectTrigger aria-label="知识空间" className="w-full min-w-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all">全部空间</SelectItem>
+                  {spaces.map((space) => (
+                    <SelectItem key={space.spaceId} value={space.spaceId}>
+                      {space.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          </div>
+          {listError ? (
+            <div role="alert" className="space-y-2 text-sm">
+              <p>无法读取文档列表或此页已失效。</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setListError(false);
+                  setSpaceId("");
+                  firstPage();
+                }}
+              >
+                重试
+              </Button>
+            </div>
+          ) : !page ? (
+            <p role="status" className="text-sm">
+              正在读取文档…
+            </p>
+          ) : page.items.length === 0 ? (
+            <p role="status" className="text-sm">
+              没有匹配的文档
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {page.items.map((item) => {
+                const variant =
+                  referenceVariant(item, locale) ?? item.variants[0];
+                const space = spaces.find(
+                  (candidate) => candidate.spaceId === item.spaceId,
+                );
+                const titleText = variant?.title ?? item.documentId;
+                const hasDuplicate =
+                  page.items.filter((candidate) => {
+                    const candVariant =
+                      referenceVariant(candidate, locale) ??
+                      candidate.variants[0];
+                    return (
+                      (candVariant?.title ?? candidate.documentId) ===
+                        titleText && candidate.spaceId === item.spaceId
+                    );
+                  }).length > 1;
+                return (
+                  <li key={item.documentId}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full break-words rounded text-left hover:bg-secondary px-2 py-2"
+                      onClick={() => select(item.documentId)}
+                    >
+                      <span className="block text-sm font-medium">
+                        {titleText}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {space?.name ?? item.spaceId} · {variant?.locale} ·{" "}
+                        {variant && editorialLabel[variant.editorialState]}
+                        {hasDuplicate
+                          ? ` · ${shortIdentifierHint(item.documentId)}`
+                          : ""}
+                      </span>
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {page && (cursors.length > 1 || page.nextCursor) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={cursors.length < 2}
+                onClick={() => {
+                  setPage(null);
+                  setCursors(cursors.slice(0, -1));
+                }}
+              >
+                上一页
+              </Button>
+              <span>第 {cursors.length} 页</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!page.nextCursor}
+                onClick={() => {
+                  setPage(null);
+                  setCursors([...cursors, page.nextCursor]);
+                }}
+              >
+                下一页
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <Button
+            type="button"
+            ref={back}
+            variant="outline"
+            size="sm"
+            onClick={() => select("")}
+          >
+            返回文档列表
+          </Button>
+          {targetError ? (
+            <div role="alert" className="space-y-2 text-sm">
+              <p>{targetError}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={retryTarget}
+              >
+                重试
+              </Button>
+            </div>
+          ) : !target ? (
+            <p role="status" className="text-sm">
+              正在读取目标文档…
+            </p>
+          ) : (
+            <>
+              <h3 className="break-words font-medium">
+                {targetVariant?.title}
+              </h3>
+              <fieldset className="space-y-3 text-sm" disabled={confirming}>
+                <legend className="mb-2 text-xs">引用范围</legend>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="radio"
+                    name="reference-scope"
+                    checked={!choice}
+                    onChange={() => setChoice("")}
+                  />
+                  整篇文档
+                </label>
+                {sectionState === "loading" ? (
+                  <p role="status">正在读取 {locale} 章节…</p>
+                ) : sectionState === "error" ? (
+                  <div role="alert" className="space-y-2">
+                    <p>无法读取已批准章节。</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={retryTarget}
+                    >
+                      重试章节读取
+                    </Button>
+                  </div>
+                ) : revision ? (
+                  <>
+                    <p className="text-xs">
+                      {locale} · 已批准修订 #{revision.revision}
+                    </p>
+                    {headings.length === 0 && <p>此修订没有标题章节。</p>}
+                    {headings.map((heading) => (
+                      <label
+                        key={heading.id}
+                        className="flex items-start gap-2 break-words"
+                        style={{
+                          paddingInlineStart: (heading.level - 1) * 8,
+                        }}
                       >
-                        重试章节读取
-                      </Button>
-                    </div>
-                  ) : revision ? (
-                    <>
-                      <p className="text-xs">
-                        {locale} · 已批准修订 #{revision.revision}
-                      </p>
-                      {headings.length === 0 && <p>此修订没有标题章节。</p>}
-                      {headings.map((heading) => (
-                        <label
-                          key={heading.id}
-                          className="flex items-start gap-2 break-words"
-                          style={{
-                            paddingInlineStart: (heading.level - 1) * 8,
-                          }}
-                        >
-                          <input
-                            type="radio"
-                            name="reference-scope"
-                            checked={choice === heading.id}
-                            onChange={() => setChoice(heading.id)}
-                          />
-                          <span className="min-w-0">{heading.title}</span>
-                        </label>
-                      ))}
-                    </>
-                  ) : (
-                    <p>{locale} 没有可选的已批准章节。可以引用整篇文档。</p>
-                  )}
-                </fieldset>
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    disabled={confirming}
-                    onClick={() => void commit()}
-                  >
-                    {confirming
-                      ? "正在确认…"
-                      : replacing
-                        ? "更换引用"
-                        : "插入引用"}
-                  </Button>
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </div>
+                        <input
+                          type="radio"
+                          name="reference-scope"
+                          checked={choice === heading.id}
+                          onChange={() => setChoice(heading.id)}
+                        />
+                        <span className="min-w-0">{heading.title}</span>
+                      </label>
+                    ))}
+                  </>
+                ) : (
+                  <p>{locale} 没有可选的已批准章节。可以引用整篇文档。</p>
+                )}
+              </fieldset>
+            </>
+          )}
+        </>
+      )}
     </ModalDialog>
   );
 }

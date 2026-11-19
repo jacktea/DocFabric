@@ -3,8 +3,13 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   Input,
+  Label,
   Progress,
   Sheet,
   SheetContent,
@@ -2645,24 +2650,19 @@ const ProjectAssetLibrary: React.FC<
             if (!open) setModal(null);
           }}
         >
-          <DialogContent
-            aria-label="上传新素材"
-            showCloseButton={false}
-            className="max-h-[90dvh] overflow-hidden p-0 gap-0"
-          >
+          <DialogContent layout="panel" size="lg" aria-label="上传新素材">
             <OverlayFocusRestorer />
-            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
-                <ConsoleIcon name="upload" size={16} className="text-primary" />
-                上传新素材
-              </h3>
-            </div>
-            <div className="p-5 space-y-4 text-xs max-h-[72vh] overflow-y-auto">
-              <div>
-                <label className="block text-foreground font-medium mb-1">
-                  源文件 *（可多选）
-                </label>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <ConsoleIcon name="upload" size={18} className="text-primary" />
+                <span>上传新素材</span>
+              </DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <div className="space-y-1.5">
+                <Label htmlFor="asset-upload-files">源文件 *（可多选）</Label>
                 <input
+                  id="asset-upload-files"
                   name="files"
                   type="file"
                   multiple
@@ -2673,9 +2673,9 @@ const ProjectAssetLibrary: React.FC<
                     e.target.value = "";
                   }}
                   aria-label="选择上传文件"
-                  className="w-full text-xs border border-border rounded-md p-1.5"
+                  className="w-full text-[13px] border border-border rounded-lg p-1.5 bg-surface"
                 />
-                <span className="text-[11px] text-muted-foreground block mt-1">
+                <span className="text-xs text-muted-foreground block">
                   明确支持 PNG、JPEG、WebP、SVG 与 PDF，单个文件上限 8
                   MiB；类型与内容由服务端严格校验。
                 </span>
@@ -2683,7 +2683,7 @@ const ProjectAssetLibrary: React.FC<
 
               {uploadQueue.length > 0 && (
                 <div className="space-y-2" data-upload-queue="true">
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>本批 {uploadQueue.length} 个文件</span>
                     {uploadSummary && (
                       <span className="text-success">{uploadSummary}</span>
@@ -2702,7 +2702,7 @@ const ProjectAssetLibrary: React.FC<
                             : "bg-secondary/40 border-border"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2 text-[13px]">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <ConsoleIcon
                             name={
@@ -2727,14 +2727,14 @@ const ProjectAssetLibrary: React.FC<
                           >
                             {task.fileName}
                           </span>
-                          <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                          <span className="text-[11px] font-mono text-muted-foreground shrink-0">
                             {task.mediaType
                               ? mediaTypeLabel[task.mediaType]
                               : "不支持"}{" "}
                             · {formatByteSize(task.fileSize)}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                        <span className="text-[11px] font-mono text-muted-foreground shrink-0">
                           {task.status === "uploading" ||
                           task.status === "reading"
                             ? `${Math.round(task.progress * 100)}%`
@@ -2759,15 +2759,12 @@ const ProjectAssetLibrary: React.FC<
                         }
                       />
                       {task.error && (
-                        <p
-                          className="text-[11px] text-destructive"
-                          role="alert"
-                        >
+                        <p className="text-xs text-destructive" role="alert">
                           {task.error}
                         </p>
                       )}
                       {task.duplicateId && task.status !== "completed" && (
-                        <div className="p-1.5 rounded bg-warning-surface border border-warning-border text-[11px] text-warning-surface-foreground space-y-1">
+                        <div className="p-2 rounded bg-warning-surface border border-warning-border text-xs text-warning-surface-foreground space-y-1">
                           <p>
                             同一位置已有同名素材「{task.duplicateName}
                             」。默认会保留为独立素材；如需更新该素材请显式替换。
@@ -2836,11 +2833,10 @@ const ProjectAssetLibrary: React.FC<
                 </div>
               )}
 
-              <div>
-                <label className="block text-foreground font-medium mb-1">
-                  归属文件夹
-                </label>
+              <div className="space-y-1.5">
+                <Label htmlFor="asset-upload-folder">归属文件夹</Label>
                 <SelectControl
+                  id="asset-upload-folder"
                   aria-label="上传归属文件夹"
                   value={createFolderId ?? ""}
                   disabled={uploadBusy}
@@ -2853,16 +2849,17 @@ const ProjectAssetLibrary: React.FC<
                     })),
                   ]}
                 />
-                <span className="text-[11px] text-muted-foreground block mt-1">
+                <span className="text-xs text-muted-foreground block">
                   从具体文件夹上传默认归入该文件夹；系统视图上传默认「未分组」。
                 </span>
               </div>
 
-              <div>
-                <label className="block text-foreground font-medium mb-1">
+              <div className="space-y-1.5">
+                <Label htmlFor="asset-upload-alt">
                   默认 AltText（单文件时生效）
-                </label>
+                </Label>
                 <Input
+                  id="asset-upload-alt"
                   name="defaultAltText"
                   type="text"
                   placeholder="留空时使用文件名"
@@ -2870,45 +2867,43 @@ const ProjectAssetLibrary: React.FC<
                   disabled={uploadBusy}
                   onChange={(e) => setCreateAltText(e.target.value)}
                 />
-                <span className="text-[11px] text-muted-foreground block mt-1">
+                <span className="text-xs text-muted-foreground block">
                   多文件上传时逐文件使用文件名作为默认值；文档引用仍可独立覆写。
                 </span>
               </div>
+            </DialogBody>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
-                <span className="text-[11px] text-muted-foreground">
-                  失败重试复用同一幂等键，不会重复创建素材。
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setModal(null)}
-                  >
-                    {uploadBusy ? "后台继续上传" : "关闭"}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleUploadStart}
-                    disabled={
-                      uploadBusy ||
-                      !uploadQueue.some(
-                        (item) =>
-                          item.status === "pending" || item.status === "failed",
-                      )
-                    }
-                  >
-                    {uploadBusy
-                      ? "上传中…"
-                      : uploadQueue.some((item) => item.status === "failed")
-                        ? "重试失败项"
-                        : `开始上传 (${uploadQueue.length})`}
-                  </Button>
-                </div>
+            <DialogFooter className="sm:justify-between">
+              <span className="text-xs text-muted-foreground">
+                失败重试复用同一幂等键，不会重复创建素材。
+              </span>
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setModal(null)}
+                >
+                  {uploadBusy ? "后台继续上传" : "关闭"}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleUploadStart}
+                  disabled={
+                    uploadBusy ||
+                    !uploadQueue.some(
+                      (item) =>
+                        item.status === "pending" || item.status === "failed",
+                    )
+                  }
+                >
+                  {uploadBusy
+                    ? "上传中…"
+                    : uploadQueue.some((item) => item.status === "failed")
+                      ? "重试失败项"
+                      : `开始上传 (${uploadQueue.length})`}
+                </Button>
               </div>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
@@ -2922,139 +2917,134 @@ const ProjectAssetLibrary: React.FC<
           }}
         >
           <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={replaceProgress === null}
             aria-label="替换素材生成新版本"
-            showCloseButton={false}
-            className="p-0 gap-0"
             onEscapeKeyDown={(event) => {
               if (replaceProgress !== null) event.preventDefault();
             }}
           >
             <OverlayFocusRestorer />
-            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
                 <ConsoleIcon
                   name="published_with_changes"
-                  size={16}
+                  size={18}
                   className="text-primary"
                 />
-                替换素材 · 生成 v{currentVersionNumber + 1} 版本
-              </h3>
-            </div>
+                <span>替换素材 · 生成 v{currentVersionNumber + 1} 版本</span>
+              </DialogTitle>
+            </DialogHeader>
             <form
               onSubmit={handleReplaceSubmit}
-              className="p-5 space-y-4 text-xs"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
-              <div className="p-3 bg-warning-surface border border-warning-border rounded-lg text-warning-surface-foreground text-xs space-y-1">
-                <div className="font-semibold flex items-center gap-1">
-                  <ConsoleIcon name="lock" size={16} />
-                  版本不可变性规则
+              <DialogBody>
+                <div className="p-3 bg-warning-surface border border-warning-border rounded-lg text-warning-surface-foreground text-xs space-y-1">
+                  <div className="font-semibold flex items-center gap-1">
+                    <ConsoleIcon name="lock" size={16} />
+                    版本不可变性规则
+                  </div>
+                  <p className="leading-relaxed">
+                    当前素材为 v{currentVersionNumber}。替换将追加 新版本 v
+                    {currentVersionNumber + 1}
+                    。既有文档和已发布站点引用的历史版本保持不变。
+                  </p>
+                  <p className="leading-relaxed">
+                    {replaceAllowedMediaTypes[0] === "application/pdf"
+                      ? "当前是 PDF 附件，替换文件必须仍是 PDF。"
+                      : replaceAllowedMediaTypes === ADMIN_IMAGE_TYPES
+                        ? "当前是图片，替换文件必须仍是图片类型；改用途请新建素材。"
+                        : "当前是既有其他类型；管理端只接受 PNG、JPEG、WebP、SVG 与 PDF。"}
+                  </p>
                 </div>
-                <p className="text-[11px] leading-relaxed">
-                  当前素材为 v{currentVersionNumber}。替换将追加 新版本 v
-                  {currentVersionNumber + 1}
-                  。既有文档和已发布站点引用的历史版本保持不变。
-                </p>
-                <p className="text-[11px] leading-relaxed">
-                  {replaceAllowedMediaTypes[0] === "application/pdf"
-                    ? "当前是 PDF 附件，替换文件必须仍是 PDF。"
-                    : replaceAllowedMediaTypes === ADMIN_IMAGE_TYPES
-                      ? "当前是图片，替换文件必须仍是图片类型；改用途请新建素材。"
-                      : "当前是既有其他类型；管理端只接受 PNG、JPEG、WebP、SVG 与 PDF。"}
-                </p>
-              </div>
 
-              <div>
-                <label className="block text-foreground font-medium mb-1">
-                  替换文件 *
-                </label>
-                <input
-                  name="file"
-                  type="file"
-                  accept={acceptForMediaTypes(replaceAllowedMediaTypes)}
-                  required={!demo}
-                  disabled={replaceProgress !== null}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    const detected = file ? adminMediaTypeOf(file) : null;
-                    if (detected) setReplaceMediaType(detected);
-                  }}
-                  className="w-full text-xs border border-border rounded-md p-1.5"
-                />
-                <span className="text-[11px] text-muted-foreground block mt-1">
-                  新版本使用所选文件的精确字节；服务端会核对内容与声明类型。
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-foreground font-medium mb-1">
-                  替换文件名
-                </label>
-                <input
-                  type="text"
-                  readOnly
-                  value={selectedAsset.name}
-                  className="w-full h-8 px-2.5 bg-secondary/40 border border-border rounded-md font-mono text-xs text-muted-foreground"
-                />
-              </div>
-
-              <div>
-                <label className="block text-foreground font-medium mb-1">
-                  媒体类型
-                </label>
-                <SelectControl
-                  aria-label="替换媒体类型"
-                  disabled={replaceProgress !== null}
-                  value={replaceMediaType}
-                  onChange={(value) =>
-                    setReplaceMediaType(value as AdminMediaType)
-                  }
-                  options={replaceAllowedMediaTypes.map((type) => ({
-                    value: type,
-                    label: type,
-                  }))}
-                />
-              </div>
-
-              {replaceProgress !== null && (
-                <div>
-                  <Progress
-                    value={Math.round(replaceProgress * 100)}
-                    aria-label="替换上传进度"
+                <div className="space-y-1.5">
+                  <Label htmlFor="asset-replace-file">替换文件 *</Label>
+                  <input
+                    id="asset-replace-file"
+                    name="file"
+                    type="file"
+                    accept={acceptForMediaTypes(replaceAllowedMediaTypes)}
+                    required={!demo}
+                    disabled={replaceProgress !== null}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      const detected = file ? adminMediaTypeOf(file) : null;
+                      if (detected) setReplaceMediaType(detected);
+                    }}
+                    className="w-full text-[13px] border border-border rounded-lg p-1.5 bg-surface"
                   />
-                  <span className="text-[11px] text-muted-foreground">
-                    上传中 {Math.round(replaceProgress * 100)}%
+                  <span className="text-xs text-muted-foreground block">
+                    新版本使用所选文件的精确字节；服务端会核对内容与声明类型。
                   </span>
                 </div>
-              )}
-              {replaceError && (
-                <p
-                  role="alert"
-                  className="p-2 rounded border border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
-                >
-                  {replaceError}
-                </p>
-              )}
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+                <div className="space-y-1.5">
+                  <Label htmlFor="asset-replace-name">替换文件名</Label>
+                  <Input
+                    id="asset-replace-name"
+                    type="text"
+                    readOnly
+                    value={selectedAsset.name}
+                    className="font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="asset-replace-media-type">媒体类型</Label>
+                  <SelectControl
+                    id="asset-replace-media-type"
+                    aria-label="替换媒体类型"
+                    disabled={replaceProgress !== null}
+                    value={replaceMediaType}
+                    onChange={(value) =>
+                      setReplaceMediaType(value as AdminMediaType)
+                    }
+                    options={replaceAllowedMediaTypes.map((type) => ({
+                      value: type,
+                      label: type,
+                    }))}
+                  />
+                </div>
+
+                {replaceProgress !== null && (
+                  <div>
+                    <Progress
+                      value={Math.round(replaceProgress * 100)}
+                      aria-label="替换上传进度"
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      上传中 {Math.round(replaceProgress * 100)}%
+                    </span>
+                  </div>
+                )}
+                {replaceError && (
+                  <p
+                    role="alert"
+                    className="p-2.5 rounded-lg border border-destructive-border bg-destructive-surface text-[13px] text-destructive-surface-foreground"
+                  >
+                    {replaceError}
+                  </p>
+                )}
+              </DialogBody>
+
+              <DialogFooter>
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => setModal(null)}
                   disabled={replaceProgress !== null}
                 >
                   取消
                 </Button>
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={replaceProgress !== null}
-                >
+                <Button type="submit" disabled={replaceProgress !== null}>
                   {replaceProgress !== null
                     ? "上传中…"
                     : `生成 v${currentVersionNumber + 1}`}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
@@ -3068,64 +3058,59 @@ const ProjectAssetLibrary: React.FC<
             if (!open) setModal(null);
           }}
         >
-          <DialogContent
-            aria-label="编辑默认替代文本"
-            showCloseButton={false}
-            className="p-0 gap-0"
-          >
+          <DialogContent layout="panel" size="md" aria-label="编辑默认替代文本">
             <OverlayFocusRestorer />
-            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
-                <ConsoleIcon name="edit" size={16} className="text-primary" />
-                编辑素材默认元数据
-              </h3>
-            </div>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <ConsoleIcon name="edit" size={18} className="text-primary" />
+                <span>编辑素材默认元数据</span>
+              </DialogTitle>
+            </DialogHeader>
             <form
               onSubmit={handleEditAltSubmit}
-              className="p-5 space-y-4 text-xs"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
-              <div>
-                <label className="block text-foreground font-medium mb-1">
-                  素材名称
-                </label>
-                <Input
-                  name="name"
-                  type="text"
-                  required
-                  defaultValue={selectedAsset.name}
-                  className="font-mono"
-                />
-              </div>
+              <DialogBody>
+                <div className="space-y-1.5">
+                  <Label htmlFor="asset-edit-name">素材名称</Label>
+                  <Input
+                    id="asset-edit-name"
+                    name="name"
+                    type="text"
+                    required
+                    defaultValue={selectedAsset.name}
+                    className="font-mono"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-foreground font-medium mb-1">
-                  默认 AltText (替代文本)
-                </label>
-                <textarea
-                  name="defaultAltText"
-                  rows={3}
-                  defaultValue={selectedAsset.defaultAltText}
-                  className="w-full p-2.5 border border-border rounded-md outline-none focus:border-ring text-xs leading-relaxed bg-card"
-                />
-                <span className="text-[11px] text-muted-foreground block mt-1">
-                  注意：修改素材库默认 AltText
-                  不会重写已在文档节点中自定义覆写的 AltText。
-                </span>
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="asset-edit-default-alt">
+                    默认 AltText (替代文本)
+                  </Label>
+                  <textarea
+                    id="asset-edit-default-alt"
+                    name="defaultAltText"
+                    rows={3}
+                    defaultValue={selectedAsset.defaultAltText}
+                    className="flex min-h-20 w-full rounded-lg border border-input bg-surface px-3 py-2 text-[13px] text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/20"
+                  />
+                  <span className="text-xs text-muted-foreground block">
+                    注意：修改素材库默认 AltText
+                    不会重写已在文档节点中自定义覆写的 AltText。
+                  </span>
+                </div>
+              </DialogBody>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+              <DialogFooter>
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => setModal(null)}
                 >
                   取消
                 </Button>
-                <Button type="submit" size="sm">
-                  保存更新
-                </Button>
-              </div>
+                <Button type="submit">保存更新</Button>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
@@ -3139,25 +3124,23 @@ const ProjectAssetLibrary: React.FC<
             if (!open) setModal(null);
           }}
         >
-          <DialogContent
-            aria-label="版本历史"
-            showCloseButton={false}
-            className="w-full max-w-lg max-h-[85dvh] overflow-hidden p-0 gap-0"
-          >
+          <DialogContent layout="panel" size="lg" aria-label="版本历史">
             <OverlayFocusRestorer />
-            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
                 <ConsoleIcon
                   name="history"
-                  size={16}
+                  size={18}
                   className="text-primary"
                 />
-                不可变版本历史 · {selectedAsset.name}
-              </h3>
-            </div>
-            <div className="p-5 space-y-3 text-xs max-h-96 overflow-y-auto">
+                <span className="truncate">
+                  不可变版本历史 · {selectedAsset.name}
+                </span>
+              </DialogTitle>
+            </DialogHeader>
+            <DialogBody className="space-y-3">
               {versionHistory.length === 0 ? (
-                <div className="p-3 text-center text-muted-foreground">
+                <div className="p-3 text-center text-[13px] text-muted-foreground">
                   版本历史加载中或不可用
                 </div>
               ) : (
@@ -3175,16 +3158,16 @@ const ProjectAssetLibrary: React.FC<
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-foreground text-xs">
+                        <span className="font-bold text-foreground text-[13px]">
                           版本 #{ver.version}{" "}
                           {ver.version === currentVersionNumber && (
-                            <span className="text-[10px] bg-accent text-accent-foreground font-semibold px-1.5 py-0.5 rounded ml-1">
+                            <span className="text-[11px] bg-accent text-accent-foreground font-semibold px-1.5 py-0.5 rounded ml-1">
                               当前最新
                             </span>
                           )}
                           {ver.version === selectedVersion &&
                             ver.version !== currentVersionNumber && (
-                              <span className="text-[10px] bg-warning-surface text-warning-surface-foreground font-semibold px-1.5 py-0.5 rounded ml-1">
+                              <span className="text-[11px] bg-warning-surface text-warning-surface-foreground font-semibold px-1.5 py-0.5 rounded ml-1">
                                 正在查看
                               </span>
                             )}
@@ -3195,14 +3178,14 @@ const ProjectAssetLibrary: React.FC<
                             setViewedVersion(ver);
                             setModal(null);
                           }}
-                          className="text-primary hover:underline text-[11px] font-medium"
+                          className="text-primary hover:underline text-xs font-medium"
                         >
                           {/* 可访问名来自内容本身（WCAG 2.5.3 label-in-name）；
                               正在查看的状态由行内徽标表达。 */}
                           查看版本 {ver.version}
                         </button>
                       </div>
-                      <div className="text-[11px] text-muted-foreground font-mono">
+                      <div className="text-xs text-muted-foreground font-mono">
                         {ver.mediaType} · {formatByteSize(ver.byteSize)}
                       </div>
                       <CopyableId
@@ -3214,17 +3197,16 @@ const ProjectAssetLibrary: React.FC<
                     </div>
                   ))
               )}
-            </div>
-            <div className="p-3 bg-secondary/40 border-t border-border/60 flex justify-end">
+            </DialogBody>
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                size="xs"
                 onClick={() => setModal(null)}
               >
                 关闭
               </Button>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
@@ -3238,30 +3220,30 @@ const ProjectAssetLibrary: React.FC<
           }}
         >
           <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={!moveBusy}
             aria-label="移动素材到文件夹"
-            showCloseButton={false}
-            className="p-0 gap-0"
             onEscapeKeyDown={(event) => {
               if (moveBusy) event.preventDefault();
             }}
           >
             <OverlayFocusRestorer />
-            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
                 <ConsoleIcon
                   name="drive_file_move"
-                  size={16}
+                  size={18}
                   className="text-primary"
                 />
-                移动已选 {selectedIds.size} 项素材
-              </h3>
-            </div>
-            <div className="p-5 space-y-4 text-xs">
-              <div>
-                <label className="block text-foreground font-medium mb-1">
-                  目标文件夹 *
-                </label>
+                <span>移动已选 {selectedIds.size} 项素材</span>
+              </DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <div className="space-y-1.5">
+                <Label htmlFor="asset-move-target">目标文件夹 *</Label>
                 <SelectControl
+                  id="asset-move-target"
                   aria-label="移动目标文件夹"
                   value={validMoveTarget ? (moveTarget ?? "") : "__choose__"}
                   onChange={setMoveTarget}
@@ -3282,7 +3264,7 @@ const ProjectAssetLibrary: React.FC<
               </div>
               {(moveError || moveSelectionChanged) && (
                 <p
-                  className="p-2 rounded border border-warning-border bg-warning-surface text-warning-surface-foreground"
+                  className="p-2.5 rounded-lg border border-warning-border bg-warning-surface text-[13px] text-warning-surface-foreground"
                   role="alert"
                 >
                   {moveSelectionChanged && !loading
@@ -3290,26 +3272,24 @@ const ProjectAssetLibrary: React.FC<
                     : moveError}
                 </p>
               )}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={closeMoveDialog}
-                  disabled={moveBusy}
-                >
-                  取消
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => void handleMoveSubmit()}
-                  disabled={!canSubmitMove}
-                >
-                  {moveBusy ? "移动中…" : moveError ? "重试移动" : "确认移动"}
-                </Button>
-              </div>
-            </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeMoveDialog}
+                disabled={moveBusy}
+              >
+                取消
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void handleMoveSubmit()}
+                disabled={!canSubmitMove}
+              >
+                {moveBusy ? "移动中…" : moveError ? "重试移动" : "确认移动"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}
@@ -3323,6 +3303,9 @@ const ProjectAssetLibrary: React.FC<
           }}
         >
           <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={!folderBusy}
             aria-label={
               folderDialog.kind === "create"
                 ? "新建文件夹"
@@ -3330,67 +3313,71 @@ const ProjectAssetLibrary: React.FC<
                   ? "重命名文件夹"
                   : "删除文件夹"
             }
-            showCloseButton={false}
-            className="p-0 gap-0"
             onEscapeKeyDown={(event) => {
               if (folderBusy) event.preventDefault();
             }}
           >
             <OverlayFocusRestorer />
-            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-              <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
                 <ConsoleIcon
                   name={folderDialog.kind === "delete" ? "delete" : "folder"}
-                  size={16}
+                  size={18}
                   className="text-primary"
                 />
-                {folderDialog.kind === "create"
-                  ? "新建文件夹"
-                  : folderDialog.kind === "rename"
-                    ? `重命名「${folderDialog.folder.name}」`
-                    : `删除「${folderDialog.folder.name}」`}
-              </h3>
-            </div>
+                <span>
+                  {folderDialog.kind === "create"
+                    ? "新建文件夹"
+                    : folderDialog.kind === "rename"
+                      ? `重命名「${folderDialog.folder.name}」`
+                      : `删除「${folderDialog.folder.name}」`}
+                </span>
+              </DialogTitle>
+            </DialogHeader>
             <form
               onSubmit={handleFolderSubmit}
-              className="p-5 space-y-4 text-xs"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
-              {folderDialog.kind === "delete" ? (
-                <p className="p-3 rounded border border-warning-border bg-warning-surface text-warning-surface-foreground leading-relaxed">
-                  只删除空文件夹，不会删除或移动其中的素材。若文件夹里仍有素材，服务端会拒绝并提示先移动。
-                </p>
-              ) : (
-                <div>
-                  <label className="block text-foreground font-medium mb-1">
-                    文件夹名称 *
-                  </label>
-                  <Input
-                    type="text"
-                    required
-                    readOnly={folderBusy}
-                    value={folderNameInput}
-                    onChange={(event) => setFolderNameInput(event.target.value)}
-                    aria-label="文件夹名称"
-                    maxLength={120}
-                  />
-                  <span className="text-[11px] text-muted-foreground block mt-1">
-                    项目内名称唯一（忽略大小写与首尾空白）；一级平铺，不创建子目录。
-                  </span>
-                </div>
-              )}
-              {folderFormError && (
-                <p
-                  className="p-2 rounded border border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
-                  role="alert"
-                >
-                  {folderFormError}
-                </p>
-              )}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/60">
+              <DialogBody>
+                {folderDialog.kind === "delete" ? (
+                  <p className="p-3 rounded-lg border border-warning-border bg-warning-surface text-[13px] text-warning-surface-foreground leading-relaxed">
+                    只删除空文件夹，不会删除或移动其中的素材。若文件夹里仍有素材，服务端会拒绝并提示先移动。
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="asset-folder-name-input">
+                      文件夹名称 *
+                    </Label>
+                    <Input
+                      id="asset-folder-name-input"
+                      type="text"
+                      required
+                      readOnly={folderBusy}
+                      value={folderNameInput}
+                      onChange={(event) =>
+                        setFolderNameInput(event.target.value)
+                      }
+                      aria-label="文件夹名称"
+                      maxLength={120}
+                    />
+                    <span className="text-xs text-muted-foreground block">
+                      项目内名称唯一（忽略大小写与首尾空白）；一级平铺，不创建子目录。
+                    </span>
+                  </div>
+                )}
+                {folderFormError && (
+                  <p
+                    className="p-2.5 rounded-lg border border-destructive-border bg-destructive-surface text-[13px] text-destructive-surface-foreground"
+                    role="alert"
+                  >
+                    {folderFormError}
+                  </p>
+                )}
+              </DialogBody>
+              <DialogFooter>
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={closeFolderDialog}
                   disabled={folderBusy}
                 >
@@ -3398,7 +3385,6 @@ const ProjectAssetLibrary: React.FC<
                 </Button>
                 <Button
                   type="submit"
-                  size="sm"
                   variant={
                     folderDialog.kind === "delete" ? "destructive" : "default"
                   }
@@ -3414,7 +3400,7 @@ const ProjectAssetLibrary: React.FC<
                           ? "保存名称"
                           : "重新读取"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>

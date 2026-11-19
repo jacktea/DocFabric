@@ -25,8 +25,10 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Textarea,
@@ -156,17 +158,19 @@ export function ImportRevisionDialog({
     <Dialog open onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <OverlayFocusRestorer />
       <DialogContent
+        layout="panel"
+        size="3xl"
+        showCloseButton={!importing}
         aria-label="导入 API 定义新修订"
         aria-describedby={undefined}
-        className="flex max-h-[90vh] max-w-3xl flex-col gap-0 overflow-hidden p-0"
       >
-        <DialogHeader className="flex-row items-start gap-3 space-y-0 border-b border-border px-5 py-4 text-left">
+        <DialogHeader className="flex-row items-start gap-3 space-y-0">
           <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
             <ConsoleIcon name="upload" size={18} />
           </span>
-          <div className="min-w-0 flex-1">
-            <DialogTitle className="text-sm">导入 API 定义新修订</DialogTitle>
-            <DialogDescription className="mt-1 text-[11px]">
+          <div className="min-w-0 flex-1 space-y-1">
+            <DialogTitle>导入 API 定义新修订</DialogTitle>
+            <DialogDescription>
               为 {definition.name}（{definition.slug}
               ）产生一个不可变快照。预解析不写入；
               导入不会改变既有修订，也不会改变当前激活 Publication。
@@ -174,10 +178,10 @@ export function ImportRevisionDialog({
           </div>
         </DialogHeader>
 
-        <div
+        <DialogBody
           tabIndex={0}
           aria-label="导入步骤内容"
-          className="flex-1 space-y-4 overflow-auto p-5 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+          className="focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
         >
           <section className="space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -384,19 +388,24 @@ export function ImportRevisionDialog({
               <DiagnosticsList validation={preflight.validation} />
             </section>
           )}
-        </div>
+        </DialogBody>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/40 px-5 py-3">
-          <span className="text-[10px] text-muted-foreground">
+        <DialogFooter className="sm:justify-between">
+          <span className="text-xs text-muted-foreground">
             不可变快照机制：取消或关闭不会写入修订；预解析本身不写入。
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {importError && (
-              <span role="alert" className="text-[11px] text-destructive">
+              <span role="alert" className="text-xs text-destructive">
                 {importError}
               </span>
             )}
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={importing}
+              onClick={onClose}
+            >
               取消
             </Button>
             <Button
@@ -412,7 +421,7 @@ export function ImportRevisionDialog({
                   : "先预解析"}
             </Button>
           </div>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

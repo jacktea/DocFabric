@@ -1,11 +1,14 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
+  type DialogSize,
 } from "@docfabric/ui/components/dialog";
-import { Button } from "@docfabric/ui/components/button";
-import { EditorIcon } from "./EditorIcon.tsx";
 
 /**
  * Shared editor dialog surface.
@@ -13,17 +16,25 @@ import { EditorIcon } from "./EditorIcon.tsx";
  * Every editor dialog (link, document reference, cross-site target, submit,
  * archive, history, locale/collection/version pickers, comparison) is hosted
  * by the console `@docfabric/ui` Dialog so Portal stacking, scroll lock,
- * focus trapping, Esc dismissal and the shared card styling match the rest of
- * the admin console. The previous focused control is captured before Radix
+ * focus trapping, Esc dismissal and the shared panel proportions match the rest
+ * of the admin console. The previous focused control is captured before Radix
  * autofocus commits and restored on close, which keeps the ProseMirror
  * selection and its toolbar focus path intact.
  */
 export function EditorDialog({
   title,
+  description,
+  size = "lg",
+  footer,
+  flushBody = false,
   children,
   onClose,
 }: {
   title: string;
+  description?: string;
+  size?: DialogSize;
+  footer?: ReactNode;
+  flushBody?: boolean;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -57,9 +68,10 @@ export function EditorDialog({
     >
       <DialogContent
         unpositioned
-        showCloseButton={false}
+        layout="panel"
+        size={size}
         overlayClassName="console-palette"
-        className="console-palette w-[min(560px,90vw)] max-h-[85vh] bg-card text-card-foreground border border-border rounded-xl shadow-2xl p-0 overflow-hidden flex flex-col"
+        className="console-palette shadow-2xl"
         aria-describedby={undefined}
         onEscapeKeyDown={(event) => {
           event.preventDefault();
@@ -73,22 +85,18 @@ export function EditorDialog({
           }
         }}
       >
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        <div className="p-5 border-b flex justify-between items-center shrink-0">
-          <h2 className="font-semibold">{title}</h2>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="关闭对话框"
-            onClick={onClose}
-          >
-            <EditorIcon name="x" size={14} />
-          </Button>
-        </div>
-        <div className="p-5 space-y-4 overflow-y-auto overflow-x-hidden min-h-0 flex-1">
-          {children}
-        </div>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
+        {flushBody ? (
+          children
+        ) : (
+          <>
+            <DialogBody className="overflow-x-hidden">{children}</DialogBody>
+            {footer && <DialogFooter>{footer}</DialogFooter>}
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

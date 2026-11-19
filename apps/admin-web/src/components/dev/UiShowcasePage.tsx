@@ -31,6 +31,7 @@ import {
   CONSOLE_THEME_ORDER,
   DatePicker,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -769,7 +770,11 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                     打开嵌套 Portal 对话框
                   </Button>
                 </DialogTrigger>
-                <DialogContent data-testid="showcase-outer-dialog">
+                <DialogContent
+                  layout="panel"
+                  size="lg"
+                  data-testid="showcase-outer-dialog"
+                >
                   <DialogHeader>
                     <DialogTitle>嵌套 Portal 与表单浮层测试</DialogTitle>
                     <DialogDescription>
@@ -778,7 +783,7 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                     </DialogDescription>
                   </DialogHeader>
 
-                  <div className="space-y-4 py-1">
+                  <DialogBody>
                     <Field>
                       <FieldLabel htmlFor="nested-select">
                         Dialog 内 Select
@@ -828,7 +833,7 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                         aria-label="对话框内日期"
                       />
                     </Field>
-                  </div>
+                  </DialogBody>
 
                   <DialogFooter className="justify-between sm:justify-between">
                     <AlertDialog>
@@ -1232,50 +1237,46 @@ export const UiShowcasePage: React.FC<UiShowcasePageProps> = ({ onBack }) => {
                 {compatDialogOpen && (
                   <ModalDialog
                     label="模式弹窗收敛验证"
+                    title="ModalDialog 共享模式（Radix Dialog 驱动）"
+                    layout="panel"
+                    size="md"
                     onClose={() => setCompatDialogOpen(false)}
-                    panelClassName="console-palette w-[min(480px,92vw)] rounded-xl border border-border bg-card text-card-foreground shadow-xl"
-                  >
-                    <div className="border-b border-border px-5 py-3.5">
-                      <h3 className="text-sm font-semibold">
-                        ModalDialog 共享模式（Radix Dialog 驱动）
-                      </h3>
-                    </div>
-                    <div className="space-y-3 p-5 text-xs">
-                      <p className="text-muted-foreground">
-                        支持 Esc 关闭、Tab 循环、嵌套 ModalDialog 与焦点恢复。
-                      </p>
-                      <div className="flex justify-end gap-2">
+                    footer={
+                      <>
                         <Button
-                          size="sm"
                           variant="outline"
                           onClick={() => setCompatNestedDialogOpen(true)}
                           data-testid="showcase-open-compat-nested"
                         >
                           嵌套模式弹窗
                         </Button>
-                        <Button
-                          size="sm"
-                          onClick={() => setCompatDialogOpen(false)}
-                        >
+                        <Button onClick={() => setCompatDialogOpen(false)}>
                           关闭
                         </Button>
-                      </div>
-                    </div>
+                      </>
+                    }
+                  >
+                    <p className="text-[13px] text-muted-foreground">
+                      支持 Esc 关闭、Tab 循环、嵌套 ModalDialog 与焦点恢复。
+                    </p>
                     {compatNestedDialogOpen && (
                       <ModalDialog
                         label="内层模式弹窗"
+                        title="内层模式弹窗"
+                        layout="panel"
+                        size="sm"
                         onClose={() => setCompatNestedDialogOpen(false)}
-                        panelClassName="console-palette w-[min(360px,88vw)] rounded-xl border border-border bg-card text-card-foreground shadow-xl"
-                      >
-                        <div className="space-y-3 p-5 text-xs">
-                          <p className="font-semibold">内层模式弹窗</p>
+                        footer={
                           <Button
-                            size="sm"
                             onClick={() => setCompatNestedDialogOpen(false)}
                           >
                             关闭内层
                           </Button>
-                        </div>
+                        }
+                      >
+                        <p className="text-[13px] text-muted-foreground">
+                          嵌套层保持统一头尾比例，按 Esc 仅关闭内层。
+                        </p>
                       </ModalDialog>
                     )}
                   </ModalDialog>

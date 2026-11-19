@@ -13,8 +13,10 @@ import {
   Button,
   Checkbox,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Label,
@@ -428,7 +430,12 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
             if (!busy) setDialogOpen(open);
           }}
         >
-          <DialogContent aria-describedby={undefined}>
+          <DialogContent
+            layout="panel"
+            size="lg"
+            showCloseButton={!busy}
+            aria-describedby={undefined}
+          >
             <OverlayFocusRestorer />
             <DialogHeader>
               <DialogTitle>确认公开访问风险</DialogTitle>
@@ -437,12 +444,12 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
                 分类内容可被匿名读者直接阅读。确认按当前精确范围存储：范围扩大后需重新确认；确认不会被静默放宽。
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
+            <DialogBody>
               <ul
                 role="region"
                 aria-label="待确认的公开内容"
                 tabIndex={0}
-                className="max-h-48 space-y-1 overflow-auto rounded-xl bg-muted p-3 text-sm text-secondary-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+                className="max-h-48 space-y-1 overflow-auto rounded-xl bg-muted p-3 text-[13px] text-secondary-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
               >
                 {risk.flagged.map((entry) => (
                   <li
@@ -455,7 +462,7 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
               </ul>
               <Label
                 htmlFor="audience-risk-ack"
-                className="flex items-start gap-2 text-sm text-secondary-foreground"
+                className="flex items-start gap-2 text-[13px] text-secondary-foreground leading-relaxed"
               >
                 <Checkbox
                   id="audience-risk-ack"
@@ -470,8 +477,8 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
                   我已理解这些内容将对匿名访客可见，并确认其符合本站点公开范围。
                 </span>
               </Label>
-            </div>
-            <div className="flex justify-end gap-2">
+            </DialogBody>
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -487,7 +494,7 @@ export function SiteAccessTab({ site }: { site: Tagged<Site> }) {
               >
                 {busy ? "正在确认…" : "确认公开风险"}
               </Button>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       )}

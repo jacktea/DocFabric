@@ -6,6 +6,7 @@ import {
   Checkbox,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -615,7 +616,9 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
         }}
       >
         <DialogContent
-          className="sm:max-w-md"
+          layout="panel"
+          size="md"
+          showCloseButton={!saving}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             createNameInputRef.current?.focus();
@@ -641,50 +644,54 @@ export const TeamsHub: React.FC<TeamsHubProps> = ({
 
           <form
             onSubmit={(event) => void createTeam(event)}
-            className="space-y-4"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            {createError && (
-              <Alert variant="destructive">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{createError}</AlertDescription>
-              </Alert>
-            )}
-
-            <FormField
-              id="create-team-name"
-              label="名称"
-              required
-              disabled={saving}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  ref={createNameInputRef}
-                  value={createName}
-                  disabled={saving}
-                  onChange={(event) => setCreateName(event.target.value)}
-                  placeholder="例如：平台工程团队"
-                />
+            <DialogBody>
+              {createError && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{createError}</AlertDescription>
+                </Alert>
               )}
-            </FormField>
 
-            <FormField
-              id="create-team-description"
-              label="描述"
-              disabled={saving}
-            >
-              {(controlProps) => (
-                <Textarea
-                  {...controlProps}
-                  rows={2}
-                  value={createDescription}
-                  disabled={saving}
-                  onChange={(event) => setCreateDescription(event.target.value)}
-                />
-              )}
-            </FormField>
+              <FormField
+                id="create-team-name"
+                label="名称"
+                required
+                disabled={saving}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    ref={createNameInputRef}
+                    value={createName}
+                    disabled={saving}
+                    onChange={(event) => setCreateName(event.target.value)}
+                    placeholder="例如：平台工程团队"
+                  />
+                )}
+              </FormField>
 
-            <DialogFooter className="border-t border-border pt-3">
+              <FormField
+                id="create-team-description"
+                label="描述"
+                disabled={saving}
+              >
+                {(controlProps) => (
+                  <Textarea
+                    {...controlProps}
+                    rows={2}
+                    value={createDescription}
+                    disabled={saving}
+                    onChange={(event) =>
+                      setCreateDescription(event.target.value)
+                    }
+                  />
+                )}
+              </FormField>
+            </DialogBody>
+
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"

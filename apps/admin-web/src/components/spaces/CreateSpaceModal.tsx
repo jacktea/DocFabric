@@ -1,6 +1,9 @@
 import {
   Dialog,
+  DialogBody,
   DialogContent,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
   ConsoleIcon as Icon,
   Button,
@@ -158,46 +161,32 @@ export function CreateSpaceModal({
     >
       <DialogContent
         {...dialogFocus}
+        layout="panel"
+        size={more ? "lg" : "md"}
         aria-describedby={undefined}
-        showCloseButton={false}
-        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0"
+        showCloseButton={!submitting}
       >
+        <DialogHeader>
+          <DialogTitle>新建知识空间</DialogTitle>
+        </DialogHeader>
         <form
           ref={formRef}
           onSubmit={handleSubmit}
           noValidate
-          className="flex min-h-0 flex-col"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <header className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
-            <DialogTitle>新建知识空间</DialogTitle>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              type="button"
-              aria-label="关闭"
-              disabled={submitting}
-              onClick={requestClose}
-            >
-              <Icon name="close" size={16} />
-            </Button>
-          </header>
-          <div className="overflow-y-auto p-5 space-y-4">
+          <DialogBody>
             {failure && (
               <p
                 role="alert"
-                className="text-sm text-destructive-surface-foreground"
+                className="text-[13px] text-destructive-surface-foreground"
               >
                 {failure.message}
                 {frozen && " 请刷新页面确认空间状态和权限。"}
               </p>
             )}
-            <div>
-              <Label
-                htmlFor="create-space-name"
-                className="block text-xs font-medium mb-1"
-              >
-                空间名称
-              </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="create-space-name">空间名称</Label>
               <Input
                 id="create-space-name"
                 ref={nameRef}
@@ -215,27 +204,29 @@ export function CreateSpaceModal({
             {supportsMetadata ? (
               <>
                 <SpaceDescription {...shared} />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  type="button"
-                  aria-expanded={more}
-                  aria-controls="create-space-more"
-                  onClick={() => setMore(!more)}
-                >
-                  更多设置{" "}
-                  <Icon name={more ? "expand_less" : "expand_more"} size={16} />
-                </Button>
+                <div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    aria-expanded={more}
+                    aria-controls="create-space-more"
+                    onClick={() => setMore(!more)}
+                  >
+                    更多设置{" "}
+                    <Icon
+                      name={more ? "expand_less" : "expand_more"}
+                      size={16}
+                    />
+                  </Button>
+                </div>
                 <div
                   id="create-space-more"
                   hidden={!more}
                   className="space-y-4"
                 >
-                  <div>
-                    <Label
-                      htmlFor="create-space-slug"
-                      className="block text-xs font-medium mb-1"
-                    >
+                  <div className="space-y-1.5">
+                    <Label htmlFor="create-space-slug">
                       空间标识（创建后不可修改）
                     </Label>
                     <Input
@@ -266,14 +257,14 @@ export function CreateSpaceModal({
                 </div>
               </>
             ) : supportsMetadata === false ? (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-[13px]">
                 此版本暂不支持编辑更多空间信息。
               </p>
             ) : probeError ? (
               <div className="space-y-2">
                 <p
                   role="alert"
-                  className="text-sm text-destructive-surface-foreground"
+                  className="text-[13px] text-destructive-surface-foreground"
                 >
                   {probeError}
                 </p>
@@ -290,15 +281,14 @@ export function CreateSpaceModal({
                 </Button>
               </div>
             ) : (
-              <p role="status" className="text-muted-foreground text-sm">
+              <p role="status" className="text-muted-foreground text-[13px]">
                 正在读取空间设置…
               </p>
             )}
-          </div>
-          <footer className="flex justify-end gap-2 px-5 py-3 border-t border-border">
+          </DialogBody>
+          <DialogFooter>
             <Button
               variant="outline"
-              size="sm"
               type="button"
               disabled={submitting}
               onClick={requestClose}
@@ -306,13 +296,12 @@ export function CreateSpaceModal({
               取消
             </Button>
             <Button
-              size="sm"
               type="submit"
               disabled={shared.disabled || supportsMetadata === undefined}
             >
               {submitting ? "创建中…" : "创建空间"}
             </Button>
-          </footer>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

@@ -5,6 +5,7 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -100,7 +101,9 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
       }}
     >
       <DialogContent
-        className="sm:max-w-lg"
+        layout="panel"
+        size="lg"
+        showCloseButton={!submitting}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           const active = document.activeElement;
@@ -126,100 +129,106 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {errorMsg && (
-            <Alert variant="destructive">
-              <ConsoleIcon name="error" size={16} />
-              <AlertDescription>{errorMsg}</AlertDescription>
-            </Alert>
-          )}
-
-          {/* Project Name */}
-          <FormField
-            id="project-name-input"
-            label="项目名称"
-            required
-            description="最多 64 个字符，同一组织内项目名称不可重复。"
-            disabled={submitting}
-          >
-            {(controlProps) => (
-              <Input
-                {...controlProps}
-                ref={inputRef}
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="例如：AirPLM、GateFlow、技术研发手册…"
-                maxLength={64}
-                disabled={submitting}
-              />
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <DialogBody>
+            {errorMsg && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{errorMsg}</AlertDescription>
+              </Alert>
             )}
-          </FormField>
 
-          {/* Default Locale */}
-          <FormField
-            id="project-locale-select"
-            label="默认语言 (Default Locale)"
-            required
-            description="用于新建文档及发布站点的基础语言环境。"
-            disabled={submitting}
-          >
-            {(controlProps) => (
-              <Select
-                value={defaultLocale}
-                onValueChange={setDefaultLocale}
-                disabled={submitting}
-              >
-                <SelectTrigger
-                  id={controlProps.id}
-                  aria-required={controlProps["aria-required"]}
-                  aria-describedby={controlProps["aria-describedby"]}
-                  className="w-full"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="zh-CN">中文（简体）(zh-CN)</SelectItem>
-                  <SelectItem value="en-US">English (en-US)</SelectItem>
-                  <SelectItem value="ja-JP">日本語 (ja-JP)</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
-
-          {/* Project Template (Initialization Only) */}
-          <div className="space-y-1.5">
-            <Label className="text-[13px] font-medium">
-              初始化模板 (Project Template)
-            </Label>
-            <RadioGroup
-              value={template}
-              onValueChange={(val) => {
-                if (val === "blank") setTemplate("blank");
-              }}
-              className="rounded-lg border border-border bg-muted/40 p-3"
+            {/* Project Name */}
+            <FormField
+              id="project-name-input"
+              label="项目名称"
+              required
+              description="最多 64 个字符，同一组织内项目名称不可重复。"
+              disabled={submitting}
             >
-              <div className="flex items-start gap-2.5">
-                <RadioGroupItem
-                  value="blank"
-                  id="template-blank"
-                  className="mt-0.5"
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  ref={inputRef}
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="例如：AirPLM、GateFlow、技术研发手册…"
+                  maxLength={64}
+                  disabled={submitting}
                 />
-                <Label
-                  htmlFor="template-blank"
-                  className="block cursor-pointer text-xs leading-snug font-medium text-foreground"
-                >
-                  <span>空白项目 (Blank Project)</span>
-                  <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground">
-                    从零创建空项目结构。遵循 ADR-009 与设计冻结决定：Project
-                    Template 仅用于创建时一次性初始化，不形成永久项目类型实体。
-                  </span>
-                </Label>
-              </div>
-            </RadioGroup>
-          </div>
+              )}
+            </FormField>
 
-          <DialogFooter className="border-t border-border pt-3">
+            {/* Default Locale */}
+            <FormField
+              id="project-locale-select"
+              label="默认语言 (Default Locale)"
+              required
+              description="用于新建文档及发布站点的基础语言环境。"
+              disabled={submitting}
+            >
+              {(controlProps) => (
+                <Select
+                  value={defaultLocale}
+                  onValueChange={setDefaultLocale}
+                  disabled={submitting}
+                >
+                  <SelectTrigger
+                    id={controlProps.id}
+                    aria-required={controlProps["aria-required"]}
+                    aria-describedby={controlProps["aria-describedby"]}
+                    className="w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="zh-CN">中文（简体）(zh-CN)</SelectItem>
+                    <SelectItem value="en-US">English (en-US)</SelectItem>
+                    <SelectItem value="ja-JP">日本語 (ja-JP)</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+
+            {/* Project Template (Initialization Only) */}
+            <div className="space-y-1.5">
+              <Label className="text-[13px] font-medium">
+                初始化模板 (Project Template)
+              </Label>
+              <RadioGroup
+                value={template}
+                onValueChange={(val) => {
+                  if (val === "blank") setTemplate("blank");
+                }}
+                className="rounded-lg border border-border bg-muted/40 p-3"
+              >
+                <div className="flex items-start gap-2.5">
+                  <RadioGroupItem
+                    value="blank"
+                    id="template-blank"
+                    className="mt-0.5"
+                  />
+                  <Label
+                    htmlFor="template-blank"
+                    className="block cursor-pointer text-[13px] leading-snug font-medium text-foreground"
+                  >
+                    <span>空白项目 (Blank Project)</span>
+                    <span className="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground">
+                      从零创建空项目结构。遵循 ADR-009 与设计冻结决定：Project
+                      Template
+                      仅用于创建时一次性初始化，不形成永久项目类型实体。
+                    </span>
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+          </DialogBody>
+
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"

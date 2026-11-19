@@ -9,8 +9,10 @@ import {
   Checkbox,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Label,
@@ -611,7 +613,12 @@ export function PublicationHistoryPanel({
             if (!busy) setConfirm(open);
           }}
         >
-          <DialogContent aria-describedby={undefined}>
+          <DialogContent
+            layout="panel"
+            size="lg"
+            showCloseButton={!busy}
+            aria-describedby={undefined}
+          >
             <OverlayFocusRestorer />
             <DialogHeader>
               <DialogTitle>确认回滚历史制品</DialogTitle>
@@ -620,7 +627,7 @@ export function PublicationHistoryPanel({
                 URL 不保证自动重定向。
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-3">
+            <DialogBody>
               <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5 text-secondary-foreground">
                   <span>
@@ -654,7 +661,7 @@ export function PublicationHistoryPanel({
               {comparison.policyChanged ? (
                 <Label
                   htmlFor="rollback-policy-ack"
-                  className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-surface p-3 text-xs text-warning-surface-foreground"
+                  className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-surface p-3 text-[13px] leading-relaxed text-warning-surface-foreground"
                 >
                   <Checkbox
                     id="rollback-policy-ack"
@@ -667,13 +674,10 @@ export function PublicationHistoryPanel({
                   分类差异，确认回滚后的公开内容范围。
                 </Label>
               ) : null}
-              <div className="space-y-1">
-                <label
-                  className="block text-xs text-secondary-foreground"
-                  htmlFor="rollback-reason"
-                >
+              <div className="space-y-1.5">
+                <Label htmlFor="rollback-reason">
                   回滚原因（选填，最多 500 字）
-                </label>
+                </Label>
                 <Textarea
                   id="rollback-reason"
                   rows={3}
@@ -683,8 +687,8 @@ export function PublicationHistoryPanel({
                   onChange={(e) => setReason(e.target.value)}
                 />
               </div>
-            </div>
-            <div className="flex justify-end gap-2">
+            </DialogBody>
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -700,7 +704,7 @@ export function PublicationHistoryPanel({
               >
                 {busy ? "回滚中…" : "确认回滚"}
               </Button>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       ) : null}

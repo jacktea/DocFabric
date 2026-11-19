@@ -4,8 +4,10 @@ import {
   Alert,
   AlertDescription,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Input,
@@ -117,8 +119,9 @@ export function CreateFaqModal({
     >
       <DialogContent
         {...dialogFocus}
+        layout="panel"
+        size="lg"
         showCloseButton={!busy}
-        className="max-h-[90dvh] overflow-y-auto"
         onInteractOutside={(event) => {
           if (dirty || busy) event.preventDefault();
         }}
@@ -129,95 +132,104 @@ export function CreateFaqModal({
             创建项目级常见问题的初始工作副本。
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="create-faq-locale" label="新建语言" required>
+        <form
+          onSubmit={submit}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <DialogBody>
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField id="create-faq-locale" label="新建语言" required>
+                {(control) => (
+                  <Select
+                    value={locale}
+                    onValueChange={setLocale}
+                    disabled={busy}
+                  >
+                    <SelectTrigger {...control} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
+                      <SelectItem value="en-US">English (en-US)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+              <FormField id="create-faq-audience" label="目标受众" required>
+                {(control) => (
+                  <Select
+                    value={audience}
+                    onValueChange={(value) =>
+                      setAudience(value as typeof audience)
+                    }
+                    disabled={busy}
+                  >
+                    <SelectTrigger {...control} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {AUDIENCES.map((item) => (
+                        <SelectItem key={item} value={item}>
+                          {item}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+            </div>
+            <FormField
+              id="create-faq-question"
+              label="FAQ 问题"
+              required
+              description="纯文本，最多 200 字。"
+            >
               {(control) => (
-                <Select
-                  value={locale}
-                  onValueChange={setLocale}
+                <Input
+                  {...control}
+                  ref={questionInput}
+                  required
+                  value={question}
                   disabled={busy}
-                >
-                  <SelectTrigger {...control} className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
-                    <SelectItem value="en-US">English (en-US)</SelectItem>
-                  </SelectContent>
-                </Select>
+                  maxLength={200}
+                  onChange={(event) => setQuestion(event.target.value)}
+                />
               )}
             </FormField>
-            <FormField id="create-faq-audience" label="目标受众" required>
+            <FormField
+              id="create-faq-answer"
+              label="答案首段"
+              required
+              description="进入编辑器后可继续补充。"
+            >
               {(control) => (
-                <Select
-                  value={audience}
-                  onValueChange={(value) =>
-                    setAudience(value as typeof audience)
-                  }
+                <Textarea
+                  {...control}
+                  required
+                  value={firstParagraph}
                   disabled={busy}
-                >
-                  <SelectTrigger {...control} className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {AUDIENCES.map((item) => (
-                      <SelectItem key={item} value={item}>
-                        {item}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onChange={(event) => setFirstParagraph(event.target.value)}
+                  rows={3}
+                />
               )}
             </FormField>
-          </div>
-          <FormField
-            id="create-faq-question"
-            label="FAQ 问题"
-            required
-            description="纯文本，最多 200 字。"
-          >
-            {(control) => (
-              <Input
-                {...control}
-                ref={questionInput}
-                required
-                value={question}
-                disabled={busy}
-                maxLength={200}
-                onChange={(event) => setQuestion(event.target.value)}
-              />
-            )}
-          </FormField>
-          <FormField
-            id="create-faq-answer"
-            label="答案首段"
-            required
-            description="进入编辑器后可继续补充。"
-          >
-            {(control) => (
-              <Textarea
-                {...control}
-                required
-                value={firstParagraph}
-                disabled={busy}
-                onChange={(event) => setFirstParagraph(event.target.value)}
-                rows={3}
-              />
-            )}
-          </FormField>
-          <FormActions
-            saving={busy}
-            submitLabel="创建 FAQ"
-            submitDisabled={!valid}
-            cancelLabel="取消"
-            onCancel={requestClose}
-          />
+          </DialogBody>
+          <DialogFooter>
+            <FormActions
+              borderless
+              className="w-full"
+              saving={busy}
+              submitLabel="创建 FAQ"
+              submitDisabled={!valid}
+              cancelLabel="取消"
+              onCancel={requestClose}
+            />
+          </DialogFooter>
         </form>
       </DialogContent>
       <ConfirmAction

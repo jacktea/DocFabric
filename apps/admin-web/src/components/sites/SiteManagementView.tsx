@@ -28,8 +28,10 @@ import {
   Checkbox,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Field,
@@ -643,7 +645,12 @@ export function SiteManagementView({
               }
             }}
           >
-            <DialogContent aria-describedby={undefined}>
+            <DialogContent
+              layout="panel"
+              size="lg"
+              showCloseButton={!busy}
+              aria-describedby={undefined}
+            >
               <OverlayFocusRestorer />
               <DialogHeader>
                 <DialogTitle>新建站点</DialogTitle>
@@ -652,7 +659,7 @@ export function SiteManagementView({
                 </DialogDescription>
               </DialogHeader>
               <form
-                className="space-y-4"
+                className="flex min-h-0 flex-1 flex-col overflow-hidden"
                 onChange={() => {
                   intent.current = crypto.randomUUID();
                 }}
@@ -661,59 +668,61 @@ export function SiteManagementView({
                   createSite();
                 }}
               >
-                {error && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground"
+                <DialogBody>
+                  {error && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-[13px] text-destructive-surface-foreground"
+                    >
+                      {error.message}
+                    </div>
+                  )}
+                  <FormField id="create-site-name" label="站点名称" required>
+                    {(controlProps) => (
+                      <Input
+                        {...controlProps}
+                        autoFocus
+                        required
+                        maxLength={200}
+                        disabled={busy}
+                        value={createName}
+                        onChange={(e) => setCreateName(e.target.value)}
+                      />
+                    )}
+                  </FormField>
+                  <Field>
+                    <FieldLabel htmlFor="create-site-template">
+                      创建模板
+                    </FieldLabel>
+                    <SelectControl
+                      id="create-site-template"
+                      value={createTemplate}
+                      onChange={setCreateTemplate}
+                      disabled={busy}
+                      options={templates.map((t) => ({
+                        value: t.id,
+                        label: t.name,
+                      }))}
+                    />
+                  </Field>
+                  <FormField
+                    id="create-site-owner"
+                    label="负责人 User ID"
+                    required
+                    description="默认为当前账号；负责人须为同项目成员。"
                   >
-                    {error.message}
-                  </div>
-                )}
-                <FormField id="create-site-name" label="站点名称" required>
-                  {(controlProps) => (
-                    <Input
-                      {...controlProps}
-                      autoFocus
-                      required
-                      maxLength={200}
-                      disabled={busy}
-                      value={createName}
-                      onChange={(e) => setCreateName(e.target.value)}
-                    />
-                  )}
-                </FormField>
-                <Field>
-                  <FieldLabel htmlFor="create-site-template">
-                    创建模板
-                  </FieldLabel>
-                  <SelectControl
-                    id="create-site-template"
-                    value={createTemplate}
-                    onChange={setCreateTemplate}
-                    disabled={busy}
-                    options={templates.map((t) => ({
-                      value: t.id,
-                      label: t.name,
-                    }))}
-                  />
-                </Field>
-                <FormField
-                  id="create-site-owner"
-                  label="负责人 User ID"
-                  required
-                  description="默认为当前账号；负责人须为同项目成员。"
-                >
-                  {(controlProps) => (
-                    <Input
-                      {...controlProps}
-                      required
-                      disabled={busy}
-                      value={createOwner}
-                      onChange={(e) => setCreateOwner(e.target.value)}
-                    />
-                  )}
-                </FormField>
-                <div className="flex justify-end gap-2">
+                    {(controlProps) => (
+                      <Input
+                        {...controlProps}
+                        required
+                        disabled={busy}
+                        value={createOwner}
+                        onChange={(e) => setCreateOwner(e.target.value)}
+                      />
+                    )}
+                  </FormField>
+                </DialogBody>
+                <DialogFooter>
                   <Button
                     type="button"
                     variant="outline"
@@ -728,7 +737,7 @@ export function SiteManagementView({
                   <Button type="submit" disabled={busy}>
                     {busy ? "创建中…" : "创建站点"}
                   </Button>
-                </div>
+                </DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
@@ -1402,7 +1411,12 @@ export function SiteManagementView({
             if (!busy) setDeactivateOpen(open);
           }}
         >
-          <DialogContent aria-describedby={undefined}>
+          <DialogContent
+            layout="panel"
+            size="lg"
+            showCloseButton={!busy}
+            aria-describedby={undefined}
+          >
             <OverlayFocusRestorer />
             <DialogHeader>
               <DialogTitle>停用线上服务</DialogTitle>
@@ -1412,7 +1426,7 @@ export function SiteManagementView({
               </DialogDescription>
             </DialogHeader>
             <form
-              className="space-y-4"
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
               onSubmit={(e) => {
                 e.preventDefault();
                 void mutate(async () => {
@@ -1445,44 +1459,46 @@ export function SiteManagementView({
                 });
               }}
             >
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground"
-                >
-                  {error.message}
-                </div>
-              )}
-              <Field orientation="horizontal">
-                <Checkbox
-                  id="deactivate-ack"
-                  disabled={busy}
-                  checked={deactivateAck}
-                  onCheckedChange={(checked) =>
-                    setDeactivateAck(checked === true)
-                  }
-                />
-                <div className="space-y-1">
-                  <FieldLabel htmlFor="deactivate-ack">
-                    我确认要立即停用该站点的线上访问服务
-                  </FieldLabel>
-                  <FieldDescription>
-                    停用不可撤销；草稿、构建与激活记录保持不变。
-                  </FieldDescription>
-                </div>
-              </Field>
-              <FormField id="deactivate-reason" label="停用原因（可选）">
-                {(controlProps) => (
-                  <Input
-                    {...controlProps}
-                    disabled={busy}
-                    maxLength={500}
-                    value={deactivateReason}
-                    onChange={(e) => setDeactivateReason(e.target.value)}
-                  />
+              <DialogBody>
+                {error && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-[13px] text-destructive-surface-foreground"
+                  >
+                    {error.message}
+                  </div>
                 )}
-              </FormField>
-              <div className="flex justify-end gap-2">
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="deactivate-ack"
+                    disabled={busy}
+                    checked={deactivateAck}
+                    onCheckedChange={(checked) =>
+                      setDeactivateAck(checked === true)
+                    }
+                  />
+                  <div className="space-y-1">
+                    <FieldLabel htmlFor="deactivate-ack">
+                      我确认要立即停用该站点的线上访问服务
+                    </FieldLabel>
+                    <FieldDescription>
+                      停用不可撤销；草稿、构建与激活记录保持不变。
+                    </FieldDescription>
+                  </div>
+                </Field>
+                <FormField id="deactivate-reason" label="停用原因（可选）">
+                  {(controlProps) => (
+                    <Input
+                      {...controlProps}
+                      disabled={busy}
+                      maxLength={500}
+                      value={deactivateReason}
+                      onChange={(e) => setDeactivateReason(e.target.value)}
+                    />
+                  )}
+                </FormField>
+              </DialogBody>
+              <DialogFooter>
                 <Button
                   type="button"
                   variant="outline"
@@ -1498,7 +1514,7 @@ export function SiteManagementView({
                 >
                   {busy ? "停用中…" : "确认停用"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>

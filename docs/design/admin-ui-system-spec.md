@@ -51,6 +51,26 @@ admin-web ──→ @docfabric/ui ←── kdoc-editor 的 React chrome
 | 布局 | 间距/标题/分区/操作区/筛选和分页统一；列表保留有效横滚或详情，不挤压短标签；布局可继续 Tailwind |
 | 主题作用域 | 单一主题 Provider；Portal/Drawer/Tooltip/Toast 同主题；管理端样式不能污染 KDoc 正文和 Site Theme preview |
 
+### 5.1 弹窗（Dialog / AlertDialog）版式与比例规范
+
+统一由 `@docfabric/ui` 的 `DialogContent`（`size` + `layout`）、`DialogHeader`、`DialogBody`、`DialogFooter` 以及编辑器内部 `EditorDialog` 承载，禁止各业务组件继续自行 `p-0` 拼接不同尺寸/边距/边框的头尾：
+
+1. **宽度按内容体量分档（`size`）**：
+   - `sm`（`sm:max-w-sm`，`384px`）：单/双短输入的轻量操作（如编辑器「插入链接」、重命名）。
+   - `md`（`sm:max-w-md`，`448px`）：轻量表单或确认（2–4 字段，如新建知识空间、新建团队、修改密码、编辑版本、单步审阅确认）。
+   - `lg`（`sm:max-w-lg`，`512px`，默认）：标准业务表单与引用选择器（新建项目、新建文档、新建 FAQ、新建站点、添加成员、文档/跨站引用选择器）。
+   - `xl`（`sm:max-w-xl`，`576px`）：带诊断或状态明细的运维/清理弹窗（如清理未使用素材）。
+   - `2xl`（`sm:max-w-2xl`，`672px`）：筛选列表、素材选择器、图片裁剪、修订历史清单。
+   - `3xl`（`sm:max-w-3xl`，`768px`）与 `4xl`（`sm:max-w-5xl`，`1024px`）：多步骤导入预解析、双栏保存冲突与修订 Diff 比较。
+2. **标准分栏式（`layout="panel"`，所有带 Title / Body / Footer 的业务弹窗默认）**：
+   - **外壳**：`flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0`；若 `<form>` 同时包裹正文与页脚，`<form>` 须为 `flex min-h-0 flex-1 flex-col overflow-hidden`，保证 Header 固定、Body 独立滚动、Footer 固定贴底。
+   - **Header（通栏 `border-b border-border`）**：`px-6 py-4 pr-12 text-left shrink-0`；`DialogTitle` 固定 `text-base leading-snug font-semibold`（`16px`），`DialogDescription` 固定 `text-[13px] leading-relaxed text-muted-foreground`（`13px`）。关闭按钮唯一形态为右上角 `top-3 right-4` 无边框 `ghost` `size-8`（`32×32px`）图标按钮，禁止在 Header 放置带边框的 `outline` 方框关闭按钮。
+   - **Body（`DialogBody`）**：`min-h-0 flex-1 overflow-y-auto px-6 py-5 space-y-4`，水平与头尾严格对齐 `24px`，垂直留白略大于头尾；表单字段标签统一 `13px`（与 `Input`/`Textarea`/`Select` 的 `13px`、`h-9` 一致），辅助说明 `12px`（`text-xs`），避免 `12px` 标签配 `13px` 输入框或 `10px`/`11px` 碎字倒挂。
+   - **Footer（通栏 `border-t border-border`）**：`bg-muted/20 px-6 py-3.5 shrink-0`；**按钮统一默认 `size="default"`（`h-9` / `36px`）**，与正文输入框等高，禁止缩水为 `size="sm"`（`32px`）或 `size="xs"`（`24px`）；常规顺序为左「取消（`outline`）」右「主操作（`default` / `destructive`）」，带左侧辅助提示时使用 `sm:justify-between`。
+3. **流式无分割线（`layout="default"`，用于 `AlertDialog` / `ConfirmAction` 及无独立滚动正文的极简短确认）**：
+   - 保持 `p-6 gap-4`，头/体/尾之间不添加半截悬空的 `border-t` / `border-b` 分割线；Footer 按钮同样为 `36px`。
+4. **专用全屏/媒体浮层例外**：`ImageLightbox`、`AssetViewer`、`ImageCropModal` 及窄屏 `ProjectQuickSearch` 保留其全屏画布/搜索框专属布局，但遵循统一主题令牌与焦点/Esc 规范。
+
 新增设计只规定组件表达，冻结的双栏冲突差异、桌面原位顶部搜索、组织/项目导航边界不改变。任何主要交互变化须单独记录依据与影响。
 
 ## 6. 必须交付的组件与模式

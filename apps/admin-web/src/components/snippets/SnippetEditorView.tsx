@@ -823,169 +823,160 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
       {historyOpen && (
         <ModalDialog
           label="修订历史与批准"
+          title={`修订历史与批准（${locale}）`}
+          layout="panel"
+          size="3xl"
           onClose={() => {
             setHistoryOpen(false);
             setHistoryDiffRev(null);
           }}
-          panelClassName="console-palette w-[min(760px,94vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
+          footer={
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">
+                批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setHistoryOpen(false);
+                  setHistoryDiffRev(null);
+                }}
+              >
+                关闭
+              </Button>
+            </div>
+          }
         >
-          <div className="px-5 py-3.5 border-b border-border flex items-center justify-between flex-shrink-0">
-            <h3 className="font-semibold text-foreground text-sm">
-              修订历史与批准（{locale}）
-            </h3>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              type="button"
-              onClick={() => {
-                setHistoryOpen(false);
-                setHistoryDiffRev(null);
-              }}
-              aria-label="关闭修订历史"
-            >
-              <ConsoleIcon name="close" size={16} />
-            </Button>
-          </div>
-          <div className="overflow-y-auto p-4 space-y-3 min-h-0 flex-1">
-            {revisions.length === 0 ? (
-              <AsyncState
-                state="empty"
-                variant="compact"
-                title="尚无任何修订"
-                description="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
-              />
-            ) : (
-              (() => {
-                const sorted = [...revisions].sort(
-                  (a, b) => b.revision - a.revision,
-                );
-                return sorted.map((rev, idx) => {
-                  const isCurrentPointer =
-                    display?.approvedRevision === rev.revision;
-                  const canApprove =
-                    rev.approvedAt === null &&
-                    display?.lifecycle !== "archived";
-                  const prevRev =
-                    idx + 1 < sorted.length ? sorted[idx + 1] : null;
-                  const showingDiff = historyDiffRev === rev.revision;
-                  const parsedCurrent = (() => {
-                    try {
-                      return kdocToTiptap(rev.body);
-                    } catch {
-                      return null;
-                    }
-                  })();
-                  const parsedPrev = (() => {
-                    if (!prevRev) return null;
-                    try {
-                      return kdocToTiptap(prevRev.body);
-                    } catch {
-                      return null;
-                    }
-                  })();
-                  return (
-                    <div
-                      key={rev.revision}
-                      className={`rounded-lg border p-3 space-y-2 ${
-                        isCurrentPointer
-                          ? "border-success-border bg-success-surface/35"
-                          : "border-border bg-card"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
-                          <span>修订 #{rev.revision}</span>
-                          {isCurrentPointer && (
-                            <StatusBadge tone="success">
-                              当前批准指针
-                            </StatusBadge>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-muted-foreground">
-                            {rev.approvedAt
-                              ? `已批准 · ${new Date(rev.approvedAt).toLocaleString("zh-CN")} · ${rev.approvedBy}`
-                              : "未批准"}
-                          </span>
-                          <Button
-                            variant="outline"
-                            size="xs"
-                            type="button"
-                            aria-pressed={showingDiff}
-                            onClick={() =>
-                              setHistoryDiffRev(
-                                showingDiff ? null : rev.revision,
-                              )
-                            }
-                          >
-                            {showingDiff ? "查看只读全文" : "对比差异"}
-                          </Button>
-                        </div>
-                      </div>
-                      {showingDiff ? (
-                        <div className="border border-border rounded-md p-2.5 bg-muted/20">
-                          {parsedCurrent?.ok ? (
-                            <KdocDiffView
-                              left={{
-                                label: prevRev
-                                  ? `修订 #${prevRev.revision}`
-                                  : "初始基线",
-                                blocks: (parsedPrev?.ok
-                                  ? (parsedPrev.value.content ?? [])
-                                  : []) as JSONContent[],
-                              }}
-                              right={{
-                                label: `修订 #${rev.revision}`,
-                                blocks: (parsedCurrent.value.content ??
-                                  []) as JSONContent[],
-                              }}
-                              emptyCopy="与上一修订内容相同。"
-                            />
-                          ) : (
-                            <Alert variant="destructive">
-                              <AlertDescription className="text-xs">
-                                无法将修订正文转换为编辑视图以对比差异。
-                              </AlertDescription>
-                            </Alert>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto">
-                          <SnippetBodyPreview
-                            body={rev.body}
-                            ariaLabel={`修订 #${rev.revision} 内容预览`}
-                          />
-                        </div>
-                      )}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[10px] text-muted-foreground">
-                          创建于{" "}
-                          {new Date(rev.createdAt).toLocaleString("zh-CN")}
-                          ；修订一经创建不可修改
-                        </span>
-                        {canApprove && (
-                          <Button
-                            variant="default"
-                            size="xs"
-                            type="button"
-                            disabled={approving !== null}
-                            onClick={() => void approveRevision(rev.revision)}
-                          >
-                            {approving === rev.revision
-                              ? "批准中…"
-                              : `批准此修订 (#${rev.revision})`}
-                          </Button>
+          {revisions.length === 0 ? (
+            <AsyncState
+              state="empty"
+              variant="compact"
+              title="尚无任何修订"
+              description="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
+            />
+          ) : (
+            (() => {
+              const sorted = [...revisions].sort(
+                (a, b) => b.revision - a.revision,
+              );
+              return sorted.map((rev, idx) => {
+                const isCurrentPointer =
+                  display?.approvedRevision === rev.revision;
+                const canApprove =
+                  rev.approvedAt === null && display?.lifecycle !== "archived";
+                const prevRev =
+                  idx + 1 < sorted.length ? sorted[idx + 1] : null;
+                const showingDiff = historyDiffRev === rev.revision;
+                const parsedCurrent = (() => {
+                  try {
+                    return kdocToTiptap(rev.body);
+                  } catch {
+                    return null;
+                  }
+                })();
+                const parsedPrev = (() => {
+                  if (!prevRev) return null;
+                  try {
+                    return kdocToTiptap(prevRev.body);
+                  } catch {
+                    return null;
+                  }
+                })();
+                return (
+                  <div
+                    key={rev.revision}
+                    className={`rounded-lg border p-3 space-y-2 ${
+                      isCurrentPointer
+                        ? "border-success-border bg-success-surface/35"
+                        : "border-border bg-card"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
+                        <span>修订 #{rev.revision}</span>
+                        {isCurrentPointer && (
+                          <StatusBadge tone="success">当前批准指针</StatusBadge>
                         )}
                       </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground">
+                          {rev.approvedAt
+                            ? `已批准 · ${new Date(rev.approvedAt).toLocaleString("zh-CN")} · ${rev.approvedBy}`
+                            : "未批准"}
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          type="button"
+                          aria-pressed={showingDiff}
+                          onClick={() =>
+                            setHistoryDiffRev(showingDiff ? null : rev.revision)
+                          }
+                        >
+                          {showingDiff ? "查看只读全文" : "对比差异"}
+                        </Button>
+                      </div>
                     </div>
-                  );
-                });
-              })()
-            )}
-          </div>
-          <div className="px-5 py-3 border-t border-border text-[10px] text-muted-foreground flex-shrink-0">
-            批准选择一个精确已存在的修订；批准指针移动后既有消费者引用保持其原固定修订，绝不静默升级。
-          </div>
+                    {showingDiff ? (
+                      <div className="border border-border rounded-md p-2.5 bg-muted/20">
+                        {parsedCurrent?.ok ? (
+                          <KdocDiffView
+                            left={{
+                              label: prevRev
+                                ? `修订 #${prevRev.revision}`
+                                : "初始基线",
+                              blocks: (parsedPrev?.ok
+                                ? (parsedPrev.value.content ?? [])
+                                : []) as JSONContent[],
+                            }}
+                            right={{
+                              label: `修订 #${rev.revision}`,
+                              blocks: (parsedCurrent.value.content ??
+                                []) as JSONContent[],
+                            }}
+                            emptyCopy="与上一修订内容相同。"
+                          />
+                        ) : (
+                          <Alert variant="destructive">
+                            <AlertDescription className="text-xs">
+                              无法将修订正文转换为编辑视图以对比差异。
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto">
+                        <SnippetBodyPreview
+                          body={rev.body}
+                          ariaLabel={`修订 #${rev.revision} 内容预览`}
+                        />
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] text-muted-foreground">
+                        创建于 {new Date(rev.createdAt).toLocaleString("zh-CN")}
+                        ；修订一经创建不可修改
+                      </span>
+                      {canApprove && (
+                        <Button
+                          variant="default"
+                          size="xs"
+                          type="button"
+                          disabled={approving !== null}
+                          onClick={() => void approveRevision(rev.revision)}
+                        >
+                          {approving === rev.revision
+                            ? "批准中…"
+                            : `批准此修订 (#${rev.revision})`}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              });
+            })()
+          )}
         </ModalDialog>
       )}
 
@@ -1005,139 +996,16 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
           return (
             <ModalDialog
               label="当前草稿已更新，本地输入已保留"
+              title={`当前草稿已更新，本地输入已保留（${locale}）`}
+              description="自动保存已暂停。仅比较同一复用内容、同一语言、同一批准基准的本地输入与服务器最新 WorkingCopy。"
+              layout="panel"
+              size="4xl"
               onClose={() => setConflictCompareOpen(false)}
-              panelClassName="console-palette w-[min(960px,94vw)] max-h-[90vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
-            >
-              <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-2 shrink-0">
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-foreground text-sm">
-                    当前草稿已更新，本地输入已保留（{locale}）
-                  </h3>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    自动保存已暂停。仅比较同一复用内容、同一语言、同一批准基准的本地输入与服务器最新
-                    WorkingCopy。
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  type="button"
-                  onClick={() => setConflictCompareOpen(false)}
-                  aria-label="关闭冲突对比"
-                >
-                  <ConsoleIcon name="close" size={16} />
-                </Button>
-              </div>
-              <div className="p-4 space-y-3 overflow-y-auto overflow-x-hidden text-xs min-h-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge
-                    tone="accent"
-                    className="comparison-basis whitespace-normal text-left"
-                  >
-                    同一 Snippet · 语言 {locale} · 本地批准基准：
-                    {draft?.approvedRevision ?? "无"} · 服务器批准基准：
-                    {serverDraft
-                      ? (serverDraft.approvedRevision ?? "无")
-                      : "待读取"}
-                  </StatusBadge>
-                </div>
-
-                {conflictComparisonLoading && (
-                  <AsyncState
-                    state="loading"
-                    variant="compact"
-                    loadingLabel="正在读取服务器最新草稿…"
-                  />
-                )}
-
-                {conflictComparisonError && (
-                  <Alert variant="destructive" role="alert">
-                    <ConsoleIcon name="error" size={16} />
-                    <AlertDescription>
-                      {conflictComparisonError}
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                {serverDraft && !sameBasis && (
-                  <Alert
-                    variant="warning"
-                    role="alert"
-                    className="comparison-warning"
-                  >
-                    <ConsoleIcon name="warning" size={16} />
-                    <AlertDescription>
-                      批准基准已变化，禁止同基准差异比较或自动合并。请复制本地输入后人工核对；未更换保存基准。
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                {serverDraft && sameBasis && (
-                  <>
-                    <div className="comparison-grid">
-                      <section className="comparison-card comparison-local">
-                        <div className="text-[11px] font-semibold mb-1">
-                          ● 本地未保存修改
-                        </div>
-                        <div className="text-xs">
-                          本地批准基准：{draft?.approvedRevision ?? "无"}
-                        </div>
-                      </section>
-                      <section className="comparison-card comparison-server">
-                        <div className="text-[11px] font-semibold mb-1">
-                          ● 服务器最新草稿（ETag{" "}
-                          {conflictServerDraft?.etag.slice(0, 18)}…）
-                        </div>
-                        <div className="text-xs">
-                          服务器批准基准：{serverDraft.approvedRevision ?? "无"}
-                        </div>
-                      </section>
-                    </div>
-                    {localParsed?.ok && serverParsed?.ok ? (
-                      <KdocDiffView
-                        left={{
-                          label: "当前草稿",
-                          blocks: (localParsed.value.content ??
-                            []) as JSONContent[],
-                        }}
-                        right={{
-                          label: "服务器最新草稿",
-                          blocks: (serverParsed.value.content ??
-                            []) as JSONContent[],
-                        }}
-                        emptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
-                      />
-                    ) : (
-                      <Alert
-                        variant="warning"
-                        role="alert"
-                        className="comparison-warning"
-                      >
-                        <ConsoleIcon name="warning" size={16} />
-                        <AlertDescription>
-                          正文结构无法转换为编辑视图，请复制本地完整草稿人工核对。
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                  </>
-                )}
-
-                <Alert
-                  variant="warning"
-                  role="status"
-                  className="comparison-warning"
-                >
-                  <ConsoleIcon name="warning" size={16} />
-                  <AlertDescription>
-                    重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。
-                  </AlertDescription>
-                </Alert>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
+              footer={
+                <div className="flex w-full flex-wrap items-center justify-end gap-2">
                   <Button
                     type="button"
                     variant="outline"
-                    size="xs"
                     className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
                     disabled={busy}
                     onClick={() => setDiscardConfirmOpen(true)}
@@ -1147,7 +1015,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   <Button
                     type="button"
                     variant="outline"
-                    size="xs"
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(localJSON);
@@ -1163,7 +1030,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                   <Button
                     type="button"
                     variant="secondary"
-                    size="xs"
                     onClick={() => setConflictCompareOpen(false)}
                   >
                     返回编辑器（保留本地内容）
@@ -1172,7 +1038,6 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                     <Button
                       type="button"
                       variant="default"
-                      size="xs"
                       disabled={busy || display?.lifecycle === "archived"}
                       onClick={() => setOverwriteConfirmOpen(true)}
                     >
@@ -1180,83 +1045,179 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
                     </Button>
                   )}
                 </div>
-
-                {copyStatus && (
-                  <p role="status" className="text-xs text-muted-foreground">
-                    {copyStatus}
-                  </p>
-                )}
-
-                {copyFallback && (
-                  <Textarea
-                    aria-label="手动复制完整本地草稿"
-                    readOnly
-                    value={localJSON}
-                    onFocus={(e) => e.currentTarget.select()}
-                    className="h-36 font-mono text-xs"
-                  />
-                )}
+              }
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge
+                  tone="accent"
+                  className="comparison-basis whitespace-normal text-left"
+                >
+                  同一 Snippet · 语言 {locale} · 本地批准基准：
+                  {draft?.approvedRevision ?? "无"} · 服务器批准基准：
+                  {serverDraft
+                    ? (serverDraft.approvedRevision ?? "无")
+                    : "待读取"}
+                </StatusBadge>
               </div>
+
+              {conflictComparisonLoading && (
+                <AsyncState
+                  state="loading"
+                  variant="compact"
+                  loadingLabel="正在读取服务器最新草稿…"
+                />
+              )}
+
+              {conflictComparisonError && (
+                <Alert variant="destructive" role="alert">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{conflictComparisonError}</AlertDescription>
+                </Alert>
+              )}
+
+              {serverDraft && !sameBasis && (
+                <Alert
+                  variant="warning"
+                  role="alert"
+                  className="comparison-warning"
+                >
+                  <ConsoleIcon name="warning" size={16} />
+                  <AlertDescription>
+                    批准基准已变化，禁止同基准差异比较或自动合并。请复制本地输入后人工核对；未更换保存基准。
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {serverDraft && sameBasis && (
+                <>
+                  <div className="comparison-grid">
+                    <section className="comparison-card comparison-local">
+                      <div className="text-[11px] font-semibold mb-1">
+                        ● 本地未保存修改
+                      </div>
+                      <div className="text-xs">
+                        本地批准基准：{draft?.approvedRevision ?? "无"}
+                      </div>
+                    </section>
+                    <section className="comparison-card comparison-server">
+                      <div className="text-[11px] font-semibold mb-1">
+                        ● 服务器最新草稿（ETag{" "}
+                        {conflictServerDraft?.etag.slice(0, 18)}…）
+                      </div>
+                      <div className="text-xs">
+                        服务器批准基准：{serverDraft.approvedRevision ?? "无"}
+                      </div>
+                    </section>
+                  </div>
+                  {localParsed?.ok && serverParsed?.ok ? (
+                    <KdocDiffView
+                      left={{
+                        label: "当前草稿",
+                        blocks: (localParsed.value.content ??
+                          []) as JSONContent[],
+                      }}
+                      right={{
+                        label: "服务器最新草稿",
+                        blocks: (serverParsed.value.content ??
+                          []) as JSONContent[],
+                      }}
+                      emptyCopy="本地内容与服务器草稿相同，可核对后保存以确认当前基准。"
+                    />
+                  ) : (
+                    <Alert
+                      variant="warning"
+                      role="alert"
+                      className="comparison-warning"
+                    >
+                      <ConsoleIcon name="warning" size={16} />
+                      <AlertDescription>
+                        正文结构无法转换为编辑视图，请复制本地完整草稿人工核对。
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </>
+              )}
+
+              <Alert
+                variant="warning"
+                role="status"
+                className="comparison-warning"
+              >
+                <ConsoleIcon name="warning" size={16} />
+                <AlertDescription>
+                  重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。
+                </AlertDescription>
+              </Alert>
+
+              {copyStatus && (
+                <p role="status" className="text-xs text-muted-foreground">
+                  {copyStatus}
+                </p>
+              )}
+
+              {copyFallback && (
+                <Textarea
+                  aria-label="手动复制完整本地草稿"
+                  readOnly
+                  value={localJSON}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="h-36 font-mono text-xs"
+                />
+              )}
             </ModalDialog>
           );
         })()}
 
       {/* Submit-for-review confirmation */}
       {submitOpen && (
-        <ModalDialog label="提交审核确认" onClose={() => setSubmitOpen(false)}>
-          <div className="px-5 py-3.5 border-b border-border">
-            <h3 className="font-semibold text-foreground text-sm">
-              提交审核：冻结不可变修订
-            </h3>
-          </div>
-          <div className="p-5 text-xs text-muted-foreground space-y-3">
-            <p>
-              将把当前工作副本冻结为
-              {locale} 的不可变修订（编号 max+1）。冻结不等于批准：
-              批准需在修订历史中显式选择。
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              消费者文档引用的既有已批准修订保持不变；升级引用只在消费者草稿显式进行。
-            </p>
-            <div className="flex justify-end gap-2 pt-1">
+        <ModalDialog
+          label="提交审核确认"
+          title="提交审核：冻结不可变修订"
+          layout="panel"
+          size="md"
+          onClose={() => setSubmitOpen(false)}
+          footer={
+            <>
               <Button
                 variant="outline"
-                size="sm"
                 type="button"
                 onClick={() => setSubmitOpen(false)}
               >
                 取消
               </Button>
               <Button
-                size="sm"
                 type="button"
                 onClick={() => void submitForReview()}
                 disabled={busy}
               >
                 冻结为新修订
               </Button>
-            </div>
-          </div>
+            </>
+          }
+        >
+          <p className="text-[13px] text-foreground leading-relaxed">
+            将把当前工作副本冻结为
+            {locale} 的不可变修订（编号 max+1）。冻结不等于批准：
+            批准需在修订历史中显式选择。
+          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            消费者文档引用的既有已批准修订保持不变；升级引用只在消费者草稿显式进行。
+          </p>
         </ModalDialog>
       )}
 
       {/* Archive confirmation */}
       {archiveOpen && (
-        <ModalDialog label="归档确认" onClose={() => setArchiveOpen(false)}>
-          <div className="px-5 py-3.5 border-b border-border">
-            <h3 className="font-semibold text-foreground text-sm">
-              归档此复用内容（单向操作）
-            </h3>
-          </div>
-          <div className="p-5 text-xs text-muted-foreground space-y-3">
-            <p>
-              归档后该 Snippet 在所有语言下的草稿保存、修订冻结与批准将被冻结；
-              既有精确已批准引用仍可正常读取，已发布内容不受影响。归档不可撤销。
-            </p>
-            <div className="flex justify-end gap-2 pt-1">
+        <ModalDialog
+          label="归档确认"
+          title="归档此复用内容（单向操作）"
+          layout="panel"
+          size="md"
+          onClose={() => setArchiveOpen(false)}
+          footer={
+            <>
               <Button
                 variant="outline"
-                size="sm"
                 type="button"
                 onClick={() => setArchiveOpen(false)}
               >
@@ -1264,15 +1225,19 @@ export const SnippetEditorView: React.FC<SnippetEditorViewProps> = ({
               </Button>
               <Button
                 variant="destructive"
-                size="sm"
                 type="button"
                 onClick={() => void archiveSnippet()}
                 disabled={busy}
               >
                 确认归档
               </Button>
-            </div>
-          </div>
+            </>
+          }
+        >
+          <p className="text-[13px] text-foreground leading-relaxed">
+            归档后该 Snippet 在所有语言下的草稿保存、修订冻结与批准将被冻结；
+            既有精确已批准引用仍可正常读取，已发布内容不受影响。归档不可撤销。
+          </p>
         </ModalDialog>
       )}
       <ConfirmAction

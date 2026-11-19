@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from "@docfabric/ui/components/alert";
 import { Button } from "@docfabric/ui/components/button";
 import { Checkbox } from "@docfabric/ui/components/checkbox";
 import { Input } from "@docfabric/ui/components/input";
+import { Label } from "@docfabric/ui/components/label";
 import { ConsoleIcon } from "@docfabric/ui/components/icon";
 import {
   Select,
@@ -1430,67 +1431,62 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           return (
             <ModalDialog
               label="与已批准修订对比"
+              title={`当前草稿 vs 已批准修订（${locale}）`}
+              layout="panel"
+              size="4xl"
               onClose={() => setCompareOpen(false)}
-              panelClassName="console-palette w-[min(960px,94vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
-            >
-              <div className="px-5 py-3.5 border-b border-border flex items-center justify-between flex-shrink-0">
-                <h3 className="font-semibold text-foreground text-sm">
-                  当前草稿 vs 已批准修订（{locale}）
-                </h3>
+              footer={
                 <Button
-                  variant="ghost"
-                  size="icon-sm"
                   type="button"
+                  variant="outline"
                   onClick={() => setCompareOpen(false)}
-                  aria-label="关闭内容对比"
                 >
-                  <ConsoleIcon name="close" size={16} />
+                  关闭
                 </Button>
-              </div>
-              <div className="p-4 overflow-y-auto text-xs space-y-3 min-h-0 flex-1">
-                {approvedRevision === null ? (
-                  <p className="text-muted-foreground">
-                    尚无已批准修订，无法对比。
-                  </p>
-                ) : !approved ? (
-                  <Alert
-                    variant="warning"
-                    role="alert"
-                    className="comparison-warning"
-                  >
-                    <ConsoleIcon name="warning" size={16} />
-                    <AlertDescription>
-                      修订 #{approvedRevision}{" "}
-                      不在当前已加载的修订列表中，无法对比。
-                    </AlertDescription>
-                  </Alert>
-                ) : !approvedAnswer?.ok || !currentAnswer?.ok ? (
-                  <Alert
-                    variant="warning"
-                    role="alert"
-                    className="comparison-warning"
-                  >
-                    <ConsoleIcon name="warning" size={16} />
-                    <AlertDescription>
-                      答案结构无法转换为编辑视图，请人工核对。
-                    </AlertDescription>
-                  </Alert>
-                ) : (
-                  <KdocDiffView
-                    left={{
-                      label: `已批准修订 #${approved.revision}`,
-                      blocks: (approvedAnswer.value.content ??
-                        []) as JSONContent[],
-                    }}
-                    right={{
-                      label: "当前草稿",
-                      blocks: (currentAnswer.value.content ??
-                        []) as JSONContent[],
-                    }}
-                    emptyCopy="当前草稿与已批准修订内容相同。"
-                  />
-                )}
-              </div>
+              }
+            >
+              {approvedRevision === null ? (
+                <p className="text-muted-foreground">
+                  尚无已批准修订，无法对比。
+                </p>
+              ) : !approved ? (
+                <Alert
+                  variant="warning"
+                  role="alert"
+                  className="comparison-warning"
+                >
+                  <ConsoleIcon name="warning" size={16} />
+                  <AlertDescription>
+                    修订 #{approvedRevision}{" "}
+                    不在当前已加载的修订列表中，无法对比。
+                  </AlertDescription>
+                </Alert>
+              ) : !approvedAnswer?.ok || !currentAnswer?.ok ? (
+                <Alert
+                  variant="warning"
+                  role="alert"
+                  className="comparison-warning"
+                >
+                  <ConsoleIcon name="warning" size={16} />
+                  <AlertDescription>
+                    答案结构无法转换为编辑视图，请人工核对。
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <KdocDiffView
+                  left={{
+                    label: `已批准修订 #${approved.revision}`,
+                    blocks: (approvedAnswer.value.content ??
+                      []) as JSONContent[],
+                  }}
+                  right={{
+                    label: "当前草稿",
+                    blocks: (currentAnswer.value.content ??
+                      []) as JSONContent[],
+                  }}
+                  emptyCopy="当前草稿与已批准修订内容相同。"
+                />
+              )}
             </ModalDialog>
           );
         })()}
@@ -1499,176 +1495,164 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
       {historyOpen && (
         <ModalDialog
           label="修订历史"
+          title={`修订历史（${locale}）`}
+          layout="panel"
+          size="3xl"
           onClose={() => {
             setHistoryOpen(false);
             setHistoryDiffRev(null);
           }}
-          panelClassName="console-palette w-[min(760px,94vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
+          footer={
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">
+                批准/退回只针对当前审核目标（精确修订）；历史修订与既有发布制品不被追写。
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setHistoryOpen(false);
+                  setHistoryDiffRev(null);
+                }}
+              >
+                关闭
+              </Button>
+            </div>
+          }
         >
-          <div className="px-5 py-3.5 border-b border-border flex items-center justify-between flex-shrink-0">
-            <h3 className="font-semibold text-foreground text-sm">
-              修订历史（{locale}）
-            </h3>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              type="button"
-              onClick={() => {
-                setHistoryOpen(false);
-                setHistoryDiffRev(null);
-              }}
-              aria-label="关闭修订历史"
-            >
-              <ConsoleIcon name="close" size={16} />
-            </Button>
-          </div>
-          <div className="overflow-y-auto p-4 space-y-3 min-h-0 flex-1">
-            {revisions.length === 0 ? (
-              <AsyncState
-                state="empty"
-                variant="compact"
-                title="尚无任何修订"
-                description="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
-              />
-            ) : (
-              revisions.map((rev, idx) => {
-                const isApprovedPointer = approvedRevision === rev.revision;
-                const isReviewTarget = reviewRevision === rev.revision;
-                const parsedRevision = parseFaqAnswer(rev.answer);
-                const prevRevision =
-                  idx + 1 < revisions.length ? revisions[idx + 1] : null;
-                const parsedPrev = prevRevision
-                  ? parseFaqAnswer(prevRevision.answer)
-                  : null;
-                const showingDiff = historyDiffRev === rev.revision;
-                return (
-                  <div
-                    key={rev.revision}
-                    className={`rounded-lg border p-3 space-y-2 ${
-                      isReviewTarget
-                        ? "border-info-border bg-info-surface/35"
-                        : isApprovedPointer
-                          ? "border-success-border bg-success-surface/35"
-                          : "border-border bg-card"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
-                        <span>修订 #{rev.revision}</span>
-                        {isApprovedPointer && (
-                          <StatusBadge tone="success">当前批准指针</StatusBadge>
-                        )}
-                        {isReviewTarget && (
-                          <StatusBadge tone="info" dot>
-                            审核中（精确目标）
-                          </StatusBadge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {FAQ_STATE_LABELS[
-                          currentVariant?.editorialState ?? "draft"
-                        ] === "已归档" && (
-                          <StatusBadge tone="neutral">变体已归档</StatusBadge>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          type="button"
-                          aria-pressed={showingDiff}
-                          onClick={() =>
-                            setHistoryDiffRev(showingDiff ? null : rev.revision)
-                          }
-                        >
-                          {showingDiff ? "查看只读全文" : "对比差异"}
-                        </Button>
-                      </div>
+          {revisions.length === 0 ? (
+            <AsyncState
+              state="empty"
+              variant="compact"
+              title="尚无任何修订"
+              description="编辑草稿后点击「提交审核」冻结第一个不可变修订。"
+            />
+          ) : (
+            revisions.map((rev, idx) => {
+              const isApprovedPointer = approvedRevision === rev.revision;
+              const isReviewTarget = reviewRevision === rev.revision;
+              const parsedRevision = parseFaqAnswer(rev.answer);
+              const prevRevision =
+                idx + 1 < revisions.length ? revisions[idx + 1] : null;
+              const parsedPrev = prevRevision
+                ? parseFaqAnswer(prevRevision.answer)
+                : null;
+              const showingDiff = historyDiffRev === rev.revision;
+              return (
+                <div
+                  key={rev.revision}
+                  className={`rounded-lg border p-3 space-y-2 ${
+                    isReviewTarget
+                      ? "border-info-border bg-info-surface/35"
+                      : isApprovedPointer
+                        ? "border-success-border bg-success-surface/35"
+                        : "border-border bg-card"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
+                      <span>修订 #{rev.revision}</span>
+                      {isApprovedPointer && (
+                        <StatusBadge tone="success">当前批准指针</StatusBadge>
+                      )}
+                      {isReviewTarget && (
+                        <StatusBadge tone="info" dot>
+                          审核中（精确目标）
+                        </StatusBadge>
+                      )}
                     </div>
-                    {showingDiff ? (
-                      <div className="border border-border rounded-md p-2.5 bg-muted/20">
-                        {parsedRevision.ok ? (
-                          <KdocDiffView
-                            left={{
-                              label: prevRevision
-                                ? `修订 #${prevRevision.revision}`
-                                : "初始基线",
-                              blocks: (parsedPrev?.ok
-                                ? (parsedPrev.value.content ?? [])
-                                : []) as JSONContent[],
-                            }}
-                            right={{
-                              label: `修订 #${rev.revision}`,
-                              blocks: (parsedRevision.value.content ??
-                                []) as JSONContent[],
-                            }}
-                            emptyCopy="与上一修订内容相同。"
-                          />
-                        ) : (
-                          <Alert variant="destructive">
-                            <AlertDescription>
-                              {parsedRevision.message}
-                            </AlertDescription>
-                          </Alert>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto">
-                        {parsedRevision.ok ? (
-                          <KdocEditor
-                            value={parsedRevision.value}
-                            editable={false}
-                            mode="preview"
-                            chrome={{ toc: false }}
-                            restriction={FAQ_ANSWER_RESTRICTION}
-                            ariaLabel={`修订 #${rev.revision} 答案预览`}
-                            imageDisplay={imageDisplay}
-                            attachmentDisplay={attachmentDisplay}
-                            previewHost={previewHost}
-                          />
-                        ) : (
-                          <Alert variant="destructive">
-                            <AlertDescription className="text-xs">
-                              {parsedRevision.message}
-                            </AlertDescription>
-                          </Alert>
-                        )}
-                      </div>
-                    )}
-                    <div className="text-[10px] text-muted-foreground">
-                      冻结自工作副本版本 {rev.sourceWorkingCopyVersion}
-                      ；修订一经创建不可修改。
+                    <div className="flex items-center gap-2">
+                      {FAQ_STATE_LABELS[
+                        currentVariant?.editorialState ?? "draft"
+                      ] === "已归档" && (
+                        <StatusBadge tone="neutral">变体已归档</StatusBadge>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        type="button"
+                        aria-pressed={showingDiff}
+                        onClick={() =>
+                          setHistoryDiffRev(showingDiff ? null : rev.revision)
+                        }
+                      >
+                        {showingDiff ? "查看只读全文" : "对比差异"}
+                      </Button>
                     </div>
                   </div>
-                );
-              })
-            )}
-          </div>
-          <div className="px-5 py-3 border-t border-border text-[10px] text-muted-foreground flex-shrink-0">
-            批准/退回只针对当前审核目标（精确修订）；历史修订与既有发布制品不被追写。
-          </div>
+                  {showingDiff ? (
+                    <div className="border border-border rounded-md p-2.5 bg-muted/20">
+                      {parsedRevision.ok ? (
+                        <KdocDiffView
+                          left={{
+                            label: prevRevision
+                              ? `修订 #${prevRevision.revision}`
+                              : "初始基线",
+                            blocks: (parsedPrev?.ok
+                              ? (parsedPrev.value.content ?? [])
+                              : []) as JSONContent[],
+                          }}
+                          right={{
+                            label: `修订 #${rev.revision}`,
+                            blocks: (parsedRevision.value.content ??
+                              []) as JSONContent[],
+                          }}
+                          emptyCopy="与上一修订内容相同。"
+                        />
+                      ) : (
+                        <Alert variant="destructive">
+                          <AlertDescription>
+                            {parsedRevision.message}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="border border-border rounded-md p-2 bg-muted/20 max-h-40 overflow-y-auto">
+                      {parsedRevision.ok ? (
+                        <KdocEditor
+                          value={parsedRevision.value}
+                          editable={false}
+                          mode="preview"
+                          chrome={{ toc: false }}
+                          restriction={FAQ_ANSWER_RESTRICTION}
+                          ariaLabel={`修订 #${rev.revision} 答案预览`}
+                          imageDisplay={imageDisplay}
+                          attachmentDisplay={attachmentDisplay}
+                          previewHost={previewHost}
+                        />
+                      ) : (
+                        <Alert variant="destructive">
+                          <AlertDescription className="text-xs">
+                            {parsedRevision.message}
+                          </AlertDescription>
+                        </Alert>
+                      )}
+                    </div>
+                  )}
+                  <div className="text-[10px] text-muted-foreground">
+                    冻结自工作副本版本 {rev.sourceWorkingCopyVersion}
+                    ；修订一经创建不可修改。
+                  </div>
+                </div>
+              );
+            })
+          )}
         </ModalDialog>
       )}
 
       {/* 提交审核确认 */}
       {submitOpen && (
-        <ModalDialog label="提交审核确认" onClose={() => setSubmitOpen(false)}>
-          <div className="px-5 py-3.5 border-b border-border">
-            <h3 className="font-semibold text-foreground text-sm">
-              提交审核：冻结不可变修订
-            </h3>
-          </div>
-          <div className="p-5 text-xs text-muted-foreground space-y-3">
-            <p className="text-foreground">
-              将把 {locale}
-              的当前已保存工作副本冻结为不可变修订（编号
-              max+1）并进入审核；冻结不等于批准。
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              审核中的后续保存仍更新工作副本，但不会移动审核目标；批准需对审核目标显式操作。
-            </p>
-            <div className="flex justify-end gap-2 pt-1">
+        <ModalDialog
+          label="提交审核确认"
+          title="提交审核：冻结不可变修订"
+          layout="panel"
+          size="md"
+          onClose={() => setSubmitOpen(false)}
+          footer={
+            <>
               <Button
                 variant="outline"
-                size="xs"
                 type="button"
                 onClick={() => setSubmitOpen(false)}
               >
@@ -1676,41 +1660,38 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               </Button>
               <Button
                 variant="default"
-                size="xs"
                 type="button"
                 onClick={() => void submitForReview()}
                 disabled={busy}
               >
                 冻结并提交
               </Button>
-            </div>
-          </div>
+            </>
+          }
+        >
+          <p className="text-[13px] text-foreground leading-relaxed">
+            将把 {locale}
+            的当前已保存工作副本冻结为不可变修订（编号
+            max+1）并进入审核；冻结不等于批准。
+          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            审核中的后续保存仍更新工作副本，但不会移动审核目标；批准需对审核目标显式操作。
+          </p>
         </ModalDialog>
       )}
 
       {/* 退回（需理由） */}
       {returnOpen && (
-        <ModalDialog label="退回审核" onClose={() => setReturnOpen(false)}>
-          <div className="px-5 py-3.5 border-b border-border">
-            <h3 className="font-semibold text-foreground text-sm">
-              退回审核目标 #{reviewRevision}
-            </h3>
-          </div>
-          <div className="p-5 text-xs text-muted-foreground space-y-3">
-            <p className="text-foreground">
-              退回把该语言变体置回草稿；审核目标清空，必须填写理由。
-            </p>
-            <Textarea
-              aria-label="退回理由"
-              value={returnReason}
-              onChange={(e) => setReturnReason(e.target.value)}
-              rows={3}
-              placeholder="说明退回原因（1..4000 字）"
-            />
-            <div className="flex justify-end gap-2 pt-1">
+        <ModalDialog
+          label="退回审核"
+          title={`退回审核目标 #${reviewRevision}`}
+          layout="panel"
+          size="md"
+          onClose={() => setReturnOpen(false)}
+          footer={
+            <>
               <Button
                 variant="outline"
-                size="xs"
                 type="button"
                 onClick={() => setReturnOpen(false)}
               >
@@ -1718,7 +1699,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               </Button>
               <Button
                 variant="default"
-                size="xs"
                 type="button"
                 disabled={!returnReason.trim() || busy}
                 onClick={() => {
@@ -1736,29 +1716,34 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               >
                 确认退回
               </Button>
-            </div>
-          </div>
+            </>
+          }
+        >
+          <p className="text-[13px] text-foreground leading-relaxed">
+            退回把该语言变体置回草稿；审核目标清空，必须填写理由。
+          </p>
+          <Textarea
+            aria-label="退回理由"
+            value={returnReason}
+            onChange={(e) => setReturnReason(e.target.value)}
+            rows={3}
+            placeholder="说明退回原因（1..4000 字）"
+          />
         </ModalDialog>
       )}
 
       {/* 归档确认 */}
       {archiveOpen && (
-        <ModalDialog label="归档确认" onClose={() => setArchiveOpen(false)}>
-          <div className="px-5 py-3.5 border-b border-border">
-            <h3 className="font-semibold text-foreground text-sm">
-              归档此语言变体（{locale}，单向操作）
-            </h3>
-          </div>
-          <div className="p-5 text-xs text-muted-foreground space-y-3">
-            <p className="text-foreground">
-              归档后 {locale}
-              变体的草稿保存、修订冻结与批准全部冻结；FAQ identity
-              的其他语言变体不受影响。归档不可撤销。
-            </p>
-            <div className="flex justify-end gap-2 pt-1">
+        <ModalDialog
+          label="归档确认"
+          title={`归档此语言变体（${locale}，单向操作）`}
+          layout="panel"
+          size="md"
+          onClose={() => setArchiveOpen(false)}
+          footer={
+            <>
               <Button
                 variant="outline"
-                size="xs"
                 type="button"
                 onClick={() => setArchiveOpen(false)}
               >
@@ -1766,15 +1751,20 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
               </Button>
               <Button
                 variant="destructive"
-                size="xs"
                 type="button"
                 disabled={busy}
                 onClick={() => void archiveFaq()}
               >
                 确认归档
               </Button>
-            </div>
-          </div>
+            </>
+          }
+        >
+          <p className="text-[13px] text-foreground leading-relaxed">
+            归档后 {locale}
+            变体的草稿保存、修订冻结与批准全部冻结；FAQ identity
+            的其他语言变体不受影响。归档不可撤销。
+          </p>
         </ModalDialog>
       )}
 
@@ -1804,123 +1794,15 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
           return (
             <ModalDialog
               label="保存冲突"
+              title={`FAQ 已被其他会话修改（${conflict.locale}）`}
+              description="仅比较同一 FAQ、同一语言、同一批准基准的本地输入与服务器最新 WorkingCopy；您的本地输入已保留。"
+              layout="panel"
+              size="4xl"
               onClose={() => setConflictOpen(false)}
-              panelClassName="console-palette w-[min(960px,94vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
-            >
-              <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-2 flex-shrink-0">
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-foreground text-sm">
-                    FAQ 已被其他会话修改（{conflict.locale}）
-                  </h3>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    仅比较同一 FAQ、同一语言、同一批准基准的本地输入与服务器最新
-                    WorkingCopy；您的本地输入已保留。
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  type="button"
-                  onClick={() => setConflictOpen(false)}
-                  aria-label="关闭冲突面板"
-                >
-                  <ConsoleIcon name="close" size={16} />
-                </Button>
-              </div>
-              <div className="p-4 space-y-3 overflow-y-auto overflow-x-hidden text-xs min-h-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge
-                    tone="accent"
-                    className="comparison-basis whitespace-normal text-left"
-                  >
-                    同一 FAQ · 语言 {conflict.locale} · 本地批准基准：
-                    {conflict.expectedApprovedRevision ?? "无"} ·
-                    服务器批准基准：
-                    {conflict.latestWorkingCopy.approvedRevision ?? "无"}
-                  </StatusBadge>
-                </div>
-
-                {!sameBasis && (
-                  <Alert
-                    variant="warning"
-                    role="alert"
-                    className="comparison-warning"
-                  >
-                    <ConsoleIcon name="warning" size={16} />
-                    <AlertDescription>
-                      批准基准已变化，禁止同基准差异比较或自动合并。请复制本地输入后人工核对；未更换保存基准。
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <section className="comparison-card comparison-local">
-                    <div className="text-[11px] font-semibold mb-1">
-                      ● 本地未保存修改
-                    </div>
-                    <div className="font-medium break-words">Q: {question}</div>
-                    <div className="mt-1 text-[11px]">
-                      本地批准基线：{conflict.expectedApprovedRevision ?? "无"}
-                    </div>
-                  </section>
-                  <section className="comparison-card comparison-server">
-                    <div className="text-[11px] font-semibold mb-1">
-                      ● 服务器最新工作副本（ETag{" "}
-                      {conflict.latestETag.slice(0, 18)}…）
-                    </div>
-                    <div className="font-medium break-words">
-                      Q: {conflict.latestWorkingCopy.question}
-                    </div>
-                    <div className="mt-1 text-[11px]">
-                      服务器批准基线：
-                      {conflict.latestWorkingCopy.approvedRevision ?? "无"}
-                    </div>
-                  </section>
-                </div>
-
-                {sameBasis &&
-                  (localAnswer?.ok && serverAnswer.ok ? (
-                    <KdocDiffView
-                      left={{
-                        label: "当前本地答案",
-                        blocks: (localAnswer.value.content ??
-                          []) as JSONContent[],
-                      }}
-                      right={{
-                        label: "服务器最新答案",
-                        blocks: (serverAnswer.value.content ??
-                          []) as JSONContent[],
-                      }}
-                      emptyCopy="答案正文相同（差异位于问题或属性字段）。"
-                    />
-                  ) : (
-                    <Alert
-                      variant="warning"
-                      role="alert"
-                      className="comparison-warning"
-                    >
-                      <ConsoleIcon name="warning" size={16} />
-                      <AlertDescription>
-                        答案结构无法转换为编辑视图，请复制本地内容人工核对。
-                      </AlertDescription>
-                    </Alert>
-                  ))}
-
-                <Alert
-                  variant="warning"
-                  role="status"
-                  className="comparison-warning"
-                >
-                  <ConsoleIcon name="warning" size={16} />
-                  <AlertDescription>
-                    重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。
-                  </AlertDescription>
-                </Alert>
-
-                <div className="flex flex-wrap justify-end gap-2 pt-1">
+              footer={
+                <div className="flex w-full flex-wrap items-center justify-end gap-2">
                   <Button
                     variant="outline"
-                    size="xs"
                     type="button"
                     onClick={() => setDiscardConfirmMode("copy-and-reload")}
                     title="复制本地问题文本，并在确认后放弃本地修改载入服务器最新版本"
@@ -1929,7 +1811,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   </Button>
                   <Button
                     variant="outline"
-                    size="xs"
                     type="button"
                     className="text-destructive-surface-foreground border-destructive-border hover:bg-destructive-surface"
                     onClick={() => setDiscardConfirmMode("reload")}
@@ -1939,7 +1820,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   </Button>
                   <Button
                     variant="secondary"
-                    size="xs"
                     type="button"
                     onClick={() => setConflictOpen(false)}
                   >
@@ -1948,7 +1828,6 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                   {sameBasis && (
                     <Button
                       variant="default"
-                      size="xs"
                       type="button"
                       disabled={busy}
                       onClick={() => setOverwriteConfirmOpen(true)}
@@ -1958,7 +1837,95 @@ export const FaqEditorView: React.FC<FaqEditorViewProps> = ({
                     </Button>
                   )}
                 </div>
+              }
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge
+                  tone="accent"
+                  className="comparison-basis whitespace-normal text-left"
+                >
+                  同一 FAQ · 语言 {conflict.locale} · 本地批准基准：
+                  {conflict.expectedApprovedRevision ?? "无"} · 服务器批准基准：
+                  {conflict.latestWorkingCopy.approvedRevision ?? "无"}
+                </StatusBadge>
               </div>
+
+              {!sameBasis && (
+                <Alert
+                  variant="warning"
+                  role="alert"
+                  className="comparison-warning"
+                >
+                  <ConsoleIcon name="warning" size={16} />
+                  <AlertDescription>
+                    批准基准已变化，禁止同基准差异比较或自动合并。请复制本地输入后人工核对；未更换保存基准。
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <section className="comparison-card comparison-local">
+                  <div className="text-[11px] font-semibold mb-1">
+                    ● 本地未保存修改
+                  </div>
+                  <div className="font-medium break-words">Q: {question}</div>
+                  <div className="mt-1 text-[11px]">
+                    本地批准基线：{conflict.expectedApprovedRevision ?? "无"}
+                  </div>
+                </section>
+                <section className="comparison-card comparison-server">
+                  <div className="text-[11px] font-semibold mb-1">
+                    ● 服务器最新工作副本（ETag{" "}
+                    {conflict.latestETag.slice(0, 18)}…）
+                  </div>
+                  <div className="font-medium break-words">
+                    Q: {conflict.latestWorkingCopy.question}
+                  </div>
+                  <div className="mt-1 text-[11px]">
+                    服务器批准基线：
+                    {conflict.latestWorkingCopy.approvedRevision ?? "无"}
+                  </div>
+                </section>
+              </div>
+
+              {sameBasis &&
+                (localAnswer?.ok && serverAnswer.ok ? (
+                  <KdocDiffView
+                    left={{
+                      label: "当前本地答案",
+                      blocks: (localAnswer.value.content ??
+                        []) as JSONContent[],
+                    }}
+                    right={{
+                      label: "服务器最新答案",
+                      blocks: (serverAnswer.value.content ??
+                        []) as JSONContent[],
+                    }}
+                    emptyCopy="答案正文相同（差异位于问题或属性字段）。"
+                  />
+                ) : (
+                  <Alert
+                    variant="warning"
+                    role="alert"
+                    className="comparison-warning"
+                  >
+                    <ConsoleIcon name="warning" size={16} />
+                    <AlertDescription>
+                      答案结构无法转换为编辑视图，请复制本地内容人工核对。
+                    </AlertDescription>
+                  </Alert>
+                ))}
+
+              <Alert
+                variant="warning"
+                role="status"
+                className="comparison-warning"
+              >
+                <ConsoleIcon name="warning" size={16} />
+                <AlertDescription>
+                  重新加载服务器草稿会丢弃本地未保存修改，需再次确认；保存工作副本不会生成修订。
+                </AlertDescription>
+              </Alert>
             </ModalDialog>
           );
         })()}
@@ -2151,76 +2118,69 @@ const AddLocaleDialog: React.FC<{
   const [firstParagraph, setFirstParagraph] = useState("");
   const valid = question.trim().length > 0 && firstParagraph.trim().length > 0;
   return (
-    <ModalDialog label="添加语言实体" onClose={onClose}>
-      <div className="px-5 py-3.5 border-b border-border">
-        <h3 className="font-semibold text-foreground text-sm">
-          添加语言实体（{targetLocale}）
-        </h3>
-      </div>
-      <div className="p-5 text-xs text-muted-foreground space-y-3">
-        <p className="text-[11px] text-muted-foreground">
-          多语言是同一 FAQ identity 的内容变体：新语言获得独立 WorkingCopy
-          与编校状态，内容不自动复制。
-        </p>
-        <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-muted-foreground">
-            语言
-          </span>
-          <Select value={locale} onValueChange={setLocale}>
-            <SelectTrigger
-              aria-label="新语言"
-              size="sm"
-              className="w-full bg-surface"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
-              <SelectItem value="en-US">English (en-US)</SelectItem>
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-muted-foreground">
-            问题（必填）
-          </span>
-          <Input
-            type="text"
-            aria-label="新语言问题"
-            value={question}
-            maxLength={200}
-            onChange={(e) => setQuestion(e.target.value)}
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-muted-foreground">
-            答案首段（必填）
-          </span>
-          <Textarea
-            aria-label="新语言答案首段"
-            value={firstParagraph}
-            onChange={(e) => setFirstParagraph(e.target.value)}
-            rows={3}
-          />
-        </label>
-        <p className="text-[10px] text-muted-foreground">
-          受众沿用当前值（{defaultAudience}）；可在保存后按语言分别调整。
-        </p>
-        <div className="flex justify-end gap-2 pt-1">
-          <Button variant="outline" size="xs" type="button" onClick={onClose}>
+    <ModalDialog
+      label="添加语言实体"
+      title={`添加语言实体（${targetLocale}）`}
+      description="多语言是同一 FAQ identity 的内容变体：新语言获得独立 WorkingCopy 与编校状态，内容不自动复制。"
+      layout="panel"
+      size="md"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" type="button" onClick={onClose}>
             取消
           </Button>
           <Button
             variant="default"
-            size="xs"
             type="button"
             disabled={!valid || busy}
             onClick={() => onConfirm(locale, question, firstParagraph)}
           >
             添加实体
           </Button>
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-1.5">
+        <Label htmlFor="faq-add-locale-select">语言</Label>
+        <Select value={locale} onValueChange={setLocale}>
+          <SelectTrigger
+            id="faq-add-locale-select"
+            aria-label="新语言"
+            className="w-full bg-surface"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="zh-CN">简体中文 (zh-CN)</SelectItem>
+            <SelectItem value="en-US">English (en-US)</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="faq-add-locale-question">问题（必填）</Label>
+        <Input
+          id="faq-add-locale-question"
+          type="text"
+          aria-label="新语言问题"
+          value={question}
+          maxLength={200}
+          onChange={(e) => setQuestion(e.target.value)}
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="faq-add-locale-answer">答案首段（必填）</Label>
+        <Textarea
+          id="faq-add-locale-answer"
+          aria-label="新语言答案首段"
+          value={firstParagraph}
+          onChange={(e) => setFirstParagraph(e.target.value)}
+          rows={3}
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        受众沿用当前值（{defaultAudience}）；可在保存后按语言分别调整。
+      </p>
     </ModalDialog>
   );
 };
@@ -2265,66 +2225,62 @@ const RelatedDocumentPicker: React.FC<{
   return (
     <ModalDialog
       label="选择相关文档"
+      title="插入相关文档"
+      layout="panel"
+      size="md"
       onClose={onClose}
-      panelClassName="console-palette w-full max-w-md max-h-[70vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col"
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">
+            相关文档引用固定同 Project；unavailable/missing
+            状态不显示标题与摘要。
+          </span>
+          <Button type="button" variant="outline" onClick={onClose}>
+            取消
+          </Button>
+        </div>
+      }
     >
-      <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-        <h3 className="font-semibold text-foreground text-sm">插入相关文档</h3>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          type="button"
-          onClick={onClose}
-          aria-label="关闭文档选择"
-        >
-          <ConsoleIcon name="close" size={18} />
-        </Button>
-      </div>
-      <div className="p-3 border-b border-border">
-        <Input
-          type="text"
-          aria-label="搜索文档"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="搜索同 Project 文档标题"
-        />
-      </div>
-      <div className="overflow-y-auto p-3 space-y-1">
+      <Input
+        type="text"
+        aria-label="搜索文档"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="搜索同 Project 文档标题"
+      />
+      <div className="max-h-72 overflow-y-auto space-y-1.5">
         {error && (
           <div
             role="alert"
-            className="text-xs text-destructive-surface-foreground bg-destructive-surface border border-destructive-border rounded-md px-3 py-2"
+            className="text-[13px] text-destructive-surface-foreground bg-destructive-surface border border-destructive-border rounded-lg px-3 py-2"
           >
             {error}
           </div>
         )}
         {items === null && !error && (
-          <div className="text-xs text-muted-foreground text-center py-6">
+          <div className="text-[13px] text-muted-foreground text-center py-6">
             正在加载文档…
           </div>
         )}
         {items !== null && filtered.length === 0 && (
-          <div className="text-xs text-muted-foreground italic text-center py-6">
+          <div className="text-[13px] text-muted-foreground italic text-center py-6">
             当前 Project 无可选文档
           </div>
         )}
         {filtered.map((d) => (
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
             key={d.id}
             type="button"
             onClick={() => onPick(d.id)}
-            className="w-full justify-start text-left px-3 py-2 text-xs"
+            className="w-full justify-start text-left px-3 py-2"
           >
             <span className="font-medium text-foreground">
               {d.title || d.id}
             </span>
           </Button>
         ))}
-      </div>
-      <div className="px-5 py-2.5 border-t border-border text-[10px] text-muted-foreground">
-        相关文档引用固定同 Project；unavailable/missing 状态不显示标题与摘要。
       </div>
     </ModalDialog>
   );

@@ -8,8 +8,10 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@docfabric/ui";
@@ -350,7 +352,12 @@ export function PublicationActivationPanel({
             if (!busy) setConfirm(open);
           }}
         >
-          <DialogContent aria-describedby={undefined}>
+          <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={!busy}
+            aria-describedby={undefined}
+          >
             <OverlayFocusRestorer />
             <DialogHeader>
               <DialogTitle>确认激活 Publication</DialogTitle>
@@ -358,7 +365,7 @@ export function PublicationActivationPanel({
                 此操作切换完整不可变制品；若权限或线上基线已变化，将拒绝本次确认。
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-3">
+            <DialogBody>
               <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5 text-secondary-foreground">
                   <span>当前：</span>
@@ -394,13 +401,13 @@ export function PublicationActivationPanel({
               {comparison.targetBuild.warnings.length ? (
                 <div
                   role="status"
-                  className="rounded-xl border border-warning-border bg-warning-surface p-3 text-sm text-warning-surface-foreground"
+                  className="rounded-xl border border-warning-border bg-warning-surface p-3 text-[13px] text-warning-surface-foreground"
                 >
                   本候选含告警，请确认已核对隐藏、回退、归档来源和导航排除。
                 </div>
               ) : null}
-            </div>
-            <div className="flex justify-end gap-2">
+            </DialogBody>
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -416,7 +423,7 @@ export function PublicationActivationPanel({
               >
                 {busy ? "激活中…" : "确认激活"}
               </Button>
-            </div>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       ) : null}

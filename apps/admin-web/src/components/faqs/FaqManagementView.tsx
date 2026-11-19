@@ -27,8 +27,10 @@ import {
   Checkbox,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Input,
@@ -903,7 +905,8 @@ const CategoryManagerDialog: React.FC<{
     >
       <DialogContent
         {...dialogFocus}
-        className="max-h-[90dvh] overflow-y-auto"
+        layout="panel"
+        size="lg"
         showCloseButton={!busy && !creating}
       >
         <DialogHeader>
@@ -912,202 +915,222 @@ const CategoryManagerDialog: React.FC<{
             分类用于组织与筛选，每条 FAQ 可以归入多个普通分类。
           </DialogDescription>
         </DialogHeader>
-        {writable && (
-          <form
-            className="space-y-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void create();
-            }}
-          >
-            <FormField id="faq-category-name" label="新分类名称" required>
-              {(control) => (
-                <Input
-                  {...control}
-                  required
-                  value={newName}
-                  maxLength={200}
-                  disabled={creating || busy}
-                  onChange={(event) => setNewName(event.target.value)}
-                />
-              )}
-            </FormField>
-            <FormActions
-              saving={creating}
-              submitDisabled={busy || !newName.trim()}
-              submitLabel="创建"
-              borderless
-            />
-          </form>
-        )}
-        {error && !archiveTarget && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        <div tabIndex={-1} id="faq-category-list-heading">
-          <h3 className="font-semibold">活动分类</h3>
-        </div>
-        {loading ? (
-          <AsyncState
-            state="loading"
-            variant="compact"
-            loadingLabel="正在加载分类…"
-          />
-        ) : (
-          <ul className="space-y-2" aria-label="分类列表">
-            {displayed.map((category) => (
-              <li
-                key={category.categoryId}
-                className="flex flex-wrap items-center gap-2 rounded-md border p-2"
-              >
-                {editingId === category.categoryId && writable ? (
-                  <>
-                    <Input
-                      aria-label="重命名分类"
-                      className="flex-1 min-w-24"
-                      value={editName}
-                      maxLength={200}
-                      disabled={busy}
-                      onChange={(event) => setEditName(event.target.value)}
-                    />
-                    <Button
-                      size="sm"
-                      disabled={busy || !editName.trim()}
-                      onClick={() => void rename(category.categoryId)}
-                    >
-                      保存
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => setEditingId(null)}
-                    >
-                      取消
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <span className="min-w-24 flex-1 [overflow-wrap:anywhere]">
-                      {category.name}
-                    </span>
-                    {writable && (
-                      <>
-                        <label className="flex items-center gap-1 text-xs text-muted-foreground">
-                          排序提示
-                          <Input
-                            type="number"
-                            aria-label={`排序提示 ${category.name}`}
-                            className="w-20"
-                            key={category.sortOrder}
-                            disabled={busy || creating}
-                            defaultValue={category.sortOrder}
-                            min={0}
-                            max={2147483647}
-                            onBlur={(event) => {
-                              const value = event.target.valueAsNumber;
-                              if (
-                                Number.isInteger(value) &&
-                                value >= 0 &&
-                                value <= 2147483647 &&
-                                value !== category.sortOrder
-                              ) {
-                                void reorder(category.categoryId, value);
-                              } else
-                                event.target.value = String(category.sortOrder);
-                            }}
-                            onKeyDown={(event) => {
-                              if (event.key === "Enter")
-                                event.currentTarget.blur();
-                            }}
-                          />
-                        </label>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy || creating}
-                          onClick={() => {
-                            setEditingId(category.categoryId);
-                            setEditName(category.name);
-                          }}
-                        >
-                          重命名
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy || creating}
-                          onClick={(event) => {
-                            archiveFocus.current = event.currentTarget;
-                            setError("");
-                            setArchiveTarget(category);
-                          }}
-                        >
-                          归档
-                        </Button>
-                      </>
-                    )}
-                  </>
+        <DialogBody>
+          {writable && (
+            <form
+              className="space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void create();
+              }}
+            >
+              <FormField id="faq-category-name" label="新分类名称" required>
+                {(control) => (
+                  <Input
+                    {...control}
+                    required
+                    value={newName}
+                    maxLength={200}
+                    disabled={creating || busy}
+                    onChange={(event) => setNewName(event.target.value)}
+                  />
                 )}
-              </li>
-            ))}
-            {!displayed.length && (
-              <li className="text-sm text-muted-foreground">尚无活动分类</li>
-            )}
-          </ul>
-        )}
-        {includeArchived && archived.length > 0 && (
-          <Section title="已归档分类" headingLevel="h3">
-            <ul className="space-y-2">
-              {archived.map((category) => (
+              </FormField>
+              <FormActions
+                saving={creating}
+                submitDisabled={busy || !newName.trim()}
+                submitLabel="创建"
+                borderless
+              />
+            </form>
+          )}
+          {error && !archiveTarget && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <div tabIndex={-1} id="faq-category-list-heading">
+            <h3 className="text-[13px] font-semibold text-foreground">
+              活动分类
+            </h3>
+          </div>
+          {loading ? (
+            <AsyncState
+              state="loading"
+              variant="compact"
+              loadingLabel="正在加载分类…"
+            />
+          ) : (
+            <ul className="space-y-2" aria-label="分类列表">
+              {displayed.map((category) => (
                 <li
                   key={category.categoryId}
-                  className="flex flex-wrap items-center justify-between gap-2"
+                  className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-[13px]"
                 >
-                  <span className="[overflow-wrap:anywhere]">
-                    {category.name}
-                  </span>
-                  <StatusBadge>已归档</StatusBadge>
+                  {editingId === category.categoryId && writable ? (
+                    <>
+                      <Input
+                        aria-label="重命名分类"
+                        className="flex-1 min-w-24"
+                        value={editName}
+                        maxLength={200}
+                        disabled={busy}
+                        onChange={(event) => setEditName(event.target.value)}
+                      />
+                      <Button
+                        size="sm"
+                        disabled={busy || !editName.trim()}
+                        onClick={() => void rename(category.categoryId)}
+                      >
+                        保存
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => setEditingId(null)}
+                      >
+                        取消
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="min-w-24 flex-1 [overflow-wrap:anywhere]">
+                        {category.name}
+                      </span>
+                      {writable && (
+                        <>
+                          <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                            排序提示
+                            <Input
+                              type="number"
+                              aria-label={`排序提示 ${category.name}`}
+                              className="w-20"
+                              key={category.sortOrder}
+                              disabled={busy || creating}
+                              defaultValue={category.sortOrder}
+                              min={0}
+                              max={2147483647}
+                              onBlur={(event) => {
+                                const value = event.target.valueAsNumber;
+                                if (
+                                  Number.isInteger(value) &&
+                                  value >= 0 &&
+                                  value <= 2147483647 &&
+                                  value !== category.sortOrder
+                                ) {
+                                  void reorder(category.categoryId, value);
+                                } else
+                                  event.target.value = String(
+                                    category.sortOrder,
+                                  );
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key === "Enter")
+                                  event.currentTarget.blur();
+                              }}
+                            />
+                          </label>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy || creating}
+                            onClick={() => {
+                              setEditingId(category.categoryId);
+                              setEditName(category.name);
+                            }}
+                          >
+                            重命名
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy || creating}
+                            onClick={(event) => {
+                              archiveFocus.current = event.currentTarget;
+                              setError("");
+                              setArchiveTarget(category);
+                            }}
+                          >
+                            归档
+                          </Button>
+                        </>
+                      )}
+                    </>
+                  )}
                 </li>
               ))}
+              {!displayed.length && (
+                <li className="text-[13px] text-muted-foreground">
+                  尚无活动分类
+                </li>
+              )}
             </ul>
-          </Section>
-        )}
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={includeArchived}
-            onCheckedChange={(checked) => setIncludeArchived(checked === true)}
-          />
-          显示已归档分类
-        </label>
-        <ConfirmAction
-          open={!!archiveTarget}
-          onOpenChange={(open) => {
-            if (!open) setArchiveTarget(null);
-          }}
-          title={`归档分类「${archiveTarget?.name ?? ""}」`}
-          description="归档将在同一事务内解除该分类的全部 FAQ 关联。FAQ 内容与修订保留，归档的分类只读。"
-          confirmLabel="确认归档并解除关联"
-          confirming={busy}
-          onConfirm={archive}
-          details={
-            error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )
-          }
-          onCloseAutoFocus={(event) => {
-            const target = archiveFocus.current?.isConnected
-              ? archiveFocus.current
-              : document.getElementById("faq-category-list-heading");
-            if (target) {
-              event.preventDefault();
-              target.focus();
+          )}
+          {includeArchived && archived.length > 0 && (
+            <Section title="已归档分类" headingLevel="h3">
+              <ul className="space-y-2">
+                {archived.map((category) => (
+                  <li
+                    key={category.categoryId}
+                    className="flex flex-wrap items-center justify-between gap-2 text-[13px]"
+                  >
+                    <span className="[overflow-wrap:anywhere]">
+                      {category.name}
+                    </span>
+                    <StatusBadge>已归档</StatusBadge>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+          <label className="flex items-center gap-2 text-[13px]">
+            <Checkbox
+              checked={includeArchived}
+              onCheckedChange={(checked) =>
+                setIncludeArchived(checked === true)
+              }
+            />
+            显示已归档分类
+          </label>
+          <ConfirmAction
+            open={!!archiveTarget}
+            onOpenChange={(open) => {
+              if (!open) setArchiveTarget(null);
+            }}
+            title={`归档分类「${archiveTarget?.name ?? ""}」`}
+            description="归档将在同一事务内解除该分类的全部 FAQ 关联。FAQ 内容与修订保留，归档的分类只读。"
+            confirmLabel="确认归档并解除关联"
+            confirming={busy}
+            onConfirm={archive}
+            details={
+              error && (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )
             }
-          }}
-        />
+            onCloseAutoFocus={(event) => {
+              const target = archiveFocus.current?.isConnected
+                ? archiveFocus.current
+                : document.getElementById("faq-category-list-heading");
+              if (target) {
+                event.preventDefault();
+                target.focus();
+              }
+            }}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy || creating}
+            onClick={onClose}
+          >
+            关闭
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

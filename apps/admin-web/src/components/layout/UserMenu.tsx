@@ -5,6 +5,7 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -202,7 +203,9 @@ export const UserMenu: React.FC<{
         }}
       >
         <DialogContent
-          className="sm:max-w-md"
+          layout="panel"
+          size="md"
+          showCloseButton={!busy}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             currentPasswordRef.current?.focus();
@@ -220,74 +223,76 @@ export const UserMenu: React.FC<{
           </DialogHeader>
 
           <form
-            className="space-y-4"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
             onSubmit={(event) => void changePassword(event)}
           >
-            <FormField
-              id="user-menu-current-password"
-              label="当前密码"
-              disabled={busy}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  ref={currentPasswordRef}
-                  required
-                  type="password"
-                  autoComplete="current-password"
-                  value={currentPassword}
-                  disabled={busy}
-                  onChange={(event) => setCurrentPassword(event.target.value)}
-                />
-              )}
-            </FormField>
+            <DialogBody>
+              <FormField
+                id="user-menu-current-password"
+                label="当前密码"
+                disabled={busy}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    ref={currentPasswordRef}
+                    required
+                    type="password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    disabled={busy}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                  />
+                )}
+              </FormField>
 
-            <FormField
-              id="user-menu-new-password"
-              label="新密码（至少 12 个字符）"
-              disabled={busy}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  required
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  maxLength={256}
-                  value={newPassword}
-                  disabled={busy}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                />
-              )}
-            </FormField>
+              <FormField
+                id="user-menu-new-password"
+                label="新密码（至少 12 个字符）"
+                disabled={busy}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    required
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    maxLength={256}
+                    value={newPassword}
+                    disabled={busy}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                  />
+                )}
+              </FormField>
 
-            <FormField
-              id="user-menu-confirm-password"
-              label="确认新密码"
-              disabled={busy}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  required
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  maxLength={256}
-                  value={confirmation}
-                  disabled={busy}
-                  onChange={(event) => setConfirmation(event.target.value)}
-                />
-              )}
-            </FormField>
+              <FormField
+                id="user-menu-confirm-password"
+                label="确认新密码"
+                disabled={busy}
+              >
+                {(controlProps) => (
+                  <Input
+                    {...controlProps}
+                    required
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    maxLength={256}
+                    value={confirmation}
+                    disabled={busy}
+                    onChange={(event) => setConfirmation(event.target.value)}
+                  />
+                )}
+              </FormField>
 
-            {error && (
-              <Alert variant="destructive">
-                <ConsoleIcon name="error" size={16} />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+              {error && (
+                <Alert variant="destructive">
+                  <ConsoleIcon name="error" size={16} />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+            </DialogBody>
 
             <DialogFooter>
               <Button

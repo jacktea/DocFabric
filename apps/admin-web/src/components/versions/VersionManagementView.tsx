@@ -12,6 +12,7 @@ import {
   Button,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -638,15 +639,19 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
             if (!open) setDetailTarget(null);
           }}
         >
-          <DialogContent aria-label={`版本详情 · ${detailTarget.key}`}>
+          <DialogContent
+            layout="panel"
+            size="md"
+            aria-label={`版本详情 · ${detailTarget.key}`}
+          >
             <DialogHeader>
               <DialogTitle>版本详情 · {detailTarget.key}</DialogTitle>
               <DialogDescription>
                 只读查看已归档产品版本元数据与唯一标识。
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
-              <dl className="grid grid-cols-[96px_1fr] gap-y-2.5 text-xs">
+            <DialogBody>
+              <dl className="grid grid-cols-[96px_1fr] gap-y-2.5 text-[13px]">
                 <dt className="text-muted-foreground">版本标识</dt>
                 <dd className="font-mono font-semibold text-foreground">
                   {detailTarget.key}
@@ -674,7 +679,7 @@ export const VersionManagementView: React.FC<VersionManagementViewProps> = ({
                   ：一切写操作（含改名与状态回退）被拒绝，读取与既有内容引用保持有效；恢复不在产品范围内。
                 </AlertDescription>
               </Alert>
-            </div>
+            </DialogBody>
             <DialogFooter>
               <Button
                 type="button"
@@ -923,7 +928,12 @@ function EditVersionDialog({
         if (!open && !submitting) onClose();
       }}
     >
-      <DialogContent aria-label={`编辑版本 · ${version.key}`}>
+      <DialogContent
+        layout="panel"
+        size="md"
+        showCloseButton={!submitting}
+        aria-label={`编辑版本 · ${version.key}`}
+      >
         <DialogHeader>
           <DialogTitle>编辑版本 · {version.key}</DialogTitle>
           <DialogDescription>
@@ -931,90 +941,96 @@ function EditVersionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
-          {error && (
-            <Alert variant="destructive">
-              <ConsoleIcon name="error" size={16} />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
-          {staleReloaded && (
-            <Alert variant="warning" role="status">
-              <ConsoleIcon name="warning" size={16} />
-              <AlertDescription className="text-xs">
-                {version.status === "archived"
-                  ? `该版本已在服务端归档为冻结终态（${version.name}），后续写操作将被拒绝。`
-                  : `服务端最新基准：${version.name}（${versionStatusLabel(version.status)}）。当前本地输入已保留，可核对后重新保存或取消。`}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <FormField
-            id="edit-version-key"
-            label="版本标识"
-            description="key 创建后不可变；“改标识”只能新建版本（既有适用性引用其精确身份）。"
-          >
-            {(controlProps) => (
-              <Input
-                {...controlProps}
-                disabled
-                className="font-mono"
-                value={version.key}
-              />
+        <form
+          onSubmit={(e) => void submit(e)}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          noValidate
+        >
+          <DialogBody>
+            {error && (
+              <Alert variant="destructive">
+                <ConsoleIcon name="error" size={16} />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
-          </FormField>
 
-          <FormField
-            id="edit-version-name"
-            label="显示名称"
-            required
-            error={nameInvalid}
-          >
-            {(controlProps) => (
-              <Input
-                {...controlProps}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
+            {staleReloaded && (
+              <Alert variant="warning" role="status">
+                <ConsoleIcon name="warning" size={16} />
+                <AlertDescription className="text-xs">
+                  {version.status === "archived"
+                    ? `该版本已在服务端归档为冻结终态（${version.name}），后续写操作将被拒绝。`
+                    : `服务端最新基准：${version.name}（${versionStatusLabel(version.status)}）。当前本地输入已保留，可核对后重新保存或取消。`}
+                </AlertDescription>
+              </Alert>
             )}
-          </FormField>
 
-          <FormField
-            id="edit-version-status"
-            label="状态推进（单向）"
-            description="仅允许 活跃支持→维护中→已归档（或直接归档）；逆向流转与恢复不被支持。"
-            error={archiveError}
-          >
-            {(controlProps) => (
-              <Select
-                value={statusTarget}
-                onValueChange={(val) =>
-                  setStatusTarget(val as VersionStatus | "keep")
-                }
-              >
-                <SelectTrigger
-                  id={controlProps.id}
-                  aria-label="状态推进（单向）"
-                  aria-invalid={controlProps["aria-invalid"]}
-                  aria-describedby={controlProps["aria-describedby"]}
-                  className="w-full"
+            <FormField
+              id="edit-version-key"
+              label="版本标识"
+              description="key 创建后不可变；“改标识”只能新建版本（既有适用性引用其精确身份）。"
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  disabled
+                  className="font-mono"
+                  value={version.key}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="edit-version-name"
+              label="显示名称"
+              required
+              error={nameInvalid}
+            >
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="edit-version-status"
+              label="状态推进（单向）"
+              description="仅允许 活跃支持→维护中→已归档（或直接归档）；逆向流转与恢复不被支持。"
+              error={archiveError}
+            >
+              {(controlProps) => (
+                <Select
+                  value={statusTarget}
+                  onValueChange={(val) =>
+                    setStatusTarget(val as VersionStatus | "keep")
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="keep">
-                    保持 {versionStatusLabel(version.status)}
-                  </SelectItem>
-                  {targets.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      推进到 {versionStatusLabel(t)}
+                  <SelectTrigger
+                    id={controlProps.id}
+                    aria-label="状态推进（单向）"
+                    aria-invalid={controlProps["aria-invalid"]}
+                    aria-describedby={controlProps["aria-describedby"]}
+                    className="w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="keep">
+                      保持 {versionStatusLabel(version.status)}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
+                    {targets.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        推进到 {versionStatusLabel(t)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+          </DialogBody>
 
           <DialogFooter>
             <FormActions

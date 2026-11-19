@@ -17,8 +17,10 @@ import {
   Button,
   Checkbox,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Input,
@@ -210,8 +212,9 @@ export function CreateDocumentModal({
     >
       <DialogContent
         {...dialogFocus}
+        layout="panel"
+        size="lg"
         showCloseButton={!submitting}
-        className="max-h-[90dvh] overflow-y-auto"
         onInteractOutside={(event) => {
           if (dirty || submitting) event.preventDefault();
         }}
@@ -220,187 +223,200 @@ export function CreateDocumentModal({
           <DialogTitle>新建知识文档</DialogTitle>
           <DialogDescription>选择所属空间和初始属性。</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <FormField id="doc-space-select" label="所属知识空间" required>
-            {(control) => (
-              <Select
-                value={spaceId}
-                onValueChange={changeSpace}
-                disabled={submitting || spaces.length === 0}
-              >
-                <SelectTrigger {...control} className="w-full">
-                  <SelectValue placeholder="暂无可创建文档的空间" />
-                </SelectTrigger>
-                <SelectContent>
-                  {spaces.map(({ id, name }) => (
-                    <SelectItem key={id} value={id}>
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        <form
+          onSubmit={submit}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <DialogBody>
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
-          </FormField>
-          <FormField id="doc-title-input" label="文档标题" required>
-            {(control) => (
-              <Input
-                {...control}
-                ref={titleInput}
-                required
-                value={title}
-                disabled={submitting}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            )}
-          </FormField>
-          <FormField
-            id="doc-create-slug"
-            label="文档 Slug（可选）"
-            description={contentSlugHint}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-                pattern={contentSlugPattern}
-                maxLength={maxContentSlugLength}
-                placeholder="留空时根据标题生成"
-                disabled={submitting}
-              />
-            )}
-          </FormField>
-          {spaceId && !current && (
-            <p className="text-sm text-muted-foreground" role="status">
-              正在读取空间默认值与集合…
-            </p>
-          )}
-          {(current?.error || refreshNeeded) && (
-            <div className="space-y-2">
-              {current?.error && (
-                <Alert variant="destructive">
-                  <AlertDescription>{current.error}</AlertDescription>
-                </Alert>
-              )}
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setLoad(undefined);
-                  setRefreshNeeded(false);
-                  setError("");
-                  setRetry((previous) => previous + 1);
-                }}
-              >
-                重试读取空间
-              </Button>
-            </div>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="doc-locale-select" label="首选语言" required>
-              {(control) => (
-                <Input
-                  {...control}
-                  required
-                  pattern={localePattern}
-                  disabled={!context || submitting || refreshNeeded}
-                  value={locale}
-                  list="doc-locale-suggestions"
-                  onChange={(event) => setEditedLocale(event.target.value)}
-                />
-              )}
-            </FormField>
-            <datalist id="doc-locale-suggestions">
-              <option value="zh-CN" />
-              <option value="en-US" />
-            </datalist>
-            <FormField id="doc-audience-select" label="受众分类" required>
+            <FormField id="doc-space-select" label="所属知识空间" required>
               {(control) => (
                 <Select
-                  value={audience ?? ""}
-                  disabled={!context || submitting || refreshNeeded}
-                  onValueChange={(value) =>
-                    setEditedAudience(value as CreateDocumentInput["audience"])
-                  }
+                  value={spaceId}
+                  onValueChange={changeSpace}
+                  disabled={submitting || spaces.length === 0}
                 >
                   <SelectTrigger {...control} className="w-full">
-                    <SelectValue />
+                    <SelectValue placeholder="暂无可创建文档的空间" />
                   </SelectTrigger>
                   <SelectContent>
-                    {audienceOptions.map((option) => (
-                      <SelectItem
-                        key={option.value}
-                        value={option.value.toLowerCase()}
-                      >
-                        {option.label}
+                    {spaces.map(({ id, name }) => (
+                      <SelectItem key={id} value={id}>
+                        {name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
             </FormField>
-          </div>
-          {context && (
-            <fieldset className="space-y-2" disabled={submitting}>
-              <legend className="text-sm font-medium">集合归属（可选）</legend>
-              {!context.collections.length ? (
-                <p className="text-xs text-muted-foreground">
-                  当前空间暂无集合，文档将位于空间根节点。
-                </p>
-              ) : (
-                <div
-                  className="max-h-36 overflow-y-auto rounded-lg border p-2"
-                  tabIndex={0}
-                  role="region"
-                  aria-label="可选集合"
-                >
-                  {context.collections.map((item) => {
-                    const checked = selectedColIds.includes(item.id);
-                    const primary = primaryColId === item.id;
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-2 p-1"
-                      >
-                        <label className="flex items-center gap-2 text-sm">
-                          <Checkbox
-                            checked={checked}
-                            disabled={submitting}
-                            onCheckedChange={() => toggleCollection(item.id)}
-                          />
-                          {item.name}
-                        </label>
-                        {checked && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-pressed={primary}
-                            onClick={() =>
-                              setPrimaryColId(primary ? null : item.id)
-                            }
-                          >
-                            {primary ? "取消主集合" : "设为主集合"}
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+            <FormField id="doc-title-input" label="文档标题" required>
+              {(control) => (
+                <Input
+                  {...control}
+                  ref={titleInput}
+                  required
+                  value={title}
+                  disabled={submitting}
+                  onChange={(event) => setTitle(event.target.value)}
+                />
               )}
-            </fieldset>
-          )}
-          <FormActions
-            saving={submitting}
-            submitLabel="创建文档"
-            submitDisabled={!context || refreshNeeded}
-            cancelLabel="取消"
-            onCancel={requestClose}
-          />
+            </FormField>
+            <FormField
+              id="doc-create-slug"
+              label="文档 Slug（可选）"
+              description={contentSlugHint}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  value={slug}
+                  onChange={(event) => setSlug(event.target.value)}
+                  pattern={contentSlugPattern}
+                  maxLength={maxContentSlugLength}
+                  placeholder="留空时根据标题生成"
+                  disabled={submitting}
+                />
+              )}
+            </FormField>
+            {spaceId && !current && (
+              <p className="text-[13px] text-muted-foreground" role="status">
+                正在读取空间默认值与集合…
+              </p>
+            )}
+            {(current?.error || refreshNeeded) && (
+              <div className="space-y-2">
+                {current?.error && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{current.error}</AlertDescription>
+                  </Alert>
+                )}
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setLoad(undefined);
+                    setRefreshNeeded(false);
+                    setError("");
+                    setRetry((previous) => previous + 1);
+                  }}
+                >
+                  重试读取空间
+                </Button>
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField id="doc-locale-select" label="首选语言" required>
+                {(control) => (
+                  <Input
+                    {...control}
+                    required
+                    pattern={localePattern}
+                    disabled={!context || submitting || refreshNeeded}
+                    value={locale}
+                    list="doc-locale-suggestions"
+                    onChange={(event) => setEditedLocale(event.target.value)}
+                  />
+                )}
+              </FormField>
+              <datalist id="doc-locale-suggestions">
+                <option value="zh-CN" />
+                <option value="en-US" />
+              </datalist>
+              <FormField id="doc-audience-select" label="受众分类" required>
+                {(control) => (
+                  <Select
+                    value={audience ?? ""}
+                    disabled={!context || submitting || refreshNeeded}
+                    onValueChange={(value) =>
+                      setEditedAudience(
+                        value as CreateDocumentInput["audience"],
+                      )
+                    }
+                  >
+                    <SelectTrigger {...control} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {audienceOptions.map((option) => (
+                        <SelectItem
+                          key={option.value}
+                          value={option.value.toLowerCase()}
+                        >
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+            </div>
+            {context && (
+              <fieldset className="space-y-2" disabled={submitting}>
+                <legend className="text-[13px] font-medium">
+                  集合归属（可选）
+                </legend>
+                {!context.collections.length ? (
+                  <p className="text-xs text-muted-foreground">
+                    当前空间暂无集合，文档将位于空间根节点。
+                  </p>
+                ) : (
+                  <div
+                    className="max-h-36 overflow-y-auto rounded-lg border p-2"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="可选集合"
+                  >
+                    {context.collections.map((item) => {
+                      const checked = selectedColIds.includes(item.id);
+                      const primary = primaryColId === item.id;
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex flex-wrap items-center justify-between gap-2 p-1"
+                        >
+                          <label className="flex items-center gap-2 text-[13px]">
+                            <Checkbox
+                              checked={checked}
+                              disabled={submitting}
+                              onCheckedChange={() => toggleCollection(item.id)}
+                            />
+                            {item.name}
+                          </label>
+                          {checked && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              aria-pressed={primary}
+                              onClick={() =>
+                                setPrimaryColId(primary ? null : item.id)
+                              }
+                            >
+                              {primary ? "取消主集合" : "设为主集合"}
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </fieldset>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <FormActions
+              borderless
+              className="w-full"
+              saving={submitting}
+              submitLabel="创建文档"
+              submitDisabled={!context || refreshNeeded}
+              cancelLabel="取消"
+              onCancel={requestClose}
+            />
+          </DialogFooter>
         </form>
       </DialogContent>
       <ConfirmAction

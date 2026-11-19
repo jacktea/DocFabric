@@ -9,7 +9,13 @@ import {
   useEditorProperties,
 } from "./EditorProperties.tsx";
 import { uploadEditorImage } from "../../services/adminAssetUpload.ts";
-import { Alert, AlertDescription, ConsoleIcon } from "@docfabric/ui";
+import {
+  Alert,
+  AlertDescription,
+  ConsoleIcon,
+  DialogBody,
+  DialogFooter,
+} from "@docfabric/ui";
 import { DatePicker } from "@docfabric/ui/components/date-picker";
 import { Button } from "@docfabric/ui/components/button";
 import { Input } from "@docfabric/ui/components/input";
@@ -2751,105 +2757,102 @@ function EditorWorkspace({
       {modal === "history" && (
         <ModalDialog
           label="修订历史"
+          title="修订历史"
+          layout="panel"
+          size="2xl"
           onClose={() => setModal(null)}
-          panelClassName="console-palette w-[min(640px,94vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border flex flex-col overflow-hidden"
-        >
-          <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-2 shrink-0">
-            <h2 className="text-sm font-semibold text-foreground">修订历史</h2>
+          footer={
             <Button
-              variant="ghost"
-              size="icon-sm"
               type="button"
-              aria-label="关闭修订历史"
+              variant="outline"
               onClick={() => setModal(null)}
             >
-              <ConsoleIcon name="close" size={16} />
+              关闭
             </Button>
-          </div>
-          <div className="p-5 overflow-y-auto space-y-2.5 min-h-0 flex-1">
-            {historyError ? (
-              <AsyncState
-                variant="compact"
-                error={{ message: historyError, err: null }}
-                title="历史读取失败"
-                primaryAction={{
-                  label: "重试",
-                  onClick: () => void historyOpen(),
-                }}
-              />
-            ) : revisions.length ? (
-              revisions.map((r) => {
-                const isApprovedRev = s.approvedRevision === r.revision;
-                const isReviewRev = s.reviewRevision === r.revision;
-                return (
-                  <div
-                    key={r.revision}
-                    className="rounded-lg border border-border bg-card p-3 text-sm flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
-                        <span>修订 #{r.revision}</span>
-                        <span className="truncate font-medium">{r.title}</span>
-                        {isApprovedRev && (
-                          <StatusBadge tone="success">当前批准指针</StatusBadge>
-                        )}
-                        {isReviewRev && (
-                          <StatusBadge tone="warning" dot>
-                            待审目标
-                          </StatusBadge>
-                        )}
-                      </div>
-                      <p
-                        className="text-xs text-muted-foreground font-mono truncate"
-                        title={r.sourceWorkingCopyVersion}
-                      >
-                        来源草稿: {r.sourceWorkingCopyVersion}
-                      </p>
+          }
+        >
+          {historyError ? (
+            <AsyncState
+              variant="compact"
+              error={{ message: historyError, err: null }}
+              title="历史读取失败"
+              primaryAction={{
+                label: "重试",
+                onClick: () => void historyOpen(),
+              }}
+            />
+          ) : revisions.length ? (
+            revisions.map((r) => {
+              const isApprovedRev = s.approvedRevision === r.revision;
+              const isReviewRev = s.reviewRevision === r.revision;
+              return (
+                <div
+                  key={r.revision}
+                  className="rounded-lg border border-border bg-card p-3 text-sm flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                      <span>修订 #{r.revision}</span>
+                      <span className="truncate font-medium">{r.title}</span>
+                      {isApprovedRev && (
+                        <StatusBadge tone="success">当前批准指针</StatusBadge>
+                      )}
+                      {isReviewRev && (
+                        <StatusBadge tone="warning" dot>
+                          待审目标
+                        </StatusBadge>
+                      )}
                     </div>
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        type="button"
-                        onClick={() => {
-                          setSelectedReviewRev(r.revision);
-                          // Explicit diff: the 审阅差异 entry always opens the
-                          // diff view, even right after a 查看全文 click.
-                          setSelectedReviewView("diff");
-                          setModal(null);
-                          setViewMode("review");
-                        }}
-                      >
-                        审阅差异
-                      </Button>
-                      {/* P2-T022: direct entry to this exact revision's read-only
-                          full text (same wiring as 审阅差异, initial view full). */}
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        type="button"
-                        onClick={() => {
-                          setSelectedReviewRev(r.revision);
-                          setSelectedReviewView("full");
-                          setModal(null);
-                          setViewMode("review");
-                        }}
-                      >
-                        查看全文
-                      </Button>
-                    </div>
+                    <p
+                      className="text-xs text-muted-foreground font-mono truncate"
+                      title={r.sourceWorkingCopyVersion}
+                    >
+                      来源草稿: {r.sourceWorkingCopyVersion}
+                    </p>
                   </div>
-                );
-              })
-            ) : (
-              <AsyncState
-                state="empty"
-                variant="compact"
-                title="暂无不可变修订"
-                description="暂无加载的不可变修订。保存草稿不会生成修订。"
-              />
-            )}
-          </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      type="button"
+                      onClick={() => {
+                        setSelectedReviewRev(r.revision);
+                        // Explicit diff: the 审阅差异 entry always opens the
+                        // diff view, even right after a 查看全文 click.
+                        setSelectedReviewView("diff");
+                        setModal(null);
+                        setViewMode("review");
+                      }}
+                    >
+                      审阅差异
+                    </Button>
+                    {/* P2-T022: direct entry to this exact revision's read-only
+                          full text (same wiring as 审阅差异, initial view full). */}
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      type="button"
+                      onClick={() => {
+                        setSelectedReviewRev(r.revision);
+                        setSelectedReviewView("full");
+                        setModal(null);
+                        setViewMode("review");
+                      }}
+                    >
+                      查看全文
+                    </Button>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <AsyncState
+              state="empty"
+              variant="compact"
+              title="暂无不可变修订"
+              description="暂无加载的不可变修订。保存草稿不会生成修订。"
+            />
+          )}
         </ModalDialog>
       )}
       {modal === "compare" && (
@@ -3202,24 +3205,13 @@ function EditorModalFrame({
   return (
     <ModalDialog
       label={title}
+      title={title}
+      layout="panel"
+      size="md"
+      flushBody
       onClose={onClose}
-      panelClassName="console-palette w-[min(560px,90vw)] max-h-[85vh] bg-card text-card-foreground rounded-xl shadow-2xl border border-border p-0 overflow-hidden flex flex-col"
     >
-      <div className="p-5 border-b border-border flex justify-between items-center shrink-0">
-        <h2 className="font-semibold text-foreground">{title}</h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="关闭对话框"
-          onClick={onClose}
-        >
-          <ConsoleIcon name="close" size={14} />
-        </Button>
-      </div>
-      <div className="p-5 space-y-4 overflow-y-auto overflow-x-hidden min-h-0 flex-1">
-        {children}
-      </div>
+      {children}
     </ModalDialog>
   );
 }
@@ -3273,7 +3265,7 @@ function EditReferenceForm({
 
   return (
     <form
-      className="space-y-3 text-xs"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
       onSubmit={(e) => {
         e.preventDefault();
         if (selectedRef.type === "image") {
@@ -3291,113 +3283,115 @@ function EditReferenceForm({
         }
       }}
     >
-      <div className="font-mono text-xs p-2 bg-muted rounded border border-border text-foreground">
-        ID:{" "}
-        {selectedRef.assetId ??
-          selectedRef.snippetId ??
-          selectedRef.documentId ??
-          (selectedRef.apiDefinitionId
-            ? `${selectedRef.apiDefinitionId}/${selectedRef.operationId}`
-            : selectedRef.provider
-              ? `${selectedRef.provider}:${selectedRef.resourceId}`
-              : selectedRef.id)}
-      </div>
-      {selectedRef.type === "image" && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="font-medium block text-foreground">
-              AltText 语义
-            </label>
-            <Button
-              variant="ghost"
-              size="xs"
-              type="button"
-              onClick={onReplaceAsset}
-              className="text-[11px] text-primary hover:underline"
-            >
-              从素材库更换图片…
-            </Button>
-          </div>
-          <RadioGroup
-            value={altChoice}
-            onValueChange={(value) =>
-              setAltChoice(value as "omit" | "empty" | "custom")
-            }
-            className="gap-1.5"
-          >
-            <label className="flex items-center space-x-2 text-foreground">
-              <RadioGroupItem value="omit" id="edit-ref-alt-omit" />
-              <span>继承素材默认值 (省略 altText)</span>
-            </label>
-            <label className="flex items-center space-x-2 text-foreground">
-              <RadioGroupItem value="empty" id="edit-ref-alt-empty" />
-              <span>显式空字符串 (装饰性图片，屏幕阅读器忽略)</span>
-            </label>
-            <label className="flex items-center space-x-2 text-foreground">
-              <RadioGroupItem value="custom" id="edit-ref-alt-custom" />
-              <span>当前上下文覆写</span>
-            </label>
-          </RadioGroup>
-          <Input
-            value={altCustom}
-            onChange={(e) => setAltCustom(e.target.value)}
-            placeholder="输入覆写的 AltText"
-            className="mt-1"
-          />
+      <DialogBody className="text-[13px]">
+        <div className="font-mono text-xs p-2.5 bg-muted rounded-lg border border-border text-foreground">
+          ID:{" "}
+          {selectedRef.assetId ??
+            selectedRef.snippetId ??
+            selectedRef.documentId ??
+            (selectedRef.apiDefinitionId
+              ? `${selectedRef.apiDefinitionId}/${selectedRef.operationId}`
+              : selectedRef.provider
+                ? `${selectedRef.provider}:${selectedRef.resourceId}`
+                : selectedRef.id)}
         </div>
-      )}
-      {selectedRef.type === "snippetRef" && (
-        <div className="space-y-2">
-          <label className="font-medium block text-foreground">
-            固定已批准修订（仅允许精确已批准修订）
-          </label>
-          {approved && approved.length > 0 ? (
-            <Select value={revisionValue} onValueChange={setRevisionValue}>
-              <SelectTrigger
-                aria-label="固定已批准修订号"
-                className="w-full bg-surface text-xs"
+        {selectedRef.type === "image" && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="font-medium block text-foreground">
+                AltText 语义
+              </label>
+              <Button
+                variant="ghost"
+                size="xs"
+                type="button"
+                onClick={onReplaceAsset}
+                className="text-xs text-primary hover:underline"
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {!approved.includes(pinned) && (
-                  <SelectItem value="__unapproved" disabled>
-                    #{pinned} (未批准或不存在，须重新选择)
-                  </SelectItem>
-                )}
-                {approved.map((rev) => (
-                  <SelectItem key={rev} value={String(rev)}>
-                    修订 #{rev}
-                    {rev === Math.max(...approved) ? " (最新已批准)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
+                从素材库更换图片…
+              </Button>
+            </div>
+            <RadioGroup
+              value={altChoice}
+              onValueChange={(value) =>
+                setAltChoice(value as "omit" | "empty" | "custom")
+              }
+              className="gap-1.5"
+            >
+              <label className="flex items-center space-x-2 text-foreground">
+                <RadioGroupItem value="omit" id="edit-ref-alt-omit" />
+                <span>继承素材默认值 (省略 altText)</span>
+              </label>
+              <label className="flex items-center space-x-2 text-foreground">
+                <RadioGroupItem value="empty" id="edit-ref-alt-empty" />
+                <span>显式空字符串 (装饰性图片，屏幕阅读器忽略)</span>
+              </label>
+              <label className="flex items-center space-x-2 text-foreground">
+                <RadioGroupItem value="custom" id="edit-ref-alt-custom" />
+                <span>当前上下文覆写</span>
+              </label>
+            </RadioGroup>
             <Input
-              type="number"
-              min="1"
-              step="1"
-              required
-              value={revisionValue}
-              onChange={(e) => setRevisionValue(e.target.value)}
-              aria-label="固定已批准修订号"
+              value={altCustom}
+              onChange={(e) => setAltCustom(e.target.value)}
+              placeholder="输入覆写的 AltText"
+              className="mt-1"
             />
-          )}
-          <p className="text-[10px] text-muted-foreground">
-            显式升级只改消费者草稿并重新提审，不改写源 Snippet；无 latest
-            浮动引用。
-          </p>
-        </div>
-      )}
-      <div className="flex justify-end space-x-2 pt-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+          </div>
+        )}
+        {selectedRef.type === "snippetRef" && (
+          <div className="space-y-2">
+            <label className="font-medium block text-foreground">
+              固定已批准修订（仅允许精确已批准修订）
+            </label>
+            {approved && approved.length > 0 ? (
+              <Select value={revisionValue} onValueChange={setRevisionValue}>
+                <SelectTrigger
+                  aria-label="固定已批准修订号"
+                  className="w-full bg-surface text-[13px]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {!approved.includes(pinned) && (
+                    <SelectItem value="__unapproved" disabled>
+                      #{pinned} (未批准或不存在，须重新选择)
+                    </SelectItem>
+                  )}
+                  {approved.map((rev) => (
+                    <SelectItem key={rev} value={String(rev)}>
+                      修订 #{rev}
+                      {rev === Math.max(...approved) ? " (最新已批准)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                type="number"
+                min="1"
+                step="1"
+                required
+                value={revisionValue}
+                onChange={(e) => setRevisionValue(e.target.value)}
+                aria-label="固定已批准修订号"
+              />
+            )}
+            <p className="text-xs text-muted-foreground">
+              显式升级只改消费者草稿并重新提审，不改写源 Snippet；无 latest
+              浮动引用。
+            </p>
+          </div>
+        )}
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel}>
           取消
         </Button>
-        <Button type="submit" variant="default" size="sm">
+        <Button type="submit" variant="default">
           保存引用
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

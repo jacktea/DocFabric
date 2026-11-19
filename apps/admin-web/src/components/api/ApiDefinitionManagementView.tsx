@@ -36,8 +36,10 @@ import {
   Checkbox,
   ConsoleIcon,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DropdownMenu,
@@ -673,18 +675,20 @@ function CreateApiDefinitionDialog({
     <Dialog open onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <OverlayFocusRestorer />
       <DialogContent
+        layout="panel"
+        size="lg"
+        showCloseButton={!submitting}
         aria-label="新建 API 定义"
         aria-describedby={undefined}
-        className="max-w-lg gap-0 overflow-hidden p-0"
       >
-        <DialogHeader className="space-y-1 px-5 pt-5">
-          <DialogTitle className="text-sm">新建 API 定义</DialogTitle>
-          <DialogDescription className="text-[11px]">
+        <DialogHeader>
+          <DialogTitle>新建 API 定义</DialogTitle>
+          <DialogDescription>
             Definition 是项目级身份，不归 Space；创建后可导入不可变修订。
           </DialogDescription>
         </DialogHeader>
         <form
-          className="space-y-4 px-5 pt-4 pb-5"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
           onSubmit={async (event) => {
             event.preventDefault();
             if (!canSubmit) return;
@@ -705,123 +709,130 @@ function CreateApiDefinitionDialog({
             }
           }}
         >
-          {problem && (
-            <p
-              role="alert"
-              className="rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground"
-            >
-              {problem}
-            </p>
-          )}
-
-          <Field
-            data-invalid={nameValid ? undefined : true}
-            className="gap-1.5"
-          >
-            <FieldLabel htmlFor="api-definition-create-name">名称</FieldLabel>
-            <Input
-              id="api-definition-create-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              placeholder="例如 AirPLM 平台 API"
-            />
-          </Field>
-
-          <Field
-            data-invalid={slugValid ? undefined : true}
-            className="gap-1.5"
-          >
-            <FieldLabel htmlFor="api-definition-create-slug">
-              内部标识（slug，创建后不可改）
-            </FieldLabel>
-            <Input
-              id="api-definition-create-slug"
-              value={slugValue}
-              onChange={(event) => {
-                setSlugTouched(true);
-                setSlug(event.target.value);
-              }}
-              className="font-mono"
-              placeholder="airplm-platform"
-              aria-invalid={!slugValid || undefined}
-              aria-describedby={
-                !slugValid ? "api-definition-create-slug-error" : undefined
-              }
-            />
-            {!slugValid && (
-              <FieldDescription
-                id="api-definition-create-slug-error"
-                className="text-destructive"
+          <DialogBody>
+            {problem && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive-border bg-destructive-surface px-3 py-2 text-[13px] text-destructive-surface-foreground"
               >
-                仅允许小写字母、数字与连字符，且首尾不能为连字符。
-              </FieldDescription>
+                {problem}
+              </p>
             )}
-          </Field>
 
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="api-definition-create-description">
-              描述
-            </FieldLabel>
-            <Textarea
-              id="api-definition-create-description"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              rows={3}
-              placeholder="说明该 API 的业务范围"
-            />
-          </Field>
-
-          <fieldset className="space-y-1.5">
-            <legend className="text-xs font-medium text-secondary-foreground">
-              适用产品版本（可选）
-            </legend>
-            <p className="text-[11px] text-muted-foreground">
-              省略即为空；不会套用项目默认产品版本。
-            </p>
-            <div
-              tabIndex={0}
-              aria-label="适用产品版本列表"
-              className="mt-1 max-h-28 space-y-1 overflow-auto rounded-lg border border-border p-2 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+            <Field
+              data-invalid={nameValid ? undefined : true}
+              className="gap-1.5"
             >
-              {versions.length === 0 ? (
-                <p className="text-[11px] text-muted-foreground">
-                  暂无可选版本。
-                </p>
-              ) : (
-                versions.map((version) => (
-                  <label
-                    key={version.versionId}
-                    className="flex items-center gap-2 text-[11px] text-muted-foreground"
-                  >
-                    <Checkbox
-                      checked={versionIds.includes(version.versionId)}
-                      onCheckedChange={(checked) =>
-                        setVersionIds(
-                          checked
-                            ? [...versionIds, version.versionId]
-                            : versionIds.filter(
-                                (id) => id !== version.versionId,
-                              ),
-                        )
-                      }
-                    />
-                    <span className="font-mono">{version.key}</span>
-                    <span>{version.name}</span>
-                  </label>
-                ))
-              )}
-            </div>
-          </fieldset>
+              <FieldLabel htmlFor="api-definition-create-name">名称</FieldLabel>
+              <Input
+                id="api-definition-create-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                placeholder="例如 AirPLM 平台 API"
+              />
+            </Field>
 
-          <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Field
+              data-invalid={slugValid ? undefined : true}
+              className="gap-1.5"
+            >
+              <FieldLabel htmlFor="api-definition-create-slug">
+                内部标识（slug，创建后不可改）
+              </FieldLabel>
+              <Input
+                id="api-definition-create-slug"
+                value={slugValue}
+                onChange={(event) => {
+                  setSlugTouched(true);
+                  setSlug(event.target.value);
+                }}
+                className="font-mono"
+                placeholder="airplm-platform"
+                aria-invalid={!slugValid || undefined}
+                aria-describedby={
+                  !slugValid ? "api-definition-create-slug-error" : undefined
+                }
+              />
+              {!slugValid && (
+                <FieldDescription
+                  id="api-definition-create-slug-error"
+                  className="text-destructive"
+                >
+                  仅允许小写字母、数字与连字符，且首尾不能为连字符。
+                </FieldDescription>
+              )}
+            </Field>
+
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor="api-definition-create-description">
+                描述
+              </FieldLabel>
+              <Textarea
+                id="api-definition-create-description"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                rows={3}
+                placeholder="说明该 API 的业务范围"
+              />
+            </Field>
+
+            <fieldset className="space-y-1.5">
+              <legend className="text-[13px] font-medium text-foreground">
+                适用产品版本（可选）
+              </legend>
+              <p className="text-xs text-muted-foreground">
+                省略即为空；不会套用项目默认产品版本。
+              </p>
+              <div
+                tabIndex={0}
+                aria-label="适用产品版本列表"
+                className="mt-1 max-h-28 space-y-1 overflow-auto rounded-lg border border-border p-2 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+              >
+                {versions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    暂无可选版本。
+                  </p>
+                ) : (
+                  versions.map((version) => (
+                    <label
+                      key={version.versionId}
+                      className="flex items-center gap-2 text-xs text-muted-foreground"
+                    >
+                      <Checkbox
+                        checked={versionIds.includes(version.versionId)}
+                        onCheckedChange={(checked) =>
+                          setVersionIds(
+                            checked
+                              ? [...versionIds, version.versionId]
+                              : versionIds.filter(
+                                  (id) => id !== version.versionId,
+                                ),
+                          )
+                        }
+                      />
+                      <span className="font-mono">{version.key}</span>
+                      <span>{version.name}</span>
+                    </label>
+                  ))
+                )}
+              </div>
+            </fieldset>
+          </DialogBody>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting}
+              onClick={onClose}
+            >
               取消
             </Button>
             <Button type="submit" loading={submitting} disabled={!canSubmit}>
               {submitting ? "正在创建…" : "创建"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
