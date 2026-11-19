@@ -2,7 +2,7 @@
 
 共 52 个页面/状态模板，保留 107 份 Stitch 来源与修订记录，另有 5 份本地静态语义修正版。已完成原型视觉/结构评审，全部等待人工确认；尚未启动功能开发。
 
-[打开截图核对画廊](review-gallery.html) · [复审结论与强制修正](AUTO-REVIEW-RESULTS.md) · [问题与修正记录](REVIEW-FINDINGS-2026-10-17.md) · [人工核对清单](HUMAN-REVIEW-CHECKLIST.md) · [关键状态验收](STATE-ACCEPTANCE-MATRIX.md)
+[打开截图核对画廊](review-gallery.html) · [复审结论与强制修正](review-archive/AUTO-REVIEW-RESULTS.md) · [问题与修正记录](review-archive/REVIEW-FINDINGS-2026-10-17.md) · [人工核对清单](review-archive/HUMAN-REVIEW-CHECKLIST.md) · [关键状态验收](STATE-ACCEPTANCE-MATRIX.md)
 
 [Stitch 项目](https://stitch.withgoogle.com/projects/933143542166263142)；表中 ID 对应完整资源 projects/933143542166263142/screens/{id}。旧稿保留，不以生成时间自动获得人工批准。
 

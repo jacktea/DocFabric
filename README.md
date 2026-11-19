@@ -38,24 +38,23 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 ## 项目文档
 
-- [总体开发计划](./PLAN.md)
-- [当前状态](./STATUS.md)
-- [Phase 0 启动计划](./docs/plans/PHASE-0.md)
-- [本地 Issue 总入口](./docs/issues/README.md)
-- [任务注册表](./docs/issues/registry.json)
-- [依赖与阶段门禁](./docs/issues/DEPENDENCIES.md)
-- [设计与业务规则覆盖](./docs/issues/TRACEABILITY.md)
-- [模型交接指令](./docs/issues/HANDOFF.md)
-- [Agent 执行规则](./AGENTS.md)
-- [ADR 索引](./docs/adr/README.md)
-- [UI 原型评审准则](./docs/design/PROTOTYPE-REVIEW.md)
-- [本轮原型核对索引（52个页面/状态模板）](./docs/design/REVIEW-INDEX.md)
-- [原型截图画廊](./docs/design/review-gallery.html)
-- [人工核对清单](./docs/design/HUMAN-REVIEW-CHECKLIST.md)
+全部文档的职责、生命周期与分层阅读协议见 [文档地图](./docs/README.md)；任务状态唯一权威源是 [任务注册表](./docs/issues/registry.json)。
+
+常用入口：
+
+- [Agent 执行规则](./AGENTS.md) · [文档地图](./docs/README.md) · [当前状态快照](./STATUS.md)
+- [总体开发计划](./PLAN.md) · [本地 Issue 总入口](./docs/issues/README.md) · [依赖与阶段门禁](./docs/issues/DEPENDENCIES.md)
+- [ADR 索引](./docs/adr/README.md) · [设计与业务规则覆盖](./docs/issues/TRACEABILITY.md) · [模型交接指令](./docs/issues/HANDOFF.md)
+
+按需（涉及产品行为/UI 的任务）：
+
+- [设计基线冻结决定](./docs/design/decisions.md) · [选定原型及纠正（52 个页面/状态模板）](./docs/design/REVIEW-INDEX.md) · [状态验收矩阵](./docs/design/STATE-ACCEPTANCE-MATRIX.md)
+
+归档（默认不读）：[历史流水账](./docs/history/status-log.md) · [2026-10-17 评审过程记录](./docs/design/review-archive/README.md) · [原型截图画廊](./docs/design/review-gallery.html) · [Phase 0 启动计划](./docs/plans/PHASE-0.md)
 
 ## 当前阶段
 
-本文件不维护逐任务的过程数据：实时任务状态以 [STATUS](./STATUS.md) 与 [任务注册表](./docs/issues/registry.json) 为准，阶段划分与门禁见 [总体开发计划](./PLAN.md) 与 [依赖与阶段门禁](./docs/issues/DEPENDENCIES.md)，历史交付记录与验证证据归档于 STATUS 及 [docs/issues/evidence/](./docs/issues/evidence/)。
+本文件不维护逐任务的过程数据：实时任务状态以 [任务注册表](./docs/issues/registry.json) 与 [STATUS](./STATUS.md) 快照为准，阶段划分与门禁见 [总体开发计划](./PLAN.md) 与 [依赖与阶段门禁](./docs/issues/DEPENDENCIES.md)，历史交付流水账归档于 [docs/history/](./docs/history/status-log.md)，验证证据在 [docs/issues/evidence/](./docs/issues/evidence/)。
 
 ## Workspace
 

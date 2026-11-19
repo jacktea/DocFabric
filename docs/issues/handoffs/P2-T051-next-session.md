@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T051「空间表单与新建文档默认值接入」。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-2/README.md、P2-T051.md、P2-T050.md 及证据、docs/issues/settings-completion-plan.md、docs/design/space-organization-settings-spec.md、最终 decisions、REVIEW-INDEX、STATE-ACCEPTANCE-MATRIX、相关空间与文档创建原型及纠正、ADR-010/011/039/042/050、OpenAPI 0.65.0、api/PROTOCOL.md、生成的 Space/CreateSpace/UpdateSpace 和 listSpaceOwnerCandidates 合同。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-2/README.md、P2-T051.md、P2-T050.md 及证据、docs/plans/settings-completion-plan.md、docs/design/space-organization-settings-spec.md、最终 decisions、REVIEW-INDEX、STATE-ACCEPTANCE-MATRIX、相关空间与文档创建原型及纠正、ADR-010/011/039/042/050、OpenAPI 0.65.0、api/PROTOCOL.md、生成的 Space/CreateSpace/UpdateSpace 和 listSpaceOwnerCandidates 合同。
 
 在 codex/phase-7-internal-knowledge-access 核对当前 HEAD、工作区、P2-T050 Done / self_review_passed 与实际迁移 0047。P2-T050 实施候选为 585fc48870b9ac78466a957345a097669e2bd4f8，以包含本交接的当前 HEAD 为开工基线，登记完整 SHA 和 Owner，再按 Planned → Ready → In Progress 认领。保留已有 STATUS、状态矩阵、DEPENDENCIES、TRACEABILITY 和文档链接规划修改。复核依赖和冻结规则，发现冲突就记录并暂停受影响部分。
 

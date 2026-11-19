@@ -77,7 +77,7 @@ for row in snapshot["packages"]:
 
 new_docs += list((ROOT / "docs/design").glob("admin-ui-*.md"))
 new_docs += [ROOT / "docs/adr/ADR-051-admin-ui-system.md",
-             ROOT / "docs/issues/admin-ui-system-plan.md",
+             ROOT / "docs/plans/admin-ui-system-plan.md",
              ROOT / "docs/issues/evidence/admin-ui-system-planning.md",
              ROOT / "docs/issues/handoffs/P2-T053-next-session.md"]
 link_count = 0

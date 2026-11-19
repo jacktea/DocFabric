@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T052「空间与组织设置联合验收」。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-2/README.md、docs/issues/phase-2/P2-T052.md、docs/issues/phase-7/README.md、docs/issues/settings-completion-plan.md、docs/design/space-organization-settings-spec.md、最终人工冻结决定、REVIEW-INDEX、STATE-ACCEPTANCE-MATRIX、ADR-010/011/039/042/043/050、api/openapi.yaml 和 api/PROTOCOL.md。复核 P2-T050、P2-T051、P7-T010、P7-T011 的 Issue、证据与命令台账，以及 P2-EXIT、P7-EXIT r2 的适用证据。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-2/README.md、docs/issues/phase-2/P2-T052.md、docs/issues/phase-7/README.md、docs/plans/settings-completion-plan.md、docs/design/space-organization-settings-spec.md、最终人工冻结决定、REVIEW-INDEX、STATE-ACCEPTANCE-MATRIX、ADR-010/011/039/042/043/050、api/openapi.yaml 和 api/PROTOCOL.md。复核 P2-T050、P2-T051、P7-T010、P7-T011 的 Issue、证据与命令台账，以及 P2-EXIT、P7-EXIT r2 的适用证据。
 
 在 codex/phase-7-internal-knowledge-access 检查 git status 与最新完整 HEAD，确认 P2-T051 实施候选 0779c6d、本地自审交付 bf827cb，和 P7-T011 实施候选 2c201d4212053a8fe4dd177b1a13c5325e7135c0及后续本地自审交付均已进入当前基线。复核实际 OpenAPI 0.66.0 / 175 操作及 0048 / 127 表。本会话有明确授权且依赖与门禁满足后才按 Planned → Ready → In Progress 认领，登记 Owner 和完整基线。保留其他会话已有 STATUS、状态矩阵、DEPENDENCIES、TRACEABILITY 和文档链接规划改动。遇冻结冲突记录并暂停受影响工作。
 

@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 21 个 Issue，归为 9 个 Epic。21 个原有 Ticket 编号保留，执行规格已补齐；当前只有 P0-T001 为 Ready。状态始终以注册表为准。
+本阶段 21 个 Issue，归为 9 个 Epic。21 个原有 Ticket 编号保留，执行规格已补齐；21/21 Done + P0-EXIT，已合并 main。状态始终以注册表为准。
 
 ## P0-E01
 

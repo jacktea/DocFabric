@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T060「空间项目设置治理与分析迁移」。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/GATES.md（P2-EXIT、P8-EXIT）、docs/issues/phase-2/{README,P2-T060}.md、docs/issues/admin-ui-system-plan.md。再读 docs/design/ 下的 admin-ui-system-spec.md、admin-ui-dependency-baseline.md、admin-ui-dependency-snapshot.json、admin-ui-acceptance-matrix.md、admin-ui-migration-inventory.json、decisions.md 最终冻结章节、REVIEW-INDEX.md、STATE-ACCEPTANCE-MATRIX.md 和关联设置/总览/治理/分析原型及纠正。读 docs/development/toolchain.md，以及 ADR-011、ADR-014、ADR-044、ADR-046、ADR-047、ADR-050、ADR-051 与相应 OpenAPI/发布合同。复核 docs/issues/evidence/{P2-T052,P2-T056,P2-T059,P8-EXIT,P8-EXIT-release-readiness-r2}.md 和 P2-T059-commands.json。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/GATES.md（P2-EXIT、P8-EXIT）、docs/issues/phase-2/{README,P2-T060}.md、docs/plans/admin-ui-system-plan.md。再读 docs/design/ 下的 admin-ui-system-spec.md、admin-ui-dependency-baseline.md、admin-ui-dependency-snapshot.json、admin-ui-acceptance-matrix.md、admin-ui-migration-inventory.json、decisions.md 最终冻结章节、REVIEW-INDEX.md、STATE-ACCEPTANCE-MATRIX.md 和关联设置/总览/治理/分析原型及纠正。读 docs/development/toolchain.md，以及 ADR-011、ADR-014、ADR-044、ADR-046、ADR-047、ADR-050、ADR-051 与相应 OpenAPI/发布合同。复核 docs/issues/evidence/{P2-T052,P2-T056,P2-T059,P8-EXIT,P8-EXIT-release-readiness-r2}.md 和 P2-T059-commands.json。
 
 沿用 codex/admin-ui-shadcn。活动起点为 main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093，P2-T059 实现候选为 56ee0f6ae295c4eaa80d7597adc7f1f0c1d9db6a，其后有本地收口提交。先核对实际分支、HEAD、工作区与前序提交。保留分层验证等已有未提交修改，不 reset、覆盖或清理其他工作。复核 registry 和实际证据，确认 P2-EXIT、P2-T056、P2-T052、P8-EXIT 的完成条件，以实际 HEAD 登记 Owner 与精确基线，按 Planned → Ready → In Progress 执行。
 

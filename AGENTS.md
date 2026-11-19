@@ -4,9 +4,11 @@
 
 ## 开始一个任务
 
-1. 读取本文件、[README](README.md)、[STATUS](STATUS.md)、[总体计划](PLAN.md)。
-2. 读取 [Issue 执行约定](docs/issues/README.md)、[任务注册表](docs/issues/registry.json)、目标 Issue、对应 Phase Plan 和涉及的 ADR / Contract。
-3. 涉及产品行为或 UI 时，读取 [最终设计决定](docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型及纠正](docs/design/REVIEW-INDEX.md)、[状态矩阵](docs/design/STATE-ACCEPTANCE-MATRIX.md)及 Issue 关联页面。
+按 [文档地图](docs/README.md) 的分层阅读协议加载资料，不要全量通读文档树：
+
+1. **必读**：本文件 → [文档地图](docs/README.md)（各文件职责与生命周期）→ [任务注册表](docs/issues/registry.json) 中目标 Issue 条目 → 目标 Issue 文件与所属 [Phase Plan](docs/issues/README.md)（阶段目录）。
+2. **按需**：阶段/门禁背景读 [总体计划](PLAN.md) 与 [GATES](docs/issues/GATES.md)；当前整体状态读 [STATUS](STATUS.md)（快照）；涉及 ADR / Contract 时只读相关条目。
+3. **涉及产品行为或 UI 时**：读取 [最终设计决定](docs/design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[选定原型及纠正](docs/design/REVIEW-INDEX.md)、[状态矩阵](docs/design/STATE-ACCEPTANCE-MATRIX.md)及 Issue 关联页面。`docs/history/`、`docs/design/review-archive/` 与已完成任务的 handoffs/evidence 为归档，默认不读，按链接进入才读。
 4. 检查当前 Git 状态和依赖证据。保留已有修改，不 reset、覆盖或清理其他任务的工作。已有授权的分支/工作区继续使用；需要新建分支时默认使用 `codex/` 前缀。
 5. 确认目标处于 Ready、依赖与所属阶段前置门禁均已完成；认领时登记 Owner、开始状态和基线。不要把 Planned / Deferred 当成已授权执行任务。
 
@@ -40,4 +42,4 @@
 - 记录实际工作目录、命令、退出码、结果、未通过项及证据路径。工具缺失或环境不可用如实记为未验证，不写“通过”。
 - Phase 0 的根命令以 P0-T002 实际落地为准。Issue 中的预期命令在落地前是执行要求，不是现成测试证据。
 - 完成实现后先标记 Review；复核范围、差异、验证证据与依赖后才可标记 Done。无第二执行者时可由同一模型单独复核，但要注明“自审”，不得声称独立审查。
-- 同步目标 Issue 的 Execution Record、`registry.json` 状态和 `STATUS.md`；涉及契约/架构时同步 ADR/fixture。依赖门禁由相应 Gate 的证据判定，不因文档生成或测试目录存在而自动放行。
+- 同步目标 Issue 的 Execution Record 与 `registry.json` 状态；`STATUS.md` 只更新快照章节（Current Stage / Phase Status / Immediate Next Steps / Risks），过程记录不写入 STATUS（归 evidence）。涉及契约/架构时同步 ADR/fixture。依赖门禁由相应 Gate 的证据判定，不因文档生成或测试目录存在而自动放行。

@@ -27,7 +27,7 @@ def visit(id):
     visited.add(id)
 for id in new: visit(id)
 paths = [root / 'docs/issues' / by_id[id]['path'] for id in new]
-paths += [root / p for p in ['docs/design/space-organization-settings-spec.md', 'docs/adr/ADR-050-space-organization-settings.md', 'docs/issues/settings-completion-plan.md', 'docs/issues/handoffs/P2-T050-next-session.md']]
+paths += [root / p for p in ['docs/design/space-organization-settings-spec.md', 'docs/adr/ADR-050-space-organization-settings.md', 'docs/plans/settings-completion-plan.md', 'docs/issues/handoffs/P2-T050-next-session.md']]
 for path in paths:
     for link in re.findall(r'\]\(([^)]+)\)', path.read_text()):
         target = link.split('#')[0]

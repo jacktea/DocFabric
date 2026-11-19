@@ -5,7 +5,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T066「旧组件清退与一致性约束」。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/GATES.md（P2-EXIT / P3-EXIT / P5-EXIT / P7-EXIT 相关证据）、docs/issues/phase-2/{README,P2-T066}.md、docs/issues/admin-ui-system-plan.md。再读 docs/design/ 下的 admin-ui-system-spec.md、admin-ui-dependency-baseline.md、admin-ui-acceptance-matrix.md（含分层验证策略 Tier 3 静态收口关口）、admin-ui-migration-inventory.json、decisions.md 最终冻结章节、REVIEW-INDEX.md、STATE-ACCEPTANCE-MATRIX.md。读 docs/development/toolchain.md、ADR-051 与 P2-T055/056/057/058/059/060/061/062/063/064/065 交付证据（尤其 P2-T064.md、P2-T065.md 与各自 commands.json）。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/GATES.md（P2-EXIT / P3-EXIT / P5-EXIT / P7-EXIT 相关证据）、docs/issues/phase-2/{README,P2-T066}.md、docs/plans/admin-ui-system-plan.md。再读 docs/design/ 下的 admin-ui-system-spec.md、admin-ui-dependency-baseline.md、admin-ui-acceptance-matrix.md（含分层验证策略 Tier 3 静态收口关口）、admin-ui-migration-inventory.json、decisions.md 最终冻结章节、REVIEW-INDEX.md、STATE-ACCEPTANCE-MATRIX.md。读 docs/development/toolchain.md、ADR-051 与 P2-T055/056/057/058/059/060/061/062/063/064/065 交付证据（尤其 P2-T064.md、P2-T065.md 与各自 commands.json）。
 
 沿用 codex/admin-ui-shadcn（P2-T065 实现候选 ca308d38a9da984201ad4f985a3ed6e284bb6b17，docs 收口提交在其后；活动起点 main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093）。先核对实际分支、HEAD、工作区与前序 P2-T057～P2-T065 全部 Done 证据，保留已有未提交修改，不 reset、覆盖或清理其他任务工作；以实际 HEAD 登记 Owner 与精确基线，按 Planned → Ready → In Progress 执行。
 

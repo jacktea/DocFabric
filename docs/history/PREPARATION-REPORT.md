@@ -27,4 +27,4 @@
 
 未实施任何业务 Issue，未生成正式 Contract、Migration 或运行项目测试；当前没有可运行产品基线。本轮未调用 Gemini、未创建 GitHub Issue/Milestone、未推送或部署。后续执行者需要实际读取仓库并按目标任务完成验证。
 
-下一入口：[HANDOFF.md](HANDOFF.md) 的 P0-T001 指令。当前状态以 [registry.json](registry.json) 为准；不得把任务包准备完成当作 Phase 0 已退出。
+下一入口：[HANDOFF.md](../issues/HANDOFF.md) 的 P0-T001 指令。当前状态以 [registry.json](../issues/registry.json) 为准；不得把任务包准备完成当作 Phase 0 已退出。

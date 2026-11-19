@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T071「Core 读模型关联显示名补齐与引用/健康诊断可读化」。不要自动执行后续任务。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、registry.json、phase-2/README.md、phase-2/P2-T071.md、docs/issues/id-readability-plan.md、docs/design/id-readability-and-slug-spec.md、docs/adr/ADR-052-entity-id-readability-slugs.md，以及 P2-T068、P2-T070、P8-EXIT 的最终 Done 证据。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、registry.json、phase-2/README.md、phase-2/P2-T071.md、docs/plans/id-readability-plan.md、docs/design/id-readability-and-slug-spec.md、docs/adr/ADR-052-entity-id-readability-slugs.md，以及 P2-T068、P2-T070、P8-EXIT 的最终 Done 证据。
 
 沿用当前活动分支（先核对 git status 与实际 HEAD，不 reset、覆盖或清理其他任务的工作）。复核 registry 中 P2-T068 与 P8-EXIT 的 Done 证据后，将 P2-T071 由 Planned→Ready→In Progress，登记 Owner 与精确基线。
 

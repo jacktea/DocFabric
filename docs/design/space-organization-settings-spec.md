@@ -93,4 +93,4 @@ Slug 创建后只读；不改变 spaceId、管理路由、文档归属或 Site U
 
 ## 8. 承接
 
-[实施计划](../issues/settings-completion-plan.md)；[ADR-050 提案](../adr/ADR-050-space-organization-settings.md)。现有合同仍有效；ADR-011 的 name-only 限制在正式合同任务完成时才由增补取代，其他授权/归档规则不变。本设计不是 V1 发布批准。
+[实施计划](../plans/settings-completion-plan.md)；[ADR-050 提案](../adr/ADR-050-space-organization-settings.md)。现有合同仍有效；ADR-011 的 name-only 限制在正式合同任务完成时才由增补取代，其他授权/归档规则不变。本设计不是 V1 发布批准。

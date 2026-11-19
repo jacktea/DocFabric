@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T070「发布快照与构建单调业务序号契约与持久化」。不要自动执行后续任务。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、registry.json、phase-2/README.md、phase-2/P2-T070.md、docs/issues/id-readability-plan.md、docs/design/id-readability-and-slug-spec.md、docs/adr/ADR-052-entity-id-readability-slugs.md，以及 P2-T069、P3-EXIT 的最终 Done 证据。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、registry.json、phase-2/README.md、phase-2/P2-T070.md、docs/plans/id-readability-plan.md、docs/design/id-readability-and-slug-spec.md、docs/adr/ADR-052-entity-id-readability-slugs.md，以及 P2-T069、P3-EXIT 的最终 Done 证据。
 
 沿用当前活动分支（先核对 git status、实际 HEAD 与 P2-T069 提交，不 reset、覆盖或清理其他任务的工作）。复核 registry 中 P2-T069 与 P3-EXIT 的 Done 证据后，将 P2-T070 由 Planned→Ready→In Progress，登记 Owner 与精确基线。
 

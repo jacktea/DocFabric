@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T068「共享 CopyableId 原语与成员/团队/空间/内容列表去噪」。不要自动执行后续任务。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、registry.json、phase-2/README.md、phase-2/P2-T068.md、docs/issues/id-readability-plan.md、docs/design/id-readability-and-slug-spec.md、docs/adr/ADR-052-entity-id-readability-slugs.md，以及 P2-T067 的最终 Done 证据。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、registry.json、phase-2/README.md、phase-2/P2-T068.md、docs/plans/id-readability-plan.md、docs/design/id-readability-and-slug-spec.md、docs/adr/ADR-052-entity-id-readability-slugs.md，以及 P2-T067 的最终 Done 证据。
 
 沿用当前活动分支（先核对 git status、实际 HEAD 与 P2-T067 提交，不 reset、覆盖或清理其他任务的工作）。复核 registry 中 P2-T067 的 Done 证据后，将 P2-T068 由 Planned→Ready→In Progress，登记 Owner 与精确基线。
 

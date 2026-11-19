@@ -2,10 +2,11 @@
 
 Created: 2026-10-17
 
-本目录是供不同模型读取的本地 Issue Backlog。它覆盖 Phase 0～8 的主要任务及 Phase 9 的后置 Epic，不代表已创建 GitHub Issue，也不表示任何功能已实现。
+本目录是供不同模型读取的本地 Issue Backlog。它覆盖 Phase 0～8 的主要任务及 Phase 9 的后置 Epic；Phase 0～8 的全部 Issue 与 Gate 已完成，后续扩展批次继续在此登记。不代表已创建 GitHub Issue。
 
 ## 入口
 
+- [文档地图](../README.md)：docs 全目录职责、文档生命周期与分层阅读协议；本目录各文件的定位先看它。
 - [任务注册表](registry.json)：任务 ID、状态、规格成熟度、依赖、Owner 与文件路径的权威来源。
 - [依赖索引](DEPENDENCIES.md)：阶段门禁、当前入口和完整邻接表。
 - [设计覆盖](TRACEABILITY.md)：52 个选定原型与 10 项业务规则的任务映射。
@@ -13,25 +14,25 @@ Created: 2026-10-17
 - [模型交接](HANDOFF.md)：可复制给 Gemini 等执行者的首项任务指令。
 - [全任务模型推荐表](MODEL-ASSIGNMENTS.md)：94 个 Issue、9 个 Gate 与后置 Epic 的执行/备选/复核建议；只作建议，不改变任务状态。
 - [Issue 模板](ISSUE-TEMPLATE.md)：后续拆分与状态记录格式。
-- [准备与检查记录](PREPARATION-REPORT.md)：本轮任务包交付和验证边界。
+- [执行证据](evidence/README.md)：各 Issue/Gate 的验证证据链及规则。
 - [仓库执行规则](../../AGENTS.md)：所有执行模型的共同边界。
 
 ## 状态与执行资格
 
-以下为任务包准备时的阶段目录与规格粒度；实时状态仍以注册表为准。
+阶段目录按 Phase 0～9 组织；实时状态以注册表为准。Phase 0～8 的全部 Issue（含 post-gate 扩展批次）与 9 个 Gate 均已 Done / self_review_passed；Phase 9 为 Deferred Epic。规格成熟度列保留任务包准备时的历史粒度，仅作背景。
 
-| 阶段目录 | Epic / Issue 数 | 规格粒度 |
+| 阶段目录 | 当前状态 | 任务包期规格粒度 |
 |---|---|---|
-| [Phase 0](phase-0/README.md) | 9 / 21 | execution，只有首项初始 Ready |
-| [Phase 1](phase-1/README.md) | 4 / 12 | 详细规格，等待 P0 正式契约复核 |
-| [Phase 2](phase-2/README.md) | 4 / 15 | outline |
-| [Phase 3](phase-3/README.md) | 3 / 14 | outline |
-| [Phase 4](phase-4/README.md) | 2 / 8 | outline |
-| [Phase 5](phase-5/README.md) | 2 / 5 | outline |
-| [Phase 6](phase-6/README.md) | 3 / 7 | outline |
-| [Phase 7](phase-7/README.md) | 9 / 9 | execution，P7-EXIT 与原 7 项均 Done；P7-E03 控制台身份扩展 Done |
-| [Phase 8](phase-8/README.md) | 2 / 6 | execution，P8-T001～P8-T006 Done；P8-EXIT Done / self_review_passed（自审） |
-| [Phase 9](phase-9/README.md) | 1 / 0 | Deferred Epic |
+| [Phase 0](phase-0/README.md) | 21/21 Done + P0-EXIT | execution |
+| [Phase 1](phase-1/README.md) | 12/12 Done + P1-EXIT | 详细规格 |
+| [Phase 2](phase-2/README.md) | 原批 15/15 + post-gate 批次 P2-E05～E17 全部 Done | outline（批次为 execution） |
+| [Phase 3](phase-3/README.md) | 14/14 + 跨站点批次 P3-E04 Done | outline（批次为 execution） |
+| [Phase 4](phase-4/README.md) | 9/9 Done + P4-EXIT | outline（后三项 execution） |
+| [Phase 5](phase-5/README.md) | 5/5 Done + P5-EXIT | outline（后为 execution） |
+| [Phase 6](phase-6/README.md) | 7/7 Done + P6-EXIT | execution |
+| [Phase 7](phase-7/README.md) | 9/9 Done（含 P7-E03）+ P7-EXIT | execution |
+| [Phase 8](phase-8/README.md) | 7/7 Done + P8-EXIT | execution |
+| [Phase 9](phase-9/README.md) | Deferred Epic | Deferred |
 
 | Status | 含义 |
 |---|---|

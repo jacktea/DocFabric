@@ -5,7 +5,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T067「管理端改造联合验收与退出评审」（P2-E16 最终关口）。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/TRACEABILITY.md、docs/issues/GATES.md（P2-EXIT / P3-EXIT / P5-EXIT / P7-EXIT 相关证据）、docs/issues/phase-2/{README,P2-T067}.md、docs/issues/admin-ui-system-plan.md。再读 docs/design/ 下的 admin-ui-system-spec.md、admin-ui-dependency-baseline.md、admin-ui-acceptance-matrix.md（U01–U12 全矩阵与 Tier 3 最终联合验收关口）、admin-ui-migration-inventory.json、decisions.md 最终冻结章节、REVIEW-INDEX.md、STATE-ACCEPTANCE-MATRIX.md。读 docs/development/toolchain.md、ADR-051 与 P2-T053～P2-T066 交付证据（尤其 P2-T053/054/055/056/061/064/065/066 的 .md 与 *-commands.json）。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/TRACEABILITY.md、docs/issues/GATES.md（P2-EXIT / P3-EXIT / P5-EXIT / P7-EXIT 相关证据）、docs/issues/phase-2/{README,P2-T067}.md、docs/plans/admin-ui-system-plan.md。再读 docs/design/ 下的 admin-ui-system-spec.md、admin-ui-dependency-baseline.md、admin-ui-acceptance-matrix.md（U01–U12 全矩阵与 Tier 3 最终联合验收关口）、admin-ui-migration-inventory.json、decisions.md 最终冻结章节、REVIEW-INDEX.md、STATE-ACCEPTANCE-MATRIX.md。读 docs/development/toolchain.md、ADR-051 与 P2-T053～P2-T066 交付证据（尤其 P2-T053/054/055/056/061/064/065/066 的 .md 与 *-commands.json）。
 
 沿用 codex/admin-ui-shadcn（P2-T066 实现候选 37b420175928024a46f57e2a63efdd6887e903db，docs 收口提交在其后；活动起点 main/origin/main@3b1b1b96f5add9541500aa891e918b54fb10f093）。先核对实际分支、HEAD、工作区与前序 P2-T053～P2-T066 全部 Done 证据，保留已有未提交修改，不 reset、覆盖或清理其他任务工作；以实际 HEAD 登记 Owner 与精确基线，按 Planned → Ready → In Progress 执行。
 

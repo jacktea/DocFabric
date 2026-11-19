@@ -2,7 +2,7 @@
 
 - 日期：2026-11-17。
 - 状态：Accepted（方向与升级策略由用户明确授权；具体实现和兼容性尚未验证）。
-- 关联：P2-E16 / P2-T053～P2-T067；[Spec](../design/admin-ui-system-spec.md) · [实施计划](../issues/admin-ui-system-plan.md)。
+- 关联：P2-E16 / P2-T053～P2-T067；[Spec](../design/admin-ui-system-spec.md) · [实施计划](../plans/admin-ui-system-plan.md)。
 
 ## Context
 

@@ -34,7 +34,7 @@ Console Accounts & Sessions（Phase 8 前的用户授权扩展）
 
 ## P7-E04
 
-组织基本资料与设置闭环（2026-11-16 退出后增补）。[统一计划](../settings-completion-plan.md)；初始均 Planned，未认领，不改变历史 Gate。
+组织基本资料与设置闭环（2026-11-16 退出后增补）。[统一计划](../../plans/settings-completion-plan.md)；初始均 Planned，未认领，不改变历史 Gate。
 
 - [P7-T010 — 组织基本资料正式契约与持久化](P7-T010.md)
 - [P7-T011 — 组织设置页面与导航闭环](P7-T011.md)

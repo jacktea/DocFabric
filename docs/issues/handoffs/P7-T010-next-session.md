@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P7-T010「组织基本资料正式契约与持久化」。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-7/README.md、docs/issues/phase-7/P7-T010.md、docs/issues/settings-completion-plan.md、docs/design/space-organization-settings-spec.md、最终 decisions、REVIEW-INDEX、STATE-ACCEPTANCE-MATRIX、ADR-010/039/042/050、现行 api/openapi.yaml、api/PROTOCOL.md 和迁移/会话合同。核对 P7-EXIT、P7-T009、P2-T046 的 Done 证据及适用门禁，同时查阅 P2-T050/P2-T051 证据了解已交付空间边界。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-7/README.md、docs/issues/phase-7/P7-T010.md、docs/plans/settings-completion-plan.md、docs/design/space-organization-settings-spec.md、最终 decisions、REVIEW-INDEX、STATE-ACCEPTANCE-MATRIX、ADR-010/039/042/050、现行 api/openapi.yaml、api/PROTOCOL.md 和迁移/会话合同。核对 P7-EXIT、P7-T009、P2-T046 的 Done 证据及适用门禁，同时查阅 P2-T050/P2-T051 证据了解已交付空间边界。
 
 在 codex/phase-7-internal-knowledge-access 复核最新 HEAD、工作区、P2-T051 的本地交付及实际 OpenAPI/迁移基线。以读到并核实的当前 HEAD 为基线，登记完整 SHA 与 Owner。只有目标获得本会话授权、依赖证据齐备且规格符合冻结决定时，按 Planned → Ready → In Progress 认领。保留他人已有 STATUS、状态矩阵、DEPENDENCIES、TRACEABILITY 及文档链接规划修改。发现规则冲突时记录具体位置及影响，暂停受影响部分。
 

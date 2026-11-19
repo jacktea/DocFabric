@@ -2,7 +2,7 @@
 
 - 日期：2026-11-18
 - 状态：Accepted（Phase A、B、C 已通过本地验收与单独自审）
-- 关联：`P2-E17` / `P2-T068`～`P2-T073` · [Spec](../design/id-readability-and-slug-spec.md) · [实施计划](../issues/id-readability-plan.md)
+- 关联：`P2-E17` / `P2-T068`～`P2-T073` · [Spec](../design/id-readability-and-slug-spec.md) · [实施计划](../plans/id-readability-plan.md)
 
 ## Context
 

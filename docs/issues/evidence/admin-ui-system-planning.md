@@ -37,7 +37,7 @@
 
 ## 规划产物与依据
 
-- [Spec](../../design/admin-ui-system-spec.md)、[ADR-051](../../adr/ADR-051-admin-ui-system.md)、[实施计划](../admin-ui-system-plan.md)、P2-T053～P2-T067（15 项 execution / Planned / 未认领）。
+- [Spec](../../design/admin-ui-system-spec.md)、[ADR-051](../../adr/ADR-051-admin-ui-system.md)、[实施计划](../../plans/admin-ui-system-plan.md)、P2-T053～P2-T067（15 项 execution / Planned / 未认领）。
 - [版本快照](../../design/admin-ui-dependency-baseline.md)：官方 npm registry 32 包均查询成功，无预发布；记录 source/时间/engine/peer。Node 26.13.1 最新 LTS 来自官方发布表。元数据核对不等于安装兼容验证。
 - [迁移清单](../../design/admin-ui-migration-inventory.json)：101 个 admin TSX + 14 个共享 editor React TSX 全部有唯一任务归属和基线 SHA-256，全部 Planned。
 - [U01–U12](../../design/admin-ui-acceptance-matrix.md)：主题/状态/并发/权限/发布/编辑器/可访问性/响应式/性能/清退/可复现证据；本轮没有运行新版组件验收。

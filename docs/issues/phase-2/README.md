@@ -2,10 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-2026-10-22 当前 P2-T001～P2-T014 已 Done（14/15），P2-T014（Project Overview 与真实聚合）已完成自审通过（Done / self_review_passed，见 [证据](../evidence/P2-T014.md)），P2-T015 保持 Planned / outline，未启动；下段为 P2-T002 时的历史进展记录，当前状态以注册表为准。
-
-本阶段 15 个 Issue，归为 4 个 Epic。2026-10-20 经用户授权正式进入 Phase 2：Phase 1 已推送并合并远端 main（`9b509bf`），所有 Phase 2 任务共用 `codex/phase-2-editor-admin` 分支。P2-T001 已交付 Adapter（Done / self_review_passed）；P2-T002 已交付 Project Hub、Shell 与切换（Done / self_review_passed，Owner Gemini 3.8 Flash，根六项与 7 项前端测试全绿，8 个场景截图捕获），见 [证据](../evidence/P2-T002.md)。Phase 2 当前已交付 2/15 项；下一候选仅准备 [P2-T003 提示词](../handoffs/P2-T003-next-session.md)，未执行，其余 13 项保持 Planned / outline；按项细化，不按此目录自动批量执行。状态始终以注册表为准。
-
+本阶段原批 15 个 Issue，归为 4 个 Epic；退出后陆续登记 post-gate 批次 P2-E05～P2-E17（用户实测反馈修复与管理端治理）。原批 15/15 + P2-EXIT 与各批次均 Done / self_review_passed（自审口径见各 Issue Execution Record）；早期进展记录见 [归档](../../history/phase-status-notes.md#phase-2)。状态始终以注册表为准。
 ## P2-E01
 
 Shell & Content Management
@@ -151,7 +148,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E15
 
-知识空间元数据与设置联合验收（2026-11-16 退出后增补）。[统一计划](../settings-completion-plan.md)；初始均 Planned，未认领，不改变历史 Gate。
+知识空间元数据与设置联合验收（2026-11-16 退出后增补）。[统一计划](../../plans/settings-completion-plan.md)；初始均 Planned，未认领，不改变历史 Gate。
 
 - [P2-T050 — 空间元数据正式契约与持久化](P2-T050.md)
 - [P2-T051 — 空间表单与新建文档默认值接入](P2-T051.md)
@@ -159,7 +156,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E16
 
-管理端 shadcn/ui 组件体系与最新稳定前端技术栈（2026-11-17 退出后增补）。[Spec](../../design/admin-ui-system-spec.md) · [实施计划](../admin-ui-system-plan.md) · [ADR-051](../../adr/ADR-051-admin-ui-system.md)。15 项（`P2-T053`～`P2-T067`）已全部 `Done / self_review_passed`（单独自审，非独立审查），见 [P2-T067 联合验收与退出评审](../evidence/P2-T067.md)；本 Epic 退出通过不改变历史阶段 Gate，也不等于 V1 发布就绪。
+管理端 shadcn/ui 组件体系与最新稳定前端技术栈（2026-11-17 退出后增补）。[Spec](../../design/admin-ui-system-spec.md) · [实施计划](../../plans/admin-ui-system-plan.md) · [ADR-051](../../adr/ADR-051-admin-ui-system.md)。15 项（`P2-T053`～`P2-T067`）已全部 `Done / self_review_passed`（单独自审，非独立审查），见 [P2-T067 联合验收与退出评审](../evidence/P2-T067.md)；本 Epic 退出通过不改变历史阶段 Gate，也不等于 V1 发布就绪。
 
 - [P2-T053 — 最新稳定前端工具链与依赖基线](P2-T053.md)
 - [P2-T054 — Tailwind CSS 4 构建与样式兼容迁移](P2-T054.md)
@@ -181,7 +178,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E17
 
-实体短 ID 策略与管理端可读性治理（2026-11-18 退出后增补）。[Spec](../../design/id-readability-and-slug-spec.md) · [实施计划](../id-readability-plan.md) · [ADR-052](../../adr/ADR-052-entity-id-readability-slugs.md)。六项（`P2-T068`～`P2-T073`）均为 `Done / self_review_passed`，本地收口。[P2-T073 联合验收](../evidence/P2-T073.md)覆盖长短 ID、Slugs、公开与受限读者路由及历史制品冻结。既有 Gate 与 V1 readiness 各自沿用其验收证据。
+实体短 ID 策略与管理端可读性治理（2026-11-18 退出后增补）。[Spec](../../design/id-readability-and-slug-spec.md) · [实施计划](../../plans/id-readability-plan.md) · [ADR-052](../../adr/ADR-052-entity-id-readability-slugs.md)。六项（`P2-T068`～`P2-T073`）均为 `Done / self_review_passed`，本地收口。[P2-T073 联合验收](../evidence/P2-T073.md)覆盖长短 ID、Slugs、公开与受限读者路由及历史制品冻结。既有 Gate 与 V1 readiness 各自沿用其验收证据。
 
 - [P2-T068 — 共享 CopyableId 原语与成员/团队/空间/内容列表去噪](P2-T068.md)
 - [P2-T069 — 站点发布/快照前端视觉反转与导航中文 Slug 兜底修复](P2-T069.md)

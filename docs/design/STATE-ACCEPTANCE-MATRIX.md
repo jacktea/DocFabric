@@ -63,4 +63,4 @@
 
 ## 管理端统一 UI 改造增补（2026-11-17）
 
-用户确认采用 shadcn/ui 并统一升级相关前端技术栈至最新稳定版本。新增 [U01–U12 验收矩阵](admin-ui-acceptance-matrix.md)，覆盖所有管理模块及编辑器 chrome，按 [P2-E16 计划](../issues/admin-ui-system-plan.md) 实施。当前仅规格准备，所有新增验收待验证；既有产品语义与本表要求继续有效。
+用户确认采用 shadcn/ui 并统一升级相关前端技术栈至最新稳定版本。新增 [U01–U12 验收矩阵](admin-ui-acceptance-matrix.md)，覆盖所有管理模块及编辑器 chrome，按 [P2-E16 计划](../plans/admin-ui-system-plan.md) 实施。当前仅规格准备，所有新增验收待验证；既有产品语义与本表要求继续有效。

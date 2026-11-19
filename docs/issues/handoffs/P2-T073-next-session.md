@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P2-T073「Document/Collection 可读 Slug 体系、动态集合路由与联合验收」（P2-E17 Phase C-2）。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-2/README.md、docs/issues/phase-2/P2-T073.md、docs/issues/id-readability-plan.md、docs/design/id-readability-and-slug-spec.md、docs/adr/ADR-052-entity-id-readability-slugs.md、ADR-021、ADR-028、冻结设计决定与相关页面/状态矩阵。读 P2-T069 与 P2-T072 的最终 Done 证据、命令台账和实现差异。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-2/README.md、docs/issues/phase-2/P2-T073.md、docs/plans/id-readability-plan.md、docs/design/id-readability-and-slug-spec.md、docs/adr/ADR-052-entity-id-readability-slugs.md、ADR-021、ADR-028、冻结设计决定与相关页面/状态矩阵。读 P2-T069 与 P2-T072 的最终 Done 证据、命令台账和实现差异。
 
 沿用 codex/admin-ui-shadcn。本地 P2-T072 实现候选为 a075e013fa9ee2fca55b4de0f85741c4eeb1a2e6；开工前执行 git status --short --branch 和 git rev-parse HEAD，以实际 HEAD（应包含 P2-T072 的 Done 收口提交）登记精确基线，保留既有工作。确认 registry 中 P2-T069、P2-T072 均为 Done 并复核门禁后，只把 P2-T073 由 Planned → Ready → In Progress，登记 Owner。
 

@@ -3,7 +3,7 @@
 ```text
 在 /Users/xiaogang/github/jacktea/DocFabric 仅执行 P7-T011「组织设置页面与导航闭环」。
 
-先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-7/README.md、docs/issues/phase-7/P7-T011.md、docs/issues/settings-completion-plan.md、docs/design/space-organization-settings-spec.md、docs/design/decisions.md 的最终人工决定、docs/design/REVIEW-INDEX.md、docs/design/STATE-ACCEPTANCE-MATRIX.md、ADR-010/039/042/043/050，以及现行 api/openapi.yaml 和 api/PROTOCOL.md。核对 P7-T010 的 Done、自审、真实 Core/PostgreSQL 验收、命令台账与兼容边界，同时查看 P7-EXIT r2、P7-T009、P2-T046 和 P2-T051 的证据。
+先读 AGENTS.md、README.md、STATUS.md、PLAN.md、docs/issues/README.md、docs/issues/registry.json、docs/issues/phase-7/README.md、docs/issues/phase-7/P7-T011.md、docs/plans/settings-completion-plan.md、docs/design/space-organization-settings-spec.md、docs/design/decisions.md 的最终人工决定、docs/design/REVIEW-INDEX.md、docs/design/STATE-ACCEPTANCE-MATRIX.md、ADR-010/039/042/043/050，以及现行 api/openapi.yaml 和 api/PROTOCOL.md。核对 P7-T010 的 Done、自审、真实 Core/PostgreSQL 验收、命令台账与兼容边界，同时查看 P7-EXIT r2、P7-T009、P2-T046 和 P2-T051 的证据。
 
 在 codex/phase-7-internal-knowledge-access 复核 git status、最新 HEAD（完整 SHA）以及 P7-T010 的实施候选 5439b740de2b6a9190554113633bc9700c6af53c 和其本地自审交付是否在当前基线中。复核现行合同与应用实际迁移（已交付基线 OpenAPI 0.66.0，迁移 0048）。保留他人已有 STATUS、状态矩阵、DEPENDENCIES、TRACEABILITY、文档链接规划与其他工作。仅在本会话授权、依赖及门禁证据满足、规格与冻结决定一致后登记 Owner 和完整基线，按 Planned → Ready → In Progress 认领。记录并暂停遇到冻结冲突的部分。
 
