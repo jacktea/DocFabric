@@ -1,7 +1,7 @@
 # KDoc Editor Engine — 实施规格（Spec）
 
-状态：待评审（Review）
-日期：2026-11-07
+状态：**已落地（整改完成）**——步骤 0→5 均已执行并有 evidence（`docs/issues/evidence/kdoc-editor-step0～5.json`）；[tasks](tasks.md) 50/51 勾选，唯一未勾项为"纯逻辑测试暂留 admin-web（已改为导入引擎 core）"的有意保留（见 tasks.md 第 25 行注记）。
+日期：2026-11-07 立项 · 2026-11-19 核定状态
 授权来源：用户已批准四个决策点与步骤 0→5（见「已批准决策」）。
 
 ## 1. 背景与已核实事实

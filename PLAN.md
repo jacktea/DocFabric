@@ -299,7 +299,7 @@ Google Stitch 原型用于冻结：
 
 本地执行任务已整理到 [docs/issues](docs/issues/README.md)：94 个 Issue、32 个 Epic（含 Phase 9 Deferred Epic），由 [注册表](docs/issues/registry.json)统一维护状态/Owner/依赖，[依赖索引](docs/issues/DEPENDENCIES.md)与 [阶段门禁](docs/issues/GATES.md)决定开放条件。Phase 0 保留 21 项完整执行规格，Phase 1 有 12 项较详细规格并等待正式契约复核，Phase 2～8 的 outline 在进入阶段前细化；当前只有 P0-T001 Ready。
 
-[设计覆盖表](docs/issues/TRACEABILITY.md)关联全部 52 个页面/状态模板与 10 项规则，运行证据仍待实现后回填。[AGENTS.md](AGENTS.md)与 [HANDOFF](docs/issues/HANDOFF.md)适用于不同执行模型。生成任务包不代表 Phase 0 已启动、远端 Issue 已创建或已自动派发模型，不指定交付日期。
+[设计覆盖表](docs/issues/TRACEABILITY.md)关联全部 52 个页面/状态模板与 10 项规则，运行证据仍待实现后回填。[AGENTS.md](AGENTS.md) 适用于不同执行模型（原首项交接指令已归档至 [docs/history/HANDOFF.md](docs/history/HANDOFF.md)）。生成任务包不代表 Phase 0 已启动、远端 Issue 已创建或已自动派发模型，不指定交付日期。
 
 Agent 每完成一个 Ticket 必须：
 

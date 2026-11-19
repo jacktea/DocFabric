@@ -11,8 +11,7 @@ Created: 2026-10-17
 - [依赖索引](DEPENDENCIES.md)：阶段门禁、当前入口和完整邻接表。
 - [设计覆盖](TRACEABILITY.md)：52 个选定原型与 10 项业务规则的任务映射。
 - [阶段门禁](GATES.md)：验收责任、证据和退出标准。
-- [模型交接](HANDOFF.md)：可复制给 Gemini 等执行者的首项任务指令。
-- [全任务模型推荐表](MODEL-ASSIGNMENTS.md)：94 个 Issue、9 个 Gate 与后置 Epic 的执行/备选/复核建议；只作建议，不改变任务状态。
+- 模型交接与推荐表已归档：[HANDOFF](../history/HANDOFF.md)（P0-T001 首项指令，已执行完毕）、[MODEL-ASSIGNMENTS](../history/MODEL-ASSIGNMENTS.md)（94 项模型推荐，全部任务收口后失效）。新批次的交接提示词放 [handoffs/](handoffs/)，模型选择由用户调度时决定。
 - [Issue 模板](ISSUE-TEMPLATE.md)：后续拆分与状态记录格式。
 - [执行证据](evidence/README.md)：各 Issue/Gate 的验证证据链及规则。
 - [仓库执行规则](../../AGENTS.md)：所有执行模型的共同边界。

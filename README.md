@@ -44,7 +44,7 @@ DocFabric 是一个面向产品、项目与组织的统一文档知识平台。
 
 - [Agent 执行规则](./AGENTS.md) · [文档地图](./docs/README.md) · [当前状态快照](./STATUS.md)
 - [总体开发计划](./PLAN.md) · [本地 Issue 总入口](./docs/issues/README.md) · [依赖与阶段门禁](./docs/issues/DEPENDENCIES.md)
-- [ADR 索引](./docs/adr/README.md) · [设计与业务规则覆盖](./docs/issues/TRACEABILITY.md) · [模型交接指令](./docs/issues/HANDOFF.md)
+- [ADR 索引](./docs/adr/README.md) · [设计与业务规则覆盖](./docs/issues/TRACEABILITY.md)
 
 按需（涉及产品行为/UI 的任务）：
 

@@ -1,7 +1,7 @@
 # 文档链接与站点发布解析 Spec
 
 - 日期：2026-11-16
-- 状态：P2-T047 与 P3-T015 已本地交付。见 [编辑闭环](../issues/evidence/P2-T047.md) 与 [发布联合验收](../issues/evidence/P3-T015.md)。其余条目为规划。
+- 状态：**P2-E14（P2-T047～T049）与 P3-E04（P3-T015～T019）已全部交付，Done / self_review_passed**（站内编辑闭环见 [P2-T047](../issues/evidence/P2-T047.md)，联合验收见 [P3-T015](../issues/evidence/P3-T015.md) 与 [P3-T019](../issues/evidence/P3-T019.md)）。L01–L12 为回归基线。
 - 基线：`codex/phase-7-internal-knowledge-access@828418c5d42a426817f045479a7292ea1537e470`；规划开始时工作树干净。执行前须重新检查。
 - 目标：作者能建立同一 Project 内跨 Space 的文档／章节引用，读者能在发布页面直接跳转；错误在发布前可解释、可定位。
 - 范围：先交付现有块引用闭环，再按正式合同扩展行内引用。跨 Site 单独做设计，跨 Project 不在实现范围。

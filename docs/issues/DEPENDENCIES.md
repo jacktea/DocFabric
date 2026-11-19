@@ -1,6 +1,6 @@
 # Dependency Index
 
-Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此索引与任务正文同步维护。图中 Epic 仅分组，不是隐含依赖，不能用阶段编号猜测开工资格。顶部历史日志已归档至 [docs/history/dependencies-log.md](../history/dependencies-log.md)。
+Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此索引与任务正文同步维护。图中 Epic 仅分组，不是隐含依赖，不能用阶段编号猜测开工资格。顶部历史日志已随 2026-11-19 清理删除（registry 与 evidence 完整覆盖，需要时可查 git 历史）。
 
 ## 当前入口
 

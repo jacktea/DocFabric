@@ -1,6 +1,6 @@
 # 管理端统一 UI 体系 Spec
 
-2026-11-17 · 方向已确认、实现未启动。任务归属 P2-E16（Phase 2 退出后增补），关联 [ADR-051](../adr/ADR-051-admin-ui-system.md)、[实施计划](../plans/admin-ui-system-plan.md)、[验收矩阵](admin-ui-acceptance-matrix.md)、[版本快照](admin-ui-dependency-baseline.md)。
+2026-11-17 立项 · **P2-E16（P2-T053～T067）已全部交付，Done / self_review_passed（2026-11-18）**。关联 [ADR-051](../adr/ADR-051-admin-ui-system.md)、[实施计划](../plans/admin-ui-system-plan.md)、[验收矩阵](admin-ui-acceptance-matrix.md)、[版本快照](admin-ui-dependency-baseline.md)；交付证据见各 Issue Execution Record 与 evidence。
 
 ## 1. 目标与现状
 

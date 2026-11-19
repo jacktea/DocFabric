@@ -428,4 +428,4 @@ CI 至少执行：
 
 完成 Ticket 后必须更新 `STATUS.md`，并记录实际偏离计划的原因。
 
-同时更新目标 Issue 的 Execution Record 与注册表状态，先 Review 再 Done；退出 Phase 0 时复核 [P0-EXIT](../issues/GATES.md#p0-exit)。模型无关的执行规则见 [AGENTS.md](../../AGENTS.md)，首项交接文本见 [HANDOFF](../issues/HANDOFF.md)。
+同时更新目标 Issue 的 Execution Record 与注册表状态，先 Review 再 Done；退出 Phase 0 时复核 [P0-EXIT](../issues/GATES.md#p0-exit)。模型无关的执行规则见 [AGENTS.md](../../AGENTS.md)，首项交接文本已归档至 [docs/history/HANDOFF.md](../history/HANDOFF.md)。

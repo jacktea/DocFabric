@@ -36,8 +36,8 @@
 | `./issues/phase-N/` | 各阶段 Issue 规格与 Execution Record | per-task |
 | `./issues/handoffs/` | 每任务一次性交接提示词（next-session） | per-task（Done 后为冻结历史） |
 | `./issues/evidence/` | Issue/Gate 验证证据链（见 [evidence/README.md](issues/evidence/README.md)） | per-task（不可变） |
-| `./issues/MODEL-ASSIGNMENTS.md`、`HANDOFF.md`、`ISSUE-TEMPLATE.md` | 模型推荐表、交接指令模板、Issue 模板 | living |
-| `./history/` | 过程记录归档：STATUS/DEPENDENCIES 流水账、phase 进展叙述、PREPARATION-REPORT | archived |
+| `./issues/ISSUE-TEMPLATE.md` | Issue 拆分与状态记录模板 | living |
+| `./history/` | 过程记录归档：status-log 编年流水账、phase 进展叙述、PREPARATION-REPORT、HANDOFF（首项指令）、MODEL-ASSIGNMENTS（模型推荐表） | archived |
 | `./development/toolchain.md` | 工具链版本与安装（prettier 管辖的唯一 docs 文件） | living |
 | `../api/`、`../packages/*`、`../backend/`、`../apps/*` | 各模块 README 与正式合同（OpenAPI/Schema/事件） | living |
 
@@ -62,7 +62,7 @@
 - 历史决策脉络 → 相关 ADR 的 Context，或按证据链进入 `issues/evidence/`
 
 **默认不读（除非链接进入或任务明确要求）**
-- `history/` 全部、`design/review-archive/`、`design/prototypes/`、已完成任务的 handoffs 与 evidence、`MODEL-ASSIGNMENTS.md`（仅调度时用）
+- `history/` 全部、`design/review-archive/`、`design/prototypes/`、已完成任务的 handoffs 与 evidence
 
 ## 写作去向规则（新内容放哪）
 
@@ -77,4 +77,4 @@
 
 ## 状态数据流（防漂移）
 
-任务状态只有一个权威源：`issues/registry.json`。其余一切叙述（STATUS、phase README、DEPENDENCIES、STATUS 流水账）都是它的视图。关闭任务时同步四处：registry 状态 → 目标 Issue Execution Record → 所属 phase README 一句话 → STATUS 快照（仅当前批次收口时）。发现叙述与 registry 冲突时以 registry 为准并顺手修正叙述。
+任务状态只有一个权威源：`issues/registry.json`。其余一切叙述（STATUS、phase README、DEPENDENCIES、关联 Spec）都是它的视图。关闭任务时同步四处：registry 状态 → 目标 Issue Execution Record → 所属 phase README 一句话 → STATUS 快照（仅当前批次收口时）。**批次收口时还须更新关联 Spec/plans 文档的状态行**（避免出现"声称未启动/规划中但实际已交付"的过时陈述）。发现叙述与 registry 冲突时以 registry 为准并顺手修正叙述。
