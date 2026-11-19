@@ -61,3 +61,11 @@ test("nested list items stay inside the parent item", () => {
   assert.match(html, /<li><p>父项<\/p><ul><li><p>子项<\/p><\/li><\/ul><\/li>/);
   assert.match(html, /<li><p>同级项<\/p><\/li>/);
 });
+
+test("uppercase protocol links are normalized and invalid anchors stay literal", () => {
+  assert.equal(
+    inlineMarkdown("[链接](HTTPS://example.com/Path)"),
+    '<a href="https://example.com/Path">链接</a>',
+  );
+  assert.equal(inlineMarkdown("[目录](#使用方法)"), "[目录](#使用方法)");
+});

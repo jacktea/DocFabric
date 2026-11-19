@@ -9,8 +9,8 @@
 // 仅当文本明确带有 Markdown 块级标记时才转换，避免普通文本中的 * / _ / #
 // 被误改写。
 
-const SAFE_HREF =
-  /^(?:https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/i;
+import { normalizeSafeHref } from "./clipboardPaste.ts";
+
 const LIST_ITEM = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const HEADING = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/;
 const FENCE = /^\s*(```|~~~)\s*([A-Za-z0-9_+.-]*)\s*$/;
@@ -85,10 +85,10 @@ export function inlineMarkdown(text: string): string {
       let out = escapeHtml(segment);
       out = out.replace(
         /\[([^\]]+)\]\(([^)\s]+)\)/g,
-        (match, label: string, href: string) =>
-          SAFE_HREF.test(href)
-            ? `<a href="${escapeHtml(href)}">${label}</a>`
-            : match,
+        (match, label: string, href: string) => {
+          const safe = normalizeSafeHref(href);
+          return safe ? `<a href="${escapeHtml(safe)}">${label}</a>` : match;
+        },
       );
       out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
       out = out.replace(/__([^_]+)__/g, "<strong>$1</strong>");

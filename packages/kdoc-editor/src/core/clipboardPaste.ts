@@ -38,11 +38,23 @@ const DROP_SELECTOR = [
 
 const STRONG_STYLES = new Set(["font-weight", "font-style", "text-decoration"]);
 
+// 与 KDoc link.href 合同保持一致：仅接受小写 http(s)/mailto 与合法块锚点，且不含空白。
+const KDOC_HREF =
+  /^(?:https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/;
+
+/**
+ * 校验并归一化安全链接：裁剪前后空白、将 http(s)/mailto 协议转为小写，
+ * 不满足 KDoc link.href 合同时返回 null。
+ */
+export function normalizeSafeHref(value: string): string | null {
+  const normalized = value
+    .trim()
+    .replace(/^(https?:\/\/|mailto:)/i, (prefix) => prefix.toLowerCase());
+  return KDOC_HREF.test(normalized) ? normalized : null;
+}
+
 export function isSafeHref(value: string): boolean {
-  // 与 KDoc link.href 合同保持一致：http(s)、mailto 与块锚点。
-  return /^(?:https?:\/\/[^\s<>"\\]+|mailto:[^\s<>"\\]+|#[A-Za-z0-9][A-Za-z0-9_-]{0,127})$/i.test(
-    value.trim(),
-  );
+  return normalizeSafeHref(value) !== null;
 }
 
 /** 过滤外部 HTML 中不可映射、可执行或越权的部分，返回 body 片段。 */
@@ -53,13 +65,18 @@ export function sanitizeClipboardHtml(html: string): HTMLElement | null {
   parsed.querySelectorAll("*").forEach((element) => {
     for (const attribute of Array.from(element.attributes)) {
       const name = attribute.name.toLowerCase();
-      if (name.startsWith("on")) {
+      if (name === "id" || name.startsWith("on")) {
         element.removeAttribute(attribute.name);
         continue;
       }
       if (name === "href" || name === "src" || name === "action") {
-        if (!isSafeHref(attribute.value))
+        const safe = normalizeSafeHref(attribute.value);
+        if (safe) {
+          if (safe !== attribute.value)
+            element.setAttribute(attribute.name, safe);
+        } else {
           element.removeAttribute(attribute.name);
+        }
         continue;
       }
       if (name === "style") {

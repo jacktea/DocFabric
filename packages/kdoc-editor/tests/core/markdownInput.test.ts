@@ -480,13 +480,17 @@ test("Step 3: inline guards protect snake_case, math expressions, unclosed backt
 test("Step 3: safe links convert while unsafe protocols stay literal", () => {
   const session = createHeadlessSession();
   session.typeText(
-    "打开[文档](https://example.com/docs?a=1#s)与[脚本](javascript:alert(1))继续",
+    "打开[文档](https://example.com/docs?a=1#s)、[大写](HTTPS://example.com)与[脚本](javascript:alert(1))继续",
   );
   const kdoc = session.toKdoc();
   const runs = kdoc.content[0].content ?? [];
   const linkRun = runs.find((r) => r.text === "文档");
   assert.deepEqual(linkRun?.marks, [
     { type: "link", attrs: { href: "https://example.com/docs?a=1#s" } },
+  ]);
+  const upperLinkRun = runs.find((r) => r.text === "大写");
+  assert.deepEqual(upperLinkRun?.marks, [
+    { type: "link", attrs: { href: "https://example.com" } },
   ]);
   const fullText = runs.map((r) => r.text ?? "").join("");
   assert.equal(fullText.includes("[脚本](javascript:alert(1))继续"), true);

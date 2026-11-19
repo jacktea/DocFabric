@@ -22,7 +22,7 @@ import { ImageNodeView } from "./imageNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
 import { blockHighlightPlugin } from "./blockHighlight.ts";
 import { trailingLinePlugin } from "./trailingLine.ts";
-import { pasteHtmlIntoView, isSafeHref } from "./clipboardPaste.ts";
+import { pasteHtmlIntoView, normalizeSafeHref } from "./clipboardPaste.ts";
 import {
   copyDocumentLinks,
   pasteDocumentLinks,
@@ -59,10 +59,17 @@ import { highlightBackgroundStyle } from "./color.ts";
 import { createMarkdownInputExtension } from "./markdownInput.ts";
 import { CALLOUT_LABELS } from "@docfabric/kdoc-renderer";
 
+const KDOC_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
 export const newBlockId = () => `b_${shortId()}`;
 const attrs = (names: string[], defaults: Record<string, unknown> = {}) =>
   Object.fromEntries(
-    names.map((name) => [name, { default: defaults[name], rendered: false }]),
+    names.map((name) => [
+      name,
+      // 显式关闭 Tiptap 默认从同名 DOM 属性自动解析（fromString），避免外部
+      // HTML 粘贴注入任意 id / 越界 attrs，也防止覆盖 parseRulesFor 的封闭解析。
+      { default: defaults[name], rendered: false, parseHTML: () => null },
+    ]),
   );
 /**
  * P2-T029 文字格式：textStyle mark 的封闭取值。合同允许任意 6 位 hex 与
@@ -379,8 +386,10 @@ const parseRulesForMark = (name: string): (TagParseRule | StyleParseRule)[] => {
         {
           tag: "a[href]",
           getAttrs: (element) => {
-            const href = (element as HTMLElement).getAttribute("href") ?? "";
-            return isSafeHref(href) ? { href } : false;
+            const href = normalizeSafeHref(
+              (element as HTMLElement).getAttribute("href") ?? "",
+            );
+            return href ? { href } : false;
           },
         },
       ];
@@ -478,13 +487,14 @@ export const editorStatePlugins = (
       const seen = new Set<string>(),
         reserved = new Set<string>();
       state.doc.descendants((node) => {
-        if (node.attrs.id) reserved.add(node.attrs.id);
+        if (typeof node.attrs.id === "string" && KDOC_ID.test(node.attrs.id))
+          reserved.add(node.attrs.id);
       });
       const tr = state.tr;
       state.doc.descendants((node, pos) => {
         if (!node.isBlock) return;
         let id = node.attrs.id;
-        if (!id || seen.has(id)) {
+        if (typeof id !== "string" || !KDOC_ID.test(id) || seen.has(id)) {
           do {
             id = newBlockId();
           } while (reserved.has(id));
@@ -1082,12 +1092,20 @@ export const createEditorExtensions = (
         parseHTML: () => parseRulesForMark(name) as unknown as TagParseRule[],
         addAttributes: () =>
           name === "link"
-            ? { href: { default: undefined } }
+            ? { href: { default: undefined, parseHTML: () => null } }
             : name === "highlight"
               ? {
                   // P2-T033：文字背景颜色/透明度；null 表示走默认黄色。
-                  color: { default: null, rendered: false },
-                  opacity: { default: null, rendered: false },
+                  color: {
+                    default: null,
+                    rendered: false,
+                    parseHTML: () => null,
+                  },
+                  opacity: {
+                    default: null,
+                    rendered: false,
+                    parseHTML: () => null,
+                  },
                 }
               : {},
         renderHTML: ({ HTMLAttributes, mark }) => [
@@ -1120,9 +1138,13 @@ export const createEditorExtensions = (
       inclusive: false,
       excludes: "documentLink link",
       addAttributes: () => ({
-        occurrenceId: { default: null, rendered: false },
-        documentId: { default: null, rendered: false },
-        blockId: { default: null, rendered: false },
+        occurrenceId: {
+          default: null,
+          rendered: false,
+          parseHTML: () => null,
+        },
+        documentId: { default: null, rendered: false, parseHTML: () => null },
+        blockId: { default: null, rendered: false, parseHTML: () => null },
       }),
       renderHTML: () => ["span", { class: "kdoc-link" }, 0],
     }),
@@ -1133,10 +1155,14 @@ export const createEditorExtensions = (
       inclusive: false,
       excludes: "crossSiteDocumentLink documentLink link",
       addAttributes: () => ({
-        occurrenceId: { default: null, rendered: false },
-        siteId: { default: null, rendered: false },
-        documentId: { default: null, rendered: false },
-        blockId: { default: null, rendered: false },
+        occurrenceId: {
+          default: null,
+          rendered: false,
+          parseHTML: () => null,
+        },
+        siteId: { default: null, rendered: false, parseHTML: () => null },
+        documentId: { default: null, rendered: false, parseHTML: () => null },
+        blockId: { default: null, rendered: false, parseHTML: () => null },
       }),
       renderHTML: () => ["span", { class: "kdoc-link kdoc-cross-site" }, 0],
     }),
@@ -1146,8 +1172,8 @@ export const createEditorExtensions = (
     Mark.create({
       name: "textStyle",
       addAttributes: () => ({
-        color: { default: null, rendered: false },
-        fontSize: { default: null, rendered: false },
+        color: { default: null, rendered: false, parseHTML: () => null },
+        fontSize: { default: null, rendered: false, parseHTML: () => null },
       }),
       renderHTML: ({ mark }) => {
         const style = [

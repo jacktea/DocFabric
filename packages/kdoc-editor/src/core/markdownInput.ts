@@ -25,7 +25,7 @@ import type {
 } from "@tiptap/pm/model";
 import { TextSelection, type EditorState } from "@tiptap/pm/state";
 import { canJoin, findWrapping } from "@tiptap/pm/transform";
-import { isSafeHref } from "./clipboardPaste.ts";
+import { normalizeSafeHref } from "./clipboardPaste.ts";
 
 export interface MarkdownSyntaxPriorityItem {
   step: 1 | 2 | 3;
@@ -817,10 +817,8 @@ function createInlineMarkdownInputRules(schema: Schema): InputRule[] {
         openLength: 1,
         isValidPrefix: notInBacktickAnd((before) => !before.endsWith("!")),
         marks: (exec) => {
-          const href = exec[2] ?? "";
-          return isSafeHref(href)
-            ? [{ type: linkType, attrs: { href: href.trim() } }]
-            : null;
+          const href = normalizeSafeHref(exec[2] ?? "");
+          return href ? [{ type: linkType, attrs: { href } }] : null;
         },
       }),
     );
