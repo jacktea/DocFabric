@@ -28,6 +28,7 @@ import { ProjectHub } from "./components/hub/ProjectHub.tsx";
 import { TeamsHub } from "./components/teams/TeamsHub.tsx";
 import { OrganizationMembersView } from "./components/organizations/OrganizationMembersView.tsx";
 import { OrganizationSettings } from "./components/organizations/OrganizationSettings.tsx";
+import { OrganizationSiteRuntimesView } from "./components/organizations/OrganizationSiteRuntimesView.tsx";
 import { IdentityIntegration } from "./components/identity/IdentityIntegration.tsx";
 import { ApiTokensView } from "./components/identity/ApiTokensView.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
@@ -651,6 +652,13 @@ const AppRoot: React.FC = () => {
             />
           ) : activeOrgNav === "members" ? (
             <OrganizationMembersView currentOrg={shellOrg} demo={demo} />
+          ) : activeOrgNav === "runtimes" ? (
+            <OrganizationSiteRuntimesView
+              currentOrg={shellOrg}
+              demo={demo}
+              canManage={demo || auth.session?.role === "administrator"}
+              href={organizationHref}
+            />
           ) : (
             <ProjectHub
               currentOrg={shellOrg}

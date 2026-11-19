@@ -500,6 +500,14 @@
       "p2_t056_note": "Migrated to SettingsPage, Section, FormField, FormActions, AsyncState, StatusBadge, ConfirmAction, and @docfabric/ui Input/Textarea/Button/Alert with zero OverlayDialog/.console-* shims; preserves strong If-Match, 412/428/422 local input retention, dirty leave protection, confirmed reload, and Core/DB O01-O03/U01-U02."
     },
     {
+      "path": "apps/admin-web/src/components/organizations/OrganizationSiteRuntimesView.tsx",
+      "issue": "P3-T023",
+      "status": "Done",
+      "baseline_sha256": "1e0e6c3073810e5f89c5a6d4a312a577b0bb47ac3e96e7526a3bcf507d58905e",
+      "evidence": "docs/issues/phase-3/P3-T023.md",
+      "p3_t023_note": "New Organization SiteRuntimes view built on ListPage/Section/AsyncState/StatusBadge/CopyableId/OverlayFocusRestorer/ConfirmAction and @docfabric/ui Dialog/Field/Input/Switch; admin-only writes, defensive internalUrl mask, strong-If-Match editor with 412 draft preservation, Core-only health probes and the deployment env guide."
+    },
+    {
       "path": "apps/admin-web/src/components/overview/ProjectOverviewView.tsx",
       "issue": "P2-T060",
       "status": "Done",

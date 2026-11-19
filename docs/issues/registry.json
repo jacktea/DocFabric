@@ -3339,12 +3339,14 @@
       "phase": 3,
       "epic": "P3-E05",
       "title": "管理端组织设置：站点渲染器（Site Runtimes）管理与健康诊断",
-      "status": "Planned",
+      "status": "In Progress",
       "specification": "execution",
       "depends_on": [
         "P3-T020",
         "P2-T067"
       ],
+      "owner": "ZCode (Execution)",
+      "baseline": "codex/site-runtime-delivery@be8c0eb6a10346c9aec940b1837f1890a9d67a68",
       "path": "phase-3/P3-T023.md"
     },
     {
