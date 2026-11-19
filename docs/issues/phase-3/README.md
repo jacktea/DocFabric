@@ -61,6 +61,6 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T020](P3-T020.md)：站点运行时（`SiteRuntime`）与受管入口契约、迁移与 Core API（Stage A），Done / `self_review_passed`（自审；OpenAPI `0.72.0` / 187 操作、迁移 `0052` / 130 表、Core `SiteRuntime`/`SiteEntrypoint`/`resolve` 与异步失效推送）
 - [P3-T021](P3-T021.md)：`site-renderer` 升级为无状态多站点统一运行时与不可变缓存（Stage B-1），Done / `self_review_passed`（自审；默认 multi-site server、`/_healthz` 与令牌失效端点、2～5s 解析缓存、SHA-256 single-flight Public 物化与 `/_pub` immutable 资源、Restricted 零缓存、`mountPrefix` 贯通与 legacy `basePath` 兼容、fixture/export/private 回归）
 - [P3-T022](P3-T022.md)：读者端全链路同源网关与受限站点本地账号登录（Stage B-2），Done / `self_review_passed`（自审；`{mountPrefix}/_gateway/{search,analytics/*}` 服务端代理、`/_docfabric/follow|arrive` 原 Host/全路径透明转发与单次消费、受限 401 OIDC+本地账号双入口与多组织选择、会话 Cookie 回种与站内 `returnTo` 校验、managed 公开 HTML 零 `siteId`/`coreBaseUrl`；site-renderer 104 tests）
-- [P3-T023](P3-T023.md)：管理端组织设置：站点渲染器（Site Runtimes）管理与健康诊断（Stage C-1），Planned
+- [P3-T023](P3-T023.md)：管理端组织设置：站点渲染器（Site Runtimes）管理与健康诊断（Stage C-1），Done / `self_review_passed`（自审；组织导航「站点渲染器」路由、真实 Core `SiteRuntime` 服务（强 ETag/`If-Match`、`Idempotency-Key`、401/403/404/409/412/422/428 映射）、管理员新建/编辑/设默认/停用与 Core 侧一键探活、成员只读且双重隐藏 `internalUrl`、412 保留输入与确认重载、部署环境变量指引与离线 fixture；`apps/admin-web` lint 0 / 541 tests / build 0）
 - [P3-T024](P3-T024.md)：管理端站点域名入口配置与全链路「访问真实站点」直达闭环（Stage C-2），Planned
 - [P3-T025](P3-T025.md)：统一站点运行时全栈联合验收、本地工作流与文档收口（Stage D），Planned
