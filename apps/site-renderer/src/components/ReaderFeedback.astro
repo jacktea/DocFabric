@@ -6,10 +6,19 @@ import type { ReaderAnalyticsConfig } from "../lib/readerAnalytics";
 
 interface Props {
   config: ReaderAnalyticsConfig | null;
+  /** Site-internal manifest route; a mount prefix is not part of the route. */
+  route?: string | null;
+  /** Offline AirPLM demo (nothing is recorded) vs a live runtime without a
+   * feedback gateway yet (P3-T022 wires the same-origin gateway). */
+  demoMode?: boolean;
 }
 
-const { config } = Astro.props;
+const { config, route = null, demoMode = false } = Astro.props;
 const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
+const routeJson = JSON.stringify(route ?? "").replace(/</g, "\\u003c");
+const offlineCopy = demoMode
+  ? "演示模式不记录反馈"
+  : "当前运行模式未接入反馈服务";
 ---
 
 <div
@@ -73,6 +82,16 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
   data-reader-feedback-config
   set:html={configJson}
 />
+<script
+  type="application/json"
+  data-reader-feedback-route
+  set:html={routeJson}
+/>
+<script
+  type="application/json"
+  data-reader-feedback-offline
+  set:html={JSON.stringify(offlineCopy).replace(/</g, "\\u003c")}
+/>
 <script>
   import {
     cookieVisitorValue,
@@ -99,6 +118,11 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
   } catch {
     config = null;
   }
+  const offlineElement = document.querySelector<HTMLScriptElement>(
+    "[data-reader-feedback-offline]",
+  );
+  const offlineCopy =
+    offlineElement?.textContent?.trim() || "演示模式不记录反馈";
 
   if (root) {
     const helpful = root.querySelector<HTMLButtonElement>(
@@ -114,7 +138,10 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       "[data-feedback-not-helpful-count]",
     );
     const status = root.querySelector<HTMLElement>("[data-feedback-status]");
-    const route = window.location.pathname;
+    const routeElement = document.querySelector<HTMLScriptElement>(
+      "[data-reader-feedback-route]",
+    );
+    const route = routeElement?.textContent?.trim() || window.location.pathname;
 
     const storage = (() => {
       try {
@@ -143,7 +170,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
 
     if (!config) {
       setBusy(false);
-      if (status) status.textContent = "演示模式不记录反馈";
+      if (status) status.textContent = offlineCopy;
     } else {
       const storageKey = voteStorageKey(config.siteId, route, day);
       const sessionStore = (() => {

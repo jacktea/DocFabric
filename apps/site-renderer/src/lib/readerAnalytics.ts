@@ -7,8 +7,10 @@
 
 export interface ReaderAnalyticsConfig {
   siteId: string;
-  /** Empty means same-origin private SSR; otherwise the Core origin. */
+  /** Empty means same-origin SSR; otherwise the Core origin. */
   coreBaseUrl: string;
+  /** Managed entrypoint prefix for same-origin gateway calls (P3-T021). */
+  mountPrefix?: string;
 }
 
 export interface FeedbackTally {
@@ -27,7 +29,8 @@ export function analyticsApiUrl(
   suffix: string,
 ): string {
   const base = (config.coreBaseUrl ?? "").replace(/\/$/, "");
-  return `${base}/api/v1/public/sites/${config.siteId}/analytics/${suffix}`;
+  const mountPrefix = config.mountPrefix ?? "";
+  return `${mountPrefix}${base}/api/v1/public/sites/${config.siteId}/analytics/${suffix}`;
 }
 
 export function normalizeVisitorSession(

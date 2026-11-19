@@ -17,6 +17,7 @@ import {
   resolveDocumentRef,
   resolveSnippet,
 } from "../lib/loader";
+import { withMountPrefix } from "../lib/routes";
 
 interface Props {
   nodes: KDocNode[];
@@ -32,6 +33,7 @@ interface Props {
 const { nodes, manifest, bindings, source } = Astro.props;
 const links = Astro.props.links ?? source.links ?? new Map();
 const pointerPrefix = Astro.props.pointerPrefix ?? "";
+const mountPrefix = source.mountPrefix ?? "";
 
 // The published reader owns only data resolution: immutable manifest
 // bindings, digest-checked resources and frozen routes. Block structure,
@@ -81,16 +83,23 @@ const contextFor = (scope: Bindings): KdocRenderContext => ({
       binding,
       typeof attrs.blockId === "string" ? attrs.blockId : undefined,
     );
-    return target ? { href: target.route, title: target.title } : null;
+    return target
+      ? {
+          href: withMountPrefix(mountPrefix, target.route),
+          title: target.title,
+        }
+      : null;
   },
   // Reader V2: the renderer path already starts at the manifest pointer root,
   // so the resolver key is the absolute pointer it hands back.
   resolveCrossSite(pointer) {
     const link = links.get(pointer);
-    const prefix = source.managedPrefix ?? "";
     return link
       ? {
-          href: `${prefix}/_docfabric/follow/${link.handle}`,
+          href: withMountPrefix(
+            mountPrefix,
+            `/_docfabric/follow/${link.handle}`,
+          ),
           runCount: link.runCount,
         }
       : null;

@@ -31,15 +31,17 @@ import {
   validationStateLabel,
 } from "../lib/api";
 import "../styles/api.css";
+import { withMountPrefix } from "../lib/routes";
 
 interface Props {
   api: PublicationApi;
   payload: ApiPayload;
   manifest: PublicationManifest;
   indexRoute: string | null;
+  mountPrefix?: string;
 }
 
-const { api, payload, manifest, indexRoute } = Astro.props;
+const { api, payload, manifest, indexRoute, mountPrefix = "" } = Astro.props;
 const contract = payload.contract;
 const groups = operationGroups(contract, contract.operations);
 const usage = schemaUsage(contract);
@@ -100,7 +102,10 @@ const rootSecurity = contract.security;
     <p class="api-eyebrow">
       {siteName} · API 参考
       {indexRoute && (
-        <a class="api-catalog-link" href={indexRoute}>
+        <a
+          class="api-catalog-link"
+          href={withMountPrefix(mountPrefix, indexRoute)}
+        >
           全部 API 规范
         </a>
       )}

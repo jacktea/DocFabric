@@ -2,6 +2,7 @@
 import type { PublicationManifest, PublicationDocument } from "../types";
 import type { ReaderHeading } from "../lib/site";
 import { navSections, themeStyle } from "../lib/site";
+import { withMountPrefix } from "../lib/routes";
 import Header from "../components/Header.astro";
 import NavTree from "../components/NavTree.astro";
 import TOC from "../components/TOC.astro";
@@ -55,6 +56,7 @@ const {
 } = Astro.props;
 
 const siteName = manifest.site.name;
+const mountPrefix = source.mountPrefix ?? "";
 const pageTitle = currentRoute
   ? `${title} - ${siteName}`
   : `${siteName} 帮助中心`;
@@ -75,7 +77,11 @@ const analyticsConfig: ReaderAnalyticsConfig | null = disableAnalytics
         coreBaseUrl: remote.coreBaseUrl.replace(/\/api\/v1\/?$/, ""),
       }
     : source.mode === "private"
-      ? { siteId: manifest.site.siteId, coreBaseUrl: "" }
+      ? {
+          siteId: manifest.site.siteId,
+          coreBaseUrl: "",
+          mountPrefix,
+        }
       : null;
 const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
   /</g,
@@ -113,6 +119,7 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           manifest={manifest}
           currentLocale={currentLocale}
           currentRoute={currentRoute}
+          mountPrefix={mountPrefix}
           navId="reader-nav"
         />
       )}
@@ -152,6 +159,7 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
             manifest={manifest}
             currentLocale={currentLocale}
             currentRoute={currentRoute}
+            mountPrefix={mountPrefix}
           />
         </div>
       )}
@@ -176,7 +184,7 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           ) : (
             currentRoute && (
               <nav aria-label="面包屑" class="breadcrumbs">
-                <a href="/">帮助中心</a>
+                <a href={withMountPrefix(mountPrefix, "/")}>帮助中心</a>
                 {breadcrumbGroup && (
                   <>
                     <span class="separator">/</span>
@@ -204,7 +212,11 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           <slot />
 
           {currentDocument && !hideFeedback && (
-            <ReaderFeedback config={analyticsConfig} />
+            <ReaderFeedback
+              config={analyticsConfig}
+              route={currentRoute}
+              demoMode={source.mode === "fixture"}
+            />
           )}
         </div>
       </main>
@@ -365,6 +377,13 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
         set:html={analyticsConfigJson}
       />
     )}
+    {analyticsConfig && (
+      <script
+        type="application/json"
+        data-reader-route
+        set:html={JSON.stringify(currentRoute ?? "/").replace(/</g, "\\u003c")}
+      />
+    )}
     {analyticsConfig && <script>
       import {
         cookieVisitorValue,
@@ -401,8 +420,15 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
           sessionStore,
         });
         // PV counts one successful page load. The request is fire-and-forget
-        // and never blocks or alters the reader page on failure.
-        void reportPageView(config, window.location.pathname, session);
+        // and never blocks or alters the reader page on failure. The route is
+        // the Site-internal manifest route, so a mount-prefixed deployment
+        // still reports the same reader route as a root deployment.
+        const routeElement = document.querySelector<HTMLScriptElement>(
+          "[data-reader-route]",
+        );
+        const pageRoute =
+          routeElement?.textContent?.trim() || window.location.pathname;
+        void reportPageView(config, pageRoute, session);
       }
     </script>}
   </body>

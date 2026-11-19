@@ -1,4 +1,20 @@
+import type { APIContext, MiddlewareNext } from "astro";
 import { defineMiddleware } from "astro:middleware";
+import { managedPrefixFromEnv } from "./lib/loader";
+import {
+  PublicationMaterializer,
+  RuntimeResolver,
+  decodeResolvePath,
+  genericStatusResponse,
+  handleRendererControlRequest,
+  ifNoneMatchMatches,
+  materializedReaderSource,
+  normalizeRequestHost,
+  publicPageHeaders,
+  serveableEntrypoint,
+  servePublicResource,
+  type MaterializedPublication,
+} from "./lib/multiSiteCache";
 import {
   PrivateAccessError,
   checkPrivateEnvelope,
@@ -9,16 +25,19 @@ import {
   fetchPrivateResource,
   fetchPrivateSearch,
   isPrivateAnalyticsPath,
-  isPrivateMode,
   isPrivateSearchPath,
   privateReaderConfig,
+  privateReaderConfigForEntrypoint,
   privateReaderSource,
   privateResponseHeaders,
   publicationResourcePath,
   readerCredentialHeaders,
   type PrivateAnalyticsResult,
+  type PrivateReaderConfig,
   type PrivateSearchResult,
 } from "./lib/private";
+import { isRenderableReaderPath, stripMountPrefix } from "./lib/routes";
+import { multiSiteConfig, rendererMode } from "./lib/runtime";
 
 function isStaticAsset(pathname: string): boolean {
   return (
@@ -28,28 +47,97 @@ function isStaticAsset(pathname: string): boolean {
   );
 }
 
+/** Build output the adapter serves itself; no Site resolution is involved. */
+function isAstroAssetPath(pathname: string): boolean {
+  return pathname.startsWith("/_astro/") || pathname === "/favicon.ico";
+}
+
 function hasReaderCredential(request: Request): boolean {
   return Boolean(
     request.headers.get("cookie") || request.headers.get("authorization"),
   );
 }
 
-// Static exports keep their build-time pipeline: this middleware is inert
-// unless DOCFABRIC_SITE_MODE=private. In private mode every HTML request and
-// every /publication/ subresource is resolved against the live Active
-// Publication with the reader's own credential, never from a shared cache.
-export const onRequest = defineMiddleware(async (context, next) => {
-  if (!isPrivateMode()) return next();
-  const config = privateReaderConfig();
-  if (!config) return next();
+// P3-T021 mode dispatch: the static fixture/export builds have no runtime
+// middleware; legacy `DOCFABRIC_SITE_MODE=private` keeps the P7-T004 single
+// Site behavior, and the default multi-site server resolves every request
+// against Core.
+const mode = rendererMode();
+const multiSite =
+  mode === "multi-site"
+    ? (() => {
+        const config = multiSiteConfig();
+        return {
+          config,
+          resolver: new RuntimeResolver({
+            coreBaseUrl: config.coreBaseUrl,
+            rendererSecret: config.rendererSecret,
+            ttlMs: config.resolveTtlMs,
+          }),
+          materializer: new PublicationMaterializer({
+            coreBaseUrl: config.coreBaseUrl,
+            cacheRoot: config.cacheRoot,
+          }),
+        };
+      })()
+    : null;
 
+function withPrivateHeaders(response: Response): Response {
+  for (const [key, value] of Object.entries(privateResponseHeaders())) {
+    response.headers.set(key, value);
+  }
+  return response;
+}
+
+/** Public HTML answers are revalidated per request; the exact build identity
+ * plus the Site-internal path is the strong validator. */
+function decoratePublicResponse(
+  context: APIContext,
+  response: Response,
+  buildId: string,
+  innerPath: string,
+): Response {
+  const headers = publicPageHeaders(buildId, innerPath);
+  const etag = headers.etag;
+  if (ifNoneMatchMatches(context.request.headers.get("if-none-match"), etag)) {
+    return new Response(null, { status: 304, headers });
+  }
+  for (const [key, value] of Object.entries(headers)) {
+    response.headers.set(key, value);
+  }
+  response.headers.set("x-content-type-options", "nosniff");
+  return response;
+}
+
+/**
+ * Shared restricted-site request path (legacy private SSR and multi-site
+ * restricted Sites). The reader credential is only forwarded, every response
+ * is `no-store, private` + `Vary: Cookie, Authorization`, nothing is cached.
+ */
+async function handlePrivateRequest(
+  context: APIContext,
+  next: MiddlewareNext,
+  config: PrivateReaderConfig,
+  mountPrefix: string,
+): Promise<Response> {
+  if (isAstroAssetPath(context.url.pathname)) return next();
+  const innerPath = stripMountPrefix(mountPrefix, context.url.pathname);
+  if (innerPath === null) {
+    return new Response(denialHtml(404, config, context.url.toString()), {
+      status: 404,
+      headers: {
+        ...privateResponseHeaders(),
+        "content-type": "text/html; charset=utf-8",
+      },
+    });
+  }
   const credentials = readerCredentialHeaders(context.request);
   // P7-T005 same-origin search gateway: the reader page's browser fetch never
   // reaches Core directly, so the reader credential stays on this origin and
   // the Core answer (restricted 401/403 included) is proxied verbatim, no-store.
   if (
     context.request.method === "GET" &&
-    isPrivateSearchPath(context.url.pathname, config.siteId)
+    isPrivateSearchPath(innerPath, config.siteId)
   ) {
     let result: PrivateSearchResult;
     try {
@@ -78,7 +166,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // never cached.
   if (
     (context.request.method === "GET" || context.request.method === "POST") &&
-    isPrivateAnalyticsPath(context.url.pathname, config.siteId)
+    isPrivateAnalyticsPath(innerPath, config.siteId)
   ) {
     let result: PrivateAnalyticsResult;
     try {
@@ -104,7 +192,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       },
     );
   }
-  const resourcePath = publicationResourcePath(context.url.pathname);
+  const resourcePath = publicationResourcePath(innerPath);
   if (resourcePath) {
     const resource = await fetchPrivateResource(
       config,
@@ -134,17 +222,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   if (
     !["GET", "HEAD"].includes(context.request.method) ||
-    isStaticAsset(context.url.pathname)
+    isStaticAsset(innerPath)
   ) {
     return next();
   }
 
   try {
     const envelope = await fetchPrivatePublication(config, credentials);
-    const mode = checkPrivateEnvelope(config, envelope);
+    const accessMode = checkPrivateEnvelope(config, envelope);
     // Defense in depth: a restricted head must never render for a request that
     // carries no reader credential, even if a proxy mislabels the response.
-    if (mode === "restricted" && !hasReaderCredential(context.request)) {
+    if (accessMode === "restricted" && !hasReaderCredential(context.request)) {
       throw new PrivateAccessError(401);
     }
     const payloads = await fetchPrivatePayloads(
@@ -152,13 +240,25 @@ export const onRequest = defineMiddleware(async (context, next) => {
       credentials,
       envelope.manifest,
     );
-    context.locals.source = privateReaderSource(envelope, payloads);
+    context.locals.source = privateReaderSource(
+      envelope,
+      payloads,
+      mountPrefix,
+    );
     context.locals.privateMode = true;
-    const response = await next();
-    for (const [key, value] of Object.entries(privateResponseHeaders())) {
-      response.headers.set(key, value);
-    }
-    return response;
+    context.locals.multiSite = {
+      siteId: envelope.siteId,
+      mountPrefix,
+      accessMode: accessMode === "restricted" ? "restricted" : "public",
+      publicationId: envelope.publicationId,
+      buildId: envelope.buildId,
+      innerPath,
+    };
+    const response =
+      innerPath === context.url.pathname
+        ? await next()
+        : await next(`${innerPath}${context.url.search}`);
+    return withPrivateHeaders(response);
   } catch (error) {
     const status = error instanceof PrivateAccessError ? error.status : 503;
     return new Response(denialHtml(status, config, context.url.toString()), {
@@ -169,4 +269,196 @@ export const onRequest = defineMiddleware(async (context, next) => {
       },
     });
   }
+}
+
+function legacyPrivate(
+  context: APIContext,
+  next: MiddlewareNext,
+): Promise<Response> {
+  const control = handleRendererControlRequest(context.request, {
+    rendererSecret: process.env.DOCFABRIC_RENDERER_SECRET ?? "",
+    mode: "private",
+    resolver: null,
+    materializer: null,
+  });
+  return control.then((response) => {
+    if (response) return response;
+    // Re-render pass after the mount-prefix rewrite: the source is already
+    // request-scoped, so only headers remain to be applied.
+    if (context.locals.privateMode) {
+      return next().then(withPrivateHeaders);
+    }
+    const config = privateReaderConfig();
+    if (!config) return next();
+    return handlePrivateRequest(context, next, config, managedPrefixFromEnv());
+  });
+}
+
+async function multiSiteRequest(
+  context: APIContext,
+  next: MiddlewareNext,
+): Promise<Response> {
+  if (!multiSite) return next();
+  const control = await handleRendererControlRequest(context.request, {
+    rendererSecret: multiSite.config.rendererSecret,
+    mode: "multi-site",
+    resolver: multiSite.resolver,
+    materializer: multiSite.materializer,
+  });
+  if (control) return control;
+  if (isAstroAssetPath(context.url.pathname)) return next();
+
+  // A re-render pass may occur on some adapters/dev flows after the rewrite.
+  // It reuses the request-scoped source; decoration is idempotent.
+  const resolved = context.locals.multiSite;
+  if (resolved) {
+    const response = await next();
+    if (context.locals.privateMode || resolved.accessMode === "restricted") {
+      return withPrivateHeaders(response);
+    }
+    return decoratePublicResponse(
+      context,
+      response,
+      resolved.buildId,
+      resolved.innerPath,
+    );
+  }
+
+  const host = normalizeRequestHost(
+    context.request.headers.get("host") ?? context.url.host,
+  );
+  const resolvePath = decodeResolvePath(context.url.pathname);
+  if (!host || !resolvePath) return genericStatusResponse(404);
+
+  const resolution = await multiSite.resolver.resolve(host, resolvePath);
+  const entrypoint = serveableEntrypoint(resolution);
+  if (!entrypoint) return genericStatusResponse(404);
+
+  const innerPath = stripMountPrefix(entrypoint.mountPrefix, resolvePath);
+  if (innerPath === null) return genericStatusResponse(404);
+
+  // Published resources: Public serves exact verified bytes with long-lived
+  // immutable caching; Restricted proxies them with the reader credential.
+  if (innerPath.startsWith("/_pub/")) {
+    const rest = innerPath.slice("/_pub/".length);
+    const slash = rest.indexOf("/");
+    if (slash <= 0) return genericStatusResponse(404);
+    const requestedBuildId = rest.slice(0, slash);
+    let resourcePath: string;
+    try {
+      resourcePath = decodeURIComponent(rest.slice(slash + 1));
+    } catch {
+      return genericStatusResponse(404);
+    }
+    if (entrypoint.accessMode !== "public") {
+      if (
+        !entrypoint.activeBuildId ||
+        requestedBuildId !== entrypoint.activeBuildId
+      ) {
+        return genericStatusResponse(404);
+      }
+      const config = privateReaderConfigForEntrypoint(
+        multiSite.config.coreBaseUrl,
+        entrypoint.siteId,
+        entrypoint.organizationId,
+        entrypoint.canonicalBaseUrl,
+      );
+      const resource = await fetchPrivateResource(
+        config,
+        readerCredentialHeaders(context.request),
+        resourcePath,
+      );
+      if (resource.status !== 200) {
+        return new Response(
+          denialHtml(resource.status, config, context.url.toString()),
+          {
+            status: resource.status,
+            headers: {
+              ...privateResponseHeaders(),
+              "content-type": "text/html; charset=utf-8",
+            },
+          },
+        );
+      }
+      return new Response(new Uint8Array(resource.bytes), {
+        status: 200,
+        headers: {
+          ...privateResponseHeaders(),
+          "content-type": resource.mediaType || "application/octet-stream",
+          "content-length": String(resource.bytes.length),
+        },
+      });
+    }
+    return servePublicResource({
+      materializer: multiSite.materializer,
+      entrypoint,
+      requestedBuildId,
+      resourcePath,
+      ifNoneMatch: context.request.headers.get("if-none-match"),
+    });
+  }
+
+  if (context.request.method !== "GET" && context.request.method !== "HEAD") {
+    return genericStatusResponse(404);
+  }
+
+  if (entrypoint.accessMode === "restricted") {
+    return handlePrivateRequest(
+      context,
+      next,
+      privateReaderConfigForEntrypoint(
+        multiSite.config.coreBaseUrl,
+        entrypoint.siteId,
+        entrypoint.organizationId,
+        entrypoint.canonicalBaseUrl,
+      ),
+      entrypoint.mountPrefix,
+    );
+  }
+
+  // Public Sites materialize the exact (siteId, publicationId, buildId) head
+  // once and then serve verified immutable bytes.
+  const activePublicationId = entrypoint.activePublicationId;
+  const activeBuildId = entrypoint.activeBuildId;
+  if (!activePublicationId || !activeBuildId) {
+    return genericStatusResponse(404);
+  }
+  let publication: MaterializedPublication;
+  try {
+    publication = await multiSite.materializer.load(
+      entrypoint.siteId,
+      activePublicationId,
+      activeBuildId,
+    );
+  } catch {
+    return genericStatusResponse(503);
+  }
+  const source = materializedReaderSource(publication, entrypoint);
+  if (!isRenderableReaderPath(source, innerPath)) {
+    return genericStatusResponse(404);
+  }
+  context.locals.source = source;
+  context.locals.multiSite = {
+    siteId: entrypoint.siteId,
+    mountPrefix: entrypoint.mountPrefix,
+    accessMode: "public",
+    publicationId: publication.publicationId,
+    buildId: publication.buildId,
+    innerPath,
+  };
+  // `next(payload)` renders the Site-internal path; on the Node adapter it
+  // does not re-run this middleware, so decorate the response in this pass.
+  const response = await next(`${innerPath}${context.url.search}`);
+  return decoratePublicResponse(
+    context,
+    response,
+    publication.buildId,
+    innerPath,
+  );
+}
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  if (mode === "fixture" || mode === "export") return next();
+  if (mode === "private") return legacyPrivate(context, next);
+  return multiSiteRequest(context, next);
 });

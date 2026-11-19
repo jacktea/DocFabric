@@ -12,13 +12,15 @@ import {
   loadReaderSource,
   readerLinkMap,
 } from "../lib/loader";
-import { isPrivateMode, PrivateAccessError } from "../lib/private";
+import { PrivateAccessError } from "../lib/private";
 import {
   readerRouteProps,
   readerRoutes,
+  withMountPrefix,
   type FaqIndexProps,
   type ApiIndexProps,
 } from "../lib/routes";
+import { isStaticRendererMode } from "../lib/runtime";
 import { apiIndexRoute } from "../lib/api";
 import {
   breadcrumbLabel,
@@ -37,10 +39,11 @@ import ApiCatalog from "../components/ApiCatalog.astro";
 
 type Source = ReturnType<typeof loadReaderSource>;
 
-export const prerender = !isPrivateMode();
+export const prerender = isStaticRendererMode();
 
-// Public builds prerender every manifest route (P3-T010). Private SSR keeps
-// the same route derivation but resolves it per request from middleware.
+// Public static builds prerender every manifest route (P3-T010). Request-scoped
+// server rendering (P7-T004 private SSR and P3-T021 multi-site) keeps the same
+// route derivation but resolves it per request from middleware.
 export async function getStaticPaths() {
   const source = loadReaderSource();
   return readerRoutes(source).map((route) => ({
@@ -62,7 +65,9 @@ const source =
   Astro.locals.source ??
   (Astro.props as Partial<Props>).source ??
   loadReaderSource();
-const props: Props = isPrivateMode()
+const mountPrefix = source.mountPrefix ?? "";
+const requestScoped = Boolean(Astro.locals.source);
+const props: Props = requestScoped
   ? (() => {
       const resolved = readerRouteProps(source, Astro.params.slug);
       if (!resolved) throw new PrivateAccessError(404);
@@ -110,8 +115,11 @@ if (document) {
   apiPayload = loadApiPayload(source, api);
   const catalogRoute = apiIndexRoute(manifest, targetLocale);
   breadcrumbTrail = [
-    { label: "首页", href: "/" },
-    { label: "API 参考", href: catalogRoute ?? api.route },
+    { label: "首页", href: withMountPrefix(mountPrefix, "/") },
+    {
+      label: "API 参考",
+      href: withMountPrefix(mountPrefix, catalogRoute ?? api.route),
+    },
     { label: api.title },
   ];
 } else if (apiIndex) {
@@ -122,7 +130,10 @@ if (document) {
   catalogPayloads = apiIndex.entries.map((entry) =>
     loadApiPayload(source, entry),
   );
-  breadcrumbTrail = [{ label: "首页", href: "/" }, { label: "API 参考" }];
+  breadcrumbTrail = [
+    { label: "首页", href: withMountPrefix(mountPrefix, "/") },
+    { label: "API 参考" },
+  ];
 } else if (faq) {
   title = faq.title;
   route = faq.route;
@@ -174,6 +185,7 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
         payload: catalogPayloads[i],
       }))}
       manifest={manifest}
+      mountPrefix={mountPrefix}
     />
   ) : api && apiPayload ? (
     <ApiReference
@@ -181,6 +193,7 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
       payload={apiPayload}
       manifest={manifest}
       indexRoute={apiIndexRoute(manifest, targetLocale)}
+      mountPrefix={mountPrefix}
     />
   ) : faqIndex ? (
     <section class="faq-view" lang={actualLocale}>
@@ -295,7 +308,9 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
                       pointerPrefix="/answer"
                     />
                     <p class="faq-item-permalink">
-                      <a href={entry.route}>打开此问题的固定链接</a>
+                      <a href={withMountPrefix(mountPrefix, entry.route)}>
+                        打开此问题的固定链接
+                      </a>
                     </p>
                   </div>
                 </details>
@@ -343,7 +358,12 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
   ) : faq && faqPayload ? (
     <article class="faq-detail" lang={actualLocale}>
       <nav class="faq-detail-back" aria-label="返回 FAQ">
-        <a href={faqIndexRoute(manifest, targetLocale) ?? "/"}>
+        <a
+          href={withMountPrefix(
+            mountPrefix,
+            faqIndexRoute(manifest, targetLocale) ?? "/",
+          )}
+        >
           ← 返回常见问题
         </a>
       </nav>
@@ -406,7 +426,11 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
         <nav class="reader-prevnext" aria-label="上一篇与下一篇">
           <div class="prevnext-slot">
             {prev ? (
-              <a class="prevnext-link" href={prev.route} data-test="prev-link">
+              <a
+                class="prevnext-link"
+                href={withMountPrefix(mountPrefix, prev.route)}
+                data-test="prev-link"
+              >
                 <span class="prevnext-label">上一篇</span>
                 <span class="prevnext-title">{prev.label}</span>
               </a>
@@ -418,7 +442,11 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
           </div>
           <div class="prevnext-slot prevnext-right">
             {next ? (
-              <a class="prevnext-link" href={next.route} data-test="next-link">
+              <a
+                class="prevnext-link"
+                href={withMountPrefix(mountPrefix, next.route)}
+                data-test="next-link"
+              >
                 <span class="prevnext-label">下一篇</span>
                 <span class="prevnext-title">{next.label}</span>
               </a>

@@ -1,6 +1,7 @@
 ---
 import type { ApiPayload, PublicationApi, PublicationManifest } from "../types";
 import { validationStateLabel } from "../lib/api";
+import { withMountPrefix } from "../lib/routes";
 import "../styles/api.css";
 
 interface Entry {
@@ -12,9 +13,10 @@ interface Props {
   locale: string;
   entries: Entry[];
   manifest: PublicationManifest;
+  mountPrefix?: string;
 }
 
-const { locale, entries, manifest } = Astro.props;
+const { locale, entries, manifest, mountPrefix = "" } = Astro.props;
 const siteName = manifest.site.name;
 ---
 
@@ -41,7 +43,7 @@ const siteName = manifest.site.name;
       <article class="api-catalog-card">
         <header class="api-catalog-head">
           <h2>
-            <a href={api.route}>{api.title}</a>
+            <a href={withMountPrefix(mountPrefix, api.route)}>{api.title}</a>
           </h2>
           <span class="api-chip">API 版本 {api.apiVersion}</span>
           <span class="api-chip">OpenAPI {payload.openapiVersion}</span>
@@ -64,7 +66,10 @@ const siteName = manifest.site.name;
           <span class="api-meta-divider">·</span>
           {payload.contract.schemas.length} 个模型
         </p>
-        <a class="api-catalog-open" href={api.route}>
+        <a
+          class="api-catalog-open"
+          href={withMountPrefix(mountPrefix, api.route)}
+        >
           打开 API 参考 →
         </a>
       </article>

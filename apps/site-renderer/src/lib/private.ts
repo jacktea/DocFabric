@@ -7,6 +7,10 @@ import type {
   PublicationReaderLink,
 } from "../types";
 import type { ReaderSource } from "./loader";
+import { mountAssetPrefix } from "./routes.ts";
+
+/** Reader resource proxy prefix inside a Site (legacy + restricted runtime). */
+export const PRIVATE_RESOURCE_PREFIX = "/publication";
 
 // P7-T004 Private Site SSR (ADR-041). The runtime never queries Core drafts:
 // it re-reads the exact restricted activation head with the reader's own
@@ -50,6 +54,24 @@ export function privateReaderConfig(
     coreBaseUrl: coreBaseUrl.replace(/\/$/, ""),
     organizationId: env.DOCFABRIC_ORGANIZATION_ID || null,
     publicUrl: env.DOCFABRIC_PUBLIC_URL || null,
+  };
+}
+
+/**
+ * P3-T021 multi-site restricted context: the Site, Organization and canonical
+ * base URL come from the Core runtime resolution instead of process env.
+ */
+export function privateReaderConfigForEntrypoint(
+  coreBaseUrl: string,
+  siteId: string,
+  organizationId: string | null,
+  canonicalBaseUrl: string | null,
+): PrivateReaderConfig {
+  return {
+    siteId,
+    coreBaseUrl: coreBaseUrl.replace(/\/$/, ""),
+    organizationId: organizationId || null,
+    publicUrl: canonicalBaseUrl || null,
   };
 }
 
@@ -189,20 +211,20 @@ export async function fetchPrivatePayloads(
 export function privateReaderSource(
   envelope: PublicationEnvelope,
   payloads: Map<string, Buffer>,
+  mountPrefix: string = process.env.DOCFABRIC_MANAGED_PREFIX ?? "",
 ): ReaderSource {
   const links = new Map<string, PublicationReaderLink>();
   for (const link of envelope.links ?? []) links.set(link.pointer, link);
-  const managedPrefix = process.env.DOCFABRIC_MANAGED_PREFIX ?? "";
   return {
     mode: "private",
     manifest: envelope.manifest,
     effectiveTheme: envelope.effectiveTheme,
     publicationId: envelope.publicationId,
     buildId: envelope.buildId,
-    assetPrefix: "/publication/",
+    assetPrefix: mountAssetPrefix(mountPrefix, `${PRIVATE_RESOURCE_PREFIX}/`),
     payloads,
     links,
-    managedPrefix,
+    mountPrefix,
   };
 }
 

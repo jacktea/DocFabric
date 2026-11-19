@@ -25,6 +25,51 @@ Astro 读者端静态站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0
 5. **原型与布局对齐**：
    - 对齐读者端选定原型 `556b55bfc8d04c4eb12c7f54b39b5832`：三栏布局（左侧导航树、中央正文画布、右侧本页目录 TOC）、离线矢量品牌标识与面包屑。支持链接为外部配置链接，无后台编校入口或编辑 CTA 泄露。
 
+## P3-T021 统一多站点运行时（默认）
+
+自 P3-T021 起，本应用默认以**无状态多站点服务端运行时**运行（ADR-053）：一个
+进程按请求 `(Host, path)` 向 Core 解析站点与入口，无需为每个站点预设
+`DOCFABRIC_SITE_ID`。
+
+| 模式                               | 触发                                               | 所需配置                                                       | 输出                                            |
+| ---------------------------------- | -------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- |
+| **multi-site（默认）**             | 配置 Core 与内部密钥                               | `DOCFABRIC_CORE_URL` + `DOCFABRIC_RENDERER_SECRET`（≥16 字符） | `output: "server"` + `@astrojs/node` standalone |
+| **fixture 离线演示**               | `DOCFABRIC_RENDERER_MODE=fixture`（或未配置 Core） | 可选 `DOCFABRIC_FIXTURE=normal\|hide\|fallback`                | 静态 `dist/`                                    |
+| **export 单站静态导出**            | `DOCFABRIC_RENDERER_MODE=export`                   | 另需 `DOCFABRIC_SITE_ID`                                       | 静态 `dist/`                                    |
+| **private 单站 SSR（Transition）** | `DOCFABRIC_SITE_MODE=private`                      | `DOCFABRIC_SITE_ID` + `DOCFABRIC_CORE_URL`                     | 服务端 SSR                                      |
+
+> Transition 兼容：未显式设置 `DOCFABRIC_RENDERER_MODE` 时，显式传入
+> `DOCFABRIC_SITE_ID` 仍走既有单站导出/私有 SSR 路径，供
+> `scripts/site-reader-core.mjs` 等回归脚本使用。
+
+**内部端点**（仅在服务端模式存在）：
+
+- `GET /_healthz` → `200 {"status":"ok","mode":"multi-site","version":"0.72.0"}`（`Cache-Control: no-store`）；
+- `POST /_internal/invalidate` → 严格校验 `X-DocFabric-Renderer-Token`（与
+  `DOCFABRIC_RENDERER_SECRET` 常量时间比对，缺失/错误 401），按
+  `{"siteId":"...","buildId":"...","reason":"..."}` 清理路由解析缓存，成功 204。
+
+**请求期口径**：
+
+- 路由解析按 `(host, pathname)` 做 2～5 秒内存缓存（`DOCFABRIC_RENDERER_RESOLVE_TTL_MS`，
+  clamp 到 2000–5000）；未命中、停用、无激活 head 或路径不在挂载前缀内统一返回
+  同形通用 404，不泄露站点是否存在。
+- Public 站点按 `${siteId}:${activePublicationId}:${activeBuildId}` single-flight
+  物化到 `apps/site-renderer/.cache/docfabric-publications/${buildId}/`（可用
+  `DOCFABRIC_RENDERER_CACHE_DIR` 覆盖），逐资源校验 SHA-256 后写 `.verified`
+  标记；校验失败不落盘并返回通用 503。资源经
+  `{mountPrefix}/_pub/{buildId}/...` 以 `immutable` 强缓存提供，HTML 响应带
+  `ETag` 与 `must-revalidate`。
+- Restricted 站点绝不进入公共缓存：逐请求透传读者凭证、响应固定
+  `Cache-Control: no-store, private` 与 `Vary: Cookie, Authorization`。
+- 全站链接（首页、导航树、面包屑、上下篇、语言切换、搜索表单、FAQ/API 索引、
+  资源路径与跨站链接）统一经 `withMountPrefix` 拼接；历史非 `/`
+  `SiteDraft.basePath` 快照在路由匹配层兼容，不改写快照数据。
+
+本任务不改造 `/_gateway/search`、`/_gateway/analytics/*`、`/_docfabric/follow|arrive`
+透明代理与受限站点 401 本地账号登录表单（归 P3-T022）；这些路径在当前
+多站点公开站点上仍按通用 404 处理。
+
 ## P3-T010 真实发布模式（远程 Loader）
 
 默认模式仍为上述离线 AirPLM fixture 演示。设置环境变量后进入真实模式：

@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { mountAssetPrefix } from "./routes.ts";
 import type {
   PublicationManifest,
   AssetBinding,
@@ -191,8 +192,8 @@ export interface ReaderSource {
   payloads?: Map<string, Buffer>;
   /** Reader V2 opaque entries keyed by absolute manifest pointer. */
   links?: Map<string, PublicationReaderLink>;
-  /** Registered managed prefix on the source origin; empty at the root. */
-  managedPrefix?: string;
+  /** Managed entrypoint prefix the Site is mounted under (P3-T021). */
+  mountPrefix?: string;
 }
 
 /** Deployment-supplied managed prefix; it must match the entrypoint registry. */
@@ -227,7 +228,9 @@ export function remoteReaderConfig(
 ): RemoteReaderConfig | null {
   const siteId = env.DOCFABRIC_SITE_ID ?? "";
   const coreBaseUrl = env.DOCFABRIC_CORE_URL ?? "";
-  if (!siteId && !coreBaseUrl) return null;
+  // No single Site id means the default multi-site runtime: the public
+  // endpoints are chosen per request from the internal resolve contract.
+  if (!siteId) return null;
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(siteId) || !coreBaseUrl) {
     throw new Error(
       "DOCFABRIC_SITE_ID/DOCFABRIC_CORE_URL set incompletely; both are required for the real reader mode",
@@ -429,9 +432,9 @@ export function loadReaderSource(
       effectiveTheme: null,
       publicationId: manifest.publicationId,
       buildId: null,
-      assetPrefix: "/",
+      assetPrefix: mountAssetPrefix(managedPrefixFromEnv()),
       links: new Map(),
-      managedPrefix: managedPrefixFromEnv(),
+      mountPrefix: managedPrefixFromEnv(),
     };
   }
   const cachePath = remoteCachePath(config);
@@ -444,15 +447,16 @@ export function loadReaderSource(
     fs.readFileSync(cachePath, "utf8"),
   ) as PublicationEnvelope;
   checkEnvelope(config, envelope);
+  const mountPrefix = managedPrefixFromEnv();
   return {
     mode: "remote",
     manifest: envelope.manifest,
     effectiveTheme: envelope.effectiveTheme,
     publicationId: envelope.publicationId,
     buildId: envelope.buildId,
-    assetPrefix: `/${REMOTE_SYNC_DIR}/`,
+    assetPrefix: mountAssetPrefix(mountPrefix, `/${REMOTE_SYNC_DIR}/`),
     links: readerLinkMap(envelope.links),
-    managedPrefix: managedPrefixFromEnv(),
+    mountPrefix,
   };
 }
 

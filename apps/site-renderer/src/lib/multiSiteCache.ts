@@ -1,0 +1,1014 @@
+// P3-T021 multi-site runtime core (ADR-053 §2–§4, spec §4.2–§4.4).
+//
+// Two independent pieces live here:
+//   1. a short-lived (host, path) → entrypoint resolution cache backed by the
+//      internal Core `GET /api/v1/internal/runtime/resolve` contract, and
+//   2. an immutable per-build materialization cache for Public Sites keyed by
+//      (siteId, activePublicationId, activeBuildId), with single-flight
+//      concurrency merging and a full SHA-256 verification chain.
+//
+// Nothing in this module talks to PostgreSQL/RustFS/Meilisearch, and nothing
+// here caches restricted content: restricted Sites stay on the live
+// per-request credential path in `private.ts`/`middleware.ts`.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import type {
+  PublicationApi,
+  PublicationFaq,
+  PublicationManifest,
+  PublicationReaderLink,
+  ThemeTokens,
+} from "../types";
+import type { ReaderSource } from "./loader.ts";
+import { readerLinkMap } from "./loader.ts";
+import { mountAssetPrefix, normalizeMountPrefix } from "./routes.ts";
+import { RENDERER_VERSION, type RendererMode } from "./runtime.ts";
+
+/** Internal runtime resolution contract (OpenAPI 0.72.0). */
+export interface RuntimeEntrypoint {
+  entrypointId: string;
+  siteId: string;
+  organizationId: string;
+  mountPrefix: string;
+  servingState: string;
+  accessMode: "public" | "restricted";
+  activePublicationId: string | null;
+  activeBuildId: string | null;
+  canonicalBaseUrl: string;
+}
+
+export type RuntimeResolution =
+  { available: true; entrypoint: RuntimeEntrypoint } | { available: false };
+
+export interface RuntimeResolverOptions {
+  coreBaseUrl: string;
+  rendererSecret: string;
+  ttlMs: number;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+  requestTimeoutMs?: number;
+}
+
+/** Normalize and validate the Host header the same way Core does. */
+export function normalizeRequestHost(
+  value: string | null | undefined,
+): string | null {
+  const host = (value ?? "").trim().toLowerCase();
+  if (host.length === 0 || host.length > 255) return null;
+  if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$/.test(host)) return null;
+  if (host.includes("..")) return null;
+  return host;
+}
+
+/**
+ * Decode a request pathname for the internal resolve call. Core rejects raw
+ * percent escapes, traversal segments and control characters, so undecodable
+ * or unsafe paths fail closed with the generic 404.
+ */
+export function decodeResolvePath(pathname: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURI(pathname);
+  } catch {
+    return null;
+  }
+  if (!decoded.startsWith("/") || decoded.length > 1024) return null;
+  if (/[%?#\\]/.test(decoded)) return null;
+  for (const char of decoded) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code <= 0x20 || code === 0x7f) return null;
+  }
+  for (const segment of decoded.split("/")) {
+    if (segment === "." || segment === "..") return null;
+  }
+  return decoded;
+}
+
+function parseResolution(payload: unknown): RuntimeResolution {
+  if (!payload || typeof payload !== "object") return { available: false };
+  const record = payload as Record<string, unknown>;
+  if (record.matched !== true) return { available: false };
+  const accessMode = record.accessMode;
+  if (accessMode !== "public" && accessMode !== "restricted") {
+    return { available: false };
+  }
+  for (const key of [
+    "entrypointId",
+    "siteId",
+    "organizationId",
+    "servingState",
+    "canonicalBaseUrl",
+  ] as const) {
+    if (typeof record[key] !== "string" || record[key] === "") {
+      return { available: false };
+    }
+  }
+  if (typeof record.mountPrefix !== "string") return { available: false };
+  let mountPrefix: string;
+  try {
+    mountPrefix = normalizeMountPrefix(record.mountPrefix as string);
+  } catch {
+    return { available: false };
+  }
+  const idOrNull = (value: unknown): string | null | undefined => {
+    if (value === null) return null;
+    if (typeof value === "string" && value.length > 0) return value;
+    return undefined;
+  };
+  const activePublicationId = idOrNull(record.activePublicationId);
+  const activeBuildId = idOrNull(record.activeBuildId);
+  if (activePublicationId === undefined || activeBuildId === undefined) {
+    return { available: false };
+  }
+  return {
+    available: true,
+    entrypoint: {
+      entrypointId: record.entrypointId as string,
+      siteId: record.siteId as string,
+      organizationId: record.organizationId as string,
+      mountPrefix,
+      servingState: record.servingState as string,
+      accessMode,
+      activePublicationId,
+      activeBuildId,
+      canonicalBaseUrl: record.canonicalBaseUrl as string,
+    },
+  };
+}
+
+/** Only a serving Site with an exact active head can be rendered. */
+export function serveableEntrypoint(
+  resolution: RuntimeResolution,
+): RuntimeEntrypoint | null {
+  if (!resolution.available) return null;
+  const entrypoint = resolution.entrypoint;
+  if (entrypoint.servingState !== "serving") return null;
+  if (!entrypoint.activePublicationId || !entrypoint.activeBuildId) return null;
+  return entrypoint;
+}
+
+/**
+ * 2–5s routing cache. Positive and negative answers share the same short TTL;
+ * `/_internal/invalidate` from Core evicts a Site (or build) immediately.
+ */
+export class RuntimeResolver {
+  private readonly coreBaseUrl: string;
+  private readonly rendererSecret: string;
+  private readonly ttlMs: number;
+  private readonly fetchImpl: typeof fetch;
+  private readonly now: () => number;
+  private readonly requestTimeoutMs: number;
+  private readonly entries = new Map<
+    string,
+    { expiresAt: number; value: RuntimeResolution }
+  >();
+
+  constructor(options: RuntimeResolverOptions) {
+    this.coreBaseUrl = options.coreBaseUrl.replace(/\/+$/, "");
+    this.rendererSecret = options.rendererSecret;
+    this.ttlMs = options.ttlMs;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.now = options.now ?? (() => Date.now());
+    this.requestTimeoutMs = options.requestTimeoutMs ?? 3_000;
+  }
+
+  async resolve(host: string, requestPath: string): Promise<RuntimeResolution> {
+    const key = `${host}\u0000${requestPath}`;
+    const cached = this.entries.get(key);
+    if (cached && cached.expiresAt > this.now()) return cached.value;
+
+    let value: RuntimeResolution = { available: false };
+    try {
+      const url = new URL(`${this.coreBaseUrl}/internal/runtime/resolve`);
+      url.searchParams.set("host", host);
+      url.searchParams.set("path", requestPath);
+      const response = await this.fetchImpl(url, {
+        headers: {
+          accept: "application/json",
+          "x-docfabric-renderer-token": this.rendererSecret,
+        },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(this.requestTimeoutMs),
+      });
+      if (response.status === 200) {
+        value = parseResolution(await response.json());
+      }
+    } catch {
+      // Fail closed: an unreachable/invalid Core never leaks a Site or serves
+      // stale routing. The request answers the same generic 404.
+      value = { available: false };
+    }
+    this.entries.set(key, { expiresAt: this.now() + this.ttlMs, value });
+    return value;
+  }
+
+  /** Evict routing entries for one Site and/or one build id. */
+  invalidate(options: { siteId?: string; buildId?: string }): number {
+    let removed = 0;
+    for (const [key, entry] of this.entries) {
+      if (!entry.value.available) continue;
+      const entrypoint = entry.value.entrypoint;
+      const siteMatch = Boolean(
+        options.siteId && entrypoint.siteId === options.siteId,
+      );
+      const buildMatch = Boolean(
+        options.buildId && entrypoint.activeBuildId === options.buildId,
+      );
+      if (siteMatch || buildMatch) {
+        this.entries.delete(key);
+        removed += 1;
+      }
+    }
+    return removed;
+  }
+
+  clear(): void {
+    this.entries.clear();
+  }
+
+  get size(): number {
+    return this.entries.size;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Immutable Public publication materialization.
+
+export class PublicationMaterializationError extends Error {
+  readonly status = 503;
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+export interface MaterializedResource {
+  sha256: string;
+  mediaType: string;
+}
+
+export interface MaterializedPublication {
+  siteId: string;
+  publicationId: string;
+  buildId: string;
+  manifest: PublicationManifest;
+  effectiveTheme: ThemeTokens;
+  links: PublicationReaderLink[];
+  /** Verified payload bytes keyed by manifest resource path. */
+  payloads: Map<string, Buffer>;
+  /** All digest-verified resource metadata (assets, FAQ and API payloads). */
+  resources: Map<string, MaterializedResource>;
+  /** Immutable cache directory holding the build's exact verified bytes. */
+  directory: string;
+}
+
+interface PublicationEnvelope {
+  siteId: string;
+  publicationId: string;
+  buildId: string;
+  manifest: PublicationManifest;
+  effectiveTheme: ThemeTokens;
+  links?: PublicationReaderLink[];
+}
+
+interface PinnedResource {
+  path: string;
+  sha256: string;
+  mediaType: string;
+}
+
+interface VerifiedMarker {
+  siteId: string;
+  publicationId: string;
+  buildId: string;
+  verifiedAt: string;
+  resources: Array<{ path: string; sha256: string; mediaType: string }>;
+}
+
+const RESOURCE_PATH_PATTERN =
+  /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*\.[A-Za-z0-9]+$/;
+const BUILD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+const THEME_KEYS = [
+  "brandPrimary",
+  "pageBackground",
+  "bodyText",
+  "bodyLink",
+  "sidebarBackground",
+  "mutedText",
+  "borderDivider",
+  "containerBackground",
+] as const;
+
+function safeResourcePath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  if (value.length > 512 || !RESOURCE_PATH_PATTERN.test(value)) return null;
+  if (value.includes("..")) return null;
+  return value;
+}
+
+function assertPublicEnvelope(
+  siteId: string,
+  publicationId: string,
+  buildId: string,
+  envelope: PublicationEnvelope,
+): void {
+  const fail = (message: string): never => {
+    throw new PublicationMaterializationError(
+      `Public publication rejected: ${message}`,
+    );
+  };
+  if (!envelope || typeof envelope !== "object") fail("missing envelope");
+  if (envelope.siteId !== siteId) fail("site mismatch");
+  if (envelope.publicationId !== publicationId) fail("publication id mismatch");
+  if (envelope.buildId !== buildId) fail("build id mismatch");
+  const manifest = envelope.manifest;
+  if (!manifest) fail("missing manifest");
+  if (manifest.schema !== "publication" || manifest.version !== 1) {
+    fail("schema/version");
+  }
+  if (manifest.publicationId !== publicationId) fail("manifest publication id");
+  if (manifest.site?.siteId !== siteId) fail("manifest site mismatch");
+  if (manifest.site?.access?.mode !== "public")
+    fail("access mode is not public");
+  if (
+    !Array.isArray(manifest.documents) ||
+    !Array.isArray(manifest.assets) ||
+    !Array.isArray(manifest.faqs) ||
+    !Array.isArray(manifest.apis) ||
+    !Array.isArray(manifest.snippets)
+  ) {
+    fail("missing documents/assets/faqs/apis/snippets arrays");
+  }
+  const theme = envelope.effectiveTheme;
+  if (!theme || typeof theme !== "object") fail("missing effective theme");
+  for (const key of THEME_KEYS) {
+    if (typeof theme[key] !== "string" || theme[key] === "") {
+      fail(`effective theme is missing ${key}`);
+    }
+  }
+  if (envelope.links !== undefined && !Array.isArray(envelope.links)) {
+    fail("malformed reader links");
+  }
+}
+
+function pinnedResources(manifest: PublicationManifest): PinnedResource[] {
+  const pinned = new Map<string, PinnedResource>();
+  const add = (
+    candidate: { path: string; sha256: string; mediaType: string } | undefined,
+  ): void => {
+    if (!candidate) {
+      throw new PublicationMaterializationError(
+        "Publication pin is missing a resource reference",
+      );
+    }
+    const safePath = safeResourcePath(candidate.path);
+    if (!safePath || !/^[a-f0-9]{64}$/.test(candidate.sha256)) {
+      throw new PublicationMaterializationError(
+        "Publication pin has an unsafe resource path or digest",
+      );
+    }
+    const existing = pinned.get(safePath);
+    if (existing && existing.sha256 !== candidate.sha256) {
+      throw new PublicationMaterializationError(
+        "Publication reuses one resource path with different digests",
+      );
+    }
+    pinned.set(safePath, {
+      path: safePath,
+      sha256: candidate.sha256,
+      mediaType:
+        typeof candidate.mediaType === "string" && candidate.mediaType !== ""
+          ? candidate.mediaType
+          : "application/octet-stream",
+    });
+  };
+  for (const asset of manifest.assets) add(asset?.resource);
+  for (const faq of manifest.faqs as PublicationFaq[]) add(faq?.payload);
+  for (const api of manifest.apis as PublicationApi[]) add(api?.payload);
+  return [...pinned.values()];
+}
+
+export interface PublicationMaterializerOptions {
+  coreBaseUrl: string;
+  cacheRoot: string;
+  fetchImpl?: typeof fetch;
+  requestTimeoutMs?: number;
+}
+
+export class PublicationMaterializer {
+  private readonly coreBaseUrl: string;
+  private readonly cacheRoot: string;
+  private readonly fetchImpl: typeof fetch;
+  private readonly requestTimeoutMs: number;
+  private readonly inflight = new Map<
+    string,
+    Promise<MaterializedPublication>
+  >();
+  private readonly memory = new Map<string, MaterializedPublication>();
+
+  constructor(options: PublicationMaterializerOptions) {
+    this.coreBaseUrl = options.coreBaseUrl.replace(/\/+$/, "");
+    this.cacheRoot = options.cacheRoot;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.requestTimeoutMs = options.requestTimeoutMs ?? 10_000;
+  }
+
+  directoryFor(buildId: string): string {
+    return path.join(this.cacheRoot, buildId);
+  }
+
+  /**
+   * Load (or materialize) the exact active head. Concurrent cold requests for
+   * the same (siteId, publicationId, buildId) share one materialization.
+   */
+  async load(
+    siteId: string,
+    publicationId: string,
+    buildId: string,
+  ): Promise<MaterializedPublication> {
+    const memory = this.memory.get(buildId);
+    if (
+      memory &&
+      memory.siteId === siteId &&
+      memory.publicationId === publicationId
+    ) {
+      return memory;
+    }
+    const key = `${siteId}\u0000${publicationId}\u0000${buildId}`;
+    let flight = this.inflight.get(key);
+    if (!flight) {
+      flight = this.loadUncached(siteId, publicationId, buildId).finally(() =>
+        this.inflight.delete(key),
+      );
+      this.inflight.set(key, flight);
+    }
+    return flight;
+  }
+
+  private async loadUncached(
+    siteId: string,
+    publicationId: string,
+    buildId: string,
+  ): Promise<MaterializedPublication> {
+    const verified = this.readVerifiedBuild(siteId, buildId);
+    if (verified && verified.publicationId === publicationId) {
+      this.memory.set(buildId, verified);
+      return verified;
+    }
+    const materialized = await this.materializeFromCore(
+      siteId,
+      publicationId,
+      buildId,
+    );
+    this.memory.set(buildId, materialized);
+    return materialized;
+  }
+
+  /**
+   * Serve an older build's immutable bytes for a known Site without asking
+   * Core for its (now possibly different) active head. Unknown builds answer
+   * null so the caller can return the generic 404.
+   */
+  loadVerifiedBuild(
+    siteId: string,
+    buildId: string,
+  ): MaterializedPublication | null {
+    const memory = this.memory.get(buildId);
+    if (memory && memory.siteId === siteId) return memory;
+    const verified = this.readVerifiedBuild(siteId, buildId);
+    if (verified) this.memory.set(buildId, verified);
+    return verified;
+  }
+
+  /** Drop in-process state for one build; the immutable bytes stay on disk. */
+  invalidateBuild(buildId: string): void {
+    this.memory.delete(buildId);
+  }
+
+  clear(): void {
+    this.memory.clear();
+  }
+
+  private readVerifiedBuild(
+    siteId: string,
+    buildId: string,
+  ): MaterializedPublication | null {
+    if (!BUILD_ID_PATTERN.test(buildId)) return null;
+    const directory = this.directoryFor(buildId);
+    const markerPath = path.join(directory, ".verified");
+    const envelopePath = path.join(directory, "envelope.json");
+    if (!fs.existsSync(markerPath) || !fs.existsSync(envelopePath)) {
+      return null;
+    }
+    try {
+      const marker = JSON.parse(
+        fs.readFileSync(markerPath, "utf8"),
+      ) as VerifiedMarker;
+      if (
+        marker.siteId !== siteId ||
+        marker.buildId !== buildId ||
+        typeof marker.publicationId !== "string" ||
+        !Array.isArray(marker.resources)
+      ) {
+        throw new Error("cache marker does not belong to this Site/build");
+      }
+      const envelope = JSON.parse(
+        fs.readFileSync(envelopePath, "utf8"),
+      ) as PublicationEnvelope;
+      assertPublicEnvelope(siteId, marker.publicationId, buildId, envelope);
+      const resources = new Map<string, MaterializedResource>();
+      const payloads = new Map<string, Buffer>();
+      const pinned = pinnedResources(envelope.manifest);
+      const byPath = new Map(pinned.map((entry) => [entry.path, entry]));
+      for (const entry of marker.resources) {
+        const safePath =
+          typeof entry?.path === "string" && entry.path.includes("..")
+            ? null
+            : safeResourcePath(entry?.path);
+        if (!safePath || typeof entry.sha256 !== "string") {
+          throw new Error("cache marker has an unsafe resource entry");
+        }
+        const pinnedResource = byPath.get(safePath);
+        if (!pinnedResource || pinnedResource.sha256 !== entry.sha256) {
+          throw new Error("cache marker does not match the frozen manifest");
+        }
+        const filePath = path.join(directory, safePath);
+        const bytes = fs.readFileSync(filePath);
+        const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+        if (actual !== entry.sha256) {
+          throw new Error(`cached resource digest mismatch for ${safePath}`);
+        }
+        resources.set(safePath, {
+          sha256: entry.sha256,
+          mediaType: entry.mediaType,
+        });
+        payloads.set(safePath, bytes);
+      }
+      if (resources.size !== byPath.size) {
+        throw new Error("cache is missing pinned resources");
+      }
+      return {
+        siteId,
+        publicationId: marker.publicationId,
+        buildId,
+        manifest: envelope.manifest,
+        effectiveTheme: envelope.effectiveTheme,
+        links: envelope.links ?? [],
+        payloads,
+        resources,
+        directory,
+      };
+    } catch {
+      // A corrupted/foreign cache is never served: drop it and re-materialize
+      // from the live activation head.
+      try {
+        fs.rmSync(directory, { recursive: true, force: true });
+      } catch {
+        // Best effort; the next cold request will retry materialization.
+      }
+      return null;
+    }
+  }
+
+  private async fetchEnvelope(siteId: string): Promise<PublicationEnvelope> {
+    const url = new URL(
+      `${this.coreBaseUrl}/public/sites/${siteId}/publication`,
+    );
+    let response: Response;
+    try {
+      response = await this.fetchImpl(url, {
+        headers: { accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(this.requestTimeoutMs),
+      });
+    } catch {
+      throw new PublicationMaterializationError(
+        "public publication read failed",
+      );
+    }
+    if (!response.ok) {
+      throw new PublicationMaterializationError(
+        `public publication read failed: HTTP ${response.status}`,
+      );
+    }
+    try {
+      return (await response.json()) as PublicationEnvelope;
+    } catch {
+      throw new PublicationMaterializationError(
+        "public publication payload is not JSON",
+      );
+    }
+  }
+
+  private async fetchPinnedResource(
+    siteId: string,
+    pin: PinnedResource,
+  ): Promise<Buffer> {
+    const url = new URL(
+      `${this.coreBaseUrl}/public/sites/${siteId}/publication/resources`,
+    );
+    url.searchParams.set("path", pin.path);
+    let response: Response;
+    try {
+      response = await this.fetchImpl(url, {
+        headers: { accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(this.requestTimeoutMs),
+      });
+    } catch {
+      throw new PublicationMaterializationError(
+        `public resource read failed for ${pin.path}`,
+      );
+    }
+    if (!response.ok) {
+      throw new PublicationMaterializationError(
+        `public resource read failed: HTTP ${response.status} for ${pin.path}`,
+      );
+    }
+    let content: { sha256?: unknown; content?: unknown };
+    try {
+      content = (await response.json()) as {
+        sha256?: unknown;
+        content?: unknown;
+      };
+    } catch {
+      throw new PublicationMaterializationError(
+        `public resource payload is not JSON for ${pin.path}`,
+      );
+    }
+    if (typeof content.content !== "string") {
+      throw new PublicationMaterializationError(
+        `public resource payload is malformed for ${pin.path}`,
+      );
+    }
+    const bytes = Buffer.from(content.content, "base64");
+    const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (actual !== pin.sha256 || actual !== content.sha256) {
+      throw new PublicationMaterializationError(
+        `resource digest mismatch for ${pin.path}`,
+      );
+    }
+    return bytes;
+  }
+
+  private async materializeFromCore(
+    siteId: string,
+    publicationId: string,
+    buildId: string,
+  ): Promise<MaterializedPublication> {
+    if (!BUILD_ID_PATTERN.test(buildId)) {
+      throw new PublicationMaterializationError("invalid build id");
+    }
+    const envelope = this.fetchEnvelope(siteId);
+    const fetched = await envelope;
+    assertPublicEnvelope(siteId, publicationId, buildId, fetched);
+    const pinned = pinnedResources(fetched.manifest);
+    const bytesByPath = new Map<string, Buffer>();
+    for (const pin of pinned) {
+      bytesByPath.set(pin.path, await this.fetchPinnedResource(siteId, pin));
+    }
+
+    const directory = this.directoryFor(buildId);
+    const temporary = path.join(
+      this.cacheRoot,
+      `.tmp-${buildId}-${process.pid}-${crypto.randomBytes(6).toString("hex")}`,
+    );
+    fs.mkdirSync(temporary, { recursive: true });
+    try {
+      fs.writeFileSync(
+        path.join(temporary, "envelope.json"),
+        JSON.stringify(fetched),
+      );
+      for (const [resourcePath, bytes] of bytesByPath) {
+        const destination = path.join(temporary, resourcePath);
+        fs.mkdirSync(path.dirname(destination), { recursive: true });
+        fs.writeFileSync(destination, bytes);
+      }
+      const marker: VerifiedMarker = {
+        siteId,
+        publicationId,
+        buildId,
+        verifiedAt: new Date().toISOString(),
+        resources: pinned.map((pin) => ({
+          path: pin.path,
+          sha256: pin.sha256,
+          mediaType: pin.mediaType,
+        })),
+      };
+      // `.verified` is written last, so a crashed materialization can never be
+      // mistaken for a cache hit by another process.
+      fs.writeFileSync(
+        path.join(temporary, ".verified"),
+        JSON.stringify(marker),
+      );
+      fs.mkdirSync(this.cacheRoot, { recursive: true });
+      if (fs.existsSync(directory)) {
+        fs.rmSync(temporary, { recursive: true, force: true });
+        const existing = this.readVerifiedBuild(siteId, buildId);
+        if (existing) return existing;
+        throw new PublicationMaterializationError(
+          "immutable cache directory is not readable",
+        );
+      } else {
+        fs.renameSync(temporary, directory);
+      }
+    } catch (error) {
+      fs.rmSync(temporary, { recursive: true, force: true });
+      throw error;
+    }
+
+    const resources = new Map<string, MaterializedResource>();
+    for (const pin of pinned) {
+      resources.set(pin.path, {
+        sha256: pin.sha256,
+        mediaType: pin.mediaType,
+      });
+    }
+    return {
+      siteId,
+      publicationId,
+      buildId,
+      manifest: fetched.manifest,
+      effectiveTheme: fetched.effectiveTheme,
+      links: fetched.links ?? [],
+      payloads: bytesByPath,
+      resources,
+      directory,
+    };
+  }
+}
+
+/** Build the reader source for one materialized Public head (spec §4.3). */
+export function materializedReaderSource(
+  publication: MaterializedPublication,
+  entrypoint: RuntimeEntrypoint,
+): ReaderSource {
+  return {
+    mode: "remote",
+    manifest: publication.manifest,
+    effectiveTheme: publication.effectiveTheme,
+    publicationId: publication.publicationId,
+    buildId: publication.buildId,
+    assetPrefix: mountAssetPrefix(
+      entrypoint.mountPrefix,
+      `/_pub/${publication.buildId}/`,
+    ),
+    payloads: publication.payloads,
+    links: readerLinkMap(publication.links),
+    mountPrefix: entrypoint.mountPrefix,
+  };
+}
+
+/** Long-lived immutable serving of one verified resource. */
+export interface PublicResourceRequest {
+  materializer: PublicationMaterializer;
+  entrypoint: RuntimeEntrypoint;
+  requestedBuildId: string;
+  resourcePath: string;
+  ifNoneMatch?: string | null;
+}
+
+export async function servePublicResource(
+  request: PublicResourceRequest,
+): Promise<Response> {
+  const { materializer, entrypoint, requestedBuildId, resourcePath } = request;
+  if (!BUILD_ID_PATTERN.test(requestedBuildId)) {
+    return genericStatusResponse(404);
+  }
+  if (
+    !RESOURCE_PATH_PATTERN.test(resourcePath) ||
+    resourcePath.includes("..")
+  ) {
+    return genericStatusResponse(404);
+  }
+  let publication: MaterializedPublication | null;
+  const activePublicationId = entrypoint.activePublicationId;
+  const activeBuildId = entrypoint.activeBuildId;
+  if (
+    activePublicationId &&
+    activeBuildId &&
+    requestedBuildId === activeBuildId
+  ) {
+    try {
+      publication = await materializer.load(
+        entrypoint.siteId,
+        activePublicationId,
+        activeBuildId,
+      );
+    } catch {
+      return genericStatusResponse(503);
+    }
+  } else {
+    publication = materializer.loadVerifiedBuild(
+      entrypoint.siteId,
+      requestedBuildId,
+    );
+  }
+  if (!publication) return genericStatusResponse(404);
+  const resource = publication.resources.get(resourcePath);
+  if (!resource) return genericStatusResponse(404);
+  let bytes: Buffer;
+  try {
+    bytes = fs.readFileSync(path.join(publication.directory, resourcePath));
+  } catch {
+    return genericStatusResponse(503);
+  }
+  const actual = crypto.createHash("sha256").update(bytes).digest("hex");
+  if (actual !== resource.sha256) return genericStatusResponse(503);
+  const etag = `"${resource.sha256}"`;
+  if (ifNoneMatchMatches(request.ifNoneMatch ?? null, etag)) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        etag,
+        "cache-control": "public, max-age=31536000, immutable",
+      },
+    });
+  }
+  return new Response(new Uint8Array(bytes), {
+    status: 200,
+    headers: {
+      etag,
+      "cache-control": "public, max-age=31536000, immutable",
+      "content-type": resource.mediaType,
+      "content-length": String(bytes.length),
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+/** Strong validator comparison for `If-None-Match`. */
+export function ifNoneMatchMatches(
+  header: string | null,
+  etag: string,
+): boolean {
+  if (!header) return false;
+  return header
+    .split(",")
+    .map((value) => value.trim())
+    .some((value) => value === etag || value === "*" || value === `W/${etag}`);
+}
+
+/** Page-level immutable-head validator: same build, same Site-internal path. */
+export function publicPageHeaders(
+  buildId: string,
+  innerPath: string,
+): {
+  etag: string;
+  "cache-control": string;
+} {
+  return {
+    etag: `"${buildId}:${innerPath}"`,
+    "cache-control": "public, max-age=0, must-revalidate",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Internal probe + invalidation endpoints and generic, content-free failures.
+
+export function verifyRendererToken(
+  provided: string | null | undefined,
+  expected: string,
+): boolean {
+  if (!provided || expected.length === 0) return false;
+  // Hash first so the comparison is constant-time regardless of length and
+  // never leaks the configured secret's length through timing.
+  const left = crypto.createHash("sha256").update(provided).digest();
+  const right = crypto.createHash("sha256").update(expected).digest();
+  return crypto.timingSafeEqual(left, right);
+}
+
+export interface RendererControlOptions {
+  rendererSecret: string;
+  mode?: RendererMode;
+  resolver?: RuntimeResolver | null;
+  materializer?: PublicationMaterializer | null;
+}
+
+function jsonResponse(status: number, payload: unknown): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+/**
+ * `GET /_healthz` and `POST /_internal/invalidate` (spec §4.2).
+ * Returns null for any other path so the middleware continues normally.
+ */
+export async function handleRendererControlRequest(
+  request: Request,
+  options: RendererControlOptions,
+): Promise<Response | null> {
+  const pathname = new URL(request.url).pathname;
+  if (pathname === "/_healthz") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return jsonResponse(405, { status: "method_not_allowed" });
+    }
+    return jsonResponse(200, {
+      status: "ok",
+      mode: options.mode ?? "multi-site",
+      version: RENDERER_VERSION,
+    });
+  }
+  if (pathname !== "/_internal/invalidate") return null;
+  if (request.method !== "POST") {
+    return jsonResponse(405, { status: "method_not_allowed" });
+  }
+  if (
+    !verifyRendererToken(
+      request.headers.get("x-docfabric-renderer-token"),
+      options.rendererSecret,
+    )
+  ) {
+    return jsonResponse(401, { status: "unauthorized" });
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse(400, { status: "invalid_request" });
+  }
+  if (!body || typeof body !== "object") {
+    return jsonResponse(400, { status: "invalid_request" });
+  }
+  const record = body as Record<string, unknown>;
+  const siteId =
+    typeof record.siteId === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(record.siteId)
+      ? record.siteId
+      : null;
+  const buildId =
+    typeof record.buildId === "string" && BUILD_ID_PATTERN.test(record.buildId)
+      ? record.buildId
+      : null;
+  if (!siteId && !buildId) {
+    return jsonResponse(400, { status: "invalid_request" });
+  }
+  if (siteId) options.resolver?.invalidate({ siteId });
+  if (buildId) {
+    options.materializer?.invalidateBuild(buildId);
+    options.resolver?.invalidate({ buildId });
+  }
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+/**
+ * One shape for every unavailable answer: unknown host, unmatched entrypoint,
+ * deactivated Site, missing active head, or a path outside the mount prefix.
+ * Nothing here carries a Site name, id, route, count or internal reason.
+ */
+export function genericStatusHtml(status: 404 | 503): string {
+  const title = status === 404 ? "页面不存在" : "站点暂时不可用";
+  const message =
+    status === 404
+      ? "请求的页面不存在或已被移除。"
+      : "站点内容暂时无法加载，请稍后重试。";
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<title>${title}</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font-family:Inter,system-ui,-apple-system,"Segoe UI","Noto Sans SC","PingFang SC",sans-serif;background:#f4f6f4;color:#1a2821;line-height:1.65;-webkit-font-smoothing:antialiased}
+main{width:100%;max-width:26rem;padding:2.25rem 2rem 2rem;text-align:center;background:#fff;border:1px solid #dbe2dd;border-radius:16px;box-shadow:0 1px 2px rgb(26 40 33/.05),0 18px 40px -32px rgb(26 40 33/.35)}
+h1{font-size:1.375rem;line-height:1.3;letter-spacing:-.01em;margin:0 0 .6rem;color:#1a2821}
+p{line-height:1.65;margin:.4rem 0;color:#394b41;font-size:.875rem}
+</style>
+</head>
+<body>
+<main>
+<h1>${title}</h1>
+<p>${message}</p>
+</main>
+</body>
+</html>`;
+}
+
+export function genericStatusResponse(status: 404 | 503): Response {
+  return new Response(genericStatusHtml(status), {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
