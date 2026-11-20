@@ -2,7 +2,7 @@
 
 2026-11-20 · 设计方向已获人工确认（三条决定：释放语义按 `released` 保留审计行、不设冷静期、保留还原）；关联 [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) 与 [批次计划](../plans/site-entrypoint-lifecycle-plan.md)。
 
-本 Spec 为 **规划文档**：正式 OpenAPI、迁移与实现由 `P3-E06`（`P3-T026` 还原、`P3-T027` 释放）逐项授权后交付。`P3-T026` 已于 2026-11-20 交付（Done / `self_review_passed`），仓库事实更新为 OpenAPI `0.73.0` / 188 操作 / 迁移 `0053`；`P3-T027`（`released` 终态）仍待授权。
+本 Spec 为 **规划文档**：正式 OpenAPI、迁移与实现由 `P3-E06`（`P3-T026` 还原、`P3-T027` 释放）逐项授权后交付。两项已于 2026-11-20 交付（Done / `self_review_passed`，自审），仓库事实更新为 OpenAPI `0.74.0` / 189 操作 / 迁移 `0054`；下一步为需用户另行授权的 `P3-E06` 联合收口。
 
 ---
 
@@ -103,7 +103,7 @@ END $$;
 - `managed_default` 撤销时 `verified`/`verified_at` 未被清空，因此直接还原即可继续服务；`custom_domain`/`external` 由 API 层重置 `verified=false`、`verified_at=NULL`、签发新 `verification_token`。
 - 既有 `CHECK (verified = (verified_at IS NOT NULL))` 与 `CHECK ((state='revoked') = (revoked_at IS NOT NULL))` 保持；还原时 API 清 `revoked_at`。
 
-### 3.2 `0054_site_entrypoint_release.sql`（P3-T027）
+### 3.2 `0054_site_entrypoint_release.sql`（P3-T027，已交付）
 
 ```sql
 ALTER TABLE site_entrypoints DROP CONSTRAINT site_entrypoints_state_check;  -- 名称以实现时 \d 为准
@@ -248,5 +248,5 @@ END $$;
 ## 9. 落地顺序
 
 1. `P3-T026`：迁移 0053 + OpenAPI 0.73.0 + Core restore + Admin 还原 + 测试/证据（已完成 2026-11-20，证据 [P3-T026](../issues/evidence/P3-T026.md)；README、Owners 以 registry 为准）。
-2. `P3-T027`：迁移 0054 + OpenAPI 0.74.0 + Core release + `allocateSiteSlug` + `db-constraints` 断言更新 + Admin 释放/已释放区 + 证据。
-3. 两项完成后做一次真实栈联合验收（还原即时生效、自定义域名重新验证、释放后跨站点复用、审计链），并把结果登记为 evidence；不改写历史 Gate 结论。
+2. `P3-T027`：迁移 0054 + OpenAPI 0.74.0 + Core release + `allocateSiteSlug` + `db-constraints` 断言更新 + Admin 释放/已释放区 + 证据（已完成 2026-11-20，证据 [P3-T027](../issues/evidence/P3-T027.md)）。
+3. 两项完成后做一次真实栈联合验收（还原即时生效、自定义域名重新验证、释放后跨站点复用、审计链），并把结果登记为 evidence；不改写历史 Gate 结论。**当前状态：待用户授权启动 `P3-E06` 收口。**

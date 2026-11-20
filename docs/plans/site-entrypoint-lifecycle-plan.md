@@ -1,6 +1,6 @@
 # 站点访问入口生命周期实施计划（P3-E06）
 
-2026-11-20 · 规划登记；`P3-T026` 已于 2026-11-20 交付（Done / `self_review_passed`，OpenAPI `0.73.0` / 188 操作、迁移 `0053`，证据 [P3-T026](../issues/evidence/P3-T026.md)）；`P3-T027` 仍为 `Planned / execution`、未认领、未授权执行。依据 [入口生命周期 Spec](../design/site-entrypoint-lifecycle-spec.md) 与 [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)。
+2026-11-20 · 规划登记；`P3-T026` 与 `P3-T027` 均已交付（Done / `self_review_passed`，OpenAPI `0.74.0` / 189 操作、迁移 `0054`，证据 [P3-T026](../issues/evidence/P3-T026.md)、[P3-T027](../issues/evidence/P3-T027.md)）；下一候选为需用户另行授权的 `P3-E06` 联合收口。依据 [入口生命周期 Spec](../design/site-entrypoint-lifecycle-spec.md) 与 [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)。
 
 ## 基线与归属
 
@@ -13,7 +13,7 @@
 | 顺序 | Issue | 交付内容 | 前置依赖 |
 | --- | --- | --- | --- |
 | 1 | [P3-T026](../issues/phase-3/P3-T026.md) | 入口还原：迁移 0053、OpenAPI 0.73.0、Core `restoreSiteEntrypoint`、Admin「已撤销历史」还原动作（**Done / `self_review_passed`**） | `P3-T024`, `P3-T025` |
-| 2 | [P3-T027](../issues/phase-3/P3-T027.md) | 入口释放（彻底删除语义）：迁移 0054、OpenAPI 0.74.0、Core `releaseSiteEntrypoint`、部分唯一索引、`allocateSiteSlug` 与 `db-constraints` 同步、Admin 释放与「已释放」区（Planned，未授权） | `P3-T026` |
+| 2 | [P3-T027](../issues/phase-3/P3-T027.md) | 入口释放（彻底删除语义）：迁移 0054、OpenAPI 0.74.0、Core `releaseSiteEntrypoint`、部分唯一索引、`allocateSiteSlug` 与 `db-constraints` 同步、Admin 释放与「已释放」区（**Done / `self_review_passed`**） | `P3-T026` |
 
 `P3-T026` 必须先完成：`P3-T027` 的终态约束与触发器写在同一函数 `core_site_entrypoint_scope_guard` 上，且共享同一状态机语义与 DTO 枚举扩展。
 

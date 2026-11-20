@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记，其中 P3-T026 已完成（Done / self_review_passed），P3-T027 为 `Planned / execution`、未认领、未授权执行。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
+本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记并已完成两项（Done / self_review_passed），联合收口待用户授权。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
 
 ## P3-E01
 
@@ -68,7 +68,7 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 ### 站点访问入口生命周期：撤销后可还原、彻底删除（释放占位）（2026-11-20）
 
-[入口生命周期 Spec](../../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) · [实施计划](../../plans/site-entrypoint-lifecycle-plan.md)。`P3-T026` 已完成；`P3-T027` 仍为 `Planned / execution`、未认领、未授权执行；依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+[入口生命周期 Spec](../../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) · [实施计划](../../plans/site-entrypoint-lifecycle-plan.md)。`P3-T026` 与 `P3-T027` 均已完成（自审）；下一候选为 `P3-E06` 联合收口，需用户另行授权；依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
 
 - [P3-T026](P3-T026.md)：站点入口还原（撤销后同站点自助恢复；`managed_default` 直接恢复，`custom_domain`/`external` 强制重新验证；OpenAPI `0.73.0` / 188 操作、迁移 `0053`），Done / `self_review_passed`（自审；同站点还原 + 跨站点 404 + 幂等 + 归档 409 + 非 managed 必须重置 verified 的触发器兜底 + 审计 + Admin「已撤销历史 → 还原」1440/390 axe 0；证据 [P3-T026](../evidence/P3-T026.md)）
-- [P3-T027](P3-T027.md)：站点入口释放（彻底删除语义；`revoked → released` 终态、部分唯一索引释放 `(host, basePath)`、`allocateSiteSlug` 忽略已释放占位；OpenAPI `0.74.0`、迁移 `0054`），Planned
+- [P3-T027](P3-T027.md)：站点入口释放（彻底删除语义；`revoked → released` 终态、部分唯一索引释放 `(host, basePath)`、`allocateSiteSlug` 忽略已释放占位；OpenAPI `0.74.0` / 189 操作、迁移 `0054`），Done / `self_review_passed`（自审；active 409 + confirmTarget 422 + 幂等 + 终态 409 + 跨站重新登记/验证 + released slug 复用 + 审计 + Admin「彻底删除」/只读已释放区 1440/390 axe 0；证据 [P3-T027](../evidence/P3-T027.md)）
