@@ -77,3 +77,4 @@
 ## 5. 状态
 
 - 2026-11-20：Spec 随 ADR-054 起草登记；`P3-T028`、`P3-T029` 均 Planned / 未认领；实现与验证证据由各 Issue 的 Execution Record 与 `docs/issues/evidence/` 承载，收口后回填本节。
+- 2026-11-20：`P3-T028` 已交付（Done / `self_review_passed`，零 OpenAPI / 迁移 / 事件契约变更）：`/admin/` 同源托管、`DOCFABRIC_ADMIN_BASE` 仅供 `console:embed` 注入、immutable/no-store 缓存头、同源 Origin 始终放行；dev 5173、`vite preview` 与拓扑 B 根路径静态托管零回归（证据 [P3-T028](../issues/evidence/P3-T028.md)）。`P3-T029`（镜像 / compose `apps` profile / 容器联合验收）仍为 Planned / 未认领。

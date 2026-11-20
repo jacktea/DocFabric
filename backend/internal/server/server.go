@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/jacktea/DocFabric/backend/internal/console"
 	"github.com/jacktea/DocFabric/backend/internal/core"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 	"github.com/jacktea/DocFabric/backend/internal/search"
@@ -87,6 +88,12 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 		coreHandler = readers.PublicReaderHandler(coreHandler)
 	}
 	mux.Handle("/api/v1/", publicReaderCORS(coreHandler))
+	// P3-T028: the production admin-web build is embedded in the binary and
+	// served same-origin under /admin. The longest-pattern match layers on top
+	// of the routes above and the P3-T018 cross-site catch-all below without
+	// changing any of them.
+	mux.Handle("GET /admin", http.RedirectHandler(console.Prefix, http.StatusSeeOther))
+	mux.Handle("GET /admin/", console.Handler())
 	// P3-T018: managed cross-site entrypoints are Site-root operations, not
 	// Core /api/v1 operations. The Host header plus the registered managed
 	// prefix decide the Site before any token or target is consulted.
@@ -240,6 +247,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- httpServer.Serve(listener) }()
 	logger.Info("http server listening", "addr", listener.Addr().String(), "api", "/api/v1")
+	logger.Info("admin console mounted", "path", console.Prefix, "embedded_build", console.Built())
 
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)

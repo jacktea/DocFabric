@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/jacktea/DocFabric/backend/internal/core"
+	"github.com/jacktea/DocFabric/backend/internal/coreapi"
 )
 
 type stubPinger struct {
@@ -111,5 +112,84 @@ func TestRouterCoreRoutes(t *testing.T) {
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v2/projects", nil))
 	if recorder.Code != http.StatusNotFound {
 		t.Fatalf("unknown path = %d, want 404", recorder.Code)
+	}
+}
+
+// navigationStub satisfies the generated Core interface through an embedded nil
+// implementation: a business call reaching the wildcard would panic, which is
+// exactly what a route-precedence regression must never do.
+type navigationStub struct {
+	coreapi.StrictServerInterface
+	served *bool
+}
+
+func (s navigationStub) ServeCrossSiteNavigation(w http.ResponseWriter, r *http.Request) bool {
+	*s.served = true
+	http.NotFound(w, r)
+	return true
+}
+
+func TestAdminConsoleRoutesLayerOverExistingRoutes(t *testing.T) {
+	served := false
+	router := NewRouter(stubPinger{}, navigationStub{served: &served})
+
+	// GET /admin redirects to the trailing-slash base.
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin", nil))
+	if recorder.Code != http.StatusSeeOther {
+		t.Fatalf("/admin = %d, want 303", recorder.Code)
+	}
+	if location := recorder.Header().Get("Location"); location != "/admin/" {
+		t.Fatalf("/admin location = %q, want /admin/", location)
+	}
+
+	// GET /admin/ serves the embedded console (placeholder or real build) and
+	// must never fall through to the P3-T018 cross-site root catch-all.
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("/admin/ = %d, want 200", recorder.Code)
+	}
+	if served {
+		t.Fatal("/admin/ was routed to the cross-site navigation catch-all")
+	}
+	if cacheControl := recorder.Header().Get("Cache-Control"); cacheControl != "no-store" {
+		t.Fatalf("/admin/ cache-control = %q, want no-store", cacheControl)
+	}
+
+	// A deep console path stays inside the console subtree.
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/org/project/documents", nil))
+	if recorder.Code != http.StatusOK || served {
+		t.Fatalf("/admin deep path = %d (catch-all=%v), want 200 from the console", recorder.Code, served)
+	}
+
+	// Health, the API surface and the site-root catch-all keep their semantics.
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("/healthz = %d, want 200", recorder.Code)
+	}
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("/readyz = %d, want 200", recorder.Code)
+	}
+	if served {
+		t.Fatal("/healthz or /readyz was routed to the catch-all")
+	}
+
+	served = false
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/s/brand-site/page", nil))
+	if recorder.Code != http.StatusNotFound || !served {
+		t.Fatalf("site root path = %d (catch-all=%v), want 404 served by the cross-site navigator", recorder.Code, served)
+	}
+
+	// The Core API mount is unchanged.
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/projects", nil))
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("/api/v1/projects binding failure = %d, want 400", recorder.Code)
 	}
 }

@@ -10,7 +10,7 @@ React + TypeScript + Vite 管理端应用骨架，由 [P0-T016](../../docs/issue
 
 管理端不再收集 API 地址或 Bearer 凭证。启动时调用 `GET /api/v1/auth/session`：未登录显示 `#/login` 登录页（邮箱+密码；可选企业 SSO 组织入口），登录后从 `GET /api/v1/auth/organizations` 选择/切换组织，所有请求使用同源 `/api/v1` 和 HttpOnly `docfabric_session` cookie。首次使用临时密码会进入强制改密页；用户菜单提供修改密码和退出登录。组织管理员在成员页创建本地账号、重置密码、停用/启用账号；身份集成页旁的“API 令牌”页为第三方集成签发组织范围 Bearer 令牌。
 
-Core API 的 Bearer 令牌仍用于第三方集成和可信自动化，但控制台不再保存或传递它。生产入口必须将同源 `/api/v1` 反代至 Core（cookie 依赖同源）；本地开发使用 Vite 代理，若 Core 使用 HTTP 需设置 `DOCFABRIC_SESSION_COOKIE_SECURE=false`，并为写请求配置 `DOCFABRIC_CONSOLE_ORIGINS=http://127.0.0.1:5173,http://localhost:5173`。`?demo=fixture` 仍是显式离线夹具模式。
+Core API 的 Bearer 令牌仍用于第三方集成和可信自动化，但控制台不再保存或传递它。生产入口必须将同源 `/api/v1` 反代至 Core（cookie 依赖同源）；自 P3-T028 起也可用 `pnpm console:embed` 把生产产物嵌入 `docfabric-server`，由 `/admin/` 同源托管，无需自建反代。本地开发使用 Vite 代理，若 Core 使用 HTTP 需设置 `DOCFABRIC_SESSION_COOKIE_SECURE=false`，并为写请求配置 `DOCFABRIC_CONSOLE_ORIGINS=http://127.0.0.1:5173,http://localhost:5173`。`?demo=fixture` 仍是显式离线夹具模式。
 
 编辑器使用 Tiptap 3.34.0 与 `@docfabric/kdoc-tiptap`，草稿保存只写 WorkingCopy。提审先创建 Revision，再提交精确目标；中途失败保留幂等键与目标。Properties 已提供受众/适用版本、同 Space 集合归属与 Primary、合法引用编辑。追加 Locale 变体仍因正式契约缺口受控暂停；修订审阅与差异归 P2-T008。Snippet/Asset 节点保留精确引用，当前显示引用卡，不解析外部资源。历史窗口显示最近 100 条修订。
 
@@ -77,6 +77,14 @@ pnpm --dir apps/admin-web format
 # 运行自动化单元测试与不变量断言
 pnpm --dir apps/admin-web test
 ```
+
+## 生产托管：内嵌 docfabric-server `/admin`（P3-T028）
+
+仓库根执行 `pnpm console:embed` 会把本应用以 `/admin/` 为 base 构建、同步到 `backend/internal/console/dist/` 并编译 `docfabric-server`；server 在 `/admin/` 同源托管该 SPA（`/admin` 303 到 `/admin/`，未知路径回退 `index.html`）。缓存口径：`assets/` 下内容哈希资源 `immutable` + 内容 ETag，`index.html`/fallback `no-store`。
+
+- base 由 `DOCFABRIC_ADMIN_BASE` 环境变量控制（`vite.config.ts`）；未设置时仍是根 base——`pnpm build`、`pnpm preview`、dev server 5173 与独立静态托管（根路径反代 `dist/`）行为不变。
+- 仓库只提交 `backend/internal/console/dist/.gitignore` 标记，生成产物不入库；未构建时裸 `go build ./...` 通过，`/admin/` 返回占位说明页。
+- 同源写请求由 Core 的 Origin 校验直接放行（同 Host 永远放行）；`DOCFABRIC_CONSOLE_ORIGINS` 仅用于额外放行外部托管前端源。
 
 ## 依赖声明与精确版本
 

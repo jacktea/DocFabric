@@ -148,6 +148,6 @@ Follow-ups
 
 - [ADR-052 — 实体短 ID 策略、业务序列号与可读展示/路由规范](ADR-052-entity-id-readability-slugs.md)：Proposed；规划 `P2-E17`（`P2-T068`～`P2-T073`），实现与契约扩展待逐项授权。
 
-- [ADR-053 — 统一站点渲染运行时、受管访问入口与后台直达闭环](ADR-053-unified-site-runtime-and-entrypoints.md)：Accepted（2026-11-19 用户确认四项关键决策）；`P3-E05`（`P3-T020`～`P3-T025`）已 Done / `self_review_passed`。2026-11-20 增补「访问入口生命周期：撤销、还原与释放」，取代原「不可逆撤销」表述；`P3-E06` 的 `P3-T026` 还原与 `P3-T027` 释放均已 Done / `self_review_passed`（OpenAPI `0.74.0` / 迁移 `0054`），联合收口待授权。
+- [ADR-053 — 统一站点渲染运行时、受管访问入口与后台直达闭环](ADR-053-unified-site-runtime-and-entrypoints.md)：Accepted（2026-11-19 用户确认四项关键决策）；`P3-E05`（`P3-T020`～`P3-T025`）已 Done / `self_review_passed`。2026-11-20 增补「访问入口生命周期：撤销、还原与释放」，取代原「不可逆撤销」表述；`P3-E06` 的 `P3-T026` 还原与 `P3-T027` 释放均已 Done / `self_review_passed`（OpenAPI `0.74.0` / 迁移 `0054`），联合收口已于 2026-11-20 完成（Done / `self_review_passed`）。
 
-- [ADR-054 — 管理端嵌入 Core 与部署打包收口](ADR-054-console-embedding-and-deployment-packaging.md)：Proposed（2026-11-20 用户确认方向与否决项）；规划 `P3-E07`（`P3-T028`～`P3-T029`）——admin-web 生产产物 `go:embed` 嵌入 `docfabric-server`（`/admin`）、renderer 容器镜像与 compose `apps` profile、部署凭证仅经环境注入（UI 密钥生成/展示/动态修改与 renderer 维护页已否决并记录）。实现待逐项授权。
+- [ADR-054 — 管理端嵌入 Core 与部署打包收口](ADR-054-console-embedding-and-deployment-packaging.md)：Proposed（2026-11-20 用户确认方向与否决项）；规划 `P3-E07`（`P3-T028`～`P3-T029`）——admin-web 生产产物 `go:embed` 嵌入 `docfabric-server`（`/admin`）、renderer 容器镜像与 compose `apps` profile、部署凭证仅经环境注入（UI 密钥生成/展示/动态修改与 renderer 维护页已否决并记录）。`P3-T028` 已交付（Done / `self_review_passed`，零契约变更，证据 [P3-T028](../issues/evidence/P3-T028.md)）；`P3-T029` 实现待授权。

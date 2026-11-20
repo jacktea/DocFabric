@@ -205,3 +205,19 @@ pnpm worker:smoke      # 真实 worker 二进制：领取/重试/死信/并发�
 - **`/readyz` 非 200**：`{"status":"unavailable"}` 时按 `database`/`storage` 字段与日志中的错误排查连接参数。
 - **工具链版本不符**：`pnpm toolchain:check` 点名偏差项，按[工具链说明](./docs/development/toolchain.md)安装固定版本。
 - **Meilisearch / RustFS**：Meilisearch 本地就绪性只经 Compose 健康检查验证（除 `/health` 外需开发密钥），应用消费方为搜索投影与读者搜索；RustFS 由 Core server 消费（Asset 版本字节），其 `/health` 早于 S3 API 就绪，server 启动会在超时内重试。
+
+## 生产构建：内嵌管理端 `/admin`（P3-T028）
+
+`docfabric-server` 可以把 admin-web 生产产物经 `go:embed` 编进二进制，直接在 `/admin/` 同源托管（决策与否决记录见 [ADR-054](./docs/adr/ADR-054-console-embedding-and-deployment-packaging.md)）。自托管部署因此不再需要为「同源 `/api/v1`」单独编写反代规则。
+
+```sh
+pnpm --dir apps/admin-web lint && pnpm --dir apps/admin-web test   # 前端回归（默认构建仍是根 base）
+pnpm console:embed                                                # /admin/ base 构建 → 同步后端 embed 目录 → go build ./...
+```
+
+- `pnpm console:embed` 串联「`pnpm --dir apps/admin-web build`（注入 `DOCFABRIC_ADMIN_BASE=/admin/`）→ 同步 `backend/internal/console/dist/` → `cd backend && go build ./...`」；`--skip-go` 只刷新产物。生成内容不入库，仓库仅提交 `backend/internal/console/dist/.gitignore` 标记。
+- 未执行前端构建时裸 `go build ./...` 仍通过；此时 `GET /admin/` 返回「管理端产物未嵌入」占位页，提示运行 `pnpm console:embed`。
+- 内嵌后启动 `./bin/docfabric-server`，浏览器直接打开 `http://127.0.0.1:8080/admin/`：未登录跳登录页，登录、保存、幂等创建等写请求与 `/api/v1` 同源，不再需要 Vite dev server。`DOCFABRIC_CONSOLE_ORIGINS` 仍只用于额外放行外部托管前端源（如 dev server 5173）；同源 `/admin` 请求始终放行。
+- 缓存口径：`/admin/assets/` 下内容哈希资源为 `Cache-Control: public, max-age=31536000, immutable`（配内容 ETag，可 304），`index.html` 与未知路径的 SPA fallback 为 `no-store`；`/admin` 303 到 `/admin/`。
+- 独立静态托管（拓扑 B，`admin.<domain>` 反代 `apps/admin-web/dist`）继续可用：默认 `pnpm --dir apps/admin-web build` 产物仍是根 base，与 embed 构建互不影响，dev server（5173）体验不变。
+

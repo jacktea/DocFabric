@@ -110,8 +110,10 @@ func unsafeMethod(method string) bool {
 
 // csrfReject implements the cookie CSRF defense described in ADR-043:
 // SameSite=Lax remains the first line, Sec-Fetch-Site is rejected when it
-// says cross-site, and Origin must match the configured console origins (or
-// the request host when no allowlist is configured).
+// says cross-site, and Origin must be same-host or on the configured console
+// origin allowlist. Same-host is always accepted because the embedded /admin
+// console (P3-T028) posts to the same origin it is served from; the allowlist
+// covers externally hosted consoles such as the Vite dev server.
 func (a *API) csrfReject(request *http.Request) *projectResponse {
 	if !unsafeMethod(request.Method) {
 		return nil
@@ -133,10 +135,10 @@ func (a *API) csrfReject(request *http.Request) *projectResponse {
 			return nil
 		}
 	}
-	if len(a.identity.ConsoleOrigins) == 0 {
-		if strings.EqualFold(parsed.Host, request.Host) {
-			return nil
-		}
+	// A browser cannot forge a same-host Origin from a cross-site page, so
+	// same-origin console writes stay valid even when the allowlist is set.
+	if strings.EqualFold(parsed.Host, request.Host) {
+		return nil
 	}
 	return problem("FORBIDDEN")
 }

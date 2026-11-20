@@ -3445,11 +3445,15 @@
       "phase": 3,
       "epic": "P3-E07",
       "title": "管理端生产产物嵌入 docfabric-server（/admin 同源托管）",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P7-T009"
       ],
+      "owner": "ZCode (Execution)",
+      "baseline": "codex/site-runtime-delivery@228cd0d34e41913fcd7dcc0c39e1f3627f8d86f9",
+      "review": "self_review_passed",
+      "evidence": "evidence/P3-T028.md",
       "path": "phase-3/P3-T028.md"
     },
     {

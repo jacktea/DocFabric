@@ -109,8 +109,9 @@ type IdentityConfig struct {
 	CookieSecure bool
 	HTTPTimeout  time.Duration
 	// ConsoleOrigins is the exact Origin allowlist for cookie-authenticated
-	// unsafe requests and password login (ADR-043). Empty keeps the same-host
-	// fallback for loopback development; deployed consoles should set it.
+	// unsafe requests and password login (ADR-043/P3-T028). Same-host origins
+	// are always accepted (embedded /admin console); the allowlist covers
+	// externally hosted consoles such as the Vite dev server.
 	ConsoleOrigins []string
 }
 
