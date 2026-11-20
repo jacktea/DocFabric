@@ -1,6 +1,6 @@
 # 统一站点渲染运行时、受管访问入口与后台直达闭环实施计划
 
-2026-11-20 · Stage A～C（`P3-T020`～`P3-T024`）已 Done / 自审通过；`P3-T025` 待用户授权开工。依据 [统一站点运行时 Spec](../design/site-runtime-and-entrypoints-spec.md) 与 [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)。
+2026-11-20 · **`P3-T020`～`P3-T025` 全部 Done / `self_review_passed`（自审）**，`P3-E05` 已按用户逐项授权完成收口；Stage D 证据见 [P3-T025](../issues/evidence/P3-T025.md)。依据 [统一站点运行时 Spec](../design/site-runtime-and-entrypoints-spec.md) 与 [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)。
 
 ## 基线与归属
 
@@ -17,7 +17,7 @@
 | 3 | Stage B-2 | [P3-T022](../issues/phase-3/P3-T022.md) | 读者端全链路同源网关与受限站点本地账号登录 | `P3-T021`, `P7-T009`, `P8-EXIT` |
 | 4 | Stage C-1 | [P3-T023](../issues/phase-3/P3-T023.md) | 管理端组织设置：站点渲染器（Site Runtimes）管理与健康诊断 | `P3-T020`, `P2-T067` |
 | 5 | Stage C-2 | [P3-T024](../issues/phase-3/P3-T024.md) | 管理端站点域名入口配置与全链路「访问真实站点」直达闭环 | `P3-T020`, `P3-T023`, `P2-T067` |
-| 6 | Stage D | [P3-T025](../issues/phase-3/P3-T025.md) | 统一站点运行时全栈联合验收、本地工作流与文档收口 | `P3-T022`, `P3-T024` |
+| 6 | Stage D | [P3-T025](../issues/phase-3/P3-T025.md) | 统一站点运行时全栈联合验收、本地工作流与文档收口（Done） | `P3-T022`, `P3-T024` |
 
 ### 并行与收敛机会
 
@@ -46,4 +46,6 @@
 6. **可选后续（不纳入 `P3-E05` 阻塞范围）**：
    - 在 `site-renderer` 增加管理员鉴权预览路由 `/_preview/{previewId}`，进一步统一后台草稿预览与真实站点渲染视图。
 
-下一候选：[P3-T025 复制提示词](../issues/handoffs/P3-T025-next-session.md)。
+`P3-T025` 收口结论：单一多站点 Renderer 在三站（2 公开 + 1 受限）上完成真实全栈联合验收（57 条 PASS：后台直达、公开 HTML 零内部标识与同源网关、激活/回滚/停用即时生效、受限本地登录与撤权 403、公开/受限跨站跳转、防接管、export/fixture、axe 0、1440/390），并修复跨站 `basePath`、401 表单 Origin、`site_entrypoint` 分类与冻结计数等中间任务未覆盖的集成断点。证据与未验证项见 [P3-T025](../issues/evidence/P3-T025.md)。
+
+后续：`P3-E05` 已完成；不自动启动其他批次。V1 发布就绪继续按 P8-EXIT 的独立口径评估，不因本批次收口自动改判。

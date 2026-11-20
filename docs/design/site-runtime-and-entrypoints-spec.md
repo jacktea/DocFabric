@@ -1,6 +1,8 @@
 # 统一站点渲染运行时、受管访问入口与后台直达闭环 Spec
 
-2026-11-19 · 设计方向已获人工确认（Planned，对应 `P3-E05` / `P3-T020`～`P3-T025`），关联 [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md) 与 [实施计划](../plans/site-runtime-delivery-plan.md)。
+2026-11-19 · 设计方向已获人工确认，关联 [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md) 与 [实施计划](../plans/site-runtime-delivery-plan.md)。
+
+2026-11-20 交付状态：`P3-E05` 的 `P3-T020`～`P3-T025` 均已 Done / `self_review_passed`（自审）；Stage D（`P3-T025`）在真实隔离 PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/Admin/单一多站点 Renderer + Chromium 上完成全栈联合验收，证据 [P3-T025](../issues/evidence/P3-T025.md)。本 Spec 描述的目标行为已由实现与真实运行事实覆盖；**不重开** `P3-EXIT`／`P7-EXIT`／`P8-EXIT` 历史 Gate，也不改变 V1 发布就绪的独立评估口径。
 
 ---
 
@@ -306,3 +308,19 @@ Incoming Request (Host, URL)
   - 既有静态导出测试（`scripts/site-reader-core.mjs` 等）与离线 AirPLM fixture 保持可用；
   - 全部 OpenAPI 变更严格 Additive，不破坏既有生成的客户端与契约测试。
 - **不重开历史 Gate**：本批次在 Phase 3 增补 `P3-E05`（`P3-T020`～`P3-T025`），不重开已通过的 `P3-EXIT` / `P7-EXIT` / `P8-EXIT`，V1 发布就绪继续按独立口径评估。
+
+
+## 8. P3-E05 收口与验收事实（2026-11-20）
+
+- **交付顺序**：Stage A 契约/迁移/Core API（`P3-T020`）→ Stage B Renderer（`P3-T021`/`P3-T022`）与 Stage C Admin（`P3-T023`/`P3-T024`）并行 → Stage D 全栈联合验收（`P3-T025`）。
+- **全栈验收覆盖**（脚本 [`scripts/site-runtime-e2e.mjs`](../../scripts/site-runtime-e2e.mjs)，57 条 PASS 见 [report.json](../issues/evidence/screenshots/P3-T025/report.json)）：
+  1. 三站（2 公开 + 1 受限）同跑于**一个** Renderer；Admin 组织「站点渲染器」Core 侧探活「在线」；三个站点均可由「访问真实站点 ↗」打开各自 `primaryEntrypoint.url`。
+  2. 公开 HTML/脚本 0 处 `siteId`/`coreBaseUrl`；同源 `/_gateway/search`、`page-views`（204 落库）、`feedback` 全部生效；公开 HTML 强 ETag + 304。
+  3. 激活/回滚/再激活/停用全部在不重启、不重建 Renderer 的情况下于 2～5 秒内生效；`publication_build_artifacts.sha256` 全程不变。
+  4. 受限 401 通用、零内容泄露、`no-store, private` + `Vary: Cookie, Authorization`；本地用户名/邮箱+密码在 401 页同源登录并回到原路由（Cookie `Path=/s/{slug}`）；撤 Project 角色后下一请求与会话搜索均为通用 403。
+  5. 公开与受限来源均通过 `/_docfabric/follow|arrive/*` 完成跨站跳转（受限来源需来源站会话，ticket 单次消费）；浏览器 `history` 落在目标 `basePath + route`。
+  6. slug 修改后旧路径永久 404 且不可再注册；自定义域名撤销后 `(host, basePath)` 仍锁定；`export` 与 `fixture` 显式模式可构建并提供真实页面；Admin/Reader 目标页面 axe 0 违规、1440/390 无横向溢出。
+  7. 文档命令 `pnpm --dir apps/site-renderer dev` 以同一 `CORE_URL`+`SECRET`（无 `SITE_ID`）进入多站点模式并读取真实站点。
+- **验收中修复的真实断点**（详见证据 §1.3）：跨站 `arrive` 上游 URL/浏览器 history 漏掉托管 `basePath`；401 登录页 `Referrer-Policy: no-referrer` 导致 Chromium form POST `Origin: null` 被 Astro `checkOrigin` 拒绝；`site_entrypoint` 未进入搜索投影分类导致 Worker dead-letter；0.72.0 冻结计数与 core:integration 套件白名单未同步；5 处 axe 可访问性与对比度问题；P3-T020 两个 Go 文件 gofmt 漂移。
+- **未验证/边界**：默认端口（8080/5173/4321/5432/9000/7700）被用户既有服务占用，README 的默认端口 4 进程交互未字面执行（E2E 以隔离栈 + 同一环境变量验证，并实测 Renderer dev 命令）；HTTPS/自定义 DNS/`subdomain` 模式、OIDC 多组织、API/FAQ 门户内容不在本脚本范围；`?demo=fixture` 完整数据源仍缺失。以上均如实登记于证据，不用 fixture/mock 通过替代真实集成。
+- **状态同步**：`registry.json` 的 `P3-T025` → Done / `self_review_passed`；`STATUS.md` 仅快照章节更新；本 Spec 与 [实施计划](../plans/site-runtime-delivery-plan.md) 标明收口事实。

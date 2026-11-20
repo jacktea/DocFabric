@@ -3374,13 +3374,17 @@
       "phase": 3,
       "epic": "P3-E05",
       "title": "统一站点运行时全栈联合验收、本地工作流与文档收口",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T022",
         "P3-T024"
       ],
-      "path": "phase-3/P3-T025.md"
+      "owner": "ZCode (Execution)",
+      "baseline": "codex/site-runtime-delivery@6ceabb54a5d0a9f2a16537fe738475164dd86da7",
+      "path": "phase-3/P3-T025.md",
+      "review": "self_review_passed",
+      "candidate": "c4a45ad68e2db39977ff67d9852671cdc524cdf6"
     }
   ],
   "gates": [
