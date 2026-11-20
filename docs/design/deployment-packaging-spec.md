@@ -1,6 +1,6 @@
 # 部署打包收口 Spec（P3-E07）
 
-2026-11-20 · 规划登记，未开始实现。依据 [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)（管理端嵌入 Core 与部署打包收口）。目标：把「除三个基础设施进程外，应用面恰好三个可启动单元」的部署形态落成可复验的交付物，并固化部署凭证口径。
+2026-11-20 · 规划登记；`P3-T028`、`P3-T029` 已全部交付（Done / `self_review_passed`，状态演进见 §5）。依据 [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)（管理端嵌入 Core 与部署打包收口）。目标：把「除三个基础设施进程外，应用面恰好三个可启动单元」的部署形态落成可复验的交付物，并固化部署凭证口径。
 
 ## 1. 目标形态
 
@@ -79,3 +79,4 @@
 - 2026-11-20：Spec 随 ADR-054 起草登记；`P3-T028`、`P3-T029` 均 Planned / 未认领；实现与验证证据由各 Issue 的 Execution Record 与 `docs/issues/evidence/` 承载，收口后回填本节。
 - 2026-11-20：`P3-T028` 已交付（Done / `self_review_passed`，零 OpenAPI / 迁移 / 事件契约变更）：`/admin/` 同源托管、`DOCFABRIC_ADMIN_BASE` 仅供 `console:embed` 注入、immutable/no-store 缓存头、同源 Origin 始终放行；dev 5173、`vite preview` 与拓扑 B 根路径静态托管零回归（证据 [P3-T028](../issues/evidence/P3-T028.md)）。`P3-T029`（镜像 / compose `apps` profile / 容器联合验收）当时为 Planned / 未认领。
 - 2026-11-20：`P3-T029` 已交付（Done / `self_review_passed`，零契约变更）：`deploy/docker/site-renderer.Dockerfile`（多阶段、非 root `node`、multi-site 产物、`pnpm deploy --prod`）与 `deploy/docker/backend.Dockerfile`（`server`/`worker` distroless nonroot，server 内嵌 `/admin`）；`deploy/compose.yaml` `apps` profile 六服务一条命令 healthy（首次初始化先迁移空库）；`docfabric-server gen-secret` 与两二进制 `healthcheck` 子命令；根 README/deploy README/`.env.example` 凭证与拓扑口径；容器拓扑联合验收 15 PASS / 0 unverified（登录→建站→发布→直达、激活 27ms/回滚 24ms 不重启、受限 401/`no-store, private`+`Vary`/403、`ALLOW_LOOPBACK=false` SSRF 正例）；非容器回归全绿（证据 [P3-T029](../issues/evidence/P3-T029.md)）。`P3-E07` 两项交付完毕。
+- 2026-11-20：`P3-E07` 批次门槛复核 **Pass / `self_review_passed`**（基线 `76b607e`，自审）：交付时全部关键验证在基线上复现且数字一致——容器 e2e 15 PASS / 0 unverified（激活 21ms / 回滚 29ms、镜像 ID 逐字节一致）、`core:integration` 3549 / 189 / 1493、admin 565、renderer 104、`admin-console-browser` 14 PASS、`validate-contracts` / `codegen:check` / 根 `lint` 全 0；文档面逐项核对一致，修正本 Spec 头部 1 处过期声明（证据 [P3-E07](../issues/evidence/P3-E07.md)）。

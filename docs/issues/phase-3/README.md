@@ -82,4 +82,5 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 - [P3-T028](P3-T028.md)：admin-web 生产产物 `go:embed` 嵌入 `docfabric-server`（`/admin` 同源托管、`DOCFABRIC_ADMIN_BASE` 注入 `/admin/` base、`console:embed` 构建编排、immutable/no-store 缓存头、同源 Origin 始终放行、路由/穿越回归；零契约变更；dev 工作流不变），Done / `self_review_passed`（自审；占位态与真实产物态 build/vet/test、admin 565 tests、真实栈浏览器登录→组织→项目→文档列表 + 14 PASS；证据 [P3-T028](../evidence/P3-T028.md)）
 - [P3-T029](P3-T029.md)：部署编排收口（renderer 容器镜像、Go 二进制镜像、compose `apps` profile 一条命令全栈、`DOCFABRIC_RENDERER_SECRET` 生成与注入口径文档、容器拓扑联合验收含受限站点回归），Done / `self_review_passed`（自审；多阶段非 root 镜像与 distroless server/worker、`gen-secret`/healthcheck 子命令、六服务 healthy + 浏览器登录/建站/发布/直达 + 激活 27ms/回滚 24ms + 受限 401/no-store/Vary/403 + `ALLOW_LOOPBACK=false` SSRF 正例，容器验收 15 PASS；零契约变更；证据 [P3-T029](../evidence/P3-T029.md)）
+- 批次门槛复核：2026-11-20 **Pass / `self_review_passed`**（自审，基线 `76b607e`，不写新功能）：容器 e2e 复跑 15 PASS / 0 unverified（激活 21ms / 回滚 29ms、镜像 ID 与交付一致）、`core:integration` 3549 / 189 / 1493、admin 565、renderer 104、`admin-console-browser` 14 PASS、`validate-contracts` / `codegen:check` / 根 `lint` 全 0；文档面核对一致并修正部署打包 Spec 头部过期声明（证据 [P3-E07](../evidence/P3-E07.md)）
 

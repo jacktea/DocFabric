@@ -219,7 +219,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 
 ## 2026-11-20 P3-E07 部署打包收口：管理端嵌入 Core 与三单元交付
 
-`P3-T028` 管理端内嵌 `/admin` 与 `P3-T029` renderer/Go 镜像 + compose `apps` profile 均已完成（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）；批次两项已交付，后续由用户调度。[实施计划](../plans/deployment-packaging-plan.md) · [Spec](../design/deployment-packaging-spec.md) · [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)
+`P3-T028` 管理端内嵌 `/admin` 与 `P3-T029` renderer/Go 镜像 + compose `apps` profile 均已完成（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）；批次门槛复核已于 2026-11-20 在基线 `76b607e` 上完成，交付验证全部复现（容器 e2e 15 PASS、`core:integration` 3549/189/1493、admin 565、renderer 104、契约与 lint 全 0），Pass / `self_review_passed`（自审，证据 [P3-E07](evidence/P3-E07.md)）。后续由用户调度。[实施计划](../plans/deployment-packaging-plan.md) · [Spec](../design/deployment-packaging-spec.md) · [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)
 
 | Issue | Depends on |
 | --- | --- |

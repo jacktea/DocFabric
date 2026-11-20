@@ -1,6 +1,6 @@
 # ADR-054 — 管理端嵌入 Core 与部署打包收口
 
-- Status: Accepted（2026-11-20 用户确认方向与否决项；`P3-E07` 的 `P3-T028` / `P3-T029` 已按本 ADR 交付，证据 [P3-T028](../issues/evidence/P3-T028.md)、[P3-T029](../issues/evidence/P3-T029.md)）
+- Status: Accepted（2026-11-20 用户确认方向与否决项；`P3-E07` 的 `P3-T028` / `P3-T029` 已按本 ADR 交付，证据 [P3-T028](../issues/evidence/P3-T028.md)、[P3-T029](../issues/evidence/P3-T029.md)；同日批次门槛复核 Pass，交付验证在基线 `76b607e` 上复现，证据 [P3-E07](../issues/evidence/P3-E07.md)）
 - Date: 2026-11-20
 - Scope: admin-web 生产产物经 `go:embed` 嵌入 `docfabric-server`、site-renderer 容器镜像化交付、部署凭证口径（`DOCFABRIC_RENDERER_SECRET` 仅经部署环境注入）及被否决的配置界面方案
 
