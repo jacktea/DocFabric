@@ -7,7 +7,7 @@
 //      (siteId, activePublicationId, activeBuildId), with single-flight
 //      concurrency merging and a full SHA-256 verification chain.
 //
-// Nothing in this module talks to PostgreSQL/RustFS/Meilisearch, and nothing
+// Nothing in this module talks to PostgreSQL, object storage or the search engine, and nothing
 // here caches restricted content: restricted Sites stay on the live
 // per-request credential path in `private.ts`/`middleware.ts`.
 import crypto from "node:crypto";

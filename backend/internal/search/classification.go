@@ -85,6 +85,7 @@ var AdminClassification = []KindRule{
 	{Kind: "snippet_working_copy", Role: RoleIrrelevant},
 	{Kind: "snippet_revision", Role: RoleIrrelevant},
 	{Kind: "site", Role: RoleIrrelevant},
+	{Kind: "site_entrypoint", Role: RoleIrrelevant},
 	{Kind: "site_pins", Role: RoleIrrelevant},
 	{Kind: "site_sources", Role: RoleIrrelevant},
 	{Kind: "site_navigation", Role: RoleIrrelevant},

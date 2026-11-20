@@ -66,6 +66,7 @@ var ReaderClassification = []KindRule{
 	{Kind: "space_grant", Role: RoleIrrelevant},
 	{Kind: "document_grant", Role: RoleIrrelevant},
 	{Kind: "site", Role: RoleIrrelevant},
+	{Kind: "site_entrypoint", Role: RoleIrrelevant},
 	{Kind: "site_pins", Role: RoleIrrelevant},
 	{Kind: "site_sources", Role: RoleIrrelevant},
 	{Kind: "site_navigation", Role: RoleIrrelevant},

@@ -476,7 +476,8 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       }
       const link = document.createElement("a");
       link.href = href;
-      link.setAttribute("aria-label", label);
+      // The visible label and count are the accessible name; an aria-label
+      // equal to the label alone would omit the count (WCAG 2.5.3).
       if (active) link.setAttribute("aria-current", "true");
       link.appendChild(span);
       link.appendChild(badge);

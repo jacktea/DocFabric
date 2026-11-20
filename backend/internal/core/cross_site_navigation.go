@@ -548,7 +548,7 @@ func (a *API) arriveCrossSiteDocument(r *http.Request, entry *navigationEntrypoi
 	if tag.RowsAffected() != 1 {
 		return navigationFailure(404)
 	}
-	body = rewriteTargetURL(body, route, record.targetBlock)
+	body = rewriteTargetURL(body, entry.basePath+route, record.targetBlock)
 	return navigationHTML(body)
 }
 
@@ -581,11 +581,22 @@ func (a *API) recheckSourceAuthorization(ctx context.Context, record *handoffRec
 // renderer. The URL is assembled only from the registry value and the current
 // verified Active route; the reader's target-domain credential is forwarded
 // so the target renderer can independently authorize a restricted Site.
-func (a *API) fetchTargetPage(r *http.Request, entry *navigationEntrypoint, route string) ([]byte, int) {
+// targetPageURL builds the upstream reader URL for one verified arrival.
+// `rendererURL` is a runtime/service root, while the reader route lives under
+// the entrypoint mount prefix (`/s/{slug}` for managed default entrypoints).
+// Legacy rows with an empty base path keep the original root-relative URL.
+func targetPageURL(rendererURL, basePath, route string) (string, bool) {
 	if !strings.HasPrefix(route, "/") || strings.HasPrefix(route, "//") || strings.ContainsAny(route, "?#") {
+		return "", false
+	}
+	return strings.TrimSuffix(rendererURL, "/") + basePath + route, true
+}
+
+func (a *API) fetchTargetPage(r *http.Request, entry *navigationEntrypoint, route string) ([]byte, int) {
+	upstream, validRoute := targetPageURL(entry.rendererURL, entry.basePath, route)
+	if !validRoute {
 		return nil, 404
 	}
-	upstream := strings.TrimSuffix(entry.rendererURL, "/") + route
 	request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, upstream, nil)
 	if err != nil {
 		return nil, 503

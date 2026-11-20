@@ -2,7 +2,7 @@
 // transparent `_docfabric` follow/arrive, and the restricted 401 local-account
 // login gateway. The whole file runs against a real `site-renderer` server
 // process backed by a behaviour-real local mock Core; nothing touches a real
-// database, RustFS or Meilisearch.
+// database, object storage or the search engine.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
@@ -823,6 +823,9 @@ test("restricted 401 page has dual login and leaks no Site content", async () =>
   assert.ok(!html.includes("siteId"));
   assert.ok(!html.includes("coreBaseUrl"));
   assert.equal(headerOf(result, "cache-control")[0], "no-store, private");
+  // Same-origin (not no-referrer): Chromium would otherwise send Origin:null
+  // on the local-account form POST and Astro's checkOrigin would reject it.
+  assert.equal(headerOf(result, "referrer-policy")[0], "same-origin");
 });
 
 test("restricted 403 stays a generic denial without login or Site content", async () => {

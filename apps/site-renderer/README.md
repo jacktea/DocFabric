@@ -1,13 +1,18 @@
 # Site Renderer
 
-Astro 读者端静态站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0-T017.md) 交付）。
+Astro 读者端站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0-T017.md) 交付）。自
+[ADR-053](../../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md) 起默认以
+**无状态多站点服务端**运行，服务全部公开与受限站点；离线 fixture 与单站静态
+导出是显式模式。
 
 本应用严格遵循 [ADR-007](../../docs/adr/ADR-007-renderer-isolation.md) 的渲染器隔离边界，只消费不可变的正式 [Publication Manifest V1](../../packages/publication-schema/README.md)，不访问 Knowledge Core 数据库，不补查草稿或浮动 latest 修订。
 
 ## 架构与核心特性
 
-1. **静态站点生成（SSG）**：
-   - 基于 Astro 5.4.2 独立子包，`output: "static"`，闭环构建为静态 HTML 与不可变静态资产。
+1. **静态站点生成（SSG；fixture / export 模式）**：
+   - 基于 Astro 5.4.2 独立子包，fixture 与显式 `export` 模式为
+     `output: "static"`，闭环构建为静态 HTML 与不可变静态资产；默认 multi-site
+     模式为 `output: "server"` + standalone Node 适配器（见下节）。
    - 动态路由 `src/pages/[...slug].astro` 从当前 Publication Manifest 的可见 `documents` 和 `apis` 自动生成精确静态路由，如 `/en/v1/getting-started`、`/zh-CN/v1/user-guide` 等。
 2. **离线资源验证与加载**：
    - 输入固定来自 `packages/publication-schema/fixtures/airplm/`（支持 `normal`、`hide`、`fallback` 包）。
@@ -66,13 +71,74 @@ Astro 读者端静态站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0
   资源路径与跨站链接）统一经 `withMountPrefix` 拼接；历史非 `/`
   `SiteDraft.basePath` 快照在路由匹配层兼容，不改写快照数据。
 
-本任务不改造 `/_gateway/search`、`/_gateway/analytics/*`、`/_docfabric/follow|arrive`
-透明代理与受限站点 401 本地账号登录表单（归 P3-T022）；这些路径在当前
-多站点公开站点上仍按通用 404 处理。
+## P3-T022 同源网关与受限登录（已交付）
 
-## P3-T010 真实发布模式（远程 Loader）
+`{mountPrefix}/` 下的固定保留端点全部由 Renderer 服务端同源处理，浏览器不再
+直连 Core：
 
-默认模式仍为上述离线 AirPLM fixture 演示。设置环境变量后进入真实模式：
+- `GET {mountPrefix}/_gateway/search` → 按解析出的 `siteId` 代理 Core Reader
+  Search；公开站点忽略读者凭证，受限站点透传 `Cookie`/`Authorization`；
+- `POST {mountPrefix}/_gateway/analytics/page-views`、`GET|POST
+{mountPrefix}/_gateway/analytics/feedback` → 代理 PV 与反馈，始终 `no-store`；
+- `GET {mountPrefix}/_docfabric/follow|arrive/{token}` → 保留原始 `Host`、完整
+  路径与本域凭证转发 Core 根路由，303/200 与 `Referrer-Policy: no-referrer`
+  原样返回，单次消费；
+- `/_auth/login`、`/_auth/login/organization`、`/_auth/oidc/*`、`/_auth/logout`
+  仅在受限站点存在：本地用户名/邮箱 + 密码表单、OIDC SSO 与多组织选择；Core
+  返回的 `docfabric_session` 被改写为当前站点 `Path={mountPrefix}` 的宿主
+  Cookie（`HttpOnly` 等属性保留），并在校验通过的站内 `returnTo` 上 303 回跳。
+
+受限站点的所有 HTML 与网关响应固定 `Cache-Control: no-store, private` 与
+`Vary: Cookie, Authorization`；未登录 401 页与无权限 403 页都不输出站点名、
+导航、标题、路由或计数。管理端「访问真实站点」与入口生命周期归 P3-T023/
+P3-T024；本应用只消费已解析的 `primaryEntrypoint` 对应的 `(Host, mountPrefix)`。
+
+## 本地开发（单个 Renderer 服务全部站点）
+
+从仓库根启动（基础设施、Core、Worker、Admin 见根 [README](../../README.md)）：
+
+```sh
+cp .env.example .env
+set -a && . ./.env && set +a
+pnpm --dir apps/site-renderer dev          # http://localhost:4321
+```
+
+- 默认（multi-site）只需要 `DOCFABRIC_CORE_URL`（如
+  `http://127.0.0.1:8080/api/v1`）与 `DOCFABRIC_RENDERER_SECRET`（≥16 字符，
+  与 Core 完全一致）。**不需要** `DOCFABRIC_SITE_ID`；新建第二个、第三个站点
+  （公开或受限）不再需要改环境变量、另起进程或重建。
+- Core 侧使用同一组 `DOCFABRIC_RENDERER_PUBLIC_URL` /
+  `DOCFABRIC_RENDERER_INTERNAL_URL` / `ROUTING_MODE` / `SECRET` /
+  `ALLOW_LOOPBACK` 引导默认 `SiteRuntime` 并探活/失效推送。`path` 模式下站点
+  地址是 `http://localhost:4321/s/<site-slug>`。
+- 后台构建并激活快照后，点击「访问真实站点 ↗」即可打开上述地址；激活新版本、
+  回滚历史版本或显式停用会在 2～5 秒（通常即时）内生效，无需重启 Renderer。
+- 若把 `PUBLIC_URL` 换成 `127.0.0.1` 或其它主机名，必须与实际 `Host` 一致，
+  否则托管入口不匹配（入口按 Host 精确解析）。
+
+显式模式：
+
+```sh
+# 离线 AirPLM fixture 演示（无后端）
+DOCFABRIC_RENDERER_MODE=fixture pnpm --dir apps/site-renderer build
+pnpm --dir apps/site-renderer preview
+
+# 单站纯静态导出（CDN/OSS，external_static 运行时）
+DOCFABRIC_RENDERER_MODE=export \
+DOCFABRIC_SITE_ID=<siteId> \
+DOCFABRIC_CORE_URL=https://core.example/api/v1 \
+pnpm --dir apps/site-renderer build
+```
+
+生产可由同一无状态进程（或实例池）承载全部站点；前置反代必须保留原始 `Host`。
+同源拓扑（`/s/*` 与 `/admin`、`/api/v1` 同一域名）可让受限站点 Cookie、搜索、
+埋点与跨站跳转天然同源，见统一运行时 Spec §6.2。
+
+## P3-T010 真实发布模式（单站远程 Loader，现为显式 export）
+
+默认 multi-site 运行时按请求拉取精确激活 head；以下单站构建期同步仅用于
+显式 `DOCFABRIC_RENDERER_MODE=export`（或未设置模式但显式传入
+`DOCFABRIC_SITE_ID` 的 Transition 兼容路径）。设置环境变量后进入该模式：
 
 - `DOCFABRIC_SITE_ID`：目标站点 ID；
 - `DOCFABRIC_CORE_URL`：Core 根地址（如 `http://127.0.0.1:8080/api/v1`）。

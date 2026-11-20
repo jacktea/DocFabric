@@ -1432,8 +1432,9 @@ a:hover {
 .feedback-status {
   width: 100%;
   min-height: 1.1em;
-  font-size: 0.6875rem;
-  color: var(--reader-muted);
+  font-size: 0.75rem;
+  /* Body text keeps >= 4.5:1 on the feedback container background. */
+  color: var(--reader-text);
 }
 
 .feedback-status:empty {
@@ -1938,7 +1939,7 @@ a:hover {
 
 .faq-chip {
   font-size: 0.625rem;
-  color: var(--reader-muted);
+  color: var(--reader-text);
   border: 1px solid var(--reader-border);
   border-radius: 999px;
   padding: 0.03rem 0.45rem;
@@ -2057,7 +2058,7 @@ a:hover {
   border: 1px dashed var(--reader-control-line);
   border-radius: var(--reader-radius);
   padding: 1rem 1.1rem;
-  color: var(--reader-muted);
+  color: var(--reader-text);
   font-size: 0.8125rem;
   background: var(--reader-container);
 }

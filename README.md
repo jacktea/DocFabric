@@ -66,7 +66,7 @@ go list -m
 pnpm -r list --depth -1
 ```
 
-`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；Go 源码包括 KDoc validator/migration、跨端 CLI、生成的 Core 绑定与 probe、实现正式 OpenAPI 契约的 Core Server，以及 Outbox Worker（事务内业务 producer、配对审计与业务事件消费）。生成器在独立 `tools/codegen` Go module 中固定，不加入运行 workspace。根级私有 `package.json` 是 pnpm 管理入口，`pnpm-workspace.yaml` 发现 `apps/*` 与 `packages/*`；[core-client](./packages/core-client/README.md) 提供生成的 TS 合同；Admin 模块默认读取真实 Core，并保留明确的 fixture 演示入口；Renderer 默认渲染离线 fixture，配置 Core 地址后经公开读取接口消费真实激活发布。
+`go.work` 当前仅引用 [backend](./backend/README.md) 的真实 `go.mod`；Go 源码包括 KDoc validator/migration、跨端 CLI、生成的 Core 绑定与 probe、实现正式 OpenAPI 契约的 Core Server，以及 Outbox Worker（事务内业务 producer、配对审计与业务事件消费）。生成器在独立 `tools/codegen` Go module 中固定，不加入运行 workspace。根级私有 `package.json` 是 pnpm 管理入口，`pnpm-workspace.yaml` 发现 `apps/*` 与 `packages/*`；[core-client](./packages/core-client/README.md) 提供生成的 TS 合同；Admin 模块默认读取真实 Core，并保留明确的 fixture 演示入口；Renderer 默认以无状态多站点服务端运行（ADR-053）：一个进程按请求 `(Host, path)` 解析全部站点，不需要逐站 `DOCFABRIC_SITE_ID`，离线 fixture 与单站静态导出仍是显式开关。
 
 | 目录                                                                          | 用途                                                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ pnpm validate-contracts
 
 目标是新开发者克隆仓库后，只依赖仓库内文档即可完成从环境准备到全部入口启动、健康检查与退出；无需阅读任何聊天记录。除注明 cwd 外，全部命令在仓库根目录执行。
 
-当前四个入口的边界：Core Server 实现正式 OpenAPI 契约的业务操作与事务变更 producer（契约版本与操作数以 [api/openapi.yaml](./api/openapi.yaml) 为准，含匿名公开 Reader 读取操作）；Outbox Worker 选择性消费发布构建、搜索投影等业务事件，业务事件真实失败/重试/死信；Admin Web 模块默认读取真实 Core（离线演示显式开启），Site Renderer 默认渲染离线 AirPLM fixture，设置 `DOCFABRIC_SITE_ID` + `DOCFABRIC_CORE_URL` 时经公开读取接口对当前激活发布做静态导出（见 [ADR-028](./docs/adr/ADR-028-public-reader-serving.md) 与 `scripts/site-reader-core.mjs`）。本工作流验证入口启动、健康与退出，业务验证另见各 Issue 的真实集成证据。
+当前四个入口的边界：Core Server 实现正式 OpenAPI 契约的业务操作与事务变更 producer（契约版本与操作数以 [api/openapi.yaml](./api/openapi.yaml) 为准，含匿名公开 Reader 读取操作）；Outbox Worker 选择性消费发布构建、搜索投影等业务事件，业务事件真实失败/重试/死信；Admin Web 模块默认读取真实 Core（离线演示显式开启）；Site Renderer 默认是单个无状态多站点服务端：只需 `DOCFABRIC_CORE_URL` 与 `DOCFABRIC_RENDERER_SECRET`，按请求解析站点与主入口，服务全部公开与受限站点，并在后台激活/回滚/停用后自动切换（无需逐站 `SITE_ID`、无需重启或重建）。离线 AirPLM 演示用 `DOCFABRIC_RENDERER_MODE=fixture`，单站纯静态 CDN/OSS 导出用 `DOCFABRIC_RENDERER_MODE=export` + `DOCFABRIC_SITE_ID`（见 [ADR-053](./docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md) 与 `scripts/site-reader-core.mjs`）。本工作流验证入口启动、健康与退出，业务验证另见各 Issue 的真实集成证据。
 
 ### 1. 前置工具
 
@@ -144,8 +144,9 @@ cp .env.example .env        # 然后按需调整；.env 已被 gitignore，不�
 set -a && . ./.env && set +a
 ```
 
-- 根 [.env.example](./.env.example) 是 **Go 应用进程**（server/worker）的输入样例；基础设施容器自身的变量在 [deploy/.env.example](./deploy/.env.example)。两处必须一致，尤其 `PGPORT` 必须等于 `deploy/.env` 的 `POSTGRES_HOST_PORT`（默认 5432），`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` 必须等于 `RUSTFS_ACCESS_KEY`/`RUSTFS_SECRET_KEY`，`AWS_ENDPOINT_URL_S3` 端口等于 `RUSTFS_HOST_PORT`（默认 9000）。
+- 根 [.env.example](./.env.example) 是 **Go 应用进程**（server/worker）与站点渲染进程的输入样例；基础设施容器自身的变量在 [deploy/.env.example](./deploy/.env.example)。两处必须一致，尤其 `PGPORT` 必须等于 `deploy/.env` 的 `POSTGRES_HOST_PORT`（默认 5432），`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` 必须等于 `RUSTFS_ACCESS_KEY`/`RUSTFS_SECRET_KEY`，`AWS_ENDPOINT_URL_S3` 端口等于 `RUSTFS_HOST_PORT`（默认 9000）。
 - Go 进程**不会**解析 `.env` 文件，必须先 source（或逐变量传入）；server 必填 `PGHOST`/`PGUSER`/`PGDATABASE` 与 `AWS_ENDPOINT_URL_S3`/`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`DOCFABRIC_S3_BUCKET`（Asset 桶启动时按需创建）；worker 必填数据库变量与 `DOCFABRIC_MEILISEARCH_URL`/`DOCFABRIC_MEILISEARCH_API_KEY`；缺失/空白即 exit 1 并点名变量。
+- 默认 Renderer 工作流另有五项（模板已给开发默认值）：`DOCFABRIC_RENDERER_PUBLIC_URL`（如 `http://localhost:4321`）、`DOCFABRIC_RENDERER_INTERNAL_URL`（Core 探活与失效推送用的内网地址，如 `http://127.0.0.1:4321`）、`DOCFABRIC_RENDERER_SECRET`（≥16 字符的共享内部令牌，Core 与 Renderer 必须一致）、`DOCFABRIC_RENDERER_ALLOW_LOOPBACK=true`（仅本地允许环回目标）以及 `DOCFABRIC_CORE_URL`（仅 Renderer 读取，指向 Core API 基址）。Core 启动时按 `PUBLIC_URL` 为组织自动引导/同步默认 `SiteRuntime`；`ROUTING_MODE` 默认 `path`（`{publicBaseUrl}/s/{slug}`），可选 `subdomain`。未配置这些变量时 Core 不引导运行时，Renderer 也无法进入多站点模式。
 
 ### 6. 启动应用入口（每个入口一个终端）
 
@@ -163,7 +164,7 @@ cd ..
 | Core Server   | `backend/` | `./bin/docfabric-server`            | `127.0.0.1:8080`        | `/healthz` 200（存活）；`/readyz` 实测数据库与对象存储；`/api/v1` 正式契约操作已实现                                |
 | Outbox Worker | `backend/` | `./bin/docfabric-worker`            | 无 HTTP 端口            | JSON 日志显示数据库连接与领取循环启动；`outbox.probe` 保留，业务事件按类型选择性消费                                |
 | Admin Web     | 仓库根     | `pnpm --dir apps/admin-web dev`     | `http://127.0.0.1:5173` | Vite dev server；默认读取真实 Core，离线演示需显式开启                                                              |
-| Site Renderer | 仓库根     | `pnpm --dir apps/site-renderer dev` | `http://localhost:4321` | Astro dev server；默认渲染 AirPLM 离线 fixture；`DOCFABRIC_SITE_ID`+`DOCFABRIC_CORE_URL` 下构建期消费真实激活发布   |
+| Site Renderer | 仓库根     | `pnpm --dir apps/site-renderer dev` | `http://localhost:4321` | Astro dev server；默认无状态多站点运行时，一个进程服务全部站点，启动只需 `DOCFABRIC_CORE_URL` + `DOCFABRIC_RENDERER_SECRET`（无需 `DOCFABRIC_SITE_ID`） |
 
 健康与页面检查：
 
@@ -171,12 +172,14 @@ cd ..
 curl -fsS http://127.0.0.1:8080/healthz
 curl -fsS http://127.0.0.1:8080/readyz      # {"status":"ready","database":"up"} 即数据库连通
 curl -fsS http://127.0.0.1:5173 >/dev/null && echo admin-web ok
-curl -fsS http://localhost:4321 >/dev/null && echo site-renderer ok
+curl -fsS http://localhost:4321/_healthz    # {"status":"ok","mode":"multi-site",...} 即渲染器就绪
 ```
 
-注意：Astro dev 默认只绑定 IPv6 回环（`[::1]:4321`），用 `localhost` 访问；`http://127.0.0.1:4321` 会连接失败，需要时可用 `pnpm --dir apps/site-renderer dev --host 127.0.0.1` 指定（不要加 `--`，pnpm 会吞掉该参数）。
+管理端与 Renderer 的正确使用顺序：在 Admin Web 新建站点、配置来源并构建激活后，点击页面上的「访问真实站点 ↗」，即打开该站点主入口 `http://localhost:4321/s/<site-slug>`；同一个 Renderer 进程同时服务其它站点（包括受限站点），无需为每个站点复制环境变量、另起进程或重建。
 
-浏览器可打开两个前端 URL 查看；Renderer 的三栏读者布局默认来自离线 fixture（`packages/publication-schema/fixtures/airplm/`），Admin Web 默认连接真实 Core、离线演示为显式入口。首次 Go 编译与 `astro dev` 首次内容同步需要等待数秒属正常。
+注意：Astro dev 默认只绑定 IPv6 回环（`[::1]:4321`），用 `localhost` 访问；`http://127.0.0.1:4321` 会连接失败，需要时可用 `pnpm --dir apps/site-renderer dev --host 127.0.0.1` 指定（不要加 `--`，pnpm 会吞掉该参数）。若使用 `dev --host 127.0.0.1`，需同步把 `DOCFABRIC_RENDERER_PUBLIC_URL` 改为 `http://127.0.0.1:4321` 并重建默认入口，因为托管入口按 Host 精确匹配。
+
+浏览器可打开两个前端 URL 查看；Admin Web 默认连接真实 Core、离线演示为显式入口；Renderer 默认服务真实已激活发布，离线 AirPLM 演示需显式 `DOCFABRIC_RENDERER_MODE=fixture`。首次 Go 编译与 `astro dev` 首次内容同步需要等待数秒属正常。
 
 ### 7. smoke 验证（可选；需 Docker，使用一次性容器，与第 3 步的栈互不影响）
 

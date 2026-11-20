@@ -68,8 +68,9 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P3-T019 adds four cross-site target selection error exchanges (400/401/403/404).
   // P2-T050 adds ten Space settings/candidate exchanges and a candidate pagination sequence.
   // P7-T010 adds fourteen Organization profile exchanges.
-  assert.equal(report.cases, 1238);
-  assert.equal(report.sequences, 44);
+  // P3-T020 adds the 0.72.0 SiteRuntime/entrypoint/slug/resolve exchanges.
+  assert.equal(report.cases, 1320);
+  assert.equal(report.sequences, 48);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);
   // An apparently successful review response cannot redirect the selected

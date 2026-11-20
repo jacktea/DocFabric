@@ -29,10 +29,10 @@ const (
 )
 
 var (
-	runtimeHostPattern         = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$`)
-	entrypointBasePathPattern  = regexp.MustCompile(`^(|/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)$`)
-	errSSRFBlocked             = errors.New("outbound target blocked by SSRF policy")
-	errRedirectRejected        = errors.New("outbound HTTP redirect rejected")
+	runtimeHostPattern        = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$`)
+	entrypointBasePathPattern = regexp.MustCompile(`^(|/[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*)$`)
+	errSSRFBlocked            = errors.New("outbound target blocked by SSRF policy")
+	errRedirectRejected       = errors.New("outbound HTTP redirect rejected")
 )
 
 type siteRuntimeRow struct {

@@ -362,8 +362,8 @@ test("the isolation manifest keeps two physically separate projections", () => {
   assert.deepEqual(report.projections, ["admin", "reader"]);
   // P2-T039 adds the asset_folder source kind and its four mutations.
   // P8-T001 adds the document-governance-update operation.
-  assert.equal(report.coreKinds, 41);
-  assert.equal(report.coreOperations, 60);
+  assert.equal(report.coreKinds, 42);
+  assert.equal(report.coreOperations, 65);
 });
 
 test("browser-side code never reaches the index directly", () => {
@@ -421,12 +421,12 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const first = checkSearchProjectionContract();
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
-  assert.equal(first.coreKinds, 41);
-  assert.equal(first.coreOperations, 60);
+  assert.equal(first.coreKinds, 42);
+  assert.equal(first.coreOperations, 65);
   // 42 entries since P6-T007: the frozen 29 plus twelve API definition cases.
   assert.deepEqual(first.matrix, { entries: 42, admin: 22, reader: 20 });
   // The Core event vocabulary is read from the frozen event contract.
-  assert.equal(coreEventVocabulary().kinds.length, 41);
+  assert.equal(coreEventVocabulary().kinds.length, 42);
   // Every declared rebuild table exists in the frozen migrations.
   const tables = coreTables();
   assert(tables.has("document_working_copies"));

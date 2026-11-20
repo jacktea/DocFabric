@@ -115,7 +115,11 @@ function noStoreHeaders(extra?: Record<string, string>): Headers {
   const headers = new Headers({
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
-    "referrer-policy": "no-referrer",
+    // Chromium sends `Origin: null` for form POSTs from documents served with
+    // `no-referrer`, which Astro's checkOrigin rejects. Same-origin keeps the
+    // path off external referrers while preserving a real Origin for the
+    // same-origin login form.
+    "referrer-policy": "same-origin",
   });
   for (const [key, value] of Object.entries(extra ?? {})) {
     headers.append(key, value);

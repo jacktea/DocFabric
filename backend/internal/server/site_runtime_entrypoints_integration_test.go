@@ -53,10 +53,10 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	// Mock multi-site renderer server handling /_healthz, /_internal/invalidate,
 	// and /.well-known/docfabric-verify challenges.
 	var (
-		mu                sync.Mutex
-		invalidations     []map[string]string
-		challengeToken    string
-		healthShould302   bool
+		mu              sync.Mutex
+		invalidations   []map[string]string
+		challengeToken  string
+		healthShould302 bool
 	)
 	rendererSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {

@@ -104,7 +104,7 @@ export function OpenLiveSiteButton({
             type="button"
             variant="ghost"
             size={size}
-            aria-label="复制站点访问地址"
+            aria-label={`复制链接：${view.url}`}
             onClick={() => void copy()}
           >
             <ConsoleIcon name="content_copy" size={13} />
