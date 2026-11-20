@@ -3356,7 +3356,7 @@
       "phase": 3,
       "epic": "P3-E05",
       "title": "管理端站点域名入口配置与全链路「访问真实站点」直达闭环",
-      "status": "Review",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T020",
@@ -3365,7 +3365,9 @@
       ],
       "path": "phase-3/P3-T024.md",
       "owner": "ZCode (Execution)",
-      "baseline": "codex/site-runtime-delivery@07dae1a824541788afff657b31cea44b5a84fbf8"
+      "baseline": "codex/site-runtime-delivery@07dae1a824541788afff657b31cea44b5a84fbf8",
+      "candidate": "3c8c173adb7f6fd472a7af6a4f1a6ae2a85f03f2",
+      "review": "self_review_passed"
     },
     {
       "id": "P3-T025",

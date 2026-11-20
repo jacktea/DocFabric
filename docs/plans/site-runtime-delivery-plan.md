@@ -1,6 +1,6 @@
 # 统一站点渲染运行时、受管访问入口与后台直达闭环实施计划
 
-2026-11-19 · Planned（待用户逐项授权开工）。依据 [统一站点运行时 Spec](../design/site-runtime-and-entrypoints-spec.md) 与 [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)。
+2026-11-20 · Stage A～C（`P3-T020`～`P3-T024`）已 Done / 自审通过；`P3-T025` 待用户授权开工。依据 [统一站点运行时 Spec](../design/site-runtime-and-entrypoints-spec.md) 与 [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)。
 
 ## 基线与归属
 
@@ -46,4 +46,4 @@
 6. **可选后续（不纳入 `P3-E05` 阻塞范围）**：
    - 在 `site-renderer` 增加管理员鉴权预览路由 `/_preview/{previewId}`，进一步统一后台草稿预览与真实站点渲染视图。
 
-下一候选：[P3-T020 复制提示词](../issues/handoffs/P3-T020-next-session.md)。
+下一候选：[P3-T025 复制提示词](../issues/handoffs/P3-T025-next-session.md)。
