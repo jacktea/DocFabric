@@ -77,7 +77,7 @@ pnpm -r list --depth -1
 | `packages/kdoc-tiptap/`、`packages/kdoc-renderer/`、`packages/kdoc-markdown/` | KDoc 适配与渲染的目录说明                                                                                                                                                                                                                        |
 | `packages/site-sdk/`、`packages/theme-default/`                               | 站点 SDK 与默认主题的目录说明                                                                                                                                                                                                                    |
 | `api/`                                                                        | 正式 OpenAPI 3.1、请求响应 fixture、统一 HTTP 协议与授权/状态约定；生成绑定见 `tools/codegen`                                                                                                                                                    |
-| `deploy/`                                                                     | 本地开发基础设施 Docker Compose（PostgreSQL/RustFS/Meilisearch）、环境变量样例与启停说明；生产部署归后续阶段                                                                                                                                     |
+| `deploy/`                                                                     | 本地开发基础设施 Docker Compose（PostgreSQL/RustFS/Meilisearch）、可选 `apps` 自托管 profile（server/worker/renderer 镜像）、环境变量样例与启停说明                                                                                          |
 | `docs/`                                                                       | 保留既有设计、计划与本地 Issue；记录执行证据                                                                                                                                                                                                     |
 
 ## 开发工具链
@@ -221,3 +221,61 @@ pnpm console:embed                                                # /admin/ base
 - 缓存口径：`/admin/assets/` 下内容哈希资源为 `Cache-Control: public, max-age=31536000, immutable`（配内容 ETag，可 304），`index.html` 与未知路径的 SPA fallback 为 `no-store`；`/admin` 303 到 `/admin/`。
 - 独立静态托管（拓扑 B，`admin.<domain>` 反代 `apps/admin-web/dist`）继续可用：默认 `pnpm --dir apps/admin-web build` 产物仍是根 base，与 embed 构建互不影响，dev server（5173）体验不变。
 
+
+## 自托管部署：三单元镜像与 compose `apps` profile（P3-T029）
+
+除三个基础设施进程（PostgreSQL / Meilisearch / RustFS）外，应用面恰好三个可启动单元，由 [ADR-054](./docs/adr/ADR-054-console-embedding-and-deployment-packaging.md) 与[部署打包 Spec](./docs/design/deployment-packaging-spec.md) 定义：
+
+| 单元 | 镜像 / 入口 | 说明 |
+| --- | --- | --- |
+| `docfabric-server` | [`deploy/docker/backend.Dockerfile`](./deploy/docker/backend.Dockerfile) `--target server` | Core `/api/v1` + `/healthz` `/readyz` + 内嵌 `/admin/`（P3-T028） |
+| `docfabric-worker` | 同一 Dockerfile `--target worker` | Outbox Worker，无 HTTP 端口 |
+| `site-renderer` | [`deploy/docker/site-renderer.Dockerfile`](./deploy/docker/site-renderer.Dockerfile) | 无状态多站点 Node 运行时（ADR-053），非 root，Node 只存在于镜像内 |
+
+两个 Dockerfile 都以仓库根为构建上下文；server 镜像在构建阶段执行 `pnpm console:embed --skip-go` 注入真实管理端产物，因此不依赖宿主机上 gitignored 的 `backend/internal/console/dist`。运行层为 distroless 静态镜像（server/worker）与 `node:24.12.0-bookworm-slim`（renderer），均以非 root 运行、不含任何真实密钥。
+
+### 一条命令拉起全栈
+
+```sh
+cp deploy/.env.example deploy/.env          # 然后替换所有占位密钥；deploy/.env 已被 gitignore
+
+# 首次初始化：先迁移空库，再一条命令拉起六服务
+# （server 启动时同步默认 SiteRuntime 会查询 organizations，schema 缺失即 exit 1）
+docker compose -f deploy/compose.yaml --profile apps up -d --wait postgres rustfs meilisearch
+DOCFABRIC_DB_CONTAINER=docfabric-dev-postgres-1 PGDATABASE=docfabric pnpm db:migrate
+docker compose -f deploy/compose.yaml --profile apps up -d --build --wait
+docker compose -f deploy/compose.yaml --profile apps ps   # 六服务（三基础设施 + 三应用）均 healthy
+```
+
+schema 建立后，日常启动/重启只需 `docker compose -f deploy/compose.yaml --profile apps up -d --wait`（一条命令、六服务 healthy）。
+
+随后是显式的首个管理员步骤（不由容器自动执行）：
+
+```sh
+# 首个组织管理员（可信运维命令；密码与 bearer 只输出到当前终端）
+cd backend
+PGHOST=127.0.0.1 PGPORT=5432 PGUSER=docfabric_app PGPASSWORD=docfabric-dev-app \
+  PGDATABASE=docfabric go run ./cmd/identity-bootstrap \
+  --user-id admin --organization-id acme --display-name "Admin" \
+  --organization-name "Acme" --email admin@example.com --password '<至少 8 位>'
+cd ..
+```
+
+浏览器打开 `http://localhost:8080/admin/` 登录 → 建站 → 配置来源 → 构建激活 → 「访问真实站点 ↗」打开 `http://localhost:4321/s/<slug>`。默认 host 端口可用 `DOCFABRIC_SERVER_HOST_PORT` / `DOCFABRIC_RENDERER_HOST_PORT` 覆盖，默认只绑定 `127.0.0.1`（`DOCFABRIC_APPS_BIND` 控制）。
+
+### 凭证与运行时口径
+
+- **`DOCFABRIC_RENDERER_SECRET`**：Core 与 renderer 共享的内部令牌（16..256 字符）。生成口径二选一，结果只经部署环境注入两端：
+  - `openssl rand -hex 32`（任意有 OpenSSL 的主机）；
+  - `docker compose -f deploy/compose.yaml --profile apps run --rm --no-deps server gen-secret`（镜像内二进制生成 64 位十六进制，只写 stdout，不落盘、不进日志）。
+  密钥变更 = 同时改两端并重新部署；不提供在线轮换、管理界面或 renderer 维护页（ADR-054 否决记录）。
+- **`DOCFABRIC_RENDERER_ALLOW_LOOPBACK=false`** 是容器与生产默认：Core 探活/失效推送只允许容器网络里的 `http://renderer:4321`（私网地址在内部 renderer 目标上被允许），而把 `INTERNAL_URL` 指向 `127.0.0.1` / `localhost` 会被 SSRF 守卫在写入与拨号前拒绝。只有「单机非容器开发、Core 与 renderer 同机走环回」的本地工作流才需要 `.env.example` 里的 `true`。
+- **`DOCFABRIC_RENDERER_PUBLIC_URL`** 必须与浏览器实际访问的 renderer origin（scheme + host + 端口）完全一致：托管入口按 Host 精确匹配，`path` 模式下站点地址是 `{PUBLIC_URL}/s/{slug}`；换端口/域名后要同步修改并重新 `up -d`。
+- 管理端不再需要单独的反代规则：`/admin/` 与 `/api/v1` 由同一个 server 同源提供，`docfabric_session` 同源语义保持不变。
+
+### 部署拓扑
+
+- **拓扑 A（单域名同源）**：前置反代终止 TLS，把 `/admin`、`/api/v1` 与站点路径分别转发到 `127.0.0.1:8080` 与 `127.0.0.1:4321`；浏览器只看到一个域名。
+- **拓扑 B（多品牌独立域名）**：反代必须保留浏览器原始 `Host` 转发到 renderer，并按各域名的 `DOCFABRIC_RENDERER_PUBLIC_URL` 配置站点入口。
+- HTTPS 终止、证书、DNS 与 Kubernetes/Helm/CI 发布流水线**不在本仓库交付范围**；`deploy/` 只提供应用编排起点与健康检查。完整操作、排障与数据卷约定见 [deploy/README.md](./deploy/README.md)。
+- 离线验收脚本 `node scripts/compose-apps-e2e.mjs` 使用独立 compose 项目名与宿主端口，拉起同一套镜像并验证登录→建站→发布→直达→激活/回滚→受限站点；结果见 [P3-T029 证据](./docs/issues/evidence/P3-T029.md)。

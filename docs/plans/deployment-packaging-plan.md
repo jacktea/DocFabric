@@ -1,6 +1,6 @@
 # 部署打包收口实施计划（P3-E07）
 
-2026-11-20 · 规划登记；两项均 Planned / 未认领，逐项经用户授权后进入执行。依据 [部署打包 Spec](../design/deployment-packaging-spec.md) 与 [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)（含与用户讨论后否决的界面配置 / Go 化 renderer / 静态化默认等替代方案记录）。
+2026-11-20 · 规划登记（两项现已全部交付，Done / `self_review_passed`：`P3-T028` 证据 [P3-T028](../issues/evidence/P3-T028.md)、`P3-T029` 证据 [P3-T029](../issues/evidence/P3-T029.md)）。依据 [部署打包 Spec](../design/deployment-packaging-spec.md) 与 [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)（含与用户讨论后否决的界面配置 / Go 化 renderer / 静态化默认等替代方案记录）。
 
 ## 基线与归属
 

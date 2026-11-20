@@ -1,20 +1,26 @@
-# DocFabric local development infrastructure (P0-T018).
+# DocFabric infrastructure and optional application stack.
 #
-# Exactly three services by design: PostgreSQL (business source of truth),
-# RustFS (S3-compatible object storage) and Meilisearch (rebuildable search
-# projection). Redis/Kafka are out of Phase 0 scope, and this stack is a
-# local development environment, never a production deployment target.
+# The default profile is the P0-T018 local development infrastructure: exactly
+# three services — PostgreSQL (business source of truth), RustFS
+# (S3-compatible object storage) and Meilisearch (rebuildable search
+# projection). Redis/Kafka are out of scope.
+#
+# `--profile apps` (P3-T029 / ADR-054) adds the three application units
+# (docfabric-server with the embedded /admin console, docfabric-worker and the
+# stateless multi-site site-renderer) on the same network. That profile is the
+# self-hosted orchestration starting point; TLS termination, certificate
+# management and Kubernetes/Helm/CI pipelines stay out of this repository.
 #
 # Images are pinned by digest: the PostgreSQL digest is the same one fixed
 # in backend/migrations/manifest.json, so migrations validated by the repo
 # smoke scripts run against the identical database build.
 #
-# Every credential below is a non-secret local development default. Override
-# via a gitignored deploy/.env copied from deploy/.env.example; the same
-# values feed the application entries (see deploy/README.md).
+# Every credential below is a non-secret development default. Override via a
+# gitignored deploy/.env copied from deploy/.env.example; the same values feed
+# the application entries (see deploy/README.md).
 #
-# Published ports bind to 127.0.0.1 only so the dev stack is never reachable
-# from the network.
+# Published ports bind to 127.0.0.1 by default so the stack is not reachable
+# from the network; DOCFABRIC_APPS_BIND changes that deliberately.
 name: docfabric-dev
 
 services:
@@ -91,6 +97,156 @@ services:
       timeout: 5s
       retries: 12
       start_period: 5s
+
+  # ------------------------------------------------------------------ apps
+  #
+  # Optional self-hosted application profile (P3-T029 / ADR-054):
+  #
+  #   docker compose -f deploy/compose.yaml --profile apps up -d --wait
+  #
+  # Without the profile the stack stays the three infrastructure services.
+  # With it, the three application units join the same network and ports:
+  #   server   - Core API + embedded admin console at /admin/ (P3-T028)
+  #   worker   - Outbox worker (no HTTP port by design)
+  #   renderer - stateless multi-site site-renderer (ADR-053)
+  #
+  # Credentials below are non-secret development placeholders, exactly like
+  # the infrastructure services. Copy deploy/.env.example to deploy/.env
+  # (gitignored) and replace every value before exposing the stack beyond
+  # localhost; `docfabric-server gen-secret` prints a renderer secret.
+  server:
+    profiles: ["apps"]
+    build:
+      context: ..
+      dockerfile: deploy/docker/backend.Dockerfile
+      target: server
+    image: docfabric/docfabric-server:${DOCFABRIC_IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      DOCFABRIC_SERVER_ADDR: 0.0.0.0:8080
+      DOCFABRIC_LOG_LEVEL: ${DOCFABRIC_LOG_LEVEL:-info}
+      # PostgreSQL (application role, DML only; migrations run separately)
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_APP_USER:-docfabric_app}
+      PGPASSWORD: ${POSTGRES_APP_PASSWORD:-docfabric-dev-app}
+      PGDATABASE: ${POSTGRES_DB:-docfabric}
+      # S3-compatible object storage (Asset versions + build artifacts)
+      AWS_ENDPOINT_URL_S3: http://rustfs:9000
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-docfabric}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:-docfabric-rustfs-dev}
+      DOCFABRIC_S3_BUCKET: ${DOCFABRIC_S3_BUCKET:-docfabric}
+      # Meilisearch projection
+      DOCFABRIC_MEILISEARCH_URL: http://meilisearch:7700
+      DOCFABRIC_MEILISEARCH_API_KEY: ${MEILISEARCH_MASTER_KEY:-docfabric-meili-dev-key}
+      # Console identity inputs (see .env.example for the full contract)
+      DOCFABRIC_OIDC_SECRET_KEY: ${DOCFABRIC_OIDC_SECRET_KEY:-000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f}
+      DOCFABRIC_SESSION_COOKIE_SECURE: ${DOCFABRIC_SESSION_COOKIE_SECURE:-true}
+      # Managed SiteRuntime bootstrap. INTERNAL_URL uses the compose service
+      # name, so ALLOW_LOOPBACK stays false (production default) while the
+      # private container network is reachable through the SSRF guard's
+      # private-address allowance for internal renderer targets.
+      DOCFABRIC_RENDERER_PUBLIC_URL: ${DOCFABRIC_RENDERER_PUBLIC_URL:-http://localhost:4321}
+      DOCFABRIC_RENDERER_INTERNAL_URL: http://renderer:4321
+      DOCFABRIC_RENDERER_ROUTING_MODE: ${DOCFABRIC_RENDERER_ROUTING_MODE:-path}
+      DOCFABRIC_RENDERER_SECRET: ${DOCFABRIC_RENDERER_SECRET:-docfabric-dev-renderer-secret}
+      DOCFABRIC_RENDERER_ALLOW_LOOPBACK: ${DOCFABRIC_RENDERER_ALLOW_LOOPBACK:-false}
+    ports:
+      - "${DOCFABRIC_APPS_BIND:-127.0.0.1}:${DOCFABRIC_SERVER_HOST_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+      renderer:
+        condition: service_healthy
+    healthcheck:
+      # Distroless image: the binary probes its own /readyz.
+      test:
+        [
+          "CMD",
+          "/usr/local/bin/docfabric-server",
+          "healthcheck",
+          "http://127.0.0.1:8080/readyz",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 20s
+
+  worker:
+    profiles: ["apps"]
+    build:
+      context: ..
+      dockerfile: deploy/docker/backend.Dockerfile
+      target: worker
+    image: docfabric/docfabric-worker:${DOCFABRIC_IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      DOCFABRIC_LOG_LEVEL: ${DOCFABRIC_LOG_LEVEL:-info}
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_APP_USER:-docfabric_app}
+      PGPASSWORD: ${POSTGRES_APP_PASSWORD:-docfabric-dev-app}
+      PGDATABASE: ${POSTGRES_DB:-docfabric}
+      AWS_ENDPOINT_URL_S3: http://rustfs:9000
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-docfabric}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:-docfabric-rustfs-dev}
+      DOCFABRIC_S3_BUCKET: ${DOCFABRIC_S3_BUCKET:-docfabric}
+      DOCFABRIC_MEILISEARCH_URL: http://meilisearch:7700
+      DOCFABRIC_MEILISEARCH_API_KEY: ${MEILISEARCH_MASTER_KEY:-docfabric-meili-dev-key}
+      DOCFABRIC_WORKER_POLL_INTERVAL: ${DOCFABRIC_WORKER_POLL_INTERVAL:-1s}
+      DOCFABRIC_ANALYTICS_RETENTION_INTERVAL: ${DOCFABRIC_ANALYTICS_RETENTION_INTERVAL:-1h}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+    healthcheck:
+      # No HTTP port: the binary validates exactly its hard dependency.
+      test: ["CMD", "/usr/local/bin/docfabric-worker", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 20s
+
+  renderer:
+    profiles: ["apps"]
+    build:
+      context: ..
+      dockerfile: deploy/docker/site-renderer.Dockerfile
+    image: docfabric/site-renderer:${DOCFABRIC_IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4321"
+      DOCFABRIC_CORE_URL: http://server:8080/api/v1
+      DOCFABRIC_RENDERER_SECRET: ${DOCFABRIC_RENDERER_SECRET:-docfabric-dev-renderer-secret}
+      # Rebuildable materialized-publication cache; never a source of truth.
+      DOCFABRIC_RENDERER_CACHE_DIR: /tmp/docfabric-publications
+    ports:
+      - "${DOCFABRIC_APPS_BIND:-127.0.0.1}:${DOCFABRIC_RENDERER_HOST_PORT:-4321}:4321"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4321/_healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 10s
 
 volumes:
   pgdata:

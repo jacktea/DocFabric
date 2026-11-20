@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记并已完成两项（Done / self_review_passed），联合收口已于 2026-11-20 完成（Done / self_review_passed，自审；证据 [P3-E06](../evidence/P3-E06.md)）；P3-E07 部署打包收口（P3-T028～P3-T029）于 2026-11-20 登记，`P3-T028` 已完成（Done / self_review_passed），`P3-T029` 仍为 Planned / 未认领。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
+本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记并已完成两项（Done / self_review_passed），联合收口已于 2026-11-20 完成（Done / self_review_passed，自审；证据 [P3-E06](../evidence/P3-E06.md)）；P3-E07 部署打包收口（P3-T028～P3-T029）于 2026-11-20 登记并已完成两项（Done / self_review_passed）：`P3-T028` 管理端内嵌 `/admin`、`P3-T029` renderer/Go 镜像与 compose `apps` profile（证据 [P3-T028](../evidence/P3-T028.md)、[P3-T029](../evidence/P3-T029.md)）。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
 
 ## P3-E01
 
@@ -81,5 +81,5 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 [部署打包 Spec](../../design/deployment-packaging-spec.md) · [ADR-054](../../adr/ADR-054-console-embedding-and-deployment-packaging.md)（含 UI 密钥界面、renderer 维护页、Go 化 renderer 等否决记录）· [实施计划](../../plans/deployment-packaging-plan.md)。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
 
 - [P3-T028](P3-T028.md)：admin-web 生产产物 `go:embed` 嵌入 `docfabric-server`（`/admin` 同源托管、`DOCFABRIC_ADMIN_BASE` 注入 `/admin/` base、`console:embed` 构建编排、immutable/no-store 缓存头、同源 Origin 始终放行、路由/穿越回归；零契约变更；dev 工作流不变），Done / `self_review_passed`（自审；占位态与真实产物态 build/vet/test、admin 565 tests、真实栈浏览器登录→组织→项目→文档列表 + 14 PASS；证据 [P3-T028](../evidence/P3-T028.md)）
-- [P3-T029](P3-T029.md)：部署编排收口（renderer 容器镜像、Go 二进制镜像、compose `apps` profile 一条命令全栈、`DOCFABRIC_RENDERER_SECRET` 生成与注入口径文档、容器拓扑联合验收含受限站点回归），Planned / 未认领（依赖 P3-T028 已完成）
+- [P3-T029](P3-T029.md)：部署编排收口（renderer 容器镜像、Go 二进制镜像、compose `apps` profile 一条命令全栈、`DOCFABRIC_RENDERER_SECRET` 生成与注入口径文档、容器拓扑联合验收含受限站点回归），Done / `self_review_passed`（自审；多阶段非 root 镜像与 distroless server/worker、`gen-secret`/healthcheck 子命令、六服务 healthy + 浏览器登录/建站/发布/直达 + 激活 27ms/回滚 24ms + 受限 401/no-store/Vary/403 + `ALLOW_LOOPBACK=false` SSRF 正例，容器验收 15 PASS；零契约变更；证据 [P3-T029](../evidence/P3-T029.md)）
 

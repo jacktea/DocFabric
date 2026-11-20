@@ -4,7 +4,7 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
-全部已登记 Issue 与 Gate 中，历史批次均为 Done；`P3-E06`（`P3-T026`、`P3-T027`）两项均已 Done / `self_review_passed`，联合收口已于 2026-11-20 完成（Done / `self_review_passed`，自审，证据 [P3-E06](evidence/P3-E06.md)）；`P3-E07` 部署打包收口（`P3-T028`、`P3-T029`）于 2026-11-20 登记，`P3-T028` 已完成（Done / `self_review_passed`，证据 [P3-T028](evidence/P3-T028.md)），`P3-T029` 仍为 Planned / 未认领。当前无 Ready 待办，下一执行对象由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
+全部已登记 Issue 与 Gate 中，历史批次均为 Done；`P3-E06`（`P3-T026`、`P3-T027`）两项均已 Done / `self_review_passed`，联合收口已于 2026-11-20 完成（Done / `self_review_passed`，自审，证据 [P3-E06](evidence/P3-E06.md)）；`P3-E07` 部署打包收口（`P3-T028`、`P3-T029`）于 2026-11-20 登记并已完成两项（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）。当前无 Ready 待办，下一执行对象由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
 
 ## Gate 汇总
 
@@ -219,7 +219,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 
 ## 2026-11-20 P3-E07 部署打包收口：管理端嵌入 Core 与三单元交付
 
-`P3-T028` 已完成（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)）；`P3-T029` 仍为 Planned / 未认领，逐项经用户授权后执行。[实施计划](../plans/deployment-packaging-plan.md) · [Spec](../design/deployment-packaging-spec.md) · [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)
+`P3-T028` 管理端内嵌 `/admin` 与 `P3-T029` renderer/Go 镜像 + compose `apps` profile 均已完成（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）；批次两项已交付，后续由用户调度。[实施计划](../plans/deployment-packaging-plan.md) · [Spec](../design/deployment-packaging-spec.md) · [ADR-054](../adr/ADR-054-console-embedding-and-deployment-packaging.md)
 
 | Issue | Depends on |
 | --- | --- |

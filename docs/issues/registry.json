@@ -3462,12 +3462,16 @@
       "phase": 3,
       "epic": "P3-E07",
       "title": "部署编排收口：renderer 容器镜像、compose apps profile 与凭证文档",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T028",
         "P3-T025"
       ],
+      "owner": "ZCode (Execution)",
+      "baseline": "codex/site-runtime-delivery@1433035ecdd023beeb06b08e425e9ef0198cb9c1",
+      "review": "self_review_passed",
+      "evidence": "evidence/P3-T029.md",
       "path": "phase-3/P3-T029.md"
     }
   ],

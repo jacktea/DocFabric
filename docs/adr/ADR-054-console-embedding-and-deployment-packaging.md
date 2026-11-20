@@ -1,6 +1,6 @@
 # ADR-054 — 管理端嵌入 Core 与部署打包收口
 
-- Status: Proposed（2026-11-20 用户确认方向与否决项；实现由 `P3-E07` 逐项授权交付）
+- Status: Accepted（2026-11-20 用户确认方向与否决项；`P3-E07` 的 `P3-T028` / `P3-T029` 已按本 ADR 交付，证据 [P3-T028](../issues/evidence/P3-T028.md)、[P3-T029](../issues/evidence/P3-T029.md)）
 - Date: 2026-11-20
 - Scope: admin-web 生产产物经 `go:embed` 嵌入 `docfabric-server`、site-renderer 容器镜像化交付、部署凭证口径（`DOCFABRIC_RENDERER_SECRET` 仅经部署环境注入）及被否决的配置界面方案
 
@@ -64,6 +64,6 @@
 
 ## Follow-ups
 
-- `P3-T028`：admin-web 嵌入实现（vite base、embed 编排、路由、缓存头、同源 Origin 校验实测、README 更新）。
-- `P3-T029`：部署编排收口（renderer 镜像、compose `apps` profile、密钥生成文档、全栈联合验收）。
+- `P3-T028`：admin-web 嵌入实现（vite base、embed 编排、路由、缓存头、同源 Origin 校验实测、README 更新）——**已交付**（Done / `self_review_passed`，证据 [P3-T028](../issues/evidence/P3-T028.md)）。
+- `P3-T029`：部署编排收口（renderer 镜像、compose `apps` profile、密钥生成文档、全栈联合验收）——**已交付**（Done / `self_review_passed`；`docfabric-server gen-secret` 按 §Decision 3 的可选项实现，容器联合验收 15 PASS / 0 unverified，证据 [P3-T029](../issues/evidence/P3-T029.md)）。
 - 远期候选（不因本 ADR 自动立项）：双密钥在线轮换协议；`docfabric-server` 单二进制内嵌 renderer 的自包含发行形态（需重新评估 Node 嵌入可行性）。
