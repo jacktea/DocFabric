@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.72.0
+  version: 0.73.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -75,7 +75,11 @@ info:
     adds Organization-scoped SiteRuntime administration, Site readable slugs,
     managed SiteEntrypoints with domain-takeover protection, read-model fields
     (`slug`, `primaryEntrypoint`, `servingReady`) on Site, and the internal
-    rendererTokenAuth runtime resolution endpoint. See
+    rendererTokenAuth runtime resolution endpoint. P3-T026 additively adds
+    `restoreSiteEntrypoint`: a revoked entrypoint can return to active for the
+    same Site (never rebinding `host`/`basePath`), and `custom_domain` /
+    `external` rows come back unverified with a fresh verification token so
+    runtime resolution still requires `verified=true`. See
     api/PROTOCOL.md and ADR-009/010/011/012/013/017/028/032/033/034/035/036/037/039/040/041/043/045/047/052/053
     for implemented scope and credential semantics.
 servers:
@@ -7912,6 +7916,47 @@ paths:
           description: Revoked entrypoint
           headers:
             Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypoint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/entrypoints/{entrypointId}/restore:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - { $ref: "#/components/parameters/EntrypointId" }
+    post:
+      tags: [Sites]
+      operationId: restoreSiteEntrypoint
+      summary: Restore a revoked Site entrypoint in the same Site
+      description: >-
+        Project administrator or Site owner only; frozen when the Project or
+        Site is archived. Returns a revoked entrypoint to `active` for the SAME
+        Site only (the 0045 identity trigger still forbids rebinding
+        `siteId`/`host`/`basePath`). `managed_default` resumes serving
+        immediately; `custom_domain` and `external` go back unverified with a
+        fresh `verificationToken` and stay out of runtime resolution until
+        verified again. Restoring an already active row returns `200`
+        idempotently without an extra event. The response carries a new strong
+        ETag derived from `metadataVersion`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RestoreSiteEntrypoint" }
+      responses:
+        "200":
+          description: Restored or already active entrypoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SiteEntrypoint" }
@@ -16569,6 +16614,14 @@ components:
       required: [confirmed]
       properties:
         confirmed: { type: boolean, const: true }
+    RestoreSiteEntrypoint:
+      type: object
+      additionalProperties: false
+      description: >-
+        Empty request object; the path identifies the Site and entrypoint.
+        `custom_domain` and `external` rows always return to the unverified
+        state, so no client-supplied field can skip re-verification.
+      properties: {}
     UpdateSiteSlug:
       type: object
       additionalProperties: false

@@ -179,6 +179,8 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 			return "setSitePrimaryEntrypoint"
 		case strings.HasPrefix(route, "/sites/") && strings.HasSuffix(route, "/revoke"):
 			return "revokeSiteEntrypoint"
+		case strings.HasPrefix(route, "/sites/") && strings.HasSuffix(route, "/restore"):
+			return "restoreSiteEntrypoint"
 		case strings.HasPrefix(route, "/sites/") && strings.HasSuffix(route, "/slug"):
 			return "updateSiteSlug"
 		case strings.HasSuffix(route, "/sites") && method == http.MethodPost:
@@ -284,6 +286,9 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 		defer mu.Unlock()
 		t.Fatalf("timed out waiting for invalidation siteId=%q reason=%q; got=%+v", siteID, reason, invalidations)
 	}
+
+	// Renderer-only credential used by every internal runtime resolution call.
+	rendererHeaders := map[string]string{"X-DocFabric-Renderer-Token": rendererSecret}
 
 	// 1. Organization SiteRuntime list & get: bootstrap runtime exists; non-admin masks internalUrl.
 	want(request(http.MethodGet, "/organizations/rte_org1/site-runtimes", "", nil, nil), 401, "UNAUTHENTICATED")
@@ -549,6 +554,90 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 		"host":   "legacy.airplm.test",
 	}, map[string]string{"Idempotency-Key": "sr-ept-reclaim-0001"}), 409, "ENTRYPOINT_CONFLICT")
 
+	// P3-T026 restore: same-Site scope, forced re-verification for custom domains,
+	// idempotent replay, strong ETag and one audit event per real state change.
+	want(request(http.MethodPost, "/sites/"+site2ID+"/entrypoints/"+secEptID+"/restore", "rte_admin", map[string]any{}, nil), 404, "NOT_FOUND")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+secEptID+"/restore", "rte_viewer", map[string]any{}, nil), 403, "FORBIDDEN")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+secEptID+"/restore", "rte_owner", map[string]any{
+		"verified": true,
+	}, nil), 422, "VALIDATION_FAILED")
+	restored := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+secEptID+"/restore", "rte_owner", map[string]any{}, nil)
+	want(restored, 200, "")
+	if restored.body["state"] != "active" || restored.body["verified"] != false ||
+		restored.body["revokedAt"] != nil || restored.body["verifiedAt"] != nil ||
+		restored.body["isPrimary"] != false {
+		t.Fatalf("expected an unverified restored custom_domain, got %+v", restored.body)
+	}
+	restoreToken, ok := restored.body["verificationToken"].(string)
+	if !ok || !strings.HasPrefix(restoreToken, "dfv_") {
+		t.Fatalf("expected a fresh dfv_ verificationToken after restore, got %+v", restored.body)
+	}
+	if len(restored.etag) < 3 || !strings.HasPrefix(restored.etag, `"`) {
+		t.Fatalf("expected a strong ETag on restore, got %q", restored.etag)
+	}
+	waitForInvalidation(site1ID, "site-entrypoint-restore")
+	// A restored but unverified row cannot become primary.
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+secEptID+"/set-primary", "rte_owner", nil, nil), 409, "ENTRYPOINT_NOT_VERIFIED")
+	idempotent := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+secEptID+"/restore", "rte_owner", map[string]any{}, nil)
+	want(idempotent, 200, "")
+	if idempotent.etag != restored.etag || idempotent.body["state"] != "active" {
+		t.Fatalf("expected idempotent restore to keep the representation and ETag, got %+v", idempotent.body)
+	}
+	if scalar(`SELECT count(*)::text FROM core_change_audit WHERE project_id='rte_proj1' AND operation='site-entrypoint-restore'`) != "1" {
+		t.Fatalf("expected exactly one site-entrypoint-restore audit event")
+	}
+	// The restored custom domain serves only after a fresh verification. This
+	// host is not reachable from the test network, so the same manual_attest
+	// mode that verified it before applies; the gate entrypoint below proves the
+	// HTTP challenge with the rotated token.
+	reverified := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+secEptID+"/verify", "rte_owner", map[string]any{
+		"mode": "manual_attest",
+	}, nil)
+	want(reverified, 200, "")
+	if reverified.body["verified"] != true {
+		t.Fatalf("expected the restored custom_domain to verify again, got %+v", reverified.body)
+	}
+
+	// A restored custom_domain stays out of runtime resolution until the fresh
+	// token is verified; the DNS/route already points at the renderer host.
+	gateEpt := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints", "rte_owner", map[string]any{
+		"kind":     "custom_domain",
+		"scheme":   "http",
+		"host":     rendererHost,
+		"basePath": "/restored-gate",
+	}, map[string]string{"Idempotency-Key": "sr-ept-gate-0001"})
+	want(gateEpt, 201, "")
+	gateID := gateEpt.body["entrypointId"].(string)
+	gateToken := gateEpt.body["verificationToken"].(string)
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/verify", "rte_owner", map[string]any{
+		"mode": "manual_attest",
+	}, nil), 200, "")
+	resolvedGate := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/restored-gate/page", "", nil, rendererHeaders)
+	want(resolvedGate, 200, "")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/revoke", "rte_owner", map[string]any{
+		"confirmed": true,
+	}, nil), 200, "")
+	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/restored-gate/page", "", nil, rendererHeaders), 404, "NOT_FOUND")
+	gateRestored := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/restore", "rte_owner", map[string]any{}, nil)
+	want(gateRestored, 200, "")
+	gateRestoredToken, ok := gateRestored.body["verificationToken"].(string)
+	if !ok || !strings.HasPrefix(gateRestoredToken, "dfv_") || gateRestoredToken == gateToken {
+		t.Fatalf("expected a new dfv_ token after restore, got %+v", gateRestored.body)
+	}
+	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/restored-gate/page", "", nil, rendererHeaders), 404, "NOT_FOUND")
+	mu.Lock()
+	challengeToken = gateRestoredToken
+	mu.Unlock()
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/verify", "rte_owner", map[string]any{
+		"mode": "http_challenge",
+	}, nil), 200, "")
+	// The runtime query only serves state='active' AND verified=true.
+	resolvedGate = request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/restored-gate/page", "", nil, rendererHeaders)
+	want(resolvedGate, 200, "")
+	if resolvedGate.body["entrypointId"] != gateID {
+		t.Fatalf("expected the re-verified custom entrypoint to resolve, got %+v", resolvedGate.body)
+	}
+
 	// 5. Seed an active publication head on site1 to test servingReady, updateSiteSlug immutability, and /internal/runtime/resolve.
 	exec(`INSERT INTO publications(id, site_id, project_id, snapshot_no, created_by, manifest, effective_theme, summary, metadata_version) VALUES ('rte_pub1', $1, 'rte_proj1', 1, 'rte_admin', '{"schema":"publication","version":1,"site":{"access":{"mode":"public"}}}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'srpm1')`, site1ID)
 	exec(`INSERT INTO publication_builds(id, publication_id, site_id, project_id, build_no, state, created_by, metadata_version) VALUES ('rte_bld1', 'rte_pub1', $1, 'rte_proj1', 1, 'queued', 'rte_admin', 'srbm1')`, site1ID)
@@ -607,7 +696,7 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs", "", nil, nil), 401, "UNAUTHENTICATED")
 	// User Bearer token without X-DocFabric-Renderer-Token must still be rejected with 401.
 	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs", "rte_admin", nil, nil), 401, "UNAUTHENTICATED")
-	rendererHeaders := map[string]string{"X-DocFabric-Renderer-Token": rendererSecret}
+	rendererHeaders = map[string]string{"X-DocFabric-Renderer-Token": rendererSecret}
 
 	// Reject %-escaped or .. path traversal and unknown query params.
 	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/%2e%2e/secret", "", nil, rendererHeaders), 422, "VALIDATION_FAILED")
@@ -615,6 +704,22 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 
 	// Revoked old slug path /s/airplm-help returns 404.
 	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-help/intro", "", nil, rendererHeaders), 404, "NOT_FOUND")
+
+	// Restore the revoked managed_default: same-Site restore serves immediately,
+	// keeps verified=true and never becomes primary automatically.
+	oldManagedID := scalar(`SELECT id FROM site_entrypoints WHERE site_id = $1 AND base_path = '/s/airplm-help'`, site1ID)
+	restoredManaged := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+oldManagedID+"/restore", "rte_owner", map[string]any{}, nil)
+	want(restoredManaged, 200, "")
+	if restoredManaged.body["state"] != "active" || restoredManaged.body["verified"] != true ||
+		restoredManaged.body["isPrimary"] != false || restoredManaged.body["revokedAt"] != nil {
+		t.Fatalf("expected restored managed_default active+verified without promotion, got %+v", restoredManaged.body)
+	}
+	waitForInvalidation(site1ID, "site-entrypoint-restore")
+	resolvedRestored := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-help/intro", "", nil, rendererHeaders)
+	want(resolvedRestored, 200, "")
+	if resolvedRestored.body["entrypointId"] != oldManagedID {
+		t.Fatalf("expected the restored managed_default to resolve again, got %+v", resolvedRestored.body)
+	}
 
 	// Active new slug path /s/airplm-docs resolves to site1 and active head pointers.
 	resolvedManaged := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs/guides/start", "", nil, rendererHeaders)
@@ -666,4 +771,9 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 		"slug": "archived-slug",
 	}, map[string]string{"If-Match": s2Cur.etag}), 409, "ARCHIVED")
 	want(request(http.MethodGet, "/sites/"+site2ID+"/entrypoints", "rte_admin", nil, nil), 200, "")
+	// Restore is frozen with the same archive rule.
+	s2Entrypoints := request(http.MethodGet, "/sites/"+site2ID+"/entrypoints", "rte_admin", nil, nil)
+	want(s2Entrypoints, 200, "")
+	s2EntrypointID := s2Entrypoints.body["items"].([]any)[0].(map[string]any)["entrypointId"].(string)
+	want(request(http.MethodPost, "/sites/"+site2ID+"/entrypoints/"+s2EntrypointID+"/restore", "rte_admin", map[string]any{}, nil), 409, "ARCHIVED")
 }

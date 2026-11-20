@@ -47491,6 +47491,225 @@
       "expect": "valid"
     },
     {
+      "id": "restoreSiteEntrypoint-200",
+      "operationId": "restoreSiteEntrypoint",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 200,
+        "input": {
+          "headers": {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "etag": "\"entrypoint-ver-restore-1\""
+          },
+          "body": {
+            "entrypointId": "ept_0123456789abcdef",
+            "siteId": "site-1",
+            "projectId": "project-1",
+            "kind": "custom_domain",
+            "scheme": "https",
+            "host": "help.example.test",
+            "basePath": "",
+            "url": "https://help.example.test",
+            "runtimeId": "rt_0123456789abcdef",
+            "runtimeName": "Default Multi-Site Renderer",
+            "runtimeKind": "managed_multi_site",
+            "runtimeState": "active",
+            "priority": 10,
+            "verified": false,
+            "isPrimary": false,
+            "state": "active",
+            "verificationToken": "verify_token_0123456789abcdef",
+            "createdAt": "2026-11-19T00:00:00Z",
+            "verifiedAt": null,
+            "revokedAt": null
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreSiteEntrypoint-400",
+      "operationId": "restoreSiteEntrypoint",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 400,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:malformed-request",
+            "title": "Malformed request",
+            "status": 400,
+            "code": "MALFORMED_REQUEST",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreSiteEntrypoint-401",
+      "operationId": "restoreSiteEntrypoint",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 401,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store",
+            "www-authenticate": "Bearer"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:unauthenticated",
+            "title": "Authentication required",
+            "status": 401,
+            "code": "UNAUTHENTICATED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreSiteEntrypoint-403",
+      "operationId": "restoreSiteEntrypoint",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 403,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:forbidden",
+            "title": "Action denied",
+            "status": 403,
+            "code": "FORBIDDEN",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreSiteEntrypoint-404",
+      "operationId": "restoreSiteEntrypoint",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 404,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:not-found",
+            "title": "Resource unavailable",
+            "status": 404,
+            "code": "NOT_FOUND",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreSiteEntrypoint-409",
+      "operationId": "restoreSiteEntrypoint",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 409,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:archived",
+            "title": "Resource is archived",
+            "status": 409,
+            "code": "ARCHIVED",
+            "traceId": "trace-1"
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreSiteEntrypoint-422",
+      "operationId": "restoreSiteEntrypoint",
+      "request": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "input": {
+          "headers": {
+            "content-type": "application/problem+json",
+            "cache-control": "no-store"
+          },
+          "body": {
+            "type": "urn:docfabric:problem:validation-failed",
+            "title": "Invalid input",
+            "status": 422,
+            "code": "VALIDATION_FAILED",
+            "traceId": "trace-1",
+            "errors": [
+              {
+                "pointer": "",
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "updateSiteSlug-200",
       "operationId": "updateSiteSlug",
       "request": {

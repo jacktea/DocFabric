@@ -562,6 +562,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         "verifySiteEntrypoint",
         "setSitePrimaryEntrypoint",
         "revokeSiteEntrypoint",
+        "restoreSiteEntrypoint",
         "updateSiteSlug",
       ].includes(operationId) &&
       body.siteId !== request.path?.siteId
@@ -572,6 +573,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         "verifySiteEntrypoint",
         "setSitePrimaryEntrypoint",
         "revokeSiteEntrypoint",
+        "restoreSiteEntrypoint",
       ].includes(operationId) &&
       body.entrypointId !== request.path?.entrypointId
     )

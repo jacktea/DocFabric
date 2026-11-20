@@ -78,6 +78,7 @@
         "site-entrypoint-verify",
         "site-entrypoint-set-primary",
         "site-entrypoint-revoke",
+        "site-entrypoint-restore",
         "site-pins-replace",
         "site-sources-replace",
         "site-navigation-replace",

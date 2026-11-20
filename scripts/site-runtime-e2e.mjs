@@ -17,10 +17,11 @@
 //      the next request after Project role revocation (no-store + Vary);
 //   5. cross-Site links follow through `/_docfabric/follow|arrive/*` with no
 //      manual reverse proxy, for public and restricted sources;
-//   6. slug/custom-domain revocation keeps old entrypoints permanently
-//      unclaimable, explicit export/fixture modes still build and serve, and
-//      Admin/Reader pages have zero axe violations at 1440px/390px with no
-//      horizontal overflow.
+//   6. slug/custom-domain revocation keeps old entrypoints unclaimable by other
+//      Sites while the same Site can restore a revoked custom domain (P3-T026:
+//      back to 待验证 with a fresh token, audit recorded), explicit
+//      export/fixture modes still build and serve, and Admin/Reader pages have
+//      zero axe violations at 1440px/390px with no horizontal overflow.
 //
 // Every stage uses real HTTP against real processes; no fixture or mock fetch
 // is accepted as integration evidence.
@@ -43,11 +44,16 @@ import { startObjectStorage } from "./object-storage.mjs";
 const root = process.cwd();
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "docfabric-site-runtime-"));
 const evidenceRoot = path.join(root, "docs/issues/evidence");
-const screenshotDir = path.join(evidenceRoot, "screenshots/P3-T025");
+// P3-T026 reuses this harness; the default stays the frozen P3-T025 evidence
+// directory, and later tasks point the env at their own screenshot folder so
+// historical evidence is never overwritten.
+const evidenceBatch = process.env.DOCFABRIC_E2E_EVIDENCE_DIR ?? "P3-T025";
+const evidenceBaseline = process.env.DOCFABRIC_E2E_BASELINE ?? "P3-T025";
+const screenshotDir = path.join(evidenceRoot, "screenshots", evidenceBatch);
 fs.mkdirSync(screenshotDir, { recursive: true });
 const report = {
   startedAt: new Date().toISOString(),
-  baseline: "P3-T025",
+  baseline: evidenceBaseline,
   passes: [],
   unverified: [],
   screenshots: [],
@@ -827,6 +833,38 @@ try {
     `STEP: help route=${helpRoute} portal=${portalRoute} internal=${internalRoute}`,
   );
 
+  // P3-T026: seed a revoked custom entrypoint so the Admin 「已撤销历史」 restore
+  // action and re-verification state are exercised against the real Core.
+  const uiRestore = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints`,
+    {
+      kind: "custom_domain",
+      scheme: "http",
+      host: "restore.t026.test",
+      basePath: "/",
+      setAsPrimary: false,
+    },
+  );
+  const uiRestoreId = uiRestore.body.entrypointId;
+  await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${uiRestoreId}/verify`,
+    { mode: "manual_attest" },
+  );
+  const uiRevoked = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${uiRestoreId}/revoke`,
+    { confirmed: true },
+  );
+  assert.equal(uiRevoked.body.state, "revoked");
+  markPass(
+    "P3-T026 seeded a verified-then-revoked custom entrypoint for the Admin restore interaction",
+  );
+
   // ------------------------------------------------- admin direct-open loop (1)
   browser = await chromium.launch();
   const context = await browser.newContext({
@@ -928,6 +966,66 @@ try {
   }
   markPass(
     "the Admin direct-open control resolves each Site to its own managed entrypoint",
+  );
+
+  // P3-T026: restore a revoked entrypoint from 「已撤销历史」 (custom domain must
+  // return to 待验证) and re-check the entrypoints tab at both viewports.
+  await adminPage.goto(`${adminBase}/#/project/p3proj/sites`, {
+    waitUntil: "domcontentloaded",
+  });
+  await adminPage.locator('[data-testid="site-management"]').waitFor({
+    timeout: 30000,
+  });
+  const portalRow = adminPage.locator("tr", { hasText: "Developer Portal" });
+  await portalRow.getByRole("button", { name: "打开站点" }).click();
+  await adminPage
+    .getByRole("navigation", { name: "站点页面" })
+    .getByRole("button", { name: "域名与入口" })
+    .click();
+  await adminPage.getByRole("button", { name: /查看已撤销历史/ }).click();
+  const restoreRow = adminPage.locator("li", { hasText: "restore.t026.test" });
+  await restoreRow.getByRole("button", { name: "还原…" }).click();
+  await adminPage.getByText(/会回到「待验证」/).waitFor({ timeout: 30000 });
+  await adminPage.getByRole("button", { name: "确认还原" }).click();
+  await adminPage.getByText(/入口已还原为待验证/).waitFor({ timeout: 30000 });
+  await adminPage.getByText("待验证", { exact: true }).first().waitFor();
+  assert.equal(adminErrors.length, 0, adminErrors.join("\n"));
+  await axeZero(adminPage, "admin entrypoints restore 1440");
+  await assertNoHorizontalOverflow(adminPage, "admin entrypoints restore 1440");
+  await screenshot(adminPage, "P3-T026-admin-entrypoints-restore-1440");
+  await adminPage.setViewportSize({ width: 390, height: 844 });
+  await axeZero(adminPage, "admin entrypoints restore 390");
+  await assertNoHorizontalOverflow(adminPage, "admin entrypoints restore 390");
+  await screenshot(adminPage, "P3-T026-admin-entrypoints-restore-390");
+  await adminPage.setViewportSize({ width: 1440, height: 900 });
+  markPass(
+    "Admin 「已撤销历史」 restores the same-Site custom entrypoint into 待验证 at 1440/390 with 0 axe violations",
+  );
+  const restoredUi = await ok(
+    adminToken,
+    "GET",
+    `/sites/${portalSite}/entrypoints`,
+  );
+  const restoredUiEntry = restoredUi.body.items.find(
+    (item) => item.entrypointId === uiRestoreId,
+  );
+  assert.equal(restoredUiEntry.state, "active");
+  assert.equal(restoredUiEntry.verified, false);
+  assert.match(restoredUiEntry.verificationToken ?? "", /^dfv_/);
+  const idempotentRestore = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${uiRestoreId}/restore`,
+    {},
+  );
+  assert.equal(idempotentRestore.body.state, "active");
+  assert.equal(idempotentRestore.body.verified, false);
+  const restoreAudit = query(
+    `SELECT count(*) FROM core_change_audit WHERE operation='site-entrypoint-restore'`,
+  );
+  assert.ok(Number(restoreAudit) >= 1, "missing restore audit event");
+  markPass(
+    "restore keeps a fresh dfv_ token, stays unverified until re-verification and records the audit event",
   );
 
   // ------------------------------------- public HTML zero identity + gateway (2)
@@ -1805,7 +1903,7 @@ try {
     helpSlug: "help-center-archive",
   };
   console.log(
-    `PASS: P3-T025 full-stack joint acceptance complete (core=${corePort}, renderer=${rendererPort}, admin=${adminPort})`,
+    `PASS: ${evidenceBaseline} full-stack joint acceptance complete (core=${corePort}, renderer=${rendererPort}, admin=${adminPort})`,
   );
 } catch (error) {
   console.error(error);

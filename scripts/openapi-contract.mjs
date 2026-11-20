@@ -342,6 +342,10 @@ export const routes = {
     "/sites/{siteId}/entrypoints/{entrypointId}/revoke",
     "post",
   ],
+  restoreSiteEntrypoint: [
+    "/sites/{siteId}/entrypoints/{entrypointId}/restore",
+    "post",
+  ],
   updateSiteSlug: ["/sites/{siteId}/slug", "patch"],
   resolveRuntimeEntrypoint: ["/internal/runtime/resolve", "get"],
   loginWithPassword: ["/auth/login", "post"],

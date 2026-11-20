@@ -2813,6 +2813,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sites/{siteId}/entrypoints/{entrypointId}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restore a revoked Site entrypoint in the same Site
+     * @description Project administrator or Site owner only; frozen when the Project or Site is archived. Returns a revoked entrypoint to `active` for the SAME Site only (the 0045 identity trigger still forbids rebinding `siteId`/`host`/`basePath`). `managed_default` resumes serving immediately; `custom_domain` and `external` go back unverified with a fresh `verificationToken` and stay out of runtime resolution until verified again. Restoring an already active row returns `200` idempotently without an extra event. The response carries a new strong ETag derived from `metadataVersion`.
+     */
+    post: operations["restoreSiteEntrypoint"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/sites/{siteId}/slug": {
     parameters: {
       query?: never;
@@ -6166,6 +6189,8 @@ export interface components {
       /** @constant */
       confirmed: true;
     };
+    /** @description Empty request object; the path identifies the Site and entrypoint. `custom_domain` and `external` rows always return to the unverified state, so no client-supplied field can skip re-verification. */
+    RestoreSiteEntrypoint: Record<string, never>;
     UpdateSiteSlug: {
       slug: components["schemas"]["SiteSlug"];
       syncDefaultEntrypoint?: boolean;
@@ -14137,6 +14162,41 @@ export interface operations {
       200: {
         headers: {
           "Cache-Control": components["headers"]["CacheControl"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SiteEntrypoint"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthenticated"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ArchiveRejected"];
+      422: components["responses"]["Invalid"];
+    };
+  };
+  restoreSiteEntrypoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        siteId: components["schemas"]["Id"];
+        entrypointId: components["parameters"]["EntrypointId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestoreSiteEntrypoint"];
+      };
+    };
+    responses: {
+      /** @description Restored or already active entrypoint */
+      200: {
+        headers: {
+          "Cache-Control": components["headers"]["CacheControl"];
+          ETag: components["headers"]["ETag"];
           [name: string]: unknown;
         };
         content: {

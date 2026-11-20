@@ -151,6 +151,10 @@ export function SiteEntrypointsTab({
   const [createBusy, setCreateBusy] = useState(false);
   const [createDiscardOpen, setCreateDiscardOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<SiteEntrypoint | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<SiteEntrypoint | null>(
+    null,
+  );
+  const restoreButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const [switchRuntimeId, setSwitchRuntimeId] = useState("");
   const [runtimeHealth, setRuntimeHealth] = useState<
     SiteRuntimeHealthResult | "pending" | null
@@ -748,7 +752,7 @@ export function SiteEntrypointsTab({
 
       <Section
         title="访问入口"
-        description="活跃入口按主入口优先展示；已撤销入口折叠保留，域名与路径不可复用。"
+        description="活跃入口按主入口优先展示；已撤销入口折叠保留，其他站点不能复用其域名与路径，本站点可还原。"
         actions={
           <>
             <Button
@@ -988,11 +992,36 @@ export function SiteEntrypointsTab({
                         key={item.entrypointId}
                         className="min-w-0 rounded-xl border border-border bg-muted/40 p-3 text-xs"
                       >
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <StatusBadge tone="neutral">已撤销</StatusBadge>
-                          <StatusBadge tone="neutral" className="font-mono">
-                            {entrypointLabel(item.kind)}
-                          </StatusBadge>
+                        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <StatusBadge tone="neutral">已撤销</StatusBadge>
+                            <StatusBadge tone="neutral" className="font-mono">
+                              {entrypointLabel(item.kind)}
+                            </StatusBadge>
+                          </div>
+                          {writable ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              disabled={busyId === item.entrypointId}
+                              ref={(node) => {
+                                if (node)
+                                  restoreButtonRefs.current.set(
+                                    item.entrypointId,
+                                    node,
+                                  );
+                                else
+                                  restoreButtonRefs.current.delete(
+                                    item.entrypointId,
+                                  );
+                              }}
+                              onClick={() => setRestoreTarget(item)}
+                            >
+                              <ConsoleIcon name="restore" size={13} />
+                              还原…
+                            </Button>
+                          ) : null}
                         </div>
                         <p className="mt-1 min-w-0 break-all font-mono text-secondary-foreground">
                           {item.url}
@@ -1001,7 +1030,10 @@ export function SiteEntrypointsTab({
                           {item.revokedAt
                             ? `撤销于 ${createdAtLabel(item.revokedAt)}`
                             : "已撤销"}{" "}
-                          · 该域名与路径不可再被绑定。
+                          · 其他站点不能绑定该域名与路径；可还原到本站点。
+                          {item.kind === "managed_default"
+                            ? " 还原后立即恢复服务。"
+                            : " 还原后为待验证，需重新验证后才出流量。"}
                         </p>
                       </li>
                     ))}
@@ -1095,7 +1127,7 @@ export function SiteEntrypointsTab({
               <DialogDescription>
                 {createMode === "runtime"
                   ? "将在所选运行时下创建新的默认托管入口并设为主入口；旧默认入口保留为非主入口，需另行显式撤销，域名不可复用。"
-                  : "自定义域名或外部静态地址在验证前不会成为主入口；已撤销或他人占用的域名与路径不能复用。"}
+                  : "自定义域名或外部静态地址在验证前不会成为主入口；已被本站点撤销的入口请用「还原」，其他站点占用的域名与路径不能复用。"}
               </DialogDescription>
             </DialogHeader>
             <form
@@ -1313,7 +1345,7 @@ export function SiteEntrypointsTab({
             if (!open) setRevokeTarget(null);
           }}
           title="撤销此访问入口？"
-          description="撤销不可逆：该入口立即失效，且其域名与路径不可被任何站点重新绑定（防域名接管）。历史不可变 Publication 不受影响。"
+          description="撤销后该入口立即失效并保留占位：其他站点不能绑定该域名与路径；本站点可在「已撤销历史」中还原。自定义域名/外部地址还原后需重新验证才出流量。历史不可变 Publication 不受影响。"
           details={
             <div className="min-w-0 space-y-1">
               <p className="min-w-0 break-all font-mono">{revokeTarget.url}</p>
@@ -1323,7 +1355,7 @@ export function SiteEntrypointsTab({
               </p>
             </div>
           }
-          confirmLabel="确认撤销且不可再绑定"
+          confirmLabel="确认撤销"
           confirming={busyId === revokeTarget.entrypointId}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
@@ -1334,9 +1366,54 @@ export function SiteEntrypointsTab({
             await runEntrypointAction(
               target.entrypointId,
               () => service.revoke(siteId, target.entrypointId),
-              "入口已撤销；该域名与路径不可再被绑定。",
+              "入口已撤销；其他站点不能绑定该域名与路径，本站点可在「已撤销历史」中还原。",
             );
             setRevokeTarget(null);
+          }}
+        />
+      ) : null}
+
+      {restoreTarget ? (
+        <ConfirmAction
+          open={Boolean(restoreTarget)}
+          onOpenChange={(open) => {
+            if (!open) setRestoreTarget(null);
+          }}
+          title="还原此访问入口？"
+          description={
+            restoreTarget.kind === "managed_default"
+              ? "默认托管入口会立即恢复服务，旧地址重新可用；不会自动设为主入口，历史不可变 Publication 不受影响。"
+              : "自定义域名/外部地址会回到「待验证」：验证通过前不参与解析、不出流量，未验证前也不能设为主入口。"
+          }
+          details={
+            <div className="min-w-0 space-y-1">
+              <p className="min-w-0 break-all font-mono">{restoreTarget.url}</p>
+              <p>
+                {entrypointLabel(restoreTarget.kind)} ·{" "}
+                {entrypointStateLabel(restoreTarget)}
+              </p>
+            </div>
+          }
+          confirmLabel="确认还原"
+          confirmVariant="default"
+          confirming={busyId === restoreTarget.entrypointId}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const trigger = restoreTarget
+              ? restoreButtonRefs.current.get(restoreTarget.entrypointId)
+              : null;
+            (trigger ?? addEntryButtonRef.current)?.focus();
+          }}
+          onConfirm={async () => {
+            const target = restoreTarget;
+            await runEntrypointAction(
+              target.entrypointId,
+              () => service.restore(siteId, target.entrypointId),
+              target.kind === "managed_default"
+                ? "默认托管入口已还原并恢复服务；未自动设为主入口。"
+                : "入口已还原为待验证：请在活跃入口列表中完成验证，验证通过前不出流量。",
+            );
+            setRestoreTarget(null);
           }}
         />
       ) : null}

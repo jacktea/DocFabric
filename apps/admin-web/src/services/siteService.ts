@@ -597,6 +597,11 @@ export interface SiteEntrypointService {
     entrypointId: string,
     signal?: AbortSignal,
   ): Promise<SiteEntrypoint>;
+  restore(
+    siteId: string,
+    entrypointId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SiteEntrypoint>>;
   updateSlug(
     siteId: string,
     slug: string,
@@ -614,6 +619,8 @@ const ENTRYPOINT_PRIMARY_ROUTE =
   "/sites/{siteId}/entrypoints/{entrypointId}/set-primary";
 const ENTRYPOINT_REVOKE_ROUTE =
   "/sites/{siteId}/entrypoints/{entrypointId}/revoke";
+const ENTRYPOINT_RESTORE_ROUTE =
+  "/sites/{siteId}/entrypoints/{entrypointId}/restore";
 const SITE_SLUG_ROUTE = "/sites/{siteId}/slug";
 
 function entrypointProblem(error: unknown): EntrypointProblem | undefined {
@@ -742,6 +749,32 @@ export class HttpSiteEntrypointService implements SiteEntrypointService {
     if (!data || data.siteId !== siteId || data.entrypointId !== entrypointId)
       throw new Error("Invalid SiteEntrypoint revoke response");
     return data;
+  }
+
+  async restore(
+    siteId: string,
+    entrypointId: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SiteEntrypoint>> {
+    const { data, error, response } = await this.client.POST(
+      ENTRYPOINT_RESTORE_ROUTE,
+      {
+        params: { path: { siteId, entrypointId } },
+        body: {},
+        signal,
+      },
+    );
+    if (!response.ok)
+      throw new SiteEntrypointError(response.status, entrypointProblem(error));
+    const etag = response.headers.get("ETag");
+    if (
+      !data ||
+      data.siteId !== siteId ||
+      data.entrypointId !== entrypointId ||
+      !siteStrongETag(etag)
+    )
+      throw new Error("Invalid SiteEntrypoint restore response");
+    return { value: data, etag };
   }
 
   async updateSlug(
@@ -1160,8 +1193,9 @@ const FIXTURE_ENTRYPOINTS: SiteEntrypoint[] = [
 
 /**
  * Offline mirror of the SiteEntrypoint/slug rules for `?demo=fixture` and unit
- * tests: irreversible revoke, host+basePath never reusable (revoked included),
- * one primary, verified-only primary, strong ETag slug updates and archived/read-only
+ * tests: revoke with same-Site restore (custom domains return unverified),
+ * host+basePath never reusable across Sites (revoked included), one primary,
+ * verified-only primary, strong ETag slug updates and archived/read-only
  * freezes. It is never the default Core service.
  */
 export class FixtureSiteEntrypointService implements SiteEntrypointService {
@@ -1384,6 +1418,32 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
       this.refreshPrimary();
     }
     return structuredClone(item);
+  }
+
+  async restore(
+    siteId: string,
+    entrypointId: string,
+  ): Promise<Tagged<SiteEntrypoint>> {
+    this.requireWritable();
+    if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
+    const item = this.requireEntry(entrypointId);
+    if (item.state === "active")
+      return { value: structuredClone(item), etag: this.etag() };
+    item.state = "active";
+    item.isPrimary = false;
+    item.revokedAt = null;
+    if (item.kind === "managed_default") {
+      item.verified = true;
+      item.verifiedAt = item.verifiedAt ?? new Date().toISOString();
+      item.verificationToken = null;
+    } else {
+      item.verified = false;
+      item.verifiedAt = null;
+      item.verificationToken = "dfv_fixture-restored";
+    }
+    this.version += 1;
+    this.refreshPrimary();
+    return { value: structuredClone(item), etag: this.etag() };
   }
 
   async updateSlug(

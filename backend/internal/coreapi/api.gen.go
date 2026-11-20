@@ -10096,6 +10096,9 @@ type ResourcePreconditionProblemTitle string
 // ResourcePreconditionProblemType defines model for ResourcePreconditionProblem.Type.
 type ResourcePreconditionProblemType string
 
+// RestoreSiteEntrypoint Empty request object; the path identifies the Site and entrypoint. `custom_domain` and `external` rows always return to the unverified state, so no client-supplied field can skip re-verification.
+type RestoreSiteEntrypoint = map[string]interface{}
+
 // Revision Immutable content snapshot at documentId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable.
 type Revision struct {
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -12686,6 +12689,9 @@ type SaveSiteDraftJSONRequestBody = SiteDraft
 
 // CreateSiteEntrypointJSONRequestBody defines body for CreateSiteEntrypoint for application/json ContentType.
 type CreateSiteEntrypointJSONRequestBody = CreateSiteEntrypoint
+
+// RestoreSiteEntrypointJSONRequestBody defines body for RestoreSiteEntrypoint for application/json ContentType.
+type RestoreSiteEntrypointJSONRequestBody = RestoreSiteEntrypoint
 
 // RevokeSiteEntrypointJSONRequestBody defines body for RevokeSiteEntrypoint for application/json ContentType.
 type RevokeSiteEntrypointJSONRequestBody = RevokeSiteEntrypoint
@@ -19348,6 +19354,9 @@ type ServerInterface interface {
 	// CreateSiteEntrypoint Register a new entrypoint for a Site
 	// (POST /sites/{siteId}/entrypoints)
 	CreateSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSiteEntrypointParams)
+	// RestoreSiteEntrypoint Restore a revoked Site entrypoint in the same Site
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/restore)
+	RestoreSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
 	// RevokeSiteEntrypoint Irreversibly revoke a Site entrypoint
 	// (POST /sites/{siteId}/entrypoints/{entrypointId}/revoke)
 	RevokeSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
@@ -26458,6 +26467,41 @@ func (siw *ServerInterfaceWrapper) CreateSiteEntrypoint(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// RestoreSiteEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) RestoreSiteEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "entrypointId" -------------
+	var entrypointId EntrypointId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entrypointId", r.PathValue("entrypointId"), &entrypointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entrypointId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreSiteEntrypoint(w, r, siteId, entrypointId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RevokeSiteEntrypoint operation middleware
 func (siw *ServerInterfaceWrapper) RevokeSiteEntrypoint(w http.ResponseWriter, r *http.Request) {
 
@@ -28960,6 +29004,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.ListSiteEntrypoints)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.CreateSiteEntrypoint)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/restore", wrapper.RestoreSiteEntrypoint)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/revoke", wrapper.RevokeSiteEntrypoint)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/set-primary", wrapper.SetSitePrimaryEntrypoint)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/verify", wrapper.VerifySiteEntrypoint)
@@ -47367,6 +47412,143 @@ func (response CreateSiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitC
 	return err
 }
 
+type RestoreSiteEntrypointRequestObject struct {
+	SiteId       Id           `json:"siteId"`
+	EntrypointId EntrypointId `json:"entrypointId"`
+	Body         *RestoreSiteEntrypointJSONRequestBody
+}
+
+type RestoreSiteEntrypointResponseObject interface {
+	VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error
+}
+
+type RestoreSiteEntrypoint200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type RestoreSiteEntrypoint200JSONResponse struct {
+	Body    SiteEntrypoint
+	Headers RestoreSiteEntrypoint200ResponseHeaders
+}
+
+func (response RestoreSiteEntrypoint200JSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint400ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint401ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint403ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint404ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
+	ArchiveRejectedApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSiteEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RevokeSiteEntrypointRequestObject struct {
 	SiteId       Id           `json:"siteId"`
 	EntrypointId EntrypointId `json:"entrypointId"`
@@ -54194,6 +54376,9 @@ type StrictServerInterface interface {
 	// CreateSiteEntrypoint Register a new entrypoint for a Site
 	// (POST /sites/{siteId}/entrypoints)
 	CreateSiteEntrypoint(ctx context.Context, request CreateSiteEntrypointRequestObject) (CreateSiteEntrypointResponseObject, error)
+	// RestoreSiteEntrypoint Restore a revoked Site entrypoint in the same Site
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/restore)
+	RestoreSiteEntrypoint(ctx context.Context, request RestoreSiteEntrypointRequestObject) (RestoreSiteEntrypointResponseObject, error)
 	// RevokeSiteEntrypoint Irreversibly revoke a Site entrypoint
 	// (POST /sites/{siteId}/entrypoints/{entrypointId}/revoke)
 	RevokeSiteEntrypoint(ctx context.Context, request RevokeSiteEntrypointRequestObject) (RevokeSiteEntrypointResponseObject, error)
@@ -58497,6 +58682,40 @@ func (sh *strictHandler) CreateSiteEntrypoint(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateSiteEntrypointResponseObject); ok {
 		if err := validResponse.VisitCreateSiteEntrypointResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreSiteEntrypoint operation middleware
+func (sh *strictHandler) RestoreSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId) {
+	var request RestoreSiteEntrypointRequestObject
+
+	request.SiteId = siteId
+	request.EntrypointId = entrypointId
+
+	var body RestoreSiteEntrypointJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RestoreSiteEntrypoint(ctx, request.(RestoreSiteEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreSiteEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreSiteEntrypointResponseObject); ok {
+		if err := validResponse.VisitRestoreSiteEntrypointResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

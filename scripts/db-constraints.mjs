@@ -2222,10 +2222,13 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
       query(db, `SELECT is_primary FROM site_entrypoints WHERE id='ept_a1';`),
       "f",
     );
+    // P3-T026: a revoked entrypoint is restorable inside the same Site, but the
+    // 0045 identity trigger still forbids rebinding site/host/basePath, and a
+    // non-managed restore must come back unverified (0053 fallback).
     for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
       [
-        `UPDATE site_entrypoints SET state='active',revoked_at=NULL WHERE id='ept_a1'`,
-        /Revoked site entrypoint cannot be reactivated/,
+        `UPDATE site_entrypoints SET site_id='site_org2' WHERE id='ept_a1'`,
+        /Site entrypoint identity is immutable/,
       ],
       [
         `INSERT INTO site_entrypoints(id,site_id,runtime_id,kind,scheme,host,base_path,verified,is_primary,verified_at,metadata_version) VALUES ('ept_hijack','site_org2','rt_org2_def','custom_domain','https','docs.org1.test','/s/shared-slug',true,false,clock_timestamp(),'em4')`,
@@ -2234,9 +2237,43 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     ])) {
       assert.match(query(db, sql, false), err);
     }
+    query(
+      db,
+      `UPDATE site_entrypoints SET state='active',revoked_at=NULL,metadata_version='em_rev2' WHERE id='ept_a1';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT state || '/' || verified::text FROM site_entrypoints WHERE id='ept_a1';`,
+      ),
+      "active/true",
+    );
+    query(
+      db,
+      `UPDATE site_entrypoints SET verified=true,verified_at=clock_timestamp(),state='revoked',revoked_at=clock_timestamp(),metadata_version='em_rev3' WHERE id='ept_a2';`,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE site_entrypoints SET state='active',revoked_at=NULL WHERE id='ept_a2'`,
+        false,
+      ),
+      /Restored site entrypoint must be re-verified/,
+    );
+    query(
+      db,
+      `UPDATE site_entrypoints SET state='active',revoked_at=NULL,verified=false,verified_at=NULL,metadata_version='em_rev4' WHERE id='ept_a2';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT state || '/' || verified::text FROM site_entrypoints WHERE id='ept_a2';`,
+      ),
+      "active/false",
+    );
 
     console.log(
-      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions.`,
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, same-Site SiteEntrypoint restore with forced re-verification for non-managed kinds.`,
     );
   }
   console.log(

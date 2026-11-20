@@ -523,6 +523,15 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		default:
 			response = invalid("/entrypointId")
 		}
+	case "site-entrypoint-restore":
+		switch req := request.(type) {
+		case string:
+			response, err = s.restoreSiteEntrypoint(id, req)
+		case coreapi.RestoreSiteEntrypointRequestObject:
+			response, err = s.restoreSiteEntrypoint(id, req.EntrypointId)
+		default:
+			response = invalid("/entrypointId")
+		}
 	case "site-slug-update":
 		response, err = s.updateSiteSlug(id)
 	default:

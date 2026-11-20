@@ -15783,6 +15783,55 @@
       "expect": "valid"
     },
     {
+      "id": "restoreSiteEntrypoint-request",
+      "operationId": "restoreSiteEntrypoint",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {}
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "restoreSiteEntrypoint-response",
+      "operationId": "restoreSiteEntrypoint",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"entrypoint-ver-restore-1\""
+        },
+        "body": {
+          "entrypointId": "ept_0123456789abcdef",
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "kind": "custom_domain",
+          "scheme": "https",
+          "host": "help.example.test",
+          "basePath": "",
+          "url": "https://help.example.test",
+          "runtimeId": "rt_0123456789abcdef",
+          "runtimeName": "Default Multi-Site Renderer",
+          "runtimeKind": "managed_multi_site",
+          "runtimeState": "active",
+          "priority": 10,
+          "verified": false,
+          "isPrimary": false,
+          "state": "active",
+          "verificationToken": "verify_token_0123456789abcdef",
+          "createdAt": "2026-11-19T00:00:00Z",
+          "verifiedAt": null,
+          "revokedAt": null
+        }
+      },
+      "expect": "valid"
+    },
+    {
       "id": "updateSiteSlug-request",
       "operationId": "updateSiteSlug",
       "direction": "request",
@@ -15943,6 +15992,21 @@
         },
         "body": {
           "confirmed": false
+        }
+      },
+      "expect": "invalid"
+    },
+    {
+      "id": "restoreSiteEntrypoint-unexpected-body",
+      "operationId": "restoreSiteEntrypoint",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1",
+          "entrypointId": "ept_0123456789abcdef"
+        },
+        "body": {
+          "verified": true
         }
       },
       "expect": "invalid"

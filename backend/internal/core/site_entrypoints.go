@@ -912,6 +912,82 @@ func (s *projectSession) revokeSiteEntrypoint(siteID, entrypointID string) (*pro
 	return &projectResponse{status: 200, body: updated.dto}, nil
 }
 
+// restoreSiteEntrypoint reverses a same-Site revocation. `managed_default`
+// resumes serving immediately with verified=true; `custom_domain`/`external`
+// must pass verification again, so the runtime query (state='active' AND
+// verified=true) cannot serve them before a fresh token is confirmed. Restore
+// never rebinds (host, basePath), never promotes the entry and never rewrites a
+// historical Publication.
+func (s *projectSession) restoreSiteEntrypoint(siteID, entrypointID string) (*projectResponse, error) {
+	if !idPattern.MatchString(entrypointID) {
+		return invalid("/entrypointId"), nil
+	}
+	project, reject, err := s.siteProject(siteID)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	siteRow, err := s.loadSite(siteID, p, true)
+	if err != nil {
+		return nil, err
+	}
+	if !canManageSiteEntrypoints(string(p.Authorization.Role), s.principal, siteRow.site.OwnerUserId) {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || siteRow.site.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	// The contract requires the empty `{}` object; any client-supplied field
+	// could otherwise be mistaken for a way to skip re-verification.
+	if len(s.wire.body) != 0 {
+		return invalid(""), nil
+	}
+	entry, err := scanSiteEntrypoint(s.tx.QueryRow(s.ctx, selectSiteEntrypointCols+`
+		WHERE e.site_id = $1 AND e.id = $2 FOR UPDATE OF e`, siteID, entrypointID), true)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if entry.dto.State == coreapi.SiteEntrypointStateActive {
+		return &projectResponse{status: 200, body: entry.dto, etag: siteEntrypointETag(entry.dto, entry.version)}, nil
+	}
+	// 0.73.0 knows only active/revoked; the released terminal state and
+	// ENTRYPOINT_RELEASED arrive with P3-T027.
+	if entry.dto.Kind == coreapi.SiteEntrypointKindManagedDefault {
+		if _, err := s.tx.Exec(s.ctx, `
+			UPDATE site_entrypoints
+			SET state = 'active', revoked_at = NULL, is_primary = false,
+				verified = true, verified_at = COALESCE(verified_at, clock_timestamp()),
+				verification_token = NULL, metadata_version = $2
+			WHERE id = $1`, entrypointID, randomSecretToken()); err != nil {
+			return nil, err
+		}
+	} else {
+		token := "dfv_" + randomSecretToken()
+		if _, err := s.tx.Exec(s.ctx, `
+			UPDATE site_entrypoints
+			SET state = 'active', revoked_at = NULL, is_primary = false,
+				verified = false, verified_at = NULL, verification_token = $2,
+				metadata_version = $3
+			WHERE id = $1`, entrypointID, token, randomSecretToken()); err != nil {
+			return nil, err
+		}
+	}
+	updated, err := scanSiteEntrypoint(s.tx.QueryRow(s.ctx, selectSiteEntrypointCols+` WHERE e.id = $1`, entrypointID), true)
+	if err != nil {
+		return nil, err
+	}
+	// Collected after the state change so a restored managed_default joins the
+	// invalidated runtime set; custom_domain/external stay out until verified.
+	s.scheduleSiteInvalidation(siteID, "site-entrypoint-restore")
+	return &projectResponse{status: 200, body: updated.dto, etag: siteEntrypointETag(updated.dto, updated.version)}, nil
+}
+
 func (s *projectSession) updateSiteSlug(siteID string) (*projectResponse, error) {
 	project, reject, err := s.siteProject(siteID)
 	if reject != nil || err != nil {

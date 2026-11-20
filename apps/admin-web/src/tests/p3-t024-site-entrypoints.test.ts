@@ -2,9 +2,9 @@
 // closure. The console service only consumes the formal OpenAPI 0.72.0
 // SiteEntrypoint/slug operations (strong ETag on slug, no invented URLs). Tests
 // cover the wire shape, 409/412 problem mapping, the five visible states, the
-// irreversible revoke / host-reuse rules in the offline fixture, permissions,
+// revoke / host-reuse rules in the offline fixture, permissions,
 // 412 draft preservation and the 1440px/390px structural invariants the
-// browser acceptance pass (P3-T025) will re-run.
+// browser acceptance pass (P3-T025) will re-run. P3-T026 adds same-Site restore.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -486,7 +486,7 @@ test("P3-T024 service: revoked entries sort below active primaries and never bec
   );
 });
 
-test("P3-T024 fixture: irreversible revoke, host reuse refusal and primary atomicity", async () => {
+test("P3-T024 fixture: revoke, host reuse refusal and primary atomicity", async () => {
   const service = new FixtureSiteEntrypointService();
   const list = await service.list("site-fixture-help");
   assert.equal(list.items.length, 3);
@@ -718,8 +718,8 @@ test("P3-T024 view: entrypoints tab, slug 412 preservation and irreversible conf
   assert.match(exportBuildCommand("site-1"), /DOCFABRIC_RENDERER_MODE=export/);
   assert.match(exportBuildCommand("site-1"), /DOCFABRIC_SITE_ID=site-1/);
   assert.match(view, /showRevoked/);
-  assert.match(view, /撤销不可逆/);
-  assert.match(view, /不可再绑定/);
+  assert.match(view, /撤销后该入口立即失效/);
+  assert.match(view, /其他站点不能绑定/);
   assert.match(view, /external_static|externalBound/);
   assert.match(view, /canWrite|writable/);
   assert.match(view, /OverlayFocusRestorer/);
