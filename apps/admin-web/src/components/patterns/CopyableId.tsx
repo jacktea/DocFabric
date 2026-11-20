@@ -35,7 +35,7 @@ export interface CopyableIdProps {
   testId?: string;
 }
 
-async function copyTextToClipboard(text: string): Promise<boolean> {
+export async function copyTextToClipboard(text: string): Promise<boolean> {
   if (
     typeof navigator !== "undefined" &&
     navigator.clipboard &&

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   PublicationBuild,
+  Site,
   SiteService,
 } from "../../services/siteService.ts";
 import { Button, Checkbox, ConsoleIcon, Label } from "@docfabric/ui";
@@ -65,12 +66,17 @@ export function PublicationBuildPanel({
   publicationId,
   client,
   archived,
+  liveSite,
+  onOpenEntrypoints,
   onActivated,
 }: {
   siteId: string;
   publicationId: string;
   client: SiteService;
   archived: boolean;
+  /** Current Site read model, used by the activation success feedback. */
+  liveSite?: Site;
+  onOpenEntrypoints?: () => void;
   onActivated: () => void;
 }) {
   const [items, setItems] = useState<PublicationBuild[]>([]),
@@ -439,6 +445,8 @@ export function PublicationBuildPanel({
                     build={current}
                     client={client}
                     disabled={archived}
+                    liveSite={liveSite}
+                    onOpenEntrypoints={onOpenEntrypoints}
                     onActivated={onActivated}
                   />
                 ) : null}

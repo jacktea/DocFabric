@@ -8,7 +8,9 @@ import {
   type Site,
   type SiteDraft,
   type SiteDeactivation,
+  type SiteEntrypointService,
 } from "../../services/siteService.ts";
+import type { SiteRuntimeService } from "../../services/siteRuntimeService.ts";
 
 import { SiteNavigationTab } from "./SiteNavigationTab.tsx";
 import { SiteThemeTab } from "./SiteThemeTab.tsx";
@@ -16,6 +18,8 @@ import { SitePreviewTab } from "./SitePreviewTab.tsx";
 import { SitePublicationTab } from "./SitePublicationTab.tsx";
 import { SiteSourcesTab } from "./SiteSourcesTab.tsx";
 import { SiteAccessTab } from "./SiteAccessTab.tsx";
+import { SiteEntrypointsTab } from "./SiteEntrypointsTab.tsx";
+import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import { formatSnapshotPrefix } from "./sitePublications.ts";
 import {
   deactivationRequestEnabled,
@@ -73,6 +77,7 @@ const SITE_TABS = [
   { id: "preview", label: "预览与解析", icon: "menu_book" },
   { id: "publications", label: "发布", icon: "public" },
   { id: "access", label: "访问与鉴权", icon: "shield" },
+  { id: "entrypoints", label: "域名与入口", icon: "language" },
   { id: "settings", label: "设置", icon: "settings" },
 ] as const;
 
@@ -81,12 +86,17 @@ type SiteTabId = (typeof SITE_TABS)[number]["id"];
 export function SiteManagementView({
   currentProject,
   service,
+  entrypointService,
+  runtimeService,
   initialSiteId,
   initialCreateOpen = false,
   initialSiteTab = null,
 }: {
   currentProject: Project;
   service?: SiteService;
+  /** P3-T024 test/demo injection; the default path always uses real Core. */
+  entrypointService?: SiteEntrypointService;
+  runtimeService?: SiteRuntimeService;
   initialSiteId?: string | null;
   /** P3-T013 引导串联深链：首开新建对话；仅首次站点打开消费一次。 */
   initialCreateOpen?: boolean;
@@ -306,7 +316,7 @@ export function SiteManagementView({
   const filtered = context.sites.filter(
     (s) =>
       (!search ||
-        `${s.draft.name} ${s.draft.canonicalUrl} ${s.ownerDisplayName ?? ""} ${s.ownerUserId}`
+        `${s.draft.name} ${s.draft.canonicalUrl} ${s.slug ?? ""} ${s.primaryEntrypoint?.url ?? ""} ${s.ownerDisplayName ?? ""} ${s.ownerUserId}`
           .toLowerCase()
           .includes(search.toLowerCase())) &&
       (access === "all" || s.draft.accessMode === access),
@@ -406,7 +416,7 @@ export function SiteManagementView({
                 )}
               </div>
               <p className="mt-0.5 break-all text-xs text-muted-foreground">
-                {s.draft.canonicalUrl || "未配置规范 URL"}
+                {s.primaryEntrypoint?.url ?? "尚未配置主访问入口"}
               </p>
             </div>
           </div>
@@ -469,6 +479,13 @@ export function SiteManagementView({
         header: "操作",
         cell: (s) => (
           <div className="flex flex-wrap items-center gap-1.5">
+            <OpenLiveSiteButton
+              site={s}
+              compact
+              size="xs"
+              testId={`site-row-live-${s.siteId}`}
+              onOpenEntrypoints={() => void openSite(s.siteId, "entrypoints")}
+            />
             <Button
               type="button"
               variant="outline"
@@ -787,14 +804,24 @@ export function SiteManagementView({
         title="已保存的站点草稿"
         description="草稿修改与新的批准不会改变当前 Publication。"
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setTab("settings")}
-          >
-            编辑草稿设置
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setTab("entrypoints")}
+            >
+              域名与入口
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setTab("settings")}
+            >
+              编辑草稿设置
+            </Button>
+          </div>
         }
       >
         <div className="rounded-xl border border-primary/25 bg-accent p-4">
@@ -829,6 +856,12 @@ export function SiteManagementView({
         <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
           {[
             ["默认语言", selected.value.draft.defaultLocale],
+            ["可读 slug", selected.value.slug ?? "未生成"],
+            [
+              "主访问入口",
+              selected.value.primaryEntrypoint?.url ??
+                "未配置（前往「域名与入口」）",
+            ],
             ["基础路径", selected.value.draft.basePath],
             [
               "访问模式",
@@ -940,8 +973,8 @@ export function SiteManagementView({
               </FormField>
               <FormField
                 id="site-canonical-url"
-                label="规范 URL"
-                description="例如 https://help.example.com"
+                label="SEO 规范链接覆写（可选）"
+                description="留空则自动使用主访问入口地址；此字段不用于路由或打开站点。"
               >
                 {(controlProps) => (
                   <Input
@@ -952,6 +985,20 @@ export function SiteManagementView({
                   />
                 )}
               </FormField>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              <span className="min-w-0 break-words">
+                站点对外地址由主访问入口决定；基础路径仅作草稿配置说明，不参与入口路由。
+              </span>
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                className="h-auto shrink-0 p-0"
+                onClick={() => setTab("entrypoints")}
+              >
+                前往「域名与入口」→
+              </Button>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField id="site-default-locale" label="默认语言" required>
@@ -1363,6 +1410,14 @@ export function SiteManagementView({
               </span>
             </>
           ),
+          actions: (
+            <OpenLiveSiteButton
+              site={selected.value}
+              size="sm"
+              testId="site-header-live"
+              onOpenEntrypoints={() => setTab("entrypoints")}
+            />
+          ),
         }}
         tabs={{
           ariaLabel: "站点页面",
@@ -1424,6 +1479,18 @@ export function SiteManagementView({
             frozen={frozen}
             onSiteUpdated={(updated) => syncSiteUpdate(updated)}
           />
+        ) : tab === "entrypoints" ? (
+          <SiteEntrypointsTab
+            site={selected}
+            organizationId={currentProject.orgId}
+            canWrite={Boolean(canEdit)}
+            frozen={frozen}
+            onSiteUpdated={(updated) => syncSiteUpdate(updated)}
+            loadLatestSite={() => client.get(selected.value.siteId)}
+            onOpenPublicationTab={() => setTab("publications")}
+            entrypointService={entrypointService}
+            runtimeService={runtimeService}
+          />
         ) : tab === "navigation" ? (
           <SiteNavigationTab projectId={currentProject.id} site={selected} />
         ) : tab === "theme" ? (
@@ -1438,6 +1505,7 @@ export function SiteManagementView({
             site={selected}
             onSiteUpdated={(updated) => syncSiteUpdate(updated)}
             onOpenAccessTab={() => setTab("access")}
+            onOpenEntrypoints={() => setTab("entrypoints")}
           />
         ) : tab === "overview" ? (
           overviewPanel

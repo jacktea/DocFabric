@@ -1189,6 +1189,22 @@
       "issue": "P2-T055",
       "status": "Done",
       "evidence": "docs/issues/evidence/P2-T055.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/OpenLiveSiteButton.tsx",
+      "issue": "P3-T024",
+      "status": "Done",
+      "baseline_sha256": "59679d53c7d5eca8f9f17e7ce8a7860be17e745709d8b4715d9831b658b2c602",
+      "evidence": "docs/issues/phase-3/P3-T024.md",
+      "p3_t024_note": "Shared OpenLiveSiteButton primitive for the four P3-T024 touchpoints: primaryEntrypoint.url only, five read-model states, copy action and a non-blocking runtime-probe warning."
+    },
+    {
+      "path": "apps/admin-web/src/components/sites/SiteEntrypointsTab.tsx",
+      "issue": "P3-T024",
+      "status": "Done",
+      "baseline_sha256": "d45ec25682241b994c81f2d8e601714303e6aeabf24dbc01a4ce738b311c5af4",
+      "evidence": "docs/issues/phase-3/P3-T024.md",
+      "p3_t024_note": "New Site entrypoints/slug tab built on Section/AsyncState/StatusBadge/OverlayFocusRestorer/ConfirmAction plus @docfabric/ui Dialog/Field/Input/Checkbox; strong-If-Match slug editor with 412 draft preservation, runtime switch, verify/set-primary/irreversible revoke, revoked history and external_static export guidance."
     }
   ],
   "p2_t053_format_refresh": "2026-11-17: Prettier 3.10.1 pure formatting refresh only; no component migration completed (status stays Planned).",
@@ -1323,7 +1339,10 @@
       "build": "pass (Vite 8.3.8)",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t064_editors": {
@@ -1341,7 +1360,10 @@
       "peers": "pass",
       "real_stack": "pass (disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159)",
       "webkit": "pass (27.2 representative chain)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t065_review_recovery": {
@@ -1359,7 +1381,10 @@
       "real_stack": "pass (11 groups: disposable PostgreSQL 48 migrations + RustFS + Meilisearch + Core + Worker + Chromium 159.0.8154.6 + @axe-core/playwright)",
       "webkit": "pass (27.2 representative chain, 0 pageerrors)",
       "firefox": "NOT_VERIFIED (1572 sandbox profile error, exit 1)",
-      "deferred": ["DEFERRED_TO_T066", "DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T066",
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "retired_shims": [
@@ -1479,7 +1504,9 @@
       "react_single_instance": "pass (react@19.3.1, react-dom@19.3.1)",
       "ui_showcase_chromium": "pass (4 themes pine/slate/warm/midnight + system + 1440/390px 0 overflow + @axe-core/playwright 0 violations + Section 7 SelectControl/DatePicker/nested ModalDialog Esc)",
       "kdoc_render_consistency": "pass (9/9 groups)",
-      "deferred": ["DEFERRED_TO_T067"]
+      "deferred": [
+        "DEFERRED_TO_T067"
+      ]
     }
   },
   "p2_t067_exit": {

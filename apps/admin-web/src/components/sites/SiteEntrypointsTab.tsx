@@ -1,0 +1,1347 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Button,
+  Checkbox,
+  ConsoleIcon,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+  FieldDescription,
+  FieldLabel,
+  Input,
+} from "@docfabric/ui";
+import type { Tagged } from "../../services/editorService.ts";
+import { DEFAULT_API_BASE_URL } from "../../services/http.ts";
+import {
+  HttpSiteRuntimeService,
+  describeRuntimeHealth,
+  type SiteRuntime,
+  type SiteRuntimeHealthResult,
+  type SiteRuntimeList,
+  type SiteRuntimeService,
+} from "../../services/siteRuntimeService.ts";
+import {
+  EMPTY_ENTRYPOINT_DRAFT,
+  HttpSiteEntrypointService,
+  SiteEntrypointError,
+  createEntrypointBody,
+  describeSiteEntrypointProblem,
+  entrypointDraftErrors,
+  entrypointDraftFrom,
+  entrypointFieldErrorsFromProblem,
+  entrypointLabel,
+  entrypointStateLabel,
+  exportBuildCommand,
+  externalStaticEntrypoint,
+  siteSlugError,
+  sortSiteEntrypoints,
+  type EntrypointDraft,
+  type EntrypointDraftErrors,
+  type Site,
+  type SiteEntrypoint,
+  type SiteEntrypointList,
+  type SiteEntrypointService,
+} from "../../services/siteService.ts";
+import {
+  AsyncState,
+  ConfirmAction,
+  OverlayFocusRestorer,
+  Section,
+  StatusBadge,
+} from "../patterns/index.ts";
+import { SelectControl } from "../patterns/SelectControl.tsx";
+import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
+import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
+
+type CreateMode = "entrypoint" | "runtime";
+
+function failureCopy(failure: unknown): string {
+  if (failure instanceof SiteEntrypointError)
+    return describeSiteEntrypointProblem(
+      failure.status,
+      failure.problem?.code,
+      failure.problem?.errors?.[0]?.pointer,
+    );
+  return failure instanceof Error
+    ? failure.message
+    : "无法完成请求，请检查连接后重试。";
+}
+
+function createdAtLabel(value: string): string {
+  return new Date(value).toLocaleString("zh-CN");
+}
+
+/**
+ * P3-T024 / ADR-053 §5.2 — 「域名与入口」 tab.
+ *
+ * The Site read model stays the routing authority: `slug`, `primaryEntrypoint`
+ * and `servingReady` come from Core, this tab only consumes the formal
+ * Entrypoint/slug operations. A slug change or runtime switch never rewrites an
+ * immutable Publication; Core inserts a new managed entry and irreversibly
+ * revokes the old one so the old (host, basePath) can never be taken over.
+ */
+export function SiteEntrypointsTab({
+  site,
+  organizationId,
+  canWrite,
+  frozen,
+  onSiteUpdated,
+  loadLatestSite,
+  onOpenPublicationTab,
+  entrypointService,
+  runtimeService,
+}: {
+  site: Tagged<Site>;
+  organizationId: string;
+  /** Project administrator or the current site owner, and the project is active. */
+  canWrite: boolean;
+  frozen: boolean;
+  onSiteUpdated?: (updated: Tagged<Site>) => void;
+  /** Read the latest Site representation for 412 compare/confirmed reload. */
+  loadLatestSite?: () => Promise<Tagged<Site>>;
+  onOpenPublicationTab?: () => void;
+  entrypointService?: SiteEntrypointService;
+  runtimeService?: SiteRuntimeService;
+}) {
+  const siteId = site.value.siteId;
+  const service = useMemo(
+    () =>
+      entrypointService ?? new HttpSiteEntrypointService(DEFAULT_API_BASE_URL),
+    [entrypointService],
+  );
+  const runtimeApi = useMemo(
+    () => runtimeService ?? new HttpSiteRuntimeService(DEFAULT_API_BASE_URL),
+    [runtimeService],
+  );
+  const [list, setList] = useState<SiteEntrypointList | null>(null);
+  const [runtimes, setRuntimes] = useState<SiteRuntimeList | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [copyAnnouncement, setCopyAnnouncement] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [showRevoked, setShowRevoked] = useState(false);
+  const seq = useRef(0);
+  const slugInputRef = useRef<HTMLInputElement>(null);
+  const addEntryButtonRef = useRef<HTMLButtonElement>(null);
+
+  const savedSlug = site.value.slug ?? "";
+  const [slugDraft, setSlugDraft] = useState(savedSlug);
+  const [slugSaving, setSlugSaving] = useState(false);
+  const [slugError, setSlugError] = useState("");
+  const [slugConflict, setSlugConflict] = useState(false);
+  const [latestSite, setLatestSite] = useState<Tagged<Site> | null>(null);
+  const [latestLoading, setLatestLoading] = useState(false);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createMode, setCreateMode] = useState<CreateMode>("entrypoint");
+  const [createDraft, setCreateDraft] = useState<EntrypointDraft>(
+    EMPTY_ENTRYPOINT_DRAFT,
+  );
+  const [createBaseline, setCreateBaseline] = useState<EntrypointDraft>(
+    EMPTY_ENTRYPOINT_DRAFT,
+  );
+  const [createErrors, setCreateErrors] = useState<EntrypointDraftErrors>({});
+  const [createError, setCreateError] = useState("");
+  const [createBusy, setCreateBusy] = useState(false);
+  const [createDiscardOpen, setCreateDiscardOpen] = useState(false);
+  const [revokeTarget, setRevokeTarget] = useState<SiteEntrypoint | null>(null);
+  const [switchRuntimeId, setSwitchRuntimeId] = useState("");
+  const [runtimeHealth, setRuntimeHealth] = useState<
+    SiteRuntimeHealthResult | "pending" | null
+  >(null);
+  const writable = canWrite && !frozen;
+
+  const load = useCallback(async () => {
+    const n = ++seq.current;
+    setLoading(true);
+    setError("");
+    try {
+      const [nextList, nextRuntimes] = await Promise.all([
+        service.list(siteId),
+        runtimeApi.list(organizationId).catch(() => null),
+      ]);
+      if (n !== seq.current) return;
+      setList(nextList);
+      setRuntimes(nextRuntimes);
+    } catch (failure) {
+      if (n === seq.current) {
+        setList(null);
+        setError(failureCopy(failure));
+      }
+    } finally {
+      if (n === seq.current) setLoading(false);
+    }
+  }, [organizationId, runtimeApi, service, siteId]);
+
+  useEffect(() => {
+    void load();
+    return () => {
+      seq.current++;
+    };
+  }, [load]);
+
+  useEffect(() => {
+    setSlugDraft(site.value.slug ?? "");
+    setSlugError("");
+    setSlugConflict(false);
+    setLatestSite(null);
+  }, [siteId, site.value.slug]);
+
+  const activeRuntimes = useMemo(
+    () =>
+      (runtimes?.items ?? []).filter(
+        (runtime): runtime is SiteRuntime => runtime.state === "active",
+      ),
+    [runtimes],
+  );
+  const primary = useMemo(
+    () =>
+      sortSiteEntrypoints(list?.items ?? []).find(
+        (item) => item.state === "active" && item.isPrimary && item.verified,
+      ) ?? null,
+    [list],
+  );
+  const currentRuntimeId =
+    primary?.runtimeId ?? site.value.primaryEntrypoint?.runtimeId ?? null;
+  useEffect(() => {
+    setSwitchRuntimeId((previous) => {
+      if (
+        previous &&
+        activeRuntimes.some((runtime) => runtime.runtimeId === previous)
+      )
+        return previous;
+      return currentRuntimeId ?? activeRuntimes[0]?.runtimeId ?? "";
+    });
+  }, [activeRuntimes, currentRuntimeId]);
+
+  // Detect a real renderer outage through Core (SSRF-checked, server-side probe)
+  // only for an operator who is allowed to trigger it. The warning is
+  // non-blocking: the authoritative primary link stays usable.
+  useEffect(() => {
+    if (
+      !canWrite ||
+      !primary?.runtimeId ||
+      primary.runtimeKind === "external_static"
+    ) {
+      setRuntimeHealth(null);
+      return;
+    }
+    let live = true;
+    setRuntimeHealth("pending");
+    void runtimeApi
+      .checkHealth(organizationId, primary.runtimeId)
+      .then((result) => {
+        if (live) setRuntimeHealth(result);
+      })
+      .catch(() => {
+        if (live) setRuntimeHealth(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [
+    canWrite,
+    organizationId,
+    primary?.runtimeId,
+    primary?.runtimeKind,
+    runtimeApi,
+  ]);
+  const runtimeWarning =
+    runtimeHealth !== "pending" && runtimeHealth?.status === "unhealthy"
+      ? `Core 运行时探活不可达${
+          runtimeHealth.diagnosticCode
+            ? `（${runtimeHealth.diagnosticCode}）`
+            : ""
+        }；站点链接仍可打开，请联系组织管理员检查渲染器。`
+      : null;
+  const runtimeHealthView = describeRuntimeHealth(runtimeHealth);
+
+  const liveSite = {
+    siteId,
+    servingState: site.value.servingState,
+    currentPublicationId: site.value.currentPublicationId,
+    primaryEntrypoint:
+      site.value.primaryEntrypoint ??
+      (primary
+        ? {
+            entrypointId: primary.entrypointId,
+            url: primary.url,
+            scheme: primary.scheme,
+            host: primary.host,
+            basePath: primary.basePath,
+            kind: primary.kind,
+            runtimeId: primary.runtimeId,
+            runtimeName: primary.runtimeName,
+            runtimeKind: primary.runtimeKind,
+            verified: primary.verified,
+          }
+        : null),
+    servingReady: site.value.servingReady,
+  };
+  const activeEntries = list
+    ? sortSiteEntrypoints(list.items.filter((item) => item.state === "active"))
+    : [];
+  const revokedEntries = list
+    ? sortSiteEntrypoints(list.items.filter((item) => item.state === "revoked"))
+    : [];
+  const externalEntry = list ? externalStaticEntrypoint(list.items) : null;
+  const externalBound =
+    externalEntry !== null ||
+    primary?.runtimeKind === "external_static" ||
+    site.value.primaryEntrypoint?.runtimeKind === "external_static";
+
+  const refreshAfterMutation = useCallback(async () => {
+    await load();
+    if (!loadLatestSite) return;
+    try {
+      onSiteUpdated?.(await loadLatestSite());
+    } catch {
+      setError("入口已更新，但站点读模型刷新失败；请重新打开站点核对主入口。");
+    }
+  }, [load, loadLatestSite, onSiteUpdated]);
+
+  async function runEntrypointAction(
+    entrypointId: string,
+    action: () => Promise<unknown>,
+    success: string,
+  ) {
+    setBusyId(entrypointId);
+    setError("");
+    setMessage("");
+    try {
+      await action();
+      setMessage(success);
+      await refreshAfterMutation();
+    } catch (failure) {
+      setError(failureCopy(failure));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function openCreate(mode: CreateMode, preset: Partial<EntrypointDraft>) {
+    const next = entrypointDraftFrom(preset);
+    setCreateMode(mode);
+    setCreateDraft(next);
+    setCreateBaseline(next);
+    setCreateErrors({});
+    setCreateError("");
+    setCreateOpen(true);
+  }
+
+  function closeCreate() {
+    setCreateOpen(false);
+    setCreateError("");
+    setCreateErrors({});
+    setCreateDiscardOpen(false);
+  }
+
+  const createDirty =
+    JSON.stringify(createDraft) !== JSON.stringify(createBaseline);
+
+  function requestCreateClose() {
+    if (createBusy) return;
+    if (createDirty) {
+      setCreateDiscardOpen(true);
+      return;
+    }
+    closeCreate();
+  }
+
+  async function submitCreate() {
+    const invalid = entrypointDraftErrors(createDraft);
+    if (Object.keys(invalid).length > 0) {
+      setCreateErrors(invalid);
+      return;
+    }
+    setCreateBusy(true);
+    setCreateError("");
+    try {
+      await service.create(siteId, createEntrypointBody(createDraft));
+      closeCreate();
+      setMessage(
+        createMode === "runtime"
+          ? "已在新运行时下创建默认入口；旧默认入口保留为非主入口，请核对后撤销。"
+          : "访问入口已创建，未验证入口不会成为主入口。",
+      );
+      await refreshAfterMutation();
+    } catch (failure) {
+      // 409/412/422 never reset the dialog draft: the operator can fix the
+      // host/runtime or revoke a conflicting entry and retry the same form.
+      setCreateError(failureCopy(failure));
+      if (failure instanceof SiteEntrypointError && failure.status === 422)
+        setCreateErrors(entrypointFieldErrorsFromProblem(failure.problem));
+    } finally {
+      setCreateBusy(false);
+    }
+  }
+
+  async function saveSlug() {
+    const problem = siteSlugError(slugDraft);
+    if (problem) {
+      setSlugError(problem);
+      return;
+    }
+    setSlugSaving(true);
+    setSlugError("");
+    setSlugConflict(false);
+    setLatestSite(null);
+    try {
+      const updated = await service.updateSlug(
+        siteId,
+        slugDraft.trim(),
+        site.etag,
+      );
+      setSlugDraft(updated.value.slug ?? "");
+      onSiteUpdated?.(updated);
+      setMessage(
+        "slug 已更新：新默认入口已创建，旧默认入口已不可逆撤销且域名不可复用；历史 Publication 快照不受影响。",
+      );
+      await load();
+    } catch (failure) {
+      if (failure instanceof SiteEntrypointError) {
+        setSlugError(failureCopy(failure));
+        if (failure.status === 412) setSlugConflict(true);
+      } else setSlugError(failureCopy(failure));
+    } finally {
+      setSlugSaving(false);
+    }
+  }
+
+  async function readLatestSite() {
+    if (!loadLatestSite) return;
+    setLatestLoading(true);
+    setSlugError("");
+    try {
+      setLatestSite(await loadLatestSite());
+    } catch (failure) {
+      setSlugError(failureCopy(failure));
+    } finally {
+      setLatestLoading(false);
+    }
+  }
+
+  function installLatestSite() {
+    if (!latestSite) return;
+    onSiteUpdated?.(latestSite);
+    setSlugDraft(latestSite.value.slug ?? "");
+    setLatestSite(null);
+    setSlugConflict(false);
+    setSlugError("");
+    setMessage("已载入服务器最新的站点版本。");
+    void load();
+  }
+
+  async function copyAddress(value: string) {
+    const copied = await copyTextToClipboard(value);
+    setCopyAnnouncement(
+      copied ? "已复制入口地址" : "无法访问剪贴板，请手动复制",
+    );
+    window.setTimeout(() => setCopyAnnouncement(""), 2000);
+  }
+
+  function toggleCreateField<K extends keyof EntrypointDraft>(
+    key: K,
+    value: EntrypointDraft[K],
+  ) {
+    setCreateDraft((current) => ({ ...current, [key]: value }));
+    setCreateErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
+  return (
+    <div className="min-w-0 space-y-5">
+      {!writable ? (
+        <div className="flex items-start gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <ConsoleIcon name="lock" size={14} className="mt-0.5 shrink-0" />
+          <span>
+            {frozen
+              ? "项目已归档：入口与 slug 改为只读；「访问真实站点」仍可使用既有主入口。"
+              : "当前账号可查看并打开已发布的真实站点；修改 slug 与访问入口仅限项目管理员或当前站点负责人。当前为只读视图。"}
+          </span>
+        </div>
+      ) : null}
+
+      <Section
+        title="站点 slug 与默认托管入口"
+        description="对外地址与挂载路径的唯一权威来源是访问入口；草稿 canonicalUrl 不参与路由。"
+      >
+        <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+          <div className="min-w-0 space-y-4">
+            <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground">
+                  站点 slug
+                </h3>
+                <StatusBadge tone="neutral" className="font-mono">
+                  {savedSlug || "未生成"}
+                </StatusBadge>
+              </div>
+              <p className="mt-1 break-words text-xs text-muted-foreground">
+                默认托管地址为{" "}
+                <span className="font-mono">{"{运行对外基址}/s/{slug}"}</span>
+                （路径模式）或{" "}
+                <span className="font-mono">{"{slug}.{主机}"}</span>
+                （子域名模式）。
+              </p>
+              {writable ? (
+                <form
+                  className="mt-3 space-y-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void saveSlug();
+                  }}
+                >
+                  <Field>
+                    <FieldLabel htmlFor="site-entrypoint-slug">
+                      可读 slug
+                    </FieldLabel>
+                    <div className="flex min-w-0 flex-wrap gap-2">
+                      <Input
+                        id="site-entrypoint-slug"
+                        ref={slugInputRef}
+                        className="min-w-0 flex-1 basis-48"
+                        value={slugDraft}
+                        maxLength={64}
+                        disabled={slugSaving}
+                        onChange={(event) => {
+                          setSlugDraft(event.target.value);
+                          setSlugError("");
+                          setSlugConflict(false);
+                          setLatestSite(null);
+                        }}
+                      />
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={
+                          slugSaving ||
+                          !slugDraft.trim() ||
+                          slugDraft.trim() === savedSlug ||
+                          slugConflict
+                        }
+                      >
+                        {slugSaving ? "保存中…" : "保存 slug"}
+                      </Button>
+                      {slugDraft.trim() !== savedSlug ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={slugSaving}
+                          onClick={() => {
+                            setSlugDraft(savedSlug);
+                            setSlugError("");
+                            setSlugConflict(false);
+                            setLatestSite(null);
+                          }}
+                        >
+                          取消更改
+                        </Button>
+                      ) : null}
+                    </div>
+                    <FieldDescription>
+                      修改 slug
+                      会创建新的默认入口并不可逆撤销旧默认入口；旧域名与路径不能被其他站点复用。历史不可变
+                      Publication 快照不改写。
+                    </FieldDescription>
+                  </Field>
+                  {slugError ? (
+                    <div
+                      role={slugConflict ? "status" : "alert"}
+                      className={`rounded-xl border px-3 py-2 text-xs ${
+                        slugConflict
+                          ? "border-warning-border bg-warning-surface text-warning-surface-foreground"
+                          : "border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
+                      }`}
+                    >
+                      <p>{slugError}</p>
+                      {slugConflict ? (
+                        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            disabled={!loadLatestSite || latestLoading}
+                            onClick={() => void readLatestSite()}
+                          >
+                            {latestLoading ? "读取中…" : "查看最新版本"}
+                          </Button>
+                          {latestSite ? (
+                            <>
+                              <span className="min-w-0 break-words">
+                                服务器最新 slug：
+                                <span className="font-mono">
+                                  {latestSite.value.slug}
+                                </span>
+                                。本地输入仍保留。
+                              </span>
+                              <ConfirmAction
+                                trigger={
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="xs"
+                                  >
+                                    重新载入最新版本（丢弃本地输入）
+                                  </Button>
+                                }
+                                title="载入服务器最新站点版本？"
+                                description="将以服务器最新表示替换当前站点视图，并丢弃本地 slug 输入；历史入口与 Publication 不受影响。"
+                                confirmLabel="确认重载"
+                                onConfirm={installLatestSite}
+                                onCloseAutoFocus={(event) => {
+                                  event.preventDefault();
+                                  slugInputRef.current?.focus();
+                                }}
+                              />
+                            </>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </form>
+              ) : (
+                <p className="mt-3 break-all font-mono text-xs text-foreground">
+                  {savedSlug || "未生成"}
+                </p>
+              )}
+            </div>
+            <div className="min-w-0 rounded-xl border border-border bg-muted/40 p-4">
+              <p className="text-xs font-medium text-muted-foreground">
+                当前访问地址
+              </p>
+              <div className="mt-2">
+                <OpenLiveSiteButton
+                  site={liveSite}
+                  onOpenEntrypoints={
+                    writable ? () => openCreate("entrypoint", {}) : undefined
+                  }
+                  runtimeWarning={runtimeWarning}
+                  size="sm"
+                  testId="entrypoints-live-site"
+                />
+              </div>
+              {!site.value.currentPublicationId && onOpenPublicationTab ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="mt-1 h-auto p-0"
+                  onClick={onOpenPublicationTab}
+                >
+                  前往「发布」激活快照 →
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
+            <h3 className="text-sm font-semibold text-foreground">
+              挂载运行时
+            </h3>
+            <dl className="mt-2 grid min-w-0 gap-3 text-[13px] sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">
+                  当前主入口运行时
+                </dt>
+                <dd className="mt-0.5 break-words font-medium text-foreground">
+                  {primary?.runtimeName ??
+                    site.value.primaryEntrypoint?.runtimeName ??
+                    "未绑定运行时"}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">运行时类型</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {primary?.runtimeKind === "external_static" ||
+                  site.value.primaryEntrypoint?.runtimeKind ===
+                    "external_static"
+                    ? "外部静态"
+                    : primary?.runtimeKind ||
+                        site.value.primaryEntrypoint?.runtimeKind
+                      ? "托管多站点"
+                      : "—"}
+                </dd>
+              </div>
+            </dl>
+            {canWrite &&
+            primary?.runtimeId &&
+            primary.runtimeKind !== "external_static" ? (
+              <p
+                role={runtimeWarning ? "status" : undefined}
+                className={`mt-3 rounded-lg px-2.5 py-2 text-xs leading-relaxed ${
+                  runtimeWarning
+                    ? "border border-warning-border bg-warning-surface text-warning-surface-foreground"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                本会话运行时探活：{runtimeHealthView.label} ·{" "}
+                {runtimeHealthView.detail}
+              </p>
+            ) : null}
+            {runtimes === null ? (
+              <p className="mt-3 text-xs text-muted-foreground">
+                无法读取组织运行时列表；仍可管理现有入口。
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                <Field>
+                  <FieldLabel htmlFor="entrypoint-switch-runtime">
+                    切换到组织运行时
+                  </FieldLabel>
+                  <SelectControl
+                    id="entrypoint-switch-runtime"
+                    value={switchRuntimeId}
+                    onChange={setSwitchRuntimeId}
+                    disabled={!writable || activeRuntimes.length === 0}
+                    options={
+                      activeRuntimes.length === 0
+                        ? [{ value: "", label: "没有已启用运行时" }]
+                        : activeRuntimes.map((runtime) => ({
+                            value: runtime.runtimeId,
+                            label: `${runtime.name} · ${
+                              runtime.kind === "external_static"
+                                ? "外部静态"
+                                : runtime.routingMode === "subdomain"
+                                  ? "子域名"
+                                  : "路径"
+                            }`,
+                          }))
+                    }
+                  />
+                  <FieldDescription>
+                    切换运行时会新增该运行时下的默认入口并设为主入口；旧默认入口保留为非主入口，需在下方核对后显式撤销，域名不可复用。
+                  </FieldDescription>
+                </Field>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={
+                    !writable ||
+                    !switchRuntimeId ||
+                    switchRuntimeId === currentRuntimeId
+                  }
+                  onClick={() =>
+                    openCreate("runtime", {
+                      kind: "managed_default",
+                      runtimeId: switchRuntimeId,
+                      setAsPrimary: true,
+                    })
+                  }
+                >
+                  <ConsoleIcon name="hub" size={14} />
+                  新建默认入口到所选运行时
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </Section>
+
+      <Section
+        title="访问入口"
+        description="活跃入口按主入口优先展示；已撤销入口折叠保留，域名与路径不可复用。"
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={loading}
+              onClick={() => void load()}
+            >
+              <ConsoleIcon name="refresh" size={14} />
+              刷新入口
+            </Button>
+            <Button
+              ref={addEntryButtonRef}
+              type="button"
+              size="sm"
+              disabled={!writable || loading}
+              onClick={() => openCreate("entrypoint", {})}
+            >
+              <ConsoleIcon name="add_link" size={15} />
+              添加自定义域名/外部地址
+            </Button>
+          </>
+        }
+      >
+        {loading ? (
+          <AsyncState
+            state="loading"
+            variant="compact"
+            loadingLabel="正在读取访问入口…"
+          />
+        ) : error && !list ? (
+          <div className="space-y-2">
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-sm text-destructive-surface-foreground"
+            >
+              {error}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void load()}
+            >
+              重试加载
+            </Button>
+          </div>
+        ) : !list || list.items.length === 0 ? (
+          <AsyncState
+            state="empty"
+            icon="link"
+            title="尚无访问入口"
+            description="站点创建时应自动获得默认托管入口；若缺失，请由项目管理员核对运行时配置后重新创建。"
+          />
+        ) : (
+          <div className="min-w-0 space-y-3">
+            {error ? (
+              <div
+                role="alert"
+                className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground"
+              >
+                <span className="min-w-0 flex-1 break-words">{error}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setError("")}
+                >
+                  关闭提示
+                </Button>
+              </div>
+            ) : null}
+            {activeEntries.length === 0 ? (
+              <p className="rounded-xl border border-warning-border bg-warning-surface px-3 py-2 text-xs text-warning-surface-foreground">
+                当前没有活跃入口，线上地址不可用。请添加入口并验证后设为主入口。
+              </p>
+            ) : (
+              <ul className="min-w-0 space-y-2">
+                {activeEntries.map((item) => (
+                  <li key={item.entrypointId} className="min-w-0">
+                    <article className="min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-4">
+                      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <StatusBadge
+                              tone={item.isPrimary ? "success" : "neutral"}
+                              dot={item.isPrimary}
+                            >
+                              {item.isPrimary
+                                ? "主入口"
+                                : entrypointLabel(item.kind)}
+                            </StatusBadge>
+                            {item.isPrimary ? (
+                              <StatusBadge tone="accent">
+                                {entrypointLabel(item.kind)}
+                              </StatusBadge>
+                            ) : null}
+                            <StatusBadge
+                              tone={item.verified ? "success" : "warning"}
+                              dot={!item.verified}
+                            >
+                              {item.verified ? "已验证" : "待验证"}
+                            </StatusBadge>
+                          </div>
+                          <p className="mt-1.5 min-w-0 break-all font-mono text-xs text-foreground">
+                            {item.url}
+                          </p>
+                          <p className="mt-1 break-words text-[11px] text-muted-foreground">
+                            {item.runtimeName ??
+                              "历史 CLI 入口（无绑定运行时）"}{" "}
+                            · 创建于 {createdAtLabel(item.createdAt)}
+                            {item.verifiedAt
+                              ? ` · 验证于 ${createdAtLabel(item.verifiedAt)}`
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            aria-label={`复制入口地址 ${item.url}`}
+                            onClick={() => void copyAddress(item.url)}
+                          >
+                            <ConsoleIcon name="content_copy" size={13} />
+                            复制
+                          </Button>
+                          {writable && !item.verified ? (
+                            <>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                disabled={busyId === item.entrypointId}
+                                onClick={() =>
+                                  void runEntrypointAction(
+                                    item.entrypointId,
+                                    () =>
+                                      service.verify(
+                                        siteId,
+                                        item.entrypointId,
+                                        "http_challenge",
+                                      ),
+                                    "入口 HTTP 校验通过，已标记为已验证。",
+                                  )
+                                }
+                              >
+                                HTTP 校验
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                disabled={busyId === item.entrypointId}
+                                onClick={() =>
+                                  void runEntrypointAction(
+                                    item.entrypointId,
+                                    () =>
+                                      service.verify(
+                                        siteId,
+                                        item.entrypointId,
+                                        "manual_attest",
+                                      ),
+                                    "已由管理员显式确认该入口。",
+                                  )
+                                }
+                              >
+                                管理员确认
+                              </Button>
+                            </>
+                          ) : null}
+                          {writable && item.verified && !item.isPrimary ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              disabled={busyId === item.entrypointId}
+                              onClick={() =>
+                                void runEntrypointAction(
+                                  item.entrypointId,
+                                  () =>
+                                    service.setPrimary(
+                                      siteId,
+                                      item.entrypointId,
+                                    ),
+                                  "已切换唯一主入口。",
+                                )
+                              }
+                            >
+                              设为主入口
+                            </Button>
+                          ) : null}
+                          {writable ? (
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="xs"
+                              disabled={busyId === item.entrypointId}
+                              onClick={() => setRevokeTarget(item)}
+                            >
+                              撤销…
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {revokedEntries.length > 0 ? (
+              <div className="min-w-0 space-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-expanded={showRevoked}
+                  aria-controls="entrypoint-revoked-history"
+                  onClick={() => setShowRevoked((value) => !value)}
+                >
+                  <ConsoleIcon
+                    name={showRevoked ? "expand_less" : "expand_more"}
+                    size={14}
+                  />
+                  {showRevoked ? "收起已撤销历史" : "查看已撤销历史"}（
+                  {revokedEntries.length}）
+                </Button>
+                {showRevoked ? (
+                  <ul
+                    id="entrypoint-revoked-history"
+                    className="min-w-0 space-y-2"
+                  >
+                    {revokedEntries.map((item) => (
+                      <li
+                        key={item.entrypointId}
+                        className="min-w-0 rounded-xl border border-border bg-muted/40 p-3 text-xs"
+                      >
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <StatusBadge tone="neutral">已撤销</StatusBadge>
+                          <StatusBadge tone="neutral" className="font-mono">
+                            {entrypointLabel(item.kind)}
+                          </StatusBadge>
+                        </div>
+                        <p className="mt-1 min-w-0 break-all font-mono text-secondary-foreground">
+                          {item.url}
+                        </p>
+                        <p className="mt-1 break-words text-muted-foreground">
+                          {item.revokedAt
+                            ? `撤销于 ${createdAtLabel(item.revokedAt)}`
+                            : "已撤销"}{" "}
+                          · 该域名与路径不可再被绑定。
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        )}
+        {message ? (
+          <div
+            role="status"
+            className="mt-3 rounded-xl border border-success-border bg-success-surface px-3 py-2 text-xs text-success-surface-foreground"
+          >
+            {message}
+          </div>
+        ) : null}
+      </Section>
+
+      {externalBound ? (
+        <Section
+          title="外部静态导出指引"
+          description="当前站点绑定了外部静态运行时：使用导出的纯静态目录部署到 CDN/对象存储。"
+        >
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="min-w-0 rounded-xl border border-info-border bg-info-surface p-3 text-xs text-info-surface-foreground">
+              <p>
+                当前激活快照：
+                <span className="font-semibold">
+                  {site.value.currentSnapshotNo
+                    ? `#${site.value.currentSnapshotNo}`
+                    : "尚无激活快照"}
+                </span>
+              </p>
+              <p className="mt-1 break-words">
+                绑定运行时：
+                {primary?.runtimeName ??
+                  site.value.primaryEntrypoint?.runtimeName ??
+                  "外部静态运行时"}
+              </p>
+              <p className="mt-2">
+                导出后请把静态目录部署到外部托管，并在上方为对应外部地址创建{" "}
+                <span className="font-medium">外部静态</span> 入口且设为主入口。
+              </p>
+            </div>
+            <div className="min-w-0">
+              <pre
+                tabIndex={0}
+                aria-label="外部静态导出命令"
+                className="max-h-40 overflow-x-auto rounded-xl bg-foreground p-3 text-[11px] leading-relaxed text-background focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+              >
+                {exportBuildCommand(siteId)}
+              </pre>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => void copyAddress(exportBuildCommand(siteId))}
+              >
+                <ConsoleIcon name="content_copy" size={14} />
+                复制导出命令
+              </Button>
+            </div>
+          </div>
+        </Section>
+      ) : null}
+
+      <span role="status" aria-live="polite" className="sr-only">
+        {copyAnnouncement}
+      </span>
+
+      {createOpen ? (
+        <Dialog
+          open={createOpen}
+          onOpenChange={(open) => {
+            if (!open) requestCreateClose();
+          }}
+        >
+          <DialogContent
+            layout="panel"
+            size="lg"
+            showCloseButton={!createBusy}
+            aria-describedby={undefined}
+          >
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>
+                {createMode === "runtime" ? "切换站点运行时" : "添加访问入口"}
+              </DialogTitle>
+              <DialogDescription>
+                {createMode === "runtime"
+                  ? "将在所选运行时下创建新的默认托管入口并设为主入口；旧默认入口保留为非主入口，需另行显式撤销，域名不可复用。"
+                  : "自定义域名或外部静态地址在验证前不会成为主入口；已撤销或他人占用的域名与路径不能复用。"}
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitCreate();
+              }}
+            >
+              <DialogBody className="space-y-4 overflow-x-hidden">
+                {createError ? (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-[13px] text-destructive-surface-foreground"
+                  >
+                    {createError}
+                  </div>
+                ) : null}
+                {createMode === "entrypoint" ? (
+                  <Field>
+                    <FieldLabel htmlFor="entrypoint-kind">入口类型</FieldLabel>
+                    <SelectControl
+                      id="entrypoint-kind"
+                      value={createDraft.kind}
+                      onChange={(value) =>
+                        toggleCreateField(
+                          "kind",
+                          value as EntrypointDraft["kind"],
+                        )
+                      }
+                      disabled={createBusy}
+                      options={[
+                        { value: "custom_domain", label: "自定义域名" },
+                        { value: "external", label: "外部静态地址" },
+                        { value: "managed_default", label: "默认托管入口" },
+                      ]}
+                    />
+                    <FieldDescription>
+                      默认托管入口由运行时与 slug
+                      派生；自定义域名与外部静态地址需验证后设为主入口。
+                    </FieldDescription>
+                  </Field>
+                ) : null}
+                {createDraft.kind === "managed_default" ? (
+                  <Field>
+                    <FieldLabel htmlFor="entrypoint-runtime">
+                      托管运行时
+                    </FieldLabel>
+                    <SelectControl
+                      id="entrypoint-runtime"
+                      value={createDraft.runtimeId}
+                      onChange={(value) =>
+                        toggleCreateField("runtimeId", value)
+                      }
+                      disabled={createBusy || activeRuntimes.length === 0}
+                      options={
+                        activeRuntimes.length === 0
+                          ? [{ value: "", label: "没有已启用运行时" }]
+                          : activeRuntimes.map((runtime) => ({
+                              value: runtime.runtimeId,
+                              label: `${runtime.name} · ${
+                                runtime.routingMode === "subdomain"
+                                  ? "子域名"
+                                  : "路径"
+                              }`,
+                            }))
+                      }
+                    />
+                    {createErrors.runtimeId ? (
+                      <p className="mt-1 text-xs text-destructive">
+                        {createErrors.runtimeId}
+                      </p>
+                    ) : null}
+                  </Field>
+                ) : (
+                  <>
+                    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                      <Field>
+                        <FieldLabel htmlFor="entrypoint-scheme">
+                          协议
+                        </FieldLabel>
+                        <SelectControl
+                          id="entrypoint-scheme"
+                          value={createDraft.scheme}
+                          onChange={(value) =>
+                            toggleCreateField(
+                              "scheme",
+                              value as EntrypointDraft["scheme"],
+                            )
+                          }
+                          disabled={createBusy}
+                          options={[
+                            { value: "https", label: "https" },
+                            { value: "http", label: "http（本地开发）" },
+                          ]}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="entrypoint-runtime-optional">
+                          绑定运行时（可选）
+                        </FieldLabel>
+                        <SelectControl
+                          id="entrypoint-runtime-optional"
+                          value={createDraft.runtimeId}
+                          onChange={(value) =>
+                            toggleCreateField("runtimeId", value)
+                          }
+                          disabled={createBusy}
+                          options={[
+                            { value: "", label: "不绑定运行时" },
+                            ...activeRuntimes.map((runtime) => ({
+                              value: runtime.runtimeId,
+                              label: runtime.name,
+                            })),
+                          ]}
+                        />
+                      </Field>
+                    </div>
+                    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                      <Field>
+                        <FieldLabel htmlFor="entrypoint-host">
+                          域名 / 主机
+                        </FieldLabel>
+                        <Input
+                          id="entrypoint-host"
+                          value={createDraft.host}
+                          maxLength={255}
+                          disabled={createBusy}
+                          placeholder="help.example.com"
+                          onChange={(event) =>
+                            toggleCreateField("host", event.target.value)
+                          }
+                        />
+                        {createErrors.host ? (
+                          <p className="mt-1 text-xs text-destructive">
+                            {createErrors.host}
+                          </p>
+                        ) : null}
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="entrypoint-base-path">
+                          挂载路径
+                        </FieldLabel>
+                        <Input
+                          id="entrypoint-base-path"
+                          value={createDraft.basePath}
+                          maxLength={200}
+                          disabled={createBusy}
+                          placeholder="/docs 或留空"
+                          onChange={(event) =>
+                            toggleCreateField("basePath", event.target.value)
+                          }
+                        />
+                        {createErrors.basePath ? (
+                          <p className="mt-1 text-xs text-destructive">
+                            {createErrors.basePath}
+                          </p>
+                        ) : null}
+                      </Field>
+                    </div>
+                  </>
+                )}
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="entrypoint-set-primary"
+                    checked={createDraft.setAsPrimary}
+                    disabled={createBusy}
+                    onCheckedChange={(checked) =>
+                      toggleCreateField("setAsPrimary", checked === true)
+                    }
+                  />
+                  <div className="space-y-1">
+                    <FieldLabel htmlFor="entrypoint-set-primary">
+                      创建后设为主入口
+                    </FieldLabel>
+                    <FieldDescription>
+                      只有已验证入口可成为唯一主入口；未验证的自定义域名会被拒绝（409）。
+                    </FieldDescription>
+                  </div>
+                </Field>
+              </DialogBody>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={createBusy}
+                  onClick={requestCreateClose}
+                >
+                  取消
+                </Button>
+                <Button type="submit" disabled={createBusy}>
+                  {createBusy ? "提交中…" : "创建入口"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
+      {createDiscardOpen ? (
+        <ConfirmAction
+          open={createDiscardOpen}
+          onOpenChange={setCreateDiscardOpen}
+          title="放弃未保存的入口输入？"
+          description="关闭对话框会丢弃本次填写的域名、路径与运行时选择；已保存入口与线上站点不受影响。"
+          confirmLabel="放弃输入并关闭"
+          onConfirm={closeCreate}
+        />
+      ) : null}
+
+      {revokeTarget ? (
+        <ConfirmAction
+          open={Boolean(revokeTarget)}
+          onOpenChange={(open) => {
+            if (!open) setRevokeTarget(null);
+          }}
+          title="撤销此访问入口？"
+          description="撤销不可逆：该入口立即失效，且其域名与路径不可被任何站点重新绑定（防域名接管）。历史不可变 Publication 不受影响。"
+          details={
+            <div className="min-w-0 space-y-1">
+              <p className="min-w-0 break-all font-mono">{revokeTarget.url}</p>
+              <p>
+                {entrypointLabel(revokeTarget.kind)} ·{" "}
+                {entrypointStateLabel(revokeTarget)}
+              </p>
+            </div>
+          }
+          confirmLabel="确认撤销且不可再绑定"
+          confirming={busyId === revokeTarget.entrypointId}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            addEntryButtonRef.current?.focus();
+          }}
+          onConfirm={async () => {
+            const target = revokeTarget;
+            await runEntrypointAction(
+              target.entrypointId,
+              () => service.revoke(siteId, target.entrypointId),
+              "入口已撤销；该域名与路径不可再被绑定。",
+            );
+            setRevokeTarget(null);
+          }}
+        />
+      ) : null}
+
+      {primary ? <p className="sr-only">当前主入口：{primary.url}</p> : null}
+    </div>
+  );
+}

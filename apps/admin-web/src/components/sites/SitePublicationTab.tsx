@@ -2,6 +2,7 @@ import { PublicationReferenceDiagnostics } from "./PublicationReferenceDiagnosti
 import type { SiteRequestError } from "../../services/siteService.ts";
 import { PublicationHistoryPanel } from "./PublicationHistoryPanel.tsx";
 import { PublicationBuildPanel } from "./PublicationBuildPanel.tsx";
+import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tagged } from "../../services/editorService.ts";
 import {
@@ -64,10 +65,12 @@ export function SitePublicationTab({
   site,
   onSiteUpdated,
   onOpenAccessTab,
+  onOpenEntrypoints,
 }: {
   site: Tagged<Site>;
   onSiteUpdated?: (updated: Tagged<Site>) => void;
   onOpenAccessTab?: () => void;
+  onOpenEntrypoints?: () => void;
 }) {
   const client: SiteService = useMemo(
     () => new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS),
@@ -456,9 +459,17 @@ export function SitePublicationTab({
               ) : null}
             </div>
           </div>
-          <StatusBadge tone={activePublication ? "success" : "neutral"} dot>
-            {activePublication ? "线上服务使用此快照" : "尚未上线"}
-          </StatusBadge>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            <OpenLiveSiteButton
+              site={site.value}
+              size="xs"
+              testId="publication-live"
+              onOpenEntrypoints={onOpenEntrypoints}
+            />
+            <StatusBadge tone={activePublication ? "success" : "neutral"} dot>
+              {activePublication ? "线上服务使用此快照" : "尚未上线"}
+            </StatusBadge>
+          </div>
         </div>
 
         {error ? (
@@ -588,6 +599,8 @@ export function SitePublicationTab({
                   siteId={siteId}
                   publicationId={selected.publicationId}
                   client={client}
+                  liveSite={site.value}
+                  onOpenEntrypoints={onOpenEntrypoints}
                   onActivated={() => syncActive(true)}
                   archived={archived || !canPublish}
                 />
@@ -705,6 +718,8 @@ export function SitePublicationTab({
         siteId={siteId}
         client={client}
         disabled={!canPublish || archived}
+        liveSite={site.value}
+        onOpenEntrypoints={onOpenEntrypoints}
         onChanged={() => syncActive(false)}
       />
 

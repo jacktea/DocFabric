@@ -3356,14 +3356,16 @@
       "phase": 3,
       "epic": "P3-E05",
       "title": "管理端站点域名入口配置与全链路「访问真实站点」直达闭环",
-      "status": "Planned",
+      "status": "Review",
       "specification": "execution",
       "depends_on": [
         "P3-T020",
         "P3-T023",
         "P2-T067"
       ],
-      "path": "phase-3/P3-T024.md"
+      "path": "phase-3/P3-T024.md",
+      "owner": "ZCode (Execution)",
+      "baseline": "codex/site-runtime-delivery@07dae1a824541788afff657b31cea44b5a84fbf8"
     },
     {
       "id": "P3-T025",
