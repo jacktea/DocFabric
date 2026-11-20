@@ -390,7 +390,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   applyUpgrade(migrations);
   assert.equal(
     upgradeQuery("SELECT max(version) FROM schema_migrations"),
-    "53",
+    "54",
   );
   assert.equal(
     upgradeQuery(
@@ -419,7 +419,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     "t",
   );
   console.log(
-    "PASS: 0050 to 0053 upgrade and replay preserve old IDs, membership, metadata bases, outbox, derived usernames, Site org/slug, SiteEntrypoint scheme/primary backfill and the 0053 restore guard.",
+    "PASS: 0050 to 0054 upgrade and replay preserve old IDs, membership, metadata bases, outbox, derived usernames, Site org/slug, SiteEntrypoint scheme/primary backfill, the 0053 restore guard and the 0054 release schema.",
   );
   console.log(
     `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,

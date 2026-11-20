@@ -865,6 +865,37 @@ try {
     "P3-T026 seeded a verified-then-revoked custom entrypoint for the Admin restore interaction",
   );
 
+  // P3-T027: seed a revoked custom entrypoint for the terminal release flow.
+  const uiRelease = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints`,
+    {
+      kind: "custom_domain",
+      scheme: "http",
+      host: "release.t027.test",
+      basePath: "/kb",
+      setAsPrimary: false,
+    },
+  );
+  const uiReleaseId = uiRelease.body.entrypointId;
+  await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${uiReleaseId}/verify`,
+    { mode: "manual_attest" },
+  );
+  const uiRevokedForRelease = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${uiReleaseId}/revoke`,
+    { confirmed: true },
+  );
+  assert.equal(uiRevokedForRelease.body.state, "revoked");
+  markPass(
+    "P3-T027 seeded a verified-then-revoked custom entrypoint for the Admin release interaction",
+  );
+
   // ------------------------------------------------- admin direct-open loop (1)
   browser = await chromium.launch();
   const context = await browser.newContext({
@@ -1026,6 +1057,138 @@ try {
   assert.ok(Number(restoreAudit) >= 1, "missing restore audit event");
   markPass(
     "restore keeps a fresh dfv_ token, stays unverified until re-verification and records the audit event",
+  );
+
+  // P3-T027: release a revoked entrypoint from 「已撤销历史」 with a typed target
+  // and verify the read-only released history at both viewports.
+  const releaseRow = adminPage.locator("li", { hasText: "release.t027.test" });
+  const releaseTrigger = releaseRow.getByRole("button", { name: "彻底删除…" });
+  await releaseTrigger.click();
+  await adminPage
+    .getByText("彻底删除并释放此地址？")
+    .waitFor({ timeout: 30000 });
+  await adminPage.keyboard.press("Escape");
+  await adminPage
+    .getByText("彻底删除并释放此地址？")
+    .waitFor({ state: "hidden" });
+  assert.equal(
+    await adminPage.evaluate(() =>
+      document.activeElement?.textContent?.includes("彻底删除…"),
+    ),
+    true,
+    "cancelling release must restore focus to the triggering control",
+  );
+  await releaseTrigger.click();
+  await adminPage
+    .getByText("彻底删除并释放此地址？")
+    .waitFor({ timeout: 30000 });
+  const releaseConfirm = adminPage.getByLabel(
+    /输入 release\.t027\.test\/kb 以确认/,
+  );
+  const releaseConfirmButton = adminPage.getByRole("button", {
+    name: "彻底删除并释放地址",
+  });
+  assert.equal(
+    await releaseConfirmButton.isDisabled(),
+    true,
+    "release must stay disabled until the exact address is typed",
+  );
+  await releaseConfirm.fill("release.t027.test");
+  assert.equal(
+    await releaseConfirmButton.isDisabled(),
+    true,
+    "a partial host/basePath must not enable release",
+  );
+  await axeZero(adminPage, "admin entrypoints release dialog 1440");
+  await screenshot(adminPage, "P3-T027-admin-entrypoints-release-dialog-1440");
+  await releaseConfirm.fill("release.t027.test/kb");
+  await releaseConfirmButton.click();
+  await adminPage
+    .getByText(/入口已彻底删除：地址已释放/)
+    .waitFor({ timeout: 30000 });
+  assert.equal(
+    await adminPage.evaluate(() =>
+      document.activeElement?.textContent?.includes("添加自定义域名/外部地址"),
+    ),
+    true,
+    "releasing must return focus to the add-entry control after the row leaves the revoked list",
+  );
+  await adminPage
+    .getByRole("button", { name: /查看已释放（不可恢复）/ })
+    .click();
+  const releasedRow = adminPage.locator("#entrypoint-released-history li", {
+    hasText: "release.t027.test",
+  });
+  await releasedRow.waitFor({ timeout: 30000 });
+  assert.match(await releasedRow.innerText(), /已释放/);
+  assert.match(await releasedRow.innerText(), /该地址已释放，可被其他站点绑定/);
+  assert.equal(adminErrors.length, 0, adminErrors.join("\n"));
+  await axeZero(adminPage, "admin entrypoints released history 1440");
+  await assertNoHorizontalOverflow(
+    adminPage,
+    "admin entrypoints released history 1440",
+  );
+  await screenshot(adminPage, "P3-T027-admin-entrypoints-released-1440");
+  await adminPage.setViewportSize({ width: 390, height: 844 });
+  await axeZero(adminPage, "admin entrypoints released history 390");
+  await assertNoHorizontalOverflow(
+    adminPage,
+    "admin entrypoints released history 390",
+  );
+  await screenshot(adminPage, "P3-T027-admin-entrypoints-released-390");
+  await adminPage.setViewportSize({ width: 1440, height: 900 });
+  markPass(
+    "Admin 「彻底删除」 requires the typed host + basePath and shows the read-only released history at 1440/390 with 0 axe violations",
+  );
+
+  const releasedList = await ok(
+    adminToken,
+    "GET",
+    `/sites/${portalSite}/entrypoints`,
+  );
+  const releasedEntry = releasedList.body.items.find(
+    (item) => item.entrypointId === uiReleaseId,
+  );
+  assert.equal(releasedEntry.state, "released");
+  assert.ok(releasedEntry.releasedAt, "missing releasedAt on a released row");
+  assert.equal(releasedEntry.revokedAt, null);
+  assert.equal(releasedEntry.verified, false);
+  assert.equal(releasedEntry.verificationToken, null);
+  assert.equal(releasedEntry.isPrimary, false);
+  const releasedTerminal = await core(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${uiReleaseId}/restore`,
+    {},
+  );
+  assert.equal(releasedTerminal.status, 409);
+  assert.equal(releasedTerminal.body.code, "ENTRYPOINT_RELEASED");
+  const reclaimed = await ok(
+    adminToken,
+    "POST",
+    `/sites/${helpSite}/entrypoints`,
+    {
+      kind: "custom_domain",
+      scheme: "http",
+      host: "release.t027.test",
+      basePath: "/kb",
+      setAsPrimary: false,
+    },
+  );
+  assert.equal(reclaimed.body.verified, false);
+  const reclaimedVerified = await ok(
+    adminToken,
+    "POST",
+    `/sites/${helpSite}/entrypoints/${reclaimed.body.entrypointId}/verify`,
+    { mode: "manual_attest" },
+  );
+  assert.equal(reclaimedVerified.body.verified, true);
+  const releaseAudit = query(
+    `SELECT count(*) FROM core_change_audit WHERE operation='site-entrypoint-release'`,
+  );
+  assert.ok(Number(releaseAudit) >= 1, "missing release audit event");
+  markPass(
+    "a released address is terminal for the original Site, re-registrable by another Site after verification, and audited",
   );
 
   // ------------------------------------- public HTML zero identity + gateway (2)

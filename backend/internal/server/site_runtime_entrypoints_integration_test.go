@@ -181,6 +181,8 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 			return "revokeSiteEntrypoint"
 		case strings.HasPrefix(route, "/sites/") && strings.HasSuffix(route, "/restore"):
 			return "restoreSiteEntrypoint"
+		case strings.HasPrefix(route, "/sites/") && strings.HasSuffix(route, "/release"):
+			return "releaseSiteEntrypoint"
 		case strings.HasPrefix(route, "/sites/") && strings.HasSuffix(route, "/slug"):
 			return "updateSiteSlug"
 		case strings.HasSuffix(route, "/sites") && method == http.MethodPost:
@@ -638,6 +640,84 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 		t.Fatalf("expected the re-verified custom entrypoint to resolve, got %+v", resolvedGate.body)
 	}
 
+	// P3-T027 release: only revoked rows can be released, the typed address must
+	// match exactly, released is terminal, and the freed address is claimable by
+	// another Site under the normal verification rules.
+	gateTarget := rendererHost + "/restored-gate"
+	want(request(http.MethodPost, "/sites/"+site2ID+"/entrypoints/"+gateID+"/release", "rte_admin", map[string]any{
+		"confirmed": true, "confirmTarget": gateTarget,
+	}, nil), 404, "NOT_FOUND")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/release", "rte_viewer", map[string]any{
+		"confirmed": true, "confirmTarget": gateTarget,
+	}, nil), 403, "FORBIDDEN")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/release", "rte_owner", map[string]any{
+		"confirmed": true, "confirmTarget": "wrong.example.test/restored-gate",
+	}, nil), 422, "VALIDATION_FAILED")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/release", "rte_owner", map[string]any{
+		"confirmed": true, "confirmTarget": gateTarget,
+	}, nil), 409, "ENTRYPOINT_NOT_REVOKED")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/revoke", "rte_owner", map[string]any{
+		"confirmed": true,
+	}, nil), 200, "")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/release", "rte_owner", map[string]any{
+		"confirmed": true, "confirmTarget": gateTarget + "/",
+	}, nil), 422, "VALIDATION_FAILED")
+	released := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/release", "rte_owner", map[string]any{
+		"confirmed": true, "confirmTarget": gateTarget,
+	}, nil)
+	want(released, 200, "")
+	if released.body["state"] != "released" || released.body["releasedAt"] == nil ||
+		released.body["revokedAt"] != nil || released.body["verified"] != false ||
+		released.body["verifiedAt"] != nil || released.body["verificationToken"] != nil ||
+		released.body["isPrimary"] != false {
+		t.Fatalf("expected a terminal released entrypoint, got %+v", released.body)
+	}
+	if len(released.etag) < 3 || !strings.HasPrefix(released.etag, `"`) {
+		t.Fatalf("expected a strong ETag on release, got %q", released.etag)
+	}
+	waitForInvalidation(site1ID, "site-entrypoint-release")
+	replayed := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/release", "rte_owner", map[string]any{
+		"confirmed": true, "confirmTarget": gateTarget,
+	}, nil)
+	want(replayed, 200, "")
+	if replayed.etag != released.etag || replayed.body["state"] != "released" {
+		t.Fatalf("expected idempotent release to keep the representation and ETag, got %+v", replayed.body)
+	}
+	if scalar(`SELECT count(*)::text FROM core_change_audit WHERE project_id='rte_proj1' AND operation='site-entrypoint-release'`) != "1" {
+		t.Fatalf("expected exactly one site-entrypoint-release audit event")
+	}
+	if scalar(`SELECT state FROM site_entrypoints WHERE id = $1`, gateID) != "released" {
+		t.Fatalf("expected the released row to remain for audit")
+	}
+	// The terminal state rejects restore, revoke, verify and primary promotion.
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/restore", "rte_owner", map[string]any{}, nil), 409, "ENTRYPOINT_RELEASED")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/revoke", "rte_owner", map[string]any{
+		"confirmed": true,
+	}, nil), 409, "ENTRYPOINT_RELEASED")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/verify", "rte_owner", map[string]any{
+		"mode": "manual_attest",
+	}, nil), 409, "ENTRYPOINT_RELEASED")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+gateID+"/set-primary", "rte_owner", nil, nil), 409, "ENTRYPOINT_RELEASED")
+	// Another Site can now register the same address; custom domains stay out of
+	// runtime resolution until the new row passes verification.
+	reclaimed := request(http.MethodPost, "/sites/"+site2ID+"/entrypoints", "rte_admin", map[string]any{
+		"kind": "custom_domain", "scheme": "http", "host": rendererHost, "basePath": "/restored-gate",
+	}, map[string]string{"Idempotency-Key": "sr-ept-reclaim-released-0001"})
+	want(reclaimed, 201, "")
+	reclaimedID := reclaimed.body["entrypointId"].(string)
+	if reclaimedID == gateID || reclaimed.body["verified"] != false {
+		t.Fatalf("expected a new unverified row after releasing the address, got %+v", reclaimed.body)
+	}
+	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/restored-gate/page", "", nil, rendererHeaders), 404, "NOT_FOUND")
+	want(request(http.MethodPost, "/sites/"+site2ID+"/entrypoints/"+reclaimedID+"/verify", "rte_admin", map[string]any{
+		"mode": "manual_attest",
+	}, nil), 200, "")
+	reclaimedResolve := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/restored-gate/page", "", nil, rendererHeaders)
+	want(reclaimedResolve, 200, "")
+	if reclaimedResolve.body["siteId"] != site2ID || reclaimedResolve.body["entrypointId"] != reclaimedID {
+		t.Fatalf("expected the reclaimed address to resolve to site2, got %+v", reclaimedResolve.body)
+	}
+
 	// 5. Seed an active publication head on site1 to test servingReady, updateSiteSlug immutability, and /internal/runtime/resolve.
 	exec(`INSERT INTO publications(id, site_id, project_id, snapshot_no, created_by, manifest, effective_theme, summary, metadata_version) VALUES ('rte_pub1', $1, 'rte_proj1', 1, 'rte_admin', '{"schema":"publication","version":1,"site":{"access":{"mode":"public"}}}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'srpm1')`, site1ID)
 	exec(`INSERT INTO publication_builds(id, publication_id, site_id, project_id, build_no, state, created_by, metadata_version) VALUES ('rte_bld1', 'rte_pub1', $1, 'rte_proj1', 1, 'queued', 'rte_admin', 'srbm1')`, site1ID)
@@ -721,6 +801,46 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 		t.Fatalf("expected the restored managed_default to resolve again, got %+v", resolvedRestored.body)
 	}
 
+	// P3-T027 slug reuse: a revoked managed_default keeps /s/{slug} reserved, so
+	// a same-titled Site gets a numeric suffix; releasing the row frees the exact
+	// slug for the next Site.
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+oldManagedID+"/revoke", "rte_owner", map[string]any{
+		"confirmed": true,
+	}, nil), 200, "")
+	thirdSite := request(http.MethodPost, "/projects/rte_proj1/sites", "rte_admin", map[string]any{
+		"name":        "AirPLM Help",
+		"template":    "help-center",
+		"ownerUserId": "rte_owner",
+	}, map[string]string{"Idempotency-Key": "sr-create-site-0003"})
+	want(thirdSite, 201, "")
+	if thirdSite.body["slug"] != "airplm-help-3" {
+		t.Fatalf("expected a revoked managed_default to keep /s/airplm-help reserved, got %v", thirdSite.body["slug"])
+	}
+	oldManagedTarget := rendererHost + "/s/airplm-help"
+	releasedManaged := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+oldManagedID+"/release", "rte_owner", map[string]any{
+		"confirmed": true, "confirmTarget": oldManagedTarget,
+	}, nil)
+	want(releasedManaged, 200, "")
+	if releasedManaged.body["state"] != "released" || releasedManaged.body["releasedAt"] == nil {
+		t.Fatalf("expected the old managed_default to be released, got %+v", releasedManaged.body)
+	}
+	waitForInvalidation(site1ID, "site-entrypoint-release")
+	fourthSite := request(http.MethodPost, "/projects/rte_proj1/sites", "rte_admin", map[string]any{
+		"name":        "AirPLM Help",
+		"template":    "help-center",
+		"ownerUserId": "rte_owner",
+	}, map[string]string{"Idempotency-Key": "sr-create-site-0004"})
+	want(fourthSite, 201, "")
+	if fourthSite.body["slug"] != "airplm-help" {
+		t.Fatalf("expected a released managed_default to free /s/airplm-help for slug allocation, got %v", fourthSite.body["slug"])
+	}
+	fourthSiteID := fourthSite.body["siteId"].(string)
+	resolvedReused := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-help/intro", "", nil, rendererHeaders)
+	want(resolvedReused, 200, "")
+	if resolvedReused.body["siteId"] != fourthSiteID {
+		t.Fatalf("expected /s/airplm-help to resolve to the new Site, got %+v", resolvedReused.body)
+	}
+
 	// Active new slug path /s/airplm-docs resolves to site1 and active head pointers.
 	resolvedManaged := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs/guides/start", "", nil, rendererHeaders)
 	want(resolvedManaged, 200, "")
@@ -776,4 +896,11 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	want(s2Entrypoints, 200, "")
 	s2EntrypointID := s2Entrypoints.body["items"].([]any)[0].(map[string]any)["entrypointId"].(string)
 	want(request(http.MethodPost, "/sites/"+site2ID+"/entrypoints/"+s2EntrypointID+"/restore", "rte_admin", map[string]any{}, nil), 409, "ARCHIVED")
+	// Release is frozen with the same archive rule; archive wins before the
+	// typed address or the revoked-only state is evaluated.
+	s2Target := s2Entrypoints.body["items"].([]any)[0].(map[string]any)
+	want(request(http.MethodPost, "/sites/"+site2ID+"/entrypoints/"+s2EntrypointID+"/release", "rte_admin", map[string]any{
+		"confirmed":     true,
+		"confirmTarget": s2Target["host"].(string) + s2Target["basePath"].(string),
+	}, nil), 409, "ARCHIVED")
 }

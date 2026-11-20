@@ -54,6 +54,7 @@
     "0050_document_collection_slugs.sql",
     "0051_user_usernames.sql",
     "0052_site_runtimes_and_entrypoints.sql",
-    "0053_site_entrypoint_restore.sql"
+    "0053_site_entrypoint_restore.sql",
+    "0054_site_entrypoint_release.sql"
   ]
 }

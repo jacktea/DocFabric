@@ -77,6 +77,7 @@ function coreEntrypoint(
     createdAt: "2026-11-20T01:00:00Z",
     verifiedAt: null,
     revokedAt: null,
+    releasedAt: null,
     ...overrides,
   };
 }

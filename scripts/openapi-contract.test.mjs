@@ -46,12 +46,13 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // 2026-11-19 adds mode-only valid/invalid PermissionUpdate cases (0.71.0).
   // P3-T020 adds the 0.72.0 SiteRuntime/entrypoint/slug/resolve surface.
   // P3-T026 adds the 0.73.0 same-Site entrypoint restore plus three cases.
-  assert.equal(report.operations, 188);
-  assert.equal(report.cases, 595);
+  // P3-T027 adds the 0.74.0 terminal entrypoint release plus three cases.
+  assert.equal(report.operations, 189);
+  assert.equal(report.cases, 598);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    162,
+    163,
   );
 });
 

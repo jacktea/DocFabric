@@ -157,6 +157,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			segment[4] == "revoke" && r.Method == "POST"
 		siteEntrypointRestore := len(segment) == 5 && segment[0] == "sites" && segment[2] == "entrypoints" &&
 			segment[4] == "restore" && r.Method == "POST"
+		siteEntrypointRelease := len(segment) == 5 && segment[0] == "sites" && segment[2] == "entrypoints" &&
+			segment[4] == "release" && r.Method == "POST"
 		siteSlugUpdate := len(segment) == 3 && segment[0] == "sites" && segment[2] == "slug" &&
 			r.Method == "PATCH"
 		runtimeResolve := path == "/internal/runtime/resolve" && r.Method == "GET"
@@ -232,7 +234,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			organizationProfile || organizationMembers || organizationMember || organizationMemberReset ||
 			organizationApiTokens || organizationApiToken || permissionExplain ||
 			siteRuntimes || siteRuntimeSingle || siteRuntimeHealthCheck ||
-			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteEntrypointRestore || siteSlugUpdate ||
+			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteEntrypointRestore || siteEntrypointRelease || siteSlugUpdate ||
 			runtimeResolve ||
 			authAuthorize || authCallback || authSession || authLogout ||
 			authLogin || authSelectOrganization || authOrganizations || authSwitchOrganization || authChangePassword ||
@@ -462,7 +464,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				err = response.write(w)
 			}
 		case siteRuntimes || siteRuntimeSingle || siteRuntimeHealthCheck ||
-			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteEntrypointRestore || siteSlugUpdate:
+			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteEntrypointRestore || siteEntrypointRelease || siteSlugUpdate:
 			switch {
 			case siteRuntimeHealthCheck:
 				result, e := a.CheckOrganizationSiteRuntimeHealth(ctx, coreapi.CheckOrganizationSiteRuntimeHealthRequestObject{
@@ -508,6 +510,9 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					request = segment[3]
 				case siteEntrypointRestore:
 					op = "site-entrypoint-restore"
+					request = segment[3]
+				case siteEntrypointRelease:
+					op = "site-entrypoint-release"
 					request = segment[3]
 				case siteSlugUpdate:
 					op = "site-slug-update"
@@ -1384,6 +1389,8 @@ func problem(code string) *projectResponse {
 		"DEFAULT_RUNTIME_REQUIRED": {409, "Default site runtime required", "default-runtime-required"},
 		"ENTRYPOINT_CONFLICT":      {409, "Site entrypoint already exists", "entrypoint-conflict"},
 		"ENTRYPOINT_REVOKED":       {409, "Site entrypoint is revoked", "entrypoint-revoked"},
+		"ENTRYPOINT_NOT_REVOKED":   {409, "Site entrypoint is not revoked", "entrypoint-not-revoked"},
+		"ENTRYPOINT_RELEASED":      {409, "Site entrypoint is released", "entrypoint-released"},
 		"ENTRYPOINT_NOT_VERIFIED":  {409, "Site entrypoint is not verified", "entrypoint-not-verified"},
 		"SITE_SLUG_EXISTS":         {409, "Site slug already exists", "site-slug-exists"},
 	}
@@ -1605,6 +1612,9 @@ func (p *projectResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWrite
 	return p.write(w)
 }
 func (p *projectResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {

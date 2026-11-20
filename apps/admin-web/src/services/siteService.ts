@@ -602,6 +602,12 @@ export interface SiteEntrypointService {
     entrypointId: string,
     signal?: AbortSignal,
   ): Promise<Tagged<SiteEntrypoint>>;
+  release(
+    siteId: string,
+    entrypointId: string,
+    confirmTarget: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SiteEntrypoint>>;
   updateSlug(
     siteId: string,
     slug: string,
@@ -621,6 +627,8 @@ const ENTRYPOINT_REVOKE_ROUTE =
   "/sites/{siteId}/entrypoints/{entrypointId}/revoke";
 const ENTRYPOINT_RESTORE_ROUTE =
   "/sites/{siteId}/entrypoints/{entrypointId}/restore";
+const ENTRYPOINT_RELEASE_ROUTE =
+  "/sites/{siteId}/entrypoints/{entrypointId}/release";
 const SITE_SLUG_ROUTE = "/sites/{siteId}/slug";
 
 function entrypointProblem(error: unknown): EntrypointProblem | undefined {
@@ -777,6 +785,34 @@ export class HttpSiteEntrypointService implements SiteEntrypointService {
     return { value: data, etag };
   }
 
+  async release(
+    siteId: string,
+    entrypointId: string,
+    confirmTarget: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<SiteEntrypoint>> {
+    const { data, error, response } = await this.client.POST(
+      ENTRYPOINT_RELEASE_ROUTE,
+      {
+        params: { path: { siteId, entrypointId } },
+        body: { confirmed: true, confirmTarget },
+        signal,
+      },
+    );
+    if (!response.ok)
+      throw new SiteEntrypointError(response.status, entrypointProblem(error));
+    const etag = response.headers.get("ETag");
+    if (
+      !data ||
+      data.siteId !== siteId ||
+      data.entrypointId !== entrypointId ||
+      data.state !== "released" ||
+      !siteStrongETag(etag)
+    )
+      throw new Error("Invalid SiteEntrypoint release response");
+    return { value: data, etag };
+  }
+
   async updateSlug(
     siteId: string,
     slug: string,
@@ -889,9 +925,13 @@ export function describeSiteEntrypointProblem(
 ): string {
   switch (code) {
     case "ENTRYPOINT_CONFLICT":
-      return "该域名与挂载路径已被占用（包括已撤销入口），为防止域名接管不能复用。";
+      return "该域名与挂载路径已被其他入口占用（已释放的地址除外）；为防止域名接管不能复用。";
     case "ENTRYPOINT_REVOKED":
       return "该入口已撤销，不能再验证或设为主入口。";
+    case "ENTRYPOINT_NOT_REVOKED":
+      return "只有已撤销的入口可以彻底删除；请先撤销该入口。";
+    case "ENTRYPOINT_RELEASED":
+      return "该入口已彻底删除（已释放）：地址可被其他站点登记，入口本身不可还原、撤销或验证。";
     case "ENTRYPOINT_NOT_VERIFIED":
       return "只有已验证的入口可以设为主入口，请先完成验证。";
     case "SITE_SLUG_EXISTS":
@@ -918,6 +958,9 @@ export function describeSiteEntrypointProblem(
       if (pointer === "/scheme") return "协议只能是 http 或 https。";
       if (pointer === "/runtimeId") return "所选运行时无效或不可用。";
       if (pointer === "/kind") return "入口类型无效。";
+      if (pointer === "/confirmTarget")
+        return "确认地址与登记的 host + 挂载路径不一致，请精确输入。";
+      if (pointer === "/confirmed") return "请先勾选或确认删除操作。";
       return "输入校验失败，请检查各字段。";
     default:
       break;
@@ -958,14 +1001,16 @@ export function entrypointFieldErrorsFromProblem(
   return fields;
 }
 
-/** Active entries first (primary, higher priority, older), revoked history last. */
+/** Active entries first (primary, higher priority, older), then revoked, then released. */
 export function sortSiteEntrypoints(
   items: readonly SiteEntrypoint[],
 ): SiteEntrypoint[] {
+  const stateRank = (state: SiteEntrypoint["state"]) =>
+    state === "revoked" ? 1 : state === "released" ? 2 : 0;
   return [...items].sort((a, b) => {
-    const aRevoked = a.state === "revoked" ? 1 : 0;
-    const bRevoked = b.state === "revoked" ? 1 : 0;
-    if (aRevoked !== bRevoked) return aRevoked - bRevoked;
+    const aRank = stateRank(a.state);
+    const bRank = stateRank(b.state);
+    if (aRank !== bRank) return aRank - bRank;
     if (a.isPrimary !== b.isPrimary) return a.isPrimary ? -1 : 1;
     if (a.priority !== b.priority) return b.priority - a.priority;
     return a.createdAt.localeCompare(b.createdAt);
@@ -981,6 +1026,7 @@ export function entrypointLabel(kind: SiteEntrypointKind): string {
 }
 
 export function entrypointStateLabel(item: SiteEntrypoint): string {
+  if (item.state === "released") return "已释放";
   if (item.state === "revoked") return "已撤销";
   if (item.verified) return item.isPrimary ? "已验证 · 主入口" : "已验证";
   return "待验证";
@@ -1140,6 +1186,7 @@ function fixtureEntrypoint(
     createdAt: "2026-11-20T00:00:00Z",
     verifiedAt: null,
     revokedAt: null,
+    releasedAt: null,
     url: `${scheme}://${overrides.host}${overrides.basePath}`,
     ...overrides,
     scheme,
@@ -1188,6 +1235,14 @@ const FIXTURE_ENTRYPOINTS: SiteEntrypoint[] = [
     scheme: "https",
     state: "revoked",
     revokedAt: "2026-11-20T01:00:00Z",
+  }),
+  fixtureEntrypoint({
+    entrypointId: "ept-fixture-released",
+    host: "released.example.com",
+    basePath: "/kb",
+    scheme: "https",
+    state: "released",
+    releasedAt: "2026-11-20T02:00:00Z",
   }),
 ];
 
@@ -1316,7 +1371,10 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
         : draft.basePath.trim();
     if (
       [...this.entries.values()].some(
-        (item) => item.host === host && item.basePath === basePath,
+        (item) =>
+          item.state !== "released" &&
+          item.host === host &&
+          item.basePath === basePath,
       )
     )
       this.fail(409, "ENTRYPOINT_CONFLICT");
@@ -1366,6 +1424,7 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
       createdAt: now,
       verifiedAt: verified ? now : null,
       revokedAt: null,
+      releasedAt: null,
     };
     this.entries.set(item.entrypointId, item);
     this.version += 1;
@@ -1381,6 +1440,7 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     this.requireWritable();
     if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
     const item = this.requireEntry(entrypointId);
+    if (item.state === "released") this.fail(409, "ENTRYPOINT_RELEASED");
     if (item.state === "revoked") this.fail(409, "ENTRYPOINT_REVOKED");
     item.verified = true;
     item.verifiedAt = new Date().toISOString();
@@ -1397,6 +1457,7 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     this.requireWritable();
     if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
     const item = this.requireEntry(entrypointId);
+    if (item.state === "released") this.fail(409, "ENTRYPOINT_RELEASED");
     if (item.state === "revoked") this.fail(409, "ENTRYPOINT_REVOKED");
     if (!item.verified) this.fail(409, "ENTRYPOINT_NOT_VERIFIED");
     this.clearPrimary();
@@ -1410,6 +1471,7 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     this.requireWritable();
     if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
     const item = this.requireEntry(entrypointId);
+    if (item.state === "released") this.fail(409, "ENTRYPOINT_RELEASED");
     if (item.state !== "revoked") {
       item.state = "revoked";
       item.isPrimary = false;
@@ -1427,11 +1489,13 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     this.requireWritable();
     if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
     const item = this.requireEntry(entrypointId);
+    if (item.state === "released") this.fail(409, "ENTRYPOINT_RELEASED");
     if (item.state === "active")
       return { value: structuredClone(item), etag: this.etag() };
     item.state = "active";
     item.isPrimary = false;
     item.revokedAt = null;
+    item.releasedAt = null;
     if (item.kind === "managed_default") {
       item.verified = true;
       item.verifiedAt = item.verifiedAt ?? new Date().toISOString();
@@ -1441,6 +1505,31 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
       item.verifiedAt = null;
       item.verificationToken = "dfv_fixture-restored";
     }
+    this.version += 1;
+    this.refreshPrimary();
+    return { value: structuredClone(item), etag: this.etag() };
+  }
+
+  async release(
+    siteId: string,
+    entrypointId: string,
+    confirmTarget: string,
+  ): Promise<Tagged<SiteEntrypoint>> {
+    this.requireWritable();
+    if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
+    const item = this.requireEntry(entrypointId);
+    if (confirmTarget.trim() !== item.host + item.basePath)
+      this.fail(422, "VALIDATION_FAILED", "/confirmTarget");
+    if (item.state === "released")
+      return { value: structuredClone(item), etag: this.etag() };
+    if (item.state !== "revoked") this.fail(409, "ENTRYPOINT_NOT_REVOKED");
+    item.state = "released";
+    item.releasedAt = new Date().toISOString();
+    item.revokedAt = null;
+    item.isPrimary = false;
+    item.verified = false;
+    item.verifiedAt = null;
+    item.verificationToken = null;
     this.version += 1;
     this.refreshPrimary();
     return { value: structuredClone(item), etag: this.etag() };
@@ -1500,6 +1589,7 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
         createdAt: now,
         verifiedAt: now,
         revokedAt: null,
+        releasedAt: null,
       };
       this.clearPrimary();
       this.entries.set(item.entrypointId, item);

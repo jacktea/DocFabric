@@ -1,5 +1,16 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T027 — SiteEntrypoint release (0.74.0)
+
+See [ADR-053 addendum](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) and [entrypoint lifecycle Spec](../docs/design/site-entrypoint-lifecycle-spec.md). OpenAPI `0.74.0` additively adds `releaseSiteEntrypoint`:
+
+- `POST /sites/{siteId}/entrypoints/{entrypointId}/release` with `{ "confirmed": true, "confirmTarget": "<host><basePath>" }`. Project administrator or admitted Site owner only; frozen when the Project or Site is archived (409 `ARCHIVED`). The entrypoint is looked up inside the Site scope, so another Site's entrypoint is 404 `NOT_FOUND`.
+- `confirmTarget` must equal the stored `host + basePath` exactly (just the host when `basePath` is empty); a mismatch is 422 `/confirmTarget` and never releases anything.
+- Only `revoked` rows can be released: an `active` row returns 409 `ENTRYPOINT_NOT_REVOKED`. An already released row returns `200` with the current representation and strong `ETag` (idempotent, no extra event). Migration `0054` only permits `revoked → released` and treats `released` as terminal, so restore/revoke/verify/set-primary on a released row return 409 `ENTRYPOINT_RELEASED`.
+- Release keeps the row for audit (migration `0045` still rejects `DELETE` and identity edits) but stops reserving `(host, basePath)`: the table-level unique constraint becomes the partial unique index `site_entrypoints_host_base_path_unreleased` over `state <> 'released'`, so any Site may register the same address again under the normal verification rules. `custom_domain`/`external` still need `verified=true` before runtime resolution.
+- Release clears `verified`, `verifiedAt`, `verificationToken`, `isPrimary` and `revokedAt`, sets `releasedAt`, assigns a new `metadataVersion`/strong `ETag`, pushes `scheduleSiteInvalidation(siteId, "site-entrypoint-release")`, and records the `site-entrypoint-release` operation in the existing `z_core_change` audit. `releaseSiteEntrypoint` never rewrites historical Publications.
+- `SiteEntrypoint.state` accepts `released` and `SiteEntrypoint.releasedAt` is `null | date-time`; `listSiteEntrypoints` keeps returning every state. `allocateSiteSlug` ignores released `/s/{slug}` rows so a freed slug can be allocated again, while revoked rows keep blocking it.
+
 ## P3-T026 — SiteEntrypoint restore (0.73.0)
 
 See [ADR-053 addendum](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) and [entrypoint lifecycle Spec](../docs/design/site-entrypoint-lifecycle-spec.md). OpenAPI `0.73.0` additively adds `restoreSiteEntrypoint`:
@@ -19,7 +30,7 @@ See [ADR-053](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md). Open
    - `internalUrl` accepts `http`/`https` without userinfo/query/fragment; SSRF checks reject unspecified, link-local / cloud metadata (`169.254.0.0/16`, `fe80::/10`, `metadata.google.internal`), multicast and (unless `DOCFABRIC_RENDERER_ALLOW_LOOPBACK=true`) loopback targets before connecting and never follow HTTP redirects during `/_healthz` probes or `/_internal/invalidate` pushes.
 2. **Site-scoped Entrypoints (`ept_...`) and Organization-unique `slug`**:
    - Creating a Site allocates an Organization-unique `slug` (`^[a-z0-9]+(-[a-z0-9]+)*$`) and, when an active default `managed_multi_site` runtime exists, creates an active verified primary `managed_default` entrypoint.
-   - `site_entrypoints` preserves migration `0045` anti-takeover immutability (`DELETE` and `(id, site_id, host, base_path, created_at)` edits forbidden). Attempting to bind an already claimed or revoked `(host, base_path)` returns 409 `ENTRYPOINT_CONFLICT`. Revocation sets `state='revoked'` and `is_primary=false`; since `0.73.0` the same Site may restore it (see P3-T026 above), while other Sites still cannot reclaim the address. Only `active` and `verified` entrypoints may be set primary (atomic partial unique index per Site).
+   - `site_entrypoints` preserves migration `0045` anti-takeover immutability (`DELETE` and `(id, site_id, host, base_path, created_at)` edits forbidden). Attempting to bind an already claimed or revoked `(host, base_path)` returns 409 `ENTRYPOINT_CONFLICT`. Revocation sets `state='revoked'` and `is_primary=false`; since `0.73.0` the same Site may restore it (see P3-T026 above), and since `0.74.0` it may be released to free the address for any Site (see P3-T027 above). Only `active` and `verified` entrypoints may be set primary (atomic partial unique index per Site).
    - `PATCH /sites/{siteId}/slug` requires `If-Match`, enforces Organization uniqueness (409 `SITE_SLUG_EXISTS`), optionally provisions a new `managed_default` entrypoint and revokes the old `managed_default` entrypoint, and never rewrites historical `publications`.
 3. **Internal Runtime Resolution (`rendererTokenAuth`)**:
    - `GET /api/v1/internal/runtime/resolve?host=...&path=...` authenticates exclusively via `X-DocFabric-Renderer-Token` (`DOCFABRIC_RENDERER_SECRET`); anonymous, Bearer or browser session calls fail with 401.

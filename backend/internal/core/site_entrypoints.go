@@ -71,7 +71,8 @@ func normalizeEntrypointBasePath(raw string) (string, bool) {
 
 // allocateSiteSlug generates an Organization-unique readable slug from the
 // Site title, reusing the content slug transliteration rules and appending a
-// numeric suffix on collision (including revoked managed_default entrypoints).
+// numeric suffix on collision. Revoked managed_default entrypoints still own
+// their /s/{slug} path; released rows are terminal and no longer reserve it.
 func allocateSiteSlug(ctx context.Context, tx pgx.Tx, orgID, name string) (string, error) {
 	base := slugFromTitle(name, "site")
 	if !contentSlugPattern.MatchString(base) {
@@ -104,7 +105,7 @@ func allocateSiteSlug(ctx context.Context, tx pgx.Tx, orgID, name string) (strin
 			if _, dHost, dBasePath, dErr := deriveManagedEntrypoint(defaultRT, candidate); dErr == nil {
 				var epExists bool
 				if err := tx.QueryRow(ctx, `
-					SELECT EXISTS(SELECT 1 FROM site_entrypoints WHERE host = $1 AND base_path = $2)`,
+					SELECT EXISTS(SELECT 1 FROM site_entrypoints WHERE host = $1 AND base_path = $2 AND state <> 'released')`,
 					dHost, dBasePath).Scan(&epExists); err != nil {
 					return "", err
 				}
@@ -154,7 +155,7 @@ const selectSiteEntrypointCols = `
 SELECT e.id, e.site_id, s.project_id, e.kind, e.scheme, e.host, e.base_path,
        e.runtime_id, r.name, r.kind, r.state,
        e.priority, e.verified, e.is_primary, e.state, e.verification_token,
-       e.created_at, e.verified_at, e.revoked_at, e.metadata_version
+       e.created_at, e.verified_at, e.revoked_at, e.released_at, e.metadata_version
 FROM site_entrypoints e
 JOIN sites s ON s.id = e.site_id
 LEFT JOIN site_runtimes r ON r.id = e.runtime_id`
@@ -163,7 +164,7 @@ func scanSiteEntrypoint(row pgx.Row, revealToken bool) (siteEntrypointRow, error
 	var out siteEntrypointRow
 	var kind, scheme, state string
 	var runtimeID, runtimeName, runtimeKind, runtimeState *string
-	var verifiedAt, revokedAt *time.Time
+	var verifiedAt, revokedAt, releasedAt *time.Time
 	err := row.Scan(
 		&out.dto.EntrypointId,
 		&out.dto.SiteId,
@@ -184,6 +185,7 @@ func scanSiteEntrypoint(row pgx.Row, revealToken bool) (siteEntrypointRow, error
 		&out.dto.CreatedAt,
 		&verifiedAt,
 		&revokedAt,
+		&releasedAt,
 		&out.version,
 	)
 	if err != nil {
@@ -220,6 +222,10 @@ func scanSiteEntrypoint(row pgx.Row, revealToken bool) (siteEntrypointRow, error
 	out.dto.RevokedAt = nullable.NewNullNullable[time.Time]()
 	if revokedAt != nil {
 		out.dto.RevokedAt = nullable.NewNullableWithValue(*revokedAt)
+	}
+	out.dto.ReleasedAt = nullable.NewNullNullable[time.Time]()
+	if releasedAt != nil {
+		out.dto.ReleasedAt = nullable.NewNullableWithValue(*releasedAt)
 	}
 	return out, nil
 }
@@ -683,6 +689,9 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 	if entry.dto.State == coreapi.SiteEntrypointStateRevoked {
 		return problem("ENTRYPOINT_REVOKED"), nil
 	}
+	if entry.dto.State == coreapi.SiteEntrypointStateReleased {
+		return problem("ENTRYPOINT_RELEASED"), nil
+	}
 	if entry.dto.Verified {
 		return &projectResponse{status: 200, body: entry.dto}, nil
 	}
@@ -767,6 +776,9 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 	if locked.dto.State == coreapi.SiteEntrypointStateRevoked {
 		return problem("ENTRYPOINT_REVOKED"), nil
 	}
+	if locked.dto.State == coreapi.SiteEntrypointStateReleased {
+		return problem("ENTRYPOINT_RELEASED"), nil
+	}
 	if locked.dto.Verified {
 		return &projectResponse{status: 200, body: locked.dto}, nil
 	}
@@ -832,6 +844,9 @@ func (s *projectSession) setSitePrimaryEntrypoint(siteID, entrypointID string) (
 	if entry.dto.State == coreapi.SiteEntrypointStateRevoked {
 		return problem("ENTRYPOINT_REVOKED"), nil
 	}
+	if entry.dto.State == coreapi.SiteEntrypointStateReleased {
+		return problem("ENTRYPOINT_RELEASED"), nil
+	}
 	if !entry.dto.Verified {
 		return problem("ENTRYPOINT_NOT_VERIFIED"), nil
 	}
@@ -896,6 +911,9 @@ func (s *projectSession) revokeSiteEntrypoint(siteID, entrypointID string) (*pro
 	if entry.dto.State == coreapi.SiteEntrypointStateRevoked {
 		return &projectResponse{status: 200, body: entry.dto}, nil
 	}
+	if entry.dto.State == coreapi.SiteEntrypointStateReleased {
+		return problem("ENTRYPOINT_RELEASED"), nil
+	}
 	// Collect invalidation targets BEFORE revoking so the target runtime still receives invalidation.
 	s.scheduleSiteInvalidation(siteID, "site-entrypoint-revoke")
 	if _, err := s.tx.Exec(s.ctx, `
@@ -956,8 +974,11 @@ func (s *projectSession) restoreSiteEntrypoint(siteID, entrypointID string) (*pr
 	if entry.dto.State == coreapi.SiteEntrypointStateActive {
 		return &projectResponse{status: 200, body: entry.dto, etag: siteEntrypointETag(entry.dto, entry.version)}, nil
 	}
-	// 0.73.0 knows only active/revoked; the released terminal state and
-	// ENTRYPOINT_RELEASED arrive with P3-T027.
+	// A released entrypoint is terminal: it freed (host, basePath) and can only
+	// be re-registered as a new row, never restored or re-verified.
+	if entry.dto.State == coreapi.SiteEntrypointStateReleased {
+		return problem("ENTRYPOINT_RELEASED"), nil
+	}
 	if entry.dto.Kind == coreapi.SiteEntrypointKindManagedDefault {
 		if _, err := s.tx.Exec(s.ctx, `
 			UPDATE site_entrypoints
@@ -985,6 +1006,87 @@ func (s *projectSession) restoreSiteEntrypoint(siteID, entrypointID string) (*pr
 	// Collected after the state change so a restored managed_default joins the
 	// invalidated runtime set; custom_domain/external stay out until verified.
 	s.scheduleSiteInvalidation(siteID, "site-entrypoint-restore")
+	return &projectResponse{status: 200, body: updated.dto, etag: siteEntrypointETag(updated.dto, updated.version)}, nil
+}
+
+// releaseSiteEntrypoint terminally releases a revoked entrypoint. The row stays
+// in place for audit (the 0045 identity trigger still rejects DELETE and
+// rebinding), but (host, basePath) is no longer reserved: any Site may register
+// the same address again under the normal verification rules. Release clears
+// verification, primary status and revoked_at, and cannot promote or resurrect
+// an entrypoint. Historical Publications are never rewritten.
+func (s *projectSession) releaseSiteEntrypoint(siteID, entrypointID string) (*projectResponse, error) {
+	if !idPattern.MatchString(entrypointID) {
+		return invalid("/entrypointId"), nil
+	}
+	project, reject, err := s.siteProject(siteID)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	siteRow, err := s.loadSite(siteID, p, true)
+	if err != nil {
+		return nil, err
+	}
+	if !canManageSiteEntrypoints(string(p.Authorization.Role), s.principal, siteRow.site.OwnerUserId) {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || siteRow.site.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	body := s.wire.body
+	for k := range body {
+		if k != "confirmed" && k != "confirmTarget" {
+			return invalid(""), nil
+		}
+	}
+	var confirmed bool
+	if raw, ok := body["confirmed"]; !ok || string(raw) == "null" ||
+		json.Unmarshal(raw, &confirmed) != nil || !confirmed {
+		return invalid("/confirmed"), nil
+	}
+	var confirmTarget string
+	if raw, ok := body["confirmTarget"]; !ok || string(raw) == "null" ||
+		json.Unmarshal(raw, &confirmTarget) != nil || confirmTarget == "" || len(confirmTarget) > 512 {
+		return invalid("/confirmTarget"), nil
+	}
+	entry, err := scanSiteEntrypoint(s.tx.QueryRow(s.ctx, selectSiteEntrypointCols+`
+		WHERE e.site_id = $1 AND e.id = $2 FOR UPDATE OF e`, siteID, entrypointID), false)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return problem("NOT_FOUND"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	// Releasing frees the address for other Sites, so a mismatched typed target
+	// must never be treated as confirmation.
+	if confirmTarget != entry.dto.Host+entry.dto.BasePath {
+		return invalid("/confirmTarget"), nil
+	}
+	if entry.dto.State == coreapi.SiteEntrypointStateReleased {
+		return &projectResponse{status: 200, body: entry.dto, etag: siteEntrypointETag(entry.dto, entry.version)}, nil
+	}
+	if entry.dto.State != coreapi.SiteEntrypointStateRevoked {
+		return problem("ENTRYPOINT_NOT_REVOKED"), nil
+	}
+	// Collect invalidation targets BEFORE releasing, matching revoke: the target
+	// runtime must still be reachable through the entrypoint's Site.
+	s.scheduleSiteInvalidation(siteID, "site-entrypoint-release")
+	if _, err := s.tx.Exec(s.ctx, `
+		UPDATE site_entrypoints
+		SET state = 'released', released_at = clock_timestamp(), revoked_at = NULL,
+			is_primary = false, verified = false, verified_at = NULL,
+			verification_token = NULL, metadata_version = $2
+		WHERE id = $1`, entrypointID, randomSecretToken()); err != nil {
+		return nil, err
+	}
+	updated, err := scanSiteEntrypoint(s.tx.QueryRow(s.ctx, selectSiteEntrypointCols+` WHERE e.id = $1`, entrypointID), false)
+	if err != nil {
+		return nil, err
+	}
 	return &projectResponse{status: 200, body: updated.dto, etag: siteEntrypointETag(updated.dto, updated.version)}, nil
 }
 

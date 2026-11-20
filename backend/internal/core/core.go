@@ -641,6 +641,10 @@ func (a *API) RestoreSiteEntrypoint(ctx context.Context, r coreapi.RestoreSiteEn
 	return a.projectOperation(ctx, "site-entrypoint-restore", r.SiteId, r)
 }
 
+func (a *API) ReleaseSiteEntrypoint(ctx context.Context, r coreapi.ReleaseSiteEntrypointRequestObject) (coreapi.ReleaseSiteEntrypointResponseObject, error) {
+	return a.projectOperation(ctx, "site-entrypoint-release", r.SiteId, r)
+}
+
 func (a *API) UpdateSiteSlug(ctx context.Context, r coreapi.UpdateSiteSlugRequestObject) (coreapi.UpdateSiteSlugResponseObject, error) {
 	return a.projectOperation(ctx, "site-slug-update", r.SiteId, r)
 }

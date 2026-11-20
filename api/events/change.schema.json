@@ -79,6 +79,7 @@
         "site-entrypoint-set-primary",
         "site-entrypoint-revoke",
         "site-entrypoint-restore",
+        "site-entrypoint-release",
         "site-pins-replace",
         "site-sources-replace",
         "site-navigation-replace",

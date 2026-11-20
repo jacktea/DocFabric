@@ -93,6 +93,7 @@ function coreEntrypoint(
     createdAt: "2026-11-20T01:00:00Z",
     verifiedAt: null,
     revokedAt: null,
+    releasedAt: null,
     ...overrides,
   };
 }
@@ -273,7 +274,7 @@ test("P3-T024 service: 401/403/404/409/412/422 problems map to actionable copy",
     [401, "UNAUTHENTICATED", "登录已失效"],
     [403, "FORBIDDEN", "项目管理员或当前站点负责人"],
     [404, "NOT_FOUND", "不可见"],
-    [409, "ENTRYPOINT_CONFLICT", "包括已撤销入口"],
+    [409, "ENTRYPOINT_CONFLICT", "已释放的地址除外"],
     [409, "ENTRYPOINT_REVOKED", "已撤销"],
     [409, "ENTRYPOINT_NOT_VERIFIED", "已验证"],
     [409, "SITE_SLUG_EXISTS", "已有站点使用该 slug"],
@@ -489,7 +490,7 @@ test("P3-T024 service: revoked entries sort below active primaries and never bec
 test("P3-T024 fixture: revoke, host reuse refusal and primary atomicity", async () => {
   const service = new FixtureSiteEntrypointService();
   const list = await service.list("site-fixture-help");
-  assert.equal(list.items.length, 3);
+  assert.equal(list.items.length, 4);
   assert.equal(
     list.items.filter((item) => item.state === "active" && item.isPrimary)
       .length,
@@ -632,7 +633,7 @@ test("P3-T024 fixture: slug update is strong-ETag guarded and replaces the manag
 
 test("P3-T024 permissions: read-only members and archived projects freeze every write", async () => {
   const readOnly = new FixtureSiteEntrypointService({ readOnly: true });
-  assert.equal((await readOnly.list("site-fixture-help")).items.length, 3);
+  assert.equal((await readOnly.list("site-fixture-help")).items.length, 4);
   for (const write of [
     () =>
       readOnly.create("site-fixture-help", {

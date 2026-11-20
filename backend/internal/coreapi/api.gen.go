@@ -1936,6 +1936,66 @@ func (e EntrypointConflictProblemType) Valid() bool {
 	}
 }
 
+// Defines values for EntrypointNotRevokedProblemCode.
+const (
+	ENTRYPOINTNOTREVOKED EntrypointNotRevokedProblemCode = "ENTRYPOINT_NOT_REVOKED"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotRevokedProblemCode enum.
+func (e EntrypointNotRevokedProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTNOTREVOKED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotRevokedProblemStatus.
+const (
+	EntrypointNotRevokedProblemStatusN409 EntrypointNotRevokedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotRevokedProblemStatus enum.
+func (e EntrypointNotRevokedProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointNotRevokedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotRevokedProblemTitle.
+const (
+	SiteEntrypointIsNotRevoked EntrypointNotRevokedProblemTitle = "Site entrypoint is not revoked"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotRevokedProblemTitle enum.
+func (e EntrypointNotRevokedProblemTitle) Valid() bool {
+	switch e {
+	case SiteEntrypointIsNotRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointNotRevokedProblemType.
+const (
+	UrnDocfabricProblemEntrypointNotRevoked EntrypointNotRevokedProblemType = "urn:docfabric:problem:entrypoint-not-revoked"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointNotRevokedProblemType enum.
+func (e EntrypointNotRevokedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointNotRevoked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EntrypointNotVerifiedProblemCode.
 const (
 	ENTRYPOINTNOTVERIFIED EntrypointNotVerifiedProblemCode = "ENTRYPOINT_NOT_VERIFIED"
@@ -1990,6 +2050,66 @@ const (
 func (e EntrypointNotVerifiedProblemType) Valid() bool {
 	switch e {
 	case UrnDocfabricProblemEntrypointNotVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointReleasedProblemCode.
+const (
+	ENTRYPOINTRELEASED EntrypointReleasedProblemCode = "ENTRYPOINT_RELEASED"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointReleasedProblemCode enum.
+func (e EntrypointReleasedProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTRELEASED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointReleasedProblemStatus.
+const (
+	EntrypointReleasedProblemStatusN409 EntrypointReleasedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointReleasedProblemStatus enum.
+func (e EntrypointReleasedProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointReleasedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointReleasedProblemTitle.
+const (
+	SiteEntrypointIsReleased EntrypointReleasedProblemTitle = "Site entrypoint is released"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointReleasedProblemTitle enum.
+func (e EntrypointReleasedProblemTitle) Valid() bool {
+	switch e {
+	case SiteEntrypointIsReleased:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointReleasedProblemType.
+const (
+	UrnDocfabricProblemEntrypointReleased EntrypointReleasedProblemType = "urn:docfabric:problem:entrypoint-released"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointReleasedProblemType enum.
+func (e EntrypointReleasedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointReleased:
 		return true
 	default:
 		return false
@@ -4156,6 +4276,21 @@ func (e RedirectNotAllowedProblemType) Valid() bool {
 	}
 }
 
+// Defines values for ReleaseSiteEntrypointConfirmed.
+const (
+	ReleaseSiteEntrypointConfirmedTrue ReleaseSiteEntrypointConfirmed = true
+)
+
+// Valid indicates whether the value is a known member of the ReleaseSiteEntrypointConfirmed enum.
+func (e ReleaseSiteEntrypointConfirmed) Valid() bool {
+	switch e {
+	case ReleaseSiteEntrypointConfirmedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResolvedNavigationNodeKind.
 const (
 	ResolvedNavigationNodeKindCollection ResolvedNavigationNodeKind = "collection"
@@ -4527,14 +4662,17 @@ func (e SiteEntrypointScheme) Valid() bool {
 
 // Defines values for SiteEntrypointState.
 const (
-	SiteEntrypointStateActive  SiteEntrypointState = "active"
-	SiteEntrypointStateRevoked SiteEntrypointState = "revoked"
+	SiteEntrypointStateActive   SiteEntrypointState = "active"
+	SiteEntrypointStateReleased SiteEntrypointState = "released"
+	SiteEntrypointStateRevoked  SiteEntrypointState = "revoked"
 )
 
 // Valid indicates whether the value is a known member of the SiteEntrypointState enum.
 func (e SiteEntrypointState) Valid() bool {
 	switch e {
 	case SiteEntrypointStateActive:
+		return true
+	case SiteEntrypointStateReleased:
 		return true
 	case SiteEntrypointStateRevoked:
 		return true
@@ -7275,6 +7413,27 @@ type EntrypointConflictProblemTitle string
 // EntrypointConflictProblemType defines model for EntrypointConflictProblem.Type.
 type EntrypointConflictProblemType string
 
+// EntrypointNotRevokedProblem defines model for EntrypointNotRevokedProblem.
+type EntrypointNotRevokedProblem struct {
+	Code    EntrypointNotRevokedProblemCode   `json:"code"`
+	Status  EntrypointNotRevokedProblemStatus `json:"status"`
+	Title   EntrypointNotRevokedProblemTitle  `json:"title"`
+	TraceId Id                                `json:"traceId"`
+	Type    EntrypointNotRevokedProblemType   `json:"type"`
+}
+
+// EntrypointNotRevokedProblemCode defines model for EntrypointNotRevokedProblem.Code.
+type EntrypointNotRevokedProblemCode string
+
+// EntrypointNotRevokedProblemStatus defines model for EntrypointNotRevokedProblem.Status.
+type EntrypointNotRevokedProblemStatus int
+
+// EntrypointNotRevokedProblemTitle defines model for EntrypointNotRevokedProblem.Title.
+type EntrypointNotRevokedProblemTitle string
+
+// EntrypointNotRevokedProblemType defines model for EntrypointNotRevokedProblem.Type.
+type EntrypointNotRevokedProblemType string
+
 // EntrypointNotVerifiedProblem defines model for EntrypointNotVerifiedProblem.
 type EntrypointNotVerifiedProblem struct {
 	Code    EntrypointNotVerifiedProblemCode   `json:"code"`
@@ -7295,6 +7454,27 @@ type EntrypointNotVerifiedProblemTitle string
 
 // EntrypointNotVerifiedProblemType defines model for EntrypointNotVerifiedProblem.Type.
 type EntrypointNotVerifiedProblemType string
+
+// EntrypointReleasedProblem defines model for EntrypointReleasedProblem.
+type EntrypointReleasedProblem struct {
+	Code    EntrypointReleasedProblemCode   `json:"code"`
+	Status  EntrypointReleasedProblemStatus `json:"status"`
+	Title   EntrypointReleasedProblemTitle  `json:"title"`
+	TraceId Id                              `json:"traceId"`
+	Type    EntrypointReleasedProblemType   `json:"type"`
+}
+
+// EntrypointReleasedProblemCode defines model for EntrypointReleasedProblem.Code.
+type EntrypointReleasedProblemCode string
+
+// EntrypointReleasedProblemStatus defines model for EntrypointReleasedProblem.Status.
+type EntrypointReleasedProblemStatus int
+
+// EntrypointReleasedProblemTitle defines model for EntrypointReleasedProblem.Title.
+type EntrypointReleasedProblemTitle string
+
+// EntrypointReleasedProblemType defines model for EntrypointReleasedProblem.Type.
+type EntrypointReleasedProblemType string
 
 // EntrypointRevokedProblem defines model for EntrypointRevokedProblem.
 type EntrypointRevokedProblem struct {
@@ -9979,6 +10159,15 @@ type RedirectNotAllowedProblemTitle string
 // RedirectNotAllowedProblemType defines model for RedirectNotAllowedProblem.Type.
 type RedirectNotAllowedProblemType string
 
+// ReleaseSiteEntrypoint Destructive confirmation for releasing a revoked entrypoint. The typed `confirmTarget` must equal the stored `host + basePath` exactly (just the host when `basePath` is empty), so freeing an address is never a one-click action.
+type ReleaseSiteEntrypoint struct {
+	ConfirmTarget string                         `json:"confirmTarget"`
+	Confirmed     ReleaseSiteEntrypointConfirmed `json:"confirmed"`
+}
+
+// ReleaseSiteEntrypointConfirmed defines model for ReleaseSiteEntrypoint.Confirmed.
+type ReleaseSiteEntrypointConfirmed bool
+
 // RenameAssetFolder defines model for RenameAssetFolder.
 type RenameAssetFolder struct {
 	// Name Folder display name. Core trims surrounding Unicode whitespace and rejects an empty result. Uniqueness is per Project and case-insensitive in the database locale (lower(name)), so names differing only by case or surrounding whitespace are the same name.
@@ -10387,6 +10576,7 @@ type SiteEntrypoint struct {
 	Kind              SiteEntrypointKind                  `json:"kind"`
 	Priority          int                                 `json:"priority"`
 	ProjectId         Id                                  `json:"projectId"`
+	ReleasedAt        nullable.Nullable[time.Time]        `json:"releasedAt"`
 	RevokedAt         nullable.Nullable[time.Time]        `json:"revokedAt"`
 	RuntimeId         nullable.Nullable[NullableId]       `json:"runtimeId"`
 	RuntimeKind       nullable.Nullable[SiteRuntimeKind]  `json:"runtimeKind"`
@@ -10419,6 +10609,21 @@ type SiteEntrypointList struct {
 
 // SiteEntrypointPrimaryConflictProblem defines model for SiteEntrypointPrimaryConflictProblem.
 type SiteEntrypointPrimaryConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteEntrypointReleaseConflictProblem defines model for SiteEntrypointReleaseConflictProblem.
+type SiteEntrypointReleaseConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteEntrypointRestoreConflictProblem defines model for SiteEntrypointRestoreConflictProblem.
+type SiteEntrypointRestoreConflictProblem struct {
+	union json.RawMessage
+}
+
+// SiteEntrypointRevokeConflictProblem defines model for SiteEntrypointRevokeConflictProblem.
+type SiteEntrypointRevokeConflictProblem struct {
 	union json.RawMessage
 }
 
@@ -11444,6 +11649,15 @@ type SiteEntrypointCreateConflict = SiteEntrypointCreateConflictProblem
 
 // SiteEntrypointPrimaryConflict defines model for SiteEntrypointPrimaryConflict.
 type SiteEntrypointPrimaryConflict = SiteEntrypointPrimaryConflictProblem
+
+// SiteEntrypointReleaseConflict defines model for SiteEntrypointReleaseConflict.
+type SiteEntrypointReleaseConflict = SiteEntrypointReleaseConflictProblem
+
+// SiteEntrypointRestoreConflict defines model for SiteEntrypointRestoreConflict.
+type SiteEntrypointRestoreConflict = SiteEntrypointRestoreConflictProblem
+
+// SiteEntrypointRevokeConflict defines model for SiteEntrypointRevokeConflict.
+type SiteEntrypointRevokeConflict = SiteEntrypointRevokeConflictProblem
 
 // SiteEntrypointVerifyConflict defines model for SiteEntrypointVerifyConflict.
 type SiteEntrypointVerifyConflict = SiteEntrypointVerifyConflictProblem
@@ -12689,6 +12903,9 @@ type SaveSiteDraftJSONRequestBody = SiteDraft
 
 // CreateSiteEntrypointJSONRequestBody defines body for CreateSiteEntrypoint for application/json ContentType.
 type CreateSiteEntrypointJSONRequestBody = CreateSiteEntrypoint
+
+// ReleaseSiteEntrypointJSONRequestBody defines body for ReleaseSiteEntrypoint for application/json ContentType.
+type ReleaseSiteEntrypointJSONRequestBody = ReleaseSiteEntrypoint
 
 // RestoreSiteEntrypointJSONRequestBody defines body for RestoreSiteEntrypoint for application/json ContentType.
 type RestoreSiteEntrypointJSONRequestBody = RestoreSiteEntrypoint
@@ -16292,6 +16509,32 @@ func (t *SiteEntrypointPrimaryConflictProblem) MergeEntrypointRevokedProblem(v E
 	return err
 }
 
+// AsEntrypointReleasedProblem returns the union data inside the SiteEntrypointPrimaryConflictProblem as a EntrypointReleasedProblem
+func (t SiteEntrypointPrimaryConflictProblem) AsEntrypointReleasedProblem() (EntrypointReleasedProblem, error) {
+	var body EntrypointReleasedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointReleasedProblem overwrites any union data inside the SiteEntrypointPrimaryConflictProblem as the provided EntrypointReleasedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) FromEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointPrimaryConflictProblem, using the provided EntrypointReleasedProblem
+func (t *SiteEntrypointPrimaryConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEntrypointNotVerifiedProblem returns the union data inside the SiteEntrypointPrimaryConflictProblem as a EntrypointNotVerifiedProblem
 func (t SiteEntrypointPrimaryConflictProblem) AsEntrypointNotVerifiedProblem() (EntrypointNotVerifiedProblem, error) {
 	var body EntrypointNotVerifiedProblem
@@ -16324,6 +16567,192 @@ func (t SiteEntrypointPrimaryConflictProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SiteEntrypointPrimaryConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointReleaseConflictProblem as a ArchivedProblem
+func (t SiteEntrypointReleaseConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointReleaseConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointReleaseConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointReleaseConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointReleaseConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointNotRevokedProblem returns the union data inside the SiteEntrypointReleaseConflictProblem as a EntrypointNotRevokedProblem
+func (t SiteEntrypointReleaseConflictProblem) AsEntrypointNotRevokedProblem() (EntrypointNotRevokedProblem, error) {
+	var body EntrypointNotRevokedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointNotRevokedProblem overwrites any union data inside the SiteEntrypointReleaseConflictProblem as the provided EntrypointNotRevokedProblem
+func (t *SiteEntrypointReleaseConflictProblem) FromEntrypointNotRevokedProblem(v EntrypointNotRevokedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointNotRevokedProblem performs a merge with any union data inside the SiteEntrypointReleaseConflictProblem, using the provided EntrypointNotRevokedProblem
+func (t *SiteEntrypointReleaseConflictProblem) MergeEntrypointNotRevokedProblem(v EntrypointNotRevokedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointReleaseConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointReleaseConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointRestoreConflictProblem as a ArchivedProblem
+func (t SiteEntrypointRestoreConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointRestoreConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointRestoreConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointRestoreConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointRestoreConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointReleasedProblem returns the union data inside the SiteEntrypointRestoreConflictProblem as a EntrypointReleasedProblem
+func (t SiteEntrypointRestoreConflictProblem) AsEntrypointReleasedProblem() (EntrypointReleasedProblem, error) {
+	var body EntrypointReleasedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointReleasedProblem overwrites any union data inside the SiteEntrypointRestoreConflictProblem as the provided EntrypointReleasedProblem
+func (t *SiteEntrypointRestoreConflictProblem) FromEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointRestoreConflictProblem, using the provided EntrypointReleasedProblem
+func (t *SiteEntrypointRestoreConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointRestoreConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointRestoreConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsArchivedProblem returns the union data inside the SiteEntrypointRevokeConflictProblem as a ArchivedProblem
+func (t SiteEntrypointRevokeConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SiteEntrypointRevokeConflictProblem as the provided ArchivedProblem
+func (t *SiteEntrypointRevokeConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SiteEntrypointRevokeConflictProblem, using the provided ArchivedProblem
+func (t *SiteEntrypointRevokeConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointReleasedProblem returns the union data inside the SiteEntrypointRevokeConflictProblem as a EntrypointReleasedProblem
+func (t SiteEntrypointRevokeConflictProblem) AsEntrypointReleasedProblem() (EntrypointReleasedProblem, error) {
+	var body EntrypointReleasedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointReleasedProblem overwrites any union data inside the SiteEntrypointRevokeConflictProblem as the provided EntrypointReleasedProblem
+func (t *SiteEntrypointRevokeConflictProblem) FromEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointRevokeConflictProblem, using the provided EntrypointReleasedProblem
+func (t *SiteEntrypointRevokeConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteEntrypointRevokeConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteEntrypointRevokeConflictProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -16370,6 +16799,32 @@ func (t *SiteEntrypointVerifyConflictProblem) FromEntrypointRevokedProblem(v Ent
 
 // MergeEntrypointRevokedProblem performs a merge with any union data inside the SiteEntrypointVerifyConflictProblem, using the provided EntrypointRevokedProblem
 func (t *SiteEntrypointVerifyConflictProblem) MergeEntrypointRevokedProblem(v EntrypointRevokedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointReleasedProblem returns the union data inside the SiteEntrypointVerifyConflictProblem as a EntrypointReleasedProblem
+func (t SiteEntrypointVerifyConflictProblem) AsEntrypointReleasedProblem() (EntrypointReleasedProblem, error) {
+	var body EntrypointReleasedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointReleasedProblem overwrites any union data inside the SiteEntrypointVerifyConflictProblem as the provided EntrypointReleasedProblem
+func (t *SiteEntrypointVerifyConflictProblem) FromEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointVerifyConflictProblem, using the provided EntrypointReleasedProblem
+func (t *SiteEntrypointVerifyConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -19354,10 +19809,13 @@ type ServerInterface interface {
 	// CreateSiteEntrypoint Register a new entrypoint for a Site
 	// (POST /sites/{siteId}/entrypoints)
 	CreateSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, params CreateSiteEntrypointParams)
+	// ReleaseSiteEntrypoint Release a revoked Site entrypoint and free its address
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/release)
+	ReleaseSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
 	// RestoreSiteEntrypoint Restore a revoked Site entrypoint in the same Site
 	// (POST /sites/{siteId}/entrypoints/{entrypointId}/restore)
 	RestoreSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
-	// RevokeSiteEntrypoint Irreversibly revoke a Site entrypoint
+	// RevokeSiteEntrypoint Revoke a Site entrypoint
 	// (POST /sites/{siteId}/entrypoints/{entrypointId}/revoke)
 	RevokeSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId)
 	// SetSitePrimaryEntrypoint Promote an active verified entrypoint to primary
@@ -26467,6 +26925,41 @@ func (siw *ServerInterfaceWrapper) CreateSiteEntrypoint(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// ReleaseSiteEntrypoint operation middleware
+func (siw *ServerInterfaceWrapper) ReleaseSiteEntrypoint(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "entrypointId" -------------
+	var entrypointId EntrypointId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entrypointId", r.PathValue("entrypointId"), &entrypointId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entrypointId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReleaseSiteEntrypoint(w, r, siteId, entrypointId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RestoreSiteEntrypoint operation middleware
 func (siw *ServerInterfaceWrapper) RestoreSiteEntrypoint(w http.ResponseWriter, r *http.Request) {
 
@@ -29004,6 +29497,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.ListSiteEntrypoints)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.CreateSiteEntrypoint)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/release", wrapper.ReleaseSiteEntrypoint)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/restore", wrapper.RestoreSiteEntrypoint)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/revoke", wrapper.RevokeSiteEntrypoint)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints/{entrypointId}/set-primary", wrapper.SetSitePrimaryEntrypoint)
@@ -29244,6 +29738,33 @@ type SiteEntrypointPrimaryConflictApplicationProblemPlusJSONResponse struct {
 	Body SiteEntrypointPrimaryConflictProblem
 
 	Headers SiteEntrypointPrimaryConflictResponseHeaders
+}
+
+type SiteEntrypointReleaseConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointReleaseConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointReleaseConflictProblem
+
+	Headers SiteEntrypointReleaseConflictResponseHeaders
+}
+
+type SiteEntrypointRestoreConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointRestoreConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointRestoreConflictProblem
+
+	Headers SiteEntrypointRestoreConflictResponseHeaders
+}
+
+type SiteEntrypointRevokeConflictResponseHeaders struct {
+	CacheControl string
+}
+type SiteEntrypointRevokeConflictApplicationProblemPlusJSONResponse struct {
+	Body SiteEntrypointRevokeConflictProblem
+
+	Headers SiteEntrypointRevokeConflictResponseHeaders
 }
 
 type SiteEntrypointVerifyConflictResponseHeaders struct {
@@ -47412,6 +47933,143 @@ func (response CreateSiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitC
 	return err
 }
 
+type ReleaseSiteEntrypointRequestObject struct {
+	SiteId       Id           `json:"siteId"`
+	EntrypointId EntrypointId `json:"entrypointId"`
+	Body         *ReleaseSiteEntrypointJSONRequestBody
+}
+
+type ReleaseSiteEntrypointResponseObject interface {
+	VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error
+}
+
+type ReleaseSiteEntrypoint200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type ReleaseSiteEntrypoint200JSONResponse struct {
+	Body    SiteEntrypoint
+	Headers ReleaseSiteEntrypoint200ResponseHeaders
+}
+
+func (response ReleaseSiteEntrypoint200JSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint400ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint401ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint403ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint404ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
+	SiteEntrypointReleaseConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSiteEntrypoint422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response ReleaseSiteEntrypoint422ApplicationProblemPlusJSONResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RestoreSiteEntrypointRequestObject struct {
 	SiteId       Id           `json:"siteId"`
 	EntrypointId EntrypointId `json:"entrypointId"`
@@ -47516,7 +48174,7 @@ func (response RestoreSiteEntrypoint404ApplicationProblemPlusJSONResponse) Visit
 }
 
 type RestoreSiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
-	ArchiveRejectedApplicationProblemPlusJSONResponse
+	SiteEntrypointRestoreConflictApplicationProblemPlusJSONResponse
 }
 
 func (response RestoreSiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitRestoreSiteEntrypointResponse(w http.ResponseWriter) error {
@@ -47651,7 +48309,7 @@ func (response RevokeSiteEntrypoint404ApplicationProblemPlusJSONResponse) VisitR
 }
 
 type RevokeSiteEntrypoint409ApplicationProblemPlusJSONResponse struct {
-	ArchiveRejectedApplicationProblemPlusJSONResponse
+	SiteEntrypointRevokeConflictApplicationProblemPlusJSONResponse
 }
 
 func (response RevokeSiteEntrypoint409ApplicationProblemPlusJSONResponse) VisitRevokeSiteEntrypointResponse(w http.ResponseWriter) error {
@@ -54376,10 +55034,13 @@ type StrictServerInterface interface {
 	// CreateSiteEntrypoint Register a new entrypoint for a Site
 	// (POST /sites/{siteId}/entrypoints)
 	CreateSiteEntrypoint(ctx context.Context, request CreateSiteEntrypointRequestObject) (CreateSiteEntrypointResponseObject, error)
+	// ReleaseSiteEntrypoint Release a revoked Site entrypoint and free its address
+	// (POST /sites/{siteId}/entrypoints/{entrypointId}/release)
+	ReleaseSiteEntrypoint(ctx context.Context, request ReleaseSiteEntrypointRequestObject) (ReleaseSiteEntrypointResponseObject, error)
 	// RestoreSiteEntrypoint Restore a revoked Site entrypoint in the same Site
 	// (POST /sites/{siteId}/entrypoints/{entrypointId}/restore)
 	RestoreSiteEntrypoint(ctx context.Context, request RestoreSiteEntrypointRequestObject) (RestoreSiteEntrypointResponseObject, error)
-	// RevokeSiteEntrypoint Irreversibly revoke a Site entrypoint
+	// RevokeSiteEntrypoint Revoke a Site entrypoint
 	// (POST /sites/{siteId}/entrypoints/{entrypointId}/revoke)
 	RevokeSiteEntrypoint(ctx context.Context, request RevokeSiteEntrypointRequestObject) (RevokeSiteEntrypointResponseObject, error)
 	// SetSitePrimaryEntrypoint Promote an active verified entrypoint to primary
@@ -58682,6 +59343,40 @@ func (sh *strictHandler) CreateSiteEntrypoint(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateSiteEntrypointResponseObject); ok {
 		if err := validResponse.VisitCreateSiteEntrypointResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReleaseSiteEntrypoint operation middleware
+func (sh *strictHandler) ReleaseSiteEntrypoint(w http.ResponseWriter, r *http.Request, siteId Id, entrypointId EntrypointId) {
+	var request ReleaseSiteEntrypointRequestObject
+
+	request.SiteId = siteId
+	request.EntrypointId = entrypointId
+
+	var body ReleaseSiteEntrypointJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReleaseSiteEntrypoint(ctx, request.(ReleaseSiteEntrypointRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReleaseSiteEntrypoint")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReleaseSiteEntrypointResponseObject); ok {
+		if err := validResponse.VisitReleaseSiteEntrypointResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

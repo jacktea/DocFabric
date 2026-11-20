@@ -2271,9 +2271,100 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
       ),
       "active/false",
     );
+    // P3-T027: released is terminal and frees (host, base_path); only
+    // revoked -> released is a reachable transition, and released rows must be
+    // unverified. The 0053 restore guard stays in force.
+    assert.match(
+      query(
+        db,
+        `SELECT indexdef FROM pg_indexes WHERE indexname='site_entrypoints_host_base_path_unreleased'`,
+      ),
+      /WHERE \(state <> 'released'::text\)/,
+    );
+    assert.match(
+      query(
+        db,
+        `SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname='site_entrypoints_released_at'`,
+      ),
+      /state = 'released'::text/,
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL,verified=false,verified_at=NULL,verification_token=NULL WHERE id='ept_a1'`,
+        /Site entrypoint can only be released from revoked/,
+      ],
+      [
+        `INSERT INTO site_entrypoints(id,site_id,kind,scheme,host,base_path,state,released_at,metadata_version) VALUES ('ept_released_insert','site_org1_slug','custom_domain','https','inserted.example.test','','released',clock_timestamp(),'em5')`,
+        /Site entrypoint can only be released from revoked/,
+      ],
+      [
+        `INSERT INTO site_entrypoints(id,site_id,kind,scheme,host,base_path,state,released_at,metadata_version) VALUES ('ept_active_released_at','site_org1_slug','custom_domain','https','badtime.example.test','','active',clock_timestamp(),'em6')`,
+        /site_entrypoints_released_at/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    query(
+      db,
+      `UPDATE site_entrypoints SET state='revoked',revoked_at=clock_timestamp() WHERE id='ept_a1';`,
+    );
+    assert.match(
+      query(
+        db,
+        `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL WHERE id='ept_a1'`,
+        false,
+      ),
+      /Released site entrypoint must be unverified/,
+    );
+    query(
+      db,
+      `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL,verified=false,verified_at=NULL,verification_token=NULL,metadata_version='em_released' WHERE id='ept_a1';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT state || '/' || verified::text || '/' || (released_at IS NOT NULL)::text || '/' || (revoked_at IS NOT NULL)::text FROM site_entrypoints WHERE id='ept_a1';`,
+      ),
+      "released/false/true/false",
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `UPDATE site_entrypoints SET state='active',released_at=NULL WHERE id='ept_a1'`,
+        /Released site entrypoint is terminal/,
+      ],
+      [
+        `UPDATE site_entrypoints SET state='revoked',released_at=NULL,revoked_at=clock_timestamp() WHERE id='ept_a1'`,
+        /Released site entrypoint is terminal/,
+      ],
+      [
+        `DELETE FROM site_entrypoints WHERE id='ept_a1'`,
+        /Site entrypoints are retained/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    query(
+      db,
+      `INSERT INTO site_entrypoints(id,site_id,kind,scheme,host,base_path,verified,is_primary,state,verified_at,metadata_version) VALUES ('ept_after_release','site_org2','custom_domain','https','docs.org1.test','/s/shared-slug',true,false,'active',clock_timestamp(),'em7');`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT state || '/' || site_id FROM site_entrypoints WHERE id='ept_after_release';`,
+      ),
+      "active/site_org2",
+    );
+    assert.match(
+      query(
+        db,
+        `INSERT INTO site_entrypoints(id,site_id,kind,scheme,host,base_path,verified,is_primary,verified_at,metadata_version) VALUES ('ept_dup_after_release','site_org1_slug','custom_domain','https','docs.org1.test','/s/shared-slug',false,false,NULL,'em8')`,
+        false,
+      ),
+      /site_entrypoints_host_base_path_unreleased/,
+    );
 
     console.log(
-      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, same-Site SiteEntrypoint restore with forced re-verification for non-managed kinds.`,
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, same-Site SiteEntrypoint restore with forced re-verification for non-managed kinds, terminal released state with a partial unreleased uniqueness index and reachable released addresses.`,
     );
   }
   console.log(

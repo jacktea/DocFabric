@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.73.0
+  version: 0.74.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -7901,11 +7901,15 @@ paths:
     post:
       tags: [Sites]
       operationId: revokeSiteEntrypoint
-      summary: Irreversibly revoke a Site entrypoint
+      summary: Revoke a Site entrypoint
       description: >-
         Project administrator or Site owner only; frozen on archive. Marks the
-        entrypoint `revoked` in place and retains the `(host, basePath)` lock
-        to prevent domain takeover.
+        entrypoint `revoked` in place, stops it from serving and retains the
+        `(host, basePath)` lock until the entrypoint is explicitly released;
+        other Sites cannot claim the address while it is revoked. Since
+        `0.73.0` the same Site may restore it; since `0.74.0` a revoked entry
+        can be released into the terminal `released` state. A released
+        entrypoint rejects revoke with `409 ENTRYPOINT_RELEASED`.
       requestBody:
         required: true
         content:
@@ -7923,7 +7927,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "409": { $ref: "#/components/responses/SiteEntrypointRevokeConflict" }
         "422": { $ref: "#/components/responses/Invalid" }
   /sites/{siteId}/entrypoints/{entrypointId}/restore:
     parameters:
@@ -7944,7 +7948,8 @@ paths:
         immediately; `custom_domain` and `external` go back unverified with a
         fresh `verificationToken` and stay out of runtime resolution until
         verified again. Restoring an already active row returns `200`
-        idempotently without an extra event. The response carries a new strong
+        idempotently without an extra event; a `released` row is terminal and
+        returns `409 ENTRYPOINT_RELEASED`. The response carries a new strong
         ETag derived from `metadataVersion`.
       requestBody:
         required: true
@@ -7964,7 +7969,50 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/ArchiveRejected" }
+        "409": { $ref: "#/components/responses/SiteEntrypointRestoreConflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sites/{siteId}/entrypoints/{entrypointId}/release:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+      - { $ref: "#/components/parameters/EntrypointId" }
+    post:
+      tags: [Sites]
+      operationId: releaseSiteEntrypoint
+      summary: Release a revoked Site entrypoint and free its address
+      description: >-
+        Project administrator or Site owner only; frozen when the Project or
+        Site is archived. Terminally releases a `revoked` entrypoint so the
+        `(host, basePath)` slot stops being reserved: the row is kept for audit
+        (the 0045 identity trigger still rejects `DELETE`) but any Site may
+        register the same address again under the normal verification rules.
+        Only `revoked` rows can be released, and `confirmTarget` must equal the
+        stored `host + basePath` exactly. Releasing an already released row
+        returns `200` idempotently with the current strong ETag; an `active`
+        row returns `409 ENTRYPOINT_NOT_REVOKED`. Releasing clears verification,
+        primary status and the fresh `releasedAt` marks the terminal state. The
+        response carries a new strong ETag derived from `metadataVersion`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReleaseSiteEntrypoint" }
+      responses:
+        "200":
+          description: Released or already released entrypoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteEntrypoint" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SiteEntrypointReleaseConflict" }
         "422": { $ref: "#/components/responses/Invalid" }
   /sites/{siteId}/slug:
     parameters:
@@ -8511,7 +8559,7 @@ components:
           schema:
             { $ref: "#/components/schemas/SiteEntrypointCreateConflictProblem" }
     SiteEntrypointVerifyConflict:
-      description: Archive or revoked entrypoint rejection; no mutation.
+      description: Archive, revoked or released entrypoint rejection; no mutation.
       headers:
         Cache-Control: { $ref: "#/components/headers/CacheControl" }
       content:
@@ -8519,7 +8567,7 @@ components:
           schema:
             { $ref: "#/components/schemas/SiteEntrypointVerifyConflictProblem" }
     SiteEntrypointPrimaryConflict:
-      description: Archive, revoked or unverified entrypoint rejection; no mutation.
+      description: Archive, revoked, released or unverified entrypoint rejection; no mutation.
       headers:
         Cache-Control: { $ref: "#/components/headers/CacheControl" }
       content:
@@ -8527,6 +8575,34 @@ components:
           schema:
             {
               $ref: "#/components/schemas/SiteEntrypointPrimaryConflictProblem",
+            }
+    SiteEntrypointRevokeConflict:
+      description: Archive or terminal released entrypoint rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            { $ref: "#/components/schemas/SiteEntrypointRevokeConflictProblem" }
+    SiteEntrypointRestoreConflict:
+      description: Archive or terminal released entrypoint rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            {
+              $ref: "#/components/schemas/SiteEntrypointRestoreConflictProblem",
+            }
+    SiteEntrypointReleaseConflict:
+      description: Archive or not-revoked entrypoint rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            {
+              $ref: "#/components/schemas/SiteEntrypointReleaseConflictProblem",
             }
     SiteSlugConflict:
       description: Archive, duplicate Organization slug or entrypoint takeover conflict; no mutation.
@@ -16348,7 +16424,7 @@ components:
       enum: [http, https]
     SiteEntrypointState:
       type: string
-      enum: [active, revoked]
+      enum: [active, revoked, released]
     SiteRuntimeHealthStatus:
       type: string
       enum: [healthy, unhealthy, external]
@@ -16523,6 +16599,7 @@ components:
           createdAt,
           verifiedAt,
           revokedAt,
+          releasedAt,
         ]
       properties:
         entrypointId: { $ref: "#/components/schemas/Id" }
@@ -16567,6 +16644,10 @@ components:
             - { type: string, format: date-time }
             - { type: "null" }
         revokedAt:
+          anyOf:
+            - { type: string, format: date-time }
+            - { type: "null" }
+        releasedAt:
           anyOf:
             - { type: string, format: date-time }
             - { type: "null" }
@@ -16622,6 +16703,18 @@ components:
         `custom_domain` and `external` rows always return to the unverified
         state, so no client-supplied field can skip re-verification.
       properties: {}
+    ReleaseSiteEntrypoint:
+      type: object
+      additionalProperties: false
+      required: [confirmed, confirmTarget]
+      description: >-
+        Destructive confirmation for releasing a revoked entrypoint. The typed
+        `confirmTarget` must equal the stored `host + basePath` exactly (just
+        the host when `basePath` is empty), so freeing an address is never a
+        one-click action.
+      properties:
+        confirmed: { type: boolean, const: true }
+        confirmTarget: { type: string, minLength: 1, maxLength: 512 }
     UpdateSiteSlug:
       type: object
       additionalProperties: false
@@ -16709,6 +16802,30 @@ components:
         status: { type: integer, const: 409 }
         code: { type: string, const: ENTRYPOINT_NOT_VERIFIED }
         traceId: { $ref: "#/components/schemas/Id" }
+    EntrypointReleasedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-released"
+        title: { type: string, const: "Site entrypoint is released" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_RELEASED }
+        traceId: { $ref: "#/components/schemas/Id" }
+    EntrypointNotRevokedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-not-revoked"
+        title: { type: string, const: "Site entrypoint is not revoked" }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_NOT_REVOKED }
+        traceId: { $ref: "#/components/schemas/Id" }
     SiteSlugExistsProblem:
       type: object
       additionalProperties: false
@@ -16731,11 +16848,25 @@ components:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/EntrypointRevokedProblem" }
+        - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
     SiteEntrypointPrimaryConflictProblem:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/EntrypointRevokedProblem" }
+        - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
         - { $ref: "#/components/schemas/EntrypointNotVerifiedProblem" }
+    SiteEntrypointRevokeConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+    SiteEntrypointRestoreConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+    SiteEntrypointReleaseConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointNotRevokedProblem" }
     SiteSlugConflictProblem:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }

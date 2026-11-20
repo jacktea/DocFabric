@@ -70,7 +70,8 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P7-T010 adds fourteen Organization profile exchanges.
   // P3-T020 adds the 0.72.0 SiteRuntime/entrypoint/slug/resolve exchanges.
   // P3-T026 adds seven restoreSiteEntrypoint exchanges.
-  assert.equal(report.cases, 1327);
+  // P3-T027 adds seven releaseSiteEntrypoint exchanges.
+  assert.equal(report.cases, 1334);
   assert.equal(report.sequences, 48);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

@@ -155,6 +155,13 @@ export function SiteEntrypointsTab({
     null,
   );
   const restoreButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const [showReleased, setShowReleased] = useState(false);
+  const [releaseTarget, setReleaseTarget] = useState<SiteEntrypoint | null>(
+    null,
+  );
+  const [releaseConfirmInput, setReleaseConfirmInput] = useState("");
+  const [releaseError, setReleaseError] = useState("");
+  const [releaseBusy, setReleaseBusy] = useState(false);
   const [switchRuntimeId, setSwitchRuntimeId] = useState("");
   const [runtimeHealth, setRuntimeHealth] = useState<
     SiteRuntimeHealthResult | "pending" | null
@@ -294,6 +301,11 @@ export function SiteEntrypointsTab({
   const revokedEntries = list
     ? sortSiteEntrypoints(list.items.filter((item) => item.state === "revoked"))
     : [];
+  const releasedEntries = list
+    ? sortSiteEntrypoints(
+        list.items.filter((item) => item.state === "released"),
+      )
+    : [];
   const externalEntry = list ? externalStaticEntrypoint(list.items) : null;
   const externalBound =
     externalEntry !== null ||
@@ -326,6 +338,50 @@ export function SiteEntrypointsTab({
       setError(failureCopy(failure));
     } finally {
       setBusyId(null);
+    }
+  }
+
+  function openRelease(item: SiteEntrypoint) {
+    setReleaseTarget(item);
+    setReleaseConfirmInput("");
+    setReleaseError("");
+  }
+
+  function closeRelease() {
+    if (releaseBusy) return;
+    setReleaseTarget(null);
+    setReleaseConfirmInput("");
+    setReleaseError("");
+  }
+
+  async function confirmRelease() {
+    const target = releaseTarget;
+    if (!target) return;
+    setReleaseBusy(true);
+    setReleaseError("");
+    setMessage("");
+    setError("");
+    try {
+      await service.release(
+        siteId,
+        target.entrypointId,
+        releaseConfirmInput.trim(),
+      );
+      setMessage(
+        "入口已彻底删除：地址已释放，其他站点可以重新登记；旧链接可能显示新内容。",
+      );
+      setReleaseTarget(null);
+      setReleaseConfirmInput("");
+      await refreshAfterMutation();
+      addEntryButtonRef.current?.focus();
+    } catch (failure) {
+      // A 409/422/归档冲突 can mean the row changed elsewhere (another tab
+      // released it, archive started). Show the reason in place and refresh the
+      // authoritative list without closing the dialog.
+      setReleaseError(failureCopy(failure));
+      await load();
+    } finally {
+      setReleaseBusy(false);
     }
   }
 
@@ -752,7 +808,7 @@ export function SiteEntrypointsTab({
 
       <Section
         title="访问入口"
-        description="活跃入口按主入口优先展示；已撤销入口折叠保留，其他站点不能复用其域名与路径，本站点可还原。"
+        description="活跃入口按主入口优先展示；已撤销入口折叠保留，其他站点不能复用其域名与路径，本站点可还原；彻底删除会释放地址并保留只读历史。"
         actions={
           <>
             <Button
@@ -1000,27 +1056,39 @@ export function SiteEntrypointsTab({
                             </StatusBadge>
                           </div>
                           {writable ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="xs"
-                              disabled={busyId === item.entrypointId}
-                              ref={(node) => {
-                                if (node)
-                                  restoreButtonRefs.current.set(
-                                    item.entrypointId,
-                                    node,
-                                  );
-                                else
-                                  restoreButtonRefs.current.delete(
-                                    item.entrypointId,
-                                  );
-                              }}
-                              onClick={() => setRestoreTarget(item)}
-                            >
-                              <ConsoleIcon name="restore" size={13} />
-                              还原…
-                            </Button>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                disabled={busyId === item.entrypointId}
+                                ref={(node) => {
+                                  if (node)
+                                    restoreButtonRefs.current.set(
+                                      item.entrypointId,
+                                      node,
+                                    );
+                                  else
+                                    restoreButtonRefs.current.delete(
+                                      item.entrypointId,
+                                    );
+                                }}
+                                onClick={() => setRestoreTarget(item)}
+                              >
+                                <ConsoleIcon name="restore" size={13} />
+                                还原…
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="xs"
+                                disabled={busyId === item.entrypointId}
+                                onClick={() => openRelease(item)}
+                              >
+                                <ConsoleIcon name="delete" size={13} />
+                                彻底删除…
+                              </Button>
+                            </div>
                           ) : null}
                         </div>
                         <p className="mt-1 min-w-0 break-all font-mono text-secondary-foreground">
@@ -1030,10 +1098,61 @@ export function SiteEntrypointsTab({
                           {item.revokedAt
                             ? `撤销于 ${createdAtLabel(item.revokedAt)}`
                             : "已撤销"}{" "}
-                          · 其他站点不能绑定该域名与路径；可还原到本站点。
+                          ·
+                          其他站点不能绑定该域名与路径；可还原到本站点，或彻底删除以释放地址。
                           {item.kind === "managed_default"
                             ? " 还原后立即恢复服务。"
                             : " 还原后为待验证，需重新验证后才出流量。"}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+
+            {releasedEntries.length > 0 ? (
+              <div className="min-w-0 space-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-expanded={showReleased}
+                  aria-controls="entrypoint-released-history"
+                  onClick={() => setShowReleased((value) => !value)}
+                >
+                  <ConsoleIcon
+                    name={showReleased ? "expand_less" : "expand_more"}
+                    size={14}
+                  />
+                  {showReleased ? "收起已释放" : "查看已释放（不可恢复）"}（
+                  {releasedEntries.length}）
+                </Button>
+                {showReleased ? (
+                  <ul
+                    id="entrypoint-released-history"
+                    className="min-w-0 space-y-2"
+                  >
+                    {releasedEntries.map((item) => (
+                      <li
+                        key={item.entrypointId}
+                        className="min-w-0 rounded-xl border border-border bg-muted/40 p-3 text-xs"
+                      >
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <StatusBadge tone="neutral">已释放</StatusBadge>
+                          <StatusBadge tone="neutral" className="font-mono">
+                            {entrypointLabel(item.kind)}
+                          </StatusBadge>
+                        </div>
+                        <p className="mt-1 min-w-0 break-all font-mono text-secondary-foreground">
+                          {item.url}
+                        </p>
+                        <p className="mt-1 break-words text-muted-foreground">
+                          {item.releasedAt
+                            ? `释放于 ${createdAtLabel(item.releasedAt)}`
+                            : "已释放"}{" "}
+                          ·
+                          该地址已释放，可被其他站点绑定；入口不可恢复，旧链接可能显示新内容。
                         </p>
                       </li>
                     ))}
@@ -1416,6 +1535,109 @@ export function SiteEntrypointsTab({
             setRestoreTarget(null);
           }}
         />
+      ) : null}
+
+      {releaseTarget ? (
+        <Dialog
+          open={Boolean(releaseTarget)}
+          onOpenChange={(open) => {
+            if (!open) closeRelease();
+          }}
+        >
+          <DialogContent
+            layout="panel"
+            size="md"
+            showCloseButton={!releaseBusy}
+            aria-describedby={undefined}
+          >
+            <OverlayFocusRestorer />
+            <DialogHeader>
+              <DialogTitle>彻底删除并释放此地址？</DialogTitle>
+              <DialogDescription>
+                这是不可恢复的终态操作：释放后其他站点可以登记该地址，旧链接或书签可能显示新内容。
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void confirmRelease();
+              }}
+            >
+              <DialogBody className="space-y-4 overflow-x-hidden">
+                {releaseError ? (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-[13px] text-destructive-surface-foreground"
+                  >
+                    {releaseError}
+                  </div>
+                ) : null}
+                <div className="rounded-xl border border-destructive-border bg-destructive-surface px-3 py-2 text-xs text-destructive-surface-foreground">
+                  历史审计行保留，但入口不可还原、撤销或重新验证；如需再次使用该地址，只能重新登记。
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">
+                    要释放的地址（host + 挂载路径）
+                  </p>
+                  <p className="mt-1 min-w-0 break-all font-mono text-sm">
+                    {releaseTarget.host}
+                    {releaseTarget.basePath}
+                  </p>
+                  <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
+                    {releaseTarget.url}
+                  </p>
+                </div>
+                <Field>
+                  <FieldLabel htmlFor="entrypoint-release-confirm">
+                    输入 {releaseTarget.host}
+                    {releaseTarget.basePath} 以确认
+                  </FieldLabel>
+                  <Input
+                    id="entrypoint-release-confirm"
+                    autoFocus
+                    value={releaseConfirmInput}
+                    disabled={releaseBusy}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(event) =>
+                      setReleaseConfirmInput(event.target.value)
+                    }
+                    aria-invalid={
+                      releaseConfirmInput.length > 0 &&
+                      releaseConfirmInput.trim() !==
+                        releaseTarget.host + releaseTarget.basePath
+                    }
+                  />
+                  <FieldDescription>
+                    必须与服务端登记的地址完全一致（不含协议）。释放不设冷静期，旧链接风险由登记方自行承担。
+                  </FieldDescription>
+                </Field>
+              </DialogBody>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={releaseBusy}
+                  onClick={closeRelease}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={
+                    releaseBusy ||
+                    releaseConfirmInput.trim() !==
+                      releaseTarget.host + releaseTarget.basePath
+                  }
+                >
+                  {releaseBusy ? "处理中…" : "彻底删除并释放地址"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       ) : null}
 
       {primary ? <p className="sr-only">当前主入口：{primary.url}</p> : null}

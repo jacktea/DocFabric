@@ -5430,6 +5430,36 @@ func (s *Server) RestoreSiteEntrypoint(ctx context.Context, request coreapi.Rest
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
 }
+func (s *Server) ReleaseSiteEntrypoint(ctx context.Context, request coreapi.ReleaseSiteEntrypointRequestObject) (coreapi.ReleaseSiteEntrypointResponseObject, error) {
+	e, err := prepare(ctx, "releaseSiteEntrypoint", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.ReleaseSiteEntrypoint200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.ReleaseSiteEntrypoint400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.ReleaseSiteEntrypoint401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.ReleaseSiteEntrypoint403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.ReleaseSiteEntrypoint404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.ReleaseSiteEntrypoint409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.ReleaseSiteEntrypoint422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for post", e.Response.Status)
+}
 func (s *Server) UpdateSiteSlug(ctx context.Context, request coreapi.UpdateSiteSlugRequestObject) (coreapi.UpdateSiteSlugResponseObject, error) {
 	e, err := prepare(ctx, "updateSiteSlug", request)
 	if err != nil {
