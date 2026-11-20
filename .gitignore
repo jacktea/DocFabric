@@ -91,3 +91,6 @@ storage/
 .trae/
 .agents/
 logs/
+
+# Evidence screenshots stay local-only (2026-11-20: purged from git history).
+docs/issues/evidence/screenshots/
