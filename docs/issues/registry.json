@@ -3452,6 +3452,7 @@
       ],
       "owner": "ZCode (Execution)",
       "baseline": "codex/site-runtime-delivery@228cd0d34e41913fcd7dcc0c39e1f3627f8d86f9",
+      "candidate": "28e68efa9cdcbdb54da1c5055cbfe4d76d6299ba",
       "review": "self_review_passed",
       "evidence": "evidence/P3-T028.md",
       "path": "phase-3/P3-T028.md"
