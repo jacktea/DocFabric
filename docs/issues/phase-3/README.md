@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记并已完成两项（Done / self_review_passed），联合收口已于 2026-11-20 完成（Done / self_review_passed，自审；证据 [P3-E06](../evidence/P3-E06.md)）。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
+本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记并已完成两项（Done / self_review_passed），联合收口已于 2026-11-20 完成（Done / self_review_passed，自审；证据 [P3-E06](../evidence/P3-E06.md)）；P3-E07 部署打包收口（P3-T028～P3-T029）于 2026-11-20 登记为 Planned / 未认领。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
 
 ## P3-E01
 
@@ -73,3 +73,13 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T026](P3-T026.md)：站点入口还原（撤销后同站点自助恢复；`managed_default` 直接恢复，`custom_domain`/`external` 强制重新验证；OpenAPI `0.73.0` / 188 操作、迁移 `0053`），Done / `self_review_passed`（自审；同站点还原 + 跨站点 404 + 幂等 + 归档 409 + 非 managed 必须重置 verified 的触发器兜底 + 审计 + Admin「已撤销历史 → 还原」1440/390 axe 0；证据 [P3-T026](../evidence/P3-T026.md)）
 - [P3-T027](P3-T027.md)：站点入口释放（彻底删除语义；`revoked → released` 终态、部分唯一索引释放 `(host, basePath)`、`allocateSiteSlug` 忽略已释放占位；OpenAPI `0.74.0` / 189 操作、迁移 `0054`），Done / `self_review_passed`（自审；active 409 + confirmTarget 422 + 幂等 + 终态 409 + 跨站重新登记/验证 + released slug 复用 + 审计 + Admin「彻底删除」/只读已释放区 1440/390 axe 0；证据 [P3-T027](../evidence/P3-T027.md)）
 - `P3-E06` 联合收口：真实栈同一次运行串联两项（`managed_default` 恢复即服务、`custom_domain` 重新验证前后 404→200、释放 409/422/终态与 DELETE 拒绝、跨站重新登记、slug 复用、审计与强 ETag），Admin 联合态只读区 axe 0；Done / `self_review_passed`（自审；80 条 report PASS / 0 unverified；证据 [P3-E06](../evidence/P3-E06.md)）
+
+## P3-E07
+
+### 部署打包收口：管理端嵌入 Core 与三单元交付（2026-11-20）
+
+[部署打包 Spec](../../design/deployment-packaging-spec.md) · [ADR-054](../../adr/ADR-054-console-embedding-and-deployment-packaging.md)（含 UI 密钥界面、renderer 维护页、Go 化 renderer 等否决记录）· [实施计划](../../plans/deployment-packaging-plan.md)。两项均 Planned / 未认领，逐项经用户授权后执行；依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+
+- [P3-T028](P3-T028.md)：admin-web 生产产物 `go:embed` 嵌入 `docfabric-server`（`/admin` 同源托管、vite base、构建编排、缓存头、同源 Origin 校验实测；预期零契约变更；dev 工作流不变），Planned
+- [P3-T029](P3-T029.md)：部署编排收口（renderer 容器镜像、Go 二进制镜像、compose `apps` profile 一条命令全栈、`DOCFABRIC_RENDERER_SECRET` 生成与注入口径文档、容器拓扑联合验收含受限站点回归），Planned
+
