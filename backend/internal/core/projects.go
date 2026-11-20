@@ -543,6 +543,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		}
 	case "site-slug-update":
 		response, err = s.updateSiteSlug(id)
+	case "site-default-runtime-set":
+		response, err = s.setSiteDefaultRuntime(id)
 	default:
 		response, err = s.project(id, operation == "update")
 	}

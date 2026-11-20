@@ -781,6 +781,16 @@ func (s *projectSession) updateOrganizationSiteRuntime(orgID, runtimeID string) 
 	if _, err := s.tx.Exec(s.ctx, `SELECT set_config('docfabric.target_runtime_id', $1, true)`, runtimeID); err != nil {
 		return nil, err
 	}
+	// public_base_url / routing_mode changes cascade to every managed_default
+	// address bound to this runtime (ADR-053 addendum 2026-11-20): recompute
+	// in the same transaction and reject the whole update on any conflict so
+	// no Site is left partially migrated.
+	if nextPub != row.dto.PublicBaseUrl || nextMode != string(row.dto.RoutingMode) {
+		reject, cascErr := s.cascadeManagedAddresses(runtimeID, nextPub, nextMode)
+		if reject != nil || cascErr != nil {
+			return reject, cascErr
+		}
+	}
 	if nextDefault && !row.dto.IsDefault {
 		if _, err := s.tx.Exec(s.ctx, `
 			UPDATE site_runtimes
@@ -810,6 +820,74 @@ func (s *projectSession) updateOrganizationSiteRuntime(orgID, runtimeID string) 
 		s.scheduleRuntimeInvalidation(runtimeID, "site-runtime-update", curInternal)
 	}
 	return &projectResponse{status: 200, body: updated.dto, etag: siteRuntimeETag(updated.dto, updated.version)}, nil
+}
+
+// cascadeManagedAddresses recomputes every managed_default (host, base_path)
+// bound to the runtime from the next publicBaseUrl/routingMode and the Sites'
+// current slugs. All targets are validated before any row is written, so a
+// conflict rejects the runtime update with no partial migration.
+func (s *projectSession) cascadeManagedAddresses(runtimeID, publicBaseURL, routingMode string) (*projectResponse, error) {
+	normalized, _, err := validatePublicBaseURLForMode(publicBaseURL, routingMode)
+	if err != nil {
+		return invalid("/publicBaseUrl"), nil
+	}
+	rt := siteRuntimeRow{dto: coreapi.SiteRuntime{
+		PublicBaseUrl: normalized,
+		RoutingMode:   coreapi.SiteRuntimeRoutingMode(routingMode),
+	}}
+	rows, err := s.tx.Query(s.ctx, `
+		SELECT e.id, s.slug
+		FROM site_entrypoints e
+		JOIN sites s ON s.id = e.site_id
+		WHERE e.runtime_id = $1 AND e.kind = 'managed_default' AND e.state <> 'released'
+		ORDER BY s.slug COLLATE "C" ASC, e.id COLLATE "C" ASC
+		FOR UPDATE OF e`, runtimeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	type managedTarget struct {
+		id                     string
+		scheme, host, basePath string
+	}
+	targets := make([]managedTarget, 0, 8)
+	for rows.Next() {
+		var t managedTarget
+		var slug string
+		if err := rows.Scan(&t.id, &slug); err != nil {
+			return nil, err
+		}
+		scheme, host, basePath, dErr := deriveManagedEntrypoint(rt, slug)
+		if dErr != nil {
+			return invalid("/publicBaseUrl"), nil
+		}
+		t.scheme, t.host, t.basePath = scheme, host, basePath
+		targets = append(targets, t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, t := range targets {
+		var occupied bool
+		if err := s.tx.QueryRow(s.ctx, `
+			SELECT EXISTS(SELECT 1 FROM site_entrypoints
+			WHERE host = $1 AND base_path = $2 AND state <> 'released' AND id <> $3)`,
+			t.host, t.basePath, t.id).Scan(&occupied); err != nil {
+			return nil, err
+		}
+		if occupied {
+			return problem("ENTRYPOINT_CONFLICT"), nil
+		}
+	}
+	for _, t := range targets {
+		if _, err := s.tx.Exec(s.ctx, `
+			UPDATE site_entrypoints
+			SET scheme = $2, host = $3, base_path = $4, metadata_version = $5
+			WHERE id = $1`, t.id, t.scheme, t.host, t.basePath, randomSecretToken()); err != nil {
+			return nil, err
+		}
+	}
+	return nil, nil
 }
 
 func (a *API) checkOrganizationSiteRuntimeHealth(ctx context.Context, r coreapi.CheckOrganizationSiteRuntimeHealthRequestObject) (coreapi.CheckOrganizationSiteRuntimeHealthResponseObject, error) {

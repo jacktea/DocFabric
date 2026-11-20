@@ -74,6 +74,8 @@
         "site-save",
         "site-update",
         "site-slug-update",
+        "site-default-runtime-set",
+        "site-runtime-update",
         "site-entrypoint-create",
         "site-entrypoint-verify",
         "site-entrypoint-set-primary",

@@ -161,6 +161,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			segment[4] == "release" && r.Method == "POST"
 		siteSlugUpdate := len(segment) == 3 && segment[0] == "sites" && segment[2] == "slug" &&
 			r.Method == "PATCH"
+		siteDefaultRuntime := len(segment) == 3 && segment[0] == "sites" && segment[2] == "default-runtime" &&
+			r.Method == "PUT"
 		runtimeResolve := path == "/internal/runtime/resolve" && r.Method == "GET"
 		permissionExplain := len(segment) == 4 && segment[0] == "projects" && segment[2] == "permissions" &&
 			segment[3] == "explain" && r.Method == "GET"
@@ -235,6 +237,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			organizationApiTokens || organizationApiToken || permissionExplain ||
 			siteRuntimes || siteRuntimeSingle || siteRuntimeHealthCheck ||
 			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteEntrypointRestore || siteEntrypointRelease || siteSlugUpdate ||
+			siteDefaultRuntime ||
 			runtimeResolve ||
 			authAuthorize || authCallback || authSession || authLogout ||
 			authLogin || authSelectOrganization || authOrganizations || authSwitchOrganization || authChangePassword ||
@@ -464,7 +467,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 				err = response.write(w)
 			}
 		case siteRuntimes || siteRuntimeSingle || siteRuntimeHealthCheck ||
-			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteEntrypointRestore || siteEntrypointRelease || siteSlugUpdate:
+			siteEntrypoints || siteEntrypointVerify || siteEntrypointSetPrimary || siteEntrypointRevoke || siteEntrypointRestore || siteEntrypointRelease || siteSlugUpdate ||
+			siteDefaultRuntime:
 			switch {
 			case siteRuntimeHealthCheck:
 				result, e := a.CheckOrganizationSiteRuntimeHealth(ctx, coreapi.CheckOrganizationSiteRuntimeHealthRequestObject{
@@ -516,6 +520,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 					request = segment[3]
 				case siteSlugUpdate:
 					op = "site-slug-update"
+				case siteDefaultRuntime:
+					op = "site-default-runtime-set"
 				}
 				var response *projectResponse
 				response, err = a.projectOperation(ctx, op, segment[1], request)
@@ -1392,7 +1398,10 @@ func problem(code string) *projectResponse {
 		"ENTRYPOINT_NOT_REVOKED":   {409, "Site entrypoint is not revoked", "entrypoint-not-revoked"},
 		"ENTRYPOINT_RELEASED":      {409, "Site entrypoint is released", "entrypoint-released"},
 		"ENTRYPOINT_NOT_VERIFIED":  {409, "Site entrypoint is not verified", "entrypoint-not-verified"},
-		"SITE_SLUG_EXISTS":         {409, "Site slug already exists", "site-slug-exists"},
+		"ENTRYPOINT_MANAGED_DERIVED": {
+			409, "Managed default entrypoint is derived from the Site slug", "entrypoint-managed-derived",
+		},
+		"SITE_SLUG_EXISTS": {409, "Site slug already exists", "site-slug-exists"},
 	}
 	d := defs[code]
 	return &projectResponse{status: d.status, body: map[string]any{"type": "urn:docfabric:problem:" + d.slug, "title": d.title, "status": d.status, "code": code, "traceId": newTraceID()}}
@@ -1618,6 +1627,9 @@ func (p *projectResponse) VisitReleaseSiteEntrypointResponse(w http.ResponseWrit
 	return p.write(w)
 }
 func (p *projectResponse) VisitUpdateSiteSlugResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitResolveRuntimeEntrypointResponse(w http.ResponseWriter) error {

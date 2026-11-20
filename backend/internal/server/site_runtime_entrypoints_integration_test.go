@@ -105,7 +105,9 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 			('rte_admin', 'Org Admin'),
 			('rte_owner', 'Site Owner'),
 			('rte_viewer', 'Project Viewer'),
-			('rte_foreign', 'Foreign Admin');
+			('rte_foreign', 'Foreign Admin'),
+			('rte_org3admin', 'Org3 Admin'),
+			('rte_org3viewer', 'Org3 Viewer');
 		INSERT INTO organization_memberships(organization_id, user_id, role) VALUES
 			('rte_org1', 'rte_admin', 'administrator'),
 			('rte_org1', 'rte_owner', 'viewer'),
@@ -129,7 +131,7 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	`)
 
 	tokens := map[string]string{}
-	for i, user := range []string{"rte_admin", "rte_owner", "rte_viewer", "rte_foreign"} {
+	for i, user := range []string{"rte_admin", "rte_owner", "rte_viewer", "rte_foreign", "rte_org3admin", "rte_org3viewer"} {
 		tok := fmt.Sprintf("rtetok_%d_%s", i+1, strings.Repeat("x", 36))
 		tokens[user] = tok
 		sum := sha256.Sum256([]byte(tok))
@@ -147,6 +149,21 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	if err := coreAPI.SyncBootstrapSiteRuntimes(ctx); err != nil {
 		t.Fatalf("SyncBootstrapSiteRuntimes failed: %v", err)
 	}
+
+	// Org 3 is seeded AFTER the bootstrap sync so it starts without any
+	// SiteRuntime: its first Site keeps zero managed_default rows until an
+	// administrator binds one explicitly (P3-T030 first-binding path).
+	exec(`
+		INSERT INTO organizations(id, name) VALUES ('rte_org3', 'Runtime Org 3');
+		INSERT INTO organization_memberships(organization_id, user_id, role) VALUES
+			('rte_org3', 'rte_org3admin', 'administrator'),
+			('rte_org3', 'rte_org3viewer', 'viewer');
+		INSERT INTO projects(id, organization_id, name, default_locale, metadata_version) VALUES
+			('rte_proj3', 'rte_org3', 'Runtime Project 3', 'en-US', 'srp0');
+		INSERT INTO project_memberships(project_id, user_id, role) VALUES
+			('rte_proj3', 'rte_org3admin', 'administrator'),
+			('rte_proj3', 'rte_org3viewer', 'viewer');
+	`)
 
 	srv := httptest.NewServer(NewRouter(pool, coreAPI))
 	defer srv.Close()
@@ -185,6 +202,8 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 			return "releaseSiteEntrypoint"
 		case strings.HasPrefix(route, "/sites/") && strings.HasSuffix(route, "/slug"):
 			return "updateSiteSlug"
+		case strings.HasPrefix(route, "/sites/") && strings.HasSuffix(route, "/default-runtime") && method == http.MethodPut:
+			return "setSiteDefaultRuntime"
 		case strings.HasSuffix(route, "/sites") && method == http.MethodPost:
 			return "createSite"
 		case strings.HasSuffix(route, "/sites") && method == http.MethodGet:
@@ -739,7 +758,8 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 		t.Fatalf("expected servingReady=true when serving with active publication and verified primary entrypoint, got %v", s1Active.body["servingReady"])
 	}
 
-	// 6. updateSiteSlug: ETag preconditions, Organization uniqueness, atomic swap of managed_default, publication immutability.
+	// 6. updateSiteSlug (P3-T030): ETag preconditions, Organization uniqueness,
+	// in-place platform address migration, publication immutability.
 	want(request(http.MethodPatch, "/sites/"+site1ID+"/slug", "rte_owner", map[string]any{
 		"slug": "airplm-help-2",
 	}, map[string]string{"If-Match": s1Active.etag}), 409, "SITE_SLUG_EXISTS")
@@ -749,6 +769,11 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	want(request(http.MethodPatch, "/sites/"+site1ID+"/slug", "rte_owner", map[string]any{
 		"slug": "airplm-docs",
 	}, map[string]string{"If-Match": `"staleetag0000000000"`}), 412, "RESOURCE_CONFLICT")
+	// The retired syncDefaultEntrypoint=false is rejected; a no-change rename
+	// keeps the strong ETag.
+	want(request(http.MethodPatch, "/sites/"+site1ID+"/slug", "rte_owner", map[string]any{
+		"slug": "airplm-docs", "syncDefaultEntrypoint": false,
+	}, map[string]string{"If-Match": s1Active.etag}), 422, "VALIDATION_FAILED")
 
 	slugUpd := request(http.MethodPatch, "/sites/"+site1ID+"/slug", "rte_owner", map[string]any{
 		"slug":                  "airplm-docs",
@@ -758,18 +783,39 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	if slugUpd.body["slug"] != "airplm-docs" {
 		t.Fatalf("expected updated slug airplm-docs, got %v", slugUpd.body["slug"])
 	}
+	if slugUpd.etag == "" || slugUpd.etag == s1Active.etag {
+		t.Fatalf("expected a fresh strong ETag after the rename, got %q", slugUpd.etag)
+	}
 	waitForInvalidation(site1ID, "site-slug-update")
+
+	noop := request(http.MethodPatch, "/sites/"+site1ID+"/slug", "rte_owner", map[string]any{
+		"slug": "airplm-docs",
+	}, map[string]string{"If-Match": slugUpd.etag})
+	want(noop, 200, "")
+	if noop.etag != slugUpd.etag {
+		t.Fatalf("expected a slug no-op to keep the ETag, got %q vs %q", noop.etag, slugUpd.etag)
+	}
 
 	// Historical publication manifest must remain byte-for-byte identical after slug update.
 	if scalar(`SELECT encode(sha256(convert_to(manifest::text, 'UTF8')), 'hex') FROM publications WHERE id = 'rte_pub1'`) != pubDigestBefore {
 		t.Fatalf("updateSiteSlug mutated historical publications row")
 	}
-	// Old managed_default (/s/airplm-help) must be revoked and locked; new (/s/airplm-docs) must be active.
-	if scalar(`SELECT state FROM site_entrypoints WHERE site_id = $1 AND base_path = '/s/airplm-help'`, site1ID) != "revoked" {
-		t.Fatalf("expected old managed_default /s/airplm-help to be revoked")
+	// The rename migrated the platform address IN PLACE: one managed_default
+	// row, same id, no revoke/insert, address follows the new slug.
+	site1ManagedID := scalar(`SELECT id FROM site_entrypoints WHERE site_id = $1 AND kind = 'managed_default' AND state <> 'released'`, site1ID)
+	if scalar(`SELECT count(*)::text FROM site_entrypoints WHERE site_id = $1 AND kind = 'managed_default' AND state <> 'released'`, site1ID) != "1" {
+		t.Fatalf("expected exactly one managed_default row after the rename")
 	}
-	if scalar(`SELECT state FROM site_entrypoints WHERE site_id = $1 AND base_path = '/s/airplm-docs'`, site1ID) != "active" {
-		t.Fatalf("expected new managed_default /s/airplm-docs to be active")
+	if scalar(`SELECT host || base_path FROM site_entrypoints WHERE id = $1`, site1ManagedID) != rendererHost+"/s/airplm-docs" {
+		t.Fatalf("expected the managed_default address to follow the rename in place")
+	}
+	if scalar(`SELECT state || '/' || verified::text FROM site_entrypoints WHERE id = $1`, site1ManagedID) != "active/true" {
+		t.Fatalf("expected the managed_default row to stay active+verified")
+	}
+	slugDefault, ok := slugUpd.body["defaultEntrypoint"].(map[string]any)
+	if !ok || slugDefault["entrypointId"] != site1ManagedID || slugDefault["basePath"] != "/s/airplm-docs" ||
+		slugDefault["kind"] != "managed_default" || slugDefault["verified"] != true {
+		t.Fatalf("expected defaultEntrypoint to project the derived platform address, got %+v", slugUpd.body["defaultEntrypoint"])
 	}
 
 	// 7. Internal Runtime Resolution: token auth isolation, path validation, longest-prefix routing, and deactivation reflection.
@@ -782,75 +828,264 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/%2e%2e/secret", "", nil, rendererHeaders), 422, "VALIDATION_FAILED")
 	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs&extra=1", "", nil, rendererHeaders), 400, "MALFORMED_REQUEST")
 
-	// Revoked old slug path /s/airplm-help returns 404.
+	// The old slug address was released by the rename and no longer resolves.
 	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-help/intro", "", nil, rendererHeaders), 404, "NOT_FOUND")
 
-	// Restore the revoked managed_default: same-Site restore serves immediately,
-	// keeps verified=true and never becomes primary automatically.
-	oldManagedID := scalar(`SELECT id FROM site_entrypoints WHERE site_id = $1 AND base_path = '/s/airplm-help'`, site1ID)
-	restoredManaged := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+oldManagedID+"/restore", "rte_owner", map[string]any{}, nil)
-	want(restoredManaged, 200, "")
-	if restoredManaged.body["state"] != "active" || restoredManaged.body["verified"] != true ||
-		restoredManaged.body["isPrimary"] != false || restoredManaged.body["revokedAt"] != nil {
-		t.Fatalf("expected restored managed_default active+verified without promotion, got %+v", restoredManaged.body)
-	}
-	waitForInvalidation(site1ID, "site-entrypoint-restore")
-	resolvedRestored := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-help/intro", "", nil, rendererHeaders)
-	want(resolvedRestored, 200, "")
-	if resolvedRestored.body["entrypointId"] != oldManagedID {
-		t.Fatalf("expected the restored managed_default to resolve again, got %+v", resolvedRestored.body)
-	}
-
-	// P3-T027 slug reuse: a revoked managed_default keeps /s/{slug} reserved, so
-	// a same-titled Site gets a numeric suffix; releasing the row frees the exact
-	// slug for the next Site.
-	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+oldManagedID+"/revoke", "rte_owner", map[string]any{
+	// P3-T030: the managed_default row is a derived projection — every
+	// lifecycle action on it is rejected with ENTRYPOINT_MANAGED_DERIVED while
+	// set-primary keeps working.
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+site1ManagedID+"/revoke", "rte_owner", map[string]any{
 		"confirmed": true,
-	}, nil), 200, "")
+	}, nil), 409, "ENTRYPOINT_MANAGED_DERIVED")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+site1ManagedID+"/restore", "rte_owner", map[string]any{}, nil), 409, "ENTRYPOINT_MANAGED_DERIVED")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+site1ManagedID+"/release", "rte_owner", map[string]any{
+		"confirmed": true, "confirmTarget": rendererHost + "/s/airplm-docs",
+	}, nil), 409, "ENTRYPOINT_MANAGED_DERIVED")
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+site1ManagedID+"/verify", "rte_owner", map[string]any{
+		"mode": "manual_attest",
+	}, nil), 409, "ENTRYPOINT_MANAGED_DERIVED")
+	promotedManaged := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+site1ManagedID+"/set-primary", "rte_owner", nil, nil)
+	want(promotedManaged, 200, "")
+	if promotedManaged.body["isPrimary"] != true {
+		t.Fatalf("expected set-primary to keep working on the managed_default row")
+	}
+	waitForInvalidation(site1ID, "site-entrypoint-set-primary")
+	// Hand the primary flag back to the verified custom domain entry.
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+customEptID+"/set-primary", "rte_owner", nil, nil), 200, "")
+
+	// createSiteEntrypoint(kind=managed_default) only performs the first-ever
+	// binding; an existing row redirects to setSiteDefaultRuntime.
+	want(request(http.MethodPost, "/sites/"+site1ID+"/entrypoints", "rte_owner", map[string]any{
+		"kind": "managed_default",
+	}, map[string]string{"Idempotency-Key": "sr-ept-managed-dup-01"}), 409, "ENTRYPOINT_MANAGED_DERIVED")
+
+	// P3-T030 slug reuse: the old slug was released at rename time, so a
+	// same-titled Site reclaims airplm-help immediately without suffixes.
 	thirdSite := request(http.MethodPost, "/projects/rte_proj1/sites", "rte_admin", map[string]any{
 		"name":        "AirPLM Help",
 		"template":    "help-center",
 		"ownerUserId": "rte_owner",
 	}, map[string]string{"Idempotency-Key": "sr-create-site-0003"})
 	want(thirdSite, 201, "")
-	if thirdSite.body["slug"] != "airplm-help-3" {
-		t.Fatalf("expected a revoked managed_default to keep /s/airplm-help reserved, got %v", thirdSite.body["slug"])
+	if thirdSite.body["slug"] != "airplm-help" {
+		t.Fatalf("expected the released slug airplm-help to be immediately reusable, got %v", thirdSite.body["slug"])
 	}
-	oldManagedTarget := rendererHost + "/s/airplm-help"
-	releasedManaged := request(http.MethodPost, "/sites/"+site1ID+"/entrypoints/"+oldManagedID+"/release", "rte_owner", map[string]any{
-		"confirmed": true, "confirmTarget": oldManagedTarget,
-	}, nil)
-	want(releasedManaged, 200, "")
-	if releasedManaged.body["state"] != "released" || releasedManaged.body["releasedAt"] == nil {
-		t.Fatalf("expected the old managed_default to be released, got %+v", releasedManaged.body)
-	}
-	waitForInvalidation(site1ID, "site-entrypoint-release")
-	fourthSite := request(http.MethodPost, "/projects/rte_proj1/sites", "rte_admin", map[string]any{
-		"name":        "AirPLM Help",
-		"template":    "help-center",
-		"ownerUserId": "rte_owner",
-	}, map[string]string{"Idempotency-Key": "sr-create-site-0004"})
-	want(fourthSite, 201, "")
-	if fourthSite.body["slug"] != "airplm-help" {
-		t.Fatalf("expected a released managed_default to free /s/airplm-help for slug allocation, got %v", fourthSite.body["slug"])
-	}
-	fourthSiteID := fourthSite.body["siteId"].(string)
+	thirdSiteID := thirdSite.body["siteId"].(string)
 	resolvedReused := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-help/intro", "", nil, rendererHeaders)
 	want(resolvedReused, 200, "")
-	if resolvedReused.body["siteId"] != fourthSiteID {
+	if resolvedReused.body["siteId"] != thirdSiteID {
 		t.Fatalf("expected /s/airplm-help to resolve to the new Site, got %+v", resolvedReused.body)
 	}
 
-	// Active new slug path /s/airplm-docs resolves to site1 and active head pointers.
-	resolvedManaged := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs/guides/start", "", nil, rendererHeaders)
+	// Cross-Organization same-host conflict: Org 2 shares the renderer host, so
+	// renaming its Site onto site1's slug must fail on the global address
+	// preflight while a different-host duplicate stays legal.
+	foreignSite := request(http.MethodPost, "/projects/rte_projf/sites", "rte_foreign", map[string]any{
+		"name":        "AirPLM Docs",
+		"template":    "help-center",
+		"ownerUserId": "rte_foreign",
+	}, map[string]string{"Idempotency-Key": "sr-foreign-site-0001"})
+	want(foreignSite, 201, "")
+	foreignSiteID := foreignSite.body["siteId"].(string)
+	foreignGet := request(http.MethodGet, "/sites/"+foreignSiteID, "rte_foreign", nil, nil)
+	want(foreignGet, 200, "")
+	want(request(http.MethodPatch, "/sites/"+foreignSiteID+"/slug", "rte_foreign", map[string]any{
+		"slug": "airplm-docs",
+	}, map[string]string{"If-Match": foreignGet.etag}), 409, "ENTRYPOINT_CONFLICT")
+
+	// setSiteDefaultRuntime: first binding creates the managed row. Org 3 has
+	// no runtime and its Site is seeded directly via SQL (the API createSite
+	// path would auto-provision a bootstrap runtime), so it starts without a
+	// platform address.
+	exec(`INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES
+		('rte_org3site','rte_proj3','rte_org3','rte_org3admin','partner-hub','{"name":"Partner Hub","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en-US","enabledLocales":["en-US"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'s3meta1')`)
+	org3SiteID := "rte_org3site"
+	org3Get := request(http.MethodGet, "/sites/"+org3SiteID, "rte_org3admin", nil, nil)
+	want(org3Get, 200, "")
+	if org3Get.body["defaultEntrypoint"] != nil {
+		t.Fatalf("expected a null defaultEntrypoint before any runtime exists, got %+v", org3Get.body["defaultEntrypoint"])
+	}
+	org3RT := request(http.MethodPost, "/organizations/rte_org3/site-runtimes", "rte_org3admin", map[string]any{
+		"name":          "Org3 Renderer",
+		"kind":          "managed_multi_site",
+		"publicBaseUrl": "https://org3.airplm.test",
+		"isDefault":     true,
+	}, map[string]string{"Idempotency-Key": "sr-org3-runtimes-0001"})
+	want(org3RT, 201, "")
+	org3RTID := org3RT.body["runtimeId"].(string)
+	org3Ext := request(http.MethodPost, "/organizations/rte_org3/site-runtimes", "rte_org3admin", map[string]any{
+		"name":          "Org3 CDN",
+		"kind":          "external_static",
+		"publicBaseUrl": "https://cdn-org3.airplm.test",
+	}, map[string]string{"Idempotency-Key": "sr-org3-runtimes-0002"})
+	want(org3Ext, 201, "")
+	want(request(http.MethodPut, "/sites/"+org3SiteID+"/default-runtime", "rte_org3admin", map[string]any{
+		"runtimeId": org3RTID,
+	}, nil), 428, "PRECONDITION_REQUIRED")
+	want(request(http.MethodPut, "/sites/"+org3SiteID+"/default-runtime", "rte_org3admin", map[string]any{
+		"runtimeId": org3RTID,
+	}, map[string]string{"If-Match": `"staleetag0000000000"`}), 412, "RESOURCE_CONFLICT")
+	// Foreign-Organization runtime and external_static runtime are both unusable.
+	want(request(http.MethodPut, "/sites/"+org3SiteID+"/default-runtime", "rte_org3admin", map[string]any{
+		"runtimeId": bootstrapID,
+	}, map[string]string{"If-Match": org3Get.etag}), 422, "VALIDATION_FAILED")
+	want(request(http.MethodPut, "/sites/"+org3SiteID+"/default-runtime", "rte_org3admin", map[string]any{
+		"runtimeId": org3Ext.body["runtimeId"].(string),
+	}, map[string]string{"If-Match": org3Get.etag}), 422, "VALIDATION_FAILED")
+	want(request(http.MethodPut, "/sites/"+org3SiteID+"/default-runtime", "rte_org3viewer", map[string]any{
+		"runtimeId": org3RTID,
+	}, map[string]string{"If-Match": org3Get.etag}), 403, "FORBIDDEN")
+	firstBind := request(http.MethodPut, "/sites/"+org3SiteID+"/default-runtime", "rte_org3admin", map[string]any{
+		"runtimeId": org3RTID,
+	}, map[string]string{"If-Match": org3Get.etag})
+	want(firstBind, 200, "")
+	org3ManagedID := scalar(`SELECT id FROM site_entrypoints WHERE site_id = $1 AND kind = 'managed_default' AND state <> 'released'`, org3SiteID)
+	if org3ManagedID == "" {
+		t.Fatalf("expected the first binding to create a managed_default row")
+	}
+	if scalar(`SELECT host || base_path FROM site_entrypoints WHERE id = $1`, org3ManagedID) != "org3.airplm.test/s/partner-hub" {
+		t.Fatalf("expected the created managed row at org3.airplm.test/s/partner-hub")
+	}
+	if scalar(`SELECT is_primary::text FROM site_entrypoints WHERE id = $1`, org3ManagedID) != "true" {
+		t.Fatalf("expected the first binding to become primary without another primary")
+	}
+	bindDefault, ok := firstBind.body["defaultEntrypoint"].(map[string]any)
+	if !ok || bindDefault["entrypointId"] != org3ManagedID {
+		t.Fatalf("expected defaultEntrypoint after the first binding, got %+v", firstBind.body["defaultEntrypoint"])
+	}
+	resolvedOrg3 := request(http.MethodGet, "/internal/runtime/resolve?host=org3.airplm.test&path=/s/partner-hub/page", "", nil, rendererHeaders)
+	want(resolvedOrg3, 200, "")
+	if resolvedOrg3.body["siteId"] != org3SiteID {
+		t.Fatalf("expected the org3 platform address to resolve, got %+v", resolvedOrg3.body)
+	}
+
+	// Rebinding migrates the same row in place and keeps the primary flag.
+	org3RT2 := request(http.MethodPost, "/organizations/rte_org3/site-runtimes", "rte_org3admin", map[string]any{
+		"name":          "Org3 Alt Renderer",
+		"kind":          "managed_multi_site",
+		"publicBaseUrl": "https://alt3.airplm.test",
+	}, map[string]string{"Idempotency-Key": "sr-org3-runtimes-0003"})
+	want(org3RT2, 201, "")
+	org3RT2ID := org3RT2.body["runtimeId"].(string)
+	org3Cur := request(http.MethodGet, "/sites/"+org3SiteID, "rte_org3admin", nil, nil)
+	want(org3Cur, 200, "")
+	rebind := request(http.MethodPut, "/sites/"+org3SiteID+"/default-runtime", "rte_org3admin", map[string]any{
+		"runtimeId": org3RT2ID,
+	}, map[string]string{"If-Match": org3Cur.etag})
+	want(rebind, 200, "")
+	if scalar(`SELECT id FROM site_entrypoints WHERE site_id = $1 AND kind = 'managed_default' AND state <> 'released'`, org3SiteID) != org3ManagedID {
+		t.Fatalf("expected the rebinding to reuse the same managed row id")
+	}
+	if scalar(`SELECT host || '/' || base_path || '/' || runtime_id FROM site_entrypoints WHERE id = $1`, org3ManagedID) != "alt3.airplm.test//s/partner-hub/"+org3RT2ID {
+		t.Fatalf("expected the rebinding to rewrite runtime and address in place")
+	}
+	if scalar(`SELECT is_primary::text FROM site_entrypoints WHERE id = $1`, org3ManagedID) != "true" {
+		t.Fatalf("expected the rebinding to keep the primary flag")
+	}
+	want(request(http.MethodGet, "/internal/runtime/resolve?host=org3.airplm.test&path=/s/partner-hub/page", "", nil, rendererHeaders), 404, "NOT_FOUND")
+	resolvedOrg3Alt := request(http.MethodGet, "/internal/runtime/resolve?host=alt3.airplm.test&path=/s/partner-hub/page", "", nil, rendererHeaders)
+	want(resolvedOrg3Alt, 200, "")
+	if resolvedOrg3Alt.body["entrypointId"] != org3ManagedID {
+		t.Fatalf("expected the rebound platform address to resolve to the same row, got %+v", resolvedOrg3Alt.body)
+	}
+
+	// Runtime configuration changes cascade to every managed address bound to
+	// the runtime inside one transaction (site1 + thirdSite share rt2).
+	rt2 := request(http.MethodPost, "/organizations/rte_org1/site-runtimes", "rte_admin", map[string]any{
+		"name":          "Alt Renderer",
+		"kind":          "managed_multi_site",
+		"publicBaseUrl": "https://alt.airplm.test",
+	}, map[string]string{"Idempotency-Key": "sr-rt2-create-0001"})
+	want(rt2, 201, "")
+	rt2ID := rt2.body["runtimeId"].(string)
+	site1Cur := request(http.MethodGet, "/sites/"+site1ID, "rte_owner", nil, nil)
+	want(site1Cur, 200, "")
+	switch1 := request(http.MethodPut, "/sites/"+site1ID+"/default-runtime", "rte_owner", map[string]any{
+		"runtimeId": rt2ID,
+	}, map[string]string{"If-Match": site1Cur.etag})
+	want(switch1, 200, "")
+	if scalar(`SELECT host || base_path FROM site_entrypoints WHERE id = $1`, site1ManagedID) != "alt.airplm.test/s/airplm-docs" {
+		t.Fatalf("expected site1's platform address to follow the runtime switch")
+	}
+	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs", "", nil, rendererHeaders), 404, "NOT_FOUND")
+	thirdCur := request(http.MethodGet, "/sites/"+thirdSiteID, "rte_admin", nil, nil)
+	want(thirdCur, 200, "")
+	switch3 := request(http.MethodPut, "/sites/"+thirdSiteID+"/default-runtime", "rte_admin", map[string]any{
+		"runtimeId": rt2ID,
+	}, map[string]string{"If-Match": thirdCur.etag})
+	want(switch3, 200, "")
+
+	rt2Cur := request(http.MethodGet, "/organizations/rte_org1/site-runtimes/"+rt2ID, "rte_admin", nil, nil)
+	want(rt2Cur, 200, "")
+	cascade := request(http.MethodPatch, "/organizations/rte_org1/site-runtimes/"+rt2ID, "rte_admin", map[string]any{
+		"publicBaseUrl": "https://renamed.airplm.test",
+	}, map[string]string{"If-Match": rt2Cur.etag})
+	want(cascade, 200, "")
+	if scalar(`SELECT host || base_path FROM site_entrypoints WHERE id = $1`, site1ManagedID) != "renamed.airplm.test/s/airplm-docs" {
+		t.Fatalf("expected the runtime rename to cascade to site1's address")
+	}
+	thirdManagedID := scalar(`SELECT id FROM site_entrypoints WHERE site_id = $1 AND kind = 'managed_default' AND state <> 'released'`, thirdSiteID)
+	if scalar(`SELECT host || base_path FROM site_entrypoints WHERE id = $1`, thirdManagedID) != "renamed.airplm.test/s/airplm-help" {
+		t.Fatalf("expected the runtime rename to cascade to thirdSite's address")
+	}
+	want(request(http.MethodGet, "/internal/runtime/resolve?host=alt.airplm.test&path=/s/airplm-docs", "", nil, rendererHeaders), 404, "NOT_FOUND")
+	resolvedRenamed := request(http.MethodGet, "/internal/runtime/resolve?host=renamed.airplm.test&path=/s/airplm-docs/guides/start", "", nil, rendererHeaders)
+	want(resolvedRenamed, 200, "")
+	if resolvedRenamed.body["siteId"] != site1ID ||
+		resolvedRenamed.body["servingState"] != "serving" ||
+		resolvedRenamed.body["activePublicationId"] != "rte_pub1" ||
+		resolvedRenamed.body["activeBuildId"] != "rte_bld1" {
+		t.Fatalf("unexpected resolve payload after the cascade: %+v", resolvedRenamed.body)
+	}
+
+	// A conflicting cascade is rejected atomically: a tenant custom_domain row
+	// occupies the would-be derived address, so the runtime update fails with
+	// 409 and NO site is partially migrated.
+	squatter := request(http.MethodPost, "/sites/"+site2ID+"/entrypoints", "rte_admin", map[string]any{
+		"kind":     "custom_domain",
+		"scheme":   "https",
+		"host":     "docs.airplm.test",
+		"basePath": "/s/airplm-help",
+	}, map[string]string{"Idempotency-Key": "sr-ept-squatter-0001"})
+	want(squatter, 201, "")
+	rt2Cur = request(http.MethodGet, "/organizations/rte_org1/site-runtimes/"+rt2ID, "rte_admin", nil, nil)
+	want(rt2Cur, 200, "")
+	want(request(http.MethodPatch, "/organizations/rte_org1/site-runtimes/"+rt2ID, "rte_admin", map[string]any{
+		"publicBaseUrl": "https://docs.airplm.test",
+	}, map[string]string{"If-Match": rt2Cur.etag}), 409, "ENTRYPOINT_CONFLICT")
+	if scalar(`SELECT host || base_path FROM site_entrypoints WHERE id = $1`, site1ManagedID) != "renamed.airplm.test/s/airplm-docs" {
+		t.Fatalf("expected no partial migration when the cascade conflicts")
+	}
+	if scalar(`SELECT host || base_path FROM site_entrypoints WHERE id = $1`, thirdManagedID) != "renamed.airplm.test/s/airplm-help" {
+		t.Fatalf("expected no partial migration for the sibling site either")
+	}
+	rt2After := request(http.MethodGet, "/organizations/rte_org1/site-runtimes/"+rt2ID, "rte_admin", nil, nil)
+	want(rt2After, 200, "")
+	if rt2After.body["publicBaseUrl"] != "https://renamed.airplm.test" || rt2After.etag != rt2Cur.etag {
+		t.Fatalf("expected the conflicting runtime update to be fully rolled back, got %+v", rt2After.body)
+	}
+
+	// The same slug on a DIFFERENT host stays legal: site1 now serves
+	// airplm-docs on renamed.airplm.test, so Org 2 may take the slug on the
+	// shared bootstrap host (it was only blocked while site1 held that host).
+	foreignCur := request(http.MethodGet, "/sites/"+foreignSiteID, "rte_foreign", nil, nil)
+	want(foreignCur, 200, "")
+	foreignRename := request(http.MethodPatch, "/sites/"+foreignSiteID+"/slug", "rte_foreign", map[string]any{
+		"slug": "airplm-docs",
+	}, map[string]string{"If-Match": foreignCur.etag})
+	want(foreignRename, 200, "")
+	if scalar(`SELECT count(*)::text FROM site_entrypoints WHERE base_path = '/s/airplm-docs' AND state <> 'released'`) != "2" {
+		t.Fatalf("expected the same slug to coexist on two different hosts")
+	}
+
+	// Active new slug path resolves to site1 and active head pointers.
+	resolvedManaged := request(http.MethodGet, "/internal/runtime/resolve?host=renamed.airplm.test&path=/s/airplm-docs/guides/start", "", nil, rendererHeaders)
 	want(resolvedManaged, 200, "")
 	if resolvedManaged.body["siteId"] != site1ID ||
 		resolvedManaged.body["organizationId"] != "rte_org1" ||
 		resolvedManaged.body["mountPrefix"] != "/s/airplm-docs" ||
 		resolvedManaged.body["servingState"] != "serving" ||
-		resolvedManaged.body["accessMode"] != "public" ||
-		resolvedManaged.body["activePublicationId"] != "rte_pub1" ||
-		resolvedManaged.body["activeBuildId"] != "rte_bld1" {
+		resolvedManaged.body["accessMode"] != "public" {
 		t.Fatalf("unexpected resolve payload: %+v", resolvedManaged.body)
 	}
 	if strings.Contains(string(resolvedManaged.raw), "AirPLM Help") {
@@ -872,7 +1107,7 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 	want(deact, 201, "")
 	waitForInvalidation(site1ID, "site-deactivate")
 
-	resolvedDeact := request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs", "", nil, rendererHeaders)
+	resolvedDeact := request(http.MethodGet, "/internal/runtime/resolve?host=renamed.airplm.test&path=/s/airplm-docs", "", nil, rendererHeaders)
 	want(resolvedDeact, 200, "")
 	if resolvedDeact.body["servingState"] != "deactivated" || resolvedDeact.body["activePublicationId"] != nil || resolvedDeact.body["activeBuildId"] != nil {
 		t.Fatalf("expected deactivated resolve state with null active pointers, got %+v", resolvedDeact.body)

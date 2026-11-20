@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.74.0
+  version: 0.75.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -7805,7 +7805,11 @@ paths:
         Project administrator or admitted Site owner only; frozen when Project
         or Site is archived. Requires Idempotency-Key. Rejects any
         `(host, basePath)` already claimed by another active or revoked row to
-        prevent domain takeover (`ENTRYPOINT_CONFLICT`).
+        prevent domain takeover (`ENTRYPOINT_CONFLICT`). Since `0.75.0`
+        `kind: managed_default` only performs the first-ever binding for a Site
+        without a platform address; once a managed row exists the request
+        returns `409 ENTRYPOINT_MANAGED_DERIVED` and rebinding goes through
+        `setSiteDefaultRuntime`.
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
       requestBody:
@@ -7842,7 +7846,8 @@ paths:
       description: >-
         Project administrator or Site owner only; frozen on archive. Supports
         `manual_attest` or SSRF-safe `http_challenge` against
-        `/.well-known/docfabric-verify`.
+        `/.well-known/docfabric-verify`. Managed default rows are born verified
+        and return `409 ENTRYPOINT_MANAGED_DERIVED`.
       requestBody:
         required: true
         content:
@@ -7909,7 +7914,9 @@ paths:
         other Sites cannot claim the address while it is revoked. Since
         `0.73.0` the same Site may restore it; since `0.74.0` a revoked entry
         can be released into the terminal `released` state. A released
-        entrypoint rejects revoke with `409 ENTRYPOINT_RELEASED`.
+        entrypoint rejects revoke with `409 ENTRYPOINT_RELEASED`. Since
+        `0.75.0` a `managed_default` row is a derived projection without a
+        lifecycle and rejects revoke with `409 ENTRYPOINT_MANAGED_DERIVED`.
       requestBody:
         required: true
         content:
@@ -7944,13 +7951,14 @@ paths:
         Project administrator or Site owner only; frozen when the Project or
         Site is archived. Returns a revoked entrypoint to `active` for the SAME
         Site only (the 0045 identity trigger still forbids rebinding
-        `siteId`/`host`/`basePath`). `managed_default` resumes serving
-        immediately; `custom_domain` and `external` go back unverified with a
-        fresh `verificationToken` and stay out of runtime resolution until
-        verified again. Restoring an already active row returns `200`
-        idempotently without an extra event; a `released` row is terminal and
-        returns `409 ENTRYPOINT_RELEASED`. The response carries a new strong
-        ETag derived from `metadataVersion`.
+        `siteId`/`host`/`basePath`). `custom_domain` and `external` go back
+        unverified with a fresh `verificationToken` and stay out of runtime
+        resolution until verified again. Restoring an already active row
+        returns `200` idempotently without an extra event; a `released` row is
+        terminal and returns `409 ENTRYPOINT_RELEASED`. Since `0.75.0` a
+        `managed_default` row follows the Site slug instead of a lifecycle and
+        rejects restore with `409 ENTRYPOINT_MANAGED_DERIVED`. The response
+        carries a new strong ETag derived from `metadataVersion`.
       requestBody:
         required: true
         content:
@@ -7991,7 +7999,9 @@ paths:
         Only `revoked` rows can be released, and `confirmTarget` must equal the
         stored `host + basePath` exactly. Releasing an already released row
         returns `200` idempotently with the current strong ETag; an `active`
-        row returns `409 ENTRYPOINT_NOT_REVOKED`. Releasing clears verification,
+        row returns `409 ENTRYPOINT_NOT_REVOKED`; a `managed_default` row is
+        derived from the Site slug and returns `409 ENTRYPOINT_MANAGED_DERIVED`.
+        Releasing clears verification,
         primary status and the fresh `releasedAt` marks the terminal state. The
         response carries a new strong ETag derived from `metadataVersion`.
       requestBody:
@@ -8026,10 +8036,17 @@ paths:
       summary: Update a Site Organization-unique readable slug
       description: >-
         Project administrator or Site owner only; requires If-Match strong ETag
-        and is frozen on archive. Enforces Organization-wide slug uniqueness and
-        optionally provisions a new `managed_default` entrypoint while
-        irreversibly revoking the old `managed_default` entrypoint. Never
-        modifies historical Publications.
+        and is frozen on archive. Since `0.75.0` the slug rename is an in-place
+        platform address migration: `sites.slug` and the single
+        `managed_default` row's `(host, basePath)` are updated in one
+        transaction without revoking, inserting or restoring rows, and the old
+        address stops resolving within the runtime cache TTL. The rename is
+        rejected with `409 ENTRYPOINT_CONFLICT` when another non-released row
+        already holds the derived address (pick another slug or runtime) and
+        with `409 SITE_SLUG_EXISTS` on an Organization slug duplicate; the old
+        slug is released immediately and may be reused by another Site in the
+        same Organization. `syncDefaultEntrypoint` is retired: omit it or pass
+        `true`, `false` returns `422`. Never modifies historical Publications.
       parameters:
         - { $ref: "#/components/parameters/IfMatch" }
       requestBody:
@@ -8051,6 +8068,51 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/SiteSlugConflict" }
+        "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+  /sites/{siteId}/default-runtime:
+    parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    put:
+      tags: [Sites]
+      operationId: setSiteDefaultRuntime
+      summary: Bind or rebind the Site platform address to a SiteRuntime
+      description: >-
+        Project administrator or Site owner only; requires an exact If-Match
+        strong ETag on the Site and is frozen on archive. The runtime must
+        belong to the Site's Organization, be `active` and `managed_multi_site`.
+        When the Site has no `managed_default` row one is created from the
+        current slug (and becomes primary if the Site has no other primary);
+        otherwise the existing row's `runtimeId` and derived `(host, basePath)`
+        are updated in place, keeping the primary flag. The derived address is
+        globally unique across all non-released rows: a conflict returns
+        `409 ENTRYPOINT_CONFLICT` with no partial change. The renderer picks up
+        the new address via the usual invalidation push without a restart.
+      parameters:
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetSiteDefaultRuntime" }
+      responses:
+        "200":
+          description: Updated Site representation with the new defaultEntrypoint
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/SetSiteDefaultRuntimeConflict" }
         "412": { $ref: "#/components/responses/MetadataPreconditionFailed" }
         "422": { $ref: "#/components/responses/Invalid" }
         "428": { $ref: "#/components/responses/PreconditionRequired" }
@@ -8544,12 +8606,12 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/UnauthenticatedProblem" }
     SiteRuntimeConflict:
-      description: SiteRuntime state conflict; no mutation.
+      description: SiteRuntime state or derived-address conflict; no mutation.
       headers:
         Cache-Control: { $ref: "#/components/headers/CacheControl" }
       content:
         application/problem+json:
-          schema: { $ref: "#/components/schemas/DefaultRuntimeRequiredProblem" }
+          schema: { $ref: "#/components/schemas/SiteRuntimeConflictProblem" }
     SiteEntrypointCreateConflict:
       description: Archive, idempotency or domain-conflict rejection; no mutation.
       headers:
@@ -8603,6 +8665,16 @@ components:
           schema:
             {
               $ref: "#/components/schemas/SiteEntrypointReleaseConflictProblem",
+            }
+    SetSiteDefaultRuntimeConflict:
+      description: Archive or derived-address conflict rejection; no mutation.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+      content:
+        application/problem+json:
+          schema:
+            {
+              $ref: "#/components/schemas/SetSiteDefaultRuntimeConflictProblem",
             }
     SiteSlugConflict:
       description: Archive, duplicate Organization slug or entrypoint takeover conflict; no mutation.
@@ -12476,6 +12548,18 @@ components:
             "slug": { "$ref": "#/components/schemas/SiteSlug" },
             "primaryEntrypoint":
               {
+                "anyOf":
+                  [
+                    { "$ref": "#/components/schemas/SiteEntrypointSummary" },
+                    { "type": "null" },
+                  ],
+              },
+            "defaultEntrypoint":
+              {
+                "description":
+                  "Read-only derived platform address (the Site's single
+                  managed_default row); null when the Site has no usable
+                  managed runtime. Never an input field.",
                 "anyOf":
                   [
                     { "$ref": "#/components/schemas/SiteEntrypointSummary" },
@@ -16721,7 +16805,17 @@ components:
       required: [slug]
       properties:
         slug: { $ref: "#/components/schemas/SiteSlug" }
-        syncDefaultEntrypoint: { type: boolean }
+        syncDefaultEntrypoint:
+          type: boolean
+          description: >-
+            Retired since 0.75.0: the platform address always follows the slug
+            in place. Omit the field or send true; false is rejected with 422.
+    SetSiteDefaultRuntime:
+      type: object
+      additionalProperties: false
+      required: [runtimeId]
+      properties:
+        runtimeId: { $ref: "#/components/schemas/Id" }
     RuntimeEntrypointResolution:
       type: object
       additionalProperties: false
@@ -16766,6 +16860,10 @@ components:
         status: { type: integer, const: 409 }
         code: { type: string, const: DEFAULT_RUNTIME_REQUIRED }
         traceId: { $ref: "#/components/schemas/Id" }
+    SiteRuntimeConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/DefaultRuntimeRequiredProblem" }
+        - { $ref: "#/components/schemas/EntrypointConflictProblem" }
     EntrypointConflictProblem:
       type: object
       additionalProperties: false
@@ -16838,17 +16936,35 @@ components:
         status: { type: integer, const: 409 }
         code: { type: string, const: SITE_SLUG_EXISTS }
         traceId: { $ref: "#/components/schemas/Id" }
+    EntrypointManagedDerivedProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, traceId]
+      properties:
+        type:
+          type: string
+          const: "urn:docfabric:problem:entrypoint-managed-derived"
+        title:
+          {
+            type: string,
+            const: "Managed default entrypoint is derived from the Site slug",
+          }
+        status: { type: integer, const: 409 }
+        code: { type: string, const: ENTRYPOINT_MANAGED_DERIVED }
+        traceId: { $ref: "#/components/schemas/Id" }
     SiteEntrypointCreateConflictProblem:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/KeyReusedProblem" }
         - { $ref: "#/components/schemas/KeyPendingProblem" }
         - { $ref: "#/components/schemas/EntrypointConflictProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
     SiteEntrypointVerifyConflictProblem:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/EntrypointRevokedProblem" }
         - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
     SiteEntrypointPrimaryConflictProblem:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
@@ -16859,14 +16975,21 @@ components:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
     SiteEntrypointRestoreConflictProblem:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/EntrypointReleasedProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
     SiteEntrypointReleaseConflictProblem:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }
         - { $ref: "#/components/schemas/EntrypointNotRevokedProblem" }
+        - { $ref: "#/components/schemas/EntrypointManagedDerivedProblem" }
+    SetSiteDefaultRuntimeConflictProblem:
+      oneOf:
+        - { $ref: "#/components/schemas/ArchivedProblem" }
+        - { $ref: "#/components/schemas/EntrypointConflictProblem" }
     SiteSlugConflictProblem:
       oneOf:
         - { $ref: "#/components/schemas/ArchivedProblem" }

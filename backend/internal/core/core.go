@@ -650,6 +650,10 @@ func (a *API) UpdateSiteSlug(ctx context.Context, r coreapi.UpdateSiteSlugReques
 	return a.projectOperation(ctx, "site-slug-update", r.SiteId, r)
 }
 
+func (a *API) SetSiteDefaultRuntime(ctx context.Context, r coreapi.SetSiteDefaultRuntimeRequestObject) (coreapi.SetSiteDefaultRuntimeResponseObject, error) {
+	return a.projectOperation(ctx, "site-default-runtime-set", r.SiteId, r)
+}
+
 func (a *API) ResolveRuntimeEntrypoint(ctx context.Context, r coreapi.ResolveRuntimeEntrypointRequestObject) (coreapi.ResolveRuntimeEntrypointResponseObject, error) {
 	return a.resolveRuntimeEntrypoint(ctx, r)
 }

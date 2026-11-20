@@ -236,6 +236,14 @@ func siteEntrypointETag(dto coreapi.SiteEntrypoint, version string) string {
 }
 
 func loadPrimaryEntrypointSummary(ctx context.Context, tx pgx.Tx, siteID string) (*coreapi.SiteEntrypointSummary, error) {
+	return loadEntrypointSummary(ctx, tx, siteID, `e.state = 'active' AND e.is_primary = true`)
+}
+
+func loadDefaultEntrypointSummary(ctx context.Context, tx pgx.Tx, siteID string) (*coreapi.SiteEntrypointSummary, error) {
+	return loadEntrypointSummary(ctx, tx, siteID, `e.kind = 'managed_default' AND e.state = 'active' AND e.verified = true`)
+}
+
+func loadEntrypointSummary(ctx context.Context, tx pgx.Tx, siteID, condition string) (*coreapi.SiteEntrypointSummary, error) {
 	var summary coreapi.SiteEntrypointSummary
 	var scheme, kind string
 	var runtimeID, runtimeName, runtimeKind *string
@@ -244,7 +252,7 @@ func loadPrimaryEntrypointSummary(ctx context.Context, tx pgx.Tx, siteID string)
 		       e.runtime_id, r.name, r.kind
 		FROM site_entrypoints e
 		LEFT JOIN site_runtimes r ON r.id = e.runtime_id
-		WHERE e.site_id = $1 AND e.state = 'active' AND e.is_primary = true
+		WHERE e.site_id = $1 AND `+condition+`
 		LIMIT 1`, siteID).Scan(
 		&summary.EntrypointId, &scheme, &summary.Host, &summary.BasePath,
 		&kind, &summary.Verified, &runtimeID, &runtimeName, &runtimeKind,
@@ -453,6 +461,21 @@ func (s *projectSession) createSiteEntrypoint(siteID string) (*projectResponse, 
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
+	}
+
+	// A managed_default row is a derived projection of the Site slug, so
+	// creating one is only the first-ever binding; rebinding goes through
+	// setSiteDefaultRuntime.
+	if rawKind == "managed_default" {
+		var hasManaged bool
+		if err := s.tx.QueryRow(s.ctx, `
+			SELECT EXISTS(SELECT 1 FROM site_entrypoints
+			WHERE site_id = $1 AND kind = 'managed_default' AND state <> 'released')`, siteID).Scan(&hasManaged); err != nil {
+			return nil, err
+		}
+		if hasManaged {
+			return problem("ENTRYPOINT_MANAGED_DERIVED"), nil
+		}
 	}
 
 	var targetRuntime *siteRuntimeRow
@@ -686,6 +709,9 @@ func (a *API) verifySiteEntrypoint(ctx context.Context, r coreapi.VerifySiteEntr
 	if err != nil {
 		return nil, err
 	}
+	if entry.dto.Kind == coreapi.SiteEntrypointKindManagedDefault {
+		return problem("ENTRYPOINT_MANAGED_DERIVED"), nil
+	}
 	if entry.dto.State == coreapi.SiteEntrypointStateRevoked {
 		return problem("ENTRYPOINT_REVOKED"), nil
 	}
@@ -908,6 +934,9 @@ func (s *projectSession) revokeSiteEntrypoint(siteID, entrypointID string) (*pro
 	if err != nil {
 		return nil, err
 	}
+	if entry.dto.Kind == coreapi.SiteEntrypointKindManagedDefault {
+		return problem("ENTRYPOINT_MANAGED_DERIVED"), nil
+	}
 	if entry.dto.State == coreapi.SiteEntrypointStateRevoked {
 		return &projectResponse{status: 200, body: entry.dto}, nil
 	}
@@ -970,6 +999,9 @@ func (s *projectSession) restoreSiteEntrypoint(siteID, entrypointID string) (*pr
 	}
 	if err != nil {
 		return nil, err
+	}
+	if entry.dto.Kind == coreapi.SiteEntrypointKindManagedDefault {
+		return problem("ENTRYPOINT_MANAGED_DERIVED"), nil
 	}
 	if entry.dto.State == coreapi.SiteEntrypointStateActive {
 		return &projectResponse{status: 200, body: entry.dto, etag: siteEntrypointETag(entry.dto, entry.version)}, nil
@@ -1061,6 +1093,9 @@ func (s *projectSession) releaseSiteEntrypoint(siteID, entrypointID string) (*pr
 	if err != nil {
 		return nil, err
 	}
+	if entry.dto.Kind == coreapi.SiteEntrypointKindManagedDefault {
+		return problem("ENTRYPOINT_MANAGED_DERIVED"), nil
+	}
 	// Releasing frees the address for other Sites, so a mismatched typed target
 	// must never be treated as confirmation.
 	if confirmTarget != entry.dto.Host+entry.dto.BasePath {
@@ -1090,6 +1125,17 @@ func (s *projectSession) releaseSiteEntrypoint(siteID, entrypointID string) (*pr
 	return &projectResponse{status: 200, body: updated.dto, etag: siteEntrypointETag(updated.dto, updated.version)}, nil
 }
 
+// updateSiteSlug renames the Site and migrates the platform address in place
+// (ADR-053 addendum 2026-11-20): sites.slug and the single managed_default
+// row's (scheme, host, base_path) change in one transaction. No row is
+// revoked, inserted or restored; the row keeps its id, primary flag and
+// runtime binding. The old slug and address are released immediately and the
+// renderer drops them within its resolution cache TTL via the invalidation
+// push. Global preflight rejects an Organization slug duplicate with
+// SITE_SLUG_EXISTS and a derived address already held by any other
+// non-released row with ENTRYPOINT_CONFLICT. syncDefaultEntrypoint is retired:
+// the address always follows the slug, so the field may only be omitted or
+// true. A no-change rename keeps the strong ETag and emits no event.
 func (s *projectSession) updateSiteSlug(siteID string) (*projectResponse, error) {
 	project, reject, err := s.siteProject(siteID)
 	if reject != nil || err != nil {
@@ -1124,9 +1170,9 @@ func (s *projectSession) updateSiteSlug(siteID string) (*projectResponse, error)
 		!utf8.ValidString(nextSlug) || len(nextSlug) < 1 || len(nextSlug) > maxContentSlug || !contentSlugPattern.MatchString(nextSlug) {
 		return invalid("/slug"), nil
 	}
-	syncDefault := true
 	if rawSync, ok := body["syncDefaultEntrypoint"]; ok {
-		if string(rawSync) == "null" || json.Unmarshal(rawSync, &syncDefault) != nil {
+		var syncDefault bool
+		if string(rawSync) == "null" || json.Unmarshal(rawSync, &syncDefault) != nil || !syncDefault {
 			return invalid("/syncDefaultEntrypoint"), nil
 		}
 	}
@@ -1139,8 +1185,57 @@ func (s *projectSession) updateSiteSlug(siteID string) (*projectResponse, error)
 		return &projectResponse{status: 200, body: siteRow.site, etag: siteETag(siteRow)}, nil
 	}
 
-	// Capture existing invalidation targets before updating/revoking entrypoints.
-	s.scheduleSiteInvalidation(siteID, "site-slug-update")
+	var slugTaken bool
+	if err := s.tx.QueryRow(s.ctx, `
+		SELECT EXISTS(SELECT 1 FROM sites WHERE organization_id = $1 AND slug = $2 AND id <> $3)`,
+		p.OrganizationId, nextSlug, siteID).Scan(&slugTaken); err != nil {
+		return nil, err
+	}
+	if slugTaken {
+		return problem("SITE_SLUG_EXISTS"), nil
+	}
+
+	// The platform address is a projection of the bound runtime plus the slug,
+	// so the rename migrates the single managed_default row in place.
+	var managedID *string
+	var managedRuntimeID *string
+	if err := s.tx.QueryRow(s.ctx, `
+		SELECT id, runtime_id FROM site_entrypoints
+		WHERE site_id = $1 AND kind = 'managed_default' AND state <> 'released'
+		ORDER BY is_primary DESC, created_at ASC, id COLLATE "C" ASC
+		LIMIT 1 FOR UPDATE`, siteID).Scan(&managedID, &managedRuntimeID); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+
+	if managedID != nil {
+		rt, hasRT, err := s.managedDerivationRuntime(p.OrganizationId, managedRuntimeID)
+		if err != nil {
+			return nil, err
+		}
+		if hasRT {
+			dScheme, dHost, dBasePath, dErr := deriveManagedEntrypoint(rt, nextSlug)
+			if dErr != nil {
+				return invalid("/slug"), nil
+			}
+			var occupied bool
+			if err := s.tx.QueryRow(s.ctx, `
+				SELECT EXISTS(SELECT 1 FROM site_entrypoints
+				WHERE host = $1 AND base_path = $2 AND state <> 'released' AND id <> $3)`,
+				dHost, dBasePath, *managedID).Scan(&occupied); err != nil {
+				return nil, err
+			}
+			if occupied {
+				return problem("ENTRYPOINT_CONFLICT"), nil
+			}
+			if _, err := s.tx.Exec(s.ctx, `
+				UPDATE site_entrypoints
+				SET scheme = $2, host = $3, base_path = $4, metadata_version = $5
+				WHERE id = $1`,
+				*managedID, dScheme, dHost, dBasePath, randomSecretToken()); err != nil {
+				return nil, err
+			}
+		}
+	}
 
 	newSiteVersion := randomSecretToken()
 	if _, err := s.tx.Exec(s.ctx, `UPDATE sites SET slug = $2, metadata_version = $3 WHERE id = $1`,
@@ -1151,98 +1246,138 @@ func (s *projectSession) updateSiteSlug(siteID string) (*projectResponse, error)
 		return nil, err
 	}
 
-	if syncDefault {
-		type oldManaged struct {
-			id        string
-			runtimeID *string
-			isPrimary bool
+	reloaded, err := s.loadSite(siteID, p, false)
+	if err != nil {
+		return nil, err
+	}
+	s.scheduleSiteInvalidation(siteID, "site-slug-update")
+	return &projectResponse{status: 200, body: reloaded.site, etag: siteETag(reloaded)}, nil
+}
+
+// managedDerivationRuntime resolves the runtime a managed_default row derives
+// its address from: the bound runtime row first, else the Organization's
+// active default managed runtime.
+func (s *projectSession) managedDerivationRuntime(orgID string, boundRuntimeID *string) (siteRuntimeRow, bool, error) {
+	if boundRuntimeID != nil {
+		rt, err := scanSiteRuntime(s.tx.QueryRow(s.ctx, selectSiteRuntimeCols+`
+			WHERE r.organization_id = $1 AND r.id = $2 AND r.kind = 'managed_multi_site'`,
+			orgID, *boundRuntimeID))
+		if err == nil {
+			return rt, true, nil
 		}
-		var olds []oldManaged
-		rows, err := s.tx.Query(s.ctx, `
-			SELECT id, runtime_id, is_primary
-			FROM site_entrypoints
-			WHERE site_id = $1 AND kind = 'managed_default' AND state = 'active'
-			ORDER BY is_primary DESC, created_at ASC, id COLLATE "C" ASC
-			FOR UPDATE`, siteID)
-		if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return siteRuntimeRow{}, false, err
+		}
+	}
+	return loadActiveDefaultManagedRuntime(s.ctx, s.tx, orgID)
+}
+
+// setSiteDefaultRuntime binds or rebinds the Site's platform address to a
+// managed_multi_site runtime (ADR-053 addendum 2026-11-20). Without a
+// managed_default row one is created from the current slug (becoming primary
+// when the Site has no other primary); otherwise the existing row's
+// runtime_id and derived address are updated in place, keeping the primary
+// flag. The derived (host, base_path) is globally unique across non-released
+// rows; a conflict returns 409 with no partial change.
+func (s *projectSession) setSiteDefaultRuntime(siteID string) (*projectResponse, error) {
+	project, reject, err := s.siteProject(siteID)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	p, _, reject, err := s.loadProject(project, true)
+	if reject != nil || err != nil {
+		return reject, err
+	}
+	siteRow, err := s.loadSite(siteID, p, true)
+	if err != nil {
+		return nil, err
+	}
+	if !canManageSiteEntrypoints(string(p.Authorization.Role), s.principal, siteRow.site.OwnerUserId) {
+		return problem("FORBIDDEN"), nil
+	}
+	if p.Lifecycle == "archived" || siteRow.site.Lifecycle == "archived" {
+		return problem("ARCHIVED"), nil
+	}
+	if reject := s.siteCondition(siteETag(siteRow)); reject != nil {
+		return reject, nil
+	}
+
+	body := s.wire.body
+	if len(body) != 1 {
+		return invalid(""), nil
+	}
+	var runtimeID string
+	if string(body["runtimeId"]) == "null" || json.Unmarshal(body["runtimeId"], &runtimeID) != nil ||
+		!idPattern.MatchString(runtimeID) {
+		return invalid("/runtimeId"), nil
+	}
+
+	rt, err := scanSiteRuntime(s.tx.QueryRow(s.ctx, selectSiteRuntimeCols+`
+		WHERE r.organization_id = $1 AND r.id = $2 FOR UPDATE OF r`, p.OrganizationId, runtimeID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return invalid("/runtimeId"), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if rt.dto.State != coreapi.SiteRuntimeStateActive || rt.dto.Kind != coreapi.ManagedMultiSite {
+		return invalid("/runtimeId"), nil
+	}
+
+	slug := ""
+	if siteRow.site.Slug != nil {
+		slug = *siteRow.site.Slug
+	}
+	dScheme, dHost, dBasePath, dErr := deriveManagedEntrypoint(rt, slug)
+	if dErr != nil {
+		return invalid("/runtimeId"), nil
+	}
+
+	var managedID *string
+	if err := s.tx.QueryRow(s.ctx, `
+		SELECT id FROM site_entrypoints
+		WHERE site_id = $1 AND kind = 'managed_default' AND state <> 'released'
+		ORDER BY is_primary DESC, created_at ASC, id COLLATE "C" ASC
+		LIMIT 1 FOR UPDATE`, siteID).Scan(&managedID); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+
+	if managedID == nil {
+		var hasPrimary bool
+		if err := s.tx.QueryRow(s.ctx, `
+			SELECT EXISTS(SELECT 1 FROM site_entrypoints WHERE site_id = $1 AND state = 'active' AND is_primary = true)`,
+			siteID).Scan(&hasPrimary); err != nil {
 			return nil, err
 		}
-		for rows.Next() {
-			var o oldManaged
-			if err := rows.Scan(&o.id, &o.runtimeID, &o.isPrimary); err != nil {
-				rows.Close()
-				return nil, err
+		if _, err := s.tx.Exec(s.ctx, `
+			INSERT INTO site_entrypoints(
+				id, site_id, runtime_id, kind, scheme, host, base_path,
+				renderer_url, priority, verified, is_primary, state,
+				verified_at, metadata_version
+			) VALUES ($1, $2, $3, 'managed_default', $4, $5, $6, NULL, 0, true, $7, 'active', clock_timestamp(), $8)`,
+			newEntityID("ept"), siteID, runtimeID, dScheme, dHost, dBasePath, !hasPrimary, randomSecretToken()); err != nil {
+			if isUniqueViolation(err) {
+				return problem("ENTRYPOINT_CONFLICT"), nil
 			}
-			olds = append(olds, o)
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
 			return nil, err
 		}
-		rows.Close()
-
-		var wasPrimary bool
-		var preferredRuntimeID string
-		for _, o := range olds {
-			if o.isPrimary {
-				wasPrimary = true
-			}
-			if preferredRuntimeID == "" && o.runtimeID != nil {
-				preferredRuntimeID = *o.runtimeID
-			}
+	} else {
+		var occupied bool
+		if err := s.tx.QueryRow(s.ctx, `
+			SELECT EXISTS(SELECT 1 FROM site_entrypoints
+			WHERE host = $1 AND base_path = $2 AND state <> 'released' AND id <> $3)`,
+			dHost, dBasePath, *managedID).Scan(&occupied); err != nil {
+			return nil, err
 		}
-
-		var rt siteRuntimeRow
-		var hasRT bool
-		if preferredRuntimeID != "" {
-			candidate, err := scanSiteRuntime(s.tx.QueryRow(s.ctx, selectSiteRuntimeCols+`
-				WHERE r.organization_id = $1 AND r.id = $2 AND r.state = 'active' AND r.kind = 'managed_multi_site'`,
-				p.OrganizationId, preferredRuntimeID))
-			if err == nil {
-				rt, hasRT = candidate, true
-			} else if !errors.Is(err, pgx.ErrNoRows) {
-				return nil, err
-			}
+		if occupied {
+			return problem("ENTRYPOINT_CONFLICT"), nil
 		}
-		if !hasRT {
-			rt, hasRT, err = loadActiveDefaultManagedRuntime(s.ctx, s.tx, p.OrganizationId)
-			if err != nil {
-				return nil, err
-			}
-		}
-
-		if hasRT {
-			dScheme, dHost, dBasePath, err := deriveManagedEntrypoint(rt, nextSlug)
-			if err != nil {
-				return invalid("/slug"), nil
-			}
-			for _, o := range olds {
-				if _, err := s.tx.Exec(s.ctx, `
-					UPDATE site_entrypoints
-					SET state = 'revoked', is_primary = false, revoked_at = clock_timestamp(), metadata_version = $2
-					WHERE id = $1`, o.id, randomSecretToken()); err != nil {
-					return nil, err
-				}
-			}
-			var hasOtherPrimary bool
-			if err := s.tx.QueryRow(s.ctx, `
-				SELECT EXISTS(SELECT 1 FROM site_entrypoints WHERE site_id = $1 AND state = 'active' AND is_primary = true)`,
-				siteID).Scan(&hasOtherPrimary); err != nil {
-				return nil, err
-			}
-			makePrimary := wasPrimary || !hasOtherPrimary
-			if _, err := s.tx.Exec(s.ctx, `
-				INSERT INTO site_entrypoints(
-					id, site_id, runtime_id, kind, scheme, host, base_path,
-					renderer_url, priority, verified, is_primary, state,
-					verified_at, metadata_version
-				) VALUES ($1, $2, $3, 'managed_default', $4, $5, $6, NULL, 0, true, $7, 'active', clock_timestamp(), $8)`,
-				newEntityID("ept"), siteID, rt.dto.RuntimeId, dScheme, dHost, dBasePath, makePrimary, randomSecretToken()); err != nil {
-				if isUniqueViolation(err) {
-					return problem("ENTRYPOINT_CONFLICT"), nil
-				}
-				return nil, err
-			}
+		if _, err := s.tx.Exec(s.ctx, `
+			UPDATE site_entrypoints
+			SET runtime_id = $2, scheme = $3, host = $4, base_path = $5, metadata_version = $6
+			WHERE id = $1`,
+			*managedID, runtimeID, dScheme, dHost, dBasePath, randomSecretToken()); err != nil {
+			return nil, err
 		}
 	}
 
@@ -1250,6 +1385,6 @@ func (s *projectSession) updateSiteSlug(siteID string) (*projectResponse, error)
 	if err != nil {
 		return nil, err
 	}
-	s.scheduleSiteInvalidation(siteID, "site-slug-update")
+	s.scheduleSiteInvalidation(siteID, "site-default-runtime-set")
 	return &projectResponse{status: 200, body: reloaded.site, etag: siteETag(reloaded)}, nil
 }

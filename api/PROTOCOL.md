@@ -1,5 +1,18 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T030 — 平台默认地址派生语义（0.75.0）
+
+See [ADR-053 增补](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划) and [实施计划](../docs/plans/site-slug-derived-address-plan.md)。OpenAPI `0.75.0`（190 操作）把 `managed_default` 入口收敛为 `sites.slug` 的派生投影；`custom_domain`/`external` 的三态生命周期、验证底线与防接管规则完全不变：
+
+- 新增 `PUT /sites/{siteId}/default-runtime`（`setSiteDefaultRuntime`，body `{ "runtimeId": "rt_..." }` + 强 `If-Match`）。运行时必须属于站点所在组织、`active` 且 `managed_multi_site`，否则 422 `/runtimeId`。无 `managed_default` 行时按当前 slug 派生创建（无其他主入口时设主）；有行时原地更新 `runtimeId` 与派生地址并保持主入口标记。派生地址被任何非 `released` 行占用时整体 409 `ENTRYPOINT_CONFLICT`，无部分变更；成功后推送 `scheduleSiteInvalidation(siteId, "site-default-runtime-set")`，渲染器不重启。
+- `PATCH /sites/{siteId}/slug` 语义改为「地址跟随 slug 原地迁移」：同一事务更新 `sites.slug` 与 managed 行的 `(scheme, host, basePath)`，不撤销、不新建、不还原，行 id/主入口标记/运行时绑定不变。旧 slug 立即释放可复用；旧地址在解析缓存 TTL（2~5s）内失效。`syncDefaultEntrypoint` 退役：省略或 `true`，`false` 返回 422 `/syncDefaultEntrypoint`。slug 未变化时 no-op（保留强 ETag）。
+- 唯一性分层：`sites.slug` 组织内唯一（409 `SITE_SLUG_EXISTS`）；`(host, base_path)` 地址空间全局唯一（409 `ENTRYPOINT_CONFLICT`），同 host 同 slug（含跨组织共享 renderer host）一律拒绝，建议换 slug 或换运行时；不同 host 同名 slug 允许。每次地址写入先全局 preflight，数据库部分唯一索引兜底。
+- 新增问题码 `ENTRYPOINT_MANAGED_DERIVED`（409）：`revoke`/`restore`/`release`/`verify` 对 `managed_default` 行返回该码；已有 managed 行时 `createSiteEntrypoint(kind=managed_default)` 亦返回该码并指向 `setSiteDefaultRuntime`（首次绑定语义保留）。`set-primary` 对 managed 行照常可用；`primaryEntrypoint ?? defaultEntrypoint` 是分享链接回退顺序。
+- `updateOrganizationSiteRuntime` 在 `publicBaseUrl`/`routingMode` 变化时事务内级联重算该运行时下全部 managed 地址；任一冲突整体 409 回滚，无部分迁移。
+- `Site` 读模型新增只读 `defaultEntrypoint`（可为 null；未绑定运行时/无 managed 行时为 null），`primaryEntrypoint` 语义保持「显式主入口」。
+- 迁移 `0055`：放宽 `0045` identity 触发器（仅 managed 行允许改 `host`/`base_path`，`id`/`site_id`/`created_at` 仍不可变，租户行完全不可变，`DELETE` 仍拒绝）；每站至多一条 managed 行（部分唯一索引 `site_entrypoints_one_managed_default`）；managed 守卫要求 INSERT `active+verified`、UPDATE 不得迁出 `active` 或置 `verified=false`；存量按「派生一致行 → 主 managed 行 → 最近非 released 行」确定性收敛，多余行 `revoked → released` 归档、被归档主入口在站点无其他主入口时转移，无可用运行时站点保留 0 条；校正地址被租户入口或其他站点占用时迁移显式失败，不静默跳站。
+- 审计：平台地址变化走既有 `z_core_change`（`site-slug-update` / `site-default-runtime-set` / `site-runtime-update` 操作在 `sites` 与 `site_entrypoints` 行上的 update 事件，`mutationId` 相同、行 id 不变），不再产生 managed 的 revoke/insert 事件；历史 `Publication`、候选制品与已激活快照逐字节不变。
+
 ## P3-T027 — SiteEntrypoint release (0.74.0)
 
 See [ADR-053 addendum](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) and [entrypoint lifecycle Spec](../docs/design/site-entrypoint-lifecycle-spec.md). OpenAPI `0.74.0` additively adds `releaseSiteEntrypoint`:

@@ -55,6 +55,7 @@
     "0051_user_usernames.sql",
     "0052_site_runtimes_and_entrypoints.sql",
     "0053_site_entrypoint_restore.sql",
-    "0054_site_entrypoint_release.sql"
+    "0054_site_entrypoint_release.sql",
+    "0055_site_default_address_derivation.sql"
   ]
 }

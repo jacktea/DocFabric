@@ -5496,6 +5496,42 @@ func (s *Server) UpdateSiteSlug(ctx context.Context, request coreapi.UpdateSiteS
 	}
 	return nil, fmt.Errorf("unhandled fixture status %d for patch", e.Response.Status)
 }
+func (s *Server) SetSiteDefaultRuntime(ctx context.Context, request coreapi.SetSiteDefaultRuntimeRequestObject) (coreapi.SetSiteDefaultRuntimeResponseObject, error) {
+	e, err := prepare(ctx, "setSiteDefaultRuntime", request)
+	if err != nil {
+		return nil, err
+	}
+	switch e.Response.Status {
+	case 200:
+		var response coreapi.SetSiteDefaultRuntime200JSONResponse
+		return response, populate(&response, e)
+	case 400:
+		var response coreapi.SetSiteDefaultRuntime400ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 401:
+		var response coreapi.SetSiteDefaultRuntime401ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 403:
+		var response coreapi.SetSiteDefaultRuntime403ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 404:
+		var response coreapi.SetSiteDefaultRuntime404ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 409:
+		var response coreapi.SetSiteDefaultRuntime409ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 412:
+		var response coreapi.SetSiteDefaultRuntime412ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 422:
+		var response coreapi.SetSiteDefaultRuntime422ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	case 428:
+		var response coreapi.SetSiteDefaultRuntime428ApplicationProblemPlusJSONResponse
+		return response, populate(&response, e)
+	}
+	return nil, fmt.Errorf("unhandled fixture status %d for put", e.Response.Status)
+}
 func (s *Server) ResolveRuntimeEntrypoint(ctx context.Context, request coreapi.ResolveRuntimeEntrypointRequestObject) (coreapi.ResolveRuntimeEntrypointResponseObject, error) {
 	e, err := prepare(ctx, "resolveRuntimeEntrypoint", request)
 	if err != nil {

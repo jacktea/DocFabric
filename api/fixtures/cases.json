@@ -16104,6 +16104,110 @@
       "expect": "invalid"
     },
     {
+      "id": "setSiteDefaultRuntime-request",
+      "operationId": "setSiteDefaultRuntime",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ver-1\""
+        },
+        "body": {
+          "runtimeId": "rt_0123456789abcdef"
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "setSiteDefaultRuntime-response",
+      "operationId": "setSiteDefaultRuntime",
+      "direction": "response",
+      "status": 200,
+      "input": {
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "etag": "\"site-ver-3\""
+        },
+        "body": {
+          "siteId": "site-1",
+          "projectId": "project-1",
+          "ownerUserId": "user-1",
+          "ownerDisplayName": "Site Owner",
+          "lifecycle": "active",
+          "servingState": "serving",
+          "currentPublicationId": "pub-1",
+          "currentSnapshotNo": 1,
+          "slug": "help-center",
+          "primaryEntrypoint": {
+            "entrypointId": "ept_0123456789abcdef",
+            "url": "https://docs.example.test/s/help-center",
+            "scheme": "https",
+            "host": "docs.example.test",
+            "basePath": "/s/help-center",
+            "kind": "managed_default",
+            "runtimeId": "rt_0123456789abcdef",
+            "runtimeName": "Default Multi-Site Renderer",
+            "runtimeKind": "managed_multi_site",
+            "verified": true
+          },
+          "servingReady": true,
+          "draft": {
+            "name": "Help Center",
+            "description": "Product documentation",
+            "basePath": "/",
+            "canonicalUrl": "",
+            "defaultLocale": "en-US",
+            "enabledLocales": ["en-US"],
+            "missingLocalePolicy": "hide",
+            "fallbackLocale": null,
+            "productVersionId": null,
+            "accessMode": "public",
+            "themePreset": "help-center"
+          },
+          "authorization": {
+            "principalId": "user-1",
+            "organizationId": "org-1",
+            "projectId": "project-1",
+            "role": "administrator",
+            "spaceId": null
+          },
+          "defaultEntrypoint": {
+            "entrypointId": "ept_0123456789abcdef",
+            "url": "https://docs.example.test/s/help-center",
+            "scheme": "https",
+            "host": "docs.example.test",
+            "basePath": "/s/help-center",
+            "kind": "managed_default",
+            "runtimeId": "rt_0123456789abcdef",
+            "runtimeName": "Default Multi-Site Renderer",
+            "runtimeKind": "managed_multi_site",
+            "verified": true
+          }
+        }
+      },
+      "expect": "valid"
+    },
+    {
+      "id": "setSiteDefaultRuntime-empty-runtime",
+      "operationId": "setSiteDefaultRuntime",
+      "direction": "request",
+      "input": {
+        "path": {
+          "siteId": "site-1"
+        },
+        "headers": {
+          "if-match": "\"site-ver-1\""
+        },
+        "body": {
+          "runtimeId": ""
+        }
+      },
+      "expect": "invalid"
+    },
+    {
       "id": "resolveRuntimeEntrypoint-missing-query",
       "operationId": "resolveRuntimeEntrypoint",
       "direction": "request",

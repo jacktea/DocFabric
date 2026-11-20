@@ -2208,26 +2208,7 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
         /Site entrypoints are retained/,
       ],
       [
-        `UPDATE site_entrypoints SET host='hijack.org1.test' WHERE id='ept_a1'`,
-        /Site entrypoint identity is immutable/,
-      ],
-    ])) {
-      assert.match(query(db, sql, false), err);
-    }
-    query(
-      db,
-      `UPDATE site_entrypoints SET state='revoked',revoked_at=clock_timestamp(),metadata_version='em_rev' WHERE id='ept_a1';`,
-    );
-    assert.equal(
-      query(db, `SELECT is_primary FROM site_entrypoints WHERE id='ept_a1';`),
-      "f",
-    );
-    // P3-T026: a revoked entrypoint is restorable inside the same Site, but the
-    // 0045 identity trigger still forbids rebinding site/host/basePath, and a
-    // non-managed restore must come back unverified (0053 fallback).
-    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
-      [
-        `UPDATE site_entrypoints SET site_id='site_org2' WHERE id='ept_a1'`,
+        `UPDATE site_entrypoints SET host='hijack.org1.test' WHERE id='ept_a2'`,
         /Site entrypoint identity is immutable/,
       ],
       [
@@ -2237,37 +2218,88 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     ])) {
       assert.match(query(db, sql, false), err);
     }
-    query(
-      db,
-      `UPDATE site_entrypoints SET state='active',revoked_at=NULL,metadata_version='em_rev2' WHERE id='ept_a1';`,
-    );
-    assert.equal(
-      query(
-        db,
-        `SELECT state || '/' || verified::text FROM site_entrypoints WHERE id='ept_a1';`,
-      ),
-      "active/true",
-    );
-    query(
-      db,
-      `UPDATE site_entrypoints SET verified=true,verified_at=clock_timestamp(),state='revoked',revoked_at=clock_timestamp(),metadata_version='em_rev3' WHERE id='ept_a2';`,
-    );
+    // P3-T030: managed_default is a derived projection of the Site slug — at
+    // most one non-released row per Site (0055 partial unique index), always
+    // created active+verified and never allowed to leave active or drop
+    // verification; (host, base_path) move in place while tenant rows stay
+    // address-immutable.
     assert.match(
       query(
         db,
-        `UPDATE site_entrypoints SET state='active',revoked_at=NULL WHERE id='ept_a2'`,
-        false,
+        `SELECT indexdef FROM pg_indexes WHERE indexname='site_entrypoints_one_managed_default'`,
       ),
-      /Restored site entrypoint must be re-verified/,
+      /WHERE \(\(kind = 'managed_default'::text\) AND \(state <> 'released'::text\)\)/,
     );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `INSERT INTO site_entrypoints(id,site_id,runtime_id,kind,scheme,host,base_path,verified,is_primary,verified_at,metadata_version) VALUES ('ept_dup_managed','site_org1_slug','rt_org1_def','managed_default','https','moved.org1.test','/s/other-slug',true,false,clock_timestamp(),'em_dupm')`,
+        /site_entrypoints_one_managed_default/,
+      ],
+      [
+        `INSERT INTO site_entrypoints(id,site_id,runtime_id,kind,scheme,host,base_path,verified,is_primary,verified_at,metadata_version) VALUES ('ept_managed_unverified','site_org2','rt_org2_def','managed_default','https','unverified.org2.test','',false,false,NULL,'em_mu')`,
+        /Managed default entrypoint must be created active and verified/,
+      ],
+      [
+        `INSERT INTO site_entrypoints(id,site_id,runtime_id,kind,scheme,host,base_path,state,revoked_at,verified,is_primary,verified_at,metadata_version) VALUES ('ept_managed_revoked','site_org2','rt_org2_def','managed_default','https','revoked.org2.test','','revoked',clock_timestamp(),true,false,clock_timestamp(),'em_mr')`,
+        /Managed default entrypoint must be created active and verified/,
+      ],
+      [
+        `UPDATE site_entrypoints SET state='revoked',revoked_at=clock_timestamp() WHERE id='ept_a1'`,
+        /Managed default entrypoint stays active and verified/,
+      ],
+      [
+        `UPDATE site_entrypoints SET verified=false,verified_at=NULL WHERE id='ept_a1'`,
+        /Managed default entrypoint stays active and verified/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
     query(
       db,
-      `UPDATE site_entrypoints SET state='active',revoked_at=NULL,verified=false,verified_at=NULL,metadata_version='em_rev4' WHERE id='ept_a2';`,
+      `UPDATE site_entrypoints SET host='moved.org1.test', base_path='/s/moved-slug', metadata_version='em_moved' WHERE id='ept_a1';`,
     );
     assert.equal(
       query(
         db,
-        `SELECT state || '/' || verified::text FROM site_entrypoints WHERE id='ept_a2';`,
+        `SELECT host || base_path || state FROM site_entrypoints WHERE id='ept_a1';`,
+      ),
+      "moved.org1.test/s/moved-slugactive",
+    );
+    // P3-T026/P3-T027 lifecycle is tenant-only now: a revoked custom_domain is
+    // restorable inside the same Site, comes back unverified, and can be
+    // terminally released to free its address.
+    query(
+      db,
+      `INSERT INTO site_entrypoints(id,site_id,runtime_id,kind,scheme,host,base_path,verified,is_primary,verified_at,metadata_version) VALUES ('ept_t1','site_org1_slug','rt_org1_def','custom_domain','https','lifecycle.org1.test','',true,false,clock_timestamp(),'em_t1');`,
+    );
+    query(
+      db,
+      `UPDATE site_entrypoints SET state='revoked',revoked_at=clock_timestamp(),metadata_version='em_rev' WHERE id='ept_t1';`,
+    );
+    assert.equal(
+      query(db, `SELECT is_primary FROM site_entrypoints WHERE id='ept_t1';`),
+      "f",
+    );
+    for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
+      [
+        `UPDATE site_entrypoints SET site_id='site_org2' WHERE id='ept_t1'`,
+        /Site entrypoint identity is immutable/,
+      ],
+      [
+        `UPDATE site_entrypoints SET state='active',revoked_at=NULL WHERE id='ept_t1'`,
+        /Restored site entrypoint must be re-verified/,
+      ],
+    ])) {
+      assert.match(query(db, sql, false), err);
+    }
+    query(
+      db,
+      `UPDATE site_entrypoints SET state='active',revoked_at=NULL,verified=false,verified_at=NULL,metadata_version='em_rev4' WHERE id='ept_t1';`,
+    );
+    assert.equal(
+      query(
+        db,
+        `SELECT state || '/' || verified::text FROM site_entrypoints WHERE id='ept_t1';`,
       ),
       "active/false",
     );
@@ -2290,7 +2322,7 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     );
     for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
       [
-        `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL,verified=false,verified_at=NULL,verification_token=NULL WHERE id='ept_a1'`,
+        `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL,verified=false,verified_at=NULL,verification_token=NULL WHERE id='ept_t1'`,
         /Site entrypoint can only be released from revoked/,
       ],
       [
@@ -2306,38 +2338,38 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     }
     query(
       db,
-      `UPDATE site_entrypoints SET state='revoked',revoked_at=clock_timestamp() WHERE id='ept_a1';`,
+      `UPDATE site_entrypoints SET verified=true,verified_at=clock_timestamp(),state='revoked',revoked_at=clock_timestamp() WHERE id='ept_t1';`,
     );
     assert.match(
       query(
         db,
-        `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL WHERE id='ept_a1'`,
+        `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL WHERE id='ept_t1'`,
         false,
       ),
       /Released site entrypoint must be unverified/,
     );
     query(
       db,
-      `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL,verified=false,verified_at=NULL,verification_token=NULL,metadata_version='em_released' WHERE id='ept_a1';`,
+      `UPDATE site_entrypoints SET state='released',released_at=clock_timestamp(),revoked_at=NULL,verified=false,verified_at=NULL,verification_token=NULL,metadata_version='em_released' WHERE id='ept_t1';`,
     );
     assert.equal(
       query(
         db,
-        `SELECT state || '/' || verified::text || '/' || (released_at IS NOT NULL)::text || '/' || (revoked_at IS NOT NULL)::text FROM site_entrypoints WHERE id='ept_a1';`,
+        `SELECT state || '/' || verified::text || '/' || (released_at IS NOT NULL)::text || '/' || (revoked_at IS NOT NULL)::text FROM site_entrypoints WHERE id='ept_t1';`,
       ),
       "released/false/true/false",
     );
     for (const [sql, err] of /** @type {[string, RegExp][]} */ ([
       [
-        `UPDATE site_entrypoints SET state='active',released_at=NULL WHERE id='ept_a1'`,
+        `UPDATE site_entrypoints SET state='active',released_at=NULL WHERE id='ept_t1'`,
         /Released site entrypoint is terminal/,
       ],
       [
-        `UPDATE site_entrypoints SET state='revoked',released_at=NULL,revoked_at=clock_timestamp() WHERE id='ept_a1'`,
+        `UPDATE site_entrypoints SET state='revoked',released_at=NULL,revoked_at=clock_timestamp() WHERE id='ept_t1'`,
         /Released site entrypoint is terminal/,
       ],
       [
-        `DELETE FROM site_entrypoints WHERE id='ept_a1'`,
+        `DELETE FROM site_entrypoints WHERE id='ept_t1'`,
         /Site entrypoints are retained/,
       ],
     ])) {
@@ -2345,7 +2377,7 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     }
     query(
       db,
-      `INSERT INTO site_entrypoints(id,site_id,kind,scheme,host,base_path,verified,is_primary,state,verified_at,metadata_version) VALUES ('ept_after_release','site_org2','custom_domain','https','docs.org1.test','/s/shared-slug',true,false,'active',clock_timestamp(),'em7');`,
+      `INSERT INTO site_entrypoints(id,site_id,kind,scheme,host,base_path,verified,is_primary,state,verified_at,metadata_version) VALUES ('ept_after_release','site_org2','custom_domain','https','lifecycle.org1.test','',true,false,'active',clock_timestamp(),'em7');`,
     );
     assert.equal(
       query(
@@ -2357,14 +2389,14 @@ INSERT INTO api_definition_revisions(api_definition_id,revision_no,api_version,o
     assert.match(
       query(
         db,
-        `INSERT INTO site_entrypoints(id,site_id,kind,scheme,host,base_path,verified,is_primary,verified_at,metadata_version) VALUES ('ept_dup_after_release','site_org1_slug','custom_domain','https','docs.org1.test','/s/shared-slug',false,false,NULL,'em8')`,
+        `INSERT INTO site_entrypoints(id,site_id,kind,scheme,host,base_path,verified,is_primary,verified_at,metadata_version) VALUES ('ept_dup_after_release','site_org1_slug','custom_domain','https','lifecycle.org1.test','',false,false,NULL,'em8')`,
         false,
       ),
       /site_entrypoints_host_base_path_unreleased/,
     );
 
     console.log(
-      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, same-Site SiteEntrypoint restore with forced re-verification for non-managed kinds, terminal released state with a partial unreleased uniqueness index and reachable released addresses.`,
+      `PASS (${db}): ownership/membership/primary, variant uniqueness, monotonic revision/asset-version allocation, immutable document/asset/snippet history, asset basis rotation and Project immutability, one-way snippet approval, exact state targets, working-copy optimistic concurrency, search metric surface isolation and generated zero-result, FAQ identity/exact-revision/append-only-decision/archive freezes, FAQ category name/identity/archive and same-Project membership guards, API definition slug/identity/archive/Project freezes and monotonic immutable definition revisions, tenant-only SiteEntrypoint restore with forced re-verification, terminal released state with a partial unreleased uniqueness index and reachable released addresses, and the 0055 managed_default one-per-Site/always-active-verified/in-place-address rules.`,
     );
   }
   console.log(

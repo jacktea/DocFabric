@@ -39,7 +39,19 @@ const selectSite = `SELECT id,project_id,owner_user_id,
    'runtimeName', r.name,
    'runtimeKind', r.kind,
    'verified', e.verified
- ) FROM site_entrypoints e LEFT JOIN site_runtimes r ON r.id=e.runtime_id WHERE e.site_id=sites.id AND e.state='active' AND e.is_primary=true LIMIT 1)
+ ) FROM site_entrypoints e LEFT JOIN site_runtimes r ON r.id=e.runtime_id WHERE e.site_id=sites.id AND e.state='active' AND e.is_primary=true LIMIT 1),
+ (SELECT jsonb_build_object(
+   'entrypointId', e.id,
+   'url', e.scheme || '://' || e.host || e.base_path,
+   'scheme', e.scheme,
+   'host', e.host,
+   'basePath', e.base_path,
+   'kind', e.kind,
+   'runtimeId', e.runtime_id,
+   'runtimeName', r.name,
+   'runtimeKind', r.kind,
+   'verified', e.verified
+ ) FROM site_entrypoints e LEFT JOIN site_runtimes r ON r.id=e.runtime_id WHERE e.site_id=sites.id AND e.kind='managed_default' AND e.state='active' AND e.verified=true LIMIT 1)
  FROM sites`
 
 var sitePathPattern = regexp.MustCompile(`^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]*$`)
@@ -54,7 +66,8 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 	var serving string
 	var slug string
 	var primaryEntrypointJSON []byte
-	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &ownerDisplayName, &r.site.Lifecycle, &serving, &publication, &snapshotNo, &draft, &r.version, &slug, &primaryEntrypointJSON)
+	var defaultEntrypointJSON []byte
+	err := row.Scan(&r.site.SiteId, &r.site.ProjectId, &r.site.OwnerUserId, &ownerDisplayName, &r.site.Lifecycle, &serving, &publication, &snapshotNo, &draft, &r.version, &slug, &primaryEntrypointJSON, &defaultEntrypointJSON)
 	if err != nil {
 		return r, err
 	}
@@ -81,6 +94,16 @@ func scanSite(row pgx.Row, p coreapi.Project) (siteRow, error) {
 		}
 		r.site.PrimaryEntrypoint = nullable.NewNullableWithValue(summary)
 		hasVerifiedPrimary = summary.Verified
+	}
+	// The platform address is a read-only derived projection; share links fall
+	// back to it when no explicit primary entrypoint exists.
+	r.site.DefaultEntrypoint = nullable.NewNullNullable[coreapi.SiteEntrypointSummary]()
+	if len(defaultEntrypointJSON) > 0 && string(defaultEntrypointJSON) != "null" {
+		var summary coreapi.SiteEntrypointSummary
+		if err = json.Unmarshal(defaultEntrypointJSON, &summary); err != nil {
+			return r, err
+		}
+		r.site.DefaultEntrypoint = nullable.NewNullableWithValue(summary)
 	}
 	servingReady := serving == "serving" && publication != nil && *publication != "" && hasVerifiedPrimary
 	r.site.ServingReady = &servingReady
@@ -269,6 +292,12 @@ func (s *projectSession) createSite(project string) (*projectResponse, error) {
 			original.PrimaryEntrypoint = nullable.NewNullNullable[coreapi.SiteEntrypointSummary]()
 			if summary, e := loadPrimaryEntrypointSummary(s.ctx, s.tx, original.SiteId); e == nil && summary != nil {
 				original.PrimaryEntrypoint = nullable.NewNullableWithValue(*summary)
+			}
+		}
+		if !original.DefaultEntrypoint.IsSpecified() {
+			original.DefaultEntrypoint = nullable.NewNullNullable[coreapi.SiteEntrypointSummary]()
+			if summary, e := loadDefaultEntrypointSummary(s.ctx, s.tx, original.SiteId); e == nil && summary != nil {
+				original.DefaultEntrypoint = nullable.NewNullableWithValue(*summary)
 			}
 		}
 		if original.ServingReady == nil {

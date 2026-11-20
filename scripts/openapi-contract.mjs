@@ -351,6 +351,7 @@ export const routes = {
     "post",
   ],
   updateSiteSlug: ["/sites/{siteId}/slug", "patch"],
+  setSiteDefaultRuntime: ["/sites/{siteId}/default-runtime", "put"],
   resolveRuntimeEntrypoint: ["/internal/runtime/resolve", "get"],
   loginWithPassword: ["/auth/login", "post"],
   selectLoginOrganization: ["/auth/login/organization", "post"],

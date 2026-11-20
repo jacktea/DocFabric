@@ -363,6 +363,7 @@ export function checkResponseSemantics(operation, status, input) {
         "archiveSnippet",
         "updateOrganizationSiteRuntime",
         "updateSiteSlug",
+        "setSiteDefaultRuntime",
       ].includes(operation),
       "metadata conflict on wrong operation",
     );
@@ -565,6 +566,7 @@ export function validateExchange(api, exchange, validator = compileAPI(api)) {
         "restoreSiteEntrypoint",
         "releaseSiteEntrypoint",
         "updateSiteSlug",
+        "setSiteDefaultRuntime",
       ].includes(operationId) &&
       body.siteId !== request.path?.siteId
     )

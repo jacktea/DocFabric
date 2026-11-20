@@ -1936,6 +1936,66 @@ func (e EntrypointConflictProblemType) Valid() bool {
 	}
 }
 
+// Defines values for EntrypointManagedDerivedProblemCode.
+const (
+	ENTRYPOINTMANAGEDDERIVED EntrypointManagedDerivedProblemCode = "ENTRYPOINT_MANAGED_DERIVED"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointManagedDerivedProblemCode enum.
+func (e EntrypointManagedDerivedProblemCode) Valid() bool {
+	switch e {
+	case ENTRYPOINTMANAGEDDERIVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointManagedDerivedProblemStatus.
+const (
+	EntrypointManagedDerivedProblemStatusN409 EntrypointManagedDerivedProblemStatus = 409
+)
+
+// Valid indicates whether the value is a known member of the EntrypointManagedDerivedProblemStatus enum.
+func (e EntrypointManagedDerivedProblemStatus) Valid() bool {
+	switch e {
+	case EntrypointManagedDerivedProblemStatusN409:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointManagedDerivedProblemTitle.
+const (
+	ManagedDefaultEntrypointIsDerivedFromTheSiteSlug EntrypointManagedDerivedProblemTitle = "Managed default entrypoint is derived from the Site slug"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointManagedDerivedProblemTitle enum.
+func (e EntrypointManagedDerivedProblemTitle) Valid() bool {
+	switch e {
+	case ManagedDefaultEntrypointIsDerivedFromTheSiteSlug:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EntrypointManagedDerivedProblemType.
+const (
+	UrnDocfabricProblemEntrypointManagedDerived EntrypointManagedDerivedProblemType = "urn:docfabric:problem:entrypoint-managed-derived"
+)
+
+// Valid indicates whether the value is a known member of the EntrypointManagedDerivedProblemType enum.
+func (e EntrypointManagedDerivedProblemType) Valid() bool {
+	switch e {
+	case UrnDocfabricProblemEntrypointManagedDerived:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EntrypointNotRevokedProblemCode.
 const (
 	ENTRYPOINTNOTREVOKED EntrypointNotRevokedProblemCode = "ENTRYPOINT_NOT_REVOKED"
@@ -7413,6 +7473,27 @@ type EntrypointConflictProblemTitle string
 // EntrypointConflictProblemType defines model for EntrypointConflictProblem.Type.
 type EntrypointConflictProblemType string
 
+// EntrypointManagedDerivedProblem defines model for EntrypointManagedDerivedProblem.
+type EntrypointManagedDerivedProblem struct {
+	Code    EntrypointManagedDerivedProblemCode   `json:"code"`
+	Status  EntrypointManagedDerivedProblemStatus `json:"status"`
+	Title   EntrypointManagedDerivedProblemTitle  `json:"title"`
+	TraceId Id                                    `json:"traceId"`
+	Type    EntrypointManagedDerivedProblemType   `json:"type"`
+}
+
+// EntrypointManagedDerivedProblemCode defines model for EntrypointManagedDerivedProblem.Code.
+type EntrypointManagedDerivedProblemCode string
+
+// EntrypointManagedDerivedProblemStatus defines model for EntrypointManagedDerivedProblem.Status.
+type EntrypointManagedDerivedProblemStatus int
+
+// EntrypointManagedDerivedProblemTitle defines model for EntrypointManagedDerivedProblem.Title.
+type EntrypointManagedDerivedProblemTitle string
+
+// EntrypointManagedDerivedProblemType defines model for EntrypointManagedDerivedProblem.Type.
+type EntrypointManagedDerivedProblemType string
+
 // EntrypointNotRevokedProblem defines model for EntrypointNotRevokedProblem.
 type EntrypointNotRevokedProblem struct {
 	Code    EntrypointNotRevokedProblemCode   `json:"code"`
@@ -10434,22 +10515,35 @@ type SelectLoginOrganizationRequest struct {
 // ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 type ServingState string
 
+// SetSiteDefaultRuntime defines model for SetSiteDefaultRuntime.
+type SetSiteDefaultRuntime struct {
+	RuntimeId Id `json:"runtimeId"`
+}
+
+// SetSiteDefaultRuntimeConflictProblem defines model for SetSiteDefaultRuntimeConflictProblem.
+type SetSiteDefaultRuntimeConflictProblem struct {
+	union json.RawMessage
+}
+
 // Sha256 Lowercase hex SHA-256 of the exact stored bytes
 type Sha256 = string
 
 // Site defines model for Site.
 type Site struct {
 	// Authorization Server-derived effective scope context, never accepted in write requests. Four default roles; role label alone is not an action grant. Project/Space inheritance and Document exceptions must be resolved by the server. Collection has no ACL. Detailed permission matrix is Phase 1.
-	Authorization        AuthorizationContext                     `json:"authorization"`
-	CurrentPublicationId nullable.Nullable[NullableId]            `json:"currentPublicationId"`
-	CurrentSnapshotNo    nullable.Nullable[int]                   `json:"currentSnapshotNo,omitempty"`
-	Draft                SiteDraft                                `json:"draft"`
-	Lifecycle            Lifecycle                                `json:"lifecycle"`
-	OwnerDisplayName     nullable.Nullable[string]                `json:"ownerDisplayName,omitempty"`
-	OwnerUserId          Id                                       `json:"ownerUserId"`
-	PrimaryEntrypoint    nullable.Nullable[SiteEntrypointSummary] `json:"primaryEntrypoint,omitempty"`
-	ProjectId            Id                                       `json:"projectId"`
-	ServingReady         *bool                                    `json:"servingReady,omitempty"`
+	Authorization        AuthorizationContext          `json:"authorization"`
+	CurrentPublicationId nullable.Nullable[NullableId] `json:"currentPublicationId"`
+	CurrentSnapshotNo    nullable.Nullable[int]        `json:"currentSnapshotNo,omitempty"`
+
+	// DefaultEntrypoint Read-only derived platform address (the Site's single managed_default row); null when the Site has no usable managed runtime. Never an input field.
+	DefaultEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"defaultEntrypoint,omitempty"`
+	Draft             SiteDraft                                `json:"draft"`
+	Lifecycle         Lifecycle                                `json:"lifecycle"`
+	OwnerDisplayName  nullable.Nullable[string]                `json:"ownerDisplayName,omitempty"`
+	OwnerUserId       Id                                       `json:"ownerUserId"`
+	PrimaryEntrypoint nullable.Nullable[SiteEntrypointSummary] `json:"primaryEntrypoint,omitempty"`
+	ProjectId         Id                                       `json:"projectId"`
+	ServingReady      *bool                                    `json:"servingReady,omitempty"`
 
 	// ServingState Public-serving gate, independent of lifecycle archive. Only the explicit deactivateSite command moves it to deactivated; the anonymous public reads answer the same 404 as an unknown Site while deactivated.
 	ServingState ServingState `json:"servingState"`
@@ -10761,6 +10855,11 @@ type SiteRuntime struct {
 	SiteCount      int                            `json:"siteCount"`
 	State          SiteRuntimeState               `json:"state"`
 	UpdatedAt      time.Time                      `json:"updatedAt"`
+}
+
+// SiteRuntimeConflictProblem defines model for SiteRuntimeConflictProblem.
+type SiteRuntimeConflictProblem struct {
+	union json.RawMessage
 }
 
 // SiteRuntimeHealthResult defines model for SiteRuntimeHealthResult.
@@ -11412,8 +11511,10 @@ type UpdateSiteRuntime struct {
 
 // UpdateSiteSlug defines model for UpdateSiteSlug.
 type UpdateSiteSlug struct {
-	Slug                  SiteSlug `json:"slug"`
-	SyncDefaultEntrypoint *bool    `json:"syncDefaultEntrypoint,omitempty"`
+	Slug SiteSlug `json:"slug"`
+
+	// SyncDefaultEntrypoint Retired since 0.75.0: the platform address always follows the slug in place. Omit the field or send true; false is rejected with 422.
+	SyncDefaultEntrypoint *bool `json:"syncDefaultEntrypoint,omitempty"`
 }
 
 // UpdateSpace Space-owned settings only. Omitted fields are retained; null clears the language override or either maintainer. Slug, owner Project, identity and permission inputs are immutable. Lifecycle changes use the explicit archive command. An identical update keeps its ETag and emits no change event.
@@ -11644,6 +11745,9 @@ type RendererUnauthenticated = UnauthenticatedProblem
 // RevisionRejected defines model for RevisionRejected.
 type RevisionRejected = RevisionProblem
 
+// SetSiteDefaultRuntimeConflict defines model for SetSiteDefaultRuntimeConflict.
+type SetSiteDefaultRuntimeConflict = SetSiteDefaultRuntimeConflictProblem
+
 // SiteEntrypointCreateConflict defines model for SiteEntrypointCreateConflict.
 type SiteEntrypointCreateConflict = SiteEntrypointCreateConflictProblem
 
@@ -11663,7 +11767,7 @@ type SiteEntrypointRevokeConflict = SiteEntrypointRevokeConflictProblem
 type SiteEntrypointVerifyConflict = SiteEntrypointVerifyConflictProblem
 
 // SiteRuntimeConflict defines model for SiteRuntimeConflict.
-type SiteRuntimeConflict = DefaultRuntimeRequiredProblem
+type SiteRuntimeConflict = SiteRuntimeConflictProblem
 
 // SiteSlugConflict defines model for SiteSlugConflict.
 type SiteSlugConflict = SiteSlugConflictProblem
@@ -12502,6 +12606,12 @@ type DeactivateSiteParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
 
+// SetSiteDefaultRuntimeParams defines parameters for SetSiteDefaultRuntime.
+type SetSiteDefaultRuntimeParams struct {
+	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
+	IfMatch IfMatch `json:"If-Match"`
+}
+
 // SaveSiteDraftParams defines parameters for SaveSiteDraft.
 type SaveSiteDraftParams struct {
 	// IfMatch One strong ETag from the same target representation. No wildcard, weak tag or list. Missing is 428; false is 412.
@@ -12897,6 +13007,9 @@ type RollbackSitePublicationJSONRequestBody = ConfirmRollback
 
 // DeactivateSiteJSONRequestBody defines body for DeactivateSite for application/json ContentType.
 type DeactivateSiteJSONRequestBody = ConfirmDeactivation
+
+// SetSiteDefaultRuntimeJSONRequestBody defines body for SetSiteDefaultRuntime for application/json ContentType.
+type SetSiteDefaultRuntimeJSONRequestBody = SetSiteDefaultRuntime
 
 // SaveSiteDraftJSONRequestBody defines body for SaveSiteDraft for application/json ContentType.
 type SaveSiteDraftJSONRequestBody = SiteDraft
@@ -16086,6 +16199,68 @@ func (t *RevisionProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsArchivedProblem returns the union data inside the SetSiteDefaultRuntimeConflictProblem as a ArchivedProblem
+func (t SetSiteDefaultRuntimeConflictProblem) AsArchivedProblem() (ArchivedProblem, error) {
+	var body ArchivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchivedProblem overwrites any union data inside the SetSiteDefaultRuntimeConflictProblem as the provided ArchivedProblem
+func (t *SetSiteDefaultRuntimeConflictProblem) FromArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeArchivedProblem performs a merge with any union data inside the SetSiteDefaultRuntimeConflictProblem, using the provided ArchivedProblem
+func (t *SetSiteDefaultRuntimeConflictProblem) MergeArchivedProblem(v ArchivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointConflictProblem returns the union data inside the SetSiteDefaultRuntimeConflictProblem as a EntrypointConflictProblem
+func (t SetSiteDefaultRuntimeConflictProblem) AsEntrypointConflictProblem() (EntrypointConflictProblem, error) {
+	var body EntrypointConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointConflictProblem overwrites any union data inside the SetSiteDefaultRuntimeConflictProblem as the provided EntrypointConflictProblem
+func (t *SetSiteDefaultRuntimeConflictProblem) FromEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointConflictProblem performs a merge with any union data inside the SetSiteDefaultRuntimeConflictProblem, using the provided EntrypointConflictProblem
+func (t *SetSiteDefaultRuntimeConflictProblem) MergeEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SetSiteDefaultRuntimeConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SetSiteDefaultRuntimeConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsSiteAudienceCoverage0 returns the union data inside the SiteAudienceCoverage as a SiteAudienceCoverage0
 func (t SiteAudienceCoverage) AsSiteAudienceCoverage0() (SiteAudienceCoverage0, error) {
 	var body SiteAudienceCoverage0
@@ -16447,6 +16622,32 @@ func (t *SiteEntrypointCreateConflictProblem) MergeEntrypointConflictProblem(v E
 	return err
 }
 
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointCreateConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointCreateConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointCreateConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointCreateConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointCreateConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointCreateConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t SiteEntrypointCreateConflictProblem) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -16623,6 +16824,32 @@ func (t *SiteEntrypointReleaseConflictProblem) MergeEntrypointNotRevokedProblem(
 	return err
 }
 
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointReleaseConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointReleaseConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointReleaseConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointReleaseConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointReleaseConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointReleaseConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t SiteEntrypointReleaseConflictProblem) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -16685,6 +16912,32 @@ func (t *SiteEntrypointRestoreConflictProblem) MergeEntrypointReleasedProblem(v 
 	return err
 }
 
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointRestoreConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointRestoreConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointRestoreConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointRestoreConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointRestoreConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointRestoreConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t SiteEntrypointRestoreConflictProblem) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -16737,6 +16990,32 @@ func (t *SiteEntrypointRevokeConflictProblem) FromEntrypointReleasedProblem(v En
 
 // MergeEntrypointReleasedProblem performs a merge with any union data inside the SiteEntrypointRevokeConflictProblem, using the provided EntrypointReleasedProblem
 func (t *SiteEntrypointRevokeConflictProblem) MergeEntrypointReleasedProblem(v EntrypointReleasedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointRevokeConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointRevokeConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointRevokeConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointRevokeConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointRevokeConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointRevokeConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -16835,12 +17114,100 @@ func (t *SiteEntrypointVerifyConflictProblem) MergeEntrypointReleasedProblem(v E
 	return err
 }
 
+// AsEntrypointManagedDerivedProblem returns the union data inside the SiteEntrypointVerifyConflictProblem as a EntrypointManagedDerivedProblem
+func (t SiteEntrypointVerifyConflictProblem) AsEntrypointManagedDerivedProblem() (EntrypointManagedDerivedProblem, error) {
+	var body EntrypointManagedDerivedProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointManagedDerivedProblem overwrites any union data inside the SiteEntrypointVerifyConflictProblem as the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointVerifyConflictProblem) FromEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointManagedDerivedProblem performs a merge with any union data inside the SiteEntrypointVerifyConflictProblem, using the provided EntrypointManagedDerivedProblem
+func (t *SiteEntrypointVerifyConflictProblem) MergeEntrypointManagedDerivedProblem(v EntrypointManagedDerivedProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t SiteEntrypointVerifyConflictProblem) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
 func (t *SiteEntrypointVerifyConflictProblem) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsDefaultRuntimeRequiredProblem returns the union data inside the SiteRuntimeConflictProblem as a DefaultRuntimeRequiredProblem
+func (t SiteRuntimeConflictProblem) AsDefaultRuntimeRequiredProblem() (DefaultRuntimeRequiredProblem, error) {
+	var body DefaultRuntimeRequiredProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDefaultRuntimeRequiredProblem overwrites any union data inside the SiteRuntimeConflictProblem as the provided DefaultRuntimeRequiredProblem
+func (t *SiteRuntimeConflictProblem) FromDefaultRuntimeRequiredProblem(v DefaultRuntimeRequiredProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDefaultRuntimeRequiredProblem performs a merge with any union data inside the SiteRuntimeConflictProblem, using the provided DefaultRuntimeRequiredProblem
+func (t *SiteRuntimeConflictProblem) MergeDefaultRuntimeRequiredProblem(v DefaultRuntimeRequiredProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntrypointConflictProblem returns the union data inside the SiteRuntimeConflictProblem as a EntrypointConflictProblem
+func (t SiteRuntimeConflictProblem) AsEntrypointConflictProblem() (EntrypointConflictProblem, error) {
+	var body EntrypointConflictProblem
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntrypointConflictProblem overwrites any union data inside the SiteRuntimeConflictProblem as the provided EntrypointConflictProblem
+func (t *SiteRuntimeConflictProblem) FromEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntrypointConflictProblem performs a merge with any union data inside the SiteRuntimeConflictProblem, using the provided EntrypointConflictProblem
+func (t *SiteRuntimeConflictProblem) MergeEntrypointConflictProblem(v EntrypointConflictProblem) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SiteRuntimeConflictProblem) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SiteRuntimeConflictProblem) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -19800,6 +20167,9 @@ type ServerInterface interface {
 	// DeactivateSite Explicitly pause public serving of a Site (P3-T012)
 	// (POST /sites/{siteId}/deactivate)
 	DeactivateSite(w http.ResponseWriter, r *http.Request, siteId Id, params DeactivateSiteParams)
+	// SetSiteDefaultRuntime Bind or rebind the Site platform address to a SiteRuntime
+	// (PUT /sites/{siteId}/default-runtime)
+	SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Request, siteId Id, params SetSiteDefaultRuntimeParams)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(w http.ResponseWriter, r *http.Request, siteId Id, params SaveSiteDraftParams)
@@ -26791,6 +27161,60 @@ func (siw *ServerInterfaceWrapper) DeactivateSite(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// SetSiteDefaultRuntime operation middleware
+func (siw *ServerInterfaceWrapper) SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetSiteDefaultRuntimeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = IfMatch
+
+	} else {
+		err := fmt.Errorf("Header parameter If-Match is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "If-Match", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSiteDefaultRuntime(w, r, siteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SaveSiteDraft operation middleware
 func (siw *ServerInterfaceWrapper) SaveSiteDraft(w http.ResponseWriter, r *http.Request) {
 
@@ -29494,6 +29918,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.GetSiteRollbackComparison)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/builds/{buildId}/rollback", wrapper.RollbackSitePublication)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/deactivate", wrapper.DeactivateSite)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/default-runtime", wrapper.SetSiteDefaultRuntime)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sites/{siteId}/draft", wrapper.SaveSiteDraft)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.ListSiteEntrypoints)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sites/{siteId}/entrypoints", wrapper.CreateSiteEntrypoint)
@@ -29722,6 +30147,15 @@ type RevisionRejectedApplicationProblemPlusJSONResponse struct {
 	Headers RevisionRejectedResponseHeaders
 }
 
+type SetSiteDefaultRuntimeConflictResponseHeaders struct {
+	CacheControl string
+}
+type SetSiteDefaultRuntimeConflictApplicationProblemPlusJSONResponse struct {
+	Body SetSiteDefaultRuntimeConflictProblem
+
+	Headers SetSiteDefaultRuntimeConflictResponseHeaders
+}
+
 type SiteEntrypointCreateConflictResponseHeaders struct {
 	CacheControl string
 }
@@ -29780,7 +30214,7 @@ type SiteRuntimeConflictResponseHeaders struct {
 	CacheControl string
 }
 type SiteRuntimeConflictApplicationProblemPlusJSONResponse struct {
-	Body DefaultRuntimeRequiredProblem
+	Body SiteRuntimeConflictProblem
 
 	Headers SiteRuntimeConflictResponseHeaders
 }
@@ -47509,6 +47943,177 @@ func (response DeactivateSite422ApplicationProblemPlusJSONResponse) VisitDeactiv
 	return err
 }
 
+type SetSiteDefaultRuntimeRequestObject struct {
+	SiteId Id `json:"siteId"`
+	Params SetSiteDefaultRuntimeParams
+	Body   *SetSiteDefaultRuntimeJSONRequestBody
+}
+
+type SetSiteDefaultRuntimeResponseObject interface {
+	VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error
+}
+
+type SetSiteDefaultRuntime200ResponseHeaders struct {
+	CacheControl string
+	ETag         StrongETag
+}
+
+type SetSiteDefaultRuntime200JSONResponse struct {
+	Body    Site
+	Headers SetSiteDefaultRuntime200ResponseHeaders
+}
+
+func (response SetSiteDefaultRuntime200JSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("ETag", fmt.Sprint(response.Headers.ETag))
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime400ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime401ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime403ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime404ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime409ApplicationProblemPlusJSONResponse struct {
+	SetSiteDefaultRuntimeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime409ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime412ApplicationProblemPlusJSONResponse struct {
+	MetadataPreconditionFailedApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime412ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime422ApplicationProblemPlusJSONResponse struct {
+	InvalidApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime422ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSiteDefaultRuntime428ApplicationProblemPlusJSONResponse struct {
+	PreconditionRequiredApplicationProblemPlusJSONResponse
+}
+
+func (response SetSiteDefaultRuntime428ApplicationProblemPlusJSONResponse) VisitSetSiteDefaultRuntimeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
+	w.WriteHeader(428)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SaveSiteDraftRequestObject struct {
 	SiteId Id `json:"siteId"`
 	Params SaveSiteDraftParams
@@ -55025,6 +55630,9 @@ type StrictServerInterface interface {
 	// DeactivateSite Explicitly pause public serving of a Site (P3-T012)
 	// (POST /sites/{siteId}/deactivate)
 	DeactivateSite(ctx context.Context, request DeactivateSiteRequestObject) (DeactivateSiteResponseObject, error)
+	// SetSiteDefaultRuntime Bind or rebind the Site platform address to a SiteRuntime
+	// (PUT /sites/{siteId}/default-runtime)
+	SetSiteDefaultRuntime(ctx context.Context, request SetSiteDefaultRuntimeRequestObject) (SetSiteDefaultRuntimeResponseObject, error)
 	// SaveSiteDraft saveSiteDraft (P3-T001)
 	// (PUT /sites/{siteId}/draft)
 	SaveSiteDraft(ctx context.Context, request SaveSiteDraftRequestObject) (SaveSiteDraftResponseObject, error)
@@ -59249,6 +59857,40 @@ func (sh *strictHandler) DeactivateSite(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DeactivateSiteResponseObject); ok {
 		if err := validResponse.VisitDeactivateSiteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSiteDefaultRuntime operation middleware
+func (sh *strictHandler) SetSiteDefaultRuntime(w http.ResponseWriter, r *http.Request, siteId Id, params SetSiteDefaultRuntimeParams) {
+	var request SetSiteDefaultRuntimeRequestObject
+
+	request.SiteId = siteId
+	request.Params = params
+
+	var body SetSiteDefaultRuntimeJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetSiteDefaultRuntime(ctx, request.(SetSiteDefaultRuntimeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSiteDefaultRuntime")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSiteDefaultRuntimeResponseObject); ok {
+		if err := validResponse.VisitSetSiteDefaultRuntimeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
