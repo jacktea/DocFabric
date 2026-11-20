@@ -21,7 +21,13 @@
 //      Sites while the same Site can restore a revoked custom domain (P3-T026:
 //      back to 待验证 with a fresh token, audit recorded), explicit
 //      export/fixture modes still build and serve, and Admin/Reader pages have
-//      zero axe violations at 1440px/390px with no horizontal overflow.
+//      zero axe violations at 1440px/390px with no horizontal overflow;
+//   7. P3-E06 joins both lifecycles on this live stack: a revoked
+//      managed_default is restored and serves again without restarting the
+//      renderer, a restored custom domain stays 404 until re-verified, a
+//      released address is terminal for the old Site (DELETE still rejected)
+//      but re-registrable by another Site, and a released /s/{slug} is
+//      reallocated while revoked rows keep reserving theirs.
 //
 // Every stage uses real HTTP against real processes; no fixture or mock fetch
 // is accepted as integration evidence.
@@ -431,6 +437,51 @@ async function pollSite(pathname, predicate, label, timeoutMs = 12000) {
     label,
     async () => {
       const result = await siteFetch(`${rendererBase}${pathname}`);
+      last = result;
+      return predicate(result) ? result : null;
+    },
+    timeoutMs,
+    200,
+  );
+  return last;
+}
+
+/** Renderer request with an explicit Host header. A real custom-domain visitor
+ * never sends the loopback authority, and fetch() always overwrites Host with
+ * the connection authority, so node:http is the honest transport here. */
+const hostFetch = (pathname, host) =>
+  new Promise((resolve, reject) => {
+    const target = new URL(`${rendererBase}${pathname}`);
+    const request = http.request(
+      {
+        host: target.hostname,
+        port: target.port,
+        path: `${target.pathname}${target.search}`,
+        headers: { host },
+      },
+      (response) => {
+        let text = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk) => (text += chunk));
+        response.on("end", () =>
+          resolve({
+            status: response.statusCode,
+            headers: response.headers,
+            text,
+          }),
+        );
+      },
+    );
+    request.on("error", reject);
+    request.end();
+  });
+
+async function pollHost(pathname, host, predicate, label, timeoutMs = 12000) {
+  let last = null;
+  await waitFor(
+    label,
+    async () => {
+      const result = await hostFetch(pathname, host);
       last = result;
       return predicate(result) ? result : null;
     },
@@ -1981,6 +2032,492 @@ try {
   await readerPage.setViewportSize({ width: 1440, height: 900 });
   await readerPage.reload({ waitUntil: "domcontentloaded" });
   await screenshot(readerPage, "P3-T025-public-reader-1440");
+
+  // ------------------- P3-E06 joint entrypoint lifecycle: restore + release (7)
+  // P3-T026 (restore) and P3-T027 (release) shipped separately. This block
+  // joins them against the same live stack: the renderer process is never
+  // restarted, every transition is observed through real HTTP, and a released
+  // (host, basePath) slot is re-registered by another Site.
+  const portalSlug = (await ok(adminToken, "GET", `/sites/${portalSite}`)).body
+    .slug;
+  assert.equal(portalSlug, "developer-portal");
+  const resolveRuntime = async (host, pathname) => {
+    const response = await fetch(
+      `${base}/api/v1/internal/runtime/resolve?host=${encodeURIComponent(host)}&path=${encodeURIComponent(pathname)}`,
+      { headers: { "x-docfabric-renderer-token": rendererSecret } },
+    );
+    const text = await response.text();
+    let decoded = {};
+    try {
+      decoded = JSON.parse(text);
+    } catch {
+      decoded = { raw: text };
+    }
+    return { status: response.status, body: decoded, text };
+  };
+  const restoreAuditCount = () =>
+    Number(
+      query(
+        `SELECT count(*) FROM core_change_audit WHERE operation='site-entrypoint-restore'`,
+      ),
+    );
+  const releaseAuditCount = () =>
+    Number(
+      query(
+        `SELECT count(*) FROM core_change_audit WHERE operation='site-entrypoint-release'`,
+      ),
+    );
+  const restoresBeforeJoint = restoreAuditCount();
+  const releasesBeforeJoint = releaseAuditCount();
+
+  // A. managed_default: revoke -> live renderer 404 -> same-Site restore ->
+  // live renderer 200, while the restored row must not auto-promote itself.
+  const portalEntries = await ok(
+    adminToken,
+    "GET",
+    `/sites/${portalSite}/entrypoints`,
+  );
+  const portalManaged = portalEntries.body.items.find(
+    (item) => item.kind === "managed_default" && item.state === "active",
+  );
+  assert.ok(
+    portalManaged,
+    "Developer Portal managed_default entrypoint missing",
+  );
+  const managedVersionBefore = query(
+    `SELECT metadata_version FROM site_entrypoints WHERE id='${portalManaged.entrypointId}'`,
+  );
+  const revokedManaged = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${portalManaged.entrypointId}/revoke`,
+    { confirmed: true },
+  );
+  assert.equal(revokedManaged.body.state, "revoked");
+  assert.equal(revokedManaged.body.isPrimary, false);
+  const managedGone = await pollSite(
+    `/s/${portalSlug}`,
+    (result) => result.status === 404,
+    "managed_default revocation reaches the live renderer",
+  );
+  assert.ok(!managedGone.text.includes("Developer Portal"));
+  const restoredManaged = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${portalManaged.entrypointId}/restore`,
+    {},
+  );
+  assert.equal(restoredManaged.body.state, "active");
+  assert.equal(restoredManaged.body.verified, true);
+  assert.equal(
+    restoredManaged.body.isPrimary,
+    false,
+    "restore must not promote the entrypoint",
+  );
+  assert.match(restoredManaged.etag ?? "", /^"[0-9a-f]{64}"$/);
+  assert.notEqual(
+    query(
+      `SELECT metadata_version FROM site_entrypoints WHERE id='${portalManaged.entrypointId}'`,
+    ),
+    managedVersionBefore,
+    "restore must issue a new metadata_version",
+  );
+  const managedServed = await pollSite(
+    `/s/${portalSlug}${portalRoute}`,
+    (result) =>
+      result.status === 200 &&
+      result.text.includes("Developer portal target page"),
+    "managed_default restore resumes serving without a renderer restart",
+  );
+  assert.ok(managedServed.text.includes("Developer portal target page"));
+  const idempotentManaged = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${portalManaged.entrypointId}/restore`,
+    {},
+  );
+  assert.equal(
+    idempotentManaged.etag,
+    restoredManaged.etag,
+    "idempotent restore must keep the same strong ETag",
+  );
+  assert.equal(
+    restoreAuditCount(),
+    restoresBeforeJoint + 1,
+    "the idempotent replay must not record a second restore event",
+  );
+  assert.equal(
+    query(
+      `SELECT e.payload->'target'->>'relatedId'||'|'||a.actor_id
+ FROM outbox_events e JOIN core_change_audit a ON a.event_id=e.id
+ WHERE a.operation='site-entrypoint-restore' ORDER BY a.occurred_at DESC LIMIT 1`,
+    ),
+    `${portalManaged.entrypointId}|e2e-admin`,
+  );
+  // set-primary is a body-less POST in the Core transport (a JSON body is
+  // rejected as MALFORMED_REQUEST), so the request must carry no payload.
+  const promotedManaged = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${portalManaged.entrypointId}/set-primary`,
+  );
+  assert.equal(promotedManaged.body.isPrimary, true);
+  assert.ok(
+    rendererProcess.child.exitCode === null,
+    "renderer exited during the P3-E06 managed_default restore",
+  );
+  markPass(
+    "P3-E06 managed_default revoke -> same-Site restore -> explicit set-primary serves again without restarting the renderer",
+  );
+
+  // B. custom_domain: restore must re-issue a dfv_ token, stay out of
+  // resolution until re-verified and only then serve through the renderer.
+  const jointCustom = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints`,
+    {
+      kind: "custom_domain",
+      scheme: "http",
+      host: "joint.t026.test",
+      basePath: "/kb",
+      setAsPrimary: false,
+    },
+  );
+  const jointCustomId = jointCustom.body.entrypointId;
+  const firstCustomToken = jointCustom.body.verificationToken;
+  assert.match(firstCustomToken ?? "", /^dfv_/);
+  await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${jointCustomId}/verify`,
+    { mode: "manual_attest" },
+  );
+  const customPath = `/kb${portalRoute}`;
+  await pollHost(
+    customPath,
+    "joint.t026.test",
+    (result) =>
+      result.status === 200 &&
+      result.text.includes("Developer portal target page"),
+    "verified custom domain serves through the renderer",
+  );
+  await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${jointCustomId}/revoke`,
+    { confirmed: true },
+  );
+  await pollHost(
+    customPath,
+    "joint.t026.test",
+    (result) => result.status === 404,
+    "revoked custom domain stops serving",
+  );
+  const restoredCustom = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${jointCustomId}/restore`,
+    {},
+  );
+  assert.equal(restoredCustom.body.state, "active");
+  assert.equal(restoredCustom.body.verified, false);
+  assert.match(restoredCustom.body.verificationToken ?? "", /^dfv_/);
+  assert.notEqual(
+    restoredCustom.body.verificationToken,
+    firstCustomToken,
+    "restore must issue a fresh verification token",
+  );
+  const unverifiedCustom = await pollHost(
+    customPath,
+    "joint.t026.test",
+    (result) => result.status === 404,
+    "a restored custom domain stays out of resolution until re-verified",
+  );
+  assert.ok(!unverifiedCustom.text.includes("Developer portal target page"));
+  await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${jointCustomId}/verify`,
+    { mode: "manual_attest" },
+  );
+  await pollHost(
+    customPath,
+    "joint.t026.test",
+    (result) =>
+      result.status === 200 &&
+      result.text.includes("Developer portal target page"),
+    "re-verified custom domain serves again",
+  );
+  markPass(
+    "P3-E06 custom-domain revoke -> restore re-issues dfv_, stays 404 until re-verified, then serves through the same renderer",
+  );
+
+  // C. release: only from revoked, exact confirmTarget, terminal for every
+  // write path, idempotent replay, and the audit row survives DELETE.
+  const releaseable = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints`,
+    {
+      kind: "custom_domain",
+      scheme: "http",
+      host: "joint.t027.test",
+      basePath: "/kb2",
+      setAsPrimary: false,
+    },
+  );
+  const releaseableId = releaseable.body.entrypointId;
+  const activeRelease = await core(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${releaseableId}/release`,
+    { confirmed: true, confirmTarget: "joint.t027.test/kb2" },
+  );
+  assert.equal(activeRelease.status, 409, activeRelease.raw);
+  assert.equal(activeRelease.body.code, "ENTRYPOINT_NOT_REVOKED");
+  await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${releaseableId}/verify`,
+    { mode: "manual_attest" },
+  );
+  await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${releaseableId}/revoke`,
+    { confirmed: true },
+  );
+  const mistyped = await core(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${releaseableId}/release`,
+    { confirmed: true, confirmTarget: "joint.t027.test" },
+  );
+  assert.equal(mistyped.status, 422, mistyped.raw);
+  const jointReleased = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${releaseableId}/release`,
+    { confirmed: true, confirmTarget: "joint.t027.test/kb2" },
+  );
+  assert.equal(jointReleased.body.state, "released");
+  assert.ok(jointReleased.body.releasedAt);
+  assert.equal(jointReleased.body.revokedAt, null);
+  assert.equal(jointReleased.body.verified, false);
+  assert.equal(jointReleased.body.verificationToken, null);
+  assert.equal(jointReleased.body.isPrimary, false);
+  assert.match(jointReleased.etag ?? "", /^"[0-9a-f]{64}"$/);
+  for (const [suffix, body] of [
+    ["restore", {}],
+    ["revoke", { confirmed: true }],
+    ["verify", { mode: "manual_attest" }],
+    ["set-primary", undefined],
+  ]) {
+    const rejected = await core(
+      adminToken,
+      "POST",
+      `/sites/${portalSite}/entrypoints/${releaseableId}/${suffix}`,
+      body,
+    );
+    assert.equal(rejected.status, 409, `${suffix} -> ${rejected.status}`);
+    assert.equal(
+      rejected.body.code,
+      "ENTRYPOINT_RELEASED",
+      `${suffix} problem code`,
+    );
+  }
+  const replayedRelease = await ok(
+    adminToken,
+    "POST",
+    `/sites/${portalSite}/entrypoints/${releaseableId}/release`,
+    { confirmed: true, confirmTarget: "joint.t027.test/kb2" },
+  );
+  assert.equal(
+    replayedRelease.etag,
+    jointReleased.etag,
+    "idempotent release must keep the same strong ETag",
+  );
+  assert.equal(
+    releaseAuditCount(),
+    releasesBeforeJoint + 1,
+    "the idempotent replay must not record a second release event",
+  );
+  assert.equal(
+    query(
+      `SELECT e.payload->'target'->>'relatedId'||'|'||a.actor_id
+ FROM outbox_events e JOIN core_change_audit a ON a.event_id=e.id
+ WHERE a.operation='site-entrypoint-release' ORDER BY a.occurred_at DESC LIMIT 1`,
+    ),
+    `${releaseableId}|e2e-admin`,
+  );
+  assert.equal(
+    query(`SELECT state FROM site_entrypoints WHERE id='${releaseableId}'`),
+    "released",
+  );
+  const deletedRelease = spawnSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      pg,
+      "psql",
+      "-U",
+      "postgres",
+      "-X",
+      "-At",
+      "-v",
+      "ON_ERROR_STOP=on",
+      "-d",
+      db,
+    ],
+    {
+      input: `DELETE FROM site_entrypoints WHERE id='${releaseableId}';`,
+      encoding: "utf8",
+    },
+  );
+  assert.notEqual(deletedRelease.status, 0, "released rows must reject DELETE");
+  assert.match(
+    deletedRelease.stderr,
+    /Site entrypoints are retained; revoke instead/,
+  );
+  markPass(
+    "P3-E06 active release is 409, a mistyped confirmTarget is 422, released is terminal for restore/revoke/verify/set-primary and DELETE is still rejected",
+  );
+
+  // D. the released slot is claimable by another Site, still verification-gated.
+  const reclaimedForInternal = await ok(
+    adminToken,
+    "POST",
+    `/sites/${internalSite}/entrypoints`,
+    {
+      kind: "custom_domain",
+      scheme: "http",
+      host: "joint.t027.test",
+      basePath: "/kb2",
+      setAsPrimary: false,
+    },
+  );
+  assert.equal(reclaimedForInternal.body.state, "active");
+  assert.equal(reclaimedForInternal.body.verified, false);
+  const internalCustomPath = `/kb2${internalRoute}`;
+  const stillHidden = await pollHost(
+    internalCustomPath,
+    "joint.t027.test",
+    (result) => result.status === 404,
+    "the re-registered address stays 404 until the new Site verifies it",
+  );
+  assert.ok(!stillHidden.text.includes("Operations Runbook"));
+  await ok(
+    adminToken,
+    "POST",
+    `/sites/${internalSite}/entrypoints/${reclaimedForInternal.body.entrypointId}/verify`,
+    { mode: "manual_attest" },
+  );
+  const restrictedNow = await pollHost(
+    internalCustomPath,
+    "joint.t027.test",
+    (result) => result.status === 401,
+    "the verified re-registration reaches the restricted Site",
+  );
+  assert.ok(
+    !restrictedNow.text.includes("Operations Runbook"),
+    "the 401 page must not leak restricted titles",
+  );
+  markPass(
+    "P3-E06 a released (host, basePath) is re-registered by another Site and only serves after that Site re-verifies",
+  );
+
+  // E. a revoked managed_default keeps /s/{slug} reserved; releasing it frees
+  // the slug for a new Site while the released row keeps its audit trail.
+  const helpEntries = await ok(
+    adminToken,
+    "GET",
+    `/sites/${helpSite}/entrypoints`,
+  );
+  const oldManaged = helpEntries.body.items.find(
+    (item) =>
+      item.kind === "managed_default" &&
+      item.state === "revoked" &&
+      item.basePath === "/s/help-center",
+  );
+  assert.ok(
+    oldManaged,
+    "the renamed Site should still hold the revoked /s/help-center slot",
+  );
+  const reservedSite = await createSite(
+    "Help Center",
+    "portal-space",
+    "public",
+  );
+  const reservedSlug = (await ok(adminToken, "GET", `/sites/${reservedSite}`))
+    .body.slug;
+  assert.equal(reservedSlug, "help-center-2");
+  const reservedResolve = await resolveRuntime(
+    `127.0.0.1:${rendererPort}`,
+    "/s/help-center-2",
+  );
+  assert.equal(reservedResolve.status, 200, reservedResolve.text);
+  assert.equal(reservedResolve.body.siteId, reservedSite);
+  const releasedManaged = await ok(
+    adminToken,
+    "POST",
+    `/sites/${helpSite}/entrypoints/${oldManaged.entrypointId}/release`,
+    {
+      confirmed: true,
+      confirmTarget: `127.0.0.1:${rendererPort}/s/help-center`,
+    },
+  );
+  assert.equal(releasedManaged.body.state, "released");
+  const freedSite = await createSite("Help Center", "portal-space", "public");
+  const freedSlug = (await ok(adminToken, "GET", `/sites/${freedSite}`)).body
+    .slug;
+  assert.equal(freedSlug, "help-center");
+  const freedResolve = await resolveRuntime(
+    `127.0.0.1:${rendererPort}`,
+    "/s/help-center",
+  );
+  assert.equal(freedResolve.status, 200, freedResolve.text);
+  assert.equal(freedResolve.body.siteId, freedSite);
+  const freedManaged = (
+    await ok(adminToken, "GET", `/sites/${freedSite}/entrypoints`)
+  ).body.items.find((item) => item.kind === "managed_default");
+  assert.equal(freedManaged.basePath, "/s/help-center");
+  assert.equal(freedManaged.state, "active");
+  markPass(
+    "P3-E06 releasing a managed_default frees /s/{slug} for a new Site while a revoked row still reserves it",
+  );
+
+  // The joined state is visible in the real Admin build: the portal keeps the
+  // restored managed_default plus the read-only released history.
+  await adminPage.setViewportSize({ width: 1440, height: 900 });
+  await adminPage.goto(`${adminBase}/#/project/p3proj/sites`, {
+    waitUntil: "domcontentloaded",
+  });
+  await adminPage.locator('[data-testid="site-management"]').waitFor({
+    timeout: 30000,
+  });
+  await adminPage
+    .locator("tr", { hasText: "Developer Portal" })
+    .getByRole("button", { name: "打开站点" })
+    .click();
+  await adminPage
+    .getByRole("navigation", { name: "站点页面" })
+    .getByRole("button", { name: "域名与入口" })
+    .click();
+  await adminPage
+    .getByRole("button", { name: /查看已释放（不可恢复）/ })
+    .click();
+  await adminPage
+    .locator("#entrypoint-released-history li", { hasText: "joint.t027.test" })
+    .waitFor({ timeout: 30000 });
+  assert.equal(adminErrors.length, 0, adminErrors.join("\n"));
+  await axeZero(adminPage, "P3-E06 joint entrypoints 1440");
+  await assertNoHorizontalOverflow(adminPage, "P3-E06 joint entrypoints 1440");
+  await screenshot(adminPage, "P3-E06-admin-entrypoints-joint-1440");
+  markPass(
+    "P3-E06 joint entrypoint state (restored managed_default + released history) is visible in the real Admin build",
+  );
 
   assert.ok(
     rendererProcess.child.exitCode === null,

@@ -94,7 +94,7 @@
 
 ## Addendum 2026-11-20 — 访问入口生命周期：撤销、还原与释放（P3-E06 规划）
 
-- Status: Accepted（2026-11-20 用户确认设计方向；`P3-T026`／`P3-T027` 已于 2026-11-20 在本地按逐项授权交付，Done / `self_review_passed`，OpenAPI `0.74.0`、迁移 `0054`；联合收口待授权）
+- Status: Accepted（2026-11-20 用户确认设计方向；`P3-T026`／`P3-T027` 已于 2026-11-20 在本地按逐项授权交付，Done / `self_review_passed`，OpenAPI `0.74.0`、迁移 `0054`；联合收口已于 2026-11-20 完成，Done / `self_review_passed`，自审）
 - 本增补**取代** Decision §4.3 中「只能新增并**不可逆撤销（`revoke`）**旧记录，防止旧域名被其他站点恶意抢注接管」的表述；Decision 其余内容不变，Accepted 原文不改写。
 - 关联：[入口生命周期 Spec](../design/site-entrypoint-lifecycle-spec.md) · [批次计划](../plans/site-entrypoint-lifecycle-plan.md)
 
@@ -130,4 +130,4 @@
 
 ### Follow-ups
 
-`P3-E06`（`P3-T026` 还原、`P3-T027` 释放）均已 Done / `self_review_passed`（2026-11-20，自审；证据 [P3-T026](../issues/evidence/P3-T026.md)、[P3-T027](../issues/evidence/P3-T027.md)），联合收口待用户授权。
+`P3-E06`（`P3-T026` 还原、`P3-T027` 释放）均已 Done / `self_review_passed`（2026-11-20，自审；证据 [P3-T026](../issues/evidence/P3-T026.md)、[P3-T027](../issues/evidence/P3-T027.md)），联合收口已于 2026-11-20 完成（真实栈联合验收，自审；证据 [P3-E06](../issues/evidence/P3-E06.md)）。

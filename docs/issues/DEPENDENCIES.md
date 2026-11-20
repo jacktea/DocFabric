@@ -4,7 +4,7 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
-全部已登记 Issue 与 Gate 中，历史批次均为 Done；`P3-E06`（`P3-T026`、`P3-T027`）两项均已 Done / `self_review_passed`，下一候选为需用户另行授权的 `P3-E06` 联合收口。当前无 Ready 待办，下一执行对象由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
+全部已登记 Issue 与 Gate 中，历史批次均为 Done；`P3-E06`（`P3-T026`、`P3-T027`）两项均已 Done / `self_review_passed`，联合收口已于 2026-11-20 完成（Done / `self_review_passed`，自审，证据 [P3-E06](evidence/P3-E06.md)）。当前无 Ready 待办，下一执行对象由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
 
 ## Gate 汇总
 
@@ -210,7 +210,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 
 ## 2026-11-20 P3-E06 站点访问入口生命周期：还原与释放
 
-`P3-T026` 与 `P3-T027` 均已完成（Done / `self_review_passed`，证据 [P3-T026](evidence/P3-T026.md)、[P3-T027](evidence/P3-T027.md)）；下一候选为 `P3-E06` 联合收口，需用户另行授权，不重开 `P3-EXIT` 历史结论。[实施计划](../plans/site-entrypoint-lifecycle-plan.md) · [Spec](../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)
+`P3-T026` 与 `P3-T027` 均已完成（Done / `self_review_passed`，证据 [P3-T026](evidence/P3-T026.md)、[P3-T027](evidence/P3-T027.md)）；`P3-E06` 联合收口已于 2026-11-20 完成（真实栈联合验收，自审，证据 [P3-E06](evidence/P3-E06.md)），不重开 `P3-EXIT` 历史结论。[实施计划](../plans/site-entrypoint-lifecycle-plan.md) · [Spec](../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)
 
 | Issue | Depends on |
 | --- | --- |

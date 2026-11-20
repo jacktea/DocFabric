@@ -2,7 +2,7 @@
 
 2026-11-20 · 设计方向已获人工确认（三条决定：释放语义按 `released` 保留审计行、不设冷静期、保留还原）；关联 [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) 与 [批次计划](../plans/site-entrypoint-lifecycle-plan.md)。
 
-本 Spec 为 **规划文档**：正式 OpenAPI、迁移与实现由 `P3-E06`（`P3-T026` 还原、`P3-T027` 释放）逐项授权后交付。两项已于 2026-11-20 交付（Done / `self_review_passed`，自审），仓库事实更新为 OpenAPI `0.74.0` / 189 操作 / 迁移 `0054`；下一步为需用户另行授权的 `P3-E06` 联合收口。
+本 Spec 为 **规划文档**：正式 OpenAPI、迁移与实现由 `P3-E06`（`P3-T026` 还原、`P3-T027` 释放）逐项授权后交付。两项已于 2026-11-20 交付（Done / `self_review_passed`，自审），仓库事实更新为 OpenAPI `0.74.0` / 189 操作 / 迁移 `0054`；`P3-E06` 联合收口已于 2026-11-20 完成（真实栈联合验收，Done / `self_review_passed`，自审；证据 [P3-E06](../issues/evidence/P3-E06.md)）。
 
 ---
 
@@ -249,4 +249,4 @@ END $$;
 
 1. `P3-T026`：迁移 0053 + OpenAPI 0.73.0 + Core restore + Admin 还原 + 测试/证据（已完成 2026-11-20，证据 [P3-T026](../issues/evidence/P3-T026.md)；README、Owners 以 registry 为准）。
 2. `P3-T027`：迁移 0054 + OpenAPI 0.74.0 + Core release + `allocateSiteSlug` + `db-constraints` 断言更新 + Admin 释放/已释放区 + 证据（已完成 2026-11-20，证据 [P3-T027](../issues/evidence/P3-T027.md)）。
-3. 两项完成后做一次真实栈联合验收（还原即时生效、自定义域名重新验证、释放后跨站点复用、审计链），并把结果登记为 evidence；不改写历史 Gate 结论。**当前状态：待用户授权启动 `P3-E06` 收口。**
+3. 两项完成后做一次真实栈联合验收（还原即时生效、自定义域名重新验证、释放后跨站点复用、审计链），并把结果登记为 evidence；不改写历史 Gate 结论。**当前状态：`P3-E06` 联合收口已完成（2026-11-20，Done / `self_review_passed`，自审；证据 [P3-E06](../issues/evidence/P3-E06.md)）。**

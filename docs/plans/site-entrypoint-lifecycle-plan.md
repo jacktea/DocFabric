@@ -1,6 +1,6 @@
 # 站点访问入口生命周期实施计划（P3-E06）
 
-2026-11-20 · 规划登记；`P3-T026` 与 `P3-T027` 均已交付（Done / `self_review_passed`，OpenAPI `0.74.0` / 189 操作、迁移 `0054`，证据 [P3-T026](../issues/evidence/P3-T026.md)、[P3-T027](../issues/evidence/P3-T027.md)）；下一候选为需用户另行授权的 `P3-E06` 联合收口。依据 [入口生命周期 Spec](../design/site-entrypoint-lifecycle-spec.md) 与 [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)。
+2026-11-20 · 规划登记；`P3-T026` 与 `P3-T027` 均已交付（Done / `self_review_passed`，OpenAPI `0.74.0` / 189 操作、迁移 `0054`，证据 [P3-T026](../issues/evidence/P3-T026.md)、[P3-T027](../issues/evidence/P3-T027.md)）；`P3-E06` 联合收口已于 2026-11-20 完成（真实栈联合验收，Done / `self_review_passed`，自审；证据 [P3-E06](../issues/evidence/P3-E06.md)）。依据 [入口生命周期 Spec](../design/site-entrypoint-lifecycle-spec.md) 与 [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)。
 
 ## 基线与归属
 
@@ -27,6 +27,7 @@
 6. **验证口径**：
    - `P3-T026`/`P3-T027` 各自执行定向验证（包级 lint/test/build、定向 Go 集成、`validate-contracts`、`db:constraints`、Admin 组件测试），并由实现者按仓库惯例记录 Execution Record 与 evidence；
    - 两项完成后做一次真实栈联合验收：还原即时生效、自定义域名重新验证前后解析差异、释放后跨站点复用同一地址、审计事件可核对；不改写历史 Gate 结论。
+   - **批次状态（2026-11-20）**：联合验收已完成并通过（同一真实栈串联两项、渲染器不重启；80 条 report PASS / 0 unverified；自审），证据 [P3-E06](../issues/evidence/P3-E06.md)；`P3-EXIT`/`P7-EXIT`/`P8-EXIT` 历史结论未改写。
 7. **交付约定**：逐项经用户授权后 `Planned → Ready → In Progress`；完成后先标 `Review`，复核差异与证据后标 `Done`（自审须注明）；同步 registry、phase README、DEPENDENCIES 与 STATUS 快照；不自动 push/合并/部署。
 
 ## 契约与迁移节奏
