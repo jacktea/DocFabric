@@ -91,3 +91,43 @@
 1. 规格与计划：[统一站点渲染运行时与受管访问入口 Spec](../design/site-runtime-and-entrypoints-spec.md) · [交付实施计划](../plans/site-runtime-delivery-plan.md)。
 2. 实施批次：`P3-E05`（`P3-T020`～`P3-T025`），待用户逐项授权后从 `P3-T020` 起依次实施。
 3. 二期可选扩展（不阻塞 `P3-E05`）：在 `site-renderer` 增加受管理员凭证保护的 `/_preview/{previewId}` 渲染路由，用于将后台 `SitePreviewTab` 从双份 React 预览统一为 Astro 实渲染画面。
+
+## Addendum 2026-11-20 — 访问入口生命周期：撤销、还原与释放（P3-E06 规划）
+
+- Status: Accepted for planning（2026-11-20 用户确认设计方向；合同与实现待 `P3-E06` 逐项授权）
+- 本增补**取代** Decision §4.3 中「只能新增并**不可逆撤销（`revoke`）**旧记录，防止旧域名被其他站点恶意抢注接管」的表述；Decision 其余内容不变，Accepted 原文不改写。
+- 关联：[入口生命周期 Spec](../design/site-entrypoint-lifecycle-spec.md) · [批次计划](../plans/site-entrypoint-lifecycle-plan.md)
+
+### 背景与威胁模型修正
+
+原 Decision §4.3 把「撤销」设计为**数据库层不可逆**（迁移 `0052` 的 `core_site_entrypoint_scope_guard` 对 `revoked → active` 抛 `site_entrypoints_revocation_irreversible`），并把已撤销记录永久保留为 `(host, base_path)` 占位。该设计能防接管，但代价是误操作（例如测试程序或手抖）后原站点也无法回到原地址，连运维 SQL 都无法修复。
+
+用户确认的正确模型是：**平台不是 DNS 权威，`SiteEntrypoint` 只是路由登记**。域名是否真的到达渲染器，取决于部署侧 DNS 与渲染器部署；Core 解析只做 `(host, path)` 匹配。因此平台需要保证的只有两条安全底线，其余均为产品策略：
+
+1. **同一 `(host, base_path)` 同一时间最多一条 non-released 登记**（唯一性）；
+2. **自定义域名/外部静态入口在出流量前必须 `verified=true`**——验证的语义是「该域名当前确实能访问到渲染器」（DNS 控制权的代理证明），不是所有权证明。
+
+在多租户前提下（任何组织都可以把自己的域名指向同一渲染器），第二条仍然成立：它阻止平台把某站点的内容发到一个已不再受该站点控制的域名上。撤销之所以要保留占位，本质上是产品层面的保守策略（保护原登记方、给误操作留退路），不是安全底线本身。
+
+### 决策
+
+1. **三态生命周期**：`active`（含待验证：`state='active' AND verified=false`）→ `revoked`（撤销/注销，停止出流量、保留占位）→ `released`（彻底删除语义，释放占位）；`released` 为**终态**，不可还原、不可再撤销。
+2. **还原（restore）**：`revoked → active`，仅限**同一 Site**（`site_id` 不变，由既有 identity 触发器保证）。
+   - `managed_default`（平台自有域名 + slug）：可直接还原，恢复 `verified=true`。
+   - `custom_domain` / `external`：还原时强制 `verified=false`、清空 `verified_at`、签发新 `verification_token`；**验证通过前不参与运行时解析**（解析只认 `state='active' AND verified=true`），因此不会把内容/会话投递到不受控域名。原判断中「`external` 可直接还原」作废：外部静态地址的 DNS 同样由组织控制，须重新验证。
+   - 还原不自动升为主入口；设主仍需显式 `set-primary`。
+3. **释放（release / 彻底删除语义）**：`revoked → released`，只能从撤销态进入；行**不物理删除**（保留审计与历史归属），但不再占用 `(host, base_path)`，其他站点可重新登记；重新登记的自定义域名仍须重新验证。
+4. **唯一约束改为部分唯一索引**：表级 `UNIQUE (host, base_path)` 降级为 `WHERE state <> 'released'` 的唯一索引；`0045` 的 `site_entrypoints_identity` 触发器继续禁止 `DELETE` 与身份字段变更。
+5. **不设释放冷静期**：旧书签/外链在地址被他人复用后可能指向新内容，属用户侧风险，平台不承担；这与主流平台域名解绑语义一致（域名一旦解绑，原平台不再对旧链接内容负责）。「撤销占位」保留为产品安全窗口，由登记方自行决定何时释放。
+6. **`verified_at` 不做周期性复核**：验证是一次性声明；若登记方未撤销而域名已易主，平台仍会按登记规则提供服务。这是明确记录的设计边界，不得在后续实现中当作缺陷「修复」。
+7. **本增补不含多 slug**：`sites.slug` 维持单值；「一个站点关联多个 slug」需要把 slug 语义从 `sites` 列迁至入口别名集合，属独立决策，另立 Issue。
+
+### 后果
+
+- 正面：误操作可自助还原；地址可按业务需要真正释放与复用；状态语义与「撤销 ≠ 删除」的产品心智一致；审计链完整（释放行仍在表中）。
+- 代价：`site_entrypoints` 的唯一性从表约束变成部分索引，`allocateSiteSlug` 与 `db-constraints` 断言必须同步（后者当前断言撤销不可逆）；还原自定义域名会回到「待验证」状态，需要 UI 明示「验证通过前不出流量」。
+- 不变：入口变更仍不改写任何历史 `Publication`；归档项目/站点仍冻结入口写入；跨站 handoff 与解析链路不改。
+
+### Follow-ups
+
+`P3-E06`（`P3-T026` 还原、`P3-T027` 释放）登记为 `Planned / execution`，依赖 `P3-T024`、`P3-T025`；未授权前不实现、不改正式契约。

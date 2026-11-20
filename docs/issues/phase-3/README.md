@@ -2,9 +2,8 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T014 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。状态始终以注册表为准。
+本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记，其中 P3-T026 已完成（Done / self_review_passed），P3-T027 为 `Planned / execution`、未认领、未授权执行。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
 
-本阶段 14 个 Issue，归为 3 个 Epic。统一在共享分支 `codex/phase-3-publishing` 开发。P3-T001～P3-T014 已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后 2026-11-16～17 的跨站点文档引用批次 P3-E04（P3-T015～T019）亦已全部 Done / self_review_passed。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
 ## P3-E01
 
 Site Configuration & Resolution
@@ -64,3 +63,12 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T023](P3-T023.md)：管理端组织设置：站点渲染器（Site Runtimes）管理与健康诊断（Stage C-1），Done / `self_review_passed`（自审；组织导航「站点渲染器」路由、真实 Core `SiteRuntime` 服务（强 ETag/`If-Match`、`Idempotency-Key`、401/403/404/409/412/422/428 映射）、管理员新建/编辑/设默认/停用与 Core 侧一键探活、成员只读且双重隐藏 `internalUrl`、412 保留输入与确认重载、部署环境变量指引与离线 fixture；`apps/admin-web` lint 0 / 541 tests / build 0）
 - [P3-T024](P3-T024.md)：管理端站点域名入口配置与全链路「访问真实站点」直达闭环（Stage C-2），Done / `self_review_passed`（自审；站点「域名与入口」页签、0.72.0 入口/slug 服务与强 ETag 412 保留输入、运行时切换与不可逆撤销、外部静态导出指引、共享 `OpenLiveSiteButton` 四触点与五种访问状态、成员只读/归档冻结；`apps/admin-web` lint 0 / 552 tests / build 0）
 - [P3-T025](P3-T025.md)：统一站点运行时全栈联合验收、本地工作流与文档收口（Stage D），Done / `self_review_passed`（自审；真实隔离 PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/Admin/单一多站点 Renderer + Chromium 共 57 条 PASS，覆盖多站直达、公开 HTML 零内部标识与同源网关、激活/回滚/停用即时生效、受限本地登录与撤权 403、公开/受限跨站跳转、防接管、export/fixture、axe 0 与 1440/390；证据见 [P3-T025](../evidence/P3-T025.md)）
+
+## P3-E06
+
+### 站点访问入口生命周期：撤销后可还原、彻底删除（释放占位）（2026-11-20）
+
+[入口生命周期 Spec](../../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) · [实施计划](../../plans/site-entrypoint-lifecycle-plan.md)。`P3-T026` 已完成；`P3-T027` 仍为 `Planned / execution`、未认领、未授权执行；依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁。
+
+- [P3-T026](P3-T026.md)：站点入口还原（撤销后同站点自助恢复；`managed_default` 直接恢复，`custom_domain`/`external` 强制重新验证；OpenAPI `0.73.0` / 188 操作、迁移 `0053`），Done / `self_review_passed`（自审；同站点还原 + 跨站点 404 + 幂等 + 归档 409 + 非 managed 必须重置 verified 的触发器兜底 + 审计 + Admin「已撤销历史 → 还原」1440/390 axe 0；证据 [P3-T026](../evidence/P3-T026.md)）
+- [P3-T027](P3-T027.md)：站点入口释放（彻底删除语义；`revoked → released` 终态、部分唯一索引释放 `(host, basePath)`、`allocateSiteSlug` 忽略已释放占位；OpenAPI `0.74.0`、迁移 `0054`），Planned

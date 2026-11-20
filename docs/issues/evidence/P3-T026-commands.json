@@ -1,0 +1,111 @@
+[
+  {
+    "command": "git status --short --branch && git rev-parse HEAD",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "result": "分支 codex/site-runtime-delivery；基线 6e01b7f8e8095c516b20d05e6990e78255379f53；工作树已有 P3-E06 规划文档修改，原样保留"
+  },
+  {
+    "command": "pnpm --dir backend test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 1,
+    "result": "ERR_PNPM_NO_IMPORTER_MANIFEST_FOUND：backend/ 无 package.json；该命令不可执行，改用 go test 定向 + pnpm core:integration，未视为通过"
+  },
+  {
+    "command": "go build ./...",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+    "exitCode": 0,
+    "result": "全包编译通过（Go 1.25.5，GOTOOLCHAIN=local）"
+  },
+  {
+    "command": "go test -count=1 ./internal/core/ -run 'TestSiteEntrypoint|TestSiteRuntime|TestSite|TestEntityID|TestRuntimeResolve'",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric/backend",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/go-unit.log",
+    "result": "站点/运行时/入口定向单测通过"
+  },
+  {
+    "command": "pnpm core:integration",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/core-integration.log",
+    "result": "3527 真实 HTTP 响应（3400 前置 + 127 联合）/188 操作全覆盖/1485 事件/42 kind/66 mutation operations；TestSiteRuntimeAndEntrypointsIntegration 覆盖还原成功、跨站点 404、幂等、非空体 422、归档 409、重新验证前后 resolve 差异、审计计数"
+  },
+  {
+    "command": "pnpm validate-contracts",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/validate-contracts.log",
+    "result": "KDoc/Publication/FAQ/API payload/核心事件/OpenAPI 0.73.0/codegen 字节一致"
+  },
+  {
+    "command": "pnpm codegen:check",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/codegen-check.log",
+    "result": "0.73.0, 188 operations, Go interface / TS paths / manifest reproducible"
+  },
+  {
+    "command": "pnpm db:constraints",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/db-constraints.log",
+    "result": "空库与升级探针双路径；53 迁移；同站点还原成功、非 managed 保持 verified 还原被 site_entrypoints_restore_reverify 拒绝、site_id 改绑被 identity 触发器拒绝、重复 (host, base_path) 仍拒绝"
+  },
+  {
+    "command": "pnpm db:smoke",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/db-smoke.log",
+    "result": "空库 53 迁移 / 130 表；0050→0053 升级与重放、0053 restore guard；事务回滚与漂移拒绝"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/admin-lint.log",
+    "result": "Prettier + tsc --noEmit + UI boundary（160 TSX）"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web test",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/admin-test.log",
+    "result": "558 tests / 0 fail（含 P3-T026 新增 6 项 restore 测试与 P3-T024 过时文案断言修正）"
+  },
+  {
+    "command": "pnpm --dir apps/admin-web build",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/admin-build.log",
+    "result": "生产构建成功；仅既有 >500 kB chunk 提示"
+  },
+  {
+    "command": "node --test scripts/openapi-contract.test.mjs scripts/api-protocol.test.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/contract-tests.log",
+    "result": "11 tests；OpenAPI 188 操作 / 595 cases / 162 invalid；protocol 1327 cases / 48 sequences"
+  },
+  {
+    "command": "node --test scripts/db-migrate.test.mjs scripts/api-codegen.test.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/migration-codegen-tests.log",
+    "result": "4 tests；迁移清单 1..53；codegen 188 操作"
+  },
+  {
+    "command": "pnpm lint",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/lint.log",
+    "result": "Prettier（含 scripts/api/migrations）、tsc、全部 workspace lint、gofmt -l、go vet ./... 通过"
+  },
+  {
+    "command": "DOCFABRIC_E2E_EVIDENCE_DIR=P3-T026 DOCFABRIC_E2E_BASELINE=P3-T026 node scripts/site-runtime-e2e.mjs",
+    "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+    "exitCode": 0,
+    "log": "docs/issues/evidence/logs/P3-T026/e2e.log",
+    "result": "64 PASS / 0 error / 0 unverified / 13 张截图；真实隔离 PostgreSQL/RustFS/Meilisearch + Core/Worker/Admin/单一多站点 Renderer + Chromium；含「已撤销历史 → 还原」交互、还原后待验证与新 dfv_ token、审计事件、1440/390 axe 0 与无横向溢出"
+  }
+]

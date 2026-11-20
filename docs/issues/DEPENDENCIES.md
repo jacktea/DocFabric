@@ -4,7 +4,7 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
-全部 Issue 与 Gate 均为 Done；当前无 Ready 待办，下一执行对象由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
+全部已登记 Issue 与 Gate 中，历史批次均为 Done；新增 `P3-E06`（`P3-T026`、`P3-T027`）中 `P3-T026` 已 Done / `self_review_passed`，`P3-T027` 为 `Planned / execution`、未认领、未授权执行。当前无 Ready 待办，下一执行对象由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
 
 ## Gate 汇总
 
@@ -197,7 +197,7 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 
 ## 2026-11-19 P3-E05 统一站点渲染运行时、受管访问入口与后台直达闭环
 
-六项均为 `Planned / execution`，待逐项授权开工；首项可执行候选为 `P3-T020`（全部前置已 Done）。[实施计划](../plans/site-runtime-delivery-plan.md) · [Spec](../design/site-runtime-and-entrypoints-spec.md) · [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)
+六项均已 Done / `self_review_passed`（自审），批次于 2026-11-20 收口；证据 [P3-T025](evidence/P3-T025.md)。[实施计划](../plans/site-runtime-delivery-plan.md) · [Spec](../design/site-runtime-and-entrypoints-spec.md) · [ADR-053](../adr/ADR-053-unified-site-runtime-and-entrypoints.md)
 
 | Issue | Depends on |
 | --- | --- |
@@ -207,3 +207,12 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | [P3-T023](phase-3/P3-T023.md) | P3-T020, P2-T067 |
 | [P3-T024](phase-3/P3-T024.md) | P3-T020, P3-T023, P2-T067 |
 | [P3-T025](phase-3/P3-T025.md) | P3-T022, P3-T024 |
+
+## 2026-11-20 P3-E06 站点访问入口生命周期：还原与释放
+
+`P3-T026` 已完成（Done / `self_review_passed`，证据 [P3-T026](evidence/P3-T026.md)）；`P3-T027` 仍为 `Planned / execution`、未认领、未授权执行，可执行前置 `P3-T026` 已 Done。[实施计划](../plans/site-entrypoint-lifecycle-plan.md) · [Spec](../design/site-entrypoint-lifecycle-spec.md) · [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划)
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T026](phase-3/P3-T026.md) | P3-T024, P3-T025（Done） |
+| [P3-T027](phase-3/P3-T027.md) | P3-T026（Done） |
