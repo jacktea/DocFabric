@@ -1,5 +1,15 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T037 — 导航文档层级（0.78.0）
+
+OpenAPI `0.78.0`（189 操作 / 599 contract cases / 1339 protocol entries）additively allows a `page` navigation node to own manual child pages:
+
+- `SiteNavigationNode.kind == "page"` 的 `children` 从固定 `null` 放宽为 `SiteNavigationNode[] | null`；`group`/`collection` 结构不变。父节点仍是一条真实文档链接（保留 `documentId`/`route`/发布状态），子节点独立参与路由唯一性、层级上限（4）、可见性与发布状态解析。
+- `ResolvedNavigationNode` 对 `page` 返回解析后的 `children`（父文档自身状态与各子项状态互不覆盖）；`SiteNavigationResolution` 的冲突、`lostSources`、可用内容调色板继续覆盖整棵树。
+- Publication Manifest V1/V2 的导航 `page` 节点新增可选 `children[]`（同一 `navNode` 递归形状）；旧快照不含该字段仍有效。Core 快照生成保留父节点自身 `target` 与路由，并递归降级子节点。
+- 迁移 `0058` 放宽 `core_site_navigation_shape()`：`page` 的 `children` 允许数组或 `null`；深度/节点数/唯一 id/唯一路由/同 Project 引用等约束仍由同一递归遍历强制执行。
+- 行为不变项：Collection 引用仍只产生只读生成子项，不能拥有手写子节点；`page` 子节点不改变 Space/Collection ACL、Document 归属或 Publication 激活语义。
+
 ## P3-T033 — 构建期链接解析、摘录冻结与诊断（0.77.0）
 
 See [ADR-055](../docs/adr/ADR-055-author-centric-document-links-and-excerpts.md) and [实施计划](../docs/plans/document-links-excerpts-plan.md). OpenAPI `0.77.0`（189 操作 / 599 contract cases / 1339 protocol entries）implements the build-time semantics behind the T032 contract:

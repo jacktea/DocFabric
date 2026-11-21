@@ -764,12 +764,16 @@
   -webkit-line-clamp: 2;
 }
 
+/* Fallback placement for no-JS surfaces. Interactive surfaces call
+ * positionKdocPopover(), which switches this layer to fixed coordinates and
+ * clamps it inside the viewport (ADR-055 excerpt layer placement). */
 .kdoc-body .kdoc-ref-popover {
   position: absolute;
   z-index: 30;
   top: calc(100% + 0.35rem);
   left: 0;
-  width: min(560px, 100%);
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 1rem));
   max-height: 420px;
   overflow: auto;
   border: 1px solid var(--kdoc-border);
@@ -777,6 +781,7 @@
   padding: 0.75rem 0.9rem;
   background: var(--kdoc-page);
   box-shadow: 0 10px 30px rgb(15 23 42 / 18%);
+  overscroll-behavior: contain;
 }
 
 .kdoc-body .kdoc-ref-popover-head {

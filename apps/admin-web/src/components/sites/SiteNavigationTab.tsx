@@ -288,6 +288,14 @@ export function SiteNavigationTab({
         primaryAction={{ label: "重试加载", onClick: () => void load() }}
       />
     );
+  const authoredParents = new Set(
+    flattenNodes(nodes)
+      .filter(
+        ({ node }) =>
+          node.kind !== "collection" && (node.children?.length ?? 0) > 0,
+      )
+      .map(({ node }) => node.nodeId),
+  );
   const flat = flattenNodes(
     collapsed.size === 0 ? nodes : pruneCollapsed(nodes, collapsed),
   );
@@ -505,6 +513,7 @@ export function SiteNavigationTab({
                 const nodeLost = lost.get(node.nodeId);
                 const isDynamic = node.kind === "collection";
                 const children = r?.children ?? [];
+                const hasAuthoredChildren = authoredParents.has(node.nodeId);
                 return (
                   <li
                     key={node.nodeId}
@@ -512,7 +521,7 @@ export function SiteNavigationTab({
                     aria-level={depth}
                     aria-selected={selected === node.nodeId}
                     aria-expanded={
-                      isDynamic || node.kind === "group"
+                      isDynamic || hasAuthoredChildren
                         ? !collapsed.has(node.nodeId)
                         : undefined
                     }
@@ -525,7 +534,7 @@ export function SiteNavigationTab({
                       }`}
                       style={{ paddingLeft: `${(depth - 1) * 18 + 8}px` }}
                     >
-                      {node.kind === "group" && (
+                      {hasAuthoredChildren && (
                         <Button
                           type="button"
                           variant="ghost"
@@ -964,7 +973,7 @@ function pruneCollapsed(
   collapsed: Set<string>,
 ): SiteNavigationNode[] {
   return nodes.map((node) =>
-    node.kind === "group" && node.children
+    node.kind !== "collection" && node.children
       ? collapsed.has(node.nodeId)
         ? { ...node, children: [] }
         : { ...node, children: pruneCollapsed(node.children, collapsed) }

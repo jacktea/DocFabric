@@ -54,6 +54,12 @@ export type {
 } from "./context.ts";
 export { attachExcerptPopovers } from "./excerptPopover.ts";
 export {
+  isInsideKdocPopover,
+  positionKdocPopover,
+  repositionOpenKdocPopovers,
+  resetKdocPopoverPosition,
+} from "./popoverPosition.ts";
+export {
   escapeHtml,
   renderBlocks,
   renderInline,

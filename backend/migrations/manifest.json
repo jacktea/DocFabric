@@ -58,6 +58,7 @@
     "0054_site_entrypoint_release.sql",
     "0055_site_default_address_derivation.sql",
     "0056_retire_cross_site.sql",
-    "0057_publication_reference_diagnostics.sql"
+    "0057_publication_reference_diagnostics.sql",
+    "0058_navigation_nested_pages.sql"
   ]
 }

@@ -469,10 +469,13 @@ test("KdocEditor link dialog provides clickable same-page headings without requi
   );
   assert.match(pickerSrc, /data-testid="current-document-blocks"/);
   assert.match(pickerSrc, /本页文本块（当前实时草稿 · 点击直接插入）/);
-  assert.doesNotMatch(pickerSrc, /整篇文档/);
+  // P3-T037: only the inline-link caller may opt into a whole-document target;
+  // the block-reference path reuses this picker without allowWholeDocument.
+  assert.match(pickerSrc, /allowWholeDocument/);
+  assert.match(pickerSrc, /const commitWholeDocument/);
   assert.match(
     pickerSrc,
-    /onPick: \(documentId: string, blockId: string\) => void/,
+    /onPick: \(documentId: string, blockId: string \| null\) => void/,
   );
   assert.match(pickerSrc, /disabled=\{confirming \|\| !choice\}/);
 });

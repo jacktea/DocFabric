@@ -3250,6 +3250,9 @@ function EditorWorkspace({
           replacing={Boolean(referencePicker.referenceId)}
           onClose={() => setReferencePicker(null)}
           onPick={(documentId, blockId) => {
+            // Block references always name an excerpt block; only inline links
+            // accept the whole-document target and never reach this picker.
+            if (!blockId) return;
             if (referencePicker.referenceId)
               kdocRef.current?.changeDocumentRef(referencePicker.referenceId, {
                 documentId,

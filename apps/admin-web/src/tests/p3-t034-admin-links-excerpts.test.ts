@@ -64,7 +64,15 @@ test("P3-T034: the block picker renders type + preview inside a shrinkable list"
   assert.match(picker, /<ul className="min-w-0 space-y-1">/);
   assert.match(picker, /min-w-0 flex-1/);
   assert.match(picker, /disabled=\{confirming \|\| !choice\}/);
-  assert.doesNotMatch(picker, /整篇文档/);
+  // P3-T037: inline links may choose the whole document; block references
+  // keep the non-empty block rule because the picker is only opened with
+  // allowWholeDocument by useInlineDocumentLinks.
+  assert.match(picker, /allowWholeDocument/);
+  assert.match(picker, /const commitWholeDocument/);
+  assert.match(
+    picker,
+    /if \(!target \|\| confirming \|\| !allowWholeDocument\)/,
+  );
 });
 
 test("P3-T034: site preview consumes Publication V2 excerpts with accessible popovers", () => {
@@ -80,7 +88,11 @@ test("P3-T034: site preview consumes Publication V2 excerpts with accessible pop
   assert.match(preview, /kdoc-ref-marker/);
   assert.match(preview, /aria-expanded/);
   assert.match(preview, /event\.key !== "Escape"/);
-  assert.match(preview, /triggerOf\(wrapper\)\?\.focus\(\)/);
+  assert.match(
+    preview,
+    /triggerOf\(wrapper\)\?\.focus\(\{ preventScroll: true \}\)/,
+  );
+  assert.doesNotMatch(preview, /hoverOpened|onMouseOver/);
   assert.match(preview, /preview-block-/);
   assert.doesNotMatch(preview, /相关文档/);
 
@@ -155,6 +167,13 @@ test("P3-T034: the editor documentRef node is a block marker with a content popo
   assert.match(nodeView, /result\.warning/);
   assert.match(nodeView, /renderKdocHtml\(excerpt\.content/);
   assert.match(nodeView, /event\.key === "Escape"/);
+  assert.match(nodeView, /positionKdocPopover/);
+  assert.match(nodeView, /focus\(\{ preventScroll: true \}\)/);
+  assert.doesNotMatch(
+    nodeView,
+    /mouseenter|mouseleave/,
+    "hover is not an opener/close trigger",
+  );
   assert.match(nodeView, /trigger\?\.focus\(\)/);
   assert.match(nodeView, /if \(!this\.view\.editable\) return;/);
 

@@ -523,6 +523,9 @@ test("a public V2 page renders frozen excerpts, links and neutral placeholders",
   assert.match(html, /Frozen target excerpt/);
   assert.match(html, /已批准修订 #2 · en/);
   assert.match(html, /打开原文/);
+  // The frozen route already carries the target anchor; appending it again
+  // would produce `...#anchor-1#anchor-1`.
+  assert.ok(!html.includes("#anchor-1#anchor-1"));
 
   // The excerpt target block id never joins the page's DOM id space.
   assert.ok(!html.includes('id="anchor-1"'));

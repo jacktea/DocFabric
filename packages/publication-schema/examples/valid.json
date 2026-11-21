@@ -44,7 +44,18 @@
               "target": {
                 "kind": "document",
                 "documentId": "doc-1"
-              }
+              },
+              "children": [
+                {
+                  "kind": "page",
+                  "id": "page-1a",
+                  "label": "Guide child",
+                  "target": {
+                    "kind": "document",
+                    "documentId": "doc-1"
+                  }
+                }
+              ]
             }
           ]
         }

@@ -334,6 +334,8 @@ export interface NavigationPage {
     faqId?: string;
     apiDefinitionId?: string;
   };
+  /** Optional wiki children below this document link. */
+  children?: NavNode[];
 }
 
 export interface NavigationGroup {

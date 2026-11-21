@@ -841,7 +841,20 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					if !claimRoute(document, target, manifestRoute(draft.BasePath, target, string(n.Route))) {
 						return nil, false
 					}
-					out = append(out, map[string]any{"kind": "page", "id": string(n.NodeId), "label": string(n.Label), "target": map[string]any{"kind": "document", "documentId": document}})
+					entry := map[string]any{"kind": "page", "id": string(n.NodeId), "label": string(n.Label), "target": map[string]any{"kind": "document", "documentId": document}}
+					// Manual nested pages: keep the parent's own route and
+					// target, then lower descendants under it.
+					if !n.Children.IsNull() {
+						children, _ := n.Children.Get()
+						lowered, ok := lower(children)
+						if !ok {
+							return nil, false
+						}
+						if len(lowered) > 0 {
+							entry["children"] = lowered
+						}
+					}
+					out = append(out, entry)
 				case "collection":
 					children := []map[string]any{}
 					for _, member := range members[string(n.NodeId)] {

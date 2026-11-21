@@ -60,6 +60,7 @@ export function DocumentReferencePicker({
   sourceSpaceName,
   currentDocument,
   replacing,
+  allowWholeDocument = false,
   onClose,
   onPick,
 }: {
@@ -70,8 +71,10 @@ export function DocumentReferencePicker({
   sourceSpaceName?: string;
   currentDocument?: CurrentDocumentContext;
   replacing: boolean;
+  /** Inline document links may target the whole document (blockId null). */
+  allowWholeDocument?: boolean;
   onClose: () => void;
-  onPick: (documentId: string, blockId: string) => void;
+  onPick: (documentId: string, blockId: string | null) => void;
 }) {
   const [q, setQ] = useState("");
   const [spaceId, setSpaceId] = useState("");
@@ -360,6 +363,36 @@ export function DocumentReferencePicker({
       if (!signal.aborted) setConfirming(false);
     }
   };
+  // An inline link needs no anchor: point at the target document's top. Only
+  // the target's current readability is revalidated, exactly like the block
+  // path, but the block list stays irrelevant.
+  const commitWholeDocument = async () => {
+    if (!target || confirming || !allowWholeDocument) return;
+    const { signal } = (confirmation.current = new AbortController());
+    setConfirming(true);
+    try {
+      const fresh = await readReferenceTarget(
+        service,
+        projectId,
+        target.documentId,
+        signal,
+      );
+      if (!signal.aborted) onPick(fresh.documentId, null);
+    } catch (error) {
+      if (signal.aborted) return;
+      setTarget(null);
+      setSections(null);
+      setActiveSource(null);
+      setChoice("");
+      setTargetError(
+        error instanceof EditorError && [401, 403, 404].includes(error.status)
+          ? referenceUnavailable
+          : "无法确认目标。请重试。",
+      );
+    } finally {
+      if (!signal.aborted) setConfirming(false);
+    }
+  };
 
   const liveBlocks =
     currentDocument && currentDocument.locale === locale
@@ -386,7 +419,13 @@ export function DocumentReferencePicker({
   );
   const targetVariant =
     target && (referenceVariant(target, locale) ?? target.variants[0]);
-  const dialogTitle = replacing ? "更换文档引用" : "插入文档引用";
+  const dialogTitle = allowWholeDocument
+    ? replacing
+      ? "更换文档链接"
+      : "插入文档链接"
+    : replacing
+      ? "更换文档引用"
+      : "插入文档引用";
   return (
     <ModalDialog
       label={dialogTitle}
@@ -404,6 +443,17 @@ export function DocumentReferencePicker({
           >
             取消
           </Button>
+          {selectedId && allowWholeDocument && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={confirming || !target}
+              title="不指定段落，链接到目标文档顶部"
+              onClick={() => void commitWholeDocument()}
+            >
+              {replacing ? "改为整篇文档链接" : "链接整篇文档"}
+            </Button>
+          )}
           {selectedId && (
             <Button
               type="button"
@@ -631,6 +681,11 @@ export function DocumentReferencePicker({
               <h3 className="break-words font-medium">
                 {targetVariant?.title}
               </h3>
+              {allowWholeDocument && (
+                <p className="text-xs text-muted-foreground">
+                  行内文档链接可以不指定段落：使用「链接整篇文档」直接跳到目标文档顶部。
+                </p>
+              )}
               <fieldset
                 className="min-w-0 space-y-3 text-sm"
                 disabled={confirming}

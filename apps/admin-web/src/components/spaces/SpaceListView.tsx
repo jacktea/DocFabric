@@ -165,6 +165,8 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     const created = await service.createSpace(currentProject.id, input, key);
     await loadData(true);
     setSelectedSpaceId(created.id);
+    // 侧栏徽标由 ProjectAppShell 持有；创建后显式刷新，不必离开当前页。
+    window.dispatchEvent(new CustomEvent("docfabric:spaces-changed"));
   };
 
   const selectedSpace =

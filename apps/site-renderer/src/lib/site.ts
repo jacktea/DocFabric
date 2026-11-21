@@ -14,12 +14,14 @@ import type {
 } from "../types";
 
 export interface NavEntry {
-  kind: "document" | "unavailable";
+  kind: "document" | "unavailable" | "group";
   /** faq/api targets are Phase 5/6; the label stays visible with an explicit state */
   targetKind?: "faq" | "api";
   documentId?: string;
   route: string | null;
   label: string;
+  /** Depth inside its section; 0 is the section's first level. */
+  depth: number;
 }
 
 export interface NavSection {
@@ -69,6 +71,9 @@ export function orderedPages(
           });
         }
       }
+      // Wiki hierarchy: a page's own document precedes its children in
+      // reading order, so prev/next follows the visible tree depth-first.
+      if (node.children?.length) visit(node.children);
     }
   };
   const tree = manifest.navigation.find((n) => n.targetLocale === targetLocale);
@@ -95,37 +100,50 @@ export function navSections(
   targetLocale: string,
 ): NavSection[] {
   const sections: NavSection[] = [];
-  const documentFor = (node: NavNode): NavEntry => {
+  const documentFor = (node: NavNode, depth: number): NavEntry[] => {
     if (node.kind === "group") {
-      return { kind: "unavailable", route: null, label: node.label };
+      // A group nested inside a document page stays inline; top-level groups
+      // become their own sections below.
+      return [
+        { kind: "group", route: null, label: node.label, depth },
+        ...node.children.flatMap((child) => documentFor(child, depth + 1)),
+      ];
     }
-    if (
+    let entry: NavEntry;
+    const document =
       node.target.kind === "document" &&
       typeof node.target.documentId === "string"
-    ) {
-      const document = manifest.documents.find(
-        (d) =>
-          d.documentId === node.target.documentId &&
-          d.locale.target === targetLocale,
-      );
-      if (document) {
-        return {
-          kind: "document",
-          documentId: document.documentId,
-          route: document.route,
-          label: node.label,
-        };
-      }
-    }
-    if (node.target.kind === "faq" || node.target.kind === "api") {
-      return {
+        ? manifest.documents.find(
+            (d) =>
+              d.documentId === node.target.documentId &&
+              d.locale.target === targetLocale,
+          )
+        : undefined;
+    if (document) {
+      entry = {
+        kind: "document",
+        documentId: document.documentId,
+        route: document.route,
+        label: node.label,
+        depth,
+      };
+    } else if (node.target.kind === "faq" || node.target.kind === "api") {
+      entry = {
         kind: "unavailable",
         targetKind: node.target.kind,
         route: null,
         label: node.label,
+        depth,
       };
+    } else {
+      entry = { kind: "unavailable", route: null, label: node.label, depth };
     }
-    return { kind: "unavailable", route: null, label: node.label };
+    return [
+      entry,
+      ...(node.children ?? []).flatMap((child) =>
+        documentFor(child, depth + 1),
+      ),
+    ];
   };
   const walk = (label: string, id: string, nodes: NavNode[]): void => {
     const section: NavSection = { id, label, entries: [] };
@@ -136,7 +154,7 @@ export function navSections(
         nested.push(node);
         continue;
       }
-      section.entries.push(documentFor(node));
+      section.entries.push(...documentFor(node, 0));
     }
     if (section.entries.length > 0 || nested.length === 0) {
       sections.push(section);
@@ -205,6 +223,8 @@ export function breadcrumbLabel(
       ) {
         return true;
       }
+      // Wiki children are still part of the outer group's breadcrumb.
+      if (node.children?.length && contains(node.children)) return true;
     }
     return false;
   };

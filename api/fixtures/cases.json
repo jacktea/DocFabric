@@ -5432,7 +5432,18 @@
                   "nodeId": "nav_overview",
                   "label": "产品介绍",
                   "route": "/getting-started/overview",
-                  "children": [],
+                  "children": [
+                    {
+                      "kind": "page",
+                      "nodeId": "nav_child",
+                      "label": "子页面",
+                      "route": "/getting-started/overview/child",
+                      "children": null,
+                      "documentId": "document-2",
+                      "spaceId": null,
+                      "collectionId": null
+                    }
+                  ],
                   "documentId": "document-1",
                   "spaceId": null,
                   "collectionId": null
@@ -5455,7 +5466,7 @@
           ]
         }
       },
-      "expect": "invalid"
+      "expect": "valid"
     },
     {
       "id": "getSiteTheme-request",

@@ -1,13 +1,17 @@
-// ADR-055 excerpt popover interaction contract: hover, keyboard focus, click
-// and tap open the layer; Escape and an outside click close it and focus
-// returns to the marker. Runs against happy-dom so the behaviour is exercised
-// without a browser harness (P3-T036 owns the real-browser pass).
+// ADR-055 excerpt popover interaction contract: keyboard focus, click and tap
+// open the layer; hover stays a visual affordance only, so a pointer crossing
+// the marker cannot trap or close the layer before its actions are reached.
+// Escape and an outside click close it and focus returns to the marker without
+// scrolling. Runs against happy-dom so the behaviour is exercised without a
+// browser harness (P3-T036 owns the real-browser pass).
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 import {
   attachExcerptPopovers,
+  positionKdocPopover,
   renderKdocHtml,
+  repositionOpenKdocPopovers,
   type KDocNode,
 } from "../src/index.ts";
 
@@ -15,10 +19,6 @@ let window: Window;
 
 before(() => {
   window = new Window({ url: "http://reader.example.test/" });
-  // The helper only reads matchMedia from globalThis; happy-dom answers the
-  // fine-pointer query with `false`, keeping hover active for the test.
-  (globalThis as unknown as { matchMedia: Window["matchMedia"] }).matchMedia =
-    window.matchMedia.bind(window);
 });
 
 const body: KDocNode[] = [
@@ -178,35 +178,115 @@ test("an outside click closes the layer", () => {
   }
 });
 
-test("hover opens for fine pointers and leaving closes unless focused", () => {
+test("hover neither opens nor closes the layer", () => {
   const { marker, popover, cleanup } = mount();
   try {
     marker.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-    assert.equal(popover.hidden, false);
-    // Hover-then-click keeps the layer open for pointer users.
+    assert.equal(popover.hidden, true, "hover is not an opener");
     click(marker);
     assert.equal(popover.hidden, false);
+    // Moving away from the marker must not close a click-opened layer: the
+    // pointer needs to travel across the gap to reach the popover actions.
     marker.dispatchEvent(
       new window.MouseEvent("mouseout", {
         bubbles: true,
         relatedTarget: window.document.body,
       }),
     );
-    assert.equal(popover.hidden, true);
-
-    marker.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-    marker.focus();
-    marker.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true }));
-    marker.dispatchEvent(
-      new window.MouseEvent("mouseout", {
-        bubbles: true,
-        relatedTarget: window.document.body,
-      }),
-    );
-    assert.equal(popover.hidden, false, "focus keeps the layer open");
+    assert.equal(popover.hidden, false);
   } finally {
     cleanup();
   }
+});
+
+test("opening clamps a fixed layer inside the viewport and closing resets it", () => {
+  const { marker, popover, container, cleanup } = mount();
+  try {
+    marker.getBoundingClientRect = () =>
+      ({
+        x: 900,
+        y: 720,
+        left: 900,
+        top: 720,
+        right: 960,
+        bottom: 752,
+        width: 60,
+        height: 32,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    click(marker);
+    assert.equal(popover.hidden, false);
+    assert.equal(popover.style.position, "fixed");
+    assert.ok(parseFloat(popover.style.left) < 900, "left edge is clamped");
+    assert.ok(parseFloat(popover.style.width) <= 560);
+    assert.ok(parseFloat(popover.style.maxHeight) > 0);
+    // The marker sits near the viewport bottom, so the layer flips above it.
+    assert.ok(popover.style.bottom, "flipped above the marker");
+    click(container.querySelector("[data-kdoc-ref-close]")!);
+    assert.equal(popover.style.position, "");
+  } finally {
+    cleanup();
+  }
+});
+
+test("scrolling repositions the layer and closes it when the marker leaves", () => {
+  const { container, marker, popover, cleanup } = mount();
+  const rect = (top: number, bottom: number) => () =>
+    ({
+      x: 40,
+      y: top,
+      left: 40,
+      top,
+      right: 120,
+      bottom,
+      width: 80,
+      height: bottom - top,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  try {
+    marker.getBoundingClientRect = rect(100, 130);
+    click(marker);
+    assert.equal(popover.hidden, false);
+    repositionOpenKdocPopovers(container);
+    assert.equal(popover.hidden, false, "visible markers stay open");
+    assert.equal(popover.style.position, "fixed");
+    assert.equal(marker.getAttribute("aria-expanded"), "true");
+
+    marker.getBoundingClientRect = rect(-200, -170);
+    repositionOpenKdocPopovers(container);
+    assert.equal(popover.hidden, true, "off-screen markers close their layer");
+    assert.equal(marker.getAttribute("aria-expanded"), "false");
+    assert.equal(popover.style.position, "");
+  } finally {
+    cleanup();
+  }
+});
+
+test("positionKdocPopover keeps a top marker below and inside margins", () => {
+  const container = window.document.createElement("div");
+  const popover = window.document.createElement("div");
+  const marker = window.document.createElement("button");
+  container.append(marker, popover);
+  window.document.body.appendChild(container);
+  marker.getBoundingClientRect = () =>
+    ({
+      x: 0,
+      y: 40,
+      left: 0,
+      top: 40,
+      right: 80,
+      bottom: 70,
+      width: 80,
+      height: 30,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  popover.hidden = false;
+  positionKdocPopover(popover, marker);
+  assert.equal(popover.style.position, "fixed");
+  assert.equal(popover.style.left, "8px");
+  assert.equal(popover.style.top, "76px");
+  assert.equal(popover.style.bottom, "");
+  container.remove();
 });
 
 test("clicks inside the open layer do not close it", () => {

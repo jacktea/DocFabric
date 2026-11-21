@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.77.0
+  version: 0.78.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -13423,7 +13423,21 @@ components:
                 {
                   "properties":
                     {
-                      "children": { "type": "null" },
+                      "children":
+                        {
+                          "anyOf":
+                            [
+                              {
+                                "type": "array",
+                                "maxItems": 200,
+                                "items":
+                                  {
+                                    "$ref": "#/components/schemas/SiteNavigationNode",
+                                  },
+                              },
+                              { "type": "null" },
+                            ],
+                        },
                       "documentId": { "$ref": "#/components/schemas/Id" },
                       "spaceId": { "type": "null" },
                       "collectionId": { "type": "null" },

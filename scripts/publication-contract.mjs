@@ -274,7 +274,8 @@ export function createPublicationValidator() {
             if (ids.has(n.id))
               issue(p + "/id", "duplicate navigation node identity");
             ids.add(n.id);
-            if (n.kind === "group") visit(n.children, p + "/children");
+            if (Array.isArray(n.children)) visit(n.children, p + "/children");
+            if (n.kind === "group") return;
             else {
               const t = n.target;
               const table =

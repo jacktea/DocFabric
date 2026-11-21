@@ -3618,6 +3618,26 @@
       "started_at": "2026-11-21",
       "review": "self_review_passed",
       "evidence": "evidence/P3-T036.md"
+    },
+    {
+      "id": "P3-T037",
+      "phase": 3,
+      "epic": "P3-E09",
+      "title": "站点阅读体验、整篇文档链接与导航文档层级修复",
+      "status": "Done",
+      "specification": "execution",
+      "depends_on": [
+        "P3-T033",
+        "P3-T034",
+        "P3-T035",
+        "P3-T036"
+      ],
+      "owner": "ZCode (Execution)",
+      "path": "phase-3/P3-T037.md",
+      "baseline": "codex/site-runtime-delivery@7d8e1c1",
+      "started_at": "2026-11-21",
+      "review": "self_review_passed",
+      "evidence": "evidence/P3-T037.md"
     }
   ],
   "gates": [

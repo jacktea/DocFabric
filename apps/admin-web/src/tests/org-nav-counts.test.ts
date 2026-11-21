@@ -94,4 +94,23 @@ test("Project nav counts are read from a list, never from fixtures", () => {
     shell.includes("new HttpSiteService(") && shell.includes("next.sites ="),
     "the site badge must come from the site context read, not a fixture constant",
   );
+  // P3-T037: the Space badge follows the Space list read, and a successful
+  // create refreshes it without leaving the current route.
+  assert.ok(
+    shell.includes("new DefaultSpaceService()") &&
+      shell.includes("new HttpSpaceService(") &&
+      shell.includes("next.spaces =") &&
+      shell.includes("docfabric:spaces-changed"),
+    "the Space badge must come from the Space list and refresh after creation",
+  );
+  const spaceList = fs.readFileSync(
+    path.join(repoRoot, "components/spaces/SpaceListView.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    spaceList.includes(
+      'dispatchEvent(new CustomEvent("docfabric:spaces-changed"))',
+    ),
+    "creating a Space must notify the shell counter",
+  );
 });

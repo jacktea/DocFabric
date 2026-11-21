@@ -848,6 +848,16 @@ a:hover {
   color: var(--reader-secondary);
 }
 
+/* A group nested below a document page (wiki hierarchy) keeps the section
+ * label rhythm without opening another <ul>. */
+.nav-subgroup-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--reader-muted);
+  padding: 0.3rem 0.55rem;
+}
+
 .nav-page-item a:hover {
   background: var(--reader-page);
   color: var(--reader-text);

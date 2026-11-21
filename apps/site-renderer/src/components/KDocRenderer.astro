@@ -120,6 +120,7 @@ const contextFor = (scope: Bindings, locale: string): KdocRenderContext => ({
         blockId: target.blockId,
         content: target.content as RenderNode[],
       },
+      // resolveDocumentRef already appends the exact frozen block anchor.
       href: resolved ? withMountPrefix(mountPrefix, resolved.route) : undefined,
     };
   },

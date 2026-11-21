@@ -34,8 +34,18 @@ const UNAVAILABLE_TITLE: Record<string, string> = {
       )}
       <ul class="nav-page-list">
         {section.entries.map((entry) => (
-          <li class="nav-page-item">
-            {entry.kind === "document" && entry.route ? (
+          <li
+            class="nav-page-item"
+            data-depth={entry.depth}
+            style={
+              entry.depth > 0
+                ? `padding-inline-start: ${entry.depth * 0.8}rem`
+                : undefined
+            }
+          >
+            {entry.kind === "group" ? (
+              <span class="nav-subgroup-label">{entry.label}</span>
+            ) : entry.kind === "document" && entry.route ? (
               <a
                 href={withMountPrefix(mountPrefix, entry.route)}
                 class={entry.route === currentRoute ? "active" : ""}

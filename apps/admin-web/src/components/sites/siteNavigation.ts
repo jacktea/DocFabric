@@ -76,13 +76,14 @@ export function makePage(
   label: string,
   route: string,
   documentId: string,
+  children: SiteNavigationNode[] = [],
 ): SiteNavigationNode {
   return {
     kind: "page",
     nodeId,
     label,
     route,
-    children: null,
+    children: children.length > 0 ? children : null,
     documentId,
     spaceId: null,
     collectionId: null,
@@ -125,7 +126,9 @@ export function flattenNodes(
   const out: FlatNode[] = [];
   nodes.forEach((node, index) => {
     out.push({ node, depth, parentId, index, siblings: nodes.length });
-    if (node.kind === "group" && node.children)
+    // Groups and manual pages both carry authored children; Collections carry
+    // generated children read from the resolution, never from the draft.
+    if (node.kind !== "collection" && node.children)
       out.push(...flattenNodes(node.children, depth + 1, node.nodeId));
   });
   return out;
@@ -156,7 +159,7 @@ export function updateNode(
 ): SiteNavigationNode[] {
   return nodes.map((node) => {
     if (node.nodeId === nodeId) return update(node);
-    if (node.kind === "group" && node.children)
+    if (node.kind !== "collection" && node.children)
       return { ...node, children: updateNode(node.children, nodeId, update) };
     return node;
   });
@@ -169,7 +172,7 @@ export function removeNode(
   return nodes
     .filter((node) => node.nodeId !== nodeId)
     .map((node) =>
-      node.kind === "group" && node.children
+      node.kind !== "collection" && node.children
         ? { ...node, children: removeNode(node.children, nodeId) }
         : node,
     );
@@ -183,9 +186,9 @@ export function insertNode(
 ): SiteNavigationNode[] {
   if (parentId === null) return [...nodes, child];
   return updateNode(nodes, parentId, (parent) =>
-    parent.kind === "group"
-      ? { ...parent, children: [...(parent.children ?? []), child] }
-      : parent,
+    parent.kind === "collection"
+      ? parent
+      : { ...parent, children: [...(parent.children ?? []), child] },
   );
 }
 
@@ -222,9 +225,10 @@ export function moveNode(
     return replaceSiblings(target.parentId, next);
   }
   if (direction === "indent") {
-    // Become the last child of the previous sibling group.
+    // Become the last child of the previous sibling: a group or a document
+    // page (wiki hierarchy). Collection children stay generated only.
     const previous = siblings[i - 1];
-    if (!previous || previous.kind !== "group") return nodes;
+    if (!previous || previous.kind === "collection") return nodes;
     if (target.depth + subtreeDepth(target.node) > MAX_NAVIGATION_DEPTH)
       return nodes;
     const without = siblings.filter((n) => n.nodeId !== nodeId);
@@ -257,8 +261,7 @@ export function moveNode(
 }
 
 function subtreeDepth(node: SiteNavigationNode): number {
-  if (node.kind !== "group" || !node.children || node.children.length === 0)
-    return 0;
+  if (!node.children || node.children.length === 0) return 0;
   return 1 + Math.max(...node.children.map(subtreeDepth));
 }
 

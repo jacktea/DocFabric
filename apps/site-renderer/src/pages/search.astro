@@ -64,6 +64,9 @@ const faqCategoryTotals = Object.fromEntries(
 const config = source.managed
   ? {
       searchEndpoint: gatewaySearchEndpoint(mountPrefix),
+      // Client-side result/filter/pagination links are Site-internal manifest
+      // routes, so the managed mount prefix must reach the browser too.
+      mountPrefix,
       categoryNames,
       categoryTotals: faqCategoryTotals,
     }
@@ -349,6 +352,7 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
       faqCategoryRows,
       READER_SEARCH_PAGE_SIZE,
     } from "../lib/search";
+    import { withMountPrefix } from "../lib/mountPrefix";
 
     type SearchHit = {
       documentId?: string;
@@ -677,7 +681,9 @@ const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
         const title = document.createElement("h3");
         title.className = "search-hit-title";
         const link = document.createElement("a");
-        link.href = hit.route;
+        // Managed runtimes serve every Site below its registered mount prefix
+        // (`/s/<slug>` by default); the frozen manifest route is Site-internal.
+        link.href = withMountPrefix(mountPrefix, hit.route);
         link.innerHTML = escapeHighlightHtml(hit.highlights.title || hit.title);
         title.appendChild(link);
         item.appendChild(title);

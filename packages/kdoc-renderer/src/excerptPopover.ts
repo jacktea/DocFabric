@@ -2,17 +2,26 @@
 //
 // The renderer emits plain marker + popover markup; this module is the single
 // first-party behaviour for every non-React surface (the published reader and
-// the static export). Hover is only an enhancement for fine pointers; keyboard
-// focus, click and tap are first-class entry points. Escape and an outside
-// click close the layer and focus returns to the marker.
+// the static export). Click, keyboard focus and tap are the only openers;
+// hover stays a visual affordance so a pointer crossing the marker can never
+// trap the layer open or close it while the user travels to its actions.
+// Escape and an outside click close the layer and focus returns to the marker
+// without scrolling the page.
 //
-// Nothing here interprets content: it only toggles `hidden`/`aria-expanded` on
-// the markup the shared renderer produced.
+// Nothing here interprets content: it toggles `hidden`/`aria-expanded` on the
+// markup the shared renderer produced and keeps the floating layer inside the
+// viewport.
 
-type OpenReason = "hover" | "focus" | "click";
+import {
+  isInsideKdocPopover,
+  positionKdocPopover,
+  repositionOpenKdocPopovers,
+  resetKdocPopoverPosition,
+} from "./popoverPosition.ts";
+
+type OpenReason = "focus" | "click";
 
 const openedBy = new WeakMap<HTMLElement, OpenReason>();
-const hovered = new WeakSet<HTMLElement>();
 const MARKER = ".kdoc-ref-marker";
 const POPOVER = ".kdoc-ref-popover";
 const WRAPPER = ".kdoc-ref-wrapper";
@@ -38,17 +47,8 @@ function setOpen(wrapper: Element, open: boolean): void {
   if (!popover || !trigger) return;
   popover.hidden = !open;
   trigger.setAttribute("aria-expanded", open ? "true" : "false");
-}
-
-/** Coarse pointers get no hover enhancement: a tap must be the only opener. */
-function coarsePointer(): boolean {
-  const query = (globalThis as { matchMedia?: typeof matchMedia }).matchMedia;
-  if (typeof query !== "function") return false;
-  try {
-    return query("(pointer: coarse)").matches;
-  } catch {
-    return false;
-  }
+  if (open) positionKdocPopover(popover, trigger);
+  else resetKdocPopoverPosition(popover);
 }
 
 /**
@@ -68,7 +68,6 @@ export function attachExcerptPopovers(container: HTMLElement): () => void {
       if (wrapper === except) continue;
       if (!popoverOf(wrapper)?.hidden) setOpen(wrapper, false);
       openedBy.delete(wrapper);
-      hovered.delete(wrapper);
     }
   };
 
@@ -86,9 +85,10 @@ export function attachExcerptPopovers(container: HTMLElement): () => void {
     if (!restoreFocus) return;
     const trigger = triggerOf(wrapper);
     if (!trigger) return;
-    // Restoring focus must not immediately reopen the layer through focusin.
+    // Restoring focus must not reopen the layer through focusin, and must not
+    // scroll the page back to the marker (the visible jump users report).
     restoringFocus = true;
-    trigger.focus();
+    trigger.focus({ preventScroll: true });
     restoringFocus = false;
   };
 
@@ -139,9 +139,9 @@ export function attachExcerptPopovers(container: HTMLElement): () => void {
       const reason = openedBy.get(wrapper);
       if (!isOpen(wrapper)) {
         open(wrapper, "click");
-      } else if (reason === "hover" || (reason === "focus" && pointerOwned)) {
-        // A pointer user who hovers, or whose tap opened the layer through a
-        // late focusin, wants the click to keep the layer open.
+      } else if (reason === "focus" && pointerOwned) {
+        // A pointer user whose tap opened the layer through a late focusin
+        // wants the click to keep the layer open.
         openedBy.set(wrapper, "click");
       } else {
         close(wrapper, false);
@@ -151,25 +151,6 @@ export function attachExcerptPopovers(container: HTMLElement): () => void {
     // Clicks inside an open layer (e.g. "open original") keep it open.
     if (within(wrapperOf(event.target))) return;
     closeAll();
-  };
-
-  const onPointerOver = (event: Event): void => {
-    if (coarsePointer()) return;
-    const wrapper = wrapperOf(event.target);
-    if (!within(wrapper)) return;
-    hovered.add(wrapper);
-    if (!isOpen(wrapper)) open(wrapper, "hover");
-  };
-
-  const onPointerOut = (event: Event): void => {
-    if (coarsePointer()) return;
-    const wrapper = wrapperOf(event.target);
-    if (!within(wrapper)) return;
-    const next = (event as MouseEvent).relatedTarget as Node | null;
-    if (next && wrapper.contains(next)) return;
-    hovered.delete(wrapper);
-    if (wrapper.contains(owner.activeElement)) return;
-    close(wrapper, false);
   };
 
   const onFocusIn = (event: Event): void => {
@@ -184,7 +165,6 @@ export function attachExcerptPopovers(container: HTMLElement): () => void {
     if (!within(wrapper)) return;
     const next = event.relatedTarget as Node | null;
     if (next && wrapper.contains(next)) return;
-    if (hovered.has(wrapper)) return;
     close(wrapper, false);
   };
 
@@ -200,22 +180,44 @@ export function attachExcerptPopovers(container: HTMLElement): () => void {
     close(wrapper, true);
   };
 
+  // A fixed layer must stay anchored to its marker while the page or an inner
+  // scroller moves; closing on every scroll would swallow the very actions the
+  // layer exists for. Scrolling inside the layer itself is reading, not
+  // navigation. A marker that leaves the viewport closes its layer.
+  let frame: number | undefined;
+  const reposition = (): void => {
+    frame = undefined;
+    repositionOpenKdocPopovers(container);
+  };
+  const onScroll = (event: Event): void => {
+    if (isInsideKdocPopover(event.target)) return;
+    if (frame !== undefined) return;
+    if (typeof view.requestAnimationFrame === "function") {
+      frame = view.requestAnimationFrame(reposition);
+    } else {
+      reposition();
+    }
+  };
+  const onResize = (): void => repositionOpenKdocPopovers(container);
+
   owner.addEventListener("pointerdown", onPointerDown, true);
   owner.addEventListener("click", onClick);
-  owner.addEventListener("mouseover", onPointerOver);
-  owner.addEventListener("mouseout", onPointerOut);
   owner.addEventListener("focusin", onFocusIn);
   owner.addEventListener("focusout", onFocusOut);
   owner.addEventListener("keydown", onKeyDown);
+  view.addEventListener("scroll", onScroll, true);
+  view.addEventListener("resize", onResize);
 
   return () => {
     owner.removeEventListener("pointerdown", onPointerDown, true);
     owner.removeEventListener("click", onClick);
-    owner.removeEventListener("mouseover", onPointerOver);
-    owner.removeEventListener("mouseout", onPointerOut);
     owner.removeEventListener("focusin", onFocusIn);
     owner.removeEventListener("focusout", onFocusOut);
     owner.removeEventListener("keydown", onKeyDown);
+    view.removeEventListener("scroll", onScroll, true);
+    view.removeEventListener("resize", onResize);
     if (pointerReset !== undefined) view.clearTimeout(pointerReset);
+    if (frame !== undefined && typeof view.cancelAnimationFrame === "function")
+      view.cancelAnimationFrame(frame);
   };
 }

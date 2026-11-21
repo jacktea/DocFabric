@@ -47,12 +47,14 @@ test("real OpenAPI validator, local KDoc reference and all 403 request/response 
   // P3-T020 adds the 0.72.0 SiteRuntime/entrypoint/slug/resolve surface.
   // P3-T026 adds the 0.73.0 same-Site entrypoint restore plus three cases.
   // P3-T027 adds the 0.74.0 terminal entrypoint release plus three cases.
+  // P3-T037 (0.78.0) makes page-with-children valid; the case count is stable
+  // while one rejection becomes a valid nested-page tree.
   assert.equal(report.operations, 189);
   assert.equal(report.cases, 599);
   assert.equal(
     report.results.filter((/** @type {any} */ r) => r.verdict === "invalid")
       .length,
-    164,
+    163,
   );
 });
 

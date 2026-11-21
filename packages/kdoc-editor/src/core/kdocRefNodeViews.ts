@@ -6,7 +6,14 @@
 
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
-import { renderKdocHtml, type KDocNode } from "@docfabric/kdoc-renderer";
+import {
+  isInsideKdocPopover,
+  positionKdocPopover,
+  renderKdocHtml,
+  repositionOpenKdocPopovers,
+  resetKdocPopoverPosition,
+  type KDocNode,
+} from "@docfabric/kdoc-renderer";
 import type { KdocPreviewHostRef } from "./kdocPreview.ts";
 import { prepareKdocPreview } from "./kdocPreview.ts";
 
@@ -218,15 +225,10 @@ export class DocumentRefNodeView {
         event.preventDefault();
         this.toggle();
       });
-      this.trigger.addEventListener("mouseenter", () => this.open(false));
-      this.dom.addEventListener("mouseleave", () => {
-        if (!this.dom.contains(document.activeElement)) this.close(false);
-      });
       this.dom.addEventListener("focusin", () => this.open(false));
       this.dom.addEventListener("focusout", () => {
         window.setTimeout(() => {
           if (this.dom.contains(document.activeElement)) return;
-          if (this.dom.matches(":hover")) return;
           this.close(false);
         }, 0);
       });
@@ -244,6 +246,8 @@ export class DocumentRefNodeView {
       window.addEventListener("offline", this.revalidate);
       window.addEventListener("online", this.revalidate);
       document.addEventListener("visibilitychange", this.revalidate);
+      document.addEventListener("scroll", this.onScroll, true);
+      window.addEventListener("resize", this.onResize);
     } else {
       const marker = document.createElement("div");
       marker.className = "kdoc-ref-marker kdoc-ref-static";
@@ -336,9 +340,11 @@ export class DocumentRefNodeView {
       closeActiveRefPopover = this.closePopover;
       this.popover.hidden = false;
       this.trigger.setAttribute("aria-expanded", "true");
+      positionKdocPopover(this.popover, this.trigger);
     } else {
       this.popover.hidden = true;
       this.trigger.setAttribute("aria-expanded", "false");
+      resetKdocPopoverPosition(this.popover);
       if (closeActiveRefPopover === this.closePopover)
         closeActiveRefPopover = null;
     }
@@ -361,12 +367,26 @@ export class DocumentRefNodeView {
     if (!this.popover) return;
     const wasOpen = !this.popover.hidden;
     this.setOpen(false);
-    if (wasOpen && restoreFocus) this.trigger?.focus();
+    // Restoring focus must not scroll the editor back to the marker; that is
+    // the visible jump users hit after closing a layer further down the page.
+    if (wasOpen && restoreFocus) this.trigger?.focus({ preventScroll: true });
   }
 
   private outsidePointer = (event: PointerEvent) => {
     if (!this.dom.contains(event.target as Node | null)) this.close(false);
   };
+
+  // A fixed layer must stay anchored to its marker while the editor scroller
+  // moves. Reposition instead of closing (closing would swallow the popover
+  // actions); a marker that leaves the viewport closes its layer. Scrolling the
+  // excerpt body itself is reading, not navigation.
+  private onScroll = (event: Event) => {
+    if (!this.popover || this.popover.hidden) return;
+    if (isInsideKdocPopover(event.target)) return;
+    repositionOpenKdocPopovers(this.dom);
+  };
+
+  private onResize = () => repositionOpenKdocPopovers(this.dom);
 
   private revalidate = () => {
     void this.resolve(true);
@@ -513,6 +533,8 @@ export class DocumentRefNodeView {
     window.removeEventListener("offline", this.revalidate);
     window.removeEventListener("online", this.revalidate);
     document.removeEventListener("visibilitychange", this.revalidate);
+    document.removeEventListener("scroll", this.onScroll, true);
+    window.removeEventListener("resize", this.onResize);
     document.removeEventListener("pointerdown", this.outsidePointer, true);
     if (closeActiveRefPopover === this.closePopover)
       closeActiveRefPopover = null;

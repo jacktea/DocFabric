@@ -170,6 +170,56 @@ test("nav sections keep FAQ entries visible but explicitly unavailable", () => {
   assert.equal(faq?.route, null);
 });
 
+test("P3-T037: document pages nest child pages depth-first", () => {
+  const nested = {
+    ...manifest,
+    navigation: [
+      {
+        targetLocale: "en",
+        items: [
+          {
+            kind: "page" as const,
+            id: "p1",
+            label: "指南",
+            target: { kind: "document", documentId: "doc-1" },
+            children: [
+              {
+                kind: "page" as const,
+                id: "p1a",
+                label: "子页",
+                target: { kind: "document", documentId: "doc-2" },
+              },
+            ],
+          },
+          {
+            kind: "page" as const,
+            id: "p3",
+            label: "末尾",
+            target: { kind: "document", documentId: "doc-3" },
+          },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(
+    orderedPages(nested, "en").map((page) => page.documentId),
+    ["doc-1", "doc-2", "doc-3"],
+    "parent document precedes its nested children",
+  );
+  const root = navSections(nested, "en")[0];
+  assert.deepEqual(
+    root.entries.map((entry) => [entry.label, entry.depth]),
+    [
+      ["指南", 0],
+      ["子页", 1],
+      ["末尾", 0],
+    ],
+  );
+  const pages = orderedPages(nested, "en");
+  assert.deepEqual(prevNext(pages, "/en/doc-1").next, pages[1]);
+  assert.deepEqual(prevNext(pages, "/en/doc-2").next, pages[2]);
+});
+
 test("home groups show every group with entries, nested included", () => {
   const groups = homeGroups(manifest, "en");
   assert.deepEqual(

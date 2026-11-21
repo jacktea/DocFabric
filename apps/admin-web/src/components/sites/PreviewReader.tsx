@@ -6,7 +6,11 @@ import type {
   ReactNode,
 } from "react";
 import {
+  isInsideKdocPopover,
+  positionKdocPopover,
   renderKdocHtml,
+  repositionOpenKdocPopovers,
+  resetKdocPopoverPosition,
   revealKdocAnchor,
   type KDocNode,
   type KdocRenderContext,
@@ -50,6 +54,8 @@ function setExcerptOpen(wrapper: Element, open: boolean) {
   if (!popover || !trigger) return;
   popover.hidden = !open;
   trigger.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) positionKdocPopover(popover, trigger);
+  else resetKdocPopoverPosition(popover);
 }
 
 export function PreviewReader({
@@ -73,10 +79,6 @@ export function PreviewReader({
 }) {
   const article = useRef<HTMLElement>(null);
   const contentHeading = useRef<HTMLHeadingElement>(null);
-  // Hover is only an enhancement: a pointer user who hovers and then clicks
-  // wants the layer to stay, and a second click still closes it. The published
-  // reader shares this rule in attachExcerptPopovers.
-  const hoverOpened = useRef(new WeakSet<Element>());
 
   const navigate = (items: PreviewNavigation[]): ReactNode => (
     <ul className="space-y-2">
@@ -249,7 +251,7 @@ export function PreviewReader({
       const wrapper = wrapperOf(close);
       if (wrapper) {
         setExcerptOpen(wrapper, false);
-        triggerOf(wrapper)?.focus();
+        triggerOf(wrapper)?.focus({ preventScroll: true });
       }
       return;
     }
@@ -258,14 +260,8 @@ export function PreviewReader({
       const trigger = target.closest<HTMLButtonElement>(".kdoc-ref-marker");
       if (trigger) {
         const popover = popoverOf(wrapper);
-        if (popover?.hidden) {
-          hoverOpened.current.delete(wrapper);
-          openExcerpt(wrapper);
-        } else if (hoverOpened.current.has(wrapper)) {
-          hoverOpened.current.delete(wrapper);
-        } else {
-          setExcerptOpen(wrapper, false);
-        }
+        if (popover?.hidden) openExcerpt(wrapper);
+        else setExcerptOpen(wrapper, false);
       }
       return;
     }
@@ -286,24 +282,6 @@ export function PreviewReader({
     }
   };
 
-  const handleMouseOver = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const wrapper = wrapperOf(event.target as HTMLElement);
-    if (!wrapper) return;
-    hoverOpened.current.add(wrapper);
-    const popover = popoverOf(wrapper);
-    if (popover?.hidden) openExcerpt(wrapper);
-  };
-
-  const handleMouseOut = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const wrapper = wrapperOf(event.target as HTMLElement);
-    if (!wrapper) return;
-    const next = event.relatedTarget as Node | null;
-    if (next && wrapper.contains(next)) return;
-    if (wrapper.contains(window.document.activeElement)) return;
-    hoverOpened.current.delete(wrapper);
-    setExcerptOpen(wrapper, false);
-  };
-
   const handleFocus = (event: ReactFocusEvent<HTMLElement>) => {
     const wrapper = wrapperOf(event.target as HTMLElement);
     if (wrapper) openExcerpt(wrapper);
@@ -314,7 +292,6 @@ export function PreviewReader({
     if (!wrapper) return;
     const next = event.relatedTarget as Node | null;
     if (next && wrapper.contains(next)) return;
-    if (wrapper.matches(":hover")) return;
     setExcerptOpen(wrapper, false);
   };
 
@@ -328,8 +305,27 @@ export function PreviewReader({
     event.preventDefault();
     event.stopPropagation();
     setExcerptOpen(wrapper, false);
-    triggerOf(wrapper)?.focus();
+    triggerOf(wrapper)?.focus({ preventScroll: true });
   };
+
+  // Keep a fixed layer anchored to its marker while the article scrolls.
+  // Closing on every scroll would swallow the popover actions; a marker that
+  // leaves the viewport closes its own layer inside the shared helper.
+  useEffect(() => {
+    const onScroll = (event: Event) => {
+      if (isInsideKdocPopover(event.target)) return;
+      if (article.current) repositionOpenKdocPopovers(article.current);
+    };
+    const onResize = () => {
+      if (article.current) repositionOpenKdocPopovers(article.current);
+    };
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
 
   return (
     <div className="grid min-w-0 md:grid-cols-[180px_minmax(0,1fr)]">
@@ -390,12 +386,7 @@ export function PreviewReader({
               >
                 {document.title}
               </h2>
-              <div
-                className="kdoc-body"
-                onClick={handleClick}
-                onMouseOver={handleMouseOver}
-                onMouseOut={handleMouseOut}
-              >
+              <div className="kdoc-body" onClick={handleClick}>
                 <div dangerouslySetInnerHTML={markup} />
               </div>
             </>
