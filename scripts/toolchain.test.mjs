@@ -3,13 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { plan, execute, versions } from "./toolchain.mjs";
 import {
-  plan,
-  execute,
-  versions,
-  crossSiteContractFiles,
-} from "./toolchain.mjs";
-import { documentLinkBindingFixture } from "./publication-contract.mjs";
+  documentLinkBindingFixture,
+  excerptFixtureFiles,
+} from "./publication-contract.mjs";
 import { publicationFixtureFiles } from "./publication-fixture.mjs";
 import {
   searchProjectionFiles,
@@ -114,6 +112,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
   assert.equal(plan(root, "validate-contracts").reason, undefined);
   const publicationInputs = [
     "packages/publication-schema/schema.json",
+    "packages/publication-schema/schema-v2.json",
     "packages/publication-schema/examples/valid.json",
     "packages/publication-schema/examples/fallback.json",
     "packages/publication-schema/examples/invalid.json",
@@ -127,6 +126,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     "scripts/api-payload-contract.mjs",
     "scripts/publication-fixture.mjs",
     documentLinkBindingFixture,
+    ...excerptFixtureFiles,
     ...publicationFixtureFiles.map(
       (p) => "packages/publication-schema/fixtures/" + p,
     ),
@@ -188,23 +188,14 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     ),
     "search projection validator must be dispatched",
   );
-  for (const path of crossSiteContractFiles) {
-    put(path, "dispatch fixture only");
-    if (path !== crossSiteContractFiles.at(-1))
-      assert.throws(
-        () => plan(root, "validate-contracts"),
-        /Missing cross-site validation input/,
-      );
-  }
   assert(
     plan(root, "validate-contracts").steps.some(
       (step) =>
         step.cmd === "node" &&
-        step.args[0] ===
-          join(root, "scripts/cross-site-publication.test.mjs") &&
+        step.args[0] === join(root, "scripts/publication-contract.mjs") &&
         step.cwd === root,
     ),
-    "cross-site contract validator must be dispatched",
+    "publication V1/V2 validator must be dispatched",
   );
   put("api/fixtures/unowned.json", "{}");
   assert.throws(
@@ -230,7 +221,7 @@ test("KDoc checks dispatch only with every real input; new contracts cannot pigg
     rmSync(join(root, path));
     assert.throws(
       () => plan(root, "validate-contracts"),
-      /Missing (codegen|OpenAPI|KDoc|Publication|cross-site) validation input/,
+      /Missing (codegen|OpenAPI|KDoc|Publication) validation input/,
     );
     put(path, "dispatch fixture only");
   }

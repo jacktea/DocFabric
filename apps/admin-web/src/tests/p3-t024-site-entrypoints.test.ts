@@ -262,7 +262,6 @@ test("P3-T024 service: entrypoint lifecycle uses the formal 0.72.0 operations", 
       assert.equal(calls[5].headers["if-match"], '"site-etag-1"');
       assert.deepEqual(calls[5].body, {
         slug: "new-slug",
-        syncDefaultEntrypoint: true,
       });
     },
   );
@@ -274,7 +273,7 @@ test("P3-T024 service: 401/403/404/409/412/422 problems map to actionable copy",
     [401, "UNAUTHENTICATED", "登录已失效"],
     [403, "FORBIDDEN", "项目管理员或当前站点负责人"],
     [404, "NOT_FOUND", "不可见"],
-    [409, "ENTRYPOINT_CONFLICT", "已释放的地址除外"],
+    [409, "ENTRYPOINT_CONFLICT", "换一个 slug"],
     [409, "ENTRYPOINT_REVOKED", "已撤销"],
     [409, "ENTRYPOINT_NOT_VERIFIED", "已验证"],
     [409, "SITE_SLUG_EXISTS", "已有站点使用该 slug"],
@@ -395,7 +394,7 @@ test("P3-T024 validation: slug and entrypoint drafts mirror Core normalization",
   );
 });
 
-test("P3-T024 live-site: five visible states and only primaryEntrypoint.url is used", () => {
+test("P3-T024 live-site: five visible states and primaryEntrypoint ?? defaultEntrypoint", () => {
   const ready = liveSiteDescriptor(
     coreSite({
       primaryEntrypoint: {
@@ -405,6 +404,18 @@ test("P3-T024 live-site: five visible states and only primaryEntrypoint.url is u
         host: "docs.example.com",
         basePath: "/docs",
         kind: "custom_domain",
+        runtimeId: "rt-1",
+        runtimeName: "渲染器",
+        runtimeKind: "managed_multi_site",
+        verified: true,
+      },
+      defaultEntrypoint: {
+        entrypointId: "ept-managed",
+        url: "https://renderer.example.test/s/help-center",
+        scheme: "https",
+        host: "renderer.example.test",
+        basePath: "/s/help-center",
+        kind: "managed_default",
         runtimeId: "rt-1",
         runtimeName: "渲染器",
         runtimeKind: "managed_multi_site",
@@ -423,6 +434,29 @@ test("P3-T024 live-site: five visible states and only primaryEntrypoint.url is u
     "canonicalUrl never routes",
   );
 
+  // P3-T031: with no explicit primary, the derived platform address opens the
+  // site instead of reporting a missing entrypoint.
+  const platformOnly = liveSiteDescriptor(
+    coreSite({
+      primaryEntrypoint: null,
+      defaultEntrypoint: {
+        entrypointId: "ept-managed",
+        url: "https://renderer.example.test/s/help-center",
+        scheme: "https",
+        host: "renderer.example.test",
+        basePath: "/s/help-center",
+        kind: "managed_default",
+        runtimeId: "rt-1",
+        runtimeName: "渲染器",
+        runtimeKind: "managed_multi_site",
+        verified: true,
+      },
+      servingReady: true,
+    }),
+  );
+  assert.equal(platformOnly.state, "ready");
+  assert.equal(platformOnly.url, "https://renderer.example.test/s/help-center");
+
   assert.equal(
     liveSiteDescriptor(coreSite({ currentPublicationId: null })).state,
     "unactivated",
@@ -435,7 +469,9 @@ test("P3-T024 live-site: five visible states and only primaryEntrypoint.url is u
     liveSiteDescriptor(coreSite({ servingState: "deactivated" })).state,
     "deactivated",
   );
-  const missing = liveSiteDescriptor(coreSite({ primaryEntrypoint: null }));
+  const missing = liveSiteDescriptor(
+    coreSite({ primaryEntrypoint: null, defaultEntrypoint: null }),
+  );
   assert.equal(missing.state, "missing_entrypoint");
   assert.equal(missing.action, "entrypoints");
   const notReady = liveSiteDescriptor(
@@ -581,8 +617,12 @@ test("P3-T024 fixture: revoke, host reuse refusal and primary atomicity", async 
   );
 });
 
-test("P3-T024 fixture: slug update is strong-ETag guarded and replaces the managed entry", async () => {
+test("P3-T024 fixture: slug update is strong-ETag guarded and migrates the managed entry in place", async () => {
   const service = new FixtureSiteEntrypointService();
+  const managedBefore = (await service.list("site-fixture-help")).items.find(
+    (item) => item.kind === "managed_default",
+  );
+  assert.ok(managedBefore);
   await assert.rejects(
     service.updateSlug("site-fixture-help", "new-slug", '"stale"'),
     (failure: unknown) =>
@@ -607,24 +647,24 @@ test("P3-T024 fixture: slug update is strong-ETag guarded and replaces the manag
   assert.equal(updated.etag, '"entrypoints-fixture-v2"');
   assert.equal(updated.value.servingReady, true);
   assert.match(updated.value.primaryEntrypoint?.url ?? "", /\/s\/new-slug$/);
+  assert.equal(
+    updated.value.defaultEntrypoint?.entrypointId,
+    managedBefore?.entrypointId,
+  );
   const list = await service.list("site-fixture-help");
   assert.equal(list.siteSlug, "new-slug");
-  assert.ok(
-    list.items.some(
-      (item) =>
-        item.state === "revoked" &&
-        item.basePath === "/s/help-center" &&
-        item.kind === "managed_default",
-    ),
-    "the old managed entry is retained as revoked history",
+  const after = list.items.find(
+    (item) => item.entrypointId === managedBefore?.entrypointId,
   );
-  assert.ok(
-    list.items.some(
-      (item) =>
-        item.state === "active" &&
-        item.basePath === "/s/new-slug" &&
-        item.isPrimary,
-    ),
+  assert.equal(after?.state, "active");
+  assert.equal(after?.basePath, "/s/new-slug");
+  assert.equal(after?.isPrimary, true);
+  assert.equal(
+    list.items.filter(
+      (item) => item.kind === "managed_default" && item.state !== "released",
+    ).length,
+    1,
+    "the rename must not revoke the old row or insert a second managed row",
   );
   // Publication identity never moves: only routing changed.
   assert.equal(updated.value.currentPublicationId, "pub-fixture-1");

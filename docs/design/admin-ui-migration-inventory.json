@@ -239,15 +239,6 @@
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
-      "path": "apps/admin-web/src/components/editor/CrossSiteDocumentTargetPicker.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "416e1602ebdb97c3bd2d5daec466ae54bc4f2ca01de0d973fc63d300dc6795c2",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
-    },
-    {
       "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
       "issue": "P2-T064",
       "status": "Done",
@@ -298,14 +289,6 @@
       "baseline_sha256": "a1cb3e6a1230068b26fb12cc54218289d83c878cc19466ca8ec75c7d6fe75296",
       "evidence": "docs/issues/evidence/P2-T065.md",
       "p2_t065_note": "Migrated off common/Icon shim to @docfabric/ui and patterns (AsyncState/FormField/Section/StatusBadge); keeps prepareKdocPreview + .kdoc-body full-text rendering via revisionFullText.ts, target/base revision switching with canApprove pinned to exact reviewRevision, required return reason, 412/409 input retention and no publish on approval."
-    },
-    {
-      "path": "apps/admin-web/src/components/editor/useCrossSiteDocumentLinks.tsx",
-      "issue": "P2-T064",
-      "status": "Done",
-      "baseline_sha256": "c864134bcabba6348cc75cf18e97934d13e6576577d4c916a16ea8f9ef6c6cca",
-      "evidence": "docs/issues/evidence/P2-T064.md",
-      "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved."
     },
     {
       "path": "apps/admin-web/src/components/editor/useInlineDocumentLinks.tsx",

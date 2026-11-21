@@ -115,23 +115,13 @@ func TestRouterCoreRoutes(t *testing.T) {
 	}
 }
 
-// navigationStub satisfies the generated Core interface through an embedded nil
-// implementation: a business call reaching the wildcard would panic, which is
-// exactly what a route-precedence regression must never do.
-type navigationStub struct {
+// navigationStub was removed with the P3-T032 cross-site route retirement.
+type coreStub struct {
 	coreapi.StrictServerInterface
-	served *bool
-}
-
-func (s navigationStub) ServeCrossSiteNavigation(w http.ResponseWriter, r *http.Request) bool {
-	*s.served = true
-	http.NotFound(w, r)
-	return true
 }
 
 func TestAdminConsoleRoutesLayerOverExistingRoutes(t *testing.T) {
-	served := false
-	router := NewRouter(stubPinger{}, navigationStub{served: &served})
+	router := NewRouter(stubPinger{}, coreStub{})
 
 	// GET /admin redirects to the trailing-slash base.
 	recorder := httptest.NewRecorder()
@@ -143,15 +133,11 @@ func TestAdminConsoleRoutesLayerOverExistingRoutes(t *testing.T) {
 		t.Fatalf("/admin location = %q, want /admin/", location)
 	}
 
-	// GET /admin/ serves the embedded console (placeholder or real build) and
-	// must never fall through to the P3-T018 cross-site root catch-all.
+	// GET /admin/ serves the embedded console (placeholder or real build).
 	recorder = httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/", nil))
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("/admin/ = %d, want 200", recorder.Code)
-	}
-	if served {
-		t.Fatal("/admin/ was routed to the cross-site navigation catch-all")
 	}
 	if cacheControl := recorder.Header().Get("Cache-Control"); cacheControl != "no-store" {
 		t.Fatalf("/admin/ cache-control = %q, want no-store", cacheControl)
@@ -160,11 +146,11 @@ func TestAdminConsoleRoutesLayerOverExistingRoutes(t *testing.T) {
 	// A deep console path stays inside the console subtree.
 	recorder = httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/org/project/documents", nil))
-	if recorder.Code != http.StatusOK || served {
-		t.Fatalf("/admin deep path = %d (catch-all=%v), want 200 from the console", recorder.Code, served)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("/admin deep path = %d, want 200 from the console", recorder.Code)
 	}
 
-	// Health, the API surface and the site-root catch-all keep their semantics.
+	// Health, the API surface and an unknown site-root path keep their semantics.
 	recorder = httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if recorder.Code != http.StatusOK {
@@ -175,15 +161,13 @@ func TestAdminConsoleRoutesLayerOverExistingRoutes(t *testing.T) {
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("/readyz = %d, want 200", recorder.Code)
 	}
-	if served {
-		t.Fatal("/healthz or /readyz was routed to the catch-all")
-	}
 
-	served = false
+	// P3-T032 removed the managed cross-site catch-all: Core no longer serves
+	// Site-root follow/arrive paths.
 	recorder = httptest.NewRecorder()
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/s/brand-site/page", nil))
-	if recorder.Code != http.StatusNotFound || !served {
-		t.Fatalf("site root path = %d (catch-all=%v), want 404 served by the cross-site navigator", recorder.Code, served)
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("site root path = %d, want 404", recorder.Code)
 	}
 
 	// The Core API mount is unchanged.

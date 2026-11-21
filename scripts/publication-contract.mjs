@@ -12,6 +12,10 @@ export const schemaPath = new URL(
   "../packages/publication-schema/schema.json",
   import.meta.url,
 );
+export const schemaPathV2 = new URL(
+  "../packages/publication-schema/schema-v2.json",
+  import.meta.url,
+);
 /** @param {object} [schema] */
 export function compilePublication(
   schema = JSON.parse(readFileSync(schemaPath, "utf8")),
@@ -34,7 +38,10 @@ const key = (...parts) => JSON.stringify(parts);
 const nodes = (body) => [body, ...(body.content ?? []).flatMap(nodes)];
 
 export function createPublicationValidator() {
-  const structural = compilePublication();
+  const structuralV1 = compilePublication();
+  const structuralV2 = compilePublication(
+    JSON.parse(readFileSync(schemaPathV2, "utf8")),
+  );
   const kdoc = createKDocValidator();
   /** @param {unknown} input */
   function validate(input) {
@@ -43,6 +50,14 @@ export function createPublicationValidator() {
     /** @param {string} path @param {string} message @param {string} [code] */
     const issue = (path, message, code = "snapshot") =>
       issues.push({ path, code, message });
+    const version =
+      input !== null &&
+      typeof input === "object" &&
+      !Array.isArray(input) &&
+      /** @type {any} */ (input).version === 2
+        ? 2
+        : 1;
+    const structural = version === 2 ? structuralV2 : structuralV1;
     const ok = structural(input);
     if (!ok) {
       for (const error of structural.errors ?? []) {
@@ -285,6 +300,11 @@ export function createPublicationValidator() {
       issue("/navigation", "every target locale requires a navigation tree");
     /** @type {Map<string,string[]>} */
     const graph = new Map();
+    // P3-T032: in V2 every documentRef owns exactly one frozen excerpt, and
+    // every excerpt names one documentRef. sourceBlockId has no document
+    // qualifier, so it must be unique across the whole manifest.
+    /** @type {Map<string,{attrs:any,path:string}>} */
+    const documentRefs = new Map();
     for (const collection of ["documents", "snippets"]) {
       manifest[collection].forEach(
         (/** @type {any} */ entry, /** @type {number} */ i) => {
@@ -298,6 +318,20 @@ export function createPublicationValidator() {
           );
           if (result.verdict !== "valid") return;
           const bodyNodes = nodes(entry.body);
+          const nodePaths = new Map();
+          {
+            const walkPaths = (
+              /** @type {any} */ node,
+              /** @type {string} */ path,
+            ) => {
+              if (typeof node.id === "string") nodePaths.set(node.id, path);
+              (node.content ?? []).forEach(
+                (/** @type {any} */ child, /** @type {number} */ index) =>
+                  walkPaths(child, path + "/content/" + index),
+              );
+            };
+            walkPaths(entry.body, "");
+          }
           const byId = new Map(
             bodyNodes.filter((n) => n.id).map((n) => [n.id, n]),
           );
@@ -414,7 +448,24 @@ export function createPublicationValidator() {
               },
             );
           }
-          for (const n of bodyNodes)
+          for (const n of bodyNodes) {
+            if (
+              version === 2 &&
+              n.type === "documentRef" &&
+              typeof n.id === "string"
+            ) {
+              if (documentRefs.has(n.id))
+                issue(
+                  base + "/body",
+                  "documentRef source block id must be unique across the manifest: " +
+                    n.id,
+                );
+              else
+                documentRefs.set(n.id, {
+                  attrs: n.attrs,
+                  path: base + "/body" + nodePaths.get(n.id),
+                });
+            }
             if (
               [
                 "image",
@@ -423,18 +474,21 @@ export function createPublicationValidator() {
                 "documentRef",
                 "apiRef",
               ].includes(n.type) &&
-              !bound.has(n.id)
+              !bound.has(n.id) &&
+              !(version === 2 && n.type === "documentRef")
             )
               issue(
                 base + "/bindings",
                 "reference block has no fixed binding: " + n.id,
               );
-          for (const id of occurrences.keys())
-            if (!boundOccurrences.has(id))
-              issue(
-                base + "/bindings",
-                "document link has no fixed binding: " + id,
-              );
+          }
+          if (version === 1)
+            for (const id of occurrences.keys())
+              if (!boundOccurrences.has(id))
+                issue(
+                  base + "/bindings",
+                  "document link has no fixed binding: " + id,
+                );
           if (collection === "snippets")
             graph.set(
               key(entry.snippetId, entry.revision, entry.locale),
@@ -442,6 +496,77 @@ export function createPublicationValidator() {
             );
         },
       );
+    }
+    if (version === 2) {
+      index(
+        manifest.excerpts,
+        (/** @type {any} */ e) => e.sourceBlockId,
+        "/excerpts",
+      );
+      const covered = new Set();
+      manifest.excerpts.forEach(
+        (/** @type {any} */ e, /** @type {number} */ i) => {
+          const p = "/excerpts/" + i;
+          const ref = documentRefs.get(e.sourceBlockId);
+          if (!ref) {
+            issue(
+              p + "/sourceBlockId",
+              "excerpt must name a documentRef block in the manifest",
+            );
+            return;
+          }
+          covered.add(e.sourceBlockId);
+          if (!e.available) return;
+          const target = e.target;
+          if (
+            target.documentId !== ref.attrs.documentId ||
+            target.blockId !== ref.attrs.blockId
+          )
+            issue(
+              p + "/target",
+              "excerpt target must match the documentRef identity and block",
+            );
+          if (!targets.has(target.locale.target))
+            issue(
+              p + "/target/locale/target",
+              "excerpt locale is not a configured target",
+            );
+          if (target.locale.fallback) {
+            if (
+              manifest.locales.missingTranslation !== "fallback-to-default" ||
+              target.locale.actual !== manifest.locales.default ||
+              target.locale.target === target.locale.actual
+            )
+              issue(
+                p + "/target/locale",
+                "excerpt fallback must explicitly use a different default locale under fallback policy",
+              );
+          } else if (target.locale.target !== target.locale.actual)
+            issue(
+              p + "/target/locale",
+              "excerpt translated content must use the target locale",
+            );
+          const body = {
+            schema: "kdoc",
+            version: 1,
+            type: "document",
+            content: target.content,
+          };
+          const result = kdoc.validate(body);
+          issues.push(
+            ...result.issues.map((e) => ({
+              ...e,
+              path: p + "/target/content" + e.path,
+            })),
+          );
+        },
+      );
+      for (const [id, ref] of documentRefs)
+        if (!covered.has(id))
+          issue(
+            ref.path + "/attrs",
+            "documentRef must have exactly one excerpt: " + id,
+          );
     }
     const complete = new Set(),
       visiting = new Set();
@@ -543,6 +668,75 @@ export function checkDocumentLinkBindings() {
   );
 }
 
+export const excerptFixtureFiles = [
+  "packages/publication-schema/fixtures/excerpts-v2/valid.json",
+  "packages/publication-schema/fixtures/excerpts-v2/invalid-missing-excerpt.json",
+  "packages/publication-schema/fixtures/excerpts-v2/invalid-orphan-excerpt.json",
+  "packages/publication-schema/fixtures/excerpts-v2/invalid-unavailable-target.json",
+];
+
+export function checkExcerptFixtures() {
+  /** @param {string} file */
+  const read = (file) =>
+    JSON.parse(readFileSync(new URL("../" + file, import.meta.url), "utf8"));
+  const validator = createPublicationValidator();
+  // Mixed V1/V2 read: the untouched V1 example and the V2 excerpt fixture must
+  // both pass the same validator instance.
+  const v1 = read("packages/publication-schema/examples/valid.json");
+  assert.equal(validator.validate(v1).verdict, "valid");
+  const valid = read(excerptFixtureFiles[0]);
+  const result = validator.validate(valid);
+  assert.equal(result.verdict, "valid", JSON.stringify(result.issues));
+  assert.equal(valid.version, 2);
+  assert.equal(valid.excerpts.length, 2);
+  assert.equal(valid.excerpts[0].available, true);
+  assert.equal(valid.excerpts[1].available, false);
+  // A dangling documentLink has no binding and still passes as author text.
+  const linked = valid.documents[0].bindings.documents;
+  assert.equal(
+    linked.some((/** @type {any} */ b) => b.occurrenceId === "link-dangling"),
+    false,
+  );
+  assert.equal(
+    linked.some((/** @type {any} */ b) => b.occurrenceId === "link-visible"),
+    true,
+  );
+  const missing = read(excerptFixtureFiles[1]);
+  const missingResult = validator.validate(missing);
+  assert.equal(missingResult.verdict, "invalid");
+  assert.deepEqual(missingResult.issues, [
+    {
+      path: "/documents/0/body/content/7/attrs",
+      code: "snapshot",
+      message: "documentRef must have exactly one excerpt: related-hidden",
+    },
+  ]);
+  const orphan = read(excerptFixtureFiles[2]);
+  const orphanResult = validator.validate(orphan);
+  assert.equal(orphanResult.verdict, "invalid");
+  assert.deepEqual(orphanResult.issues, [
+    {
+      path: "/excerpts/2/sourceBlockId",
+      code: "snapshot",
+      message: "excerpt must name a documentRef block in the manifest",
+    },
+  ]);
+  const unavailableTarget = read(excerptFixtureFiles[3]);
+  const targetResult = validator.validate(unavailableTarget);
+  assert.equal(targetResult.verdict, "invalid");
+  assert(
+    targetResult.issues.some(
+      (/** @type {any} */ i) =>
+        i.path === "/excerpts/1/target" &&
+        i.message === "boolean schema is false",
+    ),
+    JSON.stringify(targetResult.issues),
+  );
+  console.log(
+    "Publication excerpts V2: available/unavailable, dangling link, missing/orphan excerpt, unavailable-target rejected; V1 mixed read",
+  );
+}
+
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
@@ -550,6 +744,7 @@ if (
   try {
     checkExamples();
     checkDocumentLinkBindings();
+    checkExcerptFixtures();
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

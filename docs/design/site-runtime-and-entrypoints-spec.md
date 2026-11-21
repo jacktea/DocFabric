@@ -4,6 +4,10 @@
 
 2026-11-20 交付状态：`P3-E05` 的 `P3-T020`～`P3-T025` 均已 Done / `self_review_passed`（自审）；Stage D（`P3-T025`）在真实隔离 PostgreSQL/RustFS/Meilisearch + 真实 Core/Worker/Admin/单一多站点 Renderer + Chromium 上完成全栈联合验收，证据 [P3-T025](../issues/evidence/P3-T025.md)。本 Spec 描述的目标行为已由实现与真实运行事实覆盖；**不重开** `P3-EXIT`／`P7-EXIT`／`P8-EXIT` 历史 Gate，也不改变 V1 发布就绪的独立评估口径。
 
+> **2026-11-20 后续方向（`P3-E08` 已交付：`P3-T030`/`P3-T031` Done / `self_review_passed`）**：本文 §2.2「更新 `slug` 或切换 runtime 时插入新默认入口并撤销旧入口」、§5 `updateSiteSlug` 的「同步刷新默认入口/撤销旧入口」、§8 管理端提示「修改 Slug 将创建新默认入口并不可逆撤销旧默认入口」以及验收项「slug 修改后旧路径永久 404 且不可再注册」等仅适用于 `managed_default` 的表述，已被 [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划) 取代：平台地址改为 slug 一对一原地派生，无撤销/还原/释放；`custom_domain`/`external` 的既有语义继续按本文执行。交付证据 [P3-T030](../issues/evidence/P3-T030.md)、[P3-T031](../issues/evidence/P3-T031.md)，见[实施计划](../plans/site-slug-derived-address-plan.md)。
+
+> **2026-11-21 后续方向（`P3-E09` 执行中，`P3-T032` 已完成）**：本文中的跨站跳转 `/_docfabric/follow|arrive`、60 秒 handoff ticket、跨站候选与相关验收，已被 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md) 退役；运行时只保留 `_gateway`、受限登录、`mountPrefix`、SiteRuntime/入口解析与站点直达。跨站相关段落仅作历史记录，不再是实现依据。Core 入口、三张表与跨站点合同已由 P3-T032 删除；Renderer 侧运行时代码删除归 P3-T035。
+
 ---
 
 ## 1. 背景与现状断点盘点（基线：main @ `ef662ba`）

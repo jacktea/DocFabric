@@ -24,17 +24,13 @@ export const outputs = [
   "backend/internal/codegenspike/replay.gen.go",
   "backend/internal/kdoc/schema.gen.go",
 ];
-export const crossSiteSchemaFiles = [
-  "packages/kdoc-schema/schema-v2.json",
+export const embeddedSchemaFiles = [
   "packages/publication-schema/schema.json",
+  "packages/publication-schema/schema-v2.json",
   "packages/publication-schema/faq-payload.schema.json",
-  "packages/publication-schema/reader-v2.schema.json",
-  "packages/publication-schema/faq-payload-v2.schema.json",
-  "packages/publication-schema/candidate-v2.schema.json",
-  "packages/publication-schema/handoff-v1.schema.json",
 ];
 export const inputs = [
-  ...crossSiteSchemaFiles,
+  ...embeddedSchemaFiles,
   "api/openapi.yaml",
   "packages/kdoc-schema/schema.json",
   "tools/codegen/go-server.yaml",
@@ -47,15 +43,11 @@ export const inputs = [
 ];
 
 /** Relocate KDoc $defs without dropping any assertion. Never a replacement contract.
- * @param {any} raw @param {any} kdoc @param {any} kdocV2 @returns {any} */
-export function generatorView(raw, kdoc, kdocV2) {
+ * @param {any} raw @param {any} kdoc @returns {any} */
+export function generatorView(raw, kdoc) {
   const view = structuredClone(raw);
   const schemas = view.components.schemas;
   assert.deepEqual(schemas.KDoc.$ref, "../packages/kdoc-schema/schema.json");
-  assert.deepEqual(
-    schemas.KDocV2.$ref,
-    "../packages/kdoc-schema/schema-v2.json",
-  );
   /** @param {string} name @param {any} source */
   const inlineKDoc = (name, source) => {
     const { $defs, ...document } = structuredClone(source);
@@ -89,7 +81,6 @@ export function generatorView(raw, kdoc, kdocV2) {
     }
   };
   inlineKDoc("KDoc", kdoc);
-  inlineKDoc("KDocV2", kdocV2);
   // No remote or unaccounted external references may reach either generator.
   /** @param {any} value */
   function localOnly(value) {
@@ -136,13 +127,7 @@ export async function generate(action, repository = root) {
   const kdoc = JSON.parse(
     readFileSync(join(repository, "packages/kdoc-schema/schema.json"), "utf8"),
   );
-  const kdocV2 = JSON.parse(
-    readFileSync(
-      join(repository, "packages/kdoc-schema/schema-v2.json"),
-      "utf8",
-    ),
-  );
-  const view = generatorView(raw, kdoc, kdocV2);
+  const view = generatorView(raw, kdoc);
   const temporary = mkdtempSync(join(tmpdir(), "docfabric-codegen-"));
   try {
     const source = join(temporary, "openapi.json");
@@ -207,7 +192,7 @@ export async function generate(action, repository = root) {
     const schemaFile = join(temporary, "schema.gen.go");
     const contracts = [
       kdoc,
-      ...crossSiteSchemaFiles.map((path) =>
+      ...embeddedSchemaFiles.map((path) =>
         JSON.parse(readFileSync(join(repository, path), "utf8")),
       ),
     ];
@@ -224,8 +209,6 @@ package kdoc
 import "encoding/json"
 // NewFormal binds the write/legacy validator to the exact KDoc V1 schema.
 func NewFormal() *Validator { return FormalSchema(${JSON.stringify(kdoc.$id)}) }
-// NewFormalV2 binds the strict read validator to the KDoc V2 schema.
-func NewFormalV2() *Validator { return FormalSchema(${JSON.stringify(contracts[1].$id)}) }
 var formalSchemas = func() map[string]any {
  var schemas map[string]any
  if err := json.Unmarshal([]byte(${goJSON(Object.fromEntries(contracts.map((schema) => [schema.$id, schema])))}), &schemas); err != nil { panic(err) }

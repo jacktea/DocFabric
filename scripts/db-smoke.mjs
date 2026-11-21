@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "130");
+  assert.equal(tableCount, "127");
   const expectedTables = [
     "site_runtimes",
     "site_runtime_create_requests",
@@ -82,8 +82,6 @@ try {
     "site_deactivations",
     "site_deactivate_requests",
     "site_entrypoints",
-    "publication_cross_site_candidates",
-    "cross_site_handoffs",
     "publication_rollbacks",
     "publication_rollback_requests",
     "publication_history_list_snapshots",
@@ -205,7 +203,6 @@ try {
     "api_definition_requests",
     "api_definition_list_snapshots",
     "api_definition_revision_list_snapshots",
-    "cross_site_target_snapshots",
   ];
   assert.deepEqual(
     query(
@@ -390,7 +387,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   applyUpgrade(migrations);
   assert.equal(
     upgradeQuery("SELECT max(version) FROM schema_migrations"),
-    "55",
+    "56",
   );
   assert.equal(
     upgradeQuery(

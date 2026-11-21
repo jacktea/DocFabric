@@ -65,10 +65,7 @@ func (v *Validator) Validate(document any) (verdict string, issues []Issue) {
 	}
 	_, linkIssues := InspectDocumentLinks(document)
 	semantic := append(duplicateBlockIssues(document), linkIssues...)
-	if root, ok := document.(map[string]any); ok && root["version"] == float64(2) {
-		_, crossSiteIssues := InspectCrossSiteDocumentLinks(document)
-		semantic = append(semantic, crossSiteIssues...)
-	}
+	semantic = append(semantic, documentRefIssues(document)...)
 	if len(semantic) > 0 {
 		return VerdictInvalid, sortIssues(semantic)
 	}

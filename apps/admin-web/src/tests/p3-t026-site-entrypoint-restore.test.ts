@@ -1,9 +1,10 @@
 // P3-T026 — Same-Site SiteEntrypoint restore (撤销后自助恢复). The console uses
 // the formal OpenAPI 0.73.0 `restoreSiteEntrypoint` operation with an empty
-// `{}` body and a strong ETag. `managed_default` resumes serving immediately;
-// `custom_domain` / `external` return unverified and stay out of resolution
-// until verified again. Tests cover the wire shape, ETag enforcement, fixture
-// semantics, permission/archive freezes and the 1440px/390px invariants.
+// `{}` body and a strong ETag. `custom_domain` / `external` return unverified
+// and stay out of resolution until verified again. Since 0.75.0 the derived
+// `managed_default` row has no restore lifecycle (409 ENTRYPOINT_MANAGED_DERIVED).
+// Tests cover the wire shape, ETag enforcement, fixture semantics,
+// permission/archive freezes and the 1440px/390px invariants.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -179,7 +180,7 @@ test("P3-T026 service: restore refuses a missing or weak ETag and maps 404/409/4
   }
 });
 
-test("P3-T026 fixture: custom restores return unverified; managed resumes verified; active is idempotent", async () => {
+test("P3-T026 fixture: custom restores return unverified; managed rows reject restore; active is idempotent", async () => {
   const service = new FixtureSiteEntrypointService();
   const before = await service.list("site-fixture-help");
 
@@ -207,27 +208,30 @@ test("P3-T026 fixture: custom restores return unverified; managed resumes verifi
   assert.equal(idempotent.etag, restoredCustom.etag);
   assert.equal(idempotent.value.verified, false);
 
-  // managed_default is revoked first, then restored with verified=true.
-  const revokedManaged = await service.revoke(
-    "site-fixture-help",
-    "ept-fixture-managed",
-  );
-  assert.equal(revokedManaged.state, "revoked");
-  const afterRevokeManaged = await service.list("site-fixture-help");
-  const restoredManaged = await service.restore(
-    "site-fixture-help",
-    "ept-fixture-managed",
-  );
-  assert.equal(restoredManaged.value.state, "active");
-  assert.equal(restoredManaged.value.verified, true);
-  assert.equal(restoredManaged.value.verifiedAt !== null, true);
-  assert.equal(restoredManaged.value.isPrimary, false);
+  // P3-T031: the derived platform address has no revoke/restore lifecycle.
+  for (const action of [
+    () => service.revoke("site-fixture-help", "ept-fixture-managed"),
+    () => service.restore("site-fixture-help", "ept-fixture-managed"),
+    () =>
+      service.verify(
+        "site-fixture-help",
+        "ept-fixture-managed",
+        "manual_attest",
+      ),
+  ]) {
+    await assert.rejects(action, (failure: unknown) => {
+      assert.ok(failure instanceof SiteEntrypointError);
+      assert.equal(failure.status, 409);
+      assert.equal(failure.problem?.code, "ENTRYPOINT_MANAGED_DERIVED");
+      return true;
+    });
+  }
   const after = await service.list("site-fixture-help");
   assert.equal(after.items.length, before.items.length);
   assert.equal(
-    after.items.filter((item) => item.isPrimary).length,
-    afterRevokeManaged.items.filter((item) => item.isPrimary).length,
-    "restore never adds or moves the unique primary",
+    after.items.find((item) => item.entrypointId === "ept-fixture-managed")
+      ?.state,
+    "active",
   );
 });
 
@@ -259,10 +263,8 @@ test("P3-T026 view: revoked history exposes a restore confirm with re-verificati
   assert.match(view, /restoreButtonRefs/);
   assert.match(view, /还原…/);
   assert.match(view, /确认还原/);
-  assert.match(view, /立即恢复服务/);
   assert.match(view, /会回到「待验证」/);
   assert.match(view, /验证通过前不参与解析/);
-  assert.match(view, /不会自动设为主入口/);
   assert.match(view, /其他站点不能绑定/);
   assert.match(view, /onCloseAutoFocus/);
 

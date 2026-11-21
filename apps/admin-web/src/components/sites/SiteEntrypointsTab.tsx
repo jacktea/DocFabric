@@ -30,6 +30,7 @@ import {
   HttpSiteEntrypointService,
   SiteEntrypointError,
   createEntrypointBody,
+  derivePlatformAddress,
   describeSiteEntrypointProblem,
   entrypointDraftErrors,
   entrypointDraftFrom,
@@ -38,6 +39,7 @@ import {
   entrypointStateLabel,
   exportBuildCommand,
   externalStaticEntrypoint,
+  siteEntryAddress,
   siteSlugError,
   sortSiteEntrypoints,
   type EntrypointDraft,
@@ -58,8 +60,6 @@ import { SelectControl } from "../patterns/SelectControl.tsx";
 import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
 import { OpenLiveSiteButton } from "./OpenLiveSiteButton.tsx";
 
-type CreateMode = "entrypoint" | "runtime";
-
 function failureCopy(failure: unknown): string {
   if (failure instanceof SiteEntrypointError)
     return describeSiteEntrypointProblem(
@@ -76,14 +76,72 @@ function createdAtLabel(value: string): string {
   return new Date(value).toLocaleString("zh-CN");
 }
 
+/** Shared 412 recovery: read the latest Site, keep the local draft until the
+ * operator explicitly confirms the reload, then restore keyboard focus. */
+function ConflictReloadActions({
+  enabled,
+  loading,
+  latestSite,
+  onRead,
+  onInstall,
+  focusAfter,
+}: {
+  enabled: boolean;
+  loading: boolean;
+  latestSite: Tagged<Site> | null;
+  onRead: () => void;
+  onInstall: () => void;
+  focusAfter: () => void;
+}) {
+  return (
+    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        disabled={!enabled || loading}
+        onClick={onRead}
+      >
+        {loading ? "读取中…" : "查看最新版本"}
+      </Button>
+      {latestSite ? (
+        <>
+          <span className="min-w-0 break-words">
+            服务器最新 slug：
+            <span className="font-mono">{latestSite.value.slug}</span>
+            。本地输入仍保留。
+          </span>
+          <ConfirmAction
+            trigger={
+              <Button type="button" variant="outline" size="xs">
+                重新载入最新版本（丢弃本地输入）
+              </Button>
+            }
+            title="载入服务器最新站点版本？"
+            description="将以服务器最新表示替换当前站点视图，并丢弃本地 slug / 运行时选择；平台地址与历史 Publication 不受影响。"
+            confirmLabel="确认重载"
+            onConfirm={onInstall}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              focusAfter();
+            }}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 /**
- * P3-T024 / ADR-053 §5.2 — 「域名与入口」 tab.
+ * P3-T024 / P3-T031 / ADR-053 — 「域名与入口」 tab.
  *
- * The Site read model stays the routing authority: `slug`, `primaryEntrypoint`
- * and `servingReady` come from Core, this tab only consumes the formal
- * Entrypoint/slug operations. A slug change or runtime switch never rewrites an
- * immutable Publication; Core inserts a new managed entry and irreversibly
- * revokes the old one so the old (host, basePath) can never be taken over.
+ * Since 0.75.0 the platform address is the Site slug's derived projection:
+ * one `managed_default` row per Site, migrated in place by a slug rename or
+ * `setSiteDefaultRuntime`, always `active + verified`, with no
+ * revoke/restore/release/verify lifecycle. This tab previews the derived
+ * address before saving, keeps the platform row read-only (copy + set-primary),
+ * keeps the full tenant lifecycle for `custom_domain` / `external`, and never
+ * rewrites an immutable Publication.
  */
 export function SiteEntrypointsTab({
   site,
@@ -129,6 +187,7 @@ export function SiteEntrypointsTab({
   const seq = useRef(0);
   const slugInputRef = useRef<HTMLInputElement>(null);
   const addEntryButtonRef = useRef<HTMLButtonElement>(null);
+  const switchRuntimeButtonRef = useRef<HTMLButtonElement>(null);
 
   const savedSlug = site.value.slug ?? "";
   const [slugDraft, setSlugDraft] = useState(savedSlug);
@@ -139,7 +198,6 @@ export function SiteEntrypointsTab({
   const [latestLoading, setLatestLoading] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [createMode, setCreateMode] = useState<CreateMode>("entrypoint");
   const [createDraft, setCreateDraft] = useState<EntrypointDraft>(
     EMPTY_ENTRYPOINT_DRAFT,
   );
@@ -163,6 +221,9 @@ export function SiteEntrypointsTab({
   const [releaseError, setReleaseError] = useState("");
   const [releaseBusy, setReleaseBusy] = useState(false);
   const [switchRuntimeId, setSwitchRuntimeId] = useState("");
+  const [runtimeSaving, setRuntimeSaving] = useState(false);
+  const [runtimeError, setRuntimeError] = useState("");
+  const [runtimeConflict, setRuntimeConflict] = useState(false);
   const [runtimeHealth, setRuntimeHealth] = useState<
     SiteRuntimeHealthResult | "pending" | null
   >(null);
@@ -201,6 +262,8 @@ export function SiteEntrypointsTab({
     setSlugDraft(site.value.slug ?? "");
     setSlugError("");
     setSlugConflict(false);
+    setRuntimeError("");
+    setRuntimeConflict(false);
     setLatestSite(null);
   }, [siteId, site.value.slug]);
 
@@ -211,6 +274,11 @@ export function SiteEntrypointsTab({
       ),
     [runtimes],
   );
+  const managedRuntimes = useMemo(
+    () =>
+      activeRuntimes.filter((runtime) => runtime.kind === "managed_multi_site"),
+    [activeRuntimes],
+  );
   const primary = useMemo(
     () =>
       sortSiteEntrypoints(list?.items ?? []).find(
@@ -218,35 +286,62 @@ export function SiteEntrypointsTab({
       ) ?? null,
     [list],
   );
-  const currentRuntimeId =
-    primary?.runtimeId ?? site.value.primaryEntrypoint?.runtimeId ?? null;
+  /** The single non-released derived row; the read model's defaultEntrypoint
+   * summary is authoritative, this row is only used for local interactions. */
+  const managedEntry = useMemo(
+    () =>
+      list?.items.find(
+        (item) => item.kind === "managed_default" && item.state !== "released",
+      ) ?? null,
+    [list],
+  );
+  const defaultRuntimeId =
+    site.value.defaultEntrypoint?.runtimeId ??
+    managedEntry?.runtimeId ??
+    site.value.primaryEntrypoint?.runtimeId ??
+    null;
+  const defaultRuntime = useMemo(
+    () =>
+      runtimes?.items.find(
+        (runtime) =>
+          runtime.runtimeId === defaultRuntimeId &&
+          runtime.kind === "managed_multi_site",
+      ) ?? null,
+    [defaultRuntimeId, runtimes],
+  );
+  const platformPreview = useMemo(
+    () =>
+      defaultRuntime ? derivePlatformAddress(defaultRuntime, slugDraft) : null,
+    [defaultRuntime, slugDraft],
+  );
+  const savedPlatformAddress =
+    site.value.defaultEntrypoint?.url ??
+    (defaultRuntime
+      ? (derivePlatformAddress(defaultRuntime, savedSlug)?.url ?? null)
+      : null);
   useEffect(() => {
     setSwitchRuntimeId((previous) => {
       if (
         previous &&
-        activeRuntimes.some((runtime) => runtime.runtimeId === previous)
+        managedRuntimes.some((runtime) => runtime.runtimeId === previous)
       )
         return previous;
-      return currentRuntimeId ?? activeRuntimes[0]?.runtimeId ?? "";
+      return defaultRuntimeId ?? managedRuntimes[0]?.runtimeId ?? "";
     });
-  }, [activeRuntimes, currentRuntimeId]);
+  }, [defaultRuntimeId, managedRuntimes]);
 
   // Detect a real renderer outage through Core (SSRF-checked, server-side probe)
   // only for an operator who is allowed to trigger it. The warning is
-  // non-blocking: the authoritative primary link stays usable.
+  // non-blocking: the authoritative platform/primary link stays usable.
   useEffect(() => {
-    if (
-      !canWrite ||
-      !primary?.runtimeId ||
-      primary.runtimeKind === "external_static"
-    ) {
+    if (!canWrite || !defaultRuntimeId || !defaultRuntime) {
       setRuntimeHealth(null);
       return;
     }
     let live = true;
     setRuntimeHealth("pending");
     void runtimeApi
-      .checkHealth(organizationId, primary.runtimeId)
+      .checkHealth(organizationId, defaultRuntimeId)
       .then((result) => {
         if (live) setRuntimeHealth(result);
       })
@@ -256,13 +351,7 @@ export function SiteEntrypointsTab({
     return () => {
       live = false;
     };
-  }, [
-    canWrite,
-    organizationId,
-    primary?.runtimeId,
-    primary?.runtimeKind,
-    runtimeApi,
-  ]);
+  }, [canWrite, defaultRuntime, defaultRuntimeId, organizationId, runtimeApi]);
   const runtimeWarning =
     runtimeHealth !== "pending" && runtimeHealth?.status === "unhealthy"
       ? `Core 运行时探活不可达${
@@ -273,6 +362,20 @@ export function SiteEntrypointsTab({
       : null;
   const runtimeHealthView = describeRuntimeHealth(runtimeHealth);
 
+  const managedSummary = managedEntry
+    ? {
+        entrypointId: managedEntry.entrypointId,
+        url: managedEntry.url,
+        scheme: managedEntry.scheme,
+        host: managedEntry.host,
+        basePath: managedEntry.basePath,
+        kind: managedEntry.kind,
+        runtimeId: managedEntry.runtimeId,
+        runtimeName: managedEntry.runtimeName,
+        runtimeKind: managedEntry.runtimeKind,
+        verified: managedEntry.verified,
+      }
+    : null;
   const liveSite = {
     siteId,
     servingState: site.value.servingState,
@@ -293,24 +396,37 @@ export function SiteEntrypointsTab({
             verified: primary.verified,
           }
         : null),
+    defaultEntrypoint: site.value.defaultEntrypoint ?? managedSummary,
     servingReady: site.value.servingReady,
   };
   const activeEntries = list
     ? sortSiteEntrypoints(list.items.filter((item) => item.state === "active"))
     : [];
+  // Since 0.75.0 the platform address has no lifecycle: the revoked/released
+  // history areas only exist for tenant rows (legacy archived managed rows are
+  // migration audit data, not UI history).
   const revokedEntries = list
-    ? sortSiteEntrypoints(list.items.filter((item) => item.state === "revoked"))
+    ? sortSiteEntrypoints(
+        list.items.filter(
+          (item) => item.state === "revoked" && item.kind !== "managed_default",
+        ),
+      )
     : [];
   const releasedEntries = list
     ? sortSiteEntrypoints(
-        list.items.filter((item) => item.state === "released"),
+        list.items.filter(
+          (item) =>
+            item.state === "released" && item.kind !== "managed_default",
+        ),
       )
     : [];
   const externalEntry = list ? externalStaticEntrypoint(list.items) : null;
   const externalBound =
     externalEntry !== null ||
     primary?.runtimeKind === "external_static" ||
-    site.value.primaryEntrypoint?.runtimeKind === "external_static";
+    site.value.primaryEntrypoint?.runtimeKind === "external_static" ||
+    defaultRuntime?.kind === "external_static";
+  const currentAddress = siteEntryAddress(liveSite);
 
   const refreshAfterMutation = useCallback(async () => {
     await load();
@@ -385,9 +501,8 @@ export function SiteEntrypointsTab({
     }
   }
 
-  function openCreate(mode: CreateMode, preset: Partial<EntrypointDraft>) {
+  function openCreate(preset: Partial<EntrypointDraft>) {
     const next = entrypointDraftFrom(preset);
-    setCreateMode(mode);
     setCreateDraft(next);
     setCreateBaseline(next);
     setCreateErrors({});
@@ -425,11 +540,7 @@ export function SiteEntrypointsTab({
     try {
       await service.create(siteId, createEntrypointBody(createDraft));
       closeCreate();
-      setMessage(
-        createMode === "runtime"
-          ? "已在新运行时下创建默认入口；旧默认入口保留为非主入口，请核对后撤销。"
-          : "访问入口已创建，未验证入口不会成为主入口。",
-      );
+      setMessage("访问入口已创建，未验证入口不会成为主入口。");
       await refreshAfterMutation();
     } catch (failure) {
       // 409/412/422 never reset the dialog draft: the operator can fix the
@@ -461,7 +572,7 @@ export function SiteEntrypointsTab({
       setSlugDraft(updated.value.slug ?? "");
       onSiteUpdated?.(updated);
       setMessage(
-        "slug 已更新：新默认入口已创建，旧默认入口已不可逆撤销且域名不可复用；历史 Publication 快照不受影响。",
+        "slug 已更新：平台地址已原地迁移，旧地址立即失效；历史 Publication 快照不受影响。",
       );
       await load();
     } catch (failure) {
@@ -474,14 +585,44 @@ export function SiteEntrypointsTab({
     }
   }
 
-  async function readLatestSite() {
+  async function switchDefaultRuntime() {
+    if (!switchRuntimeId) return;
+    setRuntimeSaving(true);
+    setRuntimeError("");
+    setRuntimeConflict(false);
+    setLatestSite(null);
+    setMessage("");
+    try {
+      const updated = await service.setDefaultRuntime(
+        siteId,
+        switchRuntimeId,
+        site.etag,
+      );
+      onSiteUpdated?.(updated);
+      setMessage(
+        "默认运行时已切换：平台地址已原地迁移，旧地址立即失效；主入口标记保持不变。",
+      );
+      await refreshAfterMutation();
+    } catch (failure) {
+      if (failure instanceof SiteEntrypointError) {
+        setRuntimeError(failureCopy(failure));
+        if (failure.status === 412) setRuntimeConflict(true);
+      } else setRuntimeError(failureCopy(failure));
+    } finally {
+      setRuntimeSaving(false);
+    }
+  }
+
+  async function readLatestSite(source: "slug" | "runtime") {
     if (!loadLatestSite) return;
     setLatestLoading(true);
-    setSlugError("");
     try {
       setLatestSite(await loadLatestSite());
     } catch (failure) {
-      setSlugError(failureCopy(failure));
+      // Keep the conflict panel visible: clearing the error here would also
+      // hide the reload actions the operator is using.
+      if (source === "slug") setSlugError(failureCopy(failure));
+      else setRuntimeError(failureCopy(failure));
     } finally {
       setLatestLoading(false);
     }
@@ -494,6 +635,8 @@ export function SiteEntrypointsTab({
     setLatestSite(null);
     setSlugConflict(false);
     setSlugError("");
+    setRuntimeConflict(false);
+    setRuntimeError("");
     setMessage("已载入服务器最新的站点版本。");
     void load();
   }
@@ -528,8 +671,8 @@ export function SiteEntrypointsTab({
       ) : null}
 
       <Section
-        title="站点 slug 与默认托管入口"
-        description="对外地址与挂载路径的唯一权威来源是访问入口；草稿 canonicalUrl 不参与路由。"
+        title="站点 slug 与平台地址"
+        description="平台默认地址由（运行时路由模式、对外基址、站点 slug）唯一派生；修改 slug 即原地迁移地址。草稿 canonicalUrl 不参与路由。"
       >
         <div className="grid min-w-0 gap-5 xl:grid-cols-2">
           <div className="min-w-0 space-y-4">
@@ -543,11 +686,10 @@ export function SiteEntrypointsTab({
                 </StatusBadge>
               </div>
               <p className="mt-1 break-words text-xs text-muted-foreground">
-                默认托管地址为{" "}
-                <span className="font-mono">{"{运行对外基址}/s/{slug}"}</span>
-                （路径模式）或{" "}
-                <span className="font-mono">{"{slug}.{主机}"}</span>
-                （子域名模式）。
+                路径模式为{" "}
+                <span className="font-mono">{`{对外基址}/s/{slug}`}</span>
+                ；子域名模式为{" "}
+                <span className="font-mono">{`{slug}.{运行时主机}`}</span>。
               </p>
               {writable ? (
                 <form
@@ -606,11 +748,37 @@ export function SiteEntrypointsTab({
                       ) : null}
                     </div>
                     <FieldDescription>
-                      修改 slug
-                      会创建新的默认入口并不可逆撤销旧默认入口；旧域名与路径不能被其他站点复用。历史不可变
-                      Publication 快照不改写。
+                      保存 slug 即迁移平台地址，旧地址立即失效；slug
+                      在组织内唯一，地址空间全局唯一（跨组织共享同一渲染器 host
+                      时同名 slug 会冲突）。历史不可变 Publication 快照不改写。
                     </FieldDescription>
                   </Field>
+                  <div className="min-w-0 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs">
+                    <p className="font-medium text-muted-foreground">
+                      保存后的平台地址预览
+                    </p>
+                    {platformPreview ? (
+                      <p
+                        data-testid="site-platform-address-preview"
+                        className="mt-1 break-all font-mono text-foreground"
+                      >
+                        {platformPreview.url}
+                      </p>
+                    ) : (
+                      <p className="mt-1 break-words text-muted-foreground">
+                        {defaultRuntime
+                          ? "请输入合法的 slug 以预览派生地址。"
+                          : "尚未绑定托管运行时；切换运行时后将自动派生平台地址。"}
+                      </p>
+                    )}
+                    {slugDraft.trim() &&
+                    slugDraft.trim() !== savedSlug &&
+                    savedPlatformAddress ? (
+                      <p className="mt-1 break-all text-warning-surface-foreground">
+                        旧地址 {savedPlatformAddress} 将在保存后立即失效。
+                      </p>
+                    ) : null}
+                  </div>
                   {slugError ? (
                     <div
                       role={slugConflict ? "status" : "alert"}
@@ -622,55 +790,29 @@ export function SiteEntrypointsTab({
                     >
                       <p>{slugError}</p>
                       {slugConflict ? (
-                        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            disabled={!loadLatestSite || latestLoading}
-                            onClick={() => void readLatestSite()}
-                          >
-                            {latestLoading ? "读取中…" : "查看最新版本"}
-                          </Button>
-                          {latestSite ? (
-                            <>
-                              <span className="min-w-0 break-words">
-                                服务器最新 slug：
-                                <span className="font-mono">
-                                  {latestSite.value.slug}
-                                </span>
-                                。本地输入仍保留。
-                              </span>
-                              <ConfirmAction
-                                trigger={
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="xs"
-                                  >
-                                    重新载入最新版本（丢弃本地输入）
-                                  </Button>
-                                }
-                                title="载入服务器最新站点版本？"
-                                description="将以服务器最新表示替换当前站点视图，并丢弃本地 slug 输入；历史入口与 Publication 不受影响。"
-                                confirmLabel="确认重载"
-                                onConfirm={installLatestSite}
-                                onCloseAutoFocus={(event) => {
-                                  event.preventDefault();
-                                  slugInputRef.current?.focus();
-                                }}
-                              />
-                            </>
-                          ) : null}
-                        </div>
+                        <ConflictReloadActions
+                          enabled={Boolean(loadLatestSite)}
+                          loading={latestLoading}
+                          latestSite={latestSite}
+                          onRead={() => void readLatestSite("slug")}
+                          onInstall={installLatestSite}
+                          focusAfter={() => slugInputRef.current?.focus()}
+                        />
                       ) : null}
                     </div>
                   ) : null}
                 </form>
               ) : (
-                <p className="mt-3 break-all font-mono text-xs text-foreground">
-                  {savedSlug || "未生成"}
-                </p>
+                <div className="mt-3 min-w-0 space-y-1">
+                  <p className="break-all font-mono text-xs text-foreground">
+                    {savedSlug || "未生成"}
+                  </p>
+                  {savedPlatformAddress ? (
+                    <p className="break-all font-mono text-xs text-muted-foreground">
+                      {savedPlatformAddress}
+                    </p>
+                  ) : null}
+                </div>
               )}
             </div>
             <div className="min-w-0 rounded-xl border border-border bg-muted/40 p-4">
@@ -681,13 +823,22 @@ export function SiteEntrypointsTab({
                 <OpenLiveSiteButton
                   site={liveSite}
                   onOpenEntrypoints={
-                    writable ? () => openCreate("entrypoint", {}) : undefined
+                    writable ? () => openCreate({}) : undefined
                   }
                   runtimeWarning={runtimeWarning}
                   size="sm"
                   testId="entrypoints-live-site"
                 />
               </div>
+              <p className="mt-2 break-all text-[11px] text-muted-foreground">
+                {site.value.primaryEntrypoint
+                  ? "分享链接使用显式主入口"
+                  : "分享链接使用平台地址"}
+                ：
+                <span className="font-mono">
+                  {currentAddress || "暂无可用地址"}
+                </span>
+              </p>
               {!site.value.currentPublicationId && onOpenPublicationTab ? (
                 <Button
                   type="button"
@@ -704,36 +855,29 @@ export function SiteEntrypointsTab({
 
           <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
             <h3 className="text-sm font-semibold text-foreground">
-              挂载运行时
+              平台默认运行时
             </h3>
             <dl className="mt-2 grid min-w-0 gap-3 text-[13px] sm:grid-cols-2">
               <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">
-                  当前主入口运行时
-                </dt>
+                <dt className="text-xs text-muted-foreground">绑定运行时</dt>
                 <dd className="mt-0.5 break-words font-medium text-foreground">
-                  {primary?.runtimeName ??
-                    site.value.primaryEntrypoint?.runtimeName ??
+                  {defaultRuntime?.name ??
+                    site.value.defaultEntrypoint?.runtimeName ??
                     "未绑定运行时"}
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-xs text-muted-foreground">运行时类型</dt>
+                <dt className="text-xs text-muted-foreground">路由模式</dt>
                 <dd className="mt-0.5 font-medium text-foreground">
-                  {primary?.runtimeKind === "external_static" ||
-                  site.value.primaryEntrypoint?.runtimeKind ===
-                    "external_static"
-                    ? "外部静态"
-                    : primary?.runtimeKind ||
-                        site.value.primaryEntrypoint?.runtimeKind
-                      ? "托管多站点"
-                      : "—"}
+                  {defaultRuntime
+                    ? defaultRuntime.routingMode === "subdomain"
+                      ? "子域名"
+                      : "路径"
+                    : "—"}
                 </dd>
               </div>
             </dl>
-            {canWrite &&
-            primary?.runtimeId &&
-            primary.runtimeKind !== "external_static" ? (
+            {canWrite && defaultRuntime ? (
               <p
                 role={runtimeWarning ? "status" : undefined}
                 className={`mt-3 rounded-lg px-2.5 py-2 text-xs leading-relaxed ${
@@ -754,52 +898,82 @@ export function SiteEntrypointsTab({
               <div className="mt-3 space-y-2">
                 <Field>
                   <FieldLabel htmlFor="entrypoint-switch-runtime">
-                    切换到组织运行时
+                    切换平台默认运行时
                   </FieldLabel>
                   <SelectControl
                     id="entrypoint-switch-runtime"
                     value={switchRuntimeId}
                     onChange={setSwitchRuntimeId}
-                    disabled={!writable || activeRuntimes.length === 0}
+                    disabled={
+                      !writable || runtimeSaving || managedRuntimes.length === 0
+                    }
                     options={
-                      activeRuntimes.length === 0
-                        ? [{ value: "", label: "没有已启用运行时" }]
-                        : activeRuntimes.map((runtime) => ({
+                      managedRuntimes.length === 0
+                        ? [{ value: "", label: "没有已启用的托管运行时" }]
+                        : managedRuntimes.map((runtime) => ({
                             value: runtime.runtimeId,
                             label: `${runtime.name} · ${
-                              runtime.kind === "external_static"
-                                ? "外部静态"
-                                : runtime.routingMode === "subdomain"
-                                  ? "子域名"
-                                  : "路径"
+                              runtime.routingMode === "subdomain"
+                                ? "子域名"
+                                : "路径"
                             }`,
                           }))
                     }
                   />
                   <FieldDescription>
-                    切换运行时会新增该运行时下的默认入口并设为主入口；旧默认入口保留为非主入口，需在下方核对后显式撤销，域名不可复用。
+                    切换运行时将直接迁移平台地址，旧地址立即失效；不会再新增或撤销入口，主入口标记保持不变。
                   </FieldDescription>
                 </Field>
                 <Button
+                  ref={switchRuntimeButtonRef}
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={
                     !writable ||
+                    runtimeSaving ||
                     !switchRuntimeId ||
-                    switchRuntimeId === currentRuntimeId
+                    switchRuntimeId === defaultRuntimeId
                   }
-                  onClick={() =>
-                    openCreate("runtime", {
-                      kind: "managed_default",
-                      runtimeId: switchRuntimeId,
-                      setAsPrimary: true,
-                    })
-                  }
+                  onClick={() => void switchDefaultRuntime()}
                 >
-                  <ConsoleIcon name="hub" size={14} />
-                  新建默认入口到所选运行时
+                  <ConsoleIcon name="compare_arrows" size={14} />
+                  {runtimeSaving ? "切换中…" : "切换默认运行时"}
                 </Button>
+                {managedEntry ? (
+                  <p className="break-all text-[11px] text-muted-foreground">
+                    当前平台地址{" "}
+                    <span className="font-mono">{managedEntry.url}</span>
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">
+                    本站点尚无平台默认入口；切换运行时会创建一条并派生地址。
+                  </p>
+                )}
+                {runtimeError ? (
+                  <div
+                    role={runtimeConflict ? "status" : "alert"}
+                    className={`rounded-xl border px-3 py-2 text-xs ${
+                      runtimeConflict
+                        ? "border-warning-border bg-warning-surface text-warning-surface-foreground"
+                        : "border-destructive-border bg-destructive-surface text-destructive-surface-foreground"
+                    }`}
+                  >
+                    <p>{runtimeError}</p>
+                    {runtimeConflict ? (
+                      <ConflictReloadActions
+                        enabled={Boolean(loadLatestSite)}
+                        loading={latestLoading}
+                        latestSite={latestSite}
+                        onRead={() => void readLatestSite("runtime")}
+                        onInstall={installLatestSite}
+                        focusAfter={() =>
+                          switchRuntimeButtonRef.current?.focus()
+                        }
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
@@ -808,7 +982,7 @@ export function SiteEntrypointsTab({
 
       <Section
         title="访问入口"
-        description="活跃入口按主入口优先展示；已撤销入口折叠保留，其他站点不能复用其域名与路径，本站点可还原；彻底删除会释放地址并保留只读历史。"
+        description="平台默认入口只读，随 slug 与运行时原地迁移；自定义域名/外部地址保留验证、设主、撤销、还原与彻底删除的完整生命周期。"
         actions={
           <>
             <Button
@@ -826,7 +1000,7 @@ export function SiteEntrypointsTab({
               type="button"
               size="sm"
               disabled={!writable || loading}
-              onClick={() => openCreate("entrypoint", {})}
+              onClick={() => openCreate({})}
             >
               <ConsoleIcon name="add_link" size={15} />
               添加自定义域名/外部地址
@@ -900,9 +1074,15 @@ export function SiteEntrypointsTab({
                             >
                               {item.isPrimary
                                 ? "主入口"
-                                : entrypointLabel(item.kind)}
+                                : item.kind === "managed_default"
+                                  ? "平台地址"
+                                  : entrypointLabel(item.kind)}
                             </StatusBadge>
-                            {item.isPrimary ? (
+                            {item.kind === "managed_default" ? (
+                              <StatusBadge tone="accent">
+                                由 slug 派生
+                              </StatusBadge>
+                            ) : item.isPrimary ? (
                               <StatusBadge tone="accent">
                                 {entrypointLabel(item.kind)}
                               </StatusBadge>
@@ -918,12 +1098,13 @@ export function SiteEntrypointsTab({
                             {item.url}
                           </p>
                           <p className="mt-1 break-words text-[11px] text-muted-foreground">
-                            {item.runtimeName ??
-                              "历史 CLI 入口（无绑定运行时）"}{" "}
-                            · 创建于 {createdAtLabel(item.createdAt)}
-                            {item.verifiedAt
-                              ? ` · 验证于 ${createdAtLabel(item.verifiedAt)}`
-                              : ""}
+                            {item.kind === "managed_default"
+                              ? `由 slug 与运行时派生；修改 slug 或切换运行时即原地迁移地址 · 绑定 ${item.runtimeName ?? "未绑定运行时"}`
+                              : `${item.runtimeName ?? "历史 CLI 入口（无绑定运行时）"} · 创建于 ${createdAtLabel(item.createdAt)}${
+                                  item.verifiedAt
+                                    ? ` · 验证于 ${createdAtLabel(item.verifiedAt)}`
+                                    : ""
+                                }`}
                           </p>
                         </div>
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -937,7 +1118,9 @@ export function SiteEntrypointsTab({
                             <ConsoleIcon name="content_copy" size={13} />
                             复制
                           </Button>
-                          {writable && !item.verified ? (
+                          {writable &&
+                          item.kind !== "managed_default" &&
+                          !item.verified ? (
                             <>
                               <Button
                                 type="button"
@@ -1002,7 +1185,7 @@ export function SiteEntrypointsTab({
                               设为主入口
                             </Button>
                           ) : null}
-                          {writable ? (
+                          {writable && item.kind !== "managed_default" ? (
                             <Button
                               type="button"
                               variant="destructive"
@@ -1099,10 +1282,7 @@ export function SiteEntrypointsTab({
                             ? `撤销于 ${createdAtLabel(item.revokedAt)}`
                             : "已撤销"}{" "}
                           ·
-                          其他站点不能绑定该域名与路径；可还原到本站点，或彻底删除以释放地址。
-                          {item.kind === "managed_default"
-                            ? " 还原后立即恢复服务。"
-                            : " 还原后为待验证，需重新验证后才出流量。"}
+                          其他站点不能绑定该域名与路径；可还原到本站点（还原后为待验证，需重新验证后才出流量），或彻底删除以释放地址。
                         </p>
                       </li>
                     ))}
@@ -1240,13 +1420,10 @@ export function SiteEntrypointsTab({
           >
             <OverlayFocusRestorer />
             <DialogHeader>
-              <DialogTitle>
-                {createMode === "runtime" ? "切换站点运行时" : "添加访问入口"}
-              </DialogTitle>
+              <DialogTitle>添加访问入口</DialogTitle>
               <DialogDescription>
-                {createMode === "runtime"
-                  ? "将在所选运行时下创建新的默认托管入口并设为主入口；旧默认入口保留为非主入口，需另行显式撤销，域名不可复用。"
-                  : "自定义域名或外部静态地址在验证前不会成为主入口；已被本站点撤销的入口请用「还原」，其他站点占用的域名与路径不能复用。"}
+                自定义域名或外部静态地址在验证前不会成为主入口；已被本站点撤销的入口请用「还原」，其他站点占用的域名与路径不能复用。平台地址由
+                slug 与运行时派生，不在此处创建。
               </DialogDescription>
             </DialogHeader>
             <form
@@ -1265,150 +1442,112 @@ export function SiteEntrypointsTab({
                     {createError}
                   </div>
                 ) : null}
-                {createMode === "entrypoint" ? (
-                  <Field>
-                    <FieldLabel htmlFor="entrypoint-kind">入口类型</FieldLabel>
-                    <SelectControl
-                      id="entrypoint-kind"
-                      value={createDraft.kind}
-                      onChange={(value) =>
-                        toggleCreateField(
-                          "kind",
-                          value as EntrypointDraft["kind"],
-                        )
-                      }
-                      disabled={createBusy}
-                      options={[
-                        { value: "custom_domain", label: "自定义域名" },
-                        { value: "external", label: "外部静态地址" },
-                        { value: "managed_default", label: "默认托管入口" },
-                      ]}
-                    />
-                    <FieldDescription>
-                      默认托管入口由运行时与 slug
-                      派生；自定义域名与外部静态地址需验证后设为主入口。
-                    </FieldDescription>
-                  </Field>
-                ) : null}
-                {createDraft.kind === "managed_default" ? (
-                  <Field>
-                    <FieldLabel htmlFor="entrypoint-runtime">
-                      托管运行时
-                    </FieldLabel>
-                    <SelectControl
-                      id="entrypoint-runtime"
-                      value={createDraft.runtimeId}
-                      onChange={(value) =>
-                        toggleCreateField("runtimeId", value)
-                      }
-                      disabled={createBusy || activeRuntimes.length === 0}
-                      options={
-                        activeRuntimes.length === 0
-                          ? [{ value: "", label: "没有已启用运行时" }]
-                          : activeRuntimes.map((runtime) => ({
-                              value: runtime.runtimeId,
-                              label: `${runtime.name} · ${
-                                runtime.routingMode === "subdomain"
-                                  ? "子域名"
-                                  : "路径"
-                              }`,
-                            }))
-                      }
-                    />
-                    {createErrors.runtimeId ? (
-                      <p className="mt-1 text-xs text-destructive">
-                        {createErrors.runtimeId}
-                      </p>
-                    ) : null}
-                  </Field>
-                ) : (
-                  <>
-                    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                      <Field>
-                        <FieldLabel htmlFor="entrypoint-scheme">
-                          协议
-                        </FieldLabel>
-                        <SelectControl
-                          id="entrypoint-scheme"
-                          value={createDraft.scheme}
-                          onChange={(value) =>
-                            toggleCreateField(
-                              "scheme",
-                              value as EntrypointDraft["scheme"],
-                            )
-                          }
-                          disabled={createBusy}
-                          options={[
-                            { value: "https", label: "https" },
-                            { value: "http", label: "http（本地开发）" },
-                          ]}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="entrypoint-runtime-optional">
-                          绑定运行时（可选）
-                        </FieldLabel>
-                        <SelectControl
-                          id="entrypoint-runtime-optional"
-                          value={createDraft.runtimeId}
-                          onChange={(value) =>
-                            toggleCreateField("runtimeId", value)
-                          }
-                          disabled={createBusy}
-                          options={[
-                            { value: "", label: "不绑定运行时" },
-                            ...activeRuntimes.map((runtime) => ({
-                              value: runtime.runtimeId,
-                              label: runtime.name,
-                            })),
-                          ]}
-                        />
-                      </Field>
-                    </div>
-                    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                      <Field>
-                        <FieldLabel htmlFor="entrypoint-host">
-                          域名 / 主机
-                        </FieldLabel>
-                        <Input
-                          id="entrypoint-host"
-                          value={createDraft.host}
-                          maxLength={255}
-                          disabled={createBusy}
-                          placeholder="help.example.com"
-                          onChange={(event) =>
-                            toggleCreateField("host", event.target.value)
-                          }
-                        />
-                        {createErrors.host ? (
-                          <p className="mt-1 text-xs text-destructive">
-                            {createErrors.host}
-                          </p>
-                        ) : null}
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="entrypoint-base-path">
-                          挂载路径
-                        </FieldLabel>
-                        <Input
-                          id="entrypoint-base-path"
-                          value={createDraft.basePath}
-                          maxLength={200}
-                          disabled={createBusy}
-                          placeholder="/docs 或留空"
-                          onChange={(event) =>
-                            toggleCreateField("basePath", event.target.value)
-                          }
-                        />
-                        {createErrors.basePath ? (
-                          <p className="mt-1 text-xs text-destructive">
-                            {createErrors.basePath}
-                          </p>
-                        ) : null}
-                      </Field>
-                    </div>
-                  </>
-                )}
+                <Field>
+                  <FieldLabel htmlFor="entrypoint-kind">入口类型</FieldLabel>
+                  <SelectControl
+                    id="entrypoint-kind"
+                    value={createDraft.kind}
+                    onChange={(value) =>
+                      toggleCreateField(
+                        "kind",
+                        value as EntrypointDraft["kind"],
+                      )
+                    }
+                    disabled={createBusy}
+                    options={[
+                      { value: "custom_domain", label: "自定义域名" },
+                      { value: "external", label: "外部静态地址" },
+                    ]}
+                  />
+                  <FieldDescription>
+                    平台默认入口由 slug
+                    与运行时派生，在右侧运行时卡片中切换；此处只登记组织自有的自定义域名或外部静态地址，验证后才可设为主入口。
+                  </FieldDescription>
+                </Field>
+                <>
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                    <Field>
+                      <FieldLabel htmlFor="entrypoint-scheme">协议</FieldLabel>
+                      <SelectControl
+                        id="entrypoint-scheme"
+                        value={createDraft.scheme}
+                        onChange={(value) =>
+                          toggleCreateField(
+                            "scheme",
+                            value as EntrypointDraft["scheme"],
+                          )
+                        }
+                        disabled={createBusy}
+                        options={[
+                          { value: "https", label: "https" },
+                          { value: "http", label: "http（本地开发）" },
+                        ]}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="entrypoint-runtime-optional">
+                        绑定运行时（可选）
+                      </FieldLabel>
+                      <SelectControl
+                        id="entrypoint-runtime-optional"
+                        value={createDraft.runtimeId}
+                        onChange={(value) =>
+                          toggleCreateField("runtimeId", value)
+                        }
+                        disabled={createBusy}
+                        options={[
+                          { value: "", label: "不绑定运行时" },
+                          ...activeRuntimes.map((runtime) => ({
+                            value: runtime.runtimeId,
+                            label: runtime.name,
+                          })),
+                        ]}
+                      />
+                    </Field>
+                  </div>
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                    <Field>
+                      <FieldLabel htmlFor="entrypoint-host">
+                        域名 / 主机
+                      </FieldLabel>
+                      <Input
+                        id="entrypoint-host"
+                        value={createDraft.host}
+                        maxLength={255}
+                        disabled={createBusy}
+                        placeholder="help.example.com"
+                        onChange={(event) =>
+                          toggleCreateField("host", event.target.value)
+                        }
+                      />
+                      {createErrors.host ? (
+                        <p className="mt-1 text-xs text-destructive">
+                          {createErrors.host}
+                        </p>
+                      ) : null}
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="entrypoint-base-path">
+                        挂载路径
+                      </FieldLabel>
+                      <Input
+                        id="entrypoint-base-path"
+                        value={createDraft.basePath}
+                        maxLength={200}
+                        disabled={createBusy}
+                        placeholder="/docs 或留空"
+                        onChange={(event) =>
+                          toggleCreateField("basePath", event.target.value)
+                        }
+                      />
+                      {createErrors.basePath ? (
+                        <p className="mt-1 text-xs text-destructive">
+                          {createErrors.basePath}
+                        </p>
+                      ) : null}
+                    </Field>
+                  </div>
+                </>
                 <Field orientation="horizontal">
                   <Checkbox
                     id="entrypoint-set-primary"
@@ -1499,11 +1638,7 @@ export function SiteEntrypointsTab({
             if (!open) setRestoreTarget(null);
           }}
           title="还原此访问入口？"
-          description={
-            restoreTarget.kind === "managed_default"
-              ? "默认托管入口会立即恢复服务，旧地址重新可用；不会自动设为主入口，历史不可变 Publication 不受影响。"
-              : "自定义域名/外部地址会回到「待验证」：验证通过前不参与解析、不出流量，未验证前也不能设为主入口。"
-          }
+          description="自定义域名/外部地址会回到「待验证」：验证通过前不参与解析、不出流量，未验证前也不能设为主入口。平台地址由 slug 派生，不存在还原动作。"
           details={
             <div className="min-w-0 space-y-1">
               <p className="min-w-0 break-all font-mono">{restoreTarget.url}</p>

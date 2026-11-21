@@ -58,9 +58,6 @@ const idAttr = (node: KDocNode, options: KdocRenderOptions): string => {
 const missing = (node: KDocNode, options: KdocRenderOptions, text: string) =>
   `<div${idAttr(node, options)} class="kdoc-missing">${escapeHtml(text)}</div>`;
 
-const crossSiteAnchor = (href: string, inner: string): string =>
-  `<a class="kdoc-link kdoc-cross-site" href="${escapeHtml(href)}" data-kdoc-cross-site>${inner}</a>`;
-
 /* ----------------------------------------------------------------- inline */
 
 function renderMarks(
@@ -130,8 +127,6 @@ export function renderInline(
     attrs: Record<string, unknown>,
     occurrenceId: string,
   ) => ReturnType<NonNullable<KdocRenderContext["resolveDocument"]>>,
-  options: KdocRenderOptions = {},
-  path = "",
 ): string {
   let html = "";
   let text = "";
@@ -153,21 +148,8 @@ export function renderInline(
     }
     text = "";
   };
-  // Reader V2 projection removed the cross-site mark but keeps the exact text
-  // runs. The host returns the opaque handle for a run pointer; runCount spans
-  // one formatted occurrence across several adjacent runs.
-  let cross: { href: string; remaining: number } | undefined;
-  let crossText = "";
-  const flushCross = () => {
-    if (cross) {
-      html += crossSiteAnchor(cross.href, crossText);
-      cross = undefined;
-      crossText = "";
-    }
-  };
   const children = nodes ?? [];
-  for (const [index, node] of children.entries()) {
-    const childPath = path + "/content/" + index;
+  for (const node of children) {
     const link =
       node.type === "text"
         ? node.marks?.find((mark) => mark.type === "documentLink")
@@ -180,37 +162,7 @@ export function renderInline(
       text += renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
       continue;
     }
-    if (cross) {
-      if (node.type !== "text") {
-        flushCross();
-      } else {
-        crossText += renderMarks(
-          escapeHtml(node.text ?? ""),
-          node.marks,
-          blockHref,
-        );
-        cross.remaining -= 1;
-        if (cross.remaining <= 0) flushCross();
-        continue;
-      }
-    }
-    const resolved =
-      node.type === "text"
-        ? options.context?.resolveCrossSite?.(childPath)
-        : undefined;
-    if (resolved) {
-      cross = {
-        href: resolved.href,
-        remaining: Math.max(1, resolved.runCount ?? 1),
-      };
-      crossText = renderMarks(
-        escapeHtml(node.text ?? ""),
-        node.marks,
-        blockHref,
-      );
-      cross.remaining -= 1;
-      if (cross.remaining <= 0) flushCross();
-    } else if (node.type === "hardBreak") {
+    if (node.type === "hardBreak") {
       html += "<br />";
     } else if (node.type === "mention") {
       html += '<span class="kdoc-mention" aria-label="提及">@</span>';
@@ -219,7 +171,6 @@ export function renderInline(
     }
   }
   flushLink();
-  flushCross();
   return html;
 }
 
@@ -299,23 +250,20 @@ function renderBlock(
       node.id
         ? (attrs, id) => context.resolveDocument?.(node.id!, attrs, id) ?? null
         : undefined,
-      options,
-      path,
     );
-  const blockCrossSite = context.resolveCrossSite?.(path);
 
   switch (node.type) {
     case "paragraph":
       return `<p${idAttr(node, options)} class="kdoc-p"${styleAttr([
         alignStyle(attrs.align),
         indentStyle(attrs.indent),
-      ])}>${blockCrossSite ? crossSiteAnchor(blockCrossSite.href, inline()) : inline()}</p>`;
+      ])}>${inline()}</p>`;
 
     case "heading": {
       const level = Math.min(6, Math.max(1, Number(attrs.level) || 2));
       return `<h${level}${idAttr(node, options)} class="kdoc-heading kdoc-h${level}"${styleAttr(
         [alignStyle(attrs.align), indentStyle(attrs.indent)],
-      )}>${blockCrossSite ? crossSiteAnchor(blockCrossSite.href, inline()) : inline()}</h${level}>`;
+      )}>${inline()}</h${level}>`;
     }
 
     case "blockquote":
@@ -539,16 +487,6 @@ function renderBlock(
         resolved.pointerPrefix ?? "",
       )}</div></div>`;
     }
-
-    case "crossSiteDocumentRef":
-      return `<p${idAttr(node, options)}>${
-        blockCrossSite
-          ? crossSiteAnchor(
-              blockCrossSite.href,
-              escapeHtml(String(attrs.label ?? "")),
-            )
-          : escapeHtml(String(attrs.label ?? ""))
-      }</p>`;
 
     case "documentRef": {
       const blockId = node.id ?? "";

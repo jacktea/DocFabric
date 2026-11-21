@@ -818,6 +818,29 @@ func TestSiteRuntimeAndEntrypointsIntegration(t *testing.T) {
 		t.Fatalf("expected defaultEntrypoint to project the derived platform address, got %+v", slugUpd.body["defaultEntrypoint"])
 	}
 
+	// Renaming back to a previously used slug must succeed: the in-place
+	// migration released the old address instead of parking it on a revoked row.
+	slugBack := request(http.MethodPatch, "/sites/"+site1ID+"/slug", "rte_owner", map[string]any{
+		"slug": "airplm-help",
+	}, map[string]string{"If-Match": slugUpd.etag})
+	want(slugBack, 200, "")
+	if slugBack.body["slug"] != "airplm-help" {
+		t.Fatalf("expected the rename back to airplm-help to succeed, got %v", slugBack.body)
+	}
+	backDefault, ok := slugBack.body["defaultEntrypoint"].(map[string]any)
+	if !ok || backDefault["entrypointId"] != site1ManagedID || backDefault["basePath"] != "/s/airplm-help" {
+		t.Fatalf("expected the managed_default row to migrate back in place, got %+v", slugBack.body["defaultEntrypoint"])
+	}
+	if scalar(`SELECT host || base_path || '/' || state || '/' || verified::text FROM site_entrypoints WHERE id = $1`, site1ManagedID) !=
+		rendererHost+"/s/airplm-help/active/true" {
+		t.Fatalf("expected the managed_default row to return to the original address in place")
+	}
+	// Restore the forward slug for the steps below.
+	slugForward := request(http.MethodPatch, "/sites/"+site1ID+"/slug", "rte_owner", map[string]any{
+		"slug": "airplm-docs",
+	}, map[string]string{"If-Match": slugBack.etag})
+	want(slugForward, 200, "")
+
 	// 7. Internal Runtime Resolution: token auth isolation, path validation, longest-prefix routing, and deactivation reflection.
 	want(request(http.MethodGet, "/internal/runtime/resolve?host="+url.QueryEscape(rendererHost)+"&path=/s/airplm-docs", "", nil, nil), 401, "UNAUTHENTICATED")
 	// User Bearer token without X-DocFabric-Renderer-Token must still be rejected with 401.

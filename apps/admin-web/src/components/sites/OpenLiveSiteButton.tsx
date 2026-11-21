@@ -10,11 +10,14 @@ import {
 import { copyTextToClipboard } from "../patterns/CopyableId.tsx";
 
 /**
- * P3-T024 / ADR-053: the single 「访问真实站点 ↗」 primitive reused by the site
- * header, list rows, project-overview cards and publication feedback. It reads
- * only `primaryEntrypoint.url` (never canonicalUrl or a draft basePath) and
- * derives its five visible states from the authoritative Site read model:
- * ready / unactivated / deactivated / missing entrypoint / not ready.
+ * P3-T024 / ADR-053 + P3-T031: the single 「访问真实站点 ↗」 primitive reused by
+ * the site header, list rows, project-overview cards and publication feedback.
+ * It reads `primaryEntrypoint ?? defaultEntrypoint` (never canonicalUrl or a
+ * draft basePath) and derives its five visible states from the authoritative
+ * Site read model: ready / unactivated / deactivated / missing address /
+ * not ready. An explicit primary drives the link, while the derived platform
+ * address keeps the site reachable when no primary is configured or the primary
+ * was revoked.
  *
  * A runtime probe failure is a non-blocking side warning: the link stays usable
  * when the read model is ready, because Core always remains the routing
@@ -27,6 +30,7 @@ export interface OpenLiveSiteButtonProps {
     | "servingState"
     | "currentPublicationId"
     | "primaryEntrypoint"
+    | "defaultEntrypoint"
     | "servingReady"
   >;
   /** Navigate to the 「域名与入口」 tab when no active primary entrypoint exists. */
@@ -116,7 +120,7 @@ export function OpenLiveSiteButton({
         </div>
         {!compact ? (
           <p className="min-w-0 break-all text-xs text-muted-foreground">
-            主入口 {view.url}
+            {site.primaryEntrypoint?.url ? "主入口" : "平台地址"} {view.url}
           </p>
         ) : null}
         {runtimeWarning ? (

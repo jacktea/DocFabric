@@ -109,16 +109,14 @@ V1 关闭未知字段，改变必需字段、引用含义或接受集合须显�
 构建候选、激活指针、历史制品的生命周期见
 [ADR-003](../../docs/adr/ADR-003-publication-manifest.md)；Manifest 不含可变状态。
 
-## 跨站引用 V2（P3-T017）
+## Publication V2 与冻结摘录（P3-T032）
 
-跨站点文档引用的正式合同为：读者侧 [reader-v2.schema.json](reader-v2.schema.json)
-（`schema: "publication", version: 2`）与 [faq-payload-v2.schema.json](faq-payload-v2.schema.json)
-（`schema: "faq-payload", version: 2`）；服务端内部另有
-[candidate-v2.schema.json](candidate-v2.schema.json) 与
-[handoff-v1.schema.json](handoff-v1.schema.json)。Reader V2 复用完整 V1 Manifest，
-只外加不透明 64 位十六进制入口；FAQ 入口在 FAQ payload V2 中。投影正文由
-[scripts/cross-site-publication.mjs](../../scripts/cross-site-publication.mjs)
-从候选精确派生并校验来源闭包、位置、摘要和 Reader 字节，目标身份、标题、路由、
-诊断与访问模式不得进入可下载制品。V1 严格读端必须拒绝 V2，写入默认关闭；对应
-[ADR-049](../../docs/adr/ADR-049-cross-site-document-links.md) 的版本策略、部署顺序和
-投影规则见[跨站合同 V2](../../docs/design/cross-site-document-links-contract-v2.md)。
+按 [ADR-055](../../docs/adr/ADR-055-author-centric-document-links-and-excerpts.md)，
+[schema.json](schema.json)（V1）保持逐字节不变，供历史 Publication 继续读取；
+[schema-v2.json](schema-v2.json) 是完整 V1 字段加顶层 `excerpts[]` 的新写合同：
+
+- `excerpts[]` 条目以 `sourceBlockId`（来源 `documentRef` 块 ID）唯一标识，`available` 可用时携带 `target { documentId, revision, locale, title, blockId, content }`，不可用条目不携带目标身份、标题、revision 或隐藏计数。
+- `content` 沿用 KDoc V1 块定义，不新增语言版本；每个 `documentRef` 必须恰有一个可用或不可用条目。
+- `bindings.documents[]` 只包含已解析目标；悬空 `documentLink` 没有 binding，读者渲染作者文字。跨站点 Reader V2、FAQ payload V2、candidate V2 与 handoff V1 已整体退役。
+
+[scripts/publication-contract.mjs](../../scripts/publication-contract.mjs) 同时编译 V1/V2：V1 保持原有严格 binding 校验，V2 增加摘录覆盖、唯一性、目标身份与 locale 校验；[fixtures/excerpts-v2/](fixtures/excerpts-v2/) 覆盖可用/不可用、悬空链接、缺失/孤儿摘录与不可用条目携带 target 的反例，并验证 V1/V2 可被同一读取器接受。FAQ payload 保持 V1，第一版 FAQ/Snippet 不产生摘录。

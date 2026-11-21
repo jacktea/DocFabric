@@ -131,3 +131,53 @@
 ### Follow-ups
 
 `P3-E06`（`P3-T026` 还原、`P3-T027` 释放）均已 Done / `self_review_passed`（2026-11-20，自审；证据 [P3-T026](../issues/evidence/P3-T026.md)、[P3-T027](../issues/evidence/P3-T027.md)），联合收口已于 2026-11-20 完成（真实栈联合验收，自审；证据 [P3-E06](../issues/evidence/P3-E06.md)）。
+
+## Addendum 2026-11-20 — 站点 slug 与默认托管地址 1:1 派生（P3-E08 规划）
+
+- Status: **Accepted / implemented**（2026-11-20 用户确认语义方向与四项决策；`P3-T030`、`P3-T031` 均已 Done / `self_review_passed`，自审，证据 [P3-T030](../issues/evidence/P3-T030.md)、[P3-T031](../issues/evidence/P3-T031.md)；`P3-E08` 联合收口待用户另行授权）
+- 本增补**取代**以下仅适用于 `managed_default` 的既有表述；Decision 原文与已交付历史不改写：
+  - Decision §1.3 中「修改 slug / 切换运行时 → 插入新默认入口并撤销旧入口」；
+  - [P3-E06 增补](#addendum-2026-11-20--访问入口生命周期撤销还原与释放p3-e06-规划) 决策 1～3 中 `managed_default` 的撤销/还原/释放分支；
+  - [入口生命周期 Spec](../design/site-entrypoint-lifecycle-spec.md) 与 [统一站点运行时 Spec](../design/site-runtime-and-entrypoints-spec.md) 中「平台默认入口可撤销/还原/释放」「改 slug 后旧路径永久 404 且不可再注册」等叙述。
+- `custom_domain` / `external` 的三态生命周期、`verified=true` 出流量底线、防接管约束与 identity 不可变规则**保持不变**。
+- 关联：[实施计划](../plans/site-slug-derived-address-plan.md) · [P3-T030](../issues/phase-3/P3-T030.md) · [P3-T031](../issues/phase-3/P3-T031.md)
+
+### 背景：平台地址与租户地址被同一生命周期模型混用
+
+`P3-E05`/`P3-E06` 把 `managed_default`（平台自有域名 + slug）和 `custom_domain`/`external`（组织自有域名）放进同一张 `site_entrypoints` 表、同一套 `active → revoked → released` 状态机。这带来了四个可复现的语义缺陷：
+
+1. **双源与漂移**：`sites.slug` 是站点的命名属性，`managed_default` 行把创建时的派生地址冻结下来；改 slug 会撤销旧行并插入新行，还原旧行却不改 slug（`restoreSiteEntrypoint` 明确不写 `sites.slug`，[site_entrypoints.go](../../backend/internal/core/site_entrypoints.go)）。结果是「slug 显示 A、实际服务地址是 B」。
+2. **不可达状态**：把 slug 改回旧值会触发 `updateSiteSlug` 的「撤销全部 active 默认入口 → 插入新行」；而部分唯一索引只忽略 `released`（[0054](../../backend/migrations/0054_site_entrypoint_release.sql)），刚撤销的行仍占地址，插入必然 `ENTRYPOINT_CONFLICT`。想恢复只能先把旧行释放（终态），等于为了改名字必须先销毁地址。
+3. **配置脱节**：`updateSiteRuntime` 修改 `public_base_url` / `routing_mode` 时不重算已冻结的 `managed_default` 地址（[site_runtimes.go](../../backend/internal/core/site_runtimes.go)），运行时的对外基址变了，平台地址仍指向旧 host/path。
+4. **语义错位**：「撤销/还原/释放」是为**组织自有域名**设计的防接管机制（域名可能易主，平台不能把内容投递到不再受控的域名）。平台派生地址由 slug 唯一决定，不存在域名接管问题，借用同一套状态机只会制造「我还原了入口，为什么 slug 没还原」的产品困惑。
+
+### 决策
+
+1. **平台地址与租户地址分离**：
+   - **平台地址**（`kind='managed_default'`）：每个 Site **至多一条**（未绑定运行时允许 0 条），地址由 `(SiteRuntime.routing_mode, SiteRuntime.public_base_url, sites.slug)` 唯一决定。它始终 `state='active' AND verified=true`，**没有**验证、撤销、还原、释放动作。
+   - **租户地址**（`custom_domain` / `external`）：任意多条，保留 `P3-E06` 的三态生命周期、验证、设主与防接管约束。
+2. **物化一条派生行**：为兼容既有 resolver（直接按 `site_entrypoints` 匹配 host/path）、读模型与 DTO，平台地址仍物化为一条 `managed_default` 行；但它是**派生投影**，不是独立生命周期实体。`(host, base_path)` 与 `runtime_id` 允许 Core 原地更新（仅限 `managed_default`；`id`/`site_id`/`created_at` 仍不可变）。
+3. **slug 修改 = 地址原地迁移**：`PATCH /sites/{siteId}/slug` 在同一事务内更新 `sites.slug` 与该行的 `(host, base_path)`，不撤销、不新建、不还原；旧地址在解析缓存 TTL（2～5s）内失效。slug 未变化时为 no-op（保留强 ETag 语义）。
+4. **运行时切换 = 绑定原地迁移**：新增专用写入口 `PUT /sites/{siteId}/default-runtime`，更新该行的 `runtime_id` 与派生地址并保持主入口标记；旧地址立即失效。`createSiteEntrypoint(kind=managed_default)` 仅保留「站点尚无平台地址」的首次绑定语义，已有行时返回冲突并指向新入口。
+5. **运行时配置变更级联**：修改 `public_base_url` / `routing_mode` 时，在同一事务内重算该运行时下所有站点的平台地址；任一地址冲突则整体拒绝（409），不允许部分站点迁移。运行时停用对解析的影响沿用现状（resolver 只看入口、不看 `runtime.state`），不在本批改变，另记风险。
+6. **生命周期动作收敛**：`revoke` / `restore` / `release` / `verify` 对 `managed_default` 返回 `409 ENTRYPOINT_MANAGED_DERIVED`；`set-primary` 保留。租户入口的行为与问题码不变。
+7. **唯一性分层**：
+   - `sites.slug` 保持 `UNIQUE(organization_id, slug)`（**组织内唯一**，不做全局唯一）；它只是命名规则，不承担寻址正确性。
+   - **地址空间全局唯一**：`(host, base_path)` 在全系统非 `released` 范围内唯一，与组织、runtime 行无关。同 host 上同名 slug（含跨组织共享同一 renderer host）一律拒绝（409），建议使用 `-2` 或更换运行时。
+   - 每次地址写入（建站、改 slug、切运行时、改运行时配置）都先做全局 preflight；数据库部分唯一索引与 `site_entrypoints` 行唯一约束继续兜底。
+8. **旧 slug 立即可复用**：改名即释放旧 slug，同组织其他站点可立即占用；不设保留期、不设跳转宽限。平台不承诺旧链接，旧链接在改名后立即 404（若被复用则可能指向新站点，属用户侧风险，与 `P3-E06` 的释放语义一致）。
+9. **平台地址始终服务**：即使显式主入口是自定义域名，平台地址也保持 `active + verified`；主入口只决定「对外首选/分享链接/规范地址」。
+10. **主入口回退**：显式主入口被撤销/释放后**不自动改主**；站点读模型新增只读 `Site.defaultEntrypoint`，分享链接与「访问真实站点」读取 `primaryEntrypoint ?? defaultEntrypoint`。
+11. **审计粒度**：平台地址变化记入 `sites` / `site_entrypoints` 的既有 `z_core_change`（slug 更新与运行时更新操作），不再为平台地址产生 revoke/insert 事件；租户入口事件不变。
+12. **routing mode 属于运行时，不属于站点**：`SiteRuntime.routing_mode` 是**部署能力**（`path` 需要共享 host + 路径前缀；`subdomain` 需要 `*.host` 通配 DNS 与通配证书），不在站点配置里重复。`DOCFABRIC_RENDERER_ROUTING_MODE` 只是 Core 启动时对 `is_bootstrap = true` 默认运行时的**引导种子**；管理端编辑运行时后 `is_bootstrap = false`，环境变量不再覆盖（[site_runtimes.go](../../backend/internal/core/site_runtimes.go) 的 `SyncBootstrapSiteRuntimes` / `updateSiteRuntime`）。同一组织需要混合模式时，应创建多条 `SiteRuntime` 并让站点分别绑定，而不是给站点加 mode 开关；站点级模式覆盖（含 runtime 能力声明）属未来候选。
+
+### 后果
+
+- **正面**：slug 与地址恢复单源；改名即改地址；`ENTRYPOINT_CONFLICT` 死角与「还原入口不还原 slug」的困惑消失；运行时配置变更不再留下悬空地址；撤销/还原/释放只服务于真正需要防接管的租户地址。
+- **代价**：平台地址失去「撤销后保留占位 / 误操作可还原」的保护——改名误操作只能改回，且旧 slug 可能已被占用；旧链接立即失效；存量 `site_entrypoints` 需要一次性收敛（保留一条、其余归档为 `released`）；契约、Admin UI 与 `P3-T024`～`P3-T027` 形成的验收矩阵需要重写。
+- **不变**：任何入口变更都不改写历史 `Publication`、候选制品或已激活快照；归档项目/站点冻结写入；跨站 handoff 与解析链路（resolver 仍按行匹配）不改；`custom_domain`/`external` 的 identity 不可变与验证底线不改。
+
+### Follow-ups
+
+- `P3-E08`（`P3-T030` 迁移/契约/Core，`P3-T031` Admin/全栈验收）已登记为 Planned / 未分配；实现须逐项授权，不因本增补自动进入执行。
+- 多 slug 别名、改名后的 302 宽限、站点级 routing mode 覆盖（需先定义 runtime 允许模式集合与通配证书前置条件）均不纳入本批，需另立决策。

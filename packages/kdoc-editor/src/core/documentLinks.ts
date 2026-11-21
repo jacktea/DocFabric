@@ -15,16 +15,12 @@ export interface DocumentLinkRequest {
 }
 
 const markName = "documentLink";
-const crossSiteMarkName = "crossSiteDocumentLink";
 const newOccurrence = () => `link_${shortId()}`;
 const linkMark = (node: Node) =>
   node.marks.find((mark) => mark.type.name === markName);
-/** A run may carry at most one link-ish mark; both types stay exclusive. */
+/** A run may carry at most one link mark. */
 const anyLinkMark = (node: Node) =>
-  node.marks.find(
-    (mark) =>
-      mark.type.name === markName || mark.type.name === crossSiteMarkName,
-  );
+  node.marks.find((mark) => mark.type.name === markName);
 
 export function documentLinkSelection(state: EditorState) {
   const { selection, schema } = state;
@@ -54,13 +50,7 @@ export function documentLinkSelection(state: EditorState) {
     selected.some(
       ({ node, link }) =>
         !node.isText ||
-        node.marks.some(
-          (mark) =>
-            mark.type.name === "link" ||
-            // P3-T019: a cross-site occurrence also blocks a V1 document link.
-            // A run carries at most one link-ish mark under the V2 contract.
-            mark.type.name === crossSiteMarkName,
-        ) ||
+        node.marks.some((mark) => mark.type.name === "link") ||
         first.link?.attrs.occurrenceId !== link?.attrs.occurrenceId,
     )
   )

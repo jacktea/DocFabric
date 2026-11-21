@@ -4,6 +4,8 @@
 
 本 Spec 为 **规划文档**：正式 OpenAPI、迁移与实现由 `P3-E06`（`P3-T026` 还原、`P3-T027` 释放）逐项授权后交付。两项已于 2026-11-20 交付（Done / `self_review_passed`，自审），仓库事实更新为 OpenAPI `0.74.0` / 189 操作 / 迁移 `0054`；`P3-E06` 联合收口已于 2026-11-20 完成（真实栈联合验收，Done / `self_review_passed`，自审；证据 [P3-E06](../issues/evidence/P3-E06.md)）。
 
+> **2026-11-20 后续方向（`P3-E08` 已交付：`P3-T030`/`P3-T031` Done / `self_review_passed`）**：本文中 `managed_default` 的撤销/还原/释放语义已被 [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划) 取代——平台派生地址改为 slug 一对一原地派生，没有撤销/还原/释放；`custom_domain`/`external` 的三态生命周期、验证底线与防接管约束继续按本文执行。交付证据 [P3-T030](../issues/evidence/P3-T030.md)、[P3-T031](../issues/evidence/P3-T031.md)，见[实施计划](../plans/site-slug-derived-address-plan.md)。
+
 ---
 
 ## 1. 产品模型（平台是登记簿，不是 DNS 权威）

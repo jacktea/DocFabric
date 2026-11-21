@@ -1,6 +1,6 @@
 # 跨站点 Reader 受管入口与导航运行时（P3-T018）
 
-- 状态：**已实现**，2026-11-16。依据 [ADR-049 D1–D6](../adr/ADR-049-cross-site-document-links.md#人工决策) 与 [合同 V2](cross-site-document-links-contract-v2.md)。
+- 状态：**Superseded by [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md)**（2026-11-21）。`/_docfabric/follow|arrive`、handoff 与跨站运行时已退役，本文仅作历史归档；同源 `_gateway`、受限登录与站点运行时仍按各自 Spec 有效。
 - 范围：公开与受限 Reader 的受管入口、目标导航、实时 serving／授权判定、候选冻结、Worker 固定绑定、Reader 投影、发布告警与本地 HTTPS 验证。
 - 非范围：作者选择器与提交（P3-T019）、生产域名采购／DNS／证书签发、历史迁移、跨 Project、外链抓取。
 

@@ -40,13 +40,6 @@ export interface KdocDocumentResolution {
   title: string;
 }
 
-export interface KdocCrossSiteResolution {
-  /** Same-origin managed follow entry for one opaque handle. */
-  href: string;
-  /** Adjacent formatted runs sharing the same occurrence; default 1. */
-  runCount?: number;
-}
-
 export interface KdocEmbedResolution {
   href: string;
 }
@@ -69,12 +62,6 @@ export interface KdocRenderContext {
     attrs: Record<string, unknown>,
     occurrenceId?: string,
   ): KdocDocumentResolution | null;
-  /**
-   * Reader V2 projection: resolve one absolute text-run/block pointer to its
-   * opaque handle. Hosts without a frozen link set omit this resolver, so the
-   * author text renders unchanged.
-   */
-  resolveCrossSite?(pointer: string): KdocCrossSiteResolution | null;
   resolveEmbed?(attrs: Record<string, unknown>): KdocEmbedResolution | null;
 }
 

@@ -9,6 +9,7 @@ import {
   type SiteDraft,
   type SiteDeactivation,
   type SiteEntrypointService,
+  siteEntryAddress,
 } from "../../services/siteService.ts";
 import type { SiteRuntimeService } from "../../services/siteRuntimeService.ts";
 
@@ -316,7 +317,7 @@ export function SiteManagementView({
   const filtered = context.sites.filter(
     (s) =>
       (!search ||
-        `${s.draft.name} ${s.draft.canonicalUrl} ${s.slug ?? ""} ${s.primaryEntrypoint?.url ?? ""} ${s.ownerDisplayName ?? ""} ${s.ownerUserId}`
+        `${s.draft.name} ${s.draft.canonicalUrl} ${s.slug ?? ""} ${siteEntryAddress(s)} ${s.ownerDisplayName ?? ""} ${s.ownerUserId}`
           .toLowerCase()
           .includes(search.toLowerCase())) &&
       (access === "all" || s.draft.accessMode === access),
@@ -416,7 +417,7 @@ export function SiteManagementView({
                 )}
               </div>
               <p className="mt-0.5 break-all text-xs text-muted-foreground">
-                {s.primaryEntrypoint?.url ?? "尚未配置主访问入口"}
+                {siteEntryAddress(s) || "尚未配置访问地址"}
               </p>
             </div>
           </div>
@@ -858,8 +859,8 @@ export function SiteManagementView({
             ["默认语言", selected.value.draft.defaultLocale],
             ["可读 slug", selected.value.slug ?? "未生成"],
             [
-              "主访问入口",
-              selected.value.primaryEntrypoint?.url ??
+              "主访问地址",
+              siteEntryAddress(selected.value) ||
                 "未配置（前往「域名与入口」）",
             ],
             ["基础路径", selected.value.draft.basePath],

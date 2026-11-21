@@ -346,3 +346,14 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
 用户在评估后明确：统一升级为当前最新稳定版本，将原开发分支合入并推送主干，再新建分支，改造前提供具体 Spec、计划和任务。方向据此确认：shadcn/ui（Radix 实现）+ Tailwind 4，完整管理端分模块迁移；共享 React UI 包、语义主题与管理端模式为落地方案，详见 [ADR-051](../adr/ADR-051-admin-ui-system.md)、[Spec](admin-ui-system-spec.md)。
 
 本次授权包含旧分支合并与主干推送、新分支及本地规划，不自动启动所有实现 Issue、推送新规划分支或部署。最新稳定升级范围为相关前端技术栈，Node 采用最新稳定 LTS；既有四主题和主要交互/冻结业务规则保留。组件替换不等于重新设计组织/项目边界、搜索入口或编辑审核发布流程。
+
+## 2026-11-21 作者侧文档链接与冻结段落摘录
+
+用户在实测后明确作者侧不应感知 Site，只应感知 Document 与所属 Space，并确认以下产品语义：
+
+1. 文档内链接始终可跳转；
+2. 文档间链接在发布时按“目标是否属于本次 Publication 的可见集合”解析：在集合内生成跳转，不在集合内退化为作者文字并告警，不阻断构建；
+3. 文档间块引用显示被引用块的内容（标记 + hover/聚焦/点按浮层），目标文档是否属于站点来源不影响内容显示；该内容必须在构建时从目标精确已批准修订冻结进制品；
+4. 跨站点文档引用（显式 `siteId` 语法、作者入口、follow/arrive、handoff 与相关表）整体退役，不为兼容保留旧模型；当前数据可清理。
+
+技术承接见 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md)，批次 `P3-E09`（`P3-T032`～`P3-T036`）与 [实施计划](../plans/document-links-excerpts-plan.md)。`P3-T032` 合同/迁移已完成（Done / `self_review_passed`，自审，证据 [P3-T032](../issues/evidence/P3-T032.md)）；其余 Issue 开工前仍按既有流程逐项确认。

@@ -87,8 +87,8 @@ func TestSelfReferenceHealthUsesContextBodyWithoutApproval(t *testing.T) {
 			t.Fatalf("got issues=%#v summary=%#v, want 2 anchor_missing", issues, summary)
 		}
 		for _, issue := range issues {
-			if issue.Reason != coreapi.AnchorMissing {
-				t.Fatalf("got reason %q, want %q", issue.Reason, coreapi.AnchorMissing)
+			if issue.Reason != coreapi.HealthIssueReasonAnchorMissing {
+				t.Fatalf("got reason %q, want %q", issue.Reason, coreapi.HealthIssueReasonAnchorMissing)
 			}
 			if issue.TargetTitle.MustGet() != "Self Doc" {
 				t.Fatalf("got targetTitle %q, want Self Doc", issue.TargetTitle.MustGet())

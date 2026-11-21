@@ -4,7 +4,7 @@ Created: 2026-10-17. 依赖权威来源为 [registry.json](registry.json)；此�
 
 ## 当前入口
 
-全部已登记 Issue 与 Gate 中，历史批次均为 Done；`P3-E06`（`P3-T026`、`P3-T027`）两项均已 Done / `self_review_passed`，联合收口已于 2026-11-20 完成（Done / `self_review_passed`，自审，证据 [P3-E06](evidence/P3-E06.md)）；`P3-E07` 部署打包收口（`P3-T028`、`P3-T029`）于 2026-11-20 登记并已完成两项（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）。当前无 Ready 待办，下一执行对象由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
+全部已登记 Issue 与 Gate 中，历史批次均为 Done；`P3-E06`（`P3-T026`、`P3-T027`）两项均已 Done / `self_review_passed`，联合收口已于 2026-11-20 完成（Done / `self_review_passed`，自审，证据 [P3-E06](evidence/P3-E06.md)）；`P3-E07` 部署打包收口（`P3-T028`、`P3-T029`）于 2026-11-20 登记并已完成两项（Done / `self_review_passed`，零契约变更，证据 [P3-T028](evidence/P3-T028.md)、[P3-T029](evidence/P3-T029.md)）；`P3-E08` 站点 slug 与默认托管地址 1:1 派生收敛（`P3-T030`、`P3-T031`）于 2026-11-20 登记并已完成两项（Done / `self_review_passed`，自审；证据 [P3-T030](evidence/P3-T030.md)、[P3-T031](evidence/P3-T031.md)）。2026-11-21 登记 `P3-E09`（`P3-T032`～`P3-T036`）：按 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md) 退役跨站点引用，改为作者侧文档身份链接、发布期文字降级与 Publication V2 冻结段落摘录；`P3-T032` 已完成合同/迁移（Done / `self_review_passed`，自审，证据 [P3-T032](evidence/P3-T032.md)），其余 Planned / 未分配。下一执行对象 `P3-T033` 由用户调度授权后按 [README](README.md) 流程登记。批次增补依赖见下方各节。
 
 ## Gate 汇总
 
@@ -225,3 +225,24 @@ Depends on 是直接依赖，不重复列出全部传递依赖。登记的所有
 | --- | --- |
 | [P3-T028](phase-3/P3-T028.md) | P7-T009（Done） |
 | [P3-T029](phase-3/P3-T029.md) | P3-T028（Done）, P3-T025（Done） |
+
+## 2026-11-20 P3-E08 站点 slug 与默认托管地址 1:1 派生收敛
+
+`P3-T030`（迁移/契约/Core）与 `P3-T031`（Admin/联合验收）于 2026-11-20 登记，均已 Done / `self_review_passed`（自审，非独立审查；证据 [P3-T030](evidence/P3-T030.md)、[P3-T031](evidence/P3-T031.md)）。目标语义：`managed_default` 改为 slug 一对一原地派生（无撤销/还原/释放），`custom_domain`/`external` 保留三态生命周期；`sites.slug` 组织内唯一，`(host, basePath)` 地址空间全局唯一。[实施计划](../plans/site-slug-derived-address-plan.md) · [ADR-053 增补](../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划)
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T030](phase-3/P3-T030.md) | P3-T025（Done）, P3-T027（Done） |
+| [P3-T031](phase-3/P3-T031.md) | P3-T030 |
+
+## 2026-11-21 P3-E09 作者侧文档链接、发布期降级与冻结段落摘录
+
+`P3-T032`～`P3-T036` 于 2026-11-21 登记；`P3-T032` 已完成（Done / `self_review_passed`，自审，证据 [P3-T032](evidence/P3-T032.md)），其余 Planned / 未分配。按 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md) 退役 ADR-049 跨站点引用：KDoc 保持 V1，`documentRef` 要求 `blockId`；Publication 升 V2 并新增冻结 `excerpts[]`；文档间链接目标缺失退化为作者文字且不阻断构建；跨站点语法/入口/follow-arrive/handoff/三张表整体删除，旧 V2 内容按[实施计划](../plans/document-links-excerpts-plan.md)清理。T032 合同/迁移已落地，T033 依赖其完成。
+
+| Issue | Depends on |
+| --- | --- |
+| [P3-T032](phase-3/P3-T032.md) | P3-T031（Done）；T032 本身 Done / `self_review_passed` |
+| [P3-T033](phase-3/P3-T033.md) | P3-T032（Done） |
+| [P3-T034](phase-3/P3-T034.md) | P3-T032, P3-T033 |
+| [P3-T035](phase-3/P3-T035.md) | P3-T032, P3-T033 |
+| [P3-T036](phase-3/P3-T036.md) | P3-T033, P3-T034, P3-T035 |

@@ -70,11 +70,6 @@ type Config struct {
 	// (ADR-048). It defaults to true in LoadConfig and can be set to false
 	// for stop-write rollback while keeping reads enabled.
 	InlineDocumentLinks bool
-	// CrossSiteDocumentLinks is the authorized KDoc V2 write switch (ADR-049 /
-	// contract V2 §4). It defaults to true in LoadConfig once all consumers
-	// support V2 and can be set to false for stop-write rollback while keeping
-	// reads enabled.
-	CrossSiteDocumentLinks bool
 	// RendererPublicURL/InternalURL/RoutingMode/Secret/AllowLoopback configure
 	// the default SiteRuntime bootstrap and /api/v1/internal/runtime/resolve
 	// authentication (ADR-053 / P3-T020). Secret is never logged.
@@ -97,14 +92,6 @@ func LoadConfig(getenv func(string) (string, bool)) (Config, error) {
 			return cfg, fmt.Errorf("DOCFABRIC_INLINE_DOCUMENT_LINKS must be a boolean: %w", err)
 		}
 		cfg.InlineDocumentLinks = enabled
-	}
-	cfg.CrossSiteDocumentLinks = true
-	if raw, ok := optionalEnv(getenv, "DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS"); ok {
-		enabled, err := strconv.ParseBool(raw)
-		if err != nil {
-			return cfg, fmt.Errorf("DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS must be a boolean: %w", err)
-		}
-		cfg.CrossSiteDocumentLinks = enabled
 	}
 
 	var missing []string

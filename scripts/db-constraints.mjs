@@ -1680,7 +1680,7 @@ try {
   for (const db of [FRESH, UPGRADE]) {
     assert.match(
       query(db, "SELECT count(*) FROM pg_tables WHERE schemaname='public';"),
-      /\b130\b/, // Includes SiteRuntimes and create-request idempotency tables.
+      /\b127\b/, // Includes SiteRuntimes and create-request idempotency tables.
     );
     // 0033 adds the api_definition_revision Core Event trigger; 0035 adds the
     // Project and Space Team grant triggers (both reuse the existing source

@@ -55,15 +55,7 @@ export function checkResponseSemantics(operation, status, input) {
         body.nextCursor === null || body.items.length > 0,
         "nonterminal page makes no progress",
       );
-      // P3-T019: each cross-site target row is a (Site, Document) pair, so one
-      // Site repeats across Documents; identity and ordering are the pair on
-      // the frozen server order (Site id, then Document id).
-      const identities =
-        operation === "listCrossSiteDocumentTargets"
-          ? body.items.map(
-              (/** @type {any} */ item) => `${item.siteId}|${item.documentId}`,
-            )
-          : body.items.map(listIdentity);
+      const identities = body.items.map(listIdentity);
       fail(
         new Set(identities).size === identities.length,
         "duplicate list identity",

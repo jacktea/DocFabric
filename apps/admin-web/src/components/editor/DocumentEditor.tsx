@@ -87,11 +87,6 @@ import {
 import { FixtureEditorService } from "../../fixtures/editorFixture.ts";
 import { DraftComparison } from "./DraftComparison.tsx";
 import { useInlineDocumentLinks } from "./useInlineDocumentLinks.tsx";
-import {
-  useCrossSiteDocumentLinks,
-  type CrossSiteBlockPickerState,
-} from "./useCrossSiteDocumentLinks.tsx";
-import type { CrossSiteDocumentPick } from "./CrossSiteDocumentTargetPicker.tsx";
 import { DocumentReferencePicker } from "./DocumentReferencePicker.tsx";
 import { RevisionReview } from "./RevisionReview.tsx";
 import { reviewViewFromHash, type ReviewViewMode } from "./revisionFullText.ts";
@@ -959,54 +954,6 @@ function EditorWorkspace({
       body: latestValueRef.current,
     }),
   );
-  // P3-T019: block refs and inline links read the current node identity for the
-  // 更换目标 flow; the engine keeps the author label unless the picker changes it.
-  const crossSiteRefTarget = (
-    referenceId: string,
-  ): CrossSiteDocumentPick | undefined => {
-    let found: CrossSiteDocumentPick | undefined;
-    const walk = (node: {
-      type?: string;
-      attrs?: Record<string, unknown>;
-      content?: unknown[];
-    }) => {
-      if (found) return;
-      if (
-        node.type === "crossSiteDocumentRef" &&
-        node.attrs?.id === referenceId
-      ) {
-        found = {
-          siteId: String(node.attrs.siteId ?? ""),
-          documentId: String(node.attrs.documentId ?? ""),
-          ...(typeof node.attrs.blockId === "string"
-            ? { blockId: node.attrs.blockId }
-            : {}),
-          label: String(node.attrs.label ?? ""),
-        };
-        return;
-      }
-      for (const child of node.content ?? []) walk(child as never);
-    };
-    walk(latestValueRef.current as never);
-    return found;
-  };
-  const crossSite = useCrossSiteDocumentLinks(
-    s.service,
-    projectId,
-    s.snapshot.draft.value.locale,
-    !disabled && !previewMode,
-    (pick: CrossSiteDocumentPick, state: CrossSiteBlockPickerState) => {
-      if (state.referenceId)
-        kdocRef.current?.changeCrossSiteDocumentRef(state.referenceId, pick);
-      else kdocRef.current?.insertCrossSiteDocumentRef(pick);
-    },
-  );
-  const insertKindsForEditor = crossSite.enabled
-    ? [
-        ...documentInsertKinds,
-        ["crossSiteDocumentRef", "跨站点文档引用"] as const,
-      ]
-    : documentInsertKinds;
   const resolveReference = async (
     documentId: string,
     blockId: string | undefined,
@@ -1216,18 +1163,6 @@ function EditorWorkspace({
       },
       remove(referenceId) {
         if (!disabled) kdocRef.current?.changeDocumentRef(referenceId);
-      },
-    },
-    crossSiteReferences: {
-      replace(referenceId) {
-        if (!disabled)
-          crossSite.openBlockPicker({
-            referenceId,
-            initial: crossSiteRefTarget(referenceId),
-          });
-      },
-      remove(referenceId) {
-        if (!disabled) kdocRef.current?.changeCrossSiteDocumentRef(referenceId);
       },
     },
   };
@@ -1840,7 +1775,6 @@ function EditorWorkspace({
             </header>
             <KdocEditor
               {...inlineLinks.editorProps}
-              {...crossSite.editorProps}
               ref={kdocRef}
               value={s.content()}
               onChange={(value) => {
@@ -1860,7 +1794,7 @@ function EditorWorkspace({
               attachmentDisplay={attachmentDisplay}
               attachmentActions={attachmentActionsRef}
               previewHost={previewHost}
-              insertKinds={insertKindsForEditor}
+              insertKinds={documentInsertKinds}
               snippetApproved={snippetApproved}
               ariaLabel="文档正文"
               locale={s.snapshot.draft.value.locale}
@@ -3219,7 +3153,6 @@ function EditorWorkspace({
           );
         })()}
       {inlineLinks.picker}
-      {crossSite.picker}
       {referencePicker && !disabled && (
         <DocumentReferencePicker
           service={s.service}

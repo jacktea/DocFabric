@@ -2,6 +2,7 @@ import { Card, ConsoleIcon as Icon, Button } from "@docfabric/ui";
 import { CopyableId } from "../patterns/CopyableId.tsx";
 import { formatSnapshotPrefix } from "../sites/sitePublications.ts";
 import { OpenLiveSiteButton } from "../sites/OpenLiveSiteButton.tsx";
+import { siteEntryAddress } from "../../services/siteService.ts";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { PageHeader, PageShell } from "../patterns/PageHeader.tsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -105,7 +106,7 @@ function SiteSlotCard({
           </span>
         </div>
         <p className="text-xs text-muted-foreground break-all">
-          {slot.site.primaryEntrypoint?.url ?? "尚未配置主访问入口"}
+          {siteEntryAddress(slot.site) || "尚未配置访问地址"}
         </p>
         <p className="text-xs text-muted-foreground">
           {slot.site.draft.defaultLocale} ·{" "}

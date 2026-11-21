@@ -677,50 +677,6 @@
       "expect": "valid"
     },
     {
-      "id": "listCrossSiteDocumentTargets-request",
-      "operationId": "listCrossSiteDocumentTargets",
-      "direction": "request",
-      "input": {
-        "path": {
-          "projectId": "project-1"
-        },
-        "query": {
-          "locale": "en",
-          "query": "guide",
-          "consumingSiteId": "site-2",
-          "limit": 10
-        }
-      },
-      "expect": "valid"
-    },
-    {
-      "id": "listCrossSiteDocumentTargets-response",
-      "operationId": "listCrossSiteDocumentTargets",
-      "direction": "response",
-      "status": 200,
-      "input": {
-        "headers": {
-          "content-type": "application/json",
-          "cache-control": "no-store"
-        },
-        "body": {
-          "items": [
-            {
-              "siteId": "site-1",
-              "siteName": "Help Center",
-              "documentId": "doc-1",
-              "documentTitle": "User guide",
-              "spaceId": "space-1",
-              "spaceName": "Documentation",
-              "published": true
-            }
-          ],
-          "nextCursor": null
-        }
-      },
-      "expect": "valid"
-    },
-    {
       "id": "listSpaceDocuments-request",
       "operationId": "listSpaceDocuments",
       "direction": "request",

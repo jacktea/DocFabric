@@ -1,6 +1,10 @@
 import { createCoreClient, type components } from "@docfabric/core-client";
 import type { Tagged } from "./editorService.ts";
 import { apiFetch, DEFAULT_API_BASE_URL } from "./http.ts";
+import {
+  FIXTURE_SITE_RUNTIMES,
+  type SiteRuntime,
+} from "./siteRuntimeService.ts";
 
 type Schemas = components["schemas"];
 export type PublicationReferenceProblem =
@@ -614,6 +618,17 @@ export interface SiteEntrypointService {
     etag: string,
     signal?: AbortSignal,
   ): Promise<Tagged<Site>>;
+  /**
+   * P3-T030/P3-T031: `PUT /sites/{siteId}/default-runtime` rebinds the single
+   * derived `managed_default` row in place (or creates the first binding) and
+   * returns the updated Site with a fresh strong ETag.
+   */
+  setDefaultRuntime(
+    siteId: string,
+    runtimeId: string,
+    etag: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<Site>>;
 }
 
 type CoreClient = ReturnType<typeof createCoreClient>;
@@ -630,6 +645,7 @@ const ENTRYPOINT_RESTORE_ROUTE =
 const ENTRYPOINT_RELEASE_ROUTE =
   "/sites/{siteId}/entrypoints/{entrypointId}/release";
 const SITE_SLUG_ROUTE = "/sites/{siteId}/slug";
+const SITE_DEFAULT_RUNTIME_ROUTE = "/sites/{siteId}/default-runtime";
 
 function entrypointProblem(error: unknown): EntrypointProblem | undefined {
   if (!error || typeof error !== "object") return undefined;
@@ -821,7 +837,9 @@ export class HttpSiteEntrypointService implements SiteEntrypointService {
   ): Promise<Tagged<Site>> {
     const { data, error, response } = await this.client.PATCH(SITE_SLUG_ROUTE, {
       params: { path: { siteId }, header: { "If-Match": etag } },
-      body: { slug, syncDefaultEntrypoint: true },
+      // 0.75.0: the platform address always follows the slug in place; the
+      // retired `syncDefaultEntrypoint` field is omitted rather than sent.
+      body: { slug },
       signal,
     });
     if (!response.ok)
@@ -829,6 +847,28 @@ export class HttpSiteEntrypointService implements SiteEntrypointService {
     const nextEtag = response.headers.get("ETag");
     if (!data || data.siteId !== siteId || !siteStrongETag(nextEtag))
       throw new Error("Invalid site slug response");
+    return { value: data, etag: nextEtag };
+  }
+
+  async setDefaultRuntime(
+    siteId: string,
+    runtimeId: string,
+    etag: string,
+    signal?: AbortSignal,
+  ): Promise<Tagged<Site>> {
+    const { data, error, response } = await this.client.PUT(
+      SITE_DEFAULT_RUNTIME_ROUTE,
+      {
+        params: { path: { siteId }, header: { "If-Match": etag } },
+        body: { runtimeId },
+        signal,
+      },
+    );
+    if (!response.ok)
+      throw new SiteEntrypointError(response.status, entrypointProblem(error));
+    const nextEtag = response.headers.get("ETag");
+    if (!data || data.siteId !== siteId || !siteStrongETag(nextEtag))
+      throw new Error("Invalid site default runtime response");
     return { value: data, etag: nextEtag };
   }
 }
@@ -847,6 +887,62 @@ export function siteSlugError(raw: string): string | null {
   if (!SITE_SLUG_PATTERN.test(slug))
     return "slug 只能包含小写字母、数字和连字符，且不能以连字符开头或结尾。";
   return null;
+}
+
+export interface PlatformAddressPreview {
+  scheme: SiteEntrypointScheme;
+  host: string;
+  basePath: string;
+  url: string;
+}
+
+/**
+ * P3-T030/P3-T031: mirrors backend `deriveManagedEntrypoint` so the slug card
+ * can preview the platform address before saving. Path mode appends
+ * `{publicBaseUrl path}/s/{slug}`; subdomain mode uses `{slug}.{runtimeHost}`.
+ * The server stays authoritative — this preview never invents an address for
+ * an external_static or missing runtime.
+ */
+export function derivePlatformAddress(
+  runtime: Pick<SiteRuntime, "publicBaseUrl" | "routingMode">,
+  slug: string,
+): PlatformAddressPreview | null {
+  const trimmed = slug.trim();
+  if (!trimmed || !SITE_SLUG_PATTERN.test(trimmed)) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(runtime.publicBaseUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  const scheme: SiteEntrypointScheme =
+    parsed.protocol === "https:" ? "https" : "http";
+  const runtimePath = parsed.pathname.replace(/\/+$/, "");
+  if (runtime.routingMode === "subdomain") {
+    const host = `${trimmed}.${parsed.host}`;
+    return { scheme, host, basePath: "", url: `${scheme}://${host}` };
+  }
+  const basePath = `${runtimePath}/s/${trimmed}`;
+  return {
+    scheme,
+    host: parsed.host,
+    basePath,
+    url: `${scheme}://${parsed.host}${basePath}`,
+  };
+}
+
+/**
+ * The single address every open/share touchpoint may use: the explicit primary
+ * entrypoint wins, otherwise the derived platform address
+ * (`primaryEntrypoint ?? defaultEntrypoint`). Never the SEO canonicalUrl.
+ */
+export function siteEntryAddress(
+  site: Pick<Site, "primaryEntrypoint" | "defaultEntrypoint">,
+): string {
+  const primary = site.primaryEntrypoint?.url?.trim() ?? "";
+  if (primary) return primary;
+  return site.defaultEntrypoint?.url?.trim() ?? "";
 }
 
 export interface EntrypointDraft {
@@ -925,7 +1021,9 @@ export function describeSiteEntrypointProblem(
 ): string {
   switch (code) {
     case "ENTRYPOINT_CONFLICT":
-      return "该域名与挂载路径已被其他入口占用（已释放的地址除外）；为防止域名接管不能复用。";
+      return "该地址已被其他入口占用（含跨组织共享同一渲染器 host 的同名 slug）；请换一个 slug，或为本站点切换到其他运行时后重试。";
+    case "ENTRYPOINT_MANAGED_DERIVED":
+      return "平台默认入口由站点 slug 与运行时派生，没有撤销、还原、彻底删除或验证生命周期；修改 slug 或切换运行时即可原地迁移地址。";
     case "ENTRYPOINT_REVOKED":
       return "该入口已撤销，不能再验证或设为主入口。";
     case "ENTRYPOINT_NOT_REVOKED":
@@ -1041,7 +1139,7 @@ export type LiveSiteState =
 
 export interface LiveSiteDescriptor {
   state: LiveSiteState;
-  /** Only ever the authoritative primary entrypoint URL — never canonicalUrl. */
+  /** Authoritative primary or derived platform URL — never canonicalUrl. */
   url: string | null;
   disabled: boolean;
   /** `entrypoints` renders a navigation action instead of a dead link. */
@@ -1055,6 +1153,7 @@ export function liveSiteDescriptor(
     | "servingState"
     | "currentPublicationId"
     | "primaryEntrypoint"
+    | "defaultEntrypoint"
     | "servingReady"
   >,
 ): LiveSiteDescriptor {
@@ -1074,16 +1173,21 @@ export function liveSiteDescriptor(
       action: "none",
       hint: "尚无线上版本，请先在「发布」页签激活快照。",
     };
-  const url = site.primaryEntrypoint?.url?.trim() ?? "";
+  const explicitPrimary = site.primaryEntrypoint?.url?.trim() ?? "";
+  const url = siteEntryAddress(site);
   if (!url)
     return {
       state: "missing_entrypoint",
       url: null,
       disabled: true,
       action: "entrypoints",
-      hint: "未配置可用的主访问入口，请前往「域名与入口」页签配置。",
+      hint: "站点尚无显式主入口，也没有可用的平台默认地址；请前往「域名与入口」页签绑定运行时。",
     };
-  if (site.servingReady === false)
+  // `servingReady` is computed from the explicit primary only. When the
+  // primary was revoked and this URL is the derived platform address, the
+  // managed row still serves (active + verified), so the fallback stays open
+  // instead of presenting a false "not ready" state.
+  if (site.servingReady === false && explicitPrimary)
     return {
       state: "not_ready",
       url,
@@ -1149,6 +1253,7 @@ function fixtureSite(overrides: Partial<Site> = {}): Site {
     currentSnapshotNo: 1,
     slug: "help-center",
     primaryEntrypoint: null,
+    defaultEntrypoint: null,
     servingReady: false,
     draft: structuredClone(FIXTURE_SITE_DRAFT),
     authorization: {
@@ -1196,6 +1301,8 @@ function fixtureEntrypoint(
 export interface FixtureSiteEntrypointOptions {
   site?: Site;
   entrypoints?: SiteEntrypoint[];
+  /** Organization runtimes the derived platform address may bind to. */
+  runtimes?: SiteRuntime[];
   /** Demo non-manager writes (403) while reads stay available. */
   readOnly?: boolean;
   /** Demo archived-project write freeze (409 ARCHIVED). */
@@ -1248,10 +1355,12 @@ const FIXTURE_ENTRYPOINTS: SiteEntrypoint[] = [
 
 /**
  * Offline mirror of the SiteEntrypoint/slug rules for `?demo=fixture` and unit
- * tests: revoke with same-Site restore (custom domains return unverified),
- * host+basePath never reusable across Sites (revoked included), one primary,
- * verified-only primary, strong ETag slug updates and archived/read-only
- * freezes. It is never the default Core service.
+ * tests. Since 0.75.0 the platform address is derived from
+ * `(runtime.routingMode, runtime.publicBaseUrl, sites.slug)`: at most one
+ * `managed_default` row per Site, migrated in place by a slug rename or
+ * `setSiteDefaultRuntime`, always `active + verified`, and without a
+ * revoke/restore/release/verify lifecycle. Tenant rows keep their three-state
+ * lifecycle. It is never the default Core service.
  */
 export class FixtureSiteEntrypointService implements SiteEntrypointService {
   readonly demo = true;
@@ -1259,6 +1368,7 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
   private readonly archived: boolean;
   private site: Site;
   private entries: Map<string, SiteEntrypoint>;
+  private runtimes: Map<string, SiteRuntime>;
   private version = 1;
   private sequence = 1;
 
@@ -1270,6 +1380,12 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
       (options.entrypoints ?? FIXTURE_ENTRYPOINTS).map((item) => [
         item.entrypointId,
         structuredClone(item),
+      ]),
+    );
+    this.runtimes = new Map(
+      (options.runtimes ?? FIXTURE_SITE_RUNTIMES).map((runtime) => [
+        runtime.runtimeId,
+        structuredClone(runtime),
       ]),
     );
     this.refreshPrimary();
@@ -1316,10 +1432,77 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
         (item) => item.state === "active" && item.isPrimary && item.verified,
       ) ?? null;
     this.site.primaryEntrypoint = primary ? this.summary(primary) : null;
+    const managed = this.managedRow();
+    this.site.defaultEntrypoint =
+      managed && managed.state === "active" && managed.verified
+        ? this.summary(managed)
+        : null;
     this.site.servingReady =
       this.site.servingState === "serving" &&
       this.site.currentPublicationId !== null &&
-      primary !== null;
+      (primary !== null || this.site.defaultEntrypoint !== null);
+  }
+
+  private managedRow(): SiteEntrypoint | null {
+    return (
+      [...this.entries.values()].find(
+        (item) => item.kind === "managed_default" && item.state !== "released",
+      ) ?? null
+    );
+  }
+
+  private requireManagedRuntime(runtimeId: string): SiteRuntime {
+    const runtime = this.runtimes.get(runtimeId);
+    if (
+      !runtime ||
+      runtime.kind !== "managed_multi_site" ||
+      runtime.state !== "active"
+    )
+      this.fail(422, "VALIDATION_FAILED", "/runtimeId");
+    return runtime;
+  }
+
+  private derivedAddress(runtime: SiteRuntime, slug: string) {
+    const address = derivePlatformAddress(runtime, slug);
+    if (!address) this.fail(422, "VALIDATION_FAILED", "/runtimeId");
+    return address;
+  }
+
+  private assertAddressFree(
+    host: string,
+    basePath: string,
+    exceptEntrypointId?: string,
+  ) {
+    const occupied = [...this.entries.values()].some(
+      (item) =>
+        item.entrypointId !== exceptEntrypointId &&
+        item.state !== "released" &&
+        item.host === host &&
+        item.basePath === basePath,
+    );
+    if (occupied) this.fail(409, "ENTRYPOINT_CONFLICT");
+  }
+
+  private applyManagedAddress(
+    item: SiteEntrypoint,
+    runtime: SiteRuntime,
+    slug: string,
+  ) {
+    const address = this.derivedAddress(runtime, slug);
+    item.scheme = address.scheme;
+    item.host = address.host;
+    item.basePath = address.basePath;
+    item.url = address.url;
+    item.runtimeId = runtime.runtimeId;
+    item.runtimeName = runtime.name;
+    item.runtimeKind = runtime.kind;
+    item.runtimeState = runtime.state;
+    item.state = "active";
+    item.verified = true;
+    item.priority = 100;
+    item.verificationToken = null;
+    item.revokedAt = null;
+    item.releasedAt = null;
   }
 
   private requireEntry(entrypointId: string): SiteEntrypoint {
@@ -1363,66 +1546,82 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     if (errors.basePath) this.fail(422, "VALIDATION_FAILED", "/basePath");
     if (errors.runtimeId) this.fail(422, "VALIDATION_FAILED", "/runtimeId");
 
-    const host =
-      draft.kind === "managed_default" ? `localhost:4321` : draft.host.trim();
-    const basePath =
-      draft.kind === "managed_default"
-        ? `/s/${this.site.slug ?? "help-center"}`
-        : draft.basePath.trim();
-    if (
-      [...this.entries.values()].some(
-        (item) =>
-          item.state !== "released" &&
-          item.host === host &&
-          item.basePath === basePath,
-      )
-    )
-      this.fail(409, "ENTRYPOINT_CONFLICT");
-
-    const verified = draft.kind === "managed_default";
-    if (draft.setAsPrimary && !verified)
-      this.fail(409, "ENTRYPOINT_NOT_VERIFIED");
-    const isPrimary =
-      draft.setAsPrimary ||
-      (verified &&
+    const now = new Date().toISOString();
+    if (draft.kind === "managed_default") {
+      // 0.75.0: a derived platform address is created only for the first-ever
+      // binding; later rebinds go through setSiteDefaultRuntime.
+      if (this.managedRow()) this.fail(409, "ENTRYPOINT_MANAGED_DERIVED");
+      const runtime = this.requireManagedRuntime(draft.runtimeId);
+      const address = this.derivedAddress(
+        runtime,
+        this.site.slug ?? "help-center",
+      );
+      this.assertAddressFree(address.host, address.basePath);
+      const isPrimary =
+        draft.setAsPrimary ||
         ![...this.entries.values()].some(
           (item) => item.state === "active" && item.isPrimary,
-        ));
-    if (isPrimary) this.clearPrimary();
-    const now = new Date().toISOString();
+        );
+      if (isPrimary) this.clearPrimary();
+      const item: SiteEntrypoint = {
+        entrypointId: `ept-fixture-${this.sequence++}`,
+        siteId: this.site.siteId,
+        projectId: this.site.projectId,
+        kind: "managed_default",
+        scheme: address.scheme,
+        host: address.host,
+        basePath: address.basePath,
+        url: address.url,
+        runtimeId: runtime.runtimeId,
+        runtimeName: runtime.name,
+        runtimeKind: runtime.kind,
+        runtimeState: runtime.state,
+        priority: 100,
+        verified: true,
+        isPrimary,
+        state: "active",
+        verificationToken: null,
+        createdAt: now,
+        verifiedAt: now,
+        revokedAt: null,
+        releasedAt: null,
+      };
+      this.entries.set(item.entrypointId, item);
+      this.version += 1;
+      this.refreshPrimary();
+      return { value: structuredClone(item), etag: this.etag() };
+    }
+
+    const host = draft.host.trim();
+    const basePath = draft.basePath.trim();
+    this.assertAddressFree(host, basePath);
+    if (draft.setAsPrimary) this.fail(409, "ENTRYPOINT_NOT_VERIFIED");
+    const boundRuntime = draft.runtimeId
+      ? (this.runtimes.get(draft.runtimeId) ?? null)
+      : null;
     const item: SiteEntrypoint = {
       entrypointId: `ept-fixture-${this.sequence++}`,
       siteId: this.site.siteId,
       projectId: this.site.projectId,
       kind: draft.kind,
-      scheme: draft.kind === "managed_default" ? "http" : draft.scheme,
+      scheme: draft.scheme,
       host,
       basePath,
-      url: `${draft.kind === "managed_default" ? "http" : draft.scheme}://${host}${basePath}`,
+      url: `${draft.scheme}://${host}${basePath}`,
       runtimeId: draft.runtimeId || null,
-      runtimeName: draft.runtimeId
-        ? draft.kind === "external"
-          ? "外部静态运行时"
-          : "托管运行时"
-        : null,
+      runtimeName: boundRuntime?.name ?? null,
       runtimeKind:
-        draft.kind === "managed_default"
-          ? "managed_multi_site"
-          : draft.kind === "external"
-            ? draft.runtimeId
-              ? "external_static"
-              : null
-            : draft.runtimeId
-              ? "managed_multi_site"
-              : null,
-      runtimeState: draft.runtimeId ? "active" : null,
-      priority: draft.kind === "managed_default" ? 100 : 50,
-      verified,
-      isPrimary,
+        draft.kind === "external"
+          ? "external_static"
+          : (boundRuntime?.kind ?? null),
+      runtimeState: boundRuntime?.state ?? null,
+      priority: 50,
+      verified: false,
+      isPrimary: false,
       state: "active",
-      verificationToken: verified ? null : "fixture-token",
+      verificationToken: "fixture-token",
       createdAt: now,
-      verifiedAt: verified ? now : null,
+      verifiedAt: null,
       revokedAt: null,
       releasedAt: null,
     };
@@ -1440,6 +1639,8 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     this.requireWritable();
     if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
     const item = this.requireEntry(entrypointId);
+    if (item.kind === "managed_default")
+      this.fail(409, "ENTRYPOINT_MANAGED_DERIVED");
     if (item.state === "released") this.fail(409, "ENTRYPOINT_RELEASED");
     if (item.state === "revoked") this.fail(409, "ENTRYPOINT_REVOKED");
     item.verified = true;
@@ -1471,6 +1672,8 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     this.requireWritable();
     if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
     const item = this.requireEntry(entrypointId);
+    if (item.kind === "managed_default")
+      this.fail(409, "ENTRYPOINT_MANAGED_DERIVED");
     if (item.state === "released") this.fail(409, "ENTRYPOINT_RELEASED");
     if (item.state !== "revoked") {
       item.state = "revoked";
@@ -1489,6 +1692,8 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     this.requireWritable();
     if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
     const item = this.requireEntry(entrypointId);
+    if (item.kind === "managed_default")
+      this.fail(409, "ENTRYPOINT_MANAGED_DERIVED");
     if (item.state === "released") this.fail(409, "ENTRYPOINT_RELEASED");
     if (item.state === "active")
       return { value: structuredClone(item), etag: this.etag() };
@@ -1496,15 +1701,9 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     item.isPrimary = false;
     item.revokedAt = null;
     item.releasedAt = null;
-    if (item.kind === "managed_default") {
-      item.verified = true;
-      item.verifiedAt = item.verifiedAt ?? new Date().toISOString();
-      item.verificationToken = null;
-    } else {
-      item.verified = false;
-      item.verifiedAt = null;
-      item.verificationToken = "dfv_fixture-restored";
-    }
+    item.verified = false;
+    item.verifiedAt = null;
+    item.verificationToken = "dfv_fixture-restored";
     this.version += 1;
     this.refreshPrimary();
     return { value: structuredClone(item), etag: this.etag() };
@@ -1518,6 +1717,8 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     this.requireWritable();
     if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
     const item = this.requireEntry(entrypointId);
+    if (item.kind === "managed_default")
+      this.fail(409, "ENTRYPOINT_MANAGED_DERIVED");
     if (confirmTarget.trim() !== item.host + item.basePath)
       this.fail(422, "VALIDATION_FAILED", "/confirmTarget");
     if (item.state === "released")
@@ -1547,43 +1748,71 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
     const slugProblem = siteSlugError(slug);
     if (slugProblem) this.fail(422, "VALIDATION_FAILED", "/slug");
     const nextSlug = slug.trim();
-    if (nextSlug !== (this.site.slug ?? "help-center")) {
-      const oldManaged = [...this.entries.values()].filter(
-        (item) => item.kind === "managed_default" && item.state === "active",
-      );
-      const oldPrimary = oldManaged.find((item) => item.isPrimary) ?? null;
-      const basis = oldPrimary ?? oldManaged[0] ?? null;
-      const managedBase =
-        basis?.basePath.startsWith("/s/") || !basis
-          ? `/s/${nextSlug}`
-          : basis.host.startsWith(`${this.site.slug}.`)
-            ? ""
-            : `/s/${nextSlug}`;
-      const managedHost = basis?.host.startsWith(`${this.site.slug}.`)
-        ? `${nextSlug}.${basis.host.slice((this.site.slug ?? "").length + 1)}`
-        : (basis?.host ?? "localhost:4321");
-      for (const item of oldManaged) {
-        item.state = "revoked";
-        item.isPrimary = false;
-        item.revokedAt = new Date().toISOString();
+    const currentSlug = this.site.slug ?? "help-center";
+    if (nextSlug !== currentSlug) {
+      const managed = this.managedRow();
+      const runtime = managed?.runtimeId
+        ? (this.runtimes.get(managed.runtimeId) ?? null)
+        : null;
+      if (managed && runtime) {
+        const address = this.derivedAddress(runtime, nextSlug);
+        this.assertAddressFree(
+          address.host,
+          address.basePath,
+          managed.entrypointId,
+        );
+        this.applyManagedAddress(managed, runtime, nextSlug);
       }
+      this.site.slug = nextSlug;
+      this.version += 1;
+      this.refreshPrimary();
+    }
+    return { value: structuredClone(this.site), etag: this.etag() };
+  }
+
+  async setDefaultRuntime(
+    siteId: string,
+    runtimeId: string,
+    etag: string,
+  ): Promise<Tagged<Site>> {
+    this.requireWritable();
+    if (siteId !== this.site.siteId) this.fail(404, "NOT_FOUND");
+    if (!etag) this.fail(428, "PRECONDITION_REQUIRED");
+    if (etag !== this.etag()) this.fail(412, "RESOURCE_CONFLICT");
+    const runtime = this.requireManagedRuntime(runtimeId);
+    const slug = this.site.slug ?? "help-center";
+    const managed = this.managedRow();
+    const address = this.derivedAddress(runtime, slug);
+    this.assertAddressFree(
+      address.host,
+      address.basePath,
+      managed?.entrypointId,
+    );
+    if (managed) {
+      // Rebind the same row in place; the primary marker survives.
+      this.applyManagedAddress(managed, runtime, slug);
+    } else {
       const now = new Date().toISOString();
+      const isPrimary = ![...this.entries.values()].some(
+        (item) => item.state === "active" && item.isPrimary,
+      );
+      if (isPrimary) this.clearPrimary();
       const item: SiteEntrypoint = {
         entrypointId: `ept-fixture-${this.sequence++}`,
         siteId: this.site.siteId,
         projectId: this.site.projectId,
         kind: "managed_default",
-        scheme: "http",
-        host: managedHost,
-        basePath: managedBase,
-        url: `http://${managedHost}${managedBase}`,
-        runtimeId: basis?.runtimeId ?? null,
-        runtimeName: basis?.runtimeName ?? null,
-        runtimeKind: "managed_multi_site",
-        runtimeState: "active",
+        scheme: address.scheme,
+        host: address.host,
+        basePath: address.basePath,
+        url: address.url,
+        runtimeId: runtime.runtimeId,
+        runtimeName: runtime.name,
+        runtimeKind: runtime.kind,
+        runtimeState: runtime.state,
         priority: 100,
         verified: true,
-        isPrimary: true,
+        isPrimary,
         state: "active",
         verificationToken: null,
         createdAt: now,
@@ -1591,12 +1820,10 @@ export class FixtureSiteEntrypointService implements SiteEntrypointService {
         revokedAt: null,
         releasedAt: null,
       };
-      this.clearPrimary();
       this.entries.set(item.entrypointId, item);
-      this.site.slug = nextSlug;
-      this.version += 1;
-      this.refreshPrimary();
     }
+    this.version += 1;
+    this.refreshPrimary();
     return { value: structuredClone(this.site), etag: this.etag() };
   }
 }

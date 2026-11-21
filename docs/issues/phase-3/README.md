@@ -2,7 +2,7 @@
 
 [总入口](../README.md) · [注册表](../registry.json) · [依赖](../DEPENDENCIES.md) · [设计覆盖](../TRACEABILITY.md)
 
-本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记并已完成两项（Done / self_review_passed），联合收口已于 2026-11-20 完成（Done / self_review_passed，自审；证据 [P3-E06](../evidence/P3-E06.md)）；P3-E07 部署打包收口（P3-T028～P3-T029）于 2026-11-20 登记并已完成两项（Done / self_review_passed）：`P3-T028` 管理端内嵌 `/admin`、`P3-T029` renderer/Go 镜像与 compose `apps` profile（证据 [P3-T028](../evidence/P3-T028.md)、[P3-T029](../evidence/P3-T029.md)）；P3-E08 站点 slug 与默认托管地址 1:1 派生收敛（P3-T030～P3-T031）于 2026-11-20 登记为规划（Planned / 未分配，未授权实现）。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
+本阶段原批 P3-T001～P3-T014（3 个 Epic）已完成 execution 细化和实现验证，单独自审后 Done / self_review_passed（**14/14**）；P3-EXIT 联合门禁已于 2026-10-30 判定 **Done / self_review_passed（自审，非独立审查）**，退出标准 1/2/3 均 Pass。其后阶段退出增补批次：P3-E04 跨站点文档引用（P3-T015～T019）、P3-E05 统一站点运行时（P3-T020～P3-T025）均已 Done / self_review_passed；P3-E06 入口生命周期（P3-T026～P3-T027）于 2026-11-20 登记并已完成两项（Done / self_review_passed），联合收口已于 2026-11-20 完成（Done / self_review_passed，自审；证据 [P3-E06](../evidence/P3-E06.md)）；P3-E07 部署打包收口（P3-T028～P3-T029）于 2026-11-20 登记并已完成两项（Done / self_review_passed）：`P3-T028` 管理端内嵌 `/admin`、`P3-T029` renderer/Go 镜像与 compose `apps` profile（证据 [P3-T028](../evidence/P3-T028.md)、[P3-T029](../evidence/P3-T029.md)）；P3-E08 站点 slug 与默认托管地址 1:1 派生收敛（P3-T030～P3-T031）于 2026-11-20 登记，两项均已完成（Done / `self_review_passed`，自审；`P3-T030` 迁移/Core/契约、`P3-T031` Admin 交互与真实栈联合验收；证据 [P3-T030](../evidence/P3-T030.md)、[P3-T031](../evidence/P3-T031.md)）。2026-11-21 登记 P3-E09（P3-T032～P3-T036；P3-T032 已完成，其余 Planned / 未分配）：按 [ADR-055](../../adr/ADR-055-author-centric-document-links-and-excerpts.md) 退役显式跨站点引用，改为作者侧文档身份链接、发布期文字降级与冻结段落摘录；`P3-T032` 已完成 KDoc V1 收敛、Publication V2 合同、OpenAPI `0.76.0`、跨站点退役与迁移 `0056`（Done / `self_review_passed`，自审，证据 [P3-T032](../evidence/P3-T032.md)）；其余四项未开工。历史进展记录见 [归档](../../history/phase-status-notes.md#phase-3标题前日志)。状态始终以注册表为准。
 
 ## P3-E01
 
@@ -86,10 +86,22 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 
 ## P3-E08
 
-### 站点 slug 与默认托管地址 1:1 派生收敛（2026-11-20，规划）
+### 站点 slug 与默认托管地址 1:1 派生收敛（2026-11-20，已完成）
 
-[ADR-053 增补](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划) · [实施计划](../../plans/site-slug-derived-address-plan.md) · 关联 [入口生命周期 Spec](../../design/site-entrypoint-lifecycle-spec.md)（`managed_default` 部分已被增补取代）。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁；两项均为 Planned / 未分配，尚未授权实现。
+[ADR-053 增补](../../adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划) · [实施计划](../../plans/site-slug-derived-address-plan.md) · 关联 [入口生命周期 Spec](../../design/site-entrypoint-lifecycle-spec.md)（`managed_default` 部分已被增补取代）。依赖与 Owner 以 [registry.json](../registry.json) 为准，不重开已通过的 `P3-EXIT` 历史门禁；两项均已 Done / `self_review_passed`（自审，非独立审查）。
 
 - [P3-T030](P3-T030.md)：平台默认地址派生语义（迁移 `0055`、OpenAPI `0.75.0`/190 操作、`setSiteDefaultRuntime`、`Site.defaultEntrypoint`、`ENTRYPOINT_MANAGED_DERIVED`、managed 行原地迁移与存量收敛），2026-11-20 Done / `self_review_passed`（自审，非独立审查；证据 [P3-T030](../evidence/P3-T030.md)，真实栈改 slug/切运行时/级联/跨组织 409 全过）。
-- [P3-T031](P3-T031.md)：管理端「slug 即地址」交互（slug 地址预览、只读平台入口、租户生命周期保留、`primaryEntrypoint ?? defaultEntrypoint`）与真实栈联合验收，Planned / 未分配。
+- [P3-T031](P3-T031.md)：管理端「slug 即地址」交互（slug 地址预览、只读平台入口、租户生命周期保留、`primaryEntrypoint ?? defaultEntrypoint`）与真实栈联合验收，2026-11-20 Done / `self_review_passed`（自审，非独立审查；证据 [P3-T031](../evidence/P3-T031.md)，26 场景 PASS（日志 27 条含完成行）含 axe 0/1440/390、412 保留草稿、级联冲突回滚与租户全生命周期）。
+
+## P3-E09
+
+### 作者侧文档链接、发布期降级与冻结段落摘录（2026-11-21，执行中）
+
+[ADR-055](../../adr/ADR-055-author-centric-document-links-and-excerpts.md) · [实施计划](../../plans/document-links-excerpts-plan.md)。退役 ADR-049 的显式跨站点引用模型：作者只存 Document/Space 身份；文档间链接目标不在本 Publication 可见集合时退化为作者文字；`documentRef + blockId` 在构建时冻结目标块内容，Reader 以标记 + hover/聚焦/点按浮层呈现；跨站点语法、作者入口、follow/arrive、handoff 与三张表整体删除，不做兼容。内容清理与迁移 `0056` 见实施计划 §4。依赖与 Owner 以 [registry.json](../registry.json) 为准；`P3-T032` 已完成（Done / `self_review_passed`，自审；证据 [P3-T032](../evidence/P3-T032.md)），其余四项 Planned / 未分配，需逐项授权，不自动启动。
+
+- [P3-T032](P3-T032.md)：KDoc V1 收敛、Publication V2 `excerpts[]`、OpenAPI/生成物、跨站点合同删除与迁移 `0056`，Done / `self_review_passed`（自审；OpenAPI `0.76.0` / 189 操作、迁移 `0056` / 127 表、清理 dry-run ROLLBACK）
+- [P3-T033](P3-T033.md)：Core/Worker 链接降级、摘录冻结、诊断/告警与 Audience 风险（Planned）
+- [P3-T034](P3-T034.md)：Admin 块级引用选择、移除跨站入口、编辑态预览点击/浮层、站点预览 V2（Planned）
+- [P3-T035](P3-T035.md)：共享渲染器/Reader Publication V2 摘录浮层、跨站运行时代码删除（Planned）
+- [P3-T036](P3-T036.md)：真实栈联合验收与数据清理演练（Planned）
 

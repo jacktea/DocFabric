@@ -2520,43 +2520,43 @@ func (e HealthContextKind) Valid() bool {
 
 // Defines values for HealthIssueReason.
 const (
-	AnchorMissing       HealthIssueReason = "anchor_missing"
-	AssetMissing        HealthIssueReason = "asset_missing"
-	ExternalNotChecked  HealthIssueReason = "external_not_checked"
-	OperationMissing    HealthIssueReason = "operation_missing"
-	RevisionInvalid     HealthIssueReason = "revision_invalid"
-	RevisionMissing     HealthIssueReason = "revision_missing"
-	RevisionUnapproved  HealthIssueReason = "revision_unapproved"
-	TargetArchived      HealthIssueReason = "target_archived"
-	TargetLocaleMissing HealthIssueReason = "target_locale_missing"
-	TargetUnapproved    HealthIssueReason = "target_unapproved"
-	TargetUnavailable   HealthIssueReason = "target_unavailable"
+	HealthIssueReasonAnchorMissing       HealthIssueReason = "anchor_missing"
+	HealthIssueReasonAssetMissing        HealthIssueReason = "asset_missing"
+	HealthIssueReasonExternalNotChecked  HealthIssueReason = "external_not_checked"
+	HealthIssueReasonOperationMissing    HealthIssueReason = "operation_missing"
+	HealthIssueReasonRevisionInvalid     HealthIssueReason = "revision_invalid"
+	HealthIssueReasonRevisionMissing     HealthIssueReason = "revision_missing"
+	HealthIssueReasonRevisionUnapproved  HealthIssueReason = "revision_unapproved"
+	HealthIssueReasonTargetArchived      HealthIssueReason = "target_archived"
+	HealthIssueReasonTargetLocaleMissing HealthIssueReason = "target_locale_missing"
+	HealthIssueReasonTargetUnapproved    HealthIssueReason = "target_unapproved"
+	HealthIssueReasonTargetUnavailable   HealthIssueReason = "target_unavailable"
 )
 
 // Valid indicates whether the value is a known member of the HealthIssueReason enum.
 func (e HealthIssueReason) Valid() bool {
 	switch e {
-	case AnchorMissing:
+	case HealthIssueReasonAnchorMissing:
 		return true
-	case AssetMissing:
+	case HealthIssueReasonAssetMissing:
 		return true
-	case ExternalNotChecked:
+	case HealthIssueReasonExternalNotChecked:
 		return true
-	case OperationMissing:
+	case HealthIssueReasonOperationMissing:
 		return true
-	case RevisionInvalid:
+	case HealthIssueReasonRevisionInvalid:
 		return true
-	case RevisionMissing:
+	case HealthIssueReasonRevisionMissing:
 		return true
-	case RevisionUnapproved:
+	case HealthIssueReasonRevisionUnapproved:
 		return true
-	case TargetArchived:
+	case HealthIssueReasonTargetArchived:
 		return true
-	case TargetLocaleMissing:
+	case HealthIssueReasonTargetLocaleMissing:
 		return true
-	case TargetUnapproved:
+	case HealthIssueReasonTargetUnapproved:
 		return true
-	case TargetUnavailable:
+	case HealthIssueReasonTargetUnavailable:
 		return true
 	default:
 		return false
@@ -3963,25 +3963,43 @@ func (e PublicationBuildState) Valid() bool {
 
 // Defines values for PublicationBuildWarnings.
 const (
-	ArchivedSources   PublicationBuildWarnings = "archived_sources"
-	CrossSiteTextOnly PublicationBuildWarnings = "cross_site_text_only"
-	HiddenContent     PublicationBuildWarnings = "hidden_content"
-	LocaleFallback    PublicationBuildWarnings = "locale_fallback"
-	NavigationDropped PublicationBuildWarnings = "navigation_dropped"
+	PublicationBuildWarningsAnchorMissing             PublicationBuildWarnings = "anchor_missing"
+	PublicationBuildWarningsArchivedSources           PublicationBuildWarnings = "archived_sources"
+	PublicationBuildWarningsDocumentLinkTextOnly      PublicationBuildWarnings = "document_link_text_only"
+	PublicationBuildWarningsExcerptAudienceRisk       PublicationBuildWarnings = "excerpt_audience_risk"
+	PublicationBuildWarningsExcerptBindingUnsupported PublicationBuildWarnings = "excerpt_binding_unsupported"
+	PublicationBuildWarningsExcerptOutsideSources     PublicationBuildWarnings = "excerpt_outside_sources"
+	PublicationBuildWarningsExcerptScopeRestricted    PublicationBuildWarnings = "excerpt_scope_restricted"
+	PublicationBuildWarningsExcerptUnavailable        PublicationBuildWarnings = "excerpt_unavailable"
+	PublicationBuildWarningsHiddenContent             PublicationBuildWarnings = "hidden_content"
+	PublicationBuildWarningsLocaleFallback            PublicationBuildWarnings = "locale_fallback"
+	PublicationBuildWarningsNavigationDropped         PublicationBuildWarnings = "navigation_dropped"
 )
 
 // Valid indicates whether the value is a known member of the PublicationBuildWarnings enum.
 func (e PublicationBuildWarnings) Valid() bool {
 	switch e {
-	case ArchivedSources:
+	case PublicationBuildWarningsAnchorMissing:
 		return true
-	case CrossSiteTextOnly:
+	case PublicationBuildWarningsArchivedSources:
 		return true
-	case HiddenContent:
+	case PublicationBuildWarningsDocumentLinkTextOnly:
 		return true
-	case LocaleFallback:
+	case PublicationBuildWarningsExcerptAudienceRisk:
 		return true
-	case NavigationDropped:
+	case PublicationBuildWarningsExcerptBindingUnsupported:
+		return true
+	case PublicationBuildWarningsExcerptOutsideSources:
+		return true
+	case PublicationBuildWarningsExcerptScopeRestricted:
+		return true
+	case PublicationBuildWarningsExcerptUnavailable:
+		return true
+	case PublicationBuildWarningsHiddenContent:
+		return true
+	case PublicationBuildWarningsLocaleFallback:
+		return true
+	case PublicationBuildWarningsNavigationDropped:
 		return true
 	default:
 		return false
@@ -6957,7 +6975,7 @@ type CreateDocument struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -6976,7 +6994,7 @@ type CreateDocument struct {
 
 // CreateFaq defines model for CreateFaq.
 type CreateFaq struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -6998,7 +7016,7 @@ type CreateFaqCategory struct {
 
 // CreateFaqLocale defines model for CreateFaqLocale.
 type CreateFaqLocale struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -7110,7 +7128,7 @@ type CreateSiteRuntime struct {
 
 // CreateSnippet defines model for CreateSnippet.
 type CreateSnippet struct {
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -7147,28 +7165,6 @@ type CreateTeam struct {
 type CreationProblem struct {
 	union json.RawMessage
 }
-
-// CrossSiteDocumentTargetChoice defines model for CrossSiteDocumentTargetChoice.
-type CrossSiteDocumentTargetChoice struct {
-	DocumentId    Id   `json:"documentId"`
-	DocumentTitle Name `json:"documentTitle"`
-
-	// Published Availability hint for the requested locale. It grants no read or publication permission.
-	Published bool `json:"published"`
-	SiteId    Id   `json:"siteId"`
-	SiteName  Name `json:"siteName"`
-	SpaceId   Id   `json:"spaceId"`
-	SpaceName Name `json:"spaceName"`
-}
-
-// CrossSiteDocumentTargetPage defines model for CrossSiteDocumentTargetPage.
-type CrossSiteDocumentTargetPage struct {
-	Items      []CrossSiteDocumentTargetChoice `json:"items"`
-	NextCursor nullable.Nullable[CursorToken]  `json:"nextCursor"`
-}
-
-// CrossSiteOpaqueToken 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials.
-type CrossSiteOpaqueToken = string
 
 // CursorProblem defines model for CursorProblem.
 type CursorProblem struct {
@@ -7375,10 +7371,8 @@ type EditorialDecision struct {
 // EditorialDecisionAction defines model for EditorialDecision.Action.
 type EditorialDecisionAction string
 
-// EditorialKDoc Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
-type EditorialKDoc struct {
-	union json.RawMessage
-}
+// EditorialKDoc Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
+type EditorialKDoc = KDoc
 
 // EditorialProblem defines model for EditorialProblem.
 type EditorialProblem struct {
@@ -7745,7 +7739,7 @@ type FaqRelatedDocumentsSource string
 
 // FaqRevision Immutable content snapshot at faqId/locale/revision. Review and approval decisions bind this exact tuple separately. Neither current WorkingCopy nor Site Active pointer can replace it. Body, metadata, applicable versions and fixed Snippet revisions remain immutable.
 type FaqRevision struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -7770,7 +7764,7 @@ type FaqRevisionList struct {
 
 // FaqSaveWorkingCopy Full content replacement for the path FAQ and query Locale. Client retains its unsaved input, faqId/locale and approved basis on any failure. Expected approval basis identifies comparison context and is never a substitute for the independently checked WorkingCopy version. If-Match replaces the former expectedWorkingCopyVersion body field.
 type FaqSaveWorkingCopy struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -7809,7 +7803,7 @@ type FaqVariantSummaryEditorialState string
 
 // FaqWorkingCopy Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this FAQ/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy.
 type FaqWorkingCopy struct {
-	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Answer Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Answer EditorialKDoc `json:"answer"`
 
 	// ApplicableProductVersionIds Explicit applicable product-version identities in this Project; [] means no version selected, not latest. Business applicability/resolution is checked in its owning phase. Revision/API/Publication versions differ.
@@ -8105,547 +8099,6 @@ type KDoc struct {
 	Schema  interface{} `json:"schema"`
 	Type    interface{} `json:"type"`
 	Version interface{} `json:"version"`
-}
-
-// KDocV2 Editorial KDoc with explicit cross-site document references. The closed V1 language is retained; cross-site writes are disabled.
-type KDocV2 struct {
-	Content []KDocV2Block `json:"content"`
-	Schema  interface{}   `json:"schema"`
-	Type    interface{}   `json:"type"`
-	Version interface{}   `json:"version"`
-}
-
-// KDocV2ApiRef defines model for KDocV2_apiRef.
-type KDocV2ApiRef struct {
-	Attrs struct {
-		// ApiDefinitionId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		ApiDefinitionId KDocV2Id `json:"apiDefinitionId"`
-		OperationId     *string  `json:"operationId,omitempty"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Attachment defines model for KDocV2_attachment.
-type KDocV2Attachment struct {
-	Attrs struct {
-		// AssetId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		AssetId KDocV2Id `json:"assetId"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Block defines model for KDocV2_block.
-type KDocV2Block struct {
-	union json.RawMessage
-}
-
-// KDocV2Blockquote defines model for KDocV2_blockquote.
-type KDocV2Blockquote struct {
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Bold defines model for KDocV2_bold.
-type KDocV2Bold struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2BulletList defines model for KDocV2_bulletList.
-type KDocV2BulletList struct {
-	Content []KDocV2ListItem `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Callout defines model for KDocV2_callout.
-type KDocV2Callout struct {
-	Attrs struct {
-		Kind interface{} `json:"kind"`
-	} `json:"attrs"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Code defines model for KDocV2_code.
-type KDocV2Code struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2CodeBlock defines model for KDocV2_codeBlock.
-type KDocV2CodeBlock struct {
-	Attrs struct {
-		Language *string `json:"language,omitempty"`
-	} `json:"attrs"`
-	Content []KDocV2CodeText `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2CodeText defines model for KDocV2_codeText.
-type KDocV2CodeText struct {
-	Text string      `json:"text"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2CrossSiteDocumentLink defines model for KDocV2_crossSiteDocumentLink.
-type KDocV2CrossSiteDocumentLink struct {
-	Attrs struct {
-		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		BlockId *KDocV2Id `json:"blockId,omitempty"`
-
-		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		DocumentId KDocV2Id `json:"documentId"`
-
-		// OccurrenceId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		OccurrenceId KDocV2Id `json:"occurrenceId"`
-
-		// SiteId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		SiteId KDocV2Id `json:"siteId"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2CrossSiteDocumentRef defines model for KDocV2_crossSiteDocumentRef.
-type KDocV2CrossSiteDocumentRef struct {
-	Attrs struct {
-		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		BlockId *KDocV2Id `json:"blockId,omitempty"`
-
-		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		DocumentId KDocV2Id `json:"documentId"`
-		Label      string   `json:"label"`
-
-		// SiteId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		SiteId KDocV2Id `json:"siteId"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Details defines model for KDocV2_details.
-type KDocV2Details struct {
-	Attrs struct {
-		Summary string `json:"summary"`
-	} `json:"attrs"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Divider defines model for KDocV2_divider.
-type KDocV2Divider struct {
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2DocumentLink defines model for KDocV2_documentLink.
-type KDocV2DocumentLink struct {
-	Attrs struct {
-		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		BlockId *KDocV2Id `json:"blockId,omitempty"`
-
-		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		DocumentId KDocV2Id `json:"documentId"`
-
-		// OccurrenceId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		OccurrenceId KDocV2Id `json:"occurrenceId"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2DocumentRef defines model for KDocV2_documentRef.
-type KDocV2DocumentRef struct {
-	Attrs struct {
-		// BlockId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		BlockId *KDocV2Id `json:"blockId,omitempty"`
-
-		// DocumentId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		DocumentId KDocV2Id `json:"documentId"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Embed defines model for KDocV2_embed.
-type KDocV2Embed struct {
-	Attrs KDocV2Embed_Attrs `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2EmbedAttrs0 defines model for KDocV2Embed.Attrs.0.
-type KDocV2EmbedAttrs0 struct {
-	Provider   interface{} `json:"provider"`
-	ResourceId string      `json:"resourceId"`
-}
-
-// KDocV2EmbedAttrs1 defines model for KDocV2Embed.Attrs.1.
-type KDocV2EmbedAttrs1 struct {
-	Provider   interface{} `json:"provider"`
-	ResourceId string      `json:"resourceId"`
-}
-
-// KDocV2Embed_Attrs defines model for KDocV2Embed.Attrs.
-type KDocV2Embed_Attrs struct {
-	union json.RawMessage
-}
-
-// KDocV2HardBreak defines model for KDocV2_hardBreak.
-type KDocV2HardBreak struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Heading defines model for KDocV2_heading.
-type KDocV2Heading struct {
-	Attrs struct {
-		Align  interface{} `json:"align,omitempty"`
-		Indent *int        `json:"indent,omitempty"`
-		Level  int         `json:"level"`
-	} `json:"attrs"`
-	Content []KDocV2Inline `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Highlight defines model for KDocV2_highlight.
-type KDocV2Highlight struct {
-	Attrs *struct {
-		// Color Text highlight background color as 6-digit hex; omitted means the reader default.
-		Color *string `json:"color,omitempty"`
-
-		// Opacity Text highlight background opacity percentage; omitted means 100.
-		Opacity *int `json:"opacity,omitempty"`
-	} `json:"attrs,omitempty"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-type KDocV2Id = string
-
-// KDocV2Image defines model for KDocV2_image.
-type KDocV2Image struct {
-	Attrs struct {
-		// Align Horizontal placement inside the image block; absent means left.
-		Align   interface{} `json:"align,omitempty"`
-		AltText *string     `json:"altText,omitempty"`
-
-		// AssetId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		AssetId KDocV2Id `json:"assetId"`
-
-		// Height Display height in whole CSS px (1..2000); presentation-only.
-		Height *int `json:"height,omitempty"`
-
-		// Width Display width in whole CSS px (1..2000); presentation-only.
-		Width *int `json:"width,omitempty"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Inline defines model for KDocV2_inline.
-type KDocV2Inline struct {
-	union json.RawMessage
-}
-
-// KDocV2Italic defines model for KDocV2_italic.
-type KDocV2Italic struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Link defines model for KDocV2_link.
-type KDocV2Link struct {
-	Attrs struct {
-		Href string `json:"href"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2ListItem defines model for KDocV2_listItem.
-type KDocV2ListItem struct {
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Mark defines model for KDocV2_mark.
-type KDocV2Mark struct {
-	union json.RawMessage
-}
-
-// KDocV2Mention defines model for KDocV2_mention.
-type KDocV2Mention struct {
-	Attrs struct {
-		// UserId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		UserId KDocV2Id `json:"userId"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2OrderedList defines model for KDocV2_orderedList.
-type KDocV2OrderedList struct {
-	Attrs struct {
-		Start int `json:"start"`
-	} `json:"attrs"`
-	Content []KDocV2ListItem `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Paragraph defines model for KDocV2_paragraph.
-type KDocV2Paragraph struct {
-	Attrs *struct {
-		Align  interface{} `json:"align,omitempty"`
-		Indent *int        `json:"indent,omitempty"`
-	} `json:"attrs,omitempty"`
-	Content []KDocV2Inline `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2SnippetRef defines model for KDocV2_snippetRef.
-type KDocV2SnippetRef struct {
-	Attrs struct {
-		// Revision Exact revision number; approved state and ownership must be checked by the service.
-		Revision int `json:"revision"`
-
-		// SnippetId Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-		SnippetId KDocV2Id `json:"snippetId"`
-	} `json:"attrs"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Step defines model for KDocV2_step.
-type KDocV2Step struct {
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Steps defines model for KDocV2_steps.
-type KDocV2Steps struct {
-	Content []KDocV2Step `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Strike defines model for KDocV2_strike.
-type KDocV2Strike struct {
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Tab defines model for KDocV2_tab.
-type KDocV2Tab struct {
-	Attrs struct {
-		Label string `json:"label"`
-	} `json:"attrs"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Table defines model for KDocV2_table.
-type KDocV2Table struct {
-	Attrs *struct {
-		// BorderColor Outer table frame color as 6-digit hex.
-		BorderColor *string `json:"borderColor,omitempty"`
-
-		// BorderOpacity Outer table frame opacity percentage; omitted means 100.
-		BorderOpacity *int `json:"borderOpacity,omitempty"`
-
-		// BorderStyle Outer table frame style; omitted means the renderer default.
-		BorderStyle interface{} `json:"borderStyle,omitempty"`
-
-		// BorderWidth Outer table frame width in whole CSS px.
-		BorderWidth *int `json:"borderWidth,omitempty"`
-	} `json:"attrs,omitempty"`
-	Content []KDocV2TableRow `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TableCell defines model for KDocV2_tableCell.
-type KDocV2TableCell struct {
-	Attrs *struct {
-		// BackgroundColor Cell background color as 6-digit hex.
-		BackgroundColor *string `json:"backgroundColor,omitempty"`
-
-		// BackgroundOpacity Cell background opacity percentage; omitted means 100.
-		BackgroundOpacity *int `json:"backgroundOpacity,omitempty"`
-
-		// BorderColor Cell border color as 6-digit hex.
-		BorderColor *string `json:"borderColor,omitempty"`
-
-		// BorderOpacity Cell border opacity percentage; omitted means 100.
-		BorderOpacity *int `json:"borderOpacity,omitempty"`
-
-		// BorderStyle Cell border style on all four sides; omitted means the renderer default.
-		BorderStyle interface{} `json:"borderStyle,omitempty"`
-
-		// BorderWidth Cell border width in whole CSS px on all four sides.
-		BorderWidth *int `json:"borderWidth,omitempty"`
-
-		// Colspan Number of grid columns the cell spans (merge width).
-		Colspan *int `json:"colspan,omitempty"`
-
-		// Colwidth Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).
-		Colwidth *[]int `json:"colwidth,omitempty"`
-
-		// Rowspan Number of grid rows the cell spans (merge height).
-		Rowspan *int `json:"rowspan,omitempty"`
-	} `json:"attrs,omitempty"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TableHeader defines model for KDocV2_tableHeader.
-type KDocV2TableHeader struct {
-	Attrs *struct {
-		// BackgroundColor Cell background color as 6-digit hex.
-		BackgroundColor *string `json:"backgroundColor,omitempty"`
-
-		// BackgroundOpacity Cell background opacity percentage; omitted means 100.
-		BackgroundOpacity *int `json:"backgroundOpacity,omitempty"`
-
-		// BorderColor Cell border color as 6-digit hex.
-		BorderColor *string `json:"borderColor,omitempty"`
-
-		// BorderOpacity Cell border opacity percentage; omitted means 100.
-		BorderOpacity *int `json:"borderOpacity,omitempty"`
-
-		// BorderStyle Cell border style on all four sides; omitted means the renderer default.
-		BorderStyle interface{} `json:"borderStyle,omitempty"`
-
-		// BorderWidth Cell border width in whole CSS px on all four sides.
-		BorderWidth *int `json:"borderWidth,omitempty"`
-
-		// Colspan Number of grid columns the cell spans (merge width).
-		Colspan *int `json:"colspan,omitempty"`
-
-		// Colwidth Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries).
-		Colwidth *[]int `json:"colwidth,omitempty"`
-
-		// Rowspan Number of grid rows the cell spans (merge height).
-		Rowspan *int `json:"rowspan,omitempty"`
-	} `json:"attrs,omitempty"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TableRow defines model for KDocV2_tableRow.
-type KDocV2TableRow struct {
-	Content []KDocV2TableRow_Content_Item `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TableRow_Content_Item defines model for KDocV2_tableRow.content.Item.
-type KDocV2TableRow_Content_Item struct {
-	union json.RawMessage
-}
-
-// KDocV2Tabs defines model for KDocV2_tabs.
-type KDocV2Tabs struct {
-	Content []KDocV2Tab `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TaskItem defines model for KDocV2_taskItem.
-type KDocV2TaskItem struct {
-	Attrs struct {
-		Checked bool `json:"checked"`
-	} `json:"attrs"`
-	Content []KDocV2Block `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2TaskList defines model for KDocV2_taskList.
-type KDocV2TaskList struct {
-	Content []KDocV2TaskItem `json:"content"`
-
-	// Id Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation.
-	Id   KDocV2Id    `json:"id"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Text defines model for KDocV2_text.
-type KDocV2Text struct {
-	Marks *[]KDocV2Mark `json:"marks,omitempty"`
-	Text  string        `json:"text"`
-	Type  interface{}   `json:"type"`
-}
-
-// KDocV2TextStyle defines model for KDocV2_textStyle.
-type KDocV2TextStyle struct {
-	Attrs struct {
-		Color    *string `json:"color,omitempty"`
-		FontSize *int    `json:"fontSize,omitempty"`
-	} `json:"attrs"`
-	Type interface{} `json:"type"`
-}
-
-// KDocV2Underline defines model for KDocV2_underline.
-type KDocV2Underline struct {
-	Type interface{} `json:"type"`
 }
 
 // KDocApiRef defines model for KDoc_apiRef.
@@ -9837,13 +9290,12 @@ type ProjectVersionList struct {
 	NextCursor nullable.Nullable[CursorToken] `json:"nextCursor"`
 }
 
-// PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). links is the Reader V2 opaque entry projection: it is absent for a V1 snapshot and otherwise contains only author-positioned 64-hex handles with no target identity or route.
+// PublicSitePublication Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1 for historical snapshots, V2 for new snapshots with excerpts). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it).
 type PublicSitePublication struct {
-	BuildId        Id                       `json:"buildId"`
-	EffectiveTheme ThemeTokenSet            `json:"effectiveTheme"`
-	Links          *[]PublicationReaderLink `json:"links,omitempty"`
+	BuildId        Id            `json:"buildId"`
+	EffectiveTheme ThemeTokenSet `json:"effectiveTheme"`
 
-	// Manifest Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. Cross-site syntax is already projected to author text by the frozen Reader V2 artifact.
+	// Manifest Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. V2 adds top-level excerpts frozen from documentRef targets.
 	Manifest      map[string]interface{} `json:"manifest"`
 	PublicationId Id                     `json:"publicationId"`
 	SiteId        Id                     `json:"siteId"`
@@ -10001,14 +9453,6 @@ type PublicationHistoryEntryDisabledReason string
 type PublicationList struct {
 	Items      []PublicationSnapshot     `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"nextCursor"`
-}
-
-// PublicationReaderLink Opaque cross-site navigation entry in a projected Reader manifest. pointer addresses a text run or block reference inside one manifest entry; handle is 32 random bytes as 64 lowercase hex and never encodes a Site, Document, Revision, route, claim or credential.
-type PublicationReaderLink struct {
-	// Handle 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials.
-	Handle   CrossSiteOpaqueToken `json:"handle"`
-	Pointer  string               `json:"pointer"`
-	RunCount *int                 `json:"runCount,omitempty"`
 }
 
 // PublicationReferenceDiagnostic defines model for PublicationReferenceDiagnostic.
@@ -10377,7 +9821,7 @@ type Revision struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body       EditorialKDoc `json:"body"`
 	DocumentId Id            `json:"documentId"`
 
@@ -10462,7 +9906,7 @@ type RuntimeEntrypointResolutionMatched bool
 
 // SaveSnippetDraft defines model for SaveSnippetDraft.
 type SaveSnippetDraft struct {
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
@@ -10477,7 +9921,7 @@ type SaveWorkingCopy struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// ExpectedApprovedRevision Exact revision for this Document/Locale, or null when none
@@ -11128,7 +10572,7 @@ type SnippetDraft struct {
 	// ApprovedRevision Exact revision for this Document/Locale, or null when none
 	ApprovedRevision nullable.Nullable[NullableRevisionNumber] `json:"approvedRevision"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body EditorialKDoc `json:"body"`
 
 	// Locale BCP47 shape only; producer normalizes casing, not an IANA registry validator
@@ -11180,7 +10624,7 @@ type SnippetRevision struct {
 	ApprovedAt nullable.Nullable[time.Time]  `json:"approvedAt"`
 	ApprovedBy nullable.Nullable[NullableId] `json:"approvedBy"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body      EditorialKDoc `json:"body"`
 	CreatedAt time.Time     `json:"createdAt"`
 
@@ -11615,7 +11059,7 @@ type WorkingCopy struct {
 	// Audience Classification only, never an ACL, Site access mode or public-risk confirmation
 	Audience Audience `json:"audience"`
 
-	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here.
+	// Body Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body.
 	Body       EditorialKDoc `json:"body"`
 	DocumentId Id            `json:"documentId"`
 
@@ -12297,17 +11741,6 @@ type QueryAssetsParams struct {
 
 // QueryAssetsParamsScope defines parameters for QueryAssets.
 type QueryAssetsParamsScope string
-
-// ListCrossSiteDocumentTargetsParams defines parameters for ListCrossSiteDocumentTargets.
-type ListCrossSiteDocumentTargetsParams struct {
-	Locale          Locale  `form:"locale" json:"locale"`
-	Query           *string `form:"query,omitempty" json:"query,omitempty"`
-	ConsumingSiteId *Id     `form:"consumingSiteId,omitempty" json:"consumingSiteId,omitempty"`
-
-	// Cursor Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400.
-	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
-}
 
 // ListProjectDocumentsParams defines parameters for ListProjectDocuments.
 type ListProjectDocumentsParams struct {
@@ -13637,68 +13070,6 @@ func (t *DocumentWriteProblem) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsKDoc returns the union data inside the EditorialKDoc as a KDoc
-func (t EditorialKDoc) AsKDoc() (KDoc, error) {
-	var body KDoc
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDoc overwrites any union data inside the EditorialKDoc as the provided KDoc
-func (t *EditorialKDoc) FromKDoc(v KDoc) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDoc performs a merge with any union data inside the EditorialKDoc, using the provided KDoc
-func (t *EditorialKDoc) MergeKDoc(v KDoc) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2 returns the union data inside the EditorialKDoc as a KDocV2
-func (t EditorialKDoc) AsKDocV2() (KDocV2, error) {
-	var body KDocV2
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2 overwrites any union data inside the EditorialKDoc as the provided KDocV2
-func (t *EditorialKDoc) FromKDocV2(v KDocV2) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2 performs a merge with any union data inside the EditorialKDoc, using the provided KDocV2
-func (t *EditorialKDoc) MergeKDocV2(v KDocV2) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t EditorialKDoc) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *EditorialKDoc) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsKeyReusedProblem returns the union data inside the IdempotencyProblem as a KeyReusedProblem
 func (t IdempotencyProblem) AsKeyReusedProblem() (KeyReusedProblem, error) {
 	var body KeyReusedProblem
@@ -13959,1018 +13330,6 @@ func (t IdentityRejectedProblem) MarshalJSON() ([]byte, error) {
 }
 
 func (t *IdentityRejectedProblem) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2Heading returns the union data inside the KDocV2Block as a KDocV2Heading
-func (t KDocV2Block) AsKDocV2Heading() (KDocV2Heading, error) {
-	var body KDocV2Heading
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Heading overwrites any union data inside the KDocV2Block as the provided KDocV2Heading
-func (t *KDocV2Block) FromKDocV2Heading(v KDocV2Heading) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Heading performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Heading
-func (t *KDocV2Block) MergeKDocV2Heading(v KDocV2Heading) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Paragraph returns the union data inside the KDocV2Block as a KDocV2Paragraph
-func (t KDocV2Block) AsKDocV2Paragraph() (KDocV2Paragraph, error) {
-	var body KDocV2Paragraph
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Paragraph overwrites any union data inside the KDocV2Block as the provided KDocV2Paragraph
-func (t *KDocV2Block) FromKDocV2Paragraph(v KDocV2Paragraph) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Paragraph performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Paragraph
-func (t *KDocV2Block) MergeKDocV2Paragraph(v KDocV2Paragraph) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Blockquote returns the union data inside the KDocV2Block as a KDocV2Blockquote
-func (t KDocV2Block) AsKDocV2Blockquote() (KDocV2Blockquote, error) {
-	var body KDocV2Blockquote
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Blockquote overwrites any union data inside the KDocV2Block as the provided KDocV2Blockquote
-func (t *KDocV2Block) FromKDocV2Blockquote(v KDocV2Blockquote) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Blockquote performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Blockquote
-func (t *KDocV2Block) MergeKDocV2Blockquote(v KDocV2Blockquote) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2CodeBlock returns the union data inside the KDocV2Block as a KDocV2CodeBlock
-func (t KDocV2Block) AsKDocV2CodeBlock() (KDocV2CodeBlock, error) {
-	var body KDocV2CodeBlock
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2CodeBlock overwrites any union data inside the KDocV2Block as the provided KDocV2CodeBlock
-func (t *KDocV2Block) FromKDocV2CodeBlock(v KDocV2CodeBlock) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2CodeBlock performs a merge with any union data inside the KDocV2Block, using the provided KDocV2CodeBlock
-func (t *KDocV2Block) MergeKDocV2CodeBlock(v KDocV2CodeBlock) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Divider returns the union data inside the KDocV2Block as a KDocV2Divider
-func (t KDocV2Block) AsKDocV2Divider() (KDocV2Divider, error) {
-	var body KDocV2Divider
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Divider overwrites any union data inside the KDocV2Block as the provided KDocV2Divider
-func (t *KDocV2Block) FromKDocV2Divider(v KDocV2Divider) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Divider performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Divider
-func (t *KDocV2Block) MergeKDocV2Divider(v KDocV2Divider) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2BulletList returns the union data inside the KDocV2Block as a KDocV2BulletList
-func (t KDocV2Block) AsKDocV2BulletList() (KDocV2BulletList, error) {
-	var body KDocV2BulletList
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2BulletList overwrites any union data inside the KDocV2Block as the provided KDocV2BulletList
-func (t *KDocV2Block) FromKDocV2BulletList(v KDocV2BulletList) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2BulletList performs a merge with any union data inside the KDocV2Block, using the provided KDocV2BulletList
-func (t *KDocV2Block) MergeKDocV2BulletList(v KDocV2BulletList) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2OrderedList returns the union data inside the KDocV2Block as a KDocV2OrderedList
-func (t KDocV2Block) AsKDocV2OrderedList() (KDocV2OrderedList, error) {
-	var body KDocV2OrderedList
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2OrderedList overwrites any union data inside the KDocV2Block as the provided KDocV2OrderedList
-func (t *KDocV2Block) FromKDocV2OrderedList(v KDocV2OrderedList) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2OrderedList performs a merge with any union data inside the KDocV2Block, using the provided KDocV2OrderedList
-func (t *KDocV2Block) MergeKDocV2OrderedList(v KDocV2OrderedList) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2TaskList returns the union data inside the KDocV2Block as a KDocV2TaskList
-func (t KDocV2Block) AsKDocV2TaskList() (KDocV2TaskList, error) {
-	var body KDocV2TaskList
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2TaskList overwrites any union data inside the KDocV2Block as the provided KDocV2TaskList
-func (t *KDocV2Block) FromKDocV2TaskList(v KDocV2TaskList) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2TaskList performs a merge with any union data inside the KDocV2Block, using the provided KDocV2TaskList
-func (t *KDocV2Block) MergeKDocV2TaskList(v KDocV2TaskList) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Image returns the union data inside the KDocV2Block as a KDocV2Image
-func (t KDocV2Block) AsKDocV2Image() (KDocV2Image, error) {
-	var body KDocV2Image
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Image overwrites any union data inside the KDocV2Block as the provided KDocV2Image
-func (t *KDocV2Block) FromKDocV2Image(v KDocV2Image) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Image performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Image
-func (t *KDocV2Block) MergeKDocV2Image(v KDocV2Image) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Attachment returns the union data inside the KDocV2Block as a KDocV2Attachment
-func (t KDocV2Block) AsKDocV2Attachment() (KDocV2Attachment, error) {
-	var body KDocV2Attachment
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Attachment overwrites any union data inside the KDocV2Block as the provided KDocV2Attachment
-func (t *KDocV2Block) FromKDocV2Attachment(v KDocV2Attachment) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Attachment performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Attachment
-func (t *KDocV2Block) MergeKDocV2Attachment(v KDocV2Attachment) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Table returns the union data inside the KDocV2Block as a KDocV2Table
-func (t KDocV2Block) AsKDocV2Table() (KDocV2Table, error) {
-	var body KDocV2Table
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Table overwrites any union data inside the KDocV2Block as the provided KDocV2Table
-func (t *KDocV2Block) FromKDocV2Table(v KDocV2Table) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Table performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Table
-func (t *KDocV2Block) MergeKDocV2Table(v KDocV2Table) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Callout returns the union data inside the KDocV2Block as a KDocV2Callout
-func (t KDocV2Block) AsKDocV2Callout() (KDocV2Callout, error) {
-	var body KDocV2Callout
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Callout overwrites any union data inside the KDocV2Block as the provided KDocV2Callout
-func (t *KDocV2Block) FromKDocV2Callout(v KDocV2Callout) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Callout performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Callout
-func (t *KDocV2Block) MergeKDocV2Callout(v KDocV2Callout) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Steps returns the union data inside the KDocV2Block as a KDocV2Steps
-func (t KDocV2Block) AsKDocV2Steps() (KDocV2Steps, error) {
-	var body KDocV2Steps
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Steps overwrites any union data inside the KDocV2Block as the provided KDocV2Steps
-func (t *KDocV2Block) FromKDocV2Steps(v KDocV2Steps) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Steps performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Steps
-func (t *KDocV2Block) MergeKDocV2Steps(v KDocV2Steps) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Tabs returns the union data inside the KDocV2Block as a KDocV2Tabs
-func (t KDocV2Block) AsKDocV2Tabs() (KDocV2Tabs, error) {
-	var body KDocV2Tabs
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Tabs overwrites any union data inside the KDocV2Block as the provided KDocV2Tabs
-func (t *KDocV2Block) FromKDocV2Tabs(v KDocV2Tabs) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Tabs performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Tabs
-func (t *KDocV2Block) MergeKDocV2Tabs(v KDocV2Tabs) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Details returns the union data inside the KDocV2Block as a KDocV2Details
-func (t KDocV2Block) AsKDocV2Details() (KDocV2Details, error) {
-	var body KDocV2Details
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Details overwrites any union data inside the KDocV2Block as the provided KDocV2Details
-func (t *KDocV2Block) FromKDocV2Details(v KDocV2Details) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Details performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Details
-func (t *KDocV2Block) MergeKDocV2Details(v KDocV2Details) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2SnippetRef returns the union data inside the KDocV2Block as a KDocV2SnippetRef
-func (t KDocV2Block) AsKDocV2SnippetRef() (KDocV2SnippetRef, error) {
-	var body KDocV2SnippetRef
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2SnippetRef overwrites any union data inside the KDocV2Block as the provided KDocV2SnippetRef
-func (t *KDocV2Block) FromKDocV2SnippetRef(v KDocV2SnippetRef) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2SnippetRef performs a merge with any union data inside the KDocV2Block, using the provided KDocV2SnippetRef
-func (t *KDocV2Block) MergeKDocV2SnippetRef(v KDocV2SnippetRef) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2DocumentRef returns the union data inside the KDocV2Block as a KDocV2DocumentRef
-func (t KDocV2Block) AsKDocV2DocumentRef() (KDocV2DocumentRef, error) {
-	var body KDocV2DocumentRef
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2DocumentRef overwrites any union data inside the KDocV2Block as the provided KDocV2DocumentRef
-func (t *KDocV2Block) FromKDocV2DocumentRef(v KDocV2DocumentRef) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2DocumentRef performs a merge with any union data inside the KDocV2Block, using the provided KDocV2DocumentRef
-func (t *KDocV2Block) MergeKDocV2DocumentRef(v KDocV2DocumentRef) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2ApiRef returns the union data inside the KDocV2Block as a KDocV2ApiRef
-func (t KDocV2Block) AsKDocV2ApiRef() (KDocV2ApiRef, error) {
-	var body KDocV2ApiRef
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2ApiRef overwrites any union data inside the KDocV2Block as the provided KDocV2ApiRef
-func (t *KDocV2Block) FromKDocV2ApiRef(v KDocV2ApiRef) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2ApiRef performs a merge with any union data inside the KDocV2Block, using the provided KDocV2ApiRef
-func (t *KDocV2Block) MergeKDocV2ApiRef(v KDocV2ApiRef) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Embed returns the union data inside the KDocV2Block as a KDocV2Embed
-func (t KDocV2Block) AsKDocV2Embed() (KDocV2Embed, error) {
-	var body KDocV2Embed
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Embed overwrites any union data inside the KDocV2Block as the provided KDocV2Embed
-func (t *KDocV2Block) FromKDocV2Embed(v KDocV2Embed) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Embed performs a merge with any union data inside the KDocV2Block, using the provided KDocV2Embed
-func (t *KDocV2Block) MergeKDocV2Embed(v KDocV2Embed) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2CrossSiteDocumentRef returns the union data inside the KDocV2Block as a KDocV2CrossSiteDocumentRef
-func (t KDocV2Block) AsKDocV2CrossSiteDocumentRef() (KDocV2CrossSiteDocumentRef, error) {
-	var body KDocV2CrossSiteDocumentRef
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2CrossSiteDocumentRef overwrites any union data inside the KDocV2Block as the provided KDocV2CrossSiteDocumentRef
-func (t *KDocV2Block) FromKDocV2CrossSiteDocumentRef(v KDocV2CrossSiteDocumentRef) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2CrossSiteDocumentRef performs a merge with any union data inside the KDocV2Block, using the provided KDocV2CrossSiteDocumentRef
-func (t *KDocV2Block) MergeKDocV2CrossSiteDocumentRef(v KDocV2CrossSiteDocumentRef) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2Block) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2Block) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2EmbedAttrs0 returns the union data inside the KDocV2Embed_Attrs as a KDocV2EmbedAttrs0
-func (t KDocV2Embed_Attrs) AsKDocV2EmbedAttrs0() (KDocV2EmbedAttrs0, error) {
-	var body KDocV2EmbedAttrs0
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2EmbedAttrs0 overwrites any union data inside the KDocV2Embed_Attrs as the provided KDocV2EmbedAttrs0
-func (t *KDocV2Embed_Attrs) FromKDocV2EmbedAttrs0(v KDocV2EmbedAttrs0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2EmbedAttrs0 performs a merge with any union data inside the KDocV2Embed_Attrs, using the provided KDocV2EmbedAttrs0
-func (t *KDocV2Embed_Attrs) MergeKDocV2EmbedAttrs0(v KDocV2EmbedAttrs0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2EmbedAttrs1 returns the union data inside the KDocV2Embed_Attrs as a KDocV2EmbedAttrs1
-func (t KDocV2Embed_Attrs) AsKDocV2EmbedAttrs1() (KDocV2EmbedAttrs1, error) {
-	var body KDocV2EmbedAttrs1
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2EmbedAttrs1 overwrites any union data inside the KDocV2Embed_Attrs as the provided KDocV2EmbedAttrs1
-func (t *KDocV2Embed_Attrs) FromKDocV2EmbedAttrs1(v KDocV2EmbedAttrs1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2EmbedAttrs1 performs a merge with any union data inside the KDocV2Embed_Attrs, using the provided KDocV2EmbedAttrs1
-func (t *KDocV2Embed_Attrs) MergeKDocV2EmbedAttrs1(v KDocV2EmbedAttrs1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2Embed_Attrs) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2Embed_Attrs) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2Text returns the union data inside the KDocV2Inline as a KDocV2Text
-func (t KDocV2Inline) AsKDocV2Text() (KDocV2Text, error) {
-	var body KDocV2Text
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Text overwrites any union data inside the KDocV2Inline as the provided KDocV2Text
-func (t *KDocV2Inline) FromKDocV2Text(v KDocV2Text) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Text performs a merge with any union data inside the KDocV2Inline, using the provided KDocV2Text
-func (t *KDocV2Inline) MergeKDocV2Text(v KDocV2Text) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2HardBreak returns the union data inside the KDocV2Inline as a KDocV2HardBreak
-func (t KDocV2Inline) AsKDocV2HardBreak() (KDocV2HardBreak, error) {
-	var body KDocV2HardBreak
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2HardBreak overwrites any union data inside the KDocV2Inline as the provided KDocV2HardBreak
-func (t *KDocV2Inline) FromKDocV2HardBreak(v KDocV2HardBreak) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2HardBreak performs a merge with any union data inside the KDocV2Inline, using the provided KDocV2HardBreak
-func (t *KDocV2Inline) MergeKDocV2HardBreak(v KDocV2HardBreak) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Mention returns the union data inside the KDocV2Inline as a KDocV2Mention
-func (t KDocV2Inline) AsKDocV2Mention() (KDocV2Mention, error) {
-	var body KDocV2Mention
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Mention overwrites any union data inside the KDocV2Inline as the provided KDocV2Mention
-func (t *KDocV2Inline) FromKDocV2Mention(v KDocV2Mention) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Mention performs a merge with any union data inside the KDocV2Inline, using the provided KDocV2Mention
-func (t *KDocV2Inline) MergeKDocV2Mention(v KDocV2Mention) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2Inline) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2Inline) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2Bold returns the union data inside the KDocV2Mark as a KDocV2Bold
-func (t KDocV2Mark) AsKDocV2Bold() (KDocV2Bold, error) {
-	var body KDocV2Bold
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Bold overwrites any union data inside the KDocV2Mark as the provided KDocV2Bold
-func (t *KDocV2Mark) FromKDocV2Bold(v KDocV2Bold) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Bold performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Bold
-func (t *KDocV2Mark) MergeKDocV2Bold(v KDocV2Bold) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Italic returns the union data inside the KDocV2Mark as a KDocV2Italic
-func (t KDocV2Mark) AsKDocV2Italic() (KDocV2Italic, error) {
-	var body KDocV2Italic
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Italic overwrites any union data inside the KDocV2Mark as the provided KDocV2Italic
-func (t *KDocV2Mark) FromKDocV2Italic(v KDocV2Italic) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Italic performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Italic
-func (t *KDocV2Mark) MergeKDocV2Italic(v KDocV2Italic) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Underline returns the union data inside the KDocV2Mark as a KDocV2Underline
-func (t KDocV2Mark) AsKDocV2Underline() (KDocV2Underline, error) {
-	var body KDocV2Underline
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Underline overwrites any union data inside the KDocV2Mark as the provided KDocV2Underline
-func (t *KDocV2Mark) FromKDocV2Underline(v KDocV2Underline) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Underline performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Underline
-func (t *KDocV2Mark) MergeKDocV2Underline(v KDocV2Underline) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Strike returns the union data inside the KDocV2Mark as a KDocV2Strike
-func (t KDocV2Mark) AsKDocV2Strike() (KDocV2Strike, error) {
-	var body KDocV2Strike
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Strike overwrites any union data inside the KDocV2Mark as the provided KDocV2Strike
-func (t *KDocV2Mark) FromKDocV2Strike(v KDocV2Strike) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Strike performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Strike
-func (t *KDocV2Mark) MergeKDocV2Strike(v KDocV2Strike) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Code returns the union data inside the KDocV2Mark as a KDocV2Code
-func (t KDocV2Mark) AsKDocV2Code() (KDocV2Code, error) {
-	var body KDocV2Code
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Code overwrites any union data inside the KDocV2Mark as the provided KDocV2Code
-func (t *KDocV2Mark) FromKDocV2Code(v KDocV2Code) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Code performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Code
-func (t *KDocV2Mark) MergeKDocV2Code(v KDocV2Code) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Highlight returns the union data inside the KDocV2Mark as a KDocV2Highlight
-func (t KDocV2Mark) AsKDocV2Highlight() (KDocV2Highlight, error) {
-	var body KDocV2Highlight
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Highlight overwrites any union data inside the KDocV2Mark as the provided KDocV2Highlight
-func (t *KDocV2Mark) FromKDocV2Highlight(v KDocV2Highlight) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Highlight performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Highlight
-func (t *KDocV2Mark) MergeKDocV2Highlight(v KDocV2Highlight) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2Link returns the union data inside the KDocV2Mark as a KDocV2Link
-func (t KDocV2Mark) AsKDocV2Link() (KDocV2Link, error) {
-	var body KDocV2Link
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2Link overwrites any union data inside the KDocV2Mark as the provided KDocV2Link
-func (t *KDocV2Mark) FromKDocV2Link(v KDocV2Link) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2Link performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2Link
-func (t *KDocV2Mark) MergeKDocV2Link(v KDocV2Link) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2DocumentLink returns the union data inside the KDocV2Mark as a KDocV2DocumentLink
-func (t KDocV2Mark) AsKDocV2DocumentLink() (KDocV2DocumentLink, error) {
-	var body KDocV2DocumentLink
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2DocumentLink overwrites any union data inside the KDocV2Mark as the provided KDocV2DocumentLink
-func (t *KDocV2Mark) FromKDocV2DocumentLink(v KDocV2DocumentLink) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2DocumentLink performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2DocumentLink
-func (t *KDocV2Mark) MergeKDocV2DocumentLink(v KDocV2DocumentLink) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2TextStyle returns the union data inside the KDocV2Mark as a KDocV2TextStyle
-func (t KDocV2Mark) AsKDocV2TextStyle() (KDocV2TextStyle, error) {
-	var body KDocV2TextStyle
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2TextStyle overwrites any union data inside the KDocV2Mark as the provided KDocV2TextStyle
-func (t *KDocV2Mark) FromKDocV2TextStyle(v KDocV2TextStyle) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2TextStyle performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2TextStyle
-func (t *KDocV2Mark) MergeKDocV2TextStyle(v KDocV2TextStyle) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2CrossSiteDocumentLink returns the union data inside the KDocV2Mark as a KDocV2CrossSiteDocumentLink
-func (t KDocV2Mark) AsKDocV2CrossSiteDocumentLink() (KDocV2CrossSiteDocumentLink, error) {
-	var body KDocV2CrossSiteDocumentLink
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2CrossSiteDocumentLink overwrites any union data inside the KDocV2Mark as the provided KDocV2CrossSiteDocumentLink
-func (t *KDocV2Mark) FromKDocV2CrossSiteDocumentLink(v KDocV2CrossSiteDocumentLink) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2CrossSiteDocumentLink performs a merge with any union data inside the KDocV2Mark, using the provided KDocV2CrossSiteDocumentLink
-func (t *KDocV2Mark) MergeKDocV2CrossSiteDocumentLink(v KDocV2CrossSiteDocumentLink) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2Mark) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2Mark) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKDocV2TableCell returns the union data inside the KDocV2TableRow_Content_Item as a KDocV2TableCell
-func (t KDocV2TableRow_Content_Item) AsKDocV2TableCell() (KDocV2TableCell, error) {
-	var body KDocV2TableCell
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2TableCell overwrites any union data inside the KDocV2TableRow_Content_Item as the provided KDocV2TableCell
-func (t *KDocV2TableRow_Content_Item) FromKDocV2TableCell(v KDocV2TableCell) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2TableCell performs a merge with any union data inside the KDocV2TableRow_Content_Item, using the provided KDocV2TableCell
-func (t *KDocV2TableRow_Content_Item) MergeKDocV2TableCell(v KDocV2TableCell) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKDocV2TableHeader returns the union data inside the KDocV2TableRow_Content_Item as a KDocV2TableHeader
-func (t KDocV2TableRow_Content_Item) AsKDocV2TableHeader() (KDocV2TableHeader, error) {
-	var body KDocV2TableHeader
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKDocV2TableHeader overwrites any union data inside the KDocV2TableRow_Content_Item as the provided KDocV2TableHeader
-func (t *KDocV2TableRow_Content_Item) FromKDocV2TableHeader(v KDocV2TableHeader) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKDocV2TableHeader performs a merge with any union data inside the KDocV2TableRow_Content_Item, using the provided KDocV2TableHeader
-func (t *KDocV2TableRow_Content_Item) MergeKDocV2TableHeader(v KDocV2TableHeader) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KDocV2TableRow_Content_Item) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KDocV2TableRow_Content_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -20047,9 +18406,6 @@ type ServerInterface interface {
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(w http.ResponseWriter, r *http.Request, projectId ProjectId, params QueryAssetsParams)
-	// ListCrossSiteDocumentTargets Select jointly readable Site and Document targets
-	// (GET /projects/{projectId}/cross-site-document-targets)
-	ListCrossSiteDocumentTargets(w http.ResponseWriter, r *http.Request, projectId Id, params ListCrossSiteDocumentTargetsParams)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectDocumentsParams)
@@ -24811,100 +23167,6 @@ func (siw *ServerInterfaceWrapper) QueryAssets(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.QueryAssets(w, r, projectId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListCrossSiteDocumentTargets operation middleware
-func (siw *ServerInterfaceWrapper) ListCrossSiteDocumentTargets(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "projectId" -------------
-	var projectId Id
-
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params ListCrossSiteDocumentTargetsParams
-
-	// ------------- Required query parameter "locale" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, true, "locale", r.URL.Query(), &params.Locale, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "locale"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "query" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "query", r.URL.Query(), &params.Query, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "query"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "query", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "consumingSiteId" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "consumingSiteId", r.URL.Query(), &params.ConsumingSiteId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "consumingSiteId"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "consumingSiteId", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "cursor" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
-		}
-		return
-	}
-
-	// ------------- Optional query parameter "limit" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
-		}
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListCrossSiteDocumentTargets(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -29878,7 +28140,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets", wrapper.CreateAsset)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/assets/move", wrapper.MoveAssets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/assets/query", wrapper.QueryAssets)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/cross-site-document-targets", wrapper.ListCrossSiteDocumentTargets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/documents", wrapper.ListProjectDocuments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.ListFaqCategories)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/projects/{projectId}/faq-categories", wrapper.CreateFaqCategory)
@@ -42749,106 +41010,6 @@ func (response QueryAssets422ApplicationProblemPlusJSONResponse) VisitQueryAsset
 	return err
 }
 
-type ListCrossSiteDocumentTargetsRequestObject struct {
-	ProjectId Id `json:"projectId"`
-	Params    ListCrossSiteDocumentTargetsParams
-}
-
-type ListCrossSiteDocumentTargetsResponseObject interface {
-	VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error
-}
-
-type ListCrossSiteDocumentTargets200ResponseHeaders struct {
-	CacheControl string
-}
-
-type ListCrossSiteDocumentTargets200JSONResponse struct {
-	Body    CrossSiteDocumentTargetPage
-	Headers ListCrossSiteDocumentTargets200ResponseHeaders
-}
-
-func (response ListCrossSiteDocumentTargets200JSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargets400ApplicationProblemPlusJSONResponse struct {
-	BadRequestApplicationProblemPlusJSONResponse
-}
-
-func (response ListCrossSiteDocumentTargets400ApplicationProblemPlusJSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(400)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargets401ApplicationProblemPlusJSONResponse struct {
-	UnauthenticatedApplicationProblemPlusJSONResponse
-}
-
-func (response ListCrossSiteDocumentTargets401ApplicationProblemPlusJSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.Header().Set("WWW-Authenticate", fmt.Sprint(response.Headers.WWWAuthenticate))
-	w.WriteHeader(401)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargets403ApplicationProblemPlusJSONResponse struct {
-	ForbiddenApplicationProblemPlusJSONResponse
-}
-
-func (response ListCrossSiteDocumentTargets403ApplicationProblemPlusJSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type ListCrossSiteDocumentTargets404ApplicationProblemPlusJSONResponse struct {
-	NotFoundApplicationProblemPlusJSONResponse
-}
-
-func (response ListCrossSiteDocumentTargets404ApplicationProblemPlusJSONResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/problem+json")
-	w.Header().Set("Cache-Control", fmt.Sprint(response.Headers.CacheControl))
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type ListProjectDocumentsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 	Params    ListProjectDocumentsParams
@@ -55510,9 +53671,6 @@ type StrictServerInterface interface {
 	// QueryAssets Query one page of current Asset summaries
 	// (GET /projects/{projectId}/assets/query)
 	QueryAssets(ctx context.Context, request QueryAssetsRequestObject) (QueryAssetsResponseObject, error)
-	// ListCrossSiteDocumentTargets Select jointly readable Site and Document targets
-	// (GET /projects/{projectId}/cross-site-document-targets)
-	ListCrossSiteDocumentTargets(ctx context.Context, request ListCrossSiteDocumentTargetsRequestObject) (ListCrossSiteDocumentTargetsResponseObject, error)
 	// ListProjectDocuments Aggregate Documents from authorized Spaces in the Project
 	// (GET /projects/{projectId}/documents)
 	ListProjectDocuments(ctx context.Context, request ListProjectDocumentsRequestObject) (ListProjectDocumentsResponseObject, error)
@@ -58676,33 +56834,6 @@ func (sh *strictHandler) QueryAssets(w http.ResponseWriter, r *http.Request, pro
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(QueryAssetsResponseObject); ok {
 		if err := validResponse.VisitQueryAssetsResponse(w); err != nil {
-			sh.options.ResponseErrorHandlerFunc(w, r, err)
-		}
-	} else if response != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
-	}
-}
-
-// ListCrossSiteDocumentTargets operation middleware
-func (sh *strictHandler) ListCrossSiteDocumentTargets(w http.ResponseWriter, r *http.Request, projectId Id, params ListCrossSiteDocumentTargetsParams) {
-	var request ListCrossSiteDocumentTargetsRequestObject
-
-	request.ProjectId = projectId
-	request.Params = params
-
-	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.ListCrossSiteDocumentTargets(ctx, request.(ListCrossSiteDocumentTargetsRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListCrossSiteDocumentTargets")
-	}
-
-	response, err := handler(r.Context(), w, r, request)
-
-	if err != nil {
-		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListCrossSiteDocumentTargetsResponseObject); ok {
-		if err := validResponse.VisitListCrossSiteDocumentTargetsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

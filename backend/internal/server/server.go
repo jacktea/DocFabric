@@ -90,22 +90,9 @@ func NewRouter(db Pinger, coreAPI coreapi.StrictServerInterface, store ...Pinger
 	mux.Handle("/api/v1/", publicReaderCORS(coreHandler))
 	// P3-T028: the production admin-web build is embedded in the binary and
 	// served same-origin under /admin. The longest-pattern match layers on top
-	// of the routes above and the P3-T018 cross-site catch-all below without
-	// changing any of them.
+	// of the routes above without changing any of them.
 	mux.Handle("GET /admin", http.RedirectHandler(console.Prefix, http.StatusSeeOther))
 	mux.Handle("GET /admin/", console.Handler())
-	// P3-T018: managed cross-site entrypoints are Site-root operations, not
-	// Core /api/v1 operations. The Host header plus the registered managed
-	// prefix decide the Site before any token or target is consulted.
-	if navigation, ok := coreAPI.(interface {
-		ServeCrossSiteNavigation(http.ResponseWriter, *http.Request) bool
-	}); ok {
-		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-			if !navigation.ServeCrossSiteNavigation(w, r) {
-				http.NotFound(w, r)
-			}
-		})
-	}
 	return mux
 }
 
@@ -217,8 +204,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		}
 	}
 	coreInstance := core.NewWithStorage(pool, store).
-		WithInlineDocumentLinks(cfg.InlineDocumentLinks).
-		WithCrossSiteDocumentLinks(cfg.CrossSiteDocumentLinks)
+		WithInlineDocumentLinks(cfg.InlineDocumentLinks)
 	if searchClient != nil {
 		coreInstance = coreInstance.WithSearch(searchClient)
 	}

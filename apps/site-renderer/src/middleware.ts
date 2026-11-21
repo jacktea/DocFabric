@@ -59,7 +59,15 @@ function isStaticAsset(pathname: string): boolean {
   );
 }
 
-/** Build output the adapter serves itself; no Site resolution is involved. */
+/**
+ * Build output the adapter/Vite serves itself; no Site resolution is involved.
+ * Real files never reach middleware (the standalone Node adapter queries its
+ * static handler first and Vite serves public/ files first), so an asset path
+ * that still arrives here is a miss and must answer 404. Passing it to
+ * `next()` lets the `[...slug]` reader catch-all match (`/favicon.ico`,
+ * `/_astro/<missing>`) and throw "reader page requires ... prop" as a 500,
+ * which the dev server broadcasts to every open tab as an error overlay.
+ */
 function isAstroAssetPath(pathname: string): boolean {
   return pathname.startsWith("/_astro/") || pathname === "/favicon.ico";
 }
@@ -175,7 +183,8 @@ async function handlePrivateRequest(
   config: PrivateReaderConfig,
   mountPrefix: string,
 ): Promise<Response> {
-  if (isAstroAssetPath(context.url.pathname)) return next();
+  // A missing adapter-owned asset must not reach the [...slug] catch-all.
+  if (isAstroAssetPath(context.url.pathname)) return genericStatusResponse(404);
   const innerPath = stripMountPrefix(mountPrefix, context.url.pathname);
   if (innerPath === null) {
     return new Response(denialHtml(404, config, context.url.toString()), {
@@ -376,7 +385,8 @@ async function multiSiteRequest(
     materializer: multiSite.materializer,
   });
   if (control) return control;
-  if (isAstroAssetPath(context.url.pathname)) return next();
+  // A missing adapter-owned asset must not reach the [...slug] catch-all.
+  if (isAstroAssetPath(context.url.pathname)) return genericStatusResponse(404);
 
   // A re-render pass may occur on some adapters/dev flows after the rewrite.
   // It reuses the request-scoped source; decoration is idempotent.

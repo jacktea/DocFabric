@@ -131,25 +131,7 @@ func (s *projectSession) activationCandidate(site, id string) (publicationRow, m
 		}
 		files[f.Name] = b
 	}
-	// P3-T018: a cross-site snapshot's artifact manifest.json is the frozen
-	// Reader V2 envelope; the stored Publication row keeps the inner V1
-	// manifest. Both are verified before activation comparison.
-	var readerBytes []byte
-	err = s.tx.QueryRow(s.ctx, `SELECT reader FROM publication_cross_site_candidates WHERE publication_id=$1`, row.id).Scan(&readerBytes)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return zero, nil, nil, err
-	}
-	if len(readerBytes) > 0 {
-		var wrapper struct {
-			Schema   string          `json:"schema"`
-			Version  int             `json:"version"`
-			Manifest json.RawMessage `json:"manifest"`
-		}
-		if json.Unmarshal(readerBytes, &wrapper) != nil || wrapper.Schema != "publication" || wrapper.Version != 2 ||
-			!jsonEqual(wrapper.Manifest, row.manifest) || !bytes.Equal(files["manifest.json"], readerBytes) {
-			return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
-		}
-	} else if !jsonEqual(files["manifest.json"], row.manifest) {
+	if !jsonEqual(files["manifest.json"], row.manifest) {
 		return zero, nil, problem("STORAGE_UNAVAILABLE"), nil
 	}
 	if !jsonEqual(files["effective-theme.json"], row.theme) {

@@ -1,6 +1,8 @@
 # 跨站点文档引用验收矩阵
 
-本表对应 [ADR-049 已确认的 D1–D6](../adr/ADR-049-cross-site-document-links.md#人工决策)。**X01–X14 已于 P3-T019 全部验收通过（Done / self_review_passed，2026-11-16，[证据](../issues/evidence/P3-T019.md)）**，本表保留为回归基线；P3-T016 当时只核对设计和现有合同。[站内 L01–L12](document-links-spec.md#8-验收矩阵)继续作为回归基线。
+> **2026-11-21：Superseded by [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md)。** X01–X14 仅作历史验收记录；跨站点引用已退役，新验收矩阵见 P3-E09 的 [P3-T036](../issues/phase-3/P3-T036.md)。
+
+本表对应 [ADR-049 已确认的 D1–D6](../adr/ADR-049-cross-site-document-links.md#人工决策)。**X01–X14 已于 P3-T019 全部验收通过（Done / self_review_passed，2026-11-16，[证据](../issues/evidence/P3-T019.md)）**，本表保留为历史记录；P3-T016 当时只核对设计和现有合同。
 
 | ID | 设置与操作 | 通过条件 | 主验收 |
 |---|---|---|---|

@@ -407,7 +407,10 @@
     {
       "type": "documentRef",
       "id": "rich-document-ref-whole",
-      "attrs": { "documentId": "document-glossary" }
+      "attrs": {
+        "documentId": "document-glossary",
+        "blockId": "glossary-overview"
+      }
     },
     {
       "type": "apiRef",

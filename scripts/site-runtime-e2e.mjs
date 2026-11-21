@@ -15,8 +15,6 @@
 //   4. restricted Sites answer a generic 401, log in with a local account on
 //      the same origin, serve restricted search, and flip to a generic 403 on
 //      the next request after Project role revocation (no-store + Vary);
-//   5. cross-Site links follow through `/_docfabric/follow|arrive/*` with no
-//      manual reverse proxy, for public and restricted sources;
 //   6. slug/custom-domain revocation keeps old entrypoints unclaimable by other
 //      Sites while the same Site can restore a revoked custom domain (P3-T026:
 //      back to 待验证 with a fresh token, audit recorded), explicit
@@ -31,6 +29,16 @@
 //
 // Every stage uses real HTTP against real processes; no fixture or mock fetch
 // is accepted as integration evidence.
+//
+// HISTORICAL HARNESS (P3-T025 / P3-T026 / P3-T027): since P3-T030 the
+// `managed_default` row is a derived projection of (routing_mode,
+// publicBaseUrl, slug) and has no revoke/restore/release/verify lifecycle.
+// P3-T032 removed the retired cross-site follow/arrive stage 5. Stages 6/7
+// below still assert the retired managed lifecycle and therefore
+// must not be re-run as current evidence; the live 「slug 即地址」 acceptance
+// (Admin UI + platform/tenant lifecycle) lives in
+// scripts/p3-t031-admin-slug-address-e2e.mjs. Tenant-only stages remain valid
+// historical evidence for P3-T026/P3-T027.
 // @ts-nocheck -- full-stack harness with ad-hoc docker/browser shapes; the same
 // convention as the other end-to-end evidence scripts.
 import assert from "node:assert/strict";
@@ -307,10 +315,9 @@ async function publishDoc(space, title, body, audience = "Public") {
   return document;
 }
 
-/** Seed one exact fresh revision with a V2 editorial body. The cross-site
- * reader evidence scripts use the same seeding technique: the V2 write switch
- * is independent from this acceptance surface, and building the candidate
- * still goes through the real snapshot/Build/activation contract. */
+/** Seed one exact fresh revision with an editorial body. Acceptance evidence
+ * uses the same seeding technique for content that the UI does not author here;
+ * building still goes through the real snapshot/Build/activation contract. */
 function seedRevision(document, body, title, audience = "Public") {
   const latest = query(
     `SELECT source_working_copy_version||E'\\x01'||title||E'\\x01'||audience||E'\\x01'||revision_no||E'\\x01'||applicable_product_version_ids::text
@@ -1402,34 +1409,13 @@ try {
     helpPublicDoc,
     {
       schema: "kdoc",
-      version: 2,
+      version: 1,
       type: "document",
       content: [
         {
           type: "paragraph",
-          id: "v2-line",
+          id: "v1-line",
           content: [{ type: "text", text: "Install guide v2 runtime" }],
-        },
-        {
-          type: "paragraph",
-          id: "v2-link",
-          content: [
-            { type: "text", text: "Open " },
-            {
-              type: "text",
-              text: "the Developer Portal quickstart",
-              marks: [
-                {
-                  type: "crossSiteDocumentLink",
-                  attrs: {
-                    occurrenceId: "occ-t025-public",
-                    siteId: portalSite,
-                    documentId: portalDoc,
-                  },
-                },
-              ],
-            },
-          ],
         },
       ],
     },
@@ -1495,62 +1481,6 @@ try {
   );
   markPass(
     "forward re-activation of the historical build keeps serving exact content",
-  );
-
-  // ------------------------------------------- cross-site follow/arrive (5)
-  const helpCandidates = query(
-    `SELECT reader::text FROM publication_cross_site_candidates WHERE publication_id='${helpCycle2.publicationId}'`,
-  );
-  const publicLinks = JSON.parse(
-    helpCandidates.startsWith("\\x")
-      ? Buffer.from(helpCandidates.slice(2), "hex").toString("utf8")
-      : helpCandidates,
-  ).links;
-  assert.equal(publicLinks.length, 1);
-  const publicHandle = publicLinks[0].handle;
-  const follow = await fetch(
-    `${rendererBase}/s/help-center/_docfabric/follow/${publicHandle}`,
-    { redirect: "manual" },
-  );
-  assert.equal(follow.status, 303);
-  assert.match(follow.headers.get("cache-control") ?? "", /no-store/);
-  assert.match(follow.headers.get("referrer-policy") ?? "", /no-referrer/);
-  const arrivalUrl = follow.headers.get("location");
-  assert.match(
-    arrivalUrl,
-    new RegExp(
-      `^${rendererBase}/s/developer-portal/_docfabric/arrive/[a-f0-9]{64}$`,
-    ),
-  );
-  assert.ok(!arrivalUrl.includes(publicHandle));
-  const arrival = await fetch(arrivalUrl, { redirect: "manual" });
-  const arrivalText = await arrival.text();
-  assert.equal(arrival.status, 200);
-  assert.match(arrivalText, /Developer portal target page/);
-  const replay = await fetch(arrivalUrl, { redirect: "manual" });
-  assert.equal(replay.status, 404);
-  markPass(
-    "public cross-site link followed through the managed renderer gateway; ticket is single-use",
-  );
-
-  const publicLinkPage = await newPage(context);
-  await publicLinkPage.page.goto(`${rendererBase}/s/help-center${helpRoute}`, {
-    waitUntil: "domcontentloaded",
-  });
-  const crossLink = publicLinkPage.page.locator("a.kdoc-cross-site").first();
-  await crossLink.waitFor({ timeout: 15000 });
-  await crossLink.click();
-  await publicLinkPage.page.waitForURL(/\/s\/developer-portal/, {
-    timeout: 20000,
-  });
-  assert.match(
-    await publicLinkPage.page.content(),
-    /Developer portal target page/,
-  );
-  assert.deepEqual(publicLinkPage.errors, []);
-  await screenshot(publicLinkPage.page, "P3-T025-cross-site-public-1440");
-  markPass(
-    "Chromium followed the public cross-site handoff without a manual proxy",
   );
 
   // --------------------------------- restricted login, search, revoke 403 (4)
@@ -1640,79 +1570,6 @@ try {
   );
   markPass(
     "restricted same-origin search requires the Site session and returns its hits",
-  );
-
-  // Seed a restricted -> public cross-site revision and activate it.
-  seedRevision(
-    internalDoc,
-    {
-      schema: "kdoc",
-      version: 2,
-      type: "document",
-      content: [
-        {
-          type: "paragraph",
-          id: "internal-v2",
-          content: [{ type: "text", text: "Restricted runbook v2" }],
-        },
-        {
-          type: "paragraph",
-          id: "internal-link",
-          content: [
-            { type: "text", text: "Open " },
-            {
-              type: "text",
-              text: "the public Developer Portal quickstart",
-              marks: [
-                {
-                  type: "crossSiteDocumentLink",
-                  attrs: {
-                    occurrenceId: "occ-t025-internal",
-                    siteId: portalSite,
-                    documentId: portalDoc,
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-    "Operations Runbook",
-    "Internal",
-  );
-  const internalCycle2 = await publish(internalSite);
-  const internalCandidates = query(
-    `SELECT reader::text FROM publication_cross_site_candidates WHERE publication_id='${internalCycle2.publicationId}'`,
-  );
-  const internalLinks = JSON.parse(
-    internalCandidates.startsWith("\\x")
-      ? Buffer.from(internalCandidates.slice(2), "hex").toString("utf8")
-      : internalCandidates,
-  ).links;
-  const internalHandle = internalLinks[0].handle;
-  const internalFollowUnauth = await fetch(
-    `${rendererBase}/s/internal-knowledge/_docfabric/follow/${internalHandle}`,
-    { redirect: "manual" },
-  );
-  assert.equal(internalFollowUnauth.status, 401);
-  const internalFollow = await fetch(
-    `${rendererBase}/s/internal-knowledge/_docfabric/follow/${internalHandle}`,
-    { redirect: "manual", headers: { cookie: restrictedCookie } },
-  );
-  assert.equal(internalFollow.status, 303);
-  const internalArrival = internalFollow.headers.get("location");
-  assert.match(
-    internalArrival,
-    new RegExp(
-      `^${rendererBase}/s/developer-portal/_docfabric/arrive/[a-f0-9]{64}$`,
-    ),
-  );
-  const publicArrival = await siteFetch(internalArrival);
-  assert.equal(publicArrival.status, 200);
-  assert.match(publicArrival.text, /Developer portal target page/);
-  markPass(
-    "restricted source -> public target follows only with the source session; the public arrival needs none",
   );
 
   // Revoke the reader's direct Project role through the real permission API.
@@ -2524,7 +2381,7 @@ try {
     "renderer exited during the run",
   );
   markPass(
-    "the single renderer stayed alive across activation, rollback, cross-site and deactivation",
+    "the single renderer stayed alive across activation, rollback and deactivation",
   );
 
   // The documented local command (`pnpm --dir apps/site-renderer dev`) must

@@ -11,7 +11,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jacktea/DocFabric/backend/internal/coreapi"
-	"github.com/jacktea/DocFabric/backend/internal/kdoc"
 	"github.com/oapi-codegen/nullable"
 )
 
@@ -864,7 +863,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	// exact dependency inside this snapshot (Renderer never re-resolves).
 	assets := map[string]*assetPin{}
 	snippets := map[string]map[string]any{}
-	snippetSources := map[string]*sourceFreeze{}
 	// Each queued snippet carries the block pointer that referenced it, so a
 	// failed exact-revision lookup reports the offending reference block.
 	type snippetRef struct {
@@ -980,11 +978,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	}
 
 	manifestDocuments := []map[string]any{}
-	// P3-T018: every fixed body is read exactly once. Cross-site bodies keep
-	// their editorial bytes only in the server-private candidate; the manifest
-	// receives the text-only projection.
-	freezer := newCrossSiteFreezer(s.ctx, s.tx, project, id, string(draft.AccessMode))
-	crossSiteSources := []*sourceFreeze{}
 	for _, target := range targets {
 		key := normalizeLocale(target)
 		names := make([]string, 0, len(pinned[key]))
@@ -994,13 +987,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		sort.Strings(names)
 		for _, document := range names {
 			pin := pinned[key][document]
-			source, e := freezer.freeze("document", document, pin.target, pin.revision, pin.body, "/documents/"+strconv.Itoa(len(manifestDocuments))+"/body")
-			if e != nil {
-				if reject := crossSiteRejection(e); reject != nil {
-					return reject, nil
-				}
-				return nil, e
-			}
 			bindings, reject := bindingsFor("/documents/"+document, pin.body, pin.actual, pin.target)
 			if reject != nil {
 				return snapshotIssues(*reject), nil
@@ -1010,10 +996,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				summary.Fallback++
 			}
 			body := pin.body
-			if source.body["version"] == float64(2) || len(source.links) > 0 {
-				body = kdoc.ProjectCrossSiteBody(pin.body)
-			}
-			crossSiteSources = append(crossSiteSources, source)
 			manifestDocuments = append(manifestDocuments, map[string]any{
 				"documentId": document, "spaceId": pin.space, "revision": pin.revision,
 				"locale":   map[string]any{"target": pin.target, "actual": pin.actual, "fallback": pin.fallback},
@@ -1078,18 +1060,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 				if err := references.check("faq", faq, pin.actual, pin.target, pin.revision, answerBody); err != nil {
 					return nil, err
 				}
-				source, e := freezer.freeze("faq", faq, pin.target, pin.revision, answerBody, "/answer")
-				if e != nil {
-					if reject := crossSiteRejection(e); reject != nil {
-						return reject, nil
-					}
-					return nil, e
-				}
-				crossSiteSources = append(crossSiteSources, source)
 				readerAnswer := answerBody
-				if source.body["version"] == float64(2) || len(source.links) > 0 {
-					readerAnswer = kdoc.ProjectCrossSiteBody(answerBody)
-				}
 				categories := []map[string]any{}
 				for _, category := range pin.categories {
 					categories = append(categories, map[string]any{
@@ -1110,7 +1081,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 					"bindings":                    bindings,
 					"categories":                  categories,
 				}
-				payloadJSON, err := faqPayloadFreeze(payload, source)
+				payloadJSON, err := json.Marshal(payload)
 				if err != nil {
 					return nil, err
 				}
@@ -1219,19 +1190,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		if err := references.check("snippet", snippetID, locale, locale, revisionNumber, snippetBody); err != nil {
 			return nil, err
 		}
-		source, e := freezer.freeze("snippet", snippetID, locale, revisionNumber, snippetBody, "")
-		if e != nil {
-			if reject := crossSiteRejection(e); reject != nil {
-				return reject, nil
-			}
-			return nil, e
-		}
-		crossSiteSources = append(crossSiteSources, source)
-		snippetSources[snippetKey] = source
 		readerSnippetBody := snippetBody
-		if source.body["version"] == float64(2) || len(source.links) > 0 {
-			readerSnippetBody = kdoc.ProjectCrossSiteBody(snippetBody)
-		}
 		snippets[snippetKey] = map[string]any{"snippetId": snippetID, "revision": revisionNumber, "locale": locale, "body": readerSnippetBody, "bindings": bindings}
 		done[snippetKey] = true
 		delete(inProgress, snippetKey)
@@ -1249,14 +1208,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 		return left["snippetId"].(string)+"/"+strconv.FormatInt(left["revision"].(int64), 10)+"/"+left["locale"].(string) <
 			right["snippetId"].(string)+"/"+strconv.FormatInt(right["revision"].(int64), 10)+"/"+right["locale"].(string)
 	})
-	// Reader link pointers are absolute into the Reader manifest, so snippet
-	// links are rebased onto their final sorted entry index.
-	for index, entry := range snippetList {
-		key := entry["snippetId"].(string) + "/" + strconv.FormatInt(entry["revision"].(int64), 10) + "/" + entry["locale"].(string)
-		if source := snippetSources[key]; source != nil {
-			source.rebaseReaderLinks("/snippets/" + strconv.Itoa(index) + "/body")
-		}
-	}
 	// Explicit cycle check over the frozen binding graph: the queue's
 	// done/inProgress bookkeeping alone cannot catch A→B→A once A finishes,
 	// and the manifest forbids cyclic snippet dependencies outright.
@@ -1365,13 +1316,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	if err != nil {
 		return nil, err
 	}
-	crossSiteArtifact := false
-	for _, source := range crossSiteSources {
-		if source.body["version"] == float64(2) || len(source.links) > 0 {
-			crossSiteArtifact = true
-			break
-		}
-	}
 	summaryJSON, _ := json.Marshal(summary)
 	version := randomSecretToken()
 	var snapshotNo int
@@ -1381,11 +1325,6 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO publications(id,site_id,project_id,snapshot_no,manifest,effective_theme,summary,created_by,created_at,metadata_version) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
 		publicationID, id, project, snapshotNo, manifestJSON, themeRow, summaryJSON, s.principal, happened, version); err != nil {
 		return nil, err
-	}
-	if crossSiteArtifact {
-		if err := s.insertCrossSiteCandidate(publicationID, id, project, crossSiteSources, manifest, freezer.textOnly); err != nil {
-			return nil, err
-		}
 	}
 	for _, payload := range faqPayloadRows {
 		if _, err = s.tx.Exec(s.ctx, `INSERT INTO publication_faq_payloads(publication_id,faq_id,locale,path,sha256,media_type,byte_size,content) VALUES($1,$2,$3,$4,$5,'application/json',$6,$7)`,

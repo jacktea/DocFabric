@@ -65,13 +65,12 @@ test("complete protocol exchanges and sequences preserve inputs and reject unsaf
   // P8-T003 adds six project governance protocol exchanges (success plus 400/401/403/404/422).
   // P8-T004 adds ten reader analytics exchanges (PV 204, tally 200/null, and 400/401/403/404/503).
   // P8-T005 adds an authenticated Analytics read with a nullable report and rates.
-  // P3-T019 adds four cross-site target selection error exchanges (400/401/403/404).
   // P2-T050 adds ten Space settings/candidate exchanges and a candidate pagination sequence.
   // P7-T010 adds fourteen Organization profile exchanges.
   // P3-T020 adds the 0.72.0 SiteRuntime/entrypoint/slug/resolve exchanges.
   // P3-T026 adds seven restoreSiteEntrypoint exchanges.
   // P3-T027 adds seven releaseSiteEntrypoint exchanges.
-  assert.equal(report.cases, 1334);
+  assert.equal(report.cases, 1339);
   assert.equal(report.sequences, 48);
   assert(report.results.some((r) => r.verdict === "invalid"));
   assert.deepEqual(m, before);

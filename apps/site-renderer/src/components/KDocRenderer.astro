@@ -1,7 +1,6 @@
 ---
 import type {
   PublicationManifest,
-  PublicationReaderLink,
   Bindings,
   KDocNode,
   ReaderSource,
@@ -24,14 +23,11 @@ interface Props {
   manifest: PublicationManifest;
   bindings: Bindings;
   source: ReaderSource;
-  /** Frozen Reader V2 entries keyed by absolute manifest pointer. */
-  links?: Map<string, PublicationReaderLink>;
   /** Absolute pointer root of this body, e.g. `/documents/0/body`. */
   pointerPrefix?: string;
 }
 
 const { nodes, manifest, bindings, source } = Astro.props;
-const links = Astro.props.links ?? source.links ?? new Map();
 const pointerPrefix = Astro.props.pointerPrefix ?? "";
 const mountPrefix = source.mountPrefix ?? "";
 
@@ -87,20 +83,6 @@ const contextFor = (scope: Bindings): KdocRenderContext => ({
       ? {
           href: withMountPrefix(mountPrefix, target.route),
           title: target.title,
-        }
-      : null;
-  },
-  // Reader V2: the renderer path already starts at the manifest pointer root,
-  // so the resolver key is the absolute pointer it hands back.
-  resolveCrossSite(pointer) {
-    const link = links.get(pointer);
-    return link
-      ? {
-          href: withMountPrefix(
-            mountPrefix,
-            `/_docfabric/follow/${link.handle}`,
-          ),
-          runCount: link.runCount,
         }
       : null;
   },

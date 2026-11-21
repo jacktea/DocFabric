@@ -9,10 +9,6 @@ import {
   type TiptapDocument,
 } from "../src/index.ts";
 import { nodeSpecs } from "../src/generated/nodes.ts";
-// The strict per-version readers stay the version gate the V2 contract names;
-// the adapter itself is a V1+V2 reader since P3-T019.
-import validateV1 from "../src/generated/validator.js";
-import validateV2 from "../src/generated/validator-v2.js";
 const { createKDocValidator } =
   await import("../../../scripts/kdoc-validator.mjs");
 const fixtures = new URL("../../kdoc-schema/fixtures/", import.meta.url);
@@ -58,24 +54,11 @@ for (const entry of manifest.entries) {
   test("formal fixture: " + entry.file, () => {
     const input = read(entry.file);
     const original = structuredClone(input);
-    // P3-T019: the adapter reads V1 and V2. The two future-version fixtures
-    // stay invalid to the strict V1 schema (asserted here directly) while the
-    // dual reader accepts them as V2; saving them out is the explicit V1
-    // projection because they carry no cross-site node or mark.
-    const v2Input = input.version === 2;
+    // P3-T032: the adapter speaks only the formal KDoc V1 schema, so future
+    // version fixtures stay invalid at both the adapter and strict layers.
     const forward = kdocToTiptap(input);
-    assert.equal(
-      forward.ok,
-      entry.expect === "valid" || v2Input,
-      JSON.stringify(forward),
-    );
-    if (v2Input) {
-      assert.equal(validateV1(input), false);
-      assert.equal(validateV2(input), true);
-      const backward = get(tiptapToKdoc(forward.value));
-      assert.deepEqual(backward, { ...input, version: 1 });
-      assert.deepEqual(get(kdocToTiptap(backward)), forward.value);
-    } else if (forward.ok) {
+    assert.equal(forward.ok, entry.expect === "valid", JSON.stringify(forward));
+    if (forward.ok) {
       const backward = get(tiptapToKdoc(forward.value));
       assert.deepEqual(backward, input);
       assert.deepEqual(get(kdocToTiptap(backward)), forward.value);
@@ -488,185 +471,4 @@ test("P2-T033: highlight attrs and cell/table border attrs round-trip losslessly
   // KDoc highlight without attrs stays without attrs (no default injection).
   const defaultHighlight = backward.content[0] as any;
   assert.deepEqual(defaultHighlight.content[1].marks, [{ type: "highlight" }]);
-});
-
-test("V2 cross-site bodies round-trip and project to the explicit V1 save", () => {
-  const candidate = JSON.parse(
-    readFileSync(
-      new URL(
-        "../../publication-schema/fixtures/cross-site-v2/candidate.json",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  );
-  for (const source of candidate.sources) {
-    const input = source.body;
-    assert.equal(validateV1(input), false, "V2 must fail the strict V1 reader");
-    assert.equal(validateV2(input), true, "fixture must be valid V2");
-    const forward = get(kdocToTiptap(input));
-    const backward = get(tiptapToKdoc(forward));
-    assert.deepEqual(backward, input);
-    assert.deepEqual(get(kdocToTiptap(backward)), forward);
-  }
-  // Removing every cross-site node and mark yields the explicit V1 projection
-  // the stopped-write deployment may save; no implicit version remains.
-  const strip = (node: any) => {
-    if (Array.isArray(node.marks))
-      node.marks = node.marks.filter(
-        (mark: any) => mark.type !== "crossSiteDocumentLink",
-      );
-    if (Array.isArray(node.content))
-      node.content = node.content
-        .filter((child: any) => child.type !== "crossSiteDocumentRef")
-        .map(strip);
-    return node;
-  };
-  const tip = get(kdocToTiptap(candidate.sources[0].body));
-  const withoutCrossSite = strip(structuredClone(tip));
-  const saved = get(tiptapToKdoc(withoutCrossSite));
-  assert.equal(saved.version, 1);
-  assert.equal(JSON.stringify(saved).includes("crossSite"), false);
-  assert.equal(validateV1(saved), true);
-});
-
-test("V2 semantic occurrence rules and the closed attribute envelope fail closed", () => {
-  const link = (occurrenceId: string, siteId: string, text = "target") => ({
-    type: "text",
-    text,
-    marks: [
-      {
-        type: "crossSiteDocumentLink",
-        attrs: { occurrenceId, siteId, documentId: "doc-1" },
-      },
-    ],
-  });
-  const v2 = (content: unknown[]) => ({
-    schema: "kdoc",
-    version: 2,
-    type: "document",
-    content,
-  });
-  // A run cannot carry both an external link and a cross-site link.
-  rejected(
-    kdocToTiptap(
-      v2([
-        {
-          type: "paragraph",
-          id: "p-1",
-          content: [
-            {
-              type: "text",
-              text: "both",
-              marks: [
-                { type: "link", attrs: { href: "https://example.test" } },
-                {
-                  type: "crossSiteDocumentLink",
-                  attrs: {
-                    occurrenceId: "occ-1",
-                    siteId: "site-1",
-                    documentId: "doc-1",
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      ]),
-    ),
-    "/content/0/content/0/marks/1",
-    "schema",
-  );
-  // One occurrence cannot span two separate ranges.
-  rejected(
-    kdocToTiptap(
-      v2([
-        {
-          type: "paragraph",
-          id: "p-1",
-          content: [
-            link("occ-1", "site-1"),
-            { type: "text", text: " gap " },
-            link("occ-1", "site-1"),
-          ],
-        },
-      ]),
-    ),
-    "/content/0/content/2/marks/0/attrs/occurrenceId",
-    "schema",
-  );
-  // One occurrence cannot silently change its target.
-  rejected(
-    kdocToTiptap(
-      v2([
-        {
-          type: "paragraph",
-          id: "p-1",
-          content: [link("occ-1", "site-1"), link("occ-1", "site-2")],
-        },
-      ]),
-    ),
-    "/content/0/content/1/marks/0/attrs/occurrenceId",
-    "schema",
-  );
-  // The cross-site attrs stay closed: no project, title, URL or route fields.
-  rejected(
-    kdocToTiptap(
-      v2([
-        {
-          type: "paragraph",
-          id: "p-1",
-          content: [
-            {
-              type: "text",
-              text: "x",
-              marks: [
-                {
-                  type: "crossSiteDocumentLink",
-                  attrs: {
-                    occurrenceId: "occ-1",
-                    siteId: "site-1",
-                    documentId: "doc-1",
-                    projectId: "project-1",
-                  },
-                },
-              ],
-            },
-          ],
-        },
-        {
-          type: "crossSiteDocumentRef",
-          id: "ref-1",
-          attrs: { siteId: "site-1", documentId: "doc-1", label: "Label" },
-        },
-      ]),
-    ),
-    "/content/0/content/0/marks/0/attrs/projectId",
-  );
-  // A V1 root cannot carry the cross-site block even when the switch is on.
-  rejected(
-    kdocToTiptap(
-      doc([
-        {
-          type: "crossSiteDocumentRef",
-          id: "ref-1",
-          attrs: { siteId: "site-1", documentId: "doc-1", label: "Label" },
-        },
-      ]),
-    ),
-    "/content/0/type",
-  );
-  // A block reference must keep a non-empty author label.
-  rejected(
-    kdocToTiptap(
-      v2([
-        {
-          type: "crossSiteDocumentRef",
-          id: "ref-1",
-          attrs: { siteId: "site-1", documentId: "doc-1", label: "" },
-        },
-      ]),
-    ),
-    "/content/0/attrs/label",
-  );
 });

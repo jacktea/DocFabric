@@ -118,7 +118,6 @@ test("Admin layout polish: padded RevisionReview Sections, auto-height multi-lin
   }
 
   for (const pickerPath of [
-    "src/components/editor/CrossSiteDocumentTargetPicker.tsx",
     "src/components/editor/DocumentReferencePicker.tsx",
   ]) {
     const pickerSrc = readAdmin(pickerPath);

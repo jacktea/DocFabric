@@ -341,7 +341,6 @@ try {
       DOCFABRIC_CONSOLE_ORIGINS: consoleOrigin,
       DOCFABRIC_SESSION_COOKIE_SECURE: "false",
       DOCFABRIC_INLINE_DOCUMENT_LINKS: "true",
-      DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS: "true",
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -584,13 +583,12 @@ try {
     `PASS: official API seeded real Document ${documentId}, FAQ ${faqId} and Snippet ${snippetId} in PostgreSQL`,
   );
 
-  // The editor write switches are compiled into the console for the author
-  // journeys (official P3-T019 flags); the Core above enables the same checks.
+  // The inline document-link write switch is compiled into the console for the
+  // author journeys; the Core above enables the same check.
   command("pnpm", ["--dir", "apps/admin-web", "build"], {
     env: {
       ...process.env,
       VITE_DOCFABRIC_INLINE_DOCUMENT_LINKS: "true",
-      VITE_DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS: "true",
     },
   });
 

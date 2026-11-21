@@ -198,7 +198,6 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		documentHealth := len(segment) == 3 && segment[0] == "documents" && segment[2] == "health" && r.Method == "GET"
 		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
 		projectDocuments := len(segment) == 3 && segment[0] == "projects" && segment[2] == "documents" && r.Method == "GET"
-		crossSiteTargets := len(segment) == 3 && segment[0] == "projects" && segment[2] == "cross-site-document-targets" && r.Method == "GET"
 		projectAnalytics := len(segment) == 3 && segment[0] == "projects" && segment[2] == "analytics" && r.Method == "GET"
 		projectGovernance := len(segment) == 3 && segment[0] == "projects" && segment[2] == "governance" && r.Method == "GET"
 		spaceDocuments := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "documents" && (r.Method == "GET" || r.Method == "POST")
@@ -229,7 +228,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		assetContent := len(segment) == 5 && segment[0] == "assets" && segment[2] == "versions" && segment[4] == "content" && r.Method == "GET"
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
 		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || projectVersions || spaceSingle || spaceArchive || spaceCollections ||
-			collectionSingle || documentSingle || versionSingle || projectDocuments || crossSiteTargets || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
+			collectionSingle || documentSingle || versionSingle || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
@@ -834,12 +833,6 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitListProjectDocumentsResponse(w)
 			}
-		case crossSiteTargets:
-			result, e := a.ListCrossSiteDocumentTargets(ctx, coreapi.ListCrossSiteDocumentTargetsRequestObject{ProjectId: segment[1]})
-			err = e
-			if err == nil {
-				err = result.VisitListCrossSiteDocumentTargetsResponse(w)
-			}
 		case projectSearch:
 			result, e := a.SearchProject(ctx, coreapi.SearchProjectRequestObject{
 				ProjectId: segment[1],
@@ -1194,9 +1187,6 @@ func (p *projectResponse) VisitGetProjectAnalyticsResponse(w http.ResponseWriter
 	return p.write(w)
 }
 func (p *projectResponse) VisitListProjectDocumentsResponse(w http.ResponseWriter) error {
-	return p.write(w)
-}
-func (p *projectResponse) VisitListCrossSiteDocumentTargetsResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }
 func (p *projectResponse) VisitListSpaceDocumentsResponse(w http.ResponseWriter) error {

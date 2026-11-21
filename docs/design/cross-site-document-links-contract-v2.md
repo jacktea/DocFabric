@@ -1,6 +1,6 @@
 # 跨站点文档引用正式合同 V2（P3-T017）
 
-- 状态：**合同已交付**，2026-11-16。实现依据 [ADR-049 D1–D6](../adr/ADR-049-cross-site-document-links.md#人工决策)。
+- 状态：**Superseded by [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md)**（2026-11-21）。本文仅作历史归档；KDoc V2 / Reader V2 / FAQ V2 / candidate V2 / handoff V1 已退役，不再作为实现依据。
 - 范围：正式 KDoc／Publication／FAQ payload／OpenAPI 形状、内部冻结绑定、读者投影、版本与静态部署兼容。运行时解析、域名接入、作者入口、历史迁移与部署不属于本项。
 - 写入：**默认关闭**。本项只交付读取兼容和严格拒绝；写开关与作者交互由 [P3-T019](../issues/phase-3/P3-T019.md) 在隔离环境开启。
 

@@ -1,6 +1,6 @@
 # ADR-049 — 同 Project 跨站点文档引用
 
-- 状态：**Accepted**，2026-11-16。设计决定已获确认，正式合同由 P3-T017 交付。
+- 状态：**Superseded by [ADR-055](ADR-055-author-centric-document-links-and-excerpts.md)**（2026-11-21）。本文与 P3-T016～T019 的交付仅作历史归档；跨站点语法、入口、follow/arrive、handoff 与三张表已按 ADR-055 退役，不再是实现依据。
 - 决策入口：[D1–D6](#人工决策)。六项均按推荐方案确认。
 - 依据：[文档链接 Spec](../design/document-links-spec.md)、[冻结决定](../design/decisions.md#2026-10-17-人工评审确认与设计基线冻结approved)、[站内发布验收](../issues/evidence/P3-T015.md)、[行内引用合同](ADR-048-inline-document-links.md)。
 

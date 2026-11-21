@@ -56,6 +56,7 @@
     "0052_site_runtimes_and_entrypoints.sql",
     "0053_site_entrypoint_restore.sql",
     "0054_site_entrypoint_release.sql",
-    "0055_site_default_address_derivation.sql"
+    "0055_site_default_address_derivation.sql",
+    "0056_retire_cross_site.sql"
   ]
 }

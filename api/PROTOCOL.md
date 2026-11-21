@@ -1,5 +1,15 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T032 — 链接与摘录合同收口（0.76.0）
+
+See [ADR-055](../docs/adr/ADR-055-author-centric-document-links-and-excerpts.md) and [实施计划](../docs/plans/document-links-excerpts-plan.md). OpenAPI `0.76.0`（189 操作 / 599 contract cases / 1339 protocol entries）retires the explicit cross-site author model:
+
+- 删除 `GET /projects/{projectId}/cross-site-document-targets`、`listCrossSiteDocumentTargets`、`KDocV2`、`EditorialKDoc` 联合、`CrossSiteNavigation` / `CrossSiteNavigationArrival` planned path items、跨站点诊断/handoff/来源 schema 与 `PublicationReaderLink`。
+- `EditorialKDoc` 回归 `KDoc` V1；`documentRef` 语义要求非空 `blockId`（结构 Schema 兼容存量仍允许缺省）。
+- 构建告警枚举删除 `cross_site_text_only`，新增 `document_link_text_only`、`anchor_missing`、`excerpt_outside_sources`、`excerpt_scope_restricted`、`excerpt_unavailable`、`excerpt_binding_unsupported`、`excerpt_audience_risk`（语义实现归 P3-T033）。
+- `PublicSitePublication.manifest` 可为 V1 或 V2；V2 顶层 `excerpts[]` 形状见 `PublicationExcerpt` / `PublicationExcerptTarget`。`links` 字段与跨站点入口投影删除。
+- `DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` / `VITE_DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS` 删除；`DOCFABRIC_INLINE_DOCUMENT_LINKS` 保留。迁移 `0056` 删除 `publication_cross_site_candidates`、`cross_site_handoffs`、`cross_site_target_snapshots`（127 表 / 56 迁移）。
+
 ## P3-T030 — 平台默认地址派生语义（0.75.0）
 
 See [ADR-053 增补](../docs/adr/ADR-053-unified-site-runtime-and-entrypoints.md#addendum-2026-11-20--站点-slug-与默认托管地址-11-派生p3-e08-规划) and [实施计划](../docs/plans/site-slug-derived-address-plan.md)。OpenAPI `0.75.0`（190 操作）把 `managed_default` 入口收敛为 `sites.slug` 的派生投影；`custom_domain`/`external` 的三态生命周期、验证底线与防接管规则完全不变：

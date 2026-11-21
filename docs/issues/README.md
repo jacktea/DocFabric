@@ -25,7 +25,7 @@ Created: 2026-10-17
 | [Phase 0](phase-0/README.md) | 21/21 Done + P0-EXIT | execution |
 | [Phase 1](phase-1/README.md) | 12/12 Done + P1-EXIT | 详细规格 |
 | [Phase 2](phase-2/README.md) | 原批 15/15 + post-gate 批次 P2-E05～E17 全部 Done | outline（批次为 execution） |
-| [Phase 3](phase-3/README.md) | 14/14 + 跨站点批次 P3-E04 Done | outline（批次为 execution） |
+| [Phase 3](phase-3/README.md) | 14/14 + P3-E04～E08 Done；P3-E09 执行中（`P3-T032` Done，T033～T036 Planned / 未分配） | outline（批次为 execution） |
 | [Phase 4](phase-4/README.md) | 9/9 Done + P4-EXIT | outline（后三项 execution） |
 | [Phase 5](phase-5/README.md) | 5/5 Done + P5-EXIT | outline（后为 execution） |
 | [Phase 6](phase-6/README.md) | 7/7 Done + P6-EXIT | execution |

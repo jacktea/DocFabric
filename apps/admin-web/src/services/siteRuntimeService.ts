@@ -523,7 +523,9 @@ export const MANAGED_RENDERER_ENV = [
 /* Offline fixture/demo service                                               */
 /* ------------------------------------------------------------------------- */
 
-const FIXTURE_RUNTIMES: SiteRuntime[] = [
+/** Shared offline runtime rows: the runtime console, the slug preview and the
+ * entrypoint fixture all read the same deployment shape in `?demo=fixture`. */
+export const FIXTURE_SITE_RUNTIMES: SiteRuntime[] = [
   {
     runtimeId: "rt-fixture-default",
     organizationId: "org-1",
@@ -583,7 +585,7 @@ export class FixtureSiteRuntimeService implements SiteRuntimeService {
     this.organizationId = options.organizationId ?? "org-1";
     this.readOnly = options.readOnly ?? false;
     this.rows = new Map(
-      (options.runtimes ?? FIXTURE_RUNTIMES).map((runtime) => [
+      (options.runtimes ?? FIXTURE_SITE_RUNTIMES).map((runtime) => [
         runtime.runtimeId,
         { runtime: structuredClone(runtime), version: 1 },
       ]),

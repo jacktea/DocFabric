@@ -1,5 +1,5 @@
 {
-  "inputVersion": "0.75.0",
+  "inputVersion": "0.76.0",
   "openapi": "3.1.0",
   "generators": {
     "go": "github.com/oapi-codegen/oapi-codegen/v2@v2.8.0",
@@ -8,14 +8,10 @@
   },
   "transformation": "KDoc $defs relocation to KDoc_* components; clear standalone $id in derived view; assertions retained; no contract edits",
   "inputs": {
-    "packages/kdoc-schema/schema-v2.json": "912fb1bd9eda715a8327c15e17709ef00aea23558783211605d51889ad1264ee",
     "packages/publication-schema/schema.json": "6a5f6feb4e0fd0c177922409756654f1317c271b2a2d8f9a62544b7e64746db5",
+    "packages/publication-schema/schema-v2.json": "75ec65679ad58307806552eb15c7ab7befe1ad1afd56de1e29f957fd6c4a2556",
     "packages/publication-schema/faq-payload.schema.json": "5009955cd22b73a0bd7748a95c774504af93ad006a76809c612fb6bc8d9acb12",
-    "packages/publication-schema/reader-v2.schema.json": "5c874d85fe269567b3eb4c496fc74ba6f6a81c256d284612d73dea3759b3e6db",
-    "packages/publication-schema/faq-payload-v2.schema.json": "c4a156e128585c122fa2b08b7afc1b9b4da2927f74a1f7e4d6b922d66e105ec3",
-    "packages/publication-schema/candidate-v2.schema.json": "5871658266c673ba2f57e2b520e3943e22b596515bc6dcd36d34176c258ac9b8",
-    "packages/publication-schema/handoff-v1.schema.json": "c1104c5e6d4ae9171a8c1b6f03536dcccbdc778183ca41d64939f3191dac15f0",
-    "api/openapi.yaml": "ff2e3ffb33468e1dc4f38cf230b9d7a6ed98d319a7ca3e9a02a5203ad0c9edbd",
+    "api/openapi.yaml": "2fd57668a5ed0c7c20197b4554473349aef91f50f654aae92cad5553fbe8989c",
     "packages/kdoc-schema/schema.json": "21c86e84826d2a135c4d220d7865961ff60ab91f92f7162eae6191dc5b08025f",
     "tools/codegen/go-server.yaml": "37bf532154eb5cfa7d5efb541996df9dcbc6e503184f8436b6dfed84d85fa425",
     "tools/codegen/go.mod": "fb4eef4dee831150b83f953002e6f5e687f446b8d8e530f5522e66dbb69a0ac8",
@@ -23,6 +19,6 @@
     "package.json": "b260cec9de867c5f3c3b88c8b02bce15324d59d3fa97a8f2d88e973480d294dd",
     "packages/core-client/package.json": "6d767ef7f0db419ad05b963c1c74cc86a5613a04260c22aaf4f6f1d34a510961",
     "pnpm-lock.yaml": "69a66d5992b0586e93fd21cc54095a89d83fb3674f911f2552d8e9ebd94616d1",
-    "scripts/api-codegen.mjs": "81b7e7d02aa49ad3f4f3d70ed4ee554da238ba9861f102e0c054a99a4e889e4d"
+    "scripts/api-codegen.mjs": "e416b40a08cb790639b8f49d03d06bf4a1d6f8cf9043a929bddbb45eb0e06f00"
   }
 }

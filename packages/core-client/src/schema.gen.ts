@@ -2622,26 +2622,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/projects/{projectId}/cross-site-document-targets": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Select jointly readable Site and Document targets
-     * @description P3-T019 (ADR-049 D1/D2). Filter by Project, effective Site and Document read access, and the optional consuming Site exclusion before counting or paginating. Cursor is bound to the caller, Project, query, locale, exclusion and current permission generation. Hidden, foreign and missing targets are indistinguishable. `published` is an availability hint for the requested locale and grants no read or publication permission; draft targets remain selectable.
-     */
-    get: operations["listCrossSiteDocumentTargets"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/organizations/{organizationId}/site-runtimes": {
     parameters: {
       query?: never;
@@ -2927,60 +2907,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /** @description 256-bit random opaque handle or handoff. Never reflects IDs, routes, claims or credentials. */
-    CrossSiteOpaqueToken: string;
-    CrossSiteDocumentTargetChoice: {
-      siteId: components["schemas"]["Id"];
-      siteName: components["schemas"]["Name"];
-      documentId: components["schemas"]["Id"];
-      documentTitle: components["schemas"]["Name"];
-      spaceId: components["schemas"]["Id"];
-      spaceName: components["schemas"]["Name"];
-      /** @description Availability hint for the requested locale. It grants no read or publication permission. */
-      published: boolean;
-    };
-    CrossSiteDocumentTargetPage: {
-      items: components["schemas"]["CrossSiteDocumentTargetChoice"][];
-      nextCursor: components["schemas"]["CursorToken"] | null;
-    };
-    CrossSiteDiagnosticSource: {
-      /** @enum {string} */
-      kind: "document" | "faq" | "snippet";
-      id: components["schemas"]["Id"];
-      revision: components["schemas"]["RevisionNumber"];
-      requestLocale: components["schemas"]["Locale"];
-      sourceBlockId: components["schemas"]["Id"];
-      occurrenceId?: components["schemas"]["Id"];
-      pointer: string;
-    };
-    /** @description Return the masked variant for missing, hidden and out-of-project targets. Detailed reasons require effective read access to both the target Site and Document, in addition to authorized source diagnostic access. */
-    CrossSiteDiagnostic:
-      | components["schemas"]["CrossSiteMaskedDiagnostic"]
-      | components["schemas"]["CrossSiteVisibleDiagnostic"];
-    CrossSiteMaskedDiagnostic: {
-      source: components["schemas"]["CrossSiteDiagnosticSource"];
-      /** @enum {string} */
-      code: "unavailable";
-    };
-    CrossSiteVisibleDiagnostic: {
-      source: components["schemas"]["CrossSiteDiagnosticSource"];
-      /** @enum {string} */
-      code:
-        | "same_site"
-        | "incompatible_access"
-        | "locale_unavailable"
-        | "anchor_unavailable"
-        | "entry_unavailable"
-        | "target_unpublished"
-        | "target_stopped"
-        | "entrypoint_unavailable";
-    };
-    CrossSiteNavigationProblem: {
-      /** @enum {string} */
-      code:
-        "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "SERVICE_UNAVAILABLE";
-      traceId: string;
-    };
     PublicationRollback: {
       rollbackId: components["schemas"]["Id"];
       siteId: components["schemas"]["Id"];
@@ -3249,7 +3175,13 @@ export interface components {
         | "locale_fallback"
         | "archived_sources"
         | "navigation_dropped"
-        | "cross_site_text_only"
+        | "document_link_text_only"
+        | "anchor_missing"
+        | "excerpt_outside_sources"
+        | "excerpt_scope_restricted"
+        | "excerpt_unavailable"
+        | "excerpt_binding_unsupported"
+        | "excerpt_audience_risk"
       )[];
       error:
         | (
@@ -3812,22 +3744,8 @@ export interface components {
       type: "document";
       content: components["schemas"]["KDoc_block"][];
     };
-    /**
-     * KDoc V2
-     * @description Editorial KDoc with explicit cross-site document references. The closed V1 language is retained; cross-site writes are disabled.
-     */
-    KDocV2: {
-      /** @constant */
-      schema: "kdoc";
-      /** @constant */
-      version: 2;
-      /** @constant */
-      type: "document";
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    /** @description Editorial body language for Document, FAQ and Snippet working copies and revisions: KDoc V1 or the cross-site V2 language. V2 carries only editorial identity (siteId/documentId/optional blockId plus author text); routing, authorization and target details never appear here. */
-    EditorialKDoc:
-      components["schemas"]["KDoc"] | components["schemas"]["KDocV2"];
+    /** @description Editorial body language for Document, FAQ and Snippet working copies and revisions. Since P3-T032 it is exactly KDoc V1; cross-site V2 syntax was retired and no Site identity is stored in the body. */
+    EditorialKDoc: components["schemas"]["KDoc"];
     /** @description Server current mutable value. workingCopyVersion is an opaque concurrency basis, not a content Revision or approval number. approvedRevision is the exact comparison basis for this Document/Locale (nullable); the server returns current context after each successful save. ETag is the quoted workingCopyVersion; any representation/context change rotates it. Same approval does not imply unchanged WorkingCopy. */
     WorkingCopy: {
       documentId: components["schemas"]["Id"];
@@ -4857,21 +4775,33 @@ export interface components {
       items: components["schemas"]["PublicationSnapshot"][];
       nextCursor: string | null;
     };
-    /** @description Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contract remains its only formal shape. effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). links is the Reader V2 opaque entry projection: it is absent for a V1 snapshot and otherwise contains only author-positioned 64-hex handles with no target identity or route. */
+    /** @description Anonymous reader envelope of the exact activation head. The manifest is carried verbatim; the frozen packages/publication-schema contracts remain its only formal shape (V1 for historical snapshots, V2 for new snapshots with excerpts). effectiveTheme is the publication row's full eight-token theme (the manifest theme subset alone cannot rebuild it). */
     PublicSitePublication: {
       siteId: components["schemas"]["Id"];
       publicationId: components["schemas"]["Id"];
       buildId: components["schemas"]["Id"];
-      /** @description Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. Cross-site syntax is already projected to author text by the frozen Reader V2 artifact. */
+      /** @description Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. V2 adds top-level excerpts frozen from documentRef targets. */
       manifest: Record<string, never>;
       effectiveTheme: components["schemas"]["ThemeTokenSet"];
-      links?: components["schemas"]["PublicationReaderLink"][];
     };
-    /** @description Opaque cross-site navigation entry in a projected Reader manifest. pointer addresses a text run or block reference inside one manifest entry; handle is 32 random bytes as 64 lowercase hex and never encodes a Site, Document, Revision, route, claim or credential. */
-    PublicationReaderLink: {
-      pointer: string;
-      runCount?: number;
-      handle: components["schemas"]["CrossSiteOpaqueToken"];
+    /** @description Exact approved target block frozen into a Publication V2 excerpt. Presentational only, with no route or access claim. */
+    PublicationExcerptTarget: {
+      documentId: components["schemas"]["Id"];
+      revision: components["schemas"]["RevisionNumber"];
+      locale: {
+        target: components["schemas"]["Locale"];
+        actual: components["schemas"]["Locale"];
+        fallback: boolean;
+      };
+      title: string;
+      blockId: components["schemas"]["Id"];
+      content: Record<string, never>[];
+    };
+    /** @description One top-level Publication V2 excerpt keyed by the source documentRef block. available false carries no target identity, title, revision or hidden count. */
+    PublicationExcerpt: {
+      sourceBlockId: components["schemas"]["Id"];
+      available: boolean;
+      target?: components["schemas"]["PublicationExcerptTarget"];
     };
     /** @description One manifest-pinned resource of the activation head artifact, served anonymously with its verified digest; readers decode content and re-check sha256 before use. */
     PublicationResourceContent: {
@@ -6786,422 +6716,6 @@ export interface components {
         fontSize?: number;
       };
     };
-    /** @description Opaque ID; preserve on edits and conversions. Whole-document uniqueness and cross-save stability require semantic validation. */
-    KDocV2_id: string;
-    KDocV2_block:
-      | components["schemas"]["KDocV2_heading"]
-      | components["schemas"]["KDocV2_paragraph"]
-      | components["schemas"]["KDocV2_blockquote"]
-      | components["schemas"]["KDocV2_codeBlock"]
-      | components["schemas"]["KDocV2_divider"]
-      | components["schemas"]["KDocV2_bulletList"]
-      | components["schemas"]["KDocV2_orderedList"]
-      | components["schemas"]["KDocV2_taskList"]
-      | components["schemas"]["KDocV2_image"]
-      | components["schemas"]["KDocV2_attachment"]
-      | components["schemas"]["KDocV2_table"]
-      | components["schemas"]["KDocV2_callout"]
-      | components["schemas"]["KDocV2_steps"]
-      | components["schemas"]["KDocV2_tabs"]
-      | components["schemas"]["KDocV2_details"]
-      | components["schemas"]["KDocV2_snippetRef"]
-      | components["schemas"]["KDocV2_documentRef"]
-      | components["schemas"]["KDocV2_apiRef"]
-      | components["schemas"]["KDocV2_embed"]
-      | components["schemas"]["KDocV2_crossSiteDocumentRef"];
-    KDocV2_inline:
-      | components["schemas"]["KDocV2_text"]
-      | components["schemas"]["KDocV2_hardBreak"]
-      | components["schemas"]["KDocV2_mention"];
-    KDocV2_heading: {
-      /** @constant */
-      type: "heading";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        level: number;
-        /** @enum {unknown} */
-        align?: "left" | "center" | "right" | "justify";
-        indent?: number;
-      };
-      content: components["schemas"]["KDocV2_inline"][];
-    };
-    KDocV2_paragraph: {
-      /** @constant */
-      type: "paragraph";
-      id: components["schemas"]["KDocV2_id"];
-      attrs?: {
-        /** @enum {unknown} */
-        align?: "left" | "center" | "right" | "justify";
-        indent?: number;
-      };
-      content: components["schemas"]["KDocV2_inline"][];
-    };
-    KDocV2_blockquote: {
-      /** @constant */
-      type: "blockquote";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_codeBlock: {
-      /** @constant */
-      type: "codeBlock";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        language?: string;
-      };
-      content: components["schemas"]["KDocV2_codeText"][];
-    };
-    KDocV2_codeText: {
-      /** @constant */
-      type: "text";
-      text: string;
-    };
-    KDocV2_divider: {
-      /** @constant */
-      type: "divider";
-      id: components["schemas"]["KDocV2_id"];
-    };
-    KDocV2_bulletList: {
-      /** @constant */
-      type: "bulletList";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_listItem"][];
-    };
-    KDocV2_orderedList: {
-      /** @constant */
-      type: "orderedList";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        start: number;
-      };
-      content: components["schemas"]["KDocV2_listItem"][];
-    };
-    KDocV2_listItem: {
-      /** @constant */
-      type: "listItem";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_taskList: {
-      /** @constant */
-      type: "taskList";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_taskItem"][];
-    };
-    KDocV2_taskItem: {
-      /** @constant */
-      type: "taskItem";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        checked: boolean;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_image: {
-      /** @constant */
-      type: "image";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        assetId: components["schemas"]["KDocV2_id"];
-        altText?: string;
-        /** @description Display width in whole CSS px (1..2000); presentation-only. */
-        width?: number;
-        /** @description Display height in whole CSS px (1..2000); presentation-only. */
-        height?: number;
-        /**
-         * @description Horizontal placement inside the image block; absent means left.
-         * @enum {unknown}
-         */
-        align?: "left" | "center" | "right";
-      };
-    };
-    KDocV2_attachment: {
-      /** @constant */
-      type: "attachment";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        assetId: components["schemas"]["KDocV2_id"];
-      };
-    };
-    KDocV2_table: {
-      /** @constant */
-      type: "table";
-      id: components["schemas"]["KDocV2_id"];
-      attrs?: {
-        /**
-         * @description Outer table frame style; omitted means the renderer default.
-         * @enum {unknown}
-         */
-        borderStyle?: "none" | "solid" | "dashed" | "dotted";
-        /** @description Outer table frame width in whole CSS px. */
-        borderWidth?: number;
-        /** @description Outer table frame color as 6-digit hex. */
-        borderColor?: string;
-        /** @description Outer table frame opacity percentage; omitted means 100. */
-        borderOpacity?: number;
-      };
-      content: components["schemas"]["KDocV2_tableRow"][];
-    };
-    KDocV2_tableRow: {
-      /** @constant */
-      type: "tableRow";
-      id: components["schemas"]["KDocV2_id"];
-      content: (
-        | components["schemas"]["KDocV2_tableCell"]
-        | components["schemas"]["KDocV2_tableHeader"]
-      )[];
-    };
-    KDocV2_tableCell: {
-      /** @constant */
-      type: "tableCell";
-      id: components["schemas"]["KDocV2_id"];
-      attrs?: {
-        /** @description Number of grid columns the cell spans (merge width). */
-        colspan?: number;
-        /** @description Number of grid rows the cell spans (merge height). */
-        rowspan?: number;
-        /** @description Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries). */
-        colwidth?: number[];
-        /** @description Cell background color as 6-digit hex. */
-        backgroundColor?: string;
-        /** @description Cell background opacity percentage; omitted means 100. */
-        backgroundOpacity?: number;
-        /**
-         * @description Cell border style on all four sides; omitted means the renderer default.
-         * @enum {unknown}
-         */
-        borderStyle?: "none" | "solid" | "dashed" | "dotted";
-        /** @description Cell border width in whole CSS px on all four sides. */
-        borderWidth?: number;
-        /** @description Cell border color as 6-digit hex. */
-        borderColor?: string;
-        /** @description Cell border opacity percentage; omitted means 100. */
-        borderOpacity?: number;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_tableHeader: {
-      /** @constant */
-      type: "tableHeader";
-      id: components["schemas"]["KDocV2_id"];
-      attrs?: {
-        /** @description Number of grid columns the cell spans (merge width). */
-        colspan?: number;
-        /** @description Number of grid rows the cell spans (merge height). */
-        rowspan?: number;
-        /** @description Display width in whole CSS px for each column the cell spans, one resolved entry per spanned column (no null entries). */
-        colwidth?: number[];
-        /** @description Cell background color as 6-digit hex. */
-        backgroundColor?: string;
-        /** @description Cell background opacity percentage; omitted means 100. */
-        backgroundOpacity?: number;
-        /**
-         * @description Cell border style on all four sides; omitted means the renderer default.
-         * @enum {unknown}
-         */
-        borderStyle?: "none" | "solid" | "dashed" | "dotted";
-        /** @description Cell border width in whole CSS px on all four sides. */
-        borderWidth?: number;
-        /** @description Cell border color as 6-digit hex. */
-        borderColor?: string;
-        /** @description Cell border opacity percentage; omitted means 100. */
-        borderOpacity?: number;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_callout: {
-      /** @constant */
-      type: "callout";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        /** @enum {unknown} */
-        kind: "info" | "tip" | "warning" | "danger";
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_steps: {
-      /** @constant */
-      type: "steps";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_step"][];
-    };
-    KDocV2_step: {
-      /** @constant */
-      type: "step";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_tabs: {
-      /** @constant */
-      type: "tabs";
-      id: components["schemas"]["KDocV2_id"];
-      content: components["schemas"]["KDocV2_tab"][];
-    };
-    KDocV2_tab: {
-      /** @constant */
-      type: "tab";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        label: string;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_details: {
-      /** @constant */
-      type: "details";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        summary: string;
-      };
-      content: components["schemas"]["KDocV2_block"][];
-    };
-    KDocV2_snippetRef: {
-      /** @constant */
-      type: "snippetRef";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        snippetId: components["schemas"]["KDocV2_id"];
-        /** @description Exact revision number; approved state and ownership must be checked by the service. */
-        revision: number;
-      };
-    };
-    KDocV2_documentRef: {
-      /** @constant */
-      type: "documentRef";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        documentId: components["schemas"]["KDocV2_id"];
-        blockId?: components["schemas"]["KDocV2_id"];
-      };
-    };
-    KDocV2_apiRef: {
-      /** @constant */
-      type: "apiRef";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        apiDefinitionId: components["schemas"]["KDocV2_id"];
-        operationId?: string;
-      };
-    };
-    KDocV2_embed: {
-      /** @constant */
-      type: "embed";
-      id: components["schemas"]["KDocV2_id"];
-      attrs:
-        | {
-            /** @constant */
-            provider: "youtube";
-            resourceId: string;
-          }
-        | {
-            /** @constant */
-            provider: "vimeo";
-            resourceId: string;
-          };
-    };
-    KDocV2_text: {
-      /** @constant */
-      type: "text";
-      text: string;
-      marks?: components["schemas"]["KDocV2_mark"][];
-    };
-    KDocV2_hardBreak: {
-      /** @constant */
-      type: "hardBreak";
-    };
-    KDocV2_mention: {
-      /** @constant */
-      type: "mention";
-      attrs: {
-        userId: components["schemas"]["KDocV2_id"];
-      };
-    };
-    KDocV2_mark:
-      | components["schemas"]["KDocV2_bold"]
-      | components["schemas"]["KDocV2_italic"]
-      | components["schemas"]["KDocV2_underline"]
-      | components["schemas"]["KDocV2_strike"]
-      | components["schemas"]["KDocV2_code"]
-      | components["schemas"]["KDocV2_highlight"]
-      | components["schemas"]["KDocV2_link"]
-      | components["schemas"]["KDocV2_documentLink"]
-      | components["schemas"]["KDocV2_textStyle"]
-      | components["schemas"]["KDocV2_crossSiteDocumentLink"];
-    KDocV2_documentLink: {
-      /** @constant */
-      type: "documentLink";
-      attrs: {
-        occurrenceId: components["schemas"]["KDocV2_id"];
-        documentId: components["schemas"]["KDocV2_id"];
-        blockId?: components["schemas"]["KDocV2_id"];
-      };
-    };
-    KDocV2_bold: {
-      /** @constant */
-      type: "bold";
-    };
-    KDocV2_italic: {
-      /** @constant */
-      type: "italic";
-    };
-    KDocV2_underline: {
-      /** @constant */
-      type: "underline";
-    };
-    KDocV2_strike: {
-      /** @constant */
-      type: "strike";
-    };
-    KDocV2_code: {
-      /** @constant */
-      type: "code";
-    };
-    KDocV2_highlight: {
-      /** @constant */
-      type: "highlight";
-      attrs?: {
-        /** @description Text highlight background color as 6-digit hex; omitted means the reader default. */
-        color?: string;
-        /** @description Text highlight background opacity percentage; omitted means 100. */
-        opacity?: number;
-      };
-    };
-    KDocV2_link: {
-      /** @constant */
-      type: "link";
-      attrs: {
-        href: string;
-      };
-    };
-    KDocV2_textStyle: {
-      /** @constant */
-      type: "textStyle";
-      attrs: {
-        color?: string;
-        fontSize?: number;
-      };
-    };
-    KDocV2_crossSiteDocumentRef: {
-      /** @constant */
-      type: "crossSiteDocumentRef";
-      id: components["schemas"]["KDocV2_id"];
-      attrs: {
-        documentId: components["schemas"]["KDocV2_id"];
-        blockId?: components["schemas"]["KDocV2_id"];
-        siteId: components["schemas"]["KDocV2_id"];
-        label: string;
-      };
-    };
-    KDocV2_crossSiteDocumentLink: {
-      /** @constant */
-      type: "crossSiteDocumentLink";
-      attrs: {
-        occurrenceId: components["schemas"]["KDocV2_id"];
-        documentId: components["schemas"]["KDocV2_id"];
-        blockId?: components["schemas"]["KDocV2_id"];
-        siteId: components["schemas"]["KDocV2_id"];
-      };
-    };
   };
   responses: {
     /** @description Organization profile and its current representation validator */
@@ -7213,17 +6727,6 @@ export interface components {
       };
       content: {
         "application/json": components["schemas"]["OrganizationProfile"];
-      };
-    };
-    /** @description Generic failure carrying source-side trace correlation only */
-    CrossSiteNavigationFailure: {
-      headers: {
-        "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-        "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
-        [name: string]: unknown;
-      };
-      content: {
-        "application/problem+json": components["schemas"]["CrossSiteNavigationProblem"];
       };
     };
     /** @description Cleanup status and candidate page. During scanning the candidate page is empty. */
@@ -7572,8 +7075,6 @@ export interface components {
   };
   requestBodies: never;
   headers: {
-    CrossSiteNavigationCache: "no-store";
-    CrossSiteNavigationReferrer: "no-referrer";
     /** @description Never cache authorized content, errors or replay results */
     CacheControl: "no-store";
     /** @description Required on tagged success responses. Strong, opaque, representation-specific; draft ETag quotes workingCopyVersion exactly. */
@@ -7587,48 +7088,7 @@ export interface components {
     /** @description Seconds the client should wait before retrying a throttled login */
     RetryAfter: string;
   };
-  pathItems: {
-    CrossSiteNavigation: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      /**
-       * Follow a handle at a verified source entrypoint
-       * @description Planned for P3-T018. Host and managed prefix establish the source Site. Authorize the current serving source Active before handle lookup, then check the current target Active and its access mode. Location is the verified target entrypoint plus a single opaque handoff. The redirect contains no source credentials, preview tokens, target title, content route, arbitrary return URL or client-supplied target.
-       */
-      get: operations["followCrossSiteDocumentLink"];
-      put?: never;
-      post?: never;
-      delete?: never;
-      options?: never;
-      head?: never;
-      patch?: never;
-      trace?: never;
-    };
-    CrossSiteNavigationArrival: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      /**
-       * Recheck and serve the exact target at a verified entrypoint
-       * @description Planned for P3-T018. The target Host and managed prefix are server-bound. Recheck the current source binding, source authorization and current target Active. Restricted targets independently require their own Reader session. A login continuation is local and server-bound. After checks, consume the handoff atomically and serve the verified target artifact, never a mutable slug alone.
-       */
-      get: operations["redeemCrossSiteDocumentHandoff"];
-      put?: never;
-      post?: never;
-      delete?: never;
-      options?: never;
-      head?: never;
-      patch?: never;
-      trace?: never;
-    };
-  };
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
@@ -13968,40 +13428,6 @@ export interface operations {
       422: components["responses"]["Invalid"];
     };
   };
-  listCrossSiteDocumentTargets: {
-    parameters: {
-      query: {
-        locale: components["schemas"]["Locale"];
-        query?: string;
-        consumingSiteId?: components["schemas"]["Id"];
-        /** @description Opaque snapshot continuation; bound to principal, scope, filters, limit and permissions. Invalid/expired cursor is 400. */
-        cursor?: components["parameters"]["Cursor"];
-        limit?: components["parameters"]["Limit"];
-      };
-      header?: never;
-      path: {
-        projectId: components["schemas"]["Id"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Visible choices only */
-      200: {
-        headers: {
-          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CrossSiteDocumentTargetPage"];
-        };
-      };
-      400: components["responses"]["BadRequest"];
-      401: components["responses"]["Unauthenticated"];
-      403: components["responses"]["Forbidden"];
-      404: components["responses"]["NotFound"];
-    };
-  };
   listOrganizationSiteRuntimes: {
     parameters: {
       query?: never;
@@ -14503,71 +13929,6 @@ export interface operations {
       401: components["responses"]["RendererUnauthenticated"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["Invalid"];
-    };
-  };
-  followCrossSiteDocumentLink: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        handle: components["schemas"]["CrossSiteOpaqueToken"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Continue at the verified target entrypoint */
-      303: {
-        headers: {
-          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
-          Location: string;
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["CrossSiteNavigationFailure"];
-      403: components["responses"]["CrossSiteNavigationFailure"];
-      404: components["responses"]["CrossSiteNavigationFailure"];
-      503: components["responses"]["CrossSiteNavigationFailure"];
-    };
-  };
-  redeemCrossSiteDocumentHandoff: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        ticket: components["schemas"]["CrossSiteOpaqueToken"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Authorized exact target content */
-      200: {
-        headers: {
-          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
-          [name: string]: unknown;
-        };
-        content: {
-          "text/html": string;
-        };
-      };
-      /** @description Optional same-entrypoint login, with a server-bound continuation */
-      303: {
-        headers: {
-          "Cache-Control": components["headers"]["CrossSiteNavigationCache"];
-          "Referrer-Policy": components["headers"]["CrossSiteNavigationReferrer"];
-          Location: string;
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["CrossSiteNavigationFailure"];
-      403: components["responses"]["CrossSiteNavigationFailure"];
-      404: components["responses"]["CrossSiteNavigationFailure"];
-      503: components["responses"]["CrossSiteNavigationFailure"];
     };
   };
 }

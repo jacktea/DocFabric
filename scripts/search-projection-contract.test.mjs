@@ -363,7 +363,9 @@ test("the isolation manifest keeps two physically separate projections", () => {
   // P2-T039 adds the asset_folder source kind and its four mutations.
   // P8-T001 adds the document-governance-update operation.
   assert.equal(report.coreKinds, 42);
-  assert.equal(report.coreOperations, 65);
+  // Derived from the frozen event schema; P3-T030's site-default-runtime-set /
+  // site-runtime-update additions bring the current vocabulary to 69.
+  assert.equal(report.coreOperations, 69);
 });
 
 test("browser-side code never reaches the index directly", () => {
@@ -422,7 +424,7 @@ test("the contract check is idempotent and keeps the frozen counts", () => {
   const second = checkSearchProjectionContract();
   assert.deepEqual(first, second);
   assert.equal(first.coreKinds, 42);
-  assert.equal(first.coreOperations, 65);
+  assert.equal(first.coreOperations, 69);
   // 42 entries since P6-T007: the frozen 29 plus twelve API definition cases.
   assert.deepEqual(first.matrix, { entries: 42, admin: 22, reader: 20 });
   // The Core event vocabulary is read from the frozen event contract.
