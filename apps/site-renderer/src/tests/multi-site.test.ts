@@ -619,7 +619,6 @@ test("materialized Public source carries the immutable /_pub prefix", () => {
     buildId: "bld_1",
     manifest: manifestFor("site_1", "pub_1"),
     effectiveTheme: THEME,
-    links: [],
     payloads: new Map<string, Buffer>(),
     resources: new Map<string, { sha256: string; mediaType: string }>(),
     directory: "/tmp/unused",

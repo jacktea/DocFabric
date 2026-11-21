@@ -68,7 +68,7 @@ Astro 读者端站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0-T017.
 - Restricted 站点绝不进入公共缓存：逐请求透传读者凭证、响应固定
   `Cache-Control: no-store, private` 与 `Vary: Cookie, Authorization`。
 - 全站链接（首页、导航树、面包屑、上下篇、语言切换、搜索表单、FAQ/API 索引、
-  资源路径与跨站链接）统一经 `withMountPrefix` 拼接；历史非 `/`
+  资源路径与站内路由）统一经 `withMountPrefix` 拼接；历史非 `/`
   `SiteDraft.basePath` 快照在路由匹配层兼容，不改写快照数据。
 
 ## P3-T022 同源网关与受限登录（已交付）
@@ -80,9 +80,8 @@ Astro 读者端站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0-T017.
   Search；公开站点忽略读者凭证，受限站点透传 `Cookie`/`Authorization`；
 - `POST {mountPrefix}/_gateway/analytics/page-views`、`GET|POST
 {mountPrefix}/_gateway/analytics/feedback` → 代理 PV 与反馈，始终 `no-store`；
-- `GET {mountPrefix}/_docfabric/follow|arrive/{token}` → 保留原始 `Host`、完整
-  路径与本域凭证转发 Core 根路由，303/200 与 `Referrer-Policy: no-referrer`
-  原样返回，单次消费；
+- 跨站 `_docfabric/follow|arrive` 已按 ADR-055 §8 退役，任何此类路径都是普通
+  未知路由并返回通用 404；
 - `/_auth/login`、`/_auth/login/organization`、`/_auth/oidc/*`、`/_auth/logout`
   仅在受限站点存在：本地用户名/邮箱 + 密码表单、OIDC SSO 与多组织选择；Core
   返回的 `docfabric_session` 被改写为当前站点 `Path={mountPrefix}` 的宿主
@@ -92,6 +91,20 @@ Astro 读者端站点渲染应用（[P0-T017](../../docs/issues/phase-0/P0-T017.
 `Vary: Cookie, Authorization`；未登录 401 页与无权限 403 页都不输出站点名、
 导航、标题、路由或计数。管理端「访问真实站点」与入口生命周期归 P3-T023/
 P3-T024；本应用只消费已解析的 `primaryEntrypoint` 对应的 `(Host, mountPrefix)`。
+
+## Publication V1/V2 读者渲染（P3-T035）
+
+读者接受 Publication `version: 1` 与 `version: 2`；V2 的 `excerpts[]` 在
+`lib/loader.ts` 按 `(sourceBlockId, sourceLocale)` 做闭包校验后交给共享渲染器：
+
+- `documentRef` 可用摘录渲染为「段落引用」标记 + 浮层（标题、修订/Locale、冻结
+  内容，目标在本 Publication 时附「打开原文」），不可用摘录渲染为中性占位且
+  不携带目标身份；V1 仍渲染历史「相关文档」卡片。
+- 浮层交互由 `@docfabric/kdoc-renderer` 的 `attachExcerptPopovers` 统一挂载：
+  hover/键盘聚焦/点击或点按打开，Escape 与外部点击关闭并恢复标记焦点。
+- `documentLink` 仅有 binding 时生成 route + 锚点，否则保留作者文字；正文内
+  `#blockId` 链接在块不存在时同样降级为文字，不产生悬空锚点。
+- 摘录内容不写入搜索索引；受限站点的鉴权与 `no-store, private` 口径不因摘录改变。
 
 ## 本地开发（单个 Renderer 服务全部站点）
 
@@ -132,7 +145,7 @@ pnpm --dir apps/site-renderer build
 
 生产可由同一无状态进程（或实例池）承载全部站点；前置反代必须保留原始 `Host`。
 同源拓扑（`/s/*` 与 `/admin`、`/api/v1` 同一域名）可让受限站点 Cookie、搜索、
-埋点与跨站跳转天然同源，见统一运行时 Spec §6.2。
+埋点与站内网关天然同源，见统一运行时 Spec §6.2。
 
 ## P3-T010 真实发布模式（单站远程 Loader，现为显式 export）
 

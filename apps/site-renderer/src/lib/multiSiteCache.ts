@@ -17,11 +17,10 @@ import type {
   PublicationApi,
   PublicationFaq,
   PublicationManifest,
-  PublicationReaderLink,
   ThemeTokens,
 } from "../types";
 import type { ReaderSource } from "./loader.ts";
-import { readerLinkMap } from "./loader.ts";
+import { publicationManifestProblem } from "./loader.ts";
 import { mountAssetPrefix, normalizeMountPrefix } from "./routes.ts";
 import { RENDERER_VERSION, type RendererMode } from "./runtime.ts";
 
@@ -255,7 +254,6 @@ export interface MaterializedPublication {
   buildId: string;
   manifest: PublicationManifest;
   effectiveTheme: ThemeTokens;
-  links: PublicationReaderLink[];
   /** Verified payload bytes keyed by manifest resource path. */
   payloads: Map<string, Buffer>;
   /** All digest-verified resource metadata (assets, FAQ and API payloads). */
@@ -270,7 +268,6 @@ interface PublicationEnvelope {
   buildId: string;
   manifest: PublicationManifest;
   effectiveTheme: ThemeTokens;
-  links?: PublicationReaderLink[];
 }
 
 interface PinnedResource {
@@ -324,32 +321,18 @@ function assertPublicEnvelope(
   if (envelope.publicationId !== publicationId) fail("publication id mismatch");
   if (envelope.buildId !== buildId) fail("build id mismatch");
   const manifest = envelope.manifest;
-  if (!manifest) fail("missing manifest");
-  if (manifest.schema !== "publication" || manifest.version !== 1) {
-    fail("schema/version");
-  }
+  const problem = publicationManifestProblem(manifest);
+  if (problem) fail(problem);
   if (manifest.publicationId !== publicationId) fail("manifest publication id");
   if (manifest.site?.siteId !== siteId) fail("manifest site mismatch");
   if (manifest.site?.access?.mode !== "public")
     fail("access mode is not public");
-  if (
-    !Array.isArray(manifest.documents) ||
-    !Array.isArray(manifest.assets) ||
-    !Array.isArray(manifest.faqs) ||
-    !Array.isArray(manifest.apis) ||
-    !Array.isArray(manifest.snippets)
-  ) {
-    fail("missing documents/assets/faqs/apis/snippets arrays");
-  }
   const theme = envelope.effectiveTheme;
   if (!theme || typeof theme !== "object") fail("missing effective theme");
   for (const key of THEME_KEYS) {
     if (typeof theme[key] !== "string" || theme[key] === "") {
       fail(`effective theme is missing ${key}`);
     }
-  }
-  if (envelope.links !== undefined && !Array.isArray(envelope.links)) {
-    fail("malformed reader links");
   }
 }
 
@@ -555,7 +538,6 @@ export class PublicationMaterializer {
         buildId,
         manifest: envelope.manifest,
         effectiveTheme: envelope.effectiveTheme,
-        links: envelope.links ?? [],
         payloads,
         resources,
         directory,
@@ -732,7 +714,6 @@ export class PublicationMaterializer {
       buildId,
       manifest: fetched.manifest,
       effectiveTheme: fetched.effectiveTheme,
-      links: fetched.links ?? [],
       payloads: bytesByPath,
       resources,
       directory,
@@ -756,7 +737,6 @@ export function materializedReaderSource(
       `/_pub/${publication.buildId}/`,
     ),
     payloads: publication.payloads,
-    links: readerLinkMap(publication.links),
     mountPrefix: entrypoint.mountPrefix,
     managed: true,
   };

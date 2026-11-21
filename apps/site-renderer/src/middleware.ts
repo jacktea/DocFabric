@@ -42,9 +42,7 @@ import { multiSiteConfig, rendererMode } from "./lib/runtime";
 import {
   GATEWAY_SEARCH_PATH,
   analyticsGatewaySuffix,
-  isCrossSiteNavigationPath,
   isSameOriginGatewayPath,
-  proxyCrossSiteNavigation,
   proxyReaderAnalytics,
   proxyReaderSearch,
   type ReaderAccessMode,
@@ -110,8 +108,7 @@ function withPrivateHeaders(response: Response): Response {
 }
 
 /** P3-T022 reader gateway context shared by the legacy private runtime and the
- * multi-site runtime. `requestUrl` still carries the mount prefix, which the
- * cross-site proxy forwards to Core unchanged. */
+ * multi-site runtime. `requestUrl` still carries the mount prefix. */
 function readerGatewayContext(
   context: APIContext,
   config: PrivateReaderConfig,
@@ -202,12 +199,10 @@ async function handlePrivateRequest(
     mountPrefix,
     "restricted",
   );
-  // P3-T022 managed entrypoints: Core's Site-root cross-site navigation and the
-  // same-origin search/analytics/auth gateways are handled before any
-  // Publication fetch, so they stay fast and never enter a page cache.
-  if (isCrossSiteNavigationPath(innerPath)) {
-    return proxyCrossSiteNavigation(gateway);
-  }
+  // P3-T022 managed entrypoints: the same-origin search/analytics/auth
+  // gateways are handled before any Publication fetch, so they stay fast and
+  // never enter a page cache. The retired `_docfabric` cross-site navigation
+  // has no route (ADR-055 §8).
   if (innerPath.startsWith("/_auth/")) {
     return handleAuthGateway(gateway, innerPath);
   }
@@ -428,12 +423,10 @@ async function multiSiteRequest(
   };
 
   // P3-T022: the managed reader entrypoints are resolved before any
-  // Publication materialization. Cross-site navigation and the same-origin
-  // search/analytics gateways work for both Public and Restricted Sites; the
-  // auth gateway exists only where a reader could actually be denied.
-  if (isCrossSiteNavigationPath(innerPath)) {
-    return proxyCrossSiteNavigation(gateway);
-  }
+  // Publication materialization. The same-origin search/analytics gateways
+  // work for both Public and Restricted Sites; the auth gateway exists only
+  // where a reader could actually be denied. A retired `_docfabric` path is
+  // an ordinary unknown route and fails closed.
   if (isSameOriginGatewayPath(innerPath)) {
     if (innerPath === GATEWAY_SEARCH_PATH) return proxyReaderSearch(gateway);
     const suffix = analyticsGatewaySuffix(innerPath);

@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 import { mountAssetPrefix } from "./routes.ts";
 import type {
   PublicationManifest,
+  PublicationManifestV2,
+  PublicationExcerpt,
+  KDocNode,
   AssetBinding,
   SnippetBinding,
   DocumentBinding,
@@ -14,7 +17,6 @@ import type {
   PublicationAsset,
   PublicationApi,
   PublicationFaq,
-  PublicationReaderLink,
   FaqPayload,
   ApiPayload,
   ThemeTokens,
@@ -59,6 +61,142 @@ export function loadPublicationFixture(
   }
   const content = fs.readFileSync(filePath, "utf8");
   return JSON.parse(content) as PublicationManifest;
+}
+
+/** Block id / locale shape of the V2 excerpt closure (ADR-055 §7). */
+export function publicationExcerptKey(
+  blockId: string,
+  sourceLocale?: string,
+): string {
+  return sourceLocale ? `${blockId}\u0000${sourceLocale}` : blockId;
+}
+
+function collectDocumentRefBlocks(
+  nodes: KDocNode[] | undefined,
+  out: string[],
+): void {
+  for (const node of nodes ?? []) {
+    if (node.type === "documentRef" && typeof node.id === "string" && node.id)
+      out.push(node.id);
+    if (node.content?.length) collectDocumentRefBlocks(node.content, out);
+  }
+}
+
+/**
+ * Closed V2 excerpt validation for the reader: one entry per
+ * `(sourceBlockId, sourceLocale)`, available entries own a complete frozen
+ * target, unavailable entries never name a target, and every manifest
+ * documentRef (documents and snippets) owns exactly one entry. The formal
+ * authority stays the Publication V2 schema + Worker closure check; this is
+ * the renderer's fail-closed copy before any HTML is produced.
+ */
+function excerptClosureProblem(manifest: PublicationManifestV2): string | null {
+  const excerpts = manifest.excerpts;
+  if (!Array.isArray(excerpts)) return "missing excerpts array";
+
+  const localesByBlock = new Map<string, Set<string>>();
+  const collect = (nodes: KDocNode[] | undefined, locale: string): void => {
+    const blockIds: string[] = [];
+    collectDocumentRefBlocks(nodes, blockIds);
+    for (const blockId of blockIds) {
+      const locales = localesByBlock.get(blockId) ?? new Set<string>();
+      locales.add(locale);
+      localesByBlock.set(blockId, locales);
+    }
+  };
+  for (const document of manifest.documents) {
+    const locale = document?.locale?.target;
+    if (typeof locale !== "string" || !locale)
+      return "malformed document locale";
+    collect(document.body?.content as KDocNode[] | undefined, locale);
+  }
+  for (const snippet of manifest.snippets) {
+    const locale = snippet?.locale;
+    if (typeof locale !== "string" || !locale)
+      return "malformed snippet locale";
+    collect(snippet.body?.content as KDocNode[] | undefined, locale);
+  }
+
+  const seen = new Set<string>();
+  const entriesByBlock = new Map<string, PublicationExcerpt[]>();
+  for (const entry of excerpts) {
+    if (!entry || typeof entry !== "object") return "malformed excerpt";
+    if (typeof entry.sourceBlockId !== "string" || !entry.sourceBlockId)
+      return "malformed excerpt source block";
+    if (
+      entry.sourceLocale !== undefined &&
+      (typeof entry.sourceLocale !== "string" || !entry.sourceLocale)
+    )
+      return "malformed excerpt source locale";
+    const key = publicationExcerptKey(entry.sourceBlockId, entry.sourceLocale);
+    if (seen.has(key)) return "duplicate excerpt source";
+    seen.add(key);
+    const sourceLocales = localesByBlock.get(entry.sourceBlockId);
+    if (!sourceLocales || sourceLocales.size === 0)
+      return "excerpt names no documentRef";
+    if (entry.sourceLocale === undefined && sourceLocales.size > 1)
+      return "excerpt must name its source locale";
+    if (
+      entry.sourceLocale !== undefined &&
+      !sourceLocales.has(entry.sourceLocale)
+    )
+      return "excerpt source locale mismatch";
+    if (typeof entry.available !== "boolean")
+      return "malformed excerpt availability";
+    if (!entry.available) {
+      if (entry.target !== undefined)
+        return "unavailable excerpt carries a target";
+    } else {
+      const target = entry.target;
+      if (!target || typeof target !== "object")
+        return "available excerpt without target";
+      if (typeof target.documentId !== "string" || !target.documentId)
+        return "malformed excerpt target document";
+      if (!Number.isInteger(target.revision) || target.revision < 1)
+        return "malformed excerpt target revision";
+      if (!target.locale || typeof target.locale.target !== "string")
+        return "malformed excerpt target locale";
+      if (typeof target.title !== "string" || !target.title)
+        return "malformed excerpt target title";
+      if (typeof target.blockId !== "string" || !target.blockId)
+        return "malformed excerpt target block";
+      if (!Array.isArray(target.content) || target.content.length === 0)
+        return "malformed excerpt target content";
+    }
+    const list = entriesByBlock.get(entry.sourceBlockId) ?? [];
+    list.push(entry);
+    entriesByBlock.set(entry.sourceBlockId, list);
+  }
+
+  for (const [blockId, sourceLocales] of localesByBlock) {
+    for (const locale of sourceLocales) {
+      const matches = (entriesByBlock.get(blockId) ?? []).filter(
+        (entry) => !entry.sourceLocale || entry.sourceLocale === locale,
+      );
+      if (matches.length !== 1)
+        return `documentRef must have exactly one excerpt: ${blockId}@${locale}`;
+    }
+  }
+  return null;
+}
+
+/** `null` when the frozen manifest is renderable; otherwise a closed reason. */
+export function publicationManifestProblem(
+  manifest: PublicationManifest | null | undefined,
+): string | null {
+  if (!manifest || typeof manifest !== "object") return "missing manifest";
+  if (manifest.schema !== "publication") return "schema";
+  if (manifest.version !== 1 && manifest.version !== 2) return "schema/version";
+  if (
+    !Array.isArray(manifest.documents) ||
+    !Array.isArray(manifest.assets) ||
+    !Array.isArray(manifest.faqs) ||
+    !Array.isArray(manifest.apis) ||
+    !Array.isArray(manifest.snippets)
+  ) {
+    return "missing documents/assets/faqs/apis/snippets arrays";
+  }
+  return manifest.version === 2 ? excerptClosureProblem(manifest) : null;
 }
 
 export function verifyAndReadResource(
@@ -190,8 +328,6 @@ export interface ReaderSource {
   assetPrefix: string;
   /** P7-T004 request-scoped FAQ/API payload bytes; absent for static builds. */
   payloads?: Map<string, Buffer>;
-  /** Reader V2 opaque entries keyed by absolute manifest pointer. */
-  links?: Map<string, PublicationReaderLink>;
   /** Managed entrypoint prefix the Site is mounted under (P3-T021). */
   mountPrefix?: string;
   /** P3-T022: served by the managed runtime, so the reader page uses the
@@ -211,14 +347,6 @@ export function managedPrefixFromEnv(
     );
   }
   return raw;
-}
-
-export function readerLinkMap(
-  links: PublicationReaderLink[] | undefined,
-): Map<string, PublicationReaderLink> {
-  const map = new Map<string, PublicationReaderLink>();
-  for (const link of links ?? []) map.set(link.pointer, link);
-  return map;
 }
 
 export interface RemoteReaderConfig {
@@ -251,7 +379,6 @@ interface PublicationEnvelope {
   buildId: string;
   manifest: PublicationManifest;
   effectiveTheme: ThemeTokens;
-  links?: PublicationReaderLink[];
 }
 
 /** Build-internal cache of the fetched envelope (same bytes the API returned). */
@@ -259,32 +386,27 @@ export function remoteCachePath(config: RemoteReaderConfig): string {
   return path.join(os.tmpdir(), `docfabric-reader-${config.siteId}.json`);
 }
 
-/** Defensive structural checks before rendering; the frozen Publication V1
+/** Defensive structural checks before rendering; the frozen Publication V1/V2
  * schema + snapshot-integrity chain stays the formal authority and is applied
- * to the same envelope by the verification harness. */
+ * to the same envelope by the verification harness. V2 adds the excerpt
+ * closure check so the reader never renders a half-frozen marker. */
 function checkEnvelope(
   config: RemoteReaderConfig,
   envelope: PublicationEnvelope,
 ): void {
-  const m = envelope.manifest;
   const fail = (message: string): never => {
     throw new Error(`Public publication rejected: ${message}`);
   };
-  if (m.schema !== "publication" || m.version !== 1) fail("schema/version");
+  if (!envelope || typeof envelope !== "object") fail("missing envelope");
+  const m = envelope.manifest;
+  const problem = publicationManifestProblem(m);
+  if (problem) fail(problem);
   if (m.publicationId !== envelope.publicationId)
     fail("publicationId mismatch");
   if (m.site?.siteId !== config.siteId || envelope.siteId !== config.siteId) {
     fail("site mismatch");
   }
   if (m.site?.access?.mode !== "public") fail("access mode is not public");
-  if (
-    !Array.isArray(m.documents) ||
-    !Array.isArray(m.assets) ||
-    !Array.isArray(m.faqs) ||
-    !Array.isArray(m.apis)
-  ) {
-    fail("missing documents/assets/faqs/apis arrays");
-  }
   // API entries are only usable when each pinned payload is a closed
   // api-payload V1 resource; loadApiPayload verifies identity and bytes.
   for (const api of m.apis) {
@@ -298,24 +420,6 @@ function checkEnvelope(
       typeof api.payload.sha256 !== "string"
     ) {
       fail("malformed api entry");
-    }
-  }
-  if (envelope.links !== undefined) {
-    if (!Array.isArray(envelope.links)) fail("malformed reader links");
-    for (const link of envelope.links) {
-      if (
-        !link ||
-        typeof link.pointer !== "string" ||
-        !/^\/(documents|snippets)\/(0|[1-9][0-9]*)\/body(\/content\/(0|[1-9][0-9]*))+$/.test(
-          link.pointer,
-        ) ||
-        typeof link.handle !== "string" ||
-        !/^[a-f0-9]{64}$/.test(link.handle) ||
-        (link.runCount !== undefined &&
-          (!Number.isInteger(link.runCount) || link.runCount < 1))
-      ) {
-        fail("malformed reader link");
-      }
     }
   }
 }
@@ -436,7 +540,6 @@ export function loadReaderSource(
       publicationId: manifest.publicationId,
       buildId: null,
       assetPrefix: mountAssetPrefix(managedPrefixFromEnv()),
-      links: new Map(),
       mountPrefix: managedPrefixFromEnv(),
     };
   }
@@ -458,7 +561,6 @@ export function loadReaderSource(
     publicationId: envelope.publicationId,
     buildId: envelope.buildId,
     assetPrefix: mountAssetPrefix(mountPrefix, `/${REMOTE_SYNC_DIR}/`),
-    links: readerLinkMap(envelope.links),
     mountPrefix,
   };
 }
@@ -497,20 +599,7 @@ export function loadFaqPayload(
   faq: PublicationFaq,
 ): FaqPayload {
   const bytes = readPinnedPayload(source, faq.payload);
-  const decoded = JSON.parse(bytes.toString("utf8")) as Record<string, any>;
-  let payload: FaqPayload;
-  let links: PublicationReaderLink[] | undefined;
-  if (
-    decoded?.schema === "faq-payload" &&
-    decoded.version === 2 &&
-    decoded.payload &&
-    Array.isArray(decoded.links)
-  ) {
-    payload = decoded.payload as FaqPayload;
-    links = decoded.links as PublicationReaderLink[];
-  } else {
-    payload = decoded as FaqPayload;
-  }
+  const payload = JSON.parse(bytes.toString("utf8")) as FaqPayload;
   if (
     payload.schema !== "faq-payload" ||
     payload.version !== 1 ||
@@ -521,22 +610,6 @@ export function loadFaqPayload(
     payload.answer?.version !== 1
   ) {
     throw new Error(`FAQ payload identity mismatch for ${faq.payload.path}`);
-  }
-  if (links !== undefined) {
-    for (const link of links) {
-      if (
-        !link ||
-        typeof link.pointer !== "string" ||
-        !/^\/answer(\/content\/(0|[1-9][0-9]*))+$/.test(link.pointer) ||
-        typeof link.handle !== "string" ||
-        !/^[a-f0-9]{64}$/.test(link.handle)
-      ) {
-        throw new Error(
-          `FAQ payload link is malformed for ${faq.payload.path}`,
-        );
-      }
-    }
-    payload.links = links;
   }
   return payload;
 }

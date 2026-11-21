@@ -40,6 +40,36 @@ export interface KdocDocumentResolution {
   title: string;
 }
 
+/**
+ * One frozen documentRef excerpt target (Publication V2). The shared renderer
+ * only receives presentation-ready values: the host reads the frozen manifest
+ * and never re-resolves the target document.
+ */
+export interface KdocExcerptTarget {
+  documentId: string;
+  /** Exact approved revision the excerpt was frozen from. */
+  revision: number;
+  /** Target locale of the frozen target document. */
+  locale: string;
+  title: string;
+  /** Block id inside the target document. */
+  blockId: string;
+  /** Frozen KDoc block subtree; rendered without block identities. */
+  content: KDocNode[];
+}
+
+export interface KdocExcerptResolution {
+  available: boolean;
+  /**
+   * Present only for available excerpts. An unavailable excerpt never carries
+   * target identity, title, revision or hidden counts (ADR-055 §5).
+   */
+  target?: KdocExcerptTarget;
+  /** Same-publication "open original" route; absent when the target is not in
+   * this Publication's visible set. */
+  href?: string;
+}
+
 export interface KdocEmbedResolution {
   href: string;
 }
@@ -62,6 +92,12 @@ export interface KdocRenderContext {
     attrs: Record<string, unknown>,
     occurrenceId?: string,
   ): KdocDocumentResolution | null;
+  /**
+   * Frozen Publication V2 excerpt for one documentRef block. Returning null
+   * keeps the historical V1 behaviour (the related-document card resolved via
+   * `resolveDocument`); V2 hosts must return an entry for every documentRef.
+   */
+  resolveExcerpt?(blockId: string): KdocExcerptResolution | null;
   resolveEmbed?(attrs: Record<string, unknown>): KdocEmbedResolution | null;
 }
 
@@ -69,10 +105,23 @@ export interface KdocRenderOptions {
   context?: KdocRenderContext;
   /** Prefix for emitted DOM ids (the preview uses "preview-block-"). */
   idPrefix?: string;
-  /** Map an authored local block link into a host-controlled route. */
-  blockHref?: (blockId: string) => string;
+  /**
+   * Map an authored local block link (`#blockId`) into a host-controlled
+   * route. Returning undefined degrades the link to its author text, which is
+   * how a missing anchor stays a dangling `#id`-free paragraph (ADR-055 §2).
+   */
+  blockHref?: (blockId: string) => string | undefined;
   /** Emit id attributes on blocks; default true. */
   emitIds?: boolean;
+  /** Emit data-block-id attributes on blocks; default true. Nested excerpt
+   * bodies disable them so their block ids never join the page id space. */
+  emitBlockIds?: boolean;
+  /**
+   * Drop `link` marks (author text stays). Frozen excerpts already lower their
+   * links at build time; the renderer repeats it so a hostile manifest cannot
+   * smuggle a jump into a floating layer.
+   */
+  suppressLinks?: boolean;
   /** Maximum nested snippet expansion depth; default 32. */
   maxSnippetDepth?: number;
   /**

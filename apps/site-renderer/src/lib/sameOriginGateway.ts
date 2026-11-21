@@ -1,14 +1,12 @@
 // P3-T022 same-origin reader gateway (spec §4.2/§4.5). Every browser call the
 // reader page makes stays on the Site origin: search, page views and feedback
-// are proxied to Core under the fixed `_gateway` prefix, and the managed
-// cross-site `follow`/`arrive` entrypoints are proxied to Core's Site-root
-// navigation route with the original Host and path. The public HTML never
+// are proxied to Core under the fixed `_gateway` prefix. The public HTML never
 // carries a Site id or a Core base URL; only the mount-prefixed relative
-// endpoints below are serialized into the page.
+// endpoints below are serialized into the page. The retired cross-site
+// `follow`/`arrive` entrypoints (ADR-055 §8) have no route here anymore.
 import {
   coreApiUrl,
   coreRequest,
-  coreRootUrl,
   type CoreTransportResponse,
 } from "./coreTransport.ts";
 import { withMountPrefix } from "./routes.ts";
@@ -17,7 +15,6 @@ export type ReaderAccessMode = "public" | "restricted";
 
 export const GATEWAY_SEARCH_PATH = "/_gateway/search";
 export const GATEWAY_ANALYTICS_PATH = "/_gateway/analytics";
-export const CROSS_SITE_NAVIGATION_PATH = "/_docfabric";
 
 export interface ReaderGatewayContext {
   coreBaseUrl: string;
@@ -49,13 +46,6 @@ export function isSameOriginGatewayPath(innerPath: string): boolean {
   return (
     innerPath === GATEWAY_SEARCH_PATH ||
     analyticsGatewaySuffix(innerPath) !== null
-  );
-}
-
-export function isCrossSiteNavigationPath(innerPath: string): boolean {
-  return (
-    innerPath.startsWith(`${CROSS_SITE_NAVIGATION_PATH}/follow/`) ||
-    innerPath.startsWith(`${CROSS_SITE_NAVIGATION_PATH}/arrive/`)
   );
 }
 
@@ -195,64 +185,5 @@ export async function proxyReaderAnalytics(
   return new Response(response.status === 204 ? null : responseBody(response), {
     status: response.status,
     headers: gatewayHeaders(context, headerValue(response, "content-type")),
-  });
-}
-
-const NAVIGATION_HEADERS = [
-  "location",
-  "cache-control",
-  "referrer-policy",
-  "content-type",
-  "x-content-type-options",
-  "vary",
-  "retry-after",
-] as const;
-
-/**
- * Transparent proxy for `{mountPrefix}/_docfabric/follow|arrive/{token}`.
- * Core's `ServeCrossSiteNavigation` is mounted at the Core server root and
- * selects the entrypoint from the original Host plus the unmodified path, so
- * the proxy forwards both exactly. Core's 303 Location, no-store,
- * no-referrer and the single-use ticket semantics stay untouched.
- */
-export async function proxyCrossSiteNavigation(
-  context: ReaderGatewayContext,
-): Promise<Response> {
-  const host =
-    context.request.headers.get("host") || context.requestUrl.host || "";
-  const headers: Record<string, string> = {
-    host,
-    accept: "text/html, application/json",
-  };
-  const cookie = context.request.headers.get("cookie");
-  if (cookie) headers.cookie = cookie;
-  const authorization = context.request.headers.get("authorization");
-  if (authorization) headers.authorization = authorization;
-
-  let response: CoreTransportResponse;
-  try {
-    response = await coreRequest({
-      url: `${coreRootUrl(context.coreBaseUrl)}${context.requestUrl.pathname}${context.requestUrl.search}`,
-      method: context.request.method,
-      headers,
-    });
-  } catch {
-    return genericGatewayUnavailable();
-  }
-  const outgoing = new Headers();
-  for (const name of NAVIGATION_HEADERS) {
-    const value = headerValue(response, name);
-    if (value) outgoing.set(name, value);
-  }
-  if (!outgoing.has("cache-control")) outgoing.set("cache-control", "no-store");
-  if (!outgoing.has("referrer-policy")) {
-    outgoing.set("referrer-policy", "no-referrer");
-  }
-  if (!outgoing.has("x-content-type-options")) {
-    outgoing.set("x-content-type-options", "nosniff");
-  }
-  return new Response(response.status === 204 ? null : responseBody(response), {
-    status: response.status,
-    headers: outgoing,
   });
 }

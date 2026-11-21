@@ -14,6 +14,11 @@
       "name": "fallback",
       "input": "airplm/fallback.json",
       "expected": "airplm/fallback-expected.json"
+    },
+    {
+      "name": "reader-v2",
+      "input": "airplm/reader-v2.json",
+      "expected": "airplm/reader-v2-expected.json"
     }
   ]
 }

@@ -44,6 +44,7 @@ const manifest = {
       body: { schema: "kdoc", version: 1, type: "document", content: [] },
     },
   ],
+  snippets: [],
   assets: [],
   faqs: [],
   apis: [],

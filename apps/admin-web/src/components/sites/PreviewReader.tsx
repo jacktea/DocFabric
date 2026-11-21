@@ -15,7 +15,6 @@ import "@docfabric/kdoc-renderer/styles.css";
 import type {
   PreviewBindings,
   PreviewDocument,
-  PreviewExcerpt,
   PreviewManifest,
   PreviewNavigation,
 } from "./sitePreview.ts";
@@ -38,16 +37,6 @@ function copyCode(button: HTMLElement) {
   });
 }
 
-function excerptText(nodes: KDocNode[] | undefined): string {
-  let text = "";
-  for (const node of nodes ?? []) {
-    if (node.type === "text") text += node.text ?? "";
-    else if (node.type === "hardBreak") text += " ";
-    if (node.content) text += excerptText(node.content);
-  }
-  return text;
-}
-
 const wrapperOf = (target: HTMLElement | null) =>
   target?.closest<HTMLElement>(".kdoc-ref-wrapper") ?? null;
 const triggerOf = (wrapper: Element) =>
@@ -61,85 +50,6 @@ function setExcerptOpen(wrapper: Element, open: boolean) {
   if (!popover || !trigger) return;
   popover.hidden = !open;
   trigger.setAttribute("aria-expanded", open ? "true" : "false");
-}
-
-/** V2 excerpt marker + popover; target identity is present only when available. */
-function buildExcerptMarker(
-  excerpt: PreviewExcerpt,
-  id: string,
-  openHref: string | undefined,
-): HTMLElement | null {
-  const target = excerpt.target;
-  if (!target) return null;
-  const wrapper = document.createElement("div");
-  wrapper.className = "kdoc-ref-wrapper";
-  if (id) wrapper.id = id;
-  wrapper.setAttribute("data-block-id", excerpt.sourceBlockId);
-
-  const trigger = document.createElement("button");
-  trigger.type = "button";
-  trigger.className = "kdoc-ref-marker";
-  trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.setAttribute("aria-expanded", "false");
-  const badge = document.createElement("span");
-  badge.className = "kdoc-ref-badge";
-  badge.textContent = "段落引用";
-  const text = document.createElement("span");
-  text.className = "kdoc-ref-text";
-  const title = document.createElement("span");
-  title.className = "kdoc-ref-title";
-  title.textContent = target.title;
-  const preview = document.createElement("span");
-  preview.className = "kdoc-ref-preview";
-  preview.textContent =
-    excerptText(target.content).trim().slice(0, 160) || "（无文字内容）";
-  text.append(title, preview);
-  const arrow = document.createElement("span");
-  arrow.className = "kdoc-ref-arrow";
-  arrow.setAttribute("aria-hidden", "true");
-  arrow.textContent = "⌄";
-  trigger.append(badge, text, arrow);
-
-  const popover = document.createElement("div");
-  popover.className = "kdoc-ref-popover";
-  popover.hidden = true;
-  popover.tabIndex = -1;
-  popover.setAttribute("role", "dialog");
-  popover.setAttribute("aria-label", `引用内容：${target.title}`);
-  const head = document.createElement("div");
-  head.className = "kdoc-ref-popover-head";
-  const popoverTitle = document.createElement("span");
-  popoverTitle.className = "kdoc-ref-popover-title";
-  popoverTitle.textContent = target.title;
-  const source = document.createElement("span");
-  source.className = "kdoc-ref-source";
-  source.textContent = `已批准修订 #${target.revision} · ${target.locale.target}`;
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "kdoc-ref-close";
-  close.setAttribute("aria-label", "关闭引用浮层");
-  close.textContent = "×";
-  head.append(popoverTitle, source, close);
-
-  const body = document.createElement("div");
-  body.className = "kdoc-ref-popover-body kdoc-body";
-  const template = document.createElement("template");
-  template.innerHTML = renderKdocHtml(target.content as KDocNode[], {
-    emitIds: false,
-  });
-  for (const element of template.content.querySelectorAll("[data-block-id]"))
-    element.removeAttribute("data-block-id");
-  body.append(template.content);
-  if (openHref) {
-    const open = document.createElement("a");
-    open.className = "kdoc-ref-open";
-    open.href = openHref;
-    open.textContent = "打开原文";
-    body.append(open);
-  }
-  popover.append(head, body);
-  wrapper.append(trigger, popover);
-  return wrapper;
 }
 
 export function PreviewReader({
@@ -253,64 +163,46 @@ export function PreviewReader({
           typeof attrs.blockId === "string" ? `#${attrs.blockId}` : "";
         return { href: hrefFor(target.route + anchor), title: target.title };
       },
+      // Publication V2: the shared renderer owns the marker/popover markup
+      // (T035); this host only selects the frozen entry for this document and
+      // resolves the optional same-snapshot "open original" route.
+      resolveExcerpt(blockId) {
+        if (manifest.version !== 2 || !document) return null;
+        const excerpt = (manifest.excerpts ?? []).find(
+          (candidate) =>
+            candidate.sourceBlockId === blockId &&
+            (!candidate.sourceLocale ||
+              candidate.sourceLocale === document.locale.target),
+        );
+        if (!excerpt) return null;
+        if (!excerpt.available || !excerpt.target) return { available: false };
+        const target = excerpt.target;
+        const targetDocument = manifest.documents.find(
+          (candidate) =>
+            candidate.documentId === target.documentId &&
+            candidate.locale.target === target.locale.target,
+        );
+        return {
+          available: true,
+          target: {
+            documentId: target.documentId,
+            revision: target.revision,
+            locale: target.locale.target,
+            title: target.title,
+            blockId: target.blockId,
+            content: target.content as KDocNode[],
+          },
+          href: targetDocument
+            ? hrefFor(targetDocument.route + "#" + target.blockId)
+            : undefined,
+        };
+      },
     });
-    const rendered = renderKdocHtml(document.body.content as KDocNode[], {
+    return renderKdocHtml(document.body.content as KDocNode[], {
       context: contextFor(document.bindings),
       idPrefix: "preview-block-",
       blockHref: (blockId) => hrefFor(document.route + "#" + blockId),
     });
-    if (manifest.version !== 2) return rendered;
-
-    const excerpts = (manifest.excerpts ?? []).filter(
-      (excerpt) =>
-        !excerpt.sourceLocale ||
-        excerpt.sourceLocale === document.locale.target,
-    );
-    const byBlock = new Map(
-      excerpts.map((excerpt) => [excerpt.sourceBlockId, excerpt]),
-    );
-    const referenceIds: string[] = [];
-    const collect = (nodes: KDocNode[] | undefined) => {
-      for (const node of nodes ?? []) {
-        if (node.type === "documentRef" && node.id) referenceIds.push(node.id);
-        if (node.content) collect(node.content);
-      }
-    };
-    collect(document.body.content as KDocNode[]);
-    const template = window.document.createElement("template");
-    template.innerHTML = rendered;
-    for (const blockId of referenceIds) {
-      const element = template.content.querySelector<HTMLElement>(
-        `[data-block-id="${CSS.escape(blockId)}"]`,
-      );
-      if (!element) continue;
-      const excerpt = byBlock.get(blockId);
-      const id = element.id;
-      if (excerpt?.available && excerpt.target) {
-        const targetDocument = manifest.documents.find(
-          (candidate) =>
-            candidate.documentId === excerpt.target!.documentId &&
-            candidate.locale.target === excerpt.target!.locale.target,
-        );
-        const openHref = targetDocument
-          ? hrefFor(targetDocument.route + "#" + excerpt.target.blockId)
-          : undefined;
-        const marker = buildExcerptMarker(excerpt, id, openHref);
-        if (marker) {
-          element.replaceWith(marker);
-          continue;
-        }
-      }
-      // Unavailable or missing excerpts are neutral: no target identity,
-      // title, revision or hidden count may leak into the preview.
-      const placeholder = window.document.createElement("div");
-      placeholder.className = "kdoc-missing";
-      if (id) placeholder.id = id;
-      placeholder.setAttribute("data-block-id", blockId);
-      placeholder.textContent = "段落摘录不可用。";
-      element.replaceWith(placeholder);
-    }
-    return template.innerHTML;
   }, [document, manifest, resources, hrefFor]);
 
   const markup = useMemo(() => ({ __html: html }), [html]);

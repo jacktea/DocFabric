@@ -10,7 +10,6 @@ import {
   loadApiPayload,
   loadFaqPayload,
   loadReaderSource,
-  readerLinkMap,
 } from "../lib/loader";
 import { PrivateAccessError } from "../lib/private";
 import {
@@ -304,7 +303,7 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
                       manifest={manifest}
                       bindings={payload.bindings}
                       source={source}
-                      links={readerLinkMap(payload.links)}
+                      sourceLocale={payload.locale.target}
                       pointerPrefix="/answer"
                     />
                     <p class="faq-item-permalink">
@@ -389,7 +388,7 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
           manifest={manifest}
           bindings={faqPayload.bindings}
           source={source}
-          links={readerLinkMap(faqPayload.links)}
+          sourceLocale={faqPayload.locale.target}
           pointerPrefix="/answer"
         />
       </div>
@@ -417,6 +416,7 @@ const faqVersionLabel = manifest.productVersion?.label ?? null;
             manifest={manifest}
             bindings={document.bindings}
             source={source}
+            sourceLocale={document.locale.target}
             pointerPrefix={`/documents/${manifest.documents.indexOf(document)}/body`}
           />
         )}

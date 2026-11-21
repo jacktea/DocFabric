@@ -3587,14 +3587,18 @@
       "phase": 3,
       "epic": "P3-E09",
       "title": "Reader/共享渲染器：Publication V2 摘录浮层与跨站运行时代码删除",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T032",
         "P3-T033"
       ],
-      "owner": "Unassigned",
-      "path": "phase-3/P3-T035.md"
+      "owner": "ZCode (Execution)",
+      "path": "phase-3/P3-T035.md",
+      "baseline": "codex/site-runtime-delivery@6d15a4a",
+      "started_at": "2026-11-21",
+      "review": "self_review_passed",
+      "evidence": "evidence/P3-T035.md"
     },
     {
       "id": "P3-T036",

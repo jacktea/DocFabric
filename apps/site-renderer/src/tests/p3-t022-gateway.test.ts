@@ -1,8 +1,9 @@
-// P3-T022 targeted acceptance: same-origin `_gateway` search/analytics,
-// transparent `_docfabric` follow/arrive, and the restricted 401 local-account
-// login gateway. The whole file runs against a real `site-renderer` server
-// process backed by a behaviour-real local mock Core; nothing touches a real
-// database, object storage or the search engine.
+// P3-T022 targeted acceptance: same-origin `_gateway` search/analytics and the
+// restricted 401 local-account login gateway. The retired `_docfabric`
+// follow/arrive navigation (ADR-055 §8) is gone; P3-T035 asserts it answers
+// 404. The whole file runs against a real `site-renderer` server process backed
+// by a behaviour-real local mock Core; nothing touches a real database, object
+// storage or the search engine.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
@@ -26,7 +27,6 @@ import {
   analyticsGatewaySuffix,
   gatewayAnalyticsEndpoint,
   gatewaySearchEndpoint,
-  isCrossSiteNavigationPath,
   isSameOriginGatewayPath,
 } from "../lib/sameOriginGateway.ts";
 
@@ -208,20 +208,6 @@ function entrypointFor(pathname: string): Record<string, unknown> | null {
       canonicalBaseUrl: "http://secret.example.test/s/secret",
     };
   }
-  if (pathname.startsWith("/s/target")) {
-    return {
-      matched: true,
-      entrypointId: "ept_target",
-      siteId: "site_target",
-      organizationId: "org_1",
-      mountPrefix: "/s/target",
-      servingState: "serving",
-      accessMode: "public",
-      activePublicationId: "pub_target",
-      activeBuildId: "bld_target",
-      canonicalBaseUrl: "http://target.example.test/s/target",
-    };
-  }
   if (pathname.startsWith("/s/help")) {
     return {
       matched: true,
@@ -266,11 +252,6 @@ const captured: CapturedRequest[] = [];
 function capturedTo(suffix: string): CapturedRequest[] {
   return captured.filter((entry) => entry.path.includes(suffix));
 }
-
-function memoryTicketState(): { consumed: Set<string> } {
-  return ticketState;
-}
-const ticketState = { consumed: new Set<string>() };
 
 function startMockCore(): Promise<number> {
   return new Promise((resolve) => {
@@ -382,34 +363,6 @@ function startMockCore(): Promise<number> {
             totalVotes: 2,
             helpfulRate: 0.5,
           });
-          return;
-        }
-
-        if (url.pathname.includes("/_docfabric/follow/")) {
-          response.writeHead(303, {
-            location:
-              "https://target.example.test/s/target/_docfabric/arrive/ticket",
-            "cache-control": "no-store",
-            "referrer-policy": "no-referrer",
-          });
-          response.end();
-          return;
-        }
-        if (url.pathname.includes("/_docfabric/arrive/")) {
-          const ticket = url.pathname.split("/").pop() ?? "";
-          if (ticketState.consumed.has(ticket)) {
-            json(response, 404, { code: "NOT_FOUND" });
-            return;
-          }
-          ticketState.consumed.add(ticket);
-          response.writeHead(200, {
-            "content-type": "text/html; charset=utf-8",
-            "cache-control": "no-store",
-            "referrer-policy": "no-referrer",
-          });
-          response.end(
-            "<!doctype html><html><body><script>history.replaceState(null,'','/en/v1/guide')</script></body></html>",
-          );
           return;
         }
 
@@ -680,9 +633,6 @@ test("gateway prefixes and auth routes are exact", () => {
   assert.equal(isSameOriginGatewayPath("/_gateway/search"), true);
   assert.equal(isSameOriginGatewayPath("/_gateway/analytics/feedback"), true);
   assert.equal(isSameOriginGatewayPath("/en/v1/guide"), false);
-  assert.equal(isCrossSiteNavigationPath("/_docfabric/follow/x"), true);
-  assert.equal(isCrossSiteNavigationPath("/_docfabric/arrive/x"), true);
-  assert.equal(isCrossSiteNavigationPath("/_docfabric/other"), false);
   assert.deepEqual(authGatewayRoute(AUTH_LOGIN_PATH), { kind: "login" });
   assert.deepEqual(authGatewayRoute(AUTH_LOGIN_ORGANIZATION_PATH), {
     kind: "login-organization",
@@ -1054,40 +1004,4 @@ test("logout clears the Site-scoped session cookie", async () => {
   assert.equal(result.status, 204);
   assert.match(headerOf(result, "set-cookie")[0], /Path=\/s\/secret/);
   assert.match(headerOf(result, "set-cookie")[0], /Max-Age=0/);
-});
-
-// ---------------------------------------------------------------------------
-// Transparent managed cross-site navigation.
-
-test("_docfabric follow/arrive preserve Host, path, status and headers", async () => {
-  const handle = "a".repeat(64);
-  const follow = await httpRequest(
-    rendererPort,
-    `/s/help/_docfabric/follow/${handle}`,
-    { host: "help.example.test" },
-  );
-  assert.equal(follow.status, 303);
-  assert.equal(
-    headerOf(follow, "location")[0],
-    "https://target.example.test/s/target/_docfabric/arrive/ticket",
-  );
-  assert.equal(headerOf(follow, "cache-control")[0], "no-store");
-  assert.equal(headerOf(follow, "referrer-policy")[0], "no-referrer");
-  const forwarded = capturedTo(`/_docfabric/follow/${handle}`).at(-1);
-  assert.equal(forwarded?.headers.host, "help.example.test");
-  assert.equal(forwarded?.path, `/s/help/_docfabric/follow/${handle}`);
-
-  const arrivePath = "/s/target/_docfabric/arrive/ticket";
-  const arrive = await httpRequest(rendererPort, arrivePath, {
-    host: "target.example.test",
-  });
-  assert.equal(arrive.status, 200);
-  assert.match(arrive.body.toString("utf8"), /history\.replaceState/);
-  assert.equal(headerOf(arrive, "cache-control")[0], "no-store");
-  assert.equal(headerOf(arrive, "referrer-policy")[0], "no-referrer");
-  const replay = await httpRequest(rendererPort, arrivePath, {
-    host: "target.example.test",
-  });
-  assert.equal(replay.status, 404, "ticket stays single-use");
-  assert.equal(memoryTicketState().consumed.has("ticket"), true);
 });

@@ -269,7 +269,14 @@ const analyticsConfigJson = JSON.stringify(analyticsConfig).replace(
 
     <Footer manifest={manifest} />
     <script>
-      import { revealKdocAnchor } from "@docfabric/kdoc-renderer";
+      import {
+        attachExcerptPopovers,
+        revealKdocAnchor,
+      } from "@docfabric/kdoc-renderer";
+
+      // ADR-055: one delegated interaction layer for every frozen excerpt
+      // marker on the page (hover, focus, click/tap; Escape/outside close).
+      attachExcerptPopovers(document.body);
 
       function revealFragment() {
         const id = window.location.hash.slice(1);

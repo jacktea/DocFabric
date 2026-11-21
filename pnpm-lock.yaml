@@ -394,7 +394,11 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  packages/kdoc-renderer: {}
+  packages/kdoc-renderer:
+    devDependencies:
+      happy-dom:
+        specifier: 21.0.4
+        version: 21.0.4
 
   packages/kdoc-tiptap: {}
 

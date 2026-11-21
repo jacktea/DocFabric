@@ -1,9 +1,8 @@
-// P3-T022 server-side Core transport. The same-origin reader gateway must
-// forward the original Host header (Core resolves Sites and cross-site
-// entrypoints from it) and must keep Core's exact status, Location and
-// Set-Cookie bytes. `fetch` ignores a caller-supplied Host, so the proxy uses
-// the Node HTTP client directly. Redirects are never followed: a 303 from Core
-// is the answer, not an intermediate step.
+// P3-T022 server-side Core transport. The same-origin reader gateway must keep
+// Core's exact status, Location and Set-Cookie bytes, and the Node HTTP client
+// lets the caller set the request headers verbatim (unlike `fetch`, which
+// normalizes some of them). Redirects are never followed: a 303 from Core is
+// the answer, not an intermediate step.
 import http from "node:http";
 import https from "node:https";
 
@@ -19,13 +18,6 @@ export interface CoreTransportResponse {
   status: number;
   headers: http.IncomingHttpHeaders;
   body: Buffer;
-}
-
-/** The renderer's configured Core base (`.../api/v1`) at its server root. */
-export function coreRootUrl(coreBaseUrl: string): string {
-  const base = coreBaseUrl.replace(/\/+$/, "");
-  const root = base.replace(/\/api\/v1$/, "");
-  return root === "" ? base : root;
 }
 
 /** One explicit Core API URL; `coreBaseUrl` already carries `/api/v1`. */

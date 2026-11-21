@@ -45,11 +45,14 @@ export type {
   KdocBlockRefs,
   KdocDocumentResolution,
   KdocEmbedResolution,
+  KdocExcerptResolution,
+  KdocExcerptTarget,
   KdocImageResolution,
   KdocRenderContext,
   KdocRenderOptions,
   KdocSnippetResolution,
 } from "./context.ts";
+export { attachExcerptPopovers } from "./excerptPopover.ts";
 export {
   escapeHtml,
   renderBlocks,

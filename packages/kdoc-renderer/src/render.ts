@@ -19,7 +19,11 @@ import {
   spannedAttribute,
   tableSpan,
 } from "./contract.ts";
-import type { KdocRenderContext, KdocRenderOptions } from "./context.ts";
+import type {
+  KdocExcerptTarget,
+  KdocRenderContext,
+  KdocRenderOptions,
+} from "./context.ts";
 import {
   CALLOUT_LABELS,
   EMBED_PROVIDER_LABELS,
@@ -50,7 +54,8 @@ const idAttr = (node: KDocNode, options: KdocRenderOptions): string => {
   if (node.id) {
     if (options.emitIds !== false)
       parts.push(`id="${escapeHtml((options.idPrefix ?? "") + node.id)}"`);
-    parts.push(`data-block-id="${escapeHtml(node.id)}"`);
+    if (options.emitBlockIds !== false)
+      parts.push(`data-block-id="${escapeHtml(node.id)}"`);
   }
   return parts.length ? " " + parts.join(" ") : "";
 };
@@ -64,6 +69,7 @@ function renderMarks(
   text: string,
   marks: KDocMark[] | undefined,
   blockHref?: KdocRenderOptions["blockHref"],
+  suppressLinks = false,
 ): string {
   let result = text;
   for (const mark of marks ?? []) {
@@ -104,6 +110,7 @@ function renderMarks(
         break;
       }
       case "link": {
+        if (suppressLinks) break;
         const safe = safeHref(attrs.href);
         const href =
           safe?.startsWith("#") && blockHref ? blockHref(safe.slice(1)) : safe;
@@ -127,6 +134,7 @@ export function renderInline(
     attrs: Record<string, unknown>,
     occurrenceId: string,
   ) => ReturnType<NonNullable<KdocRenderContext["resolveDocument"]>>,
+  suppressLinks = false,
 ): string {
   let html = "";
   let text = "";
@@ -135,7 +143,7 @@ export function renderInline(
     const attrs = active?.attrs;
     const id = attrs?.occurrenceId;
     const href =
-      attrs && typeof id === "string"
+      !suppressLinks && attrs && typeof id === "string"
         ? resolveDocumentLink?.(attrs, id)?.href
         : undefined;
     // Snapshot resolvers supply only same-origin routes. Keep formatting if a
@@ -159,7 +167,12 @@ export function renderInline(
       active = link;
     }
     if (active) {
-      text += renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
+      text += renderMarks(
+        escapeHtml(node.text ?? ""),
+        node.marks,
+        blockHref,
+        suppressLinks,
+      );
       continue;
     }
     if (node.type === "hardBreak") {
@@ -167,7 +180,12 @@ export function renderInline(
     } else if (node.type === "mention") {
       html += '<span class="kdoc-mention" aria-label="提及">@</span>';
     } else {
-      html += renderMarks(escapeHtml(node.text ?? ""), node.marks, blockHref);
+      html += renderMarks(
+        escapeHtml(node.text ?? ""),
+        node.marks,
+        blockHref,
+        suppressLinks,
+      );
     }
   }
   flushLink();
@@ -233,6 +251,63 @@ function embedHref(attrs: Record<string, unknown>): string | null {
   return null;
 }
 
+/* ------------------------------------------------------- excerpt marker */
+
+/** Same-origin route guard shared with inline document links (ADR-055 §4). */
+const SAME_ORIGIN_ROUTE = /^(?:\/(?!\/)|#\/)[^\\\s<>"]*$/;
+
+const EXCERPT_PREVIEW_LENGTH = 160;
+
+/** Flat text of a frozen excerpt subtree, used for the marker's one-line hint. */
+function excerptPreviewText(nodes: KDocNode[] | undefined): string {
+  let text = "";
+  for (const node of nodes ?? []) {
+    if (node.type === "text") text += node.text ?? "";
+    else if (node.type === "hardBreak") text += " ";
+    if (node.content?.length) text += excerptPreviewText(node.content);
+  }
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * ADR-055 §4: an available documentRef excerpt renders as a marker plus a
+ * floating layer. The layer content is rendered with block identities and
+ * links stripped, so no frozen block id enters the host page's id space and no
+ * jump is generated from inside the excerpt.
+ */
+function renderExcerptMarker(
+  node: KDocNode,
+  excerptTarget: KdocExcerptTarget,
+  options: KdocRenderOptions,
+  href: string | undefined,
+): string {
+  const popoverId = `${options.idPrefix ?? ""}kdoc-ref-popover-${node.id}`;
+  const preview = excerptPreviewText(excerptTarget.content);
+  const previewText =
+    preview.length > EXCERPT_PREVIEW_LENGTH
+      ? `${preview.slice(0, EXCERPT_PREVIEW_LENGTH)}…`
+      : preview;
+  const body = renderBlocks(excerptTarget.content, {
+    emitIds: false,
+    emitBlockIds: false,
+    suppressLinks: true,
+  });
+  const title = escapeHtml(excerptTarget.title);
+  const open =
+    href && SAME_ORIGIN_ROUTE.test(href)
+      ? `<a class="kdoc-ref-open" href="${escapeHtml(href)}">打开原文</a>`
+      : "";
+  return `<div${idAttr(node, options)} class="kdoc-ref-wrapper"><button type="button" class="kdoc-ref-marker" aria-haspopup="dialog" aria-expanded="false" aria-controls="${escapeHtml(
+    popoverId,
+  )}"><span class="kdoc-ref-badge">段落引用</span><span class="kdoc-ref-text"><span class="kdoc-ref-title">${title}</span><span class="kdoc-ref-preview">${escapeHtml(
+    previewText || "（无文字内容）",
+  )}</span></span><span class="kdoc-ref-arrow" aria-hidden="true">⌄</span></button><div id="${escapeHtml(
+    popoverId,
+  )}" class="kdoc-ref-popover" role="dialog" aria-label="引用内容：${title}" tabindex="-1" hidden><div class="kdoc-ref-popover-head"><span class="kdoc-ref-popover-title">${title}</span><span class="kdoc-ref-source">已批准修订 #${excerptTarget.revision} · ${escapeHtml(
+    excerptTarget.locale,
+  )}</span><button type="button" class="kdoc-ref-close" data-kdoc-ref-close aria-label="关闭引用浮层">×</button></div><div class="kdoc-ref-popover-body kdoc-body">${body}</div>${open}</div></div>`;
+}
+
 /** One block. `depth` is the current snippet nesting depth. */
 function renderBlock(
   node: KDocNode,
@@ -250,6 +325,7 @@ function renderBlock(
       node.id
         ? (attrs, id) => context.resolveDocument?.(node.id!, attrs, id) ?? null
         : undefined,
+      options.suppressLinks === true,
     );
 
   switch (node.type) {
@@ -490,6 +566,18 @@ function renderBlock(
 
     case "documentRef": {
       const blockId = node.id ?? "";
+      // Publication V2 freezes one excerpt for every documentRef. It takes
+      // precedence over the V1 card so a host that supplies both still renders
+      // the frozen content; a missing/unavailable excerpt is neutral and never
+      // leaks the target identity.
+      const excerpt = blockId
+        ? (context.resolveExcerpt?.(blockId) ?? null)
+        : null;
+      if (excerpt) {
+        if (!excerpt.available || !excerpt.target)
+          return `<div${idAttr(node, options)} class="kdoc-missing">段落摘录不可用。</div>`;
+        return renderExcerptMarker(node, excerpt.target, options, excerpt.href);
+      }
       const resolved = blockId
         ? (context.resolveDocument?.(blockId, attrs) ?? null)
         : null;

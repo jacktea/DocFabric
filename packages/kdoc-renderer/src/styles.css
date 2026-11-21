@@ -699,8 +699,8 @@
 }
 
 /* ADR-055: a documentRef marker shows the referenced block's text in a
- * floating layer. The same markup is used by the editor node view and the
- * admin site preview; the published reader reuses it in P3-T035. */
+ * floating layer. The shared renderer emits this markup for the published
+ * reader and the admin site preview; the editor node view mirrors it. */
 .kdoc-body .kdoc-ref-wrapper {
   position: relative;
   margin: var(--kdoc-gap-block) 0;

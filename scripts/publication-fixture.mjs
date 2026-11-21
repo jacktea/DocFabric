@@ -15,6 +15,8 @@ export const publicationFixtureFiles = [
   "airplm/normal.json",
   "airplm/hide.json",
   "airplm/fallback.json",
+  "airplm/reader-v2.json",
+  "airplm/reader-v2-expected.json",
   "airplm/normal-expected.json",
   "airplm/hide-expected.json",
   "airplm/fallback-expected.json",

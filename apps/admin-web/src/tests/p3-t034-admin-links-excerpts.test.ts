@@ -68,19 +68,29 @@ test("P3-T034: the block picker renders type + preview inside a shrinkable list"
 });
 
 test("P3-T034: site preview consumes Publication V2 excerpts with accessible popovers", () => {
+  // P3-T035 moved the marker/popover markup into the shared renderer; the
+  // admin preview now only selects the frozen excerpt and keeps its React
+  // interaction handlers.
   const preview = read("apps/admin-web/src/components/sites/PreviewReader.tsx");
   assert.match(preview, /manifest\.version !== 2/);
   assert.match(preview, /manifest\.excerpts/);
+  assert.match(preview, /resolveExcerpt\(blockId\)/);
+  assert.match(preview, /candidate\.sourceLocale === document\.locale\.target/);
+  assert.match(preview, /hrefFor\(targetDocument\.route/);
   assert.match(preview, /kdoc-ref-marker/);
-  assert.match(preview, /aria-haspopup/);
   assert.match(preview, /aria-expanded/);
-  assert.match(preview, /段落摘录不可用/);
-  assert.match(preview, /打开原文/);
-  assert.match(preview, /preview-block-/);
   assert.match(preview, /event\.key !== "Escape"/);
   assert.match(preview, /triggerOf\(wrapper\)\?\.focus\(\)/);
-  assert.match(preview, /sourceLocale === document\.locale\.target/);
+  assert.match(preview, /preview-block-/);
   assert.doesNotMatch(preview, /相关文档/);
+
+  const shared = read("packages/kdoc-renderer/src/render.ts");
+  assert.match(shared, /kdoc-ref-marker/);
+  assert.match(shared, /aria-haspopup="dialog"/);
+  assert.match(shared, /aria-expanded="false"/);
+  assert.match(shared, /段落摘录不可用/);
+  assert.match(shared, /打开原文/);
+  assert.match(shared, /class="kdoc-missing"/);
 });
 
 test("P3-T034: snapshot diagnostics expose every new excerpt reason and masked targets", () => {

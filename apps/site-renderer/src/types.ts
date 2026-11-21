@@ -139,15 +139,6 @@ export interface FaqPayload {
   answer: KDocDocument;
   bindings: Bindings;
   categories: FaqCategoryRef[];
-  /** Reader V2 answer entries; absent on a legacy V1 payload. */
-  links?: PublicationReaderLink[];
-}
-
-/** One opaque cross-site Reader entry in the frozen link projection. */
-export interface PublicationReaderLink {
-  pointer: string;
-  handle: string;
-  runCount?: number;
 }
 
 /** Closed normalized contract carried by one fixed api-payload (P6-T004/T005). */
@@ -372,7 +363,32 @@ export interface ThemeTokens {
   fontFamily?: string;
 }
 
-export interface PublicationManifest {
+/** One frozen documentRef excerpt target (Publication V2, ADR-055 §4/§7). */
+export interface PublicationExcerptTarget {
+  documentId: string;
+  revision: number;
+  locale: {
+    target: string;
+    actual: string;
+    fallback: boolean;
+  };
+  title: string;
+  blockId: string;
+  content: KDocNode[];
+}
+
+/**
+ * Publication V2 excerpt entry. `(sourceBlockId, sourceLocale)` is unique; an
+ * unavailable entry never carries target identity, title, revision or counts.
+ */
+export interface PublicationExcerpt {
+  sourceBlockId: string;
+  sourceLocale?: string;
+  available: boolean;
+  target?: PublicationExcerptTarget;
+}
+
+export interface PublicationManifestV1 {
   schema: "publication";
   version: 1;
   publicationId: string;
@@ -421,3 +437,14 @@ export interface PublicationManifest {
     }>;
   };
 }
+
+export interface PublicationManifestV2 extends Omit<
+  PublicationManifestV1,
+  "version"
+> {
+  version: 2;
+  excerpts: PublicationExcerpt[];
+}
+
+/** Publication V1 stays readable; new snapshots are V2 (ADR-055 §7). */
+export type PublicationManifest = PublicationManifestV1 | PublicationManifestV2;
