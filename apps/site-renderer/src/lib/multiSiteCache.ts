@@ -832,16 +832,21 @@ export function ifNoneMatchMatches(
     .some((value) => value === etag || value === "*" || value === `W/${etag}`);
 }
 
-/** Page-level immutable-head validator: same build, same Site-internal path. */
+/** Page-level immutable-head validator: same renderer revision + build + path.
+ * The revision changes on every renderer restart (`DOCFABRIC_RENDERER_REVISION`
+ * makes deploys explicit), so a code/template deploy cannot keep serving a 304
+ * for HTML produced by the previous renderer build. */
 export function publicPageHeaders(
   buildId: string,
   innerPath: string,
+  rendererRevision = "",
 ): {
   etag: string;
   "cache-control": string;
 } {
+  const prefix = rendererRevision ? `${rendererRevision}:` : "";
   return {
-    etag: `"${buildId}:${innerPath}"`,
+    etag: `"${prefix}${buildId}:${innerPath}"`,
     "cache-control": "public, max-age=0, must-revalidate",
   };
 }

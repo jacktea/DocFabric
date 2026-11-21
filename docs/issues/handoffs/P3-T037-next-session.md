@@ -12,6 +12,7 @@
 3. 行内文档链接：`DocumentReferencePicker.allowWholeDocument`（仅 `useInlineDocumentLinks` 开启），“链接整篇文档”传 `blockId:null`；`documentRef` 块引用仍要求 `blockId`。
 4. 站点搜索：managed 配置注入 `mountPrefix`；命中/筛选/分页统一 `withMountPrefix`；浏览器实测前缀正确。
 5. 知识空间侧栏计数：`ProjectAppShell` 读取 `listSpaces().summary.totalSpaces`；创建成功广播 `docfabric:spaces-changed`。
+6. 附加修复：公开 HTML ETag 增加 renderer revision（每进程随机，可用 `DOCFABRIC_RENDERER_REVISION` 固定），避免渲染器升级后浏览器继续 304 旧 HTML。
 
 ## 已复跑
 

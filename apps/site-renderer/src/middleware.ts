@@ -1,4 +1,5 @@
 import type { APIContext, MiddlewareNext } from "astro";
+import { randomUUID } from "node:crypto";
 import { defineMiddleware } from "astro:middleware";
 import { managedPrefixFromEnv } from "./lib/loader";
 import {
@@ -75,6 +76,14 @@ function hasReaderCredential(request: Request): boolean {
     request.headers.get("cookie") || request.headers.get("authorization"),
   );
 }
+
+// Public reader HTML is cached by buildId + inner path. A renderer deploy
+// (code/template change) reuses the same Publication build id, so the
+// validator must also change per process/deploy or clients keep 304-ing old
+// HTML. The env value lets a deploy pin an explicit revision.
+const rendererRevision =
+  (process.env.DOCFABRIC_RENDERER_REVISION ?? "").trim().slice(0, 32) ||
+  randomUUID().slice(0, 12);
 
 // P3-T021 mode dispatch: the static fixture/export builds have no runtime
 // middleware; legacy `DOCFABRIC_SITE_MODE=private` keeps the P7-T004 single
@@ -157,7 +166,7 @@ function decoratePublicResponse(
   buildId: string,
   innerPath: string,
 ): Response {
-  const headers = publicPageHeaders(buildId, innerPath);
+  const headers = publicPageHeaders(buildId, innerPath, rendererRevision);
   const etag = headers.etag;
   if (ifNoneMatchMatches(context.request.headers.get("if-none-match"), etag)) {
     return new Response(null, { status: 304, headers });

@@ -752,4 +752,10 @@ test("page/resource validators and immutable cache headers", () => {
   assert.equal(ifNoneMatchMatches("*", headers.etag), true);
   assert.equal(ifNoneMatchMatches('"other"', headers.etag), false);
   assert.equal(ifNoneMatchMatches(null, headers.etag), false);
+
+  // A renderer restart/deploy must invalidate HTML produced by the previous
+  // renderer even when the Publication build id and path are unchanged.
+  const revised = publicPageHeaders("bld_1", "/en/v1/guide", "rev-2");
+  assert.equal(revised.etag, '"rev-2:bld_1:/en/v1/guide"');
+  assert.equal(ifNoneMatchMatches(headers.etag, revised.etag), false);
 });
