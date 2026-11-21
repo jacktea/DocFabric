@@ -73,6 +73,10 @@ export function PreviewReader({
 }) {
   const article = useRef<HTMLElement>(null);
   const contentHeading = useRef<HTMLHeadingElement>(null);
+  // Hover is only an enhancement: a pointer user who hovers and then clicks
+  // wants the layer to stay, and a second click still closes it. The published
+  // reader shares this rule in attachExcerptPopovers.
+  const hoverOpened = useRef(new WeakSet<Element>());
 
   const navigate = (items: PreviewNavigation[]): ReactNode => (
     <ul className="space-y-2">
@@ -254,8 +258,14 @@ export function PreviewReader({
       const trigger = target.closest<HTMLButtonElement>(".kdoc-ref-marker");
       if (trigger) {
         const popover = popoverOf(wrapper);
-        if (popover?.hidden) openExcerpt(wrapper);
-        else setExcerptOpen(wrapper, false);
+        if (popover?.hidden) {
+          hoverOpened.current.delete(wrapper);
+          openExcerpt(wrapper);
+        } else if (hoverOpened.current.has(wrapper)) {
+          hoverOpened.current.delete(wrapper);
+        } else {
+          setExcerptOpen(wrapper, false);
+        }
       }
       return;
     }
@@ -279,6 +289,7 @@ export function PreviewReader({
   const handleMouseOver = (event: ReactMouseEvent<HTMLDivElement>) => {
     const wrapper = wrapperOf(event.target as HTMLElement);
     if (!wrapper) return;
+    hoverOpened.current.add(wrapper);
     const popover = popoverOf(wrapper);
     if (popover?.hidden) openExcerpt(wrapper);
   };
@@ -289,6 +300,7 @@ export function PreviewReader({
     const next = event.relatedTarget as Node | null;
     if (next && wrapper.contains(next)) return;
     if (wrapper.contains(window.document.activeElement)) return;
+    hoverOpened.current.delete(wrapper);
     setExcerptOpen(wrapper, false);
   };
 

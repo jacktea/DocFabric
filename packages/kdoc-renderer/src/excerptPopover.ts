@@ -98,17 +98,32 @@ export function attachExcerptPopovers(container: HTMLElement): () => void {
   let pointerActive = false;
   let pointerReset: number | undefined;
 
+  const clearPointer = (): void => {
+    pointerActive = false;
+    if (pointerReset !== undefined) {
+      view.clearTimeout(pointerReset);
+      pointerReset = undefined;
+    }
+  };
+
   const onPointerDown = (): void => {
     pointerActive = true;
     if (pointerReset !== undefined) view.clearTimeout(pointerReset);
-    // A pointer press focuses the marker right after pointerdown; the click
-    // that follows owns the toggle, so focus must not pre-open the layer.
+    // A pointer press focuses the marker before the click lands. Browsers do
+    // not fire focusin in the same task as the click for touch: a tap focuses
+    // after touchend and only then synthesizes the click, so the suppression
+    // window has to span the whole gesture rather than one macrotask. The
+    // click handler owns the toggle and clears the flag; the timer is only a
+    // fallback for a canceled gesture.
     pointerReset = view.setTimeout(() => {
       pointerActive = false;
-    }, 0);
+      pointerReset = undefined;
+    }, 1500);
   };
 
   const onClick = (event: Event): void => {
+    const pointerOwned = pointerActive;
+    clearPointer();
     const closeButton = elementOf(event.target)?.closest(CLOSE);
     if (closeButton) {
       const wrapper = wrapperOf(closeButton);
@@ -121,10 +136,12 @@ export function attachExcerptPopovers(container: HTMLElement): () => void {
     if (marker) {
       const wrapper = wrapperOf(marker);
       if (!within(wrapper)) return;
+      const reason = openedBy.get(wrapper);
       if (!isOpen(wrapper)) {
         open(wrapper, "click");
-      } else if (openedBy.get(wrapper) === "hover") {
-        // A pointer user who hovers and then clicks wants the layer to stay.
+      } else if (reason === "hover" || (reason === "focus" && pointerOwned)) {
+        // A pointer user who hovers, or whose tap opened the layer through a
+        // late focusin, wants the click to keep the layer open.
         openedBy.set(wrapper, "click");
       } else {
         close(wrapper, false);

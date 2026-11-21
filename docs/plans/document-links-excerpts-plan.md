@@ -1,7 +1,7 @@
 # 文档链接与段落摘录 — 实施计划与数据清理
 
 - 日期：2026-11-21
-- 状态：执行中。`P3-T032`（合同/迁移/清理方案）已完成（Done / `self_review_passed`，自审，证据 [P3-T032](../issues/evidence/P3-T032.md)）：KDoc V1-only、Publication V2 `excerpts[]`、OpenAPI `0.76.0`、跨站点合同退役、迁移 `0056`、清理 dry-run（ROLLBACK）均已落地。`P3-T033`（构建解析/摘录冻结/诊断与风险）已完成（Done / `self_review_passed`，自审，证据 [P3-T033](../issues/evidence/P3-T033.md)）：OpenAPI `0.77.0`、迁移 `0057`、Publication V2 写入、链接降级、摘录冻结、诊断/告警/Audience 风险与 V1/V2 构建校验均已落地。`P3-T034`（Admin 块级引用/编辑与站点预览）已完成（Done / `self_review_passed`，自审，证据 [P3-T034](../issues/evidence/P3-T034.md)）：文本块级选择器、`documentRef` 浮层、编辑态预览点击/锚点、站点预览 V2 摘录与快照引用诊断均已落地，零契约变更。`P3-T035`（Reader/共享渲染器 V2 摘录浮层与跨站运行时代码删除）已完成（Done / `self_review_passed`，自审，证据 [P3-T035](../issues/evidence/P3-T035.md)）：共享渲染器 `resolveExcerpt`/浮层交互、Reader V1/V2 manifest 与闭包校验、离线 V2 fixture、follow/arrive 运行时删除均已落地，零契约变更；`P3-T036` 仍需单独授权。
+- 状态：已完成（P3-E09 五项全部收口）。`P3-T032`（合同/迁移/清理方案）已完成（Done / `self_review_passed`，自审，证据 [P3-T032](../issues/evidence/P3-T032.md)）：KDoc V1-only、Publication V2 `excerpts[]`、OpenAPI `0.76.0`、跨站点合同退役、迁移 `0056`、清理 dry-run（ROLLBACK）均已落地。`P3-T033`（构建解析/摘录冻结/诊断与风险）已完成（Done / `self_review_passed`，自审，证据 [P3-T033](../issues/evidence/P3-T033.md)）：OpenAPI `0.77.0`、迁移 `0057`、Publication V2 写入、链接降级、摘录冻结、诊断/告警/Audience 风险与 V1/V2 构建校验均已落地。`P3-T034`（Admin 块级引用/编辑与站点预览）已完成（Done / `self_review_passed`，自审，证据 [P3-T034](../issues/evidence/P3-T034.md)）：文本块级选择器、`documentRef` 浮层、编辑态预览点击/锚点、站点预览 V2 摘录与快照引用诊断均已落地，零契约变更。`P3-T035`（Reader/共享渲染器 V2 摘录浮层与跨站运行时代码删除）已完成（Done / `self_review_passed`，自审，证据 [P3-T035](../issues/evidence/P3-T035.md)）：共享渲染器 `resolveExcerpt`/浮层交互、Reader V1/V2 manifest 与闭包校验、离线 V2 fixture、follow/arrive 运行时删除均已落地，零契约变更。`P3-T036`（真实栈联合验收与数据清理演练）已完成（Done / `self_review_passed`，自审，证据 [P3-T036](../issues/evidence/P3-T036.md)）：隔离真实栈 41 PASS / 0 unverified（链接/摘录矩阵、Audience 风险、浮层交互、axe 1440/390、V1/V2/回滚、受限鉴权、权限、Admin 发布页/预览），§4.1/§4.2 清理在隔离库 55/130 → 57/128 表并提交，0056 三表删除；验收暴露的触屏 tap、Admin 预览 hover→click 与锚点高亮已修复。P3-E09 五项全部完成并收口。
 - 范围：退役跨站点文档引用；文档间链接发布期降级；文档间块引用（段落摘录）冻结物化 + 浮层；Publication V2；旧数据清理。
 
 ## 1. 目标语义
@@ -246,7 +246,7 @@ COMMIT;
 | [P3-T033](../issues/phase-3/P3-T033.md) | Core/Worker 链接降级、摘录冻结、诊断、Audience 风险、V2 写入 | P3-T032（Done / `self_review_passed`） |
 | [P3-T034](../issues/phase-3/P3-T034.md) | Admin 块级引用、移除跨站入口、编辑预览点击/浮层、告警展示 | P3-T032、P3-T033（Done / `self_review_passed`） |
 | [P3-T035](../issues/phase-3/P3-T035.md) | Reader/Preview Publication V2、摘录浮层、跨站运行时代码删除 | P3-T032、P3-T033（Done / `self_review_passed`） |
-| [P3-T036](../issues/phase-3/P3-T036.md) | 真实栈联合验收、数据清理演练、文档收口 | P3-T033、P3-T034、P3-T035 |
+| [P3-T036](../issues/phase-3/P3-T036.md) | 真实栈联合验收、数据清理演练、文档收口（Done / `self_review_passed`） | P3-T033、P3-T034、P3-T035 |
 
 ## 6. 风险与限制
 

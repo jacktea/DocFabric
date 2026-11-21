@@ -706,6 +706,16 @@
   margin: var(--kdoc-gap-block) 0;
 }
 
+.kdoc-body .kdoc-anchor-highlight {
+  outline: 2px solid var(--kdoc-brand, #5540d9);
+  outline-offset: 2px;
+  background-color: rgba(85, 64, 217, 0.08);
+  transition:
+    background-color 140ms ease,
+    outline-color 140ms ease;
+  border-radius: 4px;
+}
+
 .kdoc-body .kdoc-ref-marker {
   display: flex;
   align-items: center;

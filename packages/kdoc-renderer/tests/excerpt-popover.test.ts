@@ -111,6 +111,27 @@ test("keyboard focus opens the layer and focusout closes it", () => {
   }
 });
 
+test("tap opens even when focusin lands before the synthesized click", () => {
+  // Real touch: pointerdown → touchend → focusin → click are separate tasks.
+  // The click must open the layer instead of closing the focus-opened one.
+  const { marker, popover, cleanup } = mount();
+  try {
+    marker.dispatchEvent(new window.Event("pointerdown", { bubbles: true }));
+    marker.focus();
+    marker.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true }));
+    click(marker);
+    assert.equal(popover.hidden, false);
+    assert.equal(marker.getAttribute("aria-expanded"), "true");
+    // A second tap closes it.
+    marker.dispatchEvent(new window.Event("pointerdown", { bubbles: true }));
+    click(marker);
+    assert.equal(popover.hidden, true);
+    assert.equal(marker.getAttribute("aria-expanded"), "false");
+  } finally {
+    cleanup();
+  }
+});
+
 test("Escape closes the layer and returns focus to the marker", () => {
   const { marker, popover, cleanup } = mount();
   try {

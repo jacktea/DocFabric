@@ -26,6 +26,9 @@ const allowlist = new Set([
   "backend/migrations/0046_cross_site_authoring.sql",
   "backend/migrations/0056_retire_cross_site.sql",
   "scripts/p3-t032-retired-contracts.test.mjs",
+  // P3-T036 cleanup drill must name the retired syntax and the three removed
+  // tables to prove the maintenance rewrite and the drop migration.
+  "scripts/p3-t036-cleanup-drill.mjs",
 ]);
 const retiredPatterns = [
   "DOCFABRIC_CROSS_SITE_DOCUMENT_LINKS",
