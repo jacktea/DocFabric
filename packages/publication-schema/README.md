@@ -109,14 +109,14 @@ V1 关闭未知字段，改变必需字段、引用含义或接受集合须显�
 构建候选、激活指针、历史制品的生命周期见
 [ADR-003](../../docs/adr/ADR-003-publication-manifest.md)；Manifest 不含可变状态。
 
-## Publication V2 与冻结摘录（P3-T032）
+## Publication V2 与冻结摘录（P3-T032 / P3-T033）
 
 按 [ADR-055](../../docs/adr/ADR-055-author-centric-document-links-and-excerpts.md)，
 [schema.json](schema.json)（V1）保持逐字节不变，供历史 Publication 继续读取；
 [schema-v2.json](schema-v2.json) 是完整 V1 字段加顶层 `excerpts[]` 的新写合同：
 
-- `excerpts[]` 条目以 `sourceBlockId`（来源 `documentRef` 块 ID）唯一标识，`available` 可用时携带 `target { documentId, revision, locale, title, blockId, content }`，不可用条目不携带目标身份、标题、revision 或隐藏计数。
-- `content` 沿用 KDoc V1 块定义，不新增语言版本；每个 `documentRef` 必须恰有一个可用或不可用条目。
+- `excerpts[]` 条目以 `(sourceBlockId, sourceLocale)` 标识：`sourceBlockId` 是来源 `documentRef` 块 ID，`sourceLocale` 是该来源文档条目的目标语言。同一块被多个目标语言发布时各冻结一次；历史单语言 fixture 可省略 `sourceLocale`。`available` 可用时携带 `target { documentId, revision, locale, title, blockId, content }`，不可用条目不携带目标身份、标题、revision 或隐藏计数。
+- `content` 沿用 KDoc V1 块定义，不新增语言版本；每个 `documentRef` 必须恰有一个可用或不可用条目。摘录 content 必须是文本承载块子树（不含 `image`/`attachment`/`snippetRef`/`documentRef`/`apiRef`/`embed`），其中 `link`/`documentLink` mark 已降为文字。
 - `bindings.documents[]` 只包含已解析目标；悬空 `documentLink` 没有 binding，读者渲染作者文字。跨站点 Reader V2、FAQ payload V2、candidate V2 与 handoff V1 已整体退役。
 
-[scripts/publication-contract.mjs](../../scripts/publication-contract.mjs) 同时编译 V1/V2：V1 保持原有严格 binding 校验，V2 增加摘录覆盖、唯一性、目标身份与 locale 校验；[fixtures/excerpts-v2/](fixtures/excerpts-v2/) 覆盖可用/不可用、悬空链接、缺失/孤儿摘录与不可用条目携带 target 的反例，并验证 V1/V2 可被同一读取器接受。FAQ payload 保持 V1，第一版 FAQ/Snippet 不产生摘录。
+[scripts/publication-contract.mjs](../../scripts/publication-contract.mjs) 同时编译 V1/V2：V1 保持原有严格 binding 校验，V2 增加摘录覆盖、唯一性、目标身份、来源语言与无回退 locale 校验；manifest 内实体正文按“结构 + 重复块 ID + 文档链接 occurrence”完整性校验（不套用发布后才加入的 `documentRef.blockId` 写规则，历史正文仍可读取）。[fixtures/excerpts-v2/](fixtures/excerpts-v2/) 覆盖可用/不可用、悬空链接、缺失/孤儿摘录与不可用条目携带 target 的反例，并验证 V1/V2 可被同一读取器接受。FAQ payload 保持 V1，第一版 FAQ/Snippet 不产生可用摘录（片段正文中的 `documentRef` 写目标无关的 `available:false` 条目以满足 V2 闭合）。

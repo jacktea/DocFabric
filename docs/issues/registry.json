@@ -3553,13 +3553,16 @@
       "phase": 3,
       "epic": "P3-E09",
       "title": "Core/Worker 发布解析：链接降级、摘录冻结、诊断与风险",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P3-T032"
       ],
-      "owner": "Unassigned",
-      "path": "phase-3/P3-T033.md"
+      "owner": "ZCode (Execution)",
+      "path": "phase-3/P3-T033.md",
+      "baseline": "codex/site-runtime-delivery@61fc770e29b583dd54a85836eccf7c67174ab2a9",
+      "review": "self_review_passed",
+      "evidence": "evidence/P3-T033.md"
     },
     {
       "id": "P3-T034",

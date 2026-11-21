@@ -286,7 +286,7 @@ try {
       "-v",
       "./internal/server",
       "-run",
-      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts)Integration",
+      "Test(Projects|Permissions|Spaces|Collections|Versions|Documents|DocumentGovernance|DocumentHealth|ProjectGovernance|AnalyticsEvents|P2T071ReadabilityAndPermissionMask|P3T033DocumentLinksExcerpts|WorkingCopies|Revisions|Assets|AssetAdminMedia|AssetFolders|AssetCleanup|AssetQuery|Snippets|Faq|FaqClassification|FaqPublication|ApiPublication|ApiDefinitionImport|ApiDefinition|Sites|SiteSources|SiteNavigation|SiteTheme|SitePublications|PublicationBuilds|SitePreviews|SiteAudienceRisk|SiteRuntimeAndEntrypoints|PublicationActivation|PublicationHistory|PublicReader|SiteDeactivation|PublishingJoint|ReaderSearch|SearchMetrics|SearchJoint|Events|KnowledgeCore|Identity|OrganizationMembers|OrganizationProfile|LocalAccounts)Integration",
     ],
     {
       cwd: new URL("../backend", import.meta.url),
@@ -549,7 +549,7 @@ try {
     "no real Publication manifest was validated by the frozen schema",
   );
   console.log(
-    `PASS: ${validatedManifests} live Publication manifests validate against the frozen Publication V1 schema and snapshot-integrity checks.`,
+    `PASS: ${validatedManifests} live Publication V1/V2 manifests validate against the frozen Publication schema and snapshot-integrity checks.`,
   );
   const formalOperations = Object.values((await loadOpenAPI()).paths).flatMap(
     (path) =>

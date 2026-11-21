@@ -1,7 +1,7 @@
 # 文档链接与段落摘录 — 实施计划与数据清理
 
 - 日期：2026-11-21
-- 状态：执行中。`P3-T032`（合同/迁移/清理方案）已完成（Done / `self_review_passed`，自审，证据 [P3-T032](../issues/evidence/P3-T032.md)）：KDoc V1-only、Publication V2 `excerpts[]`、OpenAPI `0.76.0`、跨站点合同退役、迁移 `0056`、清理 dry-run（ROLLBACK）均已落地。`P3-T033`～`P3-T036` 仍需逐项授权；本文的构建语义/Reader 行为仍为规划依据。
+- 状态：执行中。`P3-T032`（合同/迁移/清理方案）已完成（Done / `self_review_passed`，自审，证据 [P3-T032](../issues/evidence/P3-T032.md)）：KDoc V1-only、Publication V2 `excerpts[]`、OpenAPI `0.76.0`、跨站点合同退役、迁移 `0056`、清理 dry-run（ROLLBACK）均已落地。`P3-T033`（构建解析/摘录冻结/诊断与风险）已完成（Done / `self_review_passed`，自审，证据 [P3-T033](../issues/evidence/P3-T033.md)）：OpenAPI `0.77.0`、迁移 `0057`、Publication V2 写入、链接降级、摘录冻结、诊断/告警/Audience 风险与 V1/V2 构建校验均已落地。`P3-T034`～`P3-T036` 仍需逐项授权；Reader 行为仍为规划依据。
 - 范围：退役跨站点文档引用；文档间链接发布期降级；文档间块引用（段落摘录）冻结物化 + 浮层；Publication V2；旧数据清理。
 
 ## 1. 目标语义
@@ -45,6 +45,7 @@
   "excerpts": [
     {
       "sourceBlockId": "b_ref",
+      "sourceLocale": "zh-CN",
       "available": true,
       "target": {
         "documentId": "d_target", "revision": 3,
@@ -53,7 +54,7 @@
         "content": [ { "type": "paragraph", "id": "b_paragraph", "content": [] } ]
       }
     },
-    { "sourceBlockId": "b_ref_unavailable", "available": false }
+    { "sourceBlockId": "b_ref_unavailable", "sourceLocale": "zh-CN", "available": false }
   ]
 }
 ```
@@ -61,9 +62,9 @@
 - 新生成 Publication 一律 `version: 2`；`excerpts` 为空也写空数组。Reader 接受 V1 与 V2。
 - `bindings.documents[]` 只包含已解析目标；悬空 `documentLink` 没有 binding。
 - 每个 `documentRef` 必须恰有一个 `excerpts[]` 条目；`available:false` 不携带目标身份、标题、revision 或隐藏计数。
-- 摘录 `content` 使用 KDoc V1 块定义；不新增 KDoc 版本。`excerpts` 条目按来源 `sourceBlockId` 唯一。
+- 摘录 `content` 使用 KDoc V1 块定义；不新增 KDoc 版本。`excerpts` 条目按 `(sourceBlockId, sourceLocale)` 唯一：`sourceLocale` 是来源文档条目的目标语言（P3-T033 增补的必写字段），同一块被多个目标语言发布时各冻结一次；历史单语言 fixture 可省略并按单条匹配。
 - 公共读者制品直接读取 `publications.manifest`；删除 reader/candidate/handoff 封套与 `publication_cross_site_candidates`。
-- FAQ/Snippet 第一版不产生摘录；FAQ payload 保持 V1。KDoc 编辑器在 FAQ/Snippet 中隐藏块引用入口或发布期标为不可用（实现项择一，T034/T033 决定）。
+- FAQ/Snippet 第一版不产生可用摘录；FAQ payload 保持 V1。P3-T033 选择“发布期标为不可用”：片段正文中的 `documentRef` 产生目标无关的 `available:false` 条目以满足 V2 闭合并计入 `excerpt_unavailable`；FAQ 答案中的 `documentRef` 不产生摘录，仅在目标可见时保留 V1 binding。T034 仍隐藏 FAQ/Snippet 的块引用入口。
 
 ### 2.3 OpenAPI
 

@@ -74,7 +74,7 @@ try {
   const tableCount = query(
     "SELECT count(*) FROM pg_tables WHERE schemaname='public';",
   );
-  assert.equal(tableCount, "127");
+  assert.equal(tableCount, "128");
   const expectedTables = [
     "site_runtimes",
     "site_runtime_create_requests",
@@ -112,6 +112,7 @@ try {
     "publications",
     "publication_faq_payloads",
     "publication_api_payloads",
+    "publication_reference_diagnostics",
     "publication_create_requests",
     "publication_list_snapshots",
     "sites",
@@ -387,7 +388,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   applyUpgrade(migrations);
   assert.equal(
     upgradeQuery("SELECT max(version) FROM schema_migrations"),
-    "56",
+    "57",
   );
   assert.equal(
     upgradeQuery(

@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jacktea/DocFabric/backend/internal/core"
+	"github.com/jacktea/DocFabric/backend/internal/publicationcontract"
 )
 
 const CoreChangeEventType = "core.change.v1"
@@ -198,7 +199,7 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			return err
 		}
 		var m buildManifest
-		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || m.Version != 1 || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil {
+		if json.Unmarshal(manifest, &m) != nil || m.Schema != "publication" || (m.Version != 1 && m.Version != 2) || m.PublicationID != publication || m.Site.SiteID != site || m.Site.ProjectID != project || m.Assets == nil {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
 		if err = stage("validating"); err != nil {
@@ -292,7 +293,13 @@ func PublicationBuildHandler(pool *pgxpool.Pool, store core.ObjectStore) Handler
 			files[r.Path] = content
 			total += len(content)
 		}
-		if !core.ValidPublicationDocumentReferences(manifest, files) {
+		// V1 keeps its historical completeness rule; V2 owns the frozen
+		// excerpt closure and accepts dangling links/unavailable excerpts.
+		if m.Version == 2 {
+			if err := publicationcontract.ValidateV2(manifest, files); err != nil {
+				return finish("SNAPSHOT_INVALID", "", "", 0)
+			}
+		} else if !core.ValidPublicationDocumentReferences(manifest, files) {
 			return finish("SNAPSHOT_INVALID", "", "", 0)
 		}
 		if err = stage("building"); err != nil {

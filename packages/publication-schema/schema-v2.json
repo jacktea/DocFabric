@@ -772,6 +772,10 @@
         "sourceBlockId": {
           "$ref": "#/$defs/id"
         },
+        "sourceLocale": {
+          "$ref": "#/$defs/locale",
+          "description": "Target locale of the source document entry that owns this documentRef. The same source block can be frozen once per published locale; an unavailable excerpt carries it too, without disclosing any target identity."
+        },
         "available": {
           "type": "boolean"
         },

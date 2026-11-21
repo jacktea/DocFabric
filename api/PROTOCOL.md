@@ -1,5 +1,16 @@
 # Core HTTP protocol — P0-T010
 
+## P3-T033 — 构建期链接解析、摘录冻结与诊断（0.77.0）
+
+See [ADR-055](../docs/adr/ADR-055-author-centric-document-links-and-excerpts.md) and [实施计划](../docs/plans/document-links-excerpts-plan.md). OpenAPI `0.77.0`（189 操作 / 599 contract cases / 1339 protocol entries）implements the build-time semantics behind the T032 contract:
+
+- `POST /sites/{siteId}/publications` 不再因悬空文档链接阻断：`documentLink` 目标在本 Publication 可见集合且锚点有效时生成 `bindings.documents[]`；否则读者渲染作者文字，`summary.documentLinks.textOnly` 与 `anchorMissing` 计数并产生 `document_link_text_only` / `anchor_missing` 构建告警。
+- `documentRef` 扫描把精确已批准目标块冻结到 V2 `excerpts[]`（不要求目标属于站点来源，不做语言回退）；`summary.excerpts` 以 `total = available + unavailable + bindingUnsupported + scopeRestricted` 计数，`outsideSources` / `audienceRisk` 是可用摘录的附加子集。受限/自定义权限目标未列入来源、绑定型块、无批准修订、块缺失、归档与不可读目标写 `available:false` 且不阻断构建。
+- `excerpts[]` 条目新增可选 `sourceLocale`（来源文档条目的目标语言），使同一 `sourceBlockId` 可按目标语言各冻结一次；新快照总是写入，历史单语言 fixture 可省略。`available:false` 条目仍不携带目标身份、标题、revision 或隐藏计数。
+- `GET /sites/{siteId}/publications/{publicationId}` 新增只读 `referenceDiagnostics[]` / `diagnosticsTruncated`：`PublicationReferenceDiagnostic` 增加可选 `referenceKind`（`document_link` / `excerpt`）与 `excerpt_*` 原因码；只有可读目标返回 `targetDocumentId`/`targetTitle`/`blockExcerpt`，不可读目标统一 `target_unavailable` 掩码。诊断存储于迁移 `0057` 的不可变 `publication_reference_diagnostics`（128 表 / 57 迁移），公开读者制品不读取该表。
+- 公开站点 `siteAudienceRisk` 把可用摘录目标纳入匿名暴露集合；覆盖不足时快照生成 422 `/documents/{documentId}/audience`，显式确认后允许；`excerpt_audience_risk` 告警使自动激活不成立。`HealthIssueReason` 新增 `excerpt_binding_unsupported`，当前内容健康报告仍与发布闭包分离。
+- 搜索投影接受 V1/V2 manifest，但只索引 `documents[]`，冻结摘录内容不进入读者索引。
+
 ## P3-T032 — 链接与摘录合同收口（0.76.0）
 
 See [ADR-055](../docs/adr/ADR-055-author-centric-document-links-and-excerpts.md) and [实施计划](../docs/plans/document-links-excerpts-plan.md). OpenAPI `0.76.0`（189 操作 / 599 contract cases / 1339 protocol entries）retires the explicit cross-site author model:

@@ -129,6 +129,7 @@ func publicationHealthClosure(manifest map[string]any) *publicationClosure {
 
 type publicationIssueCollector struct {
 	closure    *publicationClosure
+	strict     bool
 	issues     []coreapi.PublicationHealthIssue
 	references int
 }
@@ -151,7 +152,7 @@ func blockIDFromPointer(pointer string) string {
 
 func (c *publicationIssueCollector) checkBindings(prefix, locale, targetLocale, sourceTitle string, body map[string]any, bindings map[string]any) {
 	c.references += len(bindingEntries(bindings, "documents"))
-	checkFrozenDocumentReferences(c.closure, body, bindings, targetLocale, func(pointer, target string, reason coreapi.PublicationHealthReason) {
+	checkFrozenDocumentReferences(c.closure, body, bindings, targetLocale, c.strict, func(pointer, target string, reason coreapi.PublicationHealthReason) {
 		if target == "" {
 			target = prefix
 		}
@@ -232,7 +233,7 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 		return nil, err
 	}
 	closure := publicationHealthClosure(manifest)
-	collector := &publicationIssueCollector{closure: closure, issues: []coreapi.PublicationHealthIssue{}}
+	collector := &publicationIssueCollector{closure: closure, strict: manifestNumber(manifest, "version") == 1, issues: []coreapi.PublicationHealthIssue{}}
 	for _, entry := range manifestEntries(manifest["documents"]) {
 		documentID, _ := entry["documentId"].(string)
 		target, actual := manifestLocale(entry)
@@ -286,10 +287,9 @@ func (s *projectSession) publicationHealth(site, id string) (*projectResponse, e
 			collector.add("/faqs/"+faqID+"/locales/"+locale, faqID, coreapi.PublicationHealthReferenceTypeFaqPayload, coreapi.MissingFaqPayload, closure.faqTitles[faqID], closure.faqTitles[faqID], "")
 			continue
 		}
-		inner := unwrapFAQPayload(payload)
-		answer, _ := inner["answer"].(map[string]any)
-		bindings, _ := inner["bindings"].(map[string]any)
-		question, _ := inner["question"].(string)
+		answer, _ := payload["answer"].(map[string]any)
+		bindings, _ := payload["bindings"].(map[string]any)
+		question, _ := payload["question"].(string)
 		if question == "" {
 			question = closure.faqTitles[faqID]
 		}

@@ -3622,7 +3622,7 @@ export interface components {
      */
     HealthIssueStatus: "broken" | "unverified";
     /**
-     * @description Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+     * @description Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one. excerpt_binding_unsupported means the referenced block subtree contains image/attachment/snippetRef/documentRef/apiRef/embed content that cannot be frozen as a paragraph excerpt.
      * @enum {string}
      */
     HealthIssueReason:
@@ -3636,6 +3636,7 @@ export interface components {
       | "revision_invalid"
       | "asset_missing"
       | "operation_missing"
+      | "excerpt_binding_unsupported"
       | "external_not_checked";
     /** @description Complete counts for the scope; issues may be truncated but these counts are not. unverified external links are not counted as broken. */
     HealthIssueSummary: {
@@ -4363,6 +4364,11 @@ export interface components {
       pointer: string;
       /** @description Present for an inline link; blockId identifies its source text block. */
       occurrenceId?: components["schemas"]["Id"];
+      /**
+       * @description Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
+       * @enum {string}
+       */
+      referenceKind?: "document_link" | "excerpt";
       /** @enum {string} */
       reason:
         | "target_unavailable"
@@ -4371,7 +4377,12 @@ export interface components {
         | "locale_hidden"
         | "target_unapproved"
         | "target_archived"
-        | "anchor_missing";
+        | "anchor_missing"
+        | "excerpt_outside_sources"
+        | "excerpt_scope_restricted"
+        | "excerpt_unavailable"
+        | "excerpt_binding_unsupported"
+        | "excerpt_audience_risk";
       /** @description Present only when the caller can read the target Document. */
       targetDocumentId?: components["schemas"]["Id"];
       /** @description Target document title when readable by the caller; null when reason is target_unavailable. */
@@ -4725,6 +4736,24 @@ export interface components {
       assets: number;
       faqs?: components["schemas"]["PublicationSnapshotFaqSummary"];
       apis?: components["schemas"]["PublicationSnapshotApiSummary"];
+      documentLinks?: components["schemas"]["PublicationDocumentLinkSummary"];
+      excerpts?: components["schemas"]["PublicationExcerptSummary"];
+    };
+    /** @description Build-time documentLink resolution counts for one snapshot. textOnly counts occurrences that degraded to the author's text because the target was outside this Publication's visible set or an anchor was absent; anchorMissing counts the absent-anchor subset. */
+    PublicationDocumentLinkSummary: {
+      resolved: number;
+      textOnly: number;
+      anchorMissing: number;
+    };
+    /** @description Build-time documentRef excerpt counts for one snapshot. total = available + unavailable + bindingUnsupported + scopeRestricted; outsideSources and audienceRisk are advisory subsets of available. */
+    PublicationExcerptSummary: {
+      total: number;
+      available: number;
+      unavailable: number;
+      bindingUnsupported: number;
+      scopeRestricted: number;
+      outsideSources: number;
+      audienceRisk: number;
     };
     PublicationSnapshotApiSummary: {
       definitions: number;
@@ -4768,8 +4797,11 @@ export interface components {
       createdAt: string;
       summary: components["schemas"]["PublicationSnapshotSummary"];
       effectiveTheme: components["schemas"]["ThemeTokenSet"];
-      /** @description Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. */
+      /** @description Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V2 and carry top-level excerpts. */
       manifest: Record<string, never>;
+      /** @description Build-time document link and excerpt resolution findings for this exact snapshot, with masked target visibility. Publisher-only read model; never part of the reader artifact. */
+      referenceDiagnostics?: components["schemas"]["PublicationReferenceDiagnostic"][];
+      diagnosticsTruncated?: boolean;
     };
     PublicationList: {
       items: components["schemas"]["PublicationSnapshot"][];
@@ -4797,9 +4829,11 @@ export interface components {
       blockId: components["schemas"]["Id"];
       content: Record<string, never>[];
     };
-    /** @description One top-level Publication V2 excerpt keyed by the source documentRef block. available false carries no target identity, title, revision or hidden count. */
+    /** @description One top-level Publication V2 excerpt keyed by the source documentRef block and its source target locale. available false carries no target identity, title, revision or hidden count. */
     PublicationExcerpt: {
       sourceBlockId: components["schemas"]["Id"];
+      /** @description Target locale of the source document entry that owns the documentRef. New snapshots always set it so one block can be frozen once per published locale; historical single-locale fixtures may omit it. */
+      sourceLocale?: components["schemas"]["Locale"];
       available: boolean;
       target?: components["schemas"]["PublicationExcerptTarget"];
     };

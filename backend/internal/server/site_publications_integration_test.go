@@ -326,8 +326,21 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		detail := request("GET", base+"/publications/"+publication, "pbown", nil, nil)
 		want(detail, 200, "")
 		manifest, _ := detail.body["manifest"].(map[string]any)
-		if manifest == nil || manifest["schema"] != "publication" || manifest["version"] != float64(1) {
+		if manifest == nil || manifest["schema"] != "publication" || manifest["version"] != float64(2) {
 			t.Fatalf("manifest envelope wrong %s", detail.raw)
+		}
+		// pd1 carries the legacy whole-document documentRef (no blockId); the
+		// V2 closure still freezes exactly one target-less excerpt for it.
+		excerpts, _ := manifest["excerpts"].([]any)
+		if len(excerpts) != 1 {
+			t.Fatalf("want exactly one frozen excerpt got %v (%s)", excerpts, detail.raw)
+		}
+		if entry := excerpts[0].(map[string]any); entry["sourceBlockId"] != "pbdoc1-link" || entry["available"] != false {
+			t.Fatalf("legacy documentRef excerpt wrong %v", entry)
+		}
+		excerptSummary, _ := summary["excerpts"].(map[string]any)
+		if excerptSummary["total"] != float64(1) || excerptSummary["unavailable"] != float64(1) {
+			t.Fatalf("excerpt summary wrong %v", excerptSummary)
 		}
 		siteValue, _ := manifest["site"].(map[string]any)
 		access, _ := siteValue["access"].(map[string]any)
@@ -506,18 +519,35 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		reject("pb-create-locale-0001", "/documents/pbdoc8/blocks/pbdoc8-snippet")
 		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc8'`)
 		poison("pbdoc9", `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"documentRef","id":"pbdoc9-link","attrs":{"documentId":"pbdoc4"}}]}`, "Public")
+		// P3-T033: a dangling documentRef no longer blocks the snapshot. The
+		// target has no approved revision, so the excerpt is target-less and
+		// the publisher reads a masked diagnostic with the exact location.
 		dangling := request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-dangling-001"})
-		want(dangling, 422, "VALIDATION_FAILED")
-		if firstIssue(dangling)["pointer"] != "/references" {
-			t.Fatalf("expected public-safe reference error: %s", dangling.raw)
+		want(dangling, 201, "")
+		danglingID := dangling.body["publicationId"].(string)
+		danglingSummary := dangling.body["summary"].(map[string]any)
+		if ex, _ := danglingSummary["excerpts"].(map[string]any); ex["unavailable"] != float64(2) {
+			t.Fatalf("want two unavailable excerpts (pd1 legacy + pd9 dangling): %v", danglingSummary)
 		}
-		diagnostics, _ := dangling.body["referenceDiagnostics"].([]any)
-		if len(diagnostics) != 1 {
-			t.Fatalf("expected one authorized source occurrence: %s", dangling.raw)
+		diagnostic := request("GET", base+"/publications/"+danglingID, "pbad", nil, nil)
+		want(diagnostic, 200, "")
+		diagnostics, _ := diagnostic.body["referenceDiagnostics"].([]any)
+		found := false
+		for _, raw := range diagnostics {
+			item, _ := raw.(map[string]any)
+			if item["blockId"] != "pbdoc9-link" || item["pointer"] != "/content/0" {
+				continue
+			}
+			found = true
+			if item["reason"] != "target_unapproved" || item["referenceKind"] != "excerpt" {
+				t.Fatalf("unexpected diagnostic: %v", item)
+			}
+			if item["targetDocumentId"] != "pbdoc4" {
+				t.Fatalf("readable target identity must stay visible to the publisher: %v", item)
+			}
 		}
-		item := diagnostics[0].(map[string]any)
-		if item["blockId"] != "pbdoc9-link" || item["pointer"] != "/content/0" || item["reason"] != "target_unapproved" {
-			t.Fatalf("unexpected diagnostic: %s", dangling.raw)
+		if !found {
+			t.Fatalf("dangling diagnostic missing: %s", diagnostic.raw)
 		}
 		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc9'`)
 		poison("pbdoc10", `{"schema":"kdoc","version":1,"type":"document","content":[]}`, "Internal")
@@ -533,7 +563,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		poison("pbdoc11", `{"schema":"kdoc","version":1,"type":"document","content":[{"type":"snippetRef","id":"pbdoc11-snippet","attrs":{"snippetId":"pbsnipA","revision":1}}]}`, "Public")
 		reject("pb-create-cycle-0001", "/snippets")
 		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id='pbdoc11'`)
-		if n := count("SELECT count(*) FROM publications"); n != 3 {
+		if n := count("SELECT count(*) FROM publications"); n != 4 {
 			t.Fatalf("rejections must not add snapshots, got %d", n)
 		}
 	})
@@ -576,15 +606,15 @@ func TestSitePublicationsIntegration(t *testing.T) {
 	})
 
 	t.Run("archived_freezes_new_snapshots_only", func(t *testing.T) {
-		if n := count("SELECT count(*) FROM publications"); n != 4 {
-			t.Fatalf("four snapshots expected before archive, got %d", n)
+		if n := count("SELECT count(*) FROM publications"); n != 5 {
+			t.Fatalf("five snapshots expected before archive, got %d", n)
 		}
 		archived := request("POST", "/projects/pbp/archive", "pbad", nil, map[string]string{"Idempotency-Key": "pb-archive-project-0001"})
 		want(archived, 200, "")
 		want(request("POST", base+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-archived-001"}), 409, "ARCHIVED")
 		listed := request("GET", base+"/publications", "pbad", nil, nil)
 		want(listed, 200, "")
-		if items := listed.body["items"].([]any); len(items) != 3 {
+		if items := listed.body["items"].([]any); len(items) != 4 {
 			t.Fatalf("reads stay available after archive, got %d", len(items))
 		}
 	})
@@ -685,7 +715,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		}
 		listed := request("GET", base+"/publications", "pbad", nil, nil)
 		want(listed, 200, "")
-		if len(listed.body["items"].([]any)) != 4 || !strings.Contains(string(listed.raw), legacyID) {
+		if len(listed.body["items"].([]any)) != 5 || !strings.Contains(string(listed.raw), legacyID) {
 			t.Fatalf("publication history must list historical and new IDs together: %s", listed.raw)
 		}
 		if !bytes.Equal(before, manifestBytes(t, pool, legacyID)) {

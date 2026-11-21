@@ -629,8 +629,8 @@ export function compileAPI(api) {
   for (const name of Object.keys(api.components.schemas))
     ajv.getSchema("urn:docfabric:api:" + name);
   const kdoc = createKDocValidator();
-  /** @param {any} schema @param {unknown} input */
-  function validate(schema, input) {
+  /** @param {any} schema @param {unknown} input @param {"authoring"|"integrity"} [mode] */
+  function validate(schema, input, mode = "authoring") {
     const check = ajv.compile(rebase(schema));
     const ok = check(input);
     const errors = (check.errors ?? []).map(
@@ -639,7 +639,12 @@ export function compileAPI(api) {
     if (ok)
       walk(input, (node) => {
         if (node.schema === "kdoc") {
-          const result = kdoc.validate(node);
+          // Responses carry stored history: write-only semantics that postdate
+          // it are not part of response integrity.
+          const result =
+            mode === "integrity"
+              ? kdoc.validateIntegrity(node)
+              : kdoc.validate(node);
           for (const issue of result.issues)
             errors.push(`KDoc ${issue.path}: ${issue.message}`);
         }
@@ -729,6 +734,7 @@ export function compileAPI(api) {
           },
         },
         input,
+        "integrity",
       );
       if (result.valid)
         result.errors.push(

@@ -2520,17 +2520,18 @@ func (e HealthContextKind) Valid() bool {
 
 // Defines values for HealthIssueReason.
 const (
-	HealthIssueReasonAnchorMissing       HealthIssueReason = "anchor_missing"
-	HealthIssueReasonAssetMissing        HealthIssueReason = "asset_missing"
-	HealthIssueReasonExternalNotChecked  HealthIssueReason = "external_not_checked"
-	HealthIssueReasonOperationMissing    HealthIssueReason = "operation_missing"
-	HealthIssueReasonRevisionInvalid     HealthIssueReason = "revision_invalid"
-	HealthIssueReasonRevisionMissing     HealthIssueReason = "revision_missing"
-	HealthIssueReasonRevisionUnapproved  HealthIssueReason = "revision_unapproved"
-	HealthIssueReasonTargetArchived      HealthIssueReason = "target_archived"
-	HealthIssueReasonTargetLocaleMissing HealthIssueReason = "target_locale_missing"
-	HealthIssueReasonTargetUnapproved    HealthIssueReason = "target_unapproved"
-	HealthIssueReasonTargetUnavailable   HealthIssueReason = "target_unavailable"
+	HealthIssueReasonAnchorMissing             HealthIssueReason = "anchor_missing"
+	HealthIssueReasonAssetMissing              HealthIssueReason = "asset_missing"
+	HealthIssueReasonExcerptBindingUnsupported HealthIssueReason = "excerpt_binding_unsupported"
+	HealthIssueReasonExternalNotChecked        HealthIssueReason = "external_not_checked"
+	HealthIssueReasonOperationMissing          HealthIssueReason = "operation_missing"
+	HealthIssueReasonRevisionInvalid           HealthIssueReason = "revision_invalid"
+	HealthIssueReasonRevisionMissing           HealthIssueReason = "revision_missing"
+	HealthIssueReasonRevisionUnapproved        HealthIssueReason = "revision_unapproved"
+	HealthIssueReasonTargetArchived            HealthIssueReason = "target_archived"
+	HealthIssueReasonTargetLocaleMissing       HealthIssueReason = "target_locale_missing"
+	HealthIssueReasonTargetUnapproved          HealthIssueReason = "target_unapproved"
+	HealthIssueReasonTargetUnavailable         HealthIssueReason = "target_unavailable"
 )
 
 // Valid indicates whether the value is a known member of the HealthIssueReason enum.
@@ -2539,6 +2540,8 @@ func (e HealthIssueReason) Valid() bool {
 	case HealthIssueReasonAnchorMissing:
 		return true
 	case HealthIssueReasonAssetMissing:
+		return true
+	case HealthIssueReasonExcerptBindingUnsupported:
 		return true
 	case HealthIssueReasonExternalNotChecked:
 		return true
@@ -4164,19 +4167,34 @@ func (e PublicationHistoryEntryDisabledReason) Valid() bool {
 
 // Defines values for PublicationReferenceDiagnosticReason.
 const (
-	PublicationReferenceAnchorMissing     PublicationReferenceDiagnosticReason = "anchor_missing"
-	PublicationReferenceLocaleHidden      PublicationReferenceDiagnosticReason = "locale_hidden"
-	PublicationReferenceSourceExcluded    PublicationReferenceDiagnosticReason = "source_excluded"
-	PublicationReferenceTargetArchived    PublicationReferenceDiagnosticReason = "target_archived"
-	PublicationReferenceTargetUnapproved  PublicationReferenceDiagnosticReason = "target_unapproved"
-	PublicationReferenceTargetUnavailable PublicationReferenceDiagnosticReason = "target_unavailable"
-	PublicationReferenceVersionExcluded   PublicationReferenceDiagnosticReason = "version_excluded"
+	PublicationReferenceAnchorMissing             PublicationReferenceDiagnosticReason = "anchor_missing"
+	PublicationReferenceExcerptAudienceRisk       PublicationReferenceDiagnosticReason = "excerpt_audience_risk"
+	PublicationReferenceExcerptBindingUnsupported PublicationReferenceDiagnosticReason = "excerpt_binding_unsupported"
+	PublicationReferenceExcerptOutsideSources     PublicationReferenceDiagnosticReason = "excerpt_outside_sources"
+	PublicationReferenceExcerptScopeRestricted    PublicationReferenceDiagnosticReason = "excerpt_scope_restricted"
+	PublicationReferenceExcerptUnavailable        PublicationReferenceDiagnosticReason = "excerpt_unavailable"
+	PublicationReferenceLocaleHidden              PublicationReferenceDiagnosticReason = "locale_hidden"
+	PublicationReferenceSourceExcluded            PublicationReferenceDiagnosticReason = "source_excluded"
+	PublicationReferenceTargetArchived            PublicationReferenceDiagnosticReason = "target_archived"
+	PublicationReferenceTargetUnapproved          PublicationReferenceDiagnosticReason = "target_unapproved"
+	PublicationReferenceTargetUnavailable         PublicationReferenceDiagnosticReason = "target_unavailable"
+	PublicationReferenceVersionExcluded           PublicationReferenceDiagnosticReason = "version_excluded"
 )
 
 // Valid indicates whether the value is a known member of the PublicationReferenceDiagnosticReason enum.
 func (e PublicationReferenceDiagnosticReason) Valid() bool {
 	switch e {
 	case PublicationReferenceAnchorMissing:
+		return true
+	case PublicationReferenceExcerptAudienceRisk:
+		return true
+	case PublicationReferenceExcerptBindingUnsupported:
+		return true
+	case PublicationReferenceExcerptOutsideSources:
+		return true
+	case PublicationReferenceExcerptScopeRestricted:
+		return true
+	case PublicationReferenceExcerptUnavailable:
 		return true
 	case PublicationReferenceLocaleHidden:
 		return true
@@ -4189,6 +4207,24 @@ func (e PublicationReferenceDiagnosticReason) Valid() bool {
 	case PublicationReferenceTargetUnavailable:
 		return true
 	case PublicationReferenceVersionExcluded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicationReferenceDiagnosticReferenceKind.
+const (
+	PublicationReferenceDocumentLink PublicationReferenceDiagnosticReferenceKind = "document_link"
+	PublicationReferenceExcerpt      PublicationReferenceDiagnosticReferenceKind = "excerpt"
+)
+
+// Valid indicates whether the value is a known member of the PublicationReferenceDiagnosticReferenceKind enum.
+func (e PublicationReferenceDiagnosticReferenceKind) Valid() bool {
+	switch e {
+	case PublicationReferenceDocumentLink:
+		return true
+	case PublicationReferenceExcerpt:
 		return true
 	default:
 		return false
@@ -7912,7 +7948,7 @@ type HealthIssue struct {
 	OperationId nullable.Nullable[string] `json:"operationId"`
 	Pointer     string                    `json:"pointer"`
 
-	// Reason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+	// Reason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one. excerpt_binding_unsupported means the referenced block subtree contains image/attachment/snippetRef/documentRef/apiRef/embed content that cannot be frozen as a paragraph excerpt.
 	Reason HealthIssueReason `json:"reason"`
 
 	// ReferenceType KDoc V1 reference kind; block_link is an in-document
@@ -7929,7 +7965,7 @@ type HealthIssue struct {
 	TargetTitle nullable.Nullable[string] `json:"targetTitle,omitempty"`
 }
 
-// HealthIssueReason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one.
+// HealthIssueReason Fixed diagnostic vocabulary. target_unavailable masks absent, cross- Project and caller-unreadable Document/Snippet/Asset/API targets so a hidden identity is never distinguished from a missing one. excerpt_binding_unsupported means the referenced block subtree contains image/attachment/snippetRef/documentRef/apiRef/embed content that cannot be frozen as a paragraph excerpt.
 type HealthIssueReason string
 
 // HealthIssueStatus unverified is used only for external links that were not fetched
@@ -9385,6 +9421,24 @@ type PublicationCandidateProblem struct {
 	union json.RawMessage
 }
 
+// PublicationDocumentLinkSummary Build-time documentLink resolution counts for one snapshot. textOnly counts occurrences that degraded to the author's text because the target was outside this Publication's visible set or an anchor was absent; anchorMissing counts the absent-anchor subset.
+type PublicationDocumentLinkSummary struct {
+	AnchorMissing int `json:"anchorMissing"`
+	Resolved      int `json:"resolved"`
+	TextOnly      int `json:"textOnly"`
+}
+
+// PublicationExcerptSummary Build-time documentRef excerpt counts for one snapshot. total = available + unavailable + bindingUnsupported + scopeRestricted; outsideSources and audienceRisk are advisory subsets of available.
+type PublicationExcerptSummary struct {
+	AudienceRisk       int `json:"audienceRisk"`
+	Available          int `json:"available"`
+	BindingUnsupported int `json:"bindingUnsupported"`
+	OutsideSources     int `json:"outsideSources"`
+	ScopeRestricted    int `json:"scopeRestricted"`
+	Total              int `json:"total"`
+	Unavailable        int `json:"unavailable"`
+}
+
 // PublicationHealth Audit of one immutable Publication artifact. The validator reads only the stored manifest and immutable FAQ payloads; it never resolves against current content, never repairs the snapshot and never builds or activates. status is healthy when no closure issue exists.
 type PublicationHealth struct {
 	// EvaluatedOn Calendar date in UTC (YYYY-MM-DD). The server rejects non-existent dates and years outside 1970-9999. Health evaluation uses the server's UTC calendar date; the expiration date itself is still valid through its day.
@@ -9468,11 +9522,14 @@ type PublicationReferenceDiagnostic struct {
 	OccurrenceId *Id `json:"occurrenceId,omitempty"`
 
 	// Pointer RFC 6901 pointer to the KDoc node or first mark of an occurrence in the exact source revision.
-	Pointer    string                                   `json:"pointer"`
-	Reason     PublicationReferenceDiagnosticReason     `json:"reason"`
-	Revision   RevisionNumber                           `json:"revision"`
-	SourceId   Id                                       `json:"sourceId"`
-	SourceKind PublicationReferenceDiagnosticSourceKind `json:"sourceKind"`
+	Pointer string                               `json:"pointer"`
+	Reason  PublicationReferenceDiagnosticReason `json:"reason"`
+
+	// ReferenceKind Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
+	ReferenceKind *PublicationReferenceDiagnosticReferenceKind `json:"referenceKind,omitempty"`
+	Revision      RevisionNumber                               `json:"revision"`
+	SourceId      Id                                           `json:"sourceId"`
+	SourceKind    PublicationReferenceDiagnosticSourceKind     `json:"sourceKind"`
 
 	// SourceTitle Source document, FAQ question, or snippet display name.
 	SourceTitle nullable.Nullable[string] `json:"sourceTitle,omitempty"`
@@ -9489,6 +9546,9 @@ type PublicationReferenceDiagnostic struct {
 
 // PublicationReferenceDiagnosticReason defines model for PublicationReferenceDiagnostic.Reason.
 type PublicationReferenceDiagnosticReason string
+
+// PublicationReferenceDiagnosticReferenceKind Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
+type PublicationReferenceDiagnosticReferenceKind string
 
 // PublicationReferenceDiagnosticSourceKind defines model for PublicationReferenceDiagnostic.SourceKind.
 type PublicationReferenceDiagnosticSourceKind string
@@ -9576,17 +9636,21 @@ type PublicationSnapshotApiSummary struct {
 
 // PublicationSnapshotDetail defines model for PublicationSnapshotDetail.
 type PublicationSnapshotDetail struct {
-	CreatedAt       time.Time     `json:"createdAt"`
-	CreatedByUserId Id            `json:"createdByUserId"`
-	EffectiveTheme  ThemeTokenSet `json:"effectiveTheme"`
+	CreatedAt            time.Time     `json:"createdAt"`
+	CreatedByUserId      Id            `json:"createdByUserId"`
+	DiagnosticsTruncated *bool         `json:"diagnosticsTruncated,omitempty"`
+	EffectiveTheme       ThemeTokenSet `json:"effectiveTheme"`
 
-	// Manifest Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema.
-	Manifest      map[string]interface{}     `json:"manifest"`
-	ProjectId     Id                         `json:"projectId"`
-	PublicationId Id                         `json:"publicationId"`
-	SiteId        Id                         `json:"siteId"`
-	SnapshotNo    *int                       `json:"snapshotNo,omitempty"`
-	Summary       PublicationSnapshotSummary `json:"summary"`
+	// Manifest Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V2 and carry top-level excerpts.
+	Manifest      map[string]interface{} `json:"manifest"`
+	ProjectId     Id                     `json:"projectId"`
+	PublicationId Id                     `json:"publicationId"`
+
+	// ReferenceDiagnostics Build-time document link and excerpt resolution findings for this exact snapshot, with masked target visibility. Publisher-only read model; never part of the reader artifact.
+	ReferenceDiagnostics *[]PublicationReferenceDiagnostic `json:"referenceDiagnostics,omitempty"`
+	SiteId               Id                                `json:"siteId"`
+	SnapshotNo           *int                              `json:"snapshotNo,omitempty"`
+	Summary              PublicationSnapshotSummary        `json:"summary"`
 }
 
 // PublicationSnapshotFaqSummary defines model for PublicationSnapshotFaqSummary.
@@ -9605,10 +9669,16 @@ type PublicationSnapshotFaqSummary struct {
 
 // PublicationSnapshotSummary defines model for PublicationSnapshotSummary.
 type PublicationSnapshotSummary struct {
-	Apis                     *PublicationSnapshotApiSummary `json:"apis,omitempty"`
-	ArchivedSpaces           int                            `json:"archivedSpaces"`
-	Assets                   int                            `json:"assets"`
-	DedupedCandidates        int                            `json:"dedupedCandidates"`
+	Apis              *PublicationSnapshotApiSummary `json:"apis,omitempty"`
+	ArchivedSpaces    int                            `json:"archivedSpaces"`
+	Assets            int                            `json:"assets"`
+	DedupedCandidates int                            `json:"dedupedCandidates"`
+
+	// DocumentLinks Build-time documentLink resolution counts for one snapshot. textOnly counts occurrences that degraded to the author's text because the target was outside this Publication's visible set or an anchor was absent; anchorMissing counts the absent-anchor subset.
+	DocumentLinks *PublicationDocumentLinkSummary `json:"documentLinks,omitempty"`
+
+	// Excerpts Build-time documentRef excerpt counts for one snapshot. total = available + unavailable + bindingUnsupported + scopeRestricted; outsideSources and audienceRisk are advisory subsets of available.
+	Excerpts                 *PublicationExcerptSummary     `json:"excerpts,omitempty"`
 	ExcludedArchivedVariant  int                            `json:"excludedArchivedVariant"`
 	ExcludedVersionMismatch  int                            `json:"excludedVersionMismatch"`
 	Fallback                 int                            `json:"fallback"`

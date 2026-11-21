@@ -428,6 +428,8 @@ func (r *healthResolver) checkContext(sourceDocID string, body any, locale, sour
 				// approved revision.
 				if ref.anchor != "" && !hasBlockId(selfBody, ref.anchor) {
 					issues = append(issues, healthIssue(ref, coreapi.HealthIssueReasonAnchorMissing, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
+				} else if reason := excerptHealthReason(ref, selfBody); reason != "" {
+					issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken, sourceTitle, sourceTitle, body))
 				}
 				continue
 			}
@@ -438,6 +440,9 @@ func (r *healthResolver) checkContext(sourceDocID string, body any, locale, sour
 			reason := resolution.reason
 			if reason == "" && ref.anchor != "" && !hasBlockId(resolution.body, ref.anchor) {
 				reason = coreapi.HealthIssueReasonAnchorMissing
+			}
+			if reason == "" {
+				reason = excerptHealthReason(ref, resolution.body)
 			}
 			if reason != "" {
 				issues = append(issues, healthIssue(ref, reason, coreapi.HealthIssueStatusBroken, sourceTitle, resolution.title, body))
@@ -493,6 +498,21 @@ func bodyMap(body any) map[string]any {
 	value := map[string]any{}
 	_ = json.Unmarshal(raw, &value)
 	return value
+}
+
+// excerptHealthReason reports a documentRef block whose target subtree would
+// contain a binding-type block and therefore cannot be frozen as a paragraph
+// excerpt. Inline documentLink occurrences are navigation, not excerpts, and
+// are never checked here.
+func excerptHealthReason(ref healthRef, target map[string]any) coreapi.HealthIssueReason {
+	if ref.occurrenceID != "" || ref.anchor == "" || target == nil {
+		return ""
+	}
+	located := findBlockByID(target, ref.anchor)
+	if located == nil || excerptSubtreeSupported(located.node) {
+		return ""
+	}
+	return coreapi.HealthIssueReasonExcerptBindingUnsupported
 }
 
 type healthContextSource struct {

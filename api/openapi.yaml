@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: DocFabric Core API
-  version: 0.76.0
+  version: 0.77.0
   description: >-
     Formal Core contract, extended by P1-T001 with initial identity and four running Project operations,
     by P1-T010 with effective permissions, by P1-T002 with the Space
@@ -10126,12 +10126,16 @@ components:
           revision_invalid,
           asset_missing,
           operation_missing,
+          excerpt_binding_unsupported,
           external_not_checked,
         ]
       description: >-
         Fixed diagnostic vocabulary. target_unavailable masks absent, cross-
         Project and caller-unreadable Document/Snippet/Asset/API targets so a
         hidden identity is never distinguished from a missing one.
+        excerpt_binding_unsupported means the referenced block subtree contains
+        image/attachment/snippetRef/documentRef/apiRef/embed content that
+        cannot be frozen as a paragraph excerpt.
     HealthIssueSummary:
       type: object
       additionalProperties: false
@@ -11678,6 +11682,13 @@ components:
         occurrenceId:
           $ref: "#/components/schemas/Id"
           description: Present for an inline link; blockId identifies its source text block.
+        referenceKind:
+          type: string
+          enum: [document_link, excerpt]
+          description: Build-time resolution kind. document_link covers an inline documentLink occurrence that did not produce a route binding; excerpt covers a documentRef block whose frozen excerpt is unavailable or carries a published-content advisory.
+          x-enum-varnames:
+            - PublicationReferenceDocumentLink
+            - PublicationReferenceExcerpt
         reason:
           type: string
           enum:
@@ -11689,6 +11700,11 @@ components:
               target_unapproved,
               target_archived,
               anchor_missing,
+              excerpt_outside_sources,
+              excerpt_scope_restricted,
+              excerpt_unavailable,
+              excerpt_binding_unsupported,
+              excerpt_audience_risk,
             ]
           x-enum-varnames:
             - PublicationReferenceTargetUnavailable
@@ -11698,6 +11714,11 @@ components:
             - PublicationReferenceTargetUnapproved
             - PublicationReferenceTargetArchived
             - PublicationReferenceAnchorMissing
+            - PublicationReferenceExcerptOutsideSources
+            - PublicationReferenceExcerptScopeRestricted
+            - PublicationReferenceExcerptUnavailable
+            - PublicationReferenceExcerptBindingUnsupported
+            - PublicationReferenceExcerptAudienceRisk
         targetDocumentId:
           $ref: "#/components/schemas/Id"
           description: Present only when the caller can read the target Document.
@@ -12594,6 +12615,49 @@ components:
               { "$ref": "#/components/schemas/PublicationSnapshotFaqSummary" },
             "apis":
               { "$ref": "#/components/schemas/PublicationSnapshotApiSummary" },
+            "documentLinks":
+              { "$ref": "#/components/schemas/PublicationDocumentLinkSummary" },
+            "excerpts":
+              { "$ref": "#/components/schemas/PublicationExcerptSummary" },
+          },
+      }
+    PublicationDocumentLinkSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resolved", "textOnly", "anchorMissing"],
+        "description": "Build-time documentLink resolution counts for one snapshot. textOnly counts occurrences that degraded to the author's text because the target was outside this Publication's visible set or an anchor was absent; anchorMissing counts the absent-anchor subset.",
+        "properties":
+          {
+            "resolved": { "type": "integer", "minimum": 0 },
+            "textOnly": { "type": "integer", "minimum": 0 },
+            "anchorMissing": { "type": "integer", "minimum": 0 },
+          },
+      }
+    PublicationExcerptSummary:
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required":
+          [
+            "total",
+            "available",
+            "unavailable",
+            "bindingUnsupported",
+            "scopeRestricted",
+            "outsideSources",
+            "audienceRisk",
+          ],
+        "description": "Build-time documentRef excerpt counts for one snapshot. total = available + unavailable + bindingUnsupported + scopeRestricted; outsideSources and audienceRisk are advisory subsets of available.",
+        "properties":
+          {
+            "total": { "type": "integer", "minimum": 0 },
+            "available": { "type": "integer", "minimum": 0 },
+            "unavailable": { "type": "integer", "minimum": 0 },
+            "bindingUnsupported": { "type": "integer", "minimum": 0 },
+            "scopeRestricted": { "type": "integer", "minimum": 0 },
+            "outsideSources": { "type": "integer", "minimum": 0 },
+            "audienceRisk": { "type": "integer", "minimum": 0 },
           },
       }
     PublicationSnapshotApiSummary:
@@ -12734,8 +12798,19 @@ components:
             "manifest":
               {
                 "type": "object",
-                "description": "Publication Manifest V1 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema.",
+                "description": "Publication Manifest V1 or V2 document. Its closed shape is the frozen packages/publication-schema contract validated by the Ajv snapshot-integrity chain; this API envelope carries it verbatim instead of duplicating the schema. New snapshots are V2 and carry top-level excerpts.",
               },
+            "referenceDiagnostics":
+              {
+                "type": "array",
+                "maxItems": 100,
+                "description": "Build-time document link and excerpt resolution findings for this exact snapshot, with masked target visibility. Publisher-only read model; never part of the reader artifact.",
+                "items":
+                  {
+                    "$ref": "#/components/schemas/PublicationReferenceDiagnostic",
+                  },
+              },
+            "diagnosticsTruncated": { "type": "boolean" },
           },
       }
     PublicationList:
@@ -12819,10 +12894,15 @@ components:
         "type": "object",
         "additionalProperties": false,
         "required": ["sourceBlockId", "available"],
-        "description": "One top-level Publication V2 excerpt keyed by the source documentRef block. available false carries no target identity, title, revision or hidden count.",
+        "description": "One top-level Publication V2 excerpt keyed by the source documentRef block and its source target locale. available false carries no target identity, title, revision or hidden count.",
         "properties":
           {
             "sourceBlockId": { "$ref": "#/components/schemas/Id" },
+            "sourceLocale":
+              {
+                "allOf": [{ "$ref": "#/components/schemas/Locale" }],
+                "description": "Target locale of the source document entry that owns the documentRef. New snapshots always set it so one block can be frozen once per published locale; historical single-locale fixtures may omit it.",
+              },
             "available": { "type": "boolean" },
             "target":
               { "$ref": "#/components/schemas/PublicationExcerptTarget" },

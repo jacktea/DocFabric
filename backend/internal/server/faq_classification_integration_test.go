@@ -64,7 +64,7 @@ func TestFaqClassificationIntegration(t *testing.T) {
 			ref["id"] = fmt.Sprintf("ref%d", i+1)
 			content = append(content, map[string]any{
 				"type": "documentRef", "id": fmt.Sprintf("ref%d", i+1),
-				"attrs": map[string]any{"documentId": ref["documentId"]},
+				"attrs": map[string]any{"documentId": ref["documentId"], "blockId": "p1"},
 			})
 		}
 		return map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": content}
@@ -311,7 +311,7 @@ func TestFaqClassificationIntegration(t *testing.T) {
 	// and invisible targets share one masked 422 without the documentId.
 	documentRef := map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{
 		map[string]any{"type": "paragraph", "id": "p1", "content": []any{map[string]any{"type": "text", "text": "See the guide"}}},
-		map[string]any{"type": "documentRef", "id": "ref1", "attrs": map[string]any{"documentId": "zfcdoc"}},
+		map[string]any{"type": "documentRef", "id": "ref1", "attrs": map[string]any{"documentId": "zfcdoc", "blockId": "p1"}},
 	}}
 	draft := request(0, "getFaqWorkingCopy", "GET", base+"/draft?locale=en", "zfce", "", nil)
 	want(draft, 200, "")

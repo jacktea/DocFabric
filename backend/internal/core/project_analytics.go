@@ -172,7 +172,7 @@ func (s *projectSession) analyticsTopContent(site string, window analytics.Windo
 	if err := json.Unmarshal(head.Manifest, &manifest); err != nil {
 		return nil, err
 	}
-	if manifest.Schema != "publication" || manifest.Version != 1 ||
+	if manifest.Schema != "publication" || (manifest.Version != 1 && manifest.Version != 2) ||
 		manifest.PublicationID != head.PublicationID || manifest.Site.SiteID != site ||
 		manifest.Site.ProjectID != head.ProjectID {
 		return nil, errors.New("analytics publication manifest identity mismatch")

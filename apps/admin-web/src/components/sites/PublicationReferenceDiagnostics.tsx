@@ -14,6 +14,15 @@ const reasonLabels: Record<
   target_unapproved: "目标文档没有可供发布的已批准修订。",
   target_archived: "目标文档的空间或语言已归档。",
   anchor_missing: "目标章节在本次选中的已批准修订中不存在。",
+  excerpt_outside_sources: "摘录目标不在本站内容来源，内容已冻结发布。",
+  excerpt_scope_restricted:
+    "摘录目标位于受限空间或自定义权限，未列入本站来源，摘录不可用。",
+  excerpt_unavailable:
+    "摘录目标不可用（缺少已批准修订、块缺失或当前账号不可读取）。",
+  excerpt_binding_unsupported:
+    "摘录目标块包含素材、片段或引用等绑定型内容，无法冻结为段落摘录。",
+  excerpt_audience_risk:
+    "公开站点摘录包含非 Public 受众内容，需要风险确认后才能激活。",
 };
 
 export function PublicationReferenceDiagnostics({

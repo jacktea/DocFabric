@@ -507,6 +507,47 @@ export function createKDocValidator(
   }
 
   /**
+   * Structural-only validation for immutable stored content: authoring
+   * semantics such as the documentRef blockId requirement apply to new writes,
+   * not to history that predates them.
+   * @param {any} document
+   * @returns {{verdict: string, issues: Issue[]}}
+   */
+  function validateStructure(document) {
+    const ok = validateRoot(document);
+    const rawErrors = /** @type {any[]} */ (validateRoot.errors ?? []).slice();
+    if (!ok) {
+      return {
+        verdict: VERDICT_INVALID,
+        issues: sortIssues(
+          normalizeErrors(rawErrors, document, schema, schema),
+        ),
+      };
+    }
+    return { verdict: VERDICT_VALID, issues: [] };
+  }
+
+  /**
+   * Integrity-only validation for stored content: structural shape, duplicate
+   * block identities and document link occurrence consistency. Write-only
+   * semantics that postdate stored history (for example documentRef blockId)
+   * are excluded.
+   * @param {any} document
+   * @returns {{verdict: string, issues: Issue[]}}
+   */
+  function validateIntegrity(document) {
+    const structural = validateStructure(document);
+    if (structural.verdict !== VERDICT_VALID) return structural;
+    const semantic = [
+      ...duplicateIssues(document),
+      ...inspectDocumentLinks(document).issues,
+    ];
+    if (semantic.length)
+      return { verdict: VERDICT_INVALID, issues: sortIssues(semantic) };
+    return { verdict: VERDICT_VALID, issues: [] };
+  }
+
+  /**
    * @param {any} document
    * @returns {{verdict: string, issues: Issue[]}}
    */
@@ -531,7 +572,7 @@ export function createKDocValidator(
     return { verdict: VERDICT_VALID, issues: [] };
   }
 
-  return { validate };
+  return { validate, validateStructure, validateIntegrity };
 }
 
 /**

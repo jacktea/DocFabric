@@ -300,16 +300,23 @@ export function createPublicationValidator() {
       issue("/navigation", "every target locale requires a navigation tree");
     /** @type {Map<string,string[]>} */
     const graph = new Map();
-    // P3-T032: in V2 every documentRef owns exactly one frozen excerpt, and
-    // every excerpt names one documentRef. sourceBlockId has no document
-    // qualifier, so it must be unique across the whole manifest.
-    /** @type {Map<string,{attrs:any,path:string}>} */
+    // P3-T032/T033: in V2 every documentRef owns exactly one frozen excerpt,
+    // and every excerpt names one documentRef. The same source block can be
+    // published under several target locales, so the identity key is
+    // (sourceBlockId, source locale); an excerpt without sourceLocale is the
+    // single-locale historical shape.
+    /** @type {Map<string,{attrs:any,path:string,locale:string}>} */
     const documentRefs = new Map();
+    const documentRefKey = (
+      /** @type {string} */ id,
+      /** @type {string} */ locale,
+    ) => id + "\u0000" + locale;
     for (const collection of ["documents", "snippets"]) {
       manifest[collection].forEach(
         (/** @type {any} */ entry, /** @type {number} */ i) => {
           const base = "/" + collection + "/" + i;
-          const result = kdoc.validate(entry.body);
+          const sourceLocale = entry.locale?.target ?? entry.locale;
+          const result = kdoc.validateIntegrity(entry.body);
           issues.push(
             ...result.issues.map((e) => ({
               ...e,
@@ -454,16 +461,17 @@ export function createPublicationValidator() {
               n.type === "documentRef" &&
               typeof n.id === "string"
             ) {
-              if (documentRefs.has(n.id))
+              if (documentRefs.has(documentRefKey(n.id, sourceLocale)))
                 issue(
                   base + "/body",
-                  "documentRef source block id must be unique across the manifest: " +
+                  "documentRef source block id must be unique per source locale: " +
                     n.id,
                 );
               else
-                documentRefs.set(n.id, {
+                documentRefs.set(documentRefKey(n.id, sourceLocale), {
                   attrs: n.attrs,
                   path: base + "/body" + nodePaths.get(n.id),
+                  locale: sourceLocale,
                 });
             }
             if (
@@ -500,23 +508,54 @@ export function createPublicationValidator() {
     if (version === 2) {
       index(
         manifest.excerpts,
-        (/** @type {any} */ e) => e.sourceBlockId,
+        (/** @type {any} */ e) =>
+          e.sourceBlockId + "\u0000" + (e.sourceLocale ?? ""),
         "/excerpts",
       );
       const covered = new Set();
       manifest.excerpts.forEach(
         (/** @type {any} */ e, /** @type {number} */ i) => {
           const p = "/excerpts/" + i;
-          const ref = documentRefs.get(e.sourceBlockId);
-          if (!ref) {
+          /** @type {string|undefined} */
+          let refKey;
+          if (e.sourceLocale !== undefined) {
+            refKey = documentRefKey(e.sourceBlockId, e.sourceLocale);
+          } else {
+            const matches = [...documentRefs.keys()].filter((candidate) =>
+              candidate.startsWith(e.sourceBlockId + "\u0000"),
+            );
+            if (matches.length === 0) {
+              issue(
+                p + "/sourceBlockId",
+                "excerpt must name a documentRef block in the manifest",
+              );
+              return;
+            }
+            if (matches.length > 1) {
+              issue(
+                p + "/sourceLocale",
+                "excerpt must name its source locale when the same block is frozen for several locales",
+              );
+              return;
+            }
+            refKey = matches[0];
+          }
+          const ref =
+            refKey === undefined ? undefined : documentRefs.get(refKey);
+          if (!ref || refKey === undefined) {
             issue(
               p + "/sourceBlockId",
               "excerpt must name a documentRef block in the manifest",
             );
             return;
           }
-          covered.add(e.sourceBlockId);
+          covered.add(refKey);
           if (!e.available) return;
+          if (targets.has(e.sourceLocale) && e.sourceLocale !== ref.locale)
+            issue(
+              p + "/sourceLocale",
+              "excerpt source locale must match its documentRef entry",
+            );
           const target = e.target;
           if (
             target.documentId !== ref.attrs.documentId ||
@@ -530,6 +569,11 @@ export function createPublicationValidator() {
             issue(
               p + "/target/locale/target",
               "excerpt locale is not a configured target",
+            );
+          if (target.locale.target !== ref.locale)
+            issue(
+              p + "/target/locale/target",
+              "excerpt must freeze the source document's target locale",
             );
           if (target.locale.fallback) {
             if (
@@ -552,7 +596,7 @@ export function createPublicationValidator() {
             type: "document",
             content: target.content,
           };
-          const result = kdoc.validate(body);
+          const result = kdoc.validateIntegrity(body);
           issues.push(
             ...result.issues.map((e) => ({
               ...e,
@@ -561,11 +605,14 @@ export function createPublicationValidator() {
           );
         },
       );
-      for (const [id, ref] of documentRefs)
-        if (!covered.has(id))
+      for (const [refKey, ref] of documentRefs)
+        if (!covered.has(refKey))
           issue(
             ref.path + "/attrs",
-            "documentRef must have exactly one excerpt: " + id,
+            "documentRef must have exactly one excerpt: " +
+              refKey.split("\u0000")[0] +
+              "@" +
+              ref.locale,
           );
     }
     const complete = new Set(),
@@ -708,7 +755,7 @@ export function checkExcerptFixtures() {
     {
       path: "/documents/0/body/content/7/attrs",
       code: "snapshot",
-      message: "documentRef must have exactly one excerpt: related-hidden",
+      message: "documentRef must have exactly one excerpt: related-hidden@en",
     },
   ]);
   const orphan = read(excerptFixtureFiles[2]);
