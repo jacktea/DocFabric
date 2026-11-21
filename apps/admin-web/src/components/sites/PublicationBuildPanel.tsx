@@ -27,7 +27,13 @@ const warnings: Record<string, string> = {
   locale_fallback: "部分内容使用默认语言回退",
   archived_sources: "快照已排除归档来源",
   navigation_dropped: "部分导航页面已排除",
-  cross_site_text_only: "部分跨站点引用仅保留文字，未生成跳转入口",
+  document_link_text_only: "部分文档链接目标不在本站发布范围，已保留作者文字",
+  anchor_missing: "部分页内锚点在发布正文中不存在，已保留作者文字",
+  excerpt_outside_sources: "部分段落摘录来自本站内容来源之外，已冻结内容",
+  excerpt_scope_restricted: "部分摘录目标位于受限空间且未列入来源，摘录不可用",
+  excerpt_unavailable: "部分段落摘录不可用（缺少已批准修订、块缺失或不可读取）",
+  excerpt_binding_unsupported: "部分摘录目标块含素材、片段或引用，无法冻结",
+  excerpt_audience_risk: "公开站点摘录含非 Public 受众内容，需风险确认",
 };
 const errors: Record<string, string> = {
   SOURCE_ARCHIVED: "项目、站点或快照来源已归档，请重新检查来源。",

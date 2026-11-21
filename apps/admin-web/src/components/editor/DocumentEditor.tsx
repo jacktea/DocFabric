@@ -68,12 +68,14 @@ import { EditorSession } from "../../editor/editorSession.ts";
 import { createPreviewHost } from "../../editor/previewHost.ts";
 import {
   extractBodyBlockIds,
+  findBodyBlock,
   readApprovedReference,
   readReferenceDraft,
   readReferenceTarget,
   referenceRefreshMs,
   referenceUnavailable,
   referenceVariant,
+  type ReferenceSectionSource,
 } from "../../editor/documentReference.ts";
 
 import {
@@ -973,6 +975,19 @@ function EditorWorkspace({
       (translatedTitle
         ? `${translatedTitle.title} (${translatedTitle.locale})`
         : documentId);
+    const bodyHasBlock = (body: unknown) =>
+      Boolean(blockId && extractBodyBlockIds(body).has(blockId));
+    const excerptFrom = (body: unknown, source: ReferenceSectionSource) => {
+      const block = blockId ? findBodyBlock(body, blockId) : null;
+      return block
+        ? { content: block.content, source, locale }
+        : (null as null | {
+            content: import("@docfabric/kdoc-renderer").KDocNode[];
+            source: ReferenceSectionSource;
+            locale: string;
+          });
+    };
+    const bindingIssue = "该块包含素材、片段或其他引用，不能作为段落摘录。";
     const isSelf =
       documentId === s.snapshot.document.documentId && locale === d.locale;
     if (isSelf) {
@@ -981,16 +996,21 @@ function EditorWorkspace({
         return {
           title,
           issue: undefined,
+          excerpt: null,
+          warning: undefined,
           revision: null as Revision | null,
           document,
           variant,
           inLiveSelf: true,
         };
       }
-      if (extractBodyBlockIds(latestValueRef.current).has(blockId)) {
+      const liveExcerpt = excerptFrom(latestValueRef.current, "live");
+      if (liveExcerpt) {
         return {
           title,
           issue: undefined,
+          excerpt: liveExcerpt,
+          warning: undefined,
           revision: null as Revision | null,
           document,
           variant,
@@ -1003,11 +1023,31 @@ function EditorWorkspace({
         locale,
         signal,
       );
-      if (approved && extractBodyBlockIds(approved.body).has(blockId)) {
+      const approvedExcerpt = approved
+        ? excerptFrom(approved.body, "approved")
+        : null;
+      if (approvedExcerpt) {
         return {
           title,
           issue: undefined,
+          excerpt: approvedExcerpt,
+          warning: "当前草稿中不存在该块，预览显示已批准修订内容。",
           revision: approved,
+          document,
+          variant,
+          inLiveSelf: false,
+        };
+      }
+      if (
+        bodyHasBlock(latestValueRef.current) ||
+        (approved && bodyHasBlock(approved.body))
+      ) {
+        return {
+          title,
+          issue: bindingIssue,
+          excerpt: null,
+          warning: undefined,
+          revision: null as Revision | null,
           document,
           variant,
           inLiveSelf: false,
@@ -1016,6 +1056,8 @@ function EditorWorkspace({
       return {
         title,
         issue: "当前草稿中找不到目标块",
+        excerpt: null,
+        warning: undefined,
         revision: null as Revision | null,
         document,
         variant,
@@ -1026,6 +1068,8 @@ function EditorWorkspace({
       return {
         title: baseTitle,
         issue: undefined,
+        excerpt: null,
+        warning: undefined,
         revision: null as Revision | null,
         document,
         variant,
@@ -1038,21 +1082,55 @@ function EditorWorkspace({
       locale,
       signal,
     );
-    if (approved && extractBodyBlockIds(approved.body).has(blockId)) {
+    const approvedExcerpt = approved
+      ? excerptFrom(approved.body, "approved")
+      : null;
+    if (approvedExcerpt) {
       return {
         title: baseTitle,
         issue: undefined,
+        excerpt: approvedExcerpt,
+        warning: undefined,
         revision: approved,
         document,
         variant,
         inLiveSelf: false,
       };
     }
-    const draft = await readReferenceDraft(s.service, document, locale, signal);
-    if (draft && extractBodyBlockIds(draft.body).has(blockId)) {
+    if (approved && bodyHasBlock(approved.body)) {
       return {
-        title: `${baseTitle}（草稿章节）`,
+        title: baseTitle,
+        issue: bindingIssue,
+        excerpt: null,
+        warning: undefined,
+        revision: null as Revision | null,
+        document,
+        variant,
+        inLiveSelf: false,
+      };
+    }
+    const draft = await readReferenceDraft(s.service, document, locale, signal);
+    const draftExcerpt = draft ? excerptFrom(draft.body, "draft") : null;
+    if (draftExcerpt) {
+      return {
+        title: `${baseTitle}（草稿块）`,
         issue: undefined,
+        excerpt: draftExcerpt,
+        warning: approved
+          ? "该块只在最新草稿中；批准前站点发布时摘录不可用。"
+          : "目标文档尚未批准；站点发布时该摘录不可用，批准后可发布。",
+        revision: null as Revision | null,
+        document,
+        variant,
+        inLiveSelf: false,
+      };
+    }
+    if (draft && bodyHasBlock(draft.body)) {
+      return {
+        title: baseTitle,
+        issue: bindingIssue,
+        excerpt: null,
+        warning: undefined,
         revision: null as Revision | null,
         document,
         variant,
@@ -1062,6 +1140,8 @@ function EditorWorkspace({
     return {
       title: baseTitle,
       issue: !variant ? `${locale} 语言变体不可用` : "目标文档中找不到目标块",
+      excerpt: null,
+      warning: undefined,
       revision: null as Revision | null,
       document,
       variant,

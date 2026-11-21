@@ -19,9 +19,9 @@ import {
   type ReferenceSpace,
 } from "../../services/editorService.ts";
 import {
+  blocksEqual,
   extractBodyBlockIds,
-  extractBodyHeadings,
-  headingsEqual,
+  extractBodyBlocks,
   readApprovedReference,
   readReferenceDraft,
   readReferenceSections,
@@ -30,7 +30,7 @@ import {
   referenceUnavailable,
   referenceVariant,
   type CurrentDocumentContext,
-  type ReferenceHeading,
+  type ReferenceBlock,
   type ReferenceSections,
   type ReferenceSectionSource,
 } from "../../editor/documentReference.ts";
@@ -42,14 +42,14 @@ const editorialLabel = {
   archived: "已归档",
 };
 
-function headingsForSource(
+function blocksForSource(
   sections: ReferenceSections | null,
   source: ReferenceSectionSource | null,
-): ReferenceHeading[] {
+): ReferenceBlock[] {
   if (!sections || !source) return [];
-  if (source === "live") return sections.liveHeadings ?? [];
-  if (source === "approved") return sections.approvedHeadings;
-  return sections.draftHeadings;
+  if (source === "live") return sections.liveBlocks ?? [];
+  if (source === "approved") return sections.approvedBlocks;
+  return sections.draftBlocks;
 }
 
 export function DocumentReferencePicker({
@@ -71,7 +71,7 @@ export function DocumentReferencePicker({
   currentDocument?: CurrentDocumentContext;
   replacing: boolean;
   onClose: () => void;
-  onPick: (documentId: string, blockId?: string) => void;
+  onPick: (documentId: string, blockId: string) => void;
 }) {
   const [q, setQ] = useState("");
   const [spaceId, setSpaceId] = useState("");
@@ -222,9 +222,9 @@ export function DocumentReferencePicker({
         setSections(loaded);
         setActiveSource(loaded.defaultSource);
         setSectionState("ready");
-        const nextHeadings = headingsForSource(loaded, loaded.defaultSource);
+        const nextBlocks = blocksForSource(loaded, loaded.defaultSource);
         setChoice((id) =>
-          nextHeadings.some((heading) => heading.id === id) ? id : "",
+          nextBlocks.some((block) => block.id === id) ? id : "",
         );
       } catch (error) {
         if (signal.aborted) return;
@@ -290,14 +290,12 @@ export function DocumentReferencePicker({
   };
   const switchSource = (nextSource: ReferenceSectionSource) => {
     setActiveSource(nextSource);
-    const nextHeadings = headingsForSource(sections, nextSource);
-    setChoice((id) =>
-      nextHeadings.some((heading) => heading.id === id) ? id : "",
-    );
+    const nextBlocks = blocksForSource(sections, nextSource);
+    setChoice((id) => (nextBlocks.some((block) => block.id === id) ? id : ""));
   };
   const commit = async () => {
-    if (!target || confirming) return;
-    const blockId = choice || undefined;
+    if (!target || confirming || !choice) return;
+    const blockId = choice;
     const { signal } = (confirmation.current = new AbortController());
     setConfirming(true);
     try {
@@ -307,50 +305,43 @@ export function DocumentReferencePicker({
         target.documentId,
         signal,
       );
-      if (blockId) {
+      if (
+        activeSource === "live" &&
+        currentDocument?.documentId === fresh.documentId &&
+        currentDocument.locale === locale
+      ) {
+        if (!extractBodyBlockIds(currentDocument.body).has(blockId)) {
+          if (signal.aborted) return;
+          setChoice("");
+          retryTarget();
+          return;
+        }
+      } else if (activeSource === "approved") {
+        const approved = await readApprovedReference(
+          service,
+          fresh,
+          locale,
+          signal,
+        );
         if (
-          activeSource === "live" &&
-          currentDocument?.documentId === fresh.documentId &&
-          currentDocument.locale === locale
+          !approved ||
+          approved.revision !== sections?.approved?.revision ||
+          !extractBodyBlockIds(approved.body).has(blockId)
         ) {
-          if (!extractBodyBlockIds(currentDocument.body).has(blockId)) {
-            if (signal.aborted) return;
-            setChoice("");
-            retryTarget();
-            return;
-          }
-        } else if (activeSource === "approved") {
-          const approved = await readApprovedReference(
-            service,
-            fresh,
-            locale,
-            signal,
-          );
-          if (
-            !approved ||
-            approved.revision !== sections?.approved?.revision ||
-            !extractBodyBlockIds(approved.body).has(blockId)
-          ) {
-            if (signal.aborted) return;
-            setChoice("");
-            setSections(null);
-            retryTarget();
-            return;
-          }
-        } else {
-          const draft = await readReferenceDraft(
-            service,
-            fresh,
-            locale,
-            signal,
-          );
-          if (!draft || !extractBodyBlockIds(draft.body).has(blockId)) {
-            if (signal.aborted) return;
-            setChoice("");
-            setSections(null);
-            retryTarget();
-            return;
-          }
+          if (signal.aborted) return;
+          setChoice("");
+          setSections(null);
+          retryTarget();
+          return;
+        }
+      } else {
+        const draft = await readReferenceDraft(service, fresh, locale, signal);
+        if (!draft || !extractBodyBlockIds(draft.body).has(blockId)) {
+          if (signal.aborted) return;
+          setChoice("");
+          setSections(null);
+          retryTarget();
+          return;
         }
       }
       if (!signal.aborted) onPick(fresh.documentId, blockId);
@@ -370,28 +361,28 @@ export function DocumentReferencePicker({
     }
   };
 
-  const liveHeadings =
+  const liveBlocks =
     currentDocument && currentDocument.locale === locale
-      ? extractBodyHeadings(currentDocument.body)
+      ? extractBodyBlocks(currentDocument.body)
       : [];
-  const headings = headingsForSource(sections, activeSource);
-  const approvedHeadingIds = new Set(
-    (sections?.approvedHeadings ?? []).map((heading) => heading.id),
+  const blocks = blocksForSource(sections, activeSource);
+  const approvedBlockIds = new Set(
+    (sections?.approvedBlocks ?? []).map((block) => block.id),
   );
   const draftOrLiveSource: ReferenceSectionSource | null =
-    sections?.liveHeadings !== null && sections?.liveHeadings !== undefined
+    sections?.liveBlocks !== null && sections?.liveBlocks !== undefined
       ? "live"
       : sections?.draft
         ? "draft"
         : null;
-  const draftOrLiveHeadings =
+  const draftOrLiveBlocks =
     draftOrLiveSource === "live"
-      ? (sections?.liveHeadings ?? [])
-      : (sections?.draftHeadings ?? []);
+      ? (sections?.liveBlocks ?? [])
+      : (sections?.draftBlocks ?? []);
   const canSwitchSource = Boolean(
     sections?.approved &&
     draftOrLiveSource &&
-    !headingsEqual(draftOrLiveHeadings, sections.approvedHeadings),
+    !blocksEqual(draftOrLiveBlocks, sections.approvedBlocks),
   );
   const targetVariant =
     target && (referenceVariant(target, locale) ?? target.variants[0]);
@@ -416,7 +407,8 @@ export function DocumentReferencePicker({
           {selectedId && (
             <Button
               type="button"
-              disabled={confirming}
+              disabled={confirming || !choice}
+              title={!choice ? "请先选择一个引用块" : undefined}
               onClick={() => void commit()}
             >
               {confirming ? "正在确认…" : replacing ? "更换引用" : "插入引用"}
@@ -477,32 +469,32 @@ export function DocumentReferencePicker({
           </div>
           {!q.trim() &&
             (!spaceId || spaceId === "__all") &&
-            liveHeadings.length > 0 &&
+            liveBlocks.length > 0 &&
             currentDocument && (
               <div
-                className="rounded-md border border-border bg-muted/30 p-2 space-y-1.5"
-                data-testid="current-document-headings"
+                className="min-w-0 rounded-md border border-border bg-muted/30 p-2 space-y-1.5"
+                data-testid="current-document-blocks"
               >
                 <div className="text-xs font-medium text-muted-foreground">
-                  本页章节（当前实时草稿 · 点击直接插入）
+                  本页文本块（当前实时草稿 · 点击直接插入）
                 </div>
-                <ul className="max-h-36 overflow-y-auto space-y-0.5">
-                  {liveHeadings.map((heading) => (
-                    <li key={heading.id}>
+                <ul className="max-h-48 overflow-y-auto space-y-0.5">
+                  {liveBlocks.map((block) => (
+                    <li key={block.id} className="min-w-0">
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-auto w-full justify-start break-words rounded px-2 py-1 text-left text-xs font-normal hover:bg-secondary"
-                        style={{
-                          paddingInlineStart: 8 + (heading.level - 1) * 12,
-                        }}
+                        className="h-auto w-full min-w-0 flex-col items-start justify-start gap-0.5 whitespace-normal break-words rounded px-2 py-1 text-left text-xs font-normal hover:bg-secondary"
                         onClick={() =>
-                          onPick(currentDocument.documentId, heading.id)
+                          onPick(currentDocument.documentId, block.id)
                         }
                       >
-                        <span className="min-w-0 truncate">
-                          {heading.title}
+                        <span className="w-full min-w-0 truncate text-[11px] text-muted-foreground">
+                          {block.label}
+                        </span>
+                        <span className="w-full min-w-0 truncate">
+                          {block.preview}
                         </span>
                       </Button>
                     </li>
@@ -639,35 +631,32 @@ export function DocumentReferencePicker({
               <h3 className="break-words font-medium">
                 {targetVariant?.title}
               </h3>
-              <fieldset className="space-y-3 text-sm" disabled={confirming}>
-                <legend className="mb-2 text-xs">引用范围</legend>
-                <label className="flex items-start gap-2">
-                  <input
-                    type="radio"
-                    name="reference-scope"
-                    checked={!choice}
-                    onChange={() => setChoice("")}
-                  />
-                  整篇文档
-                </label>
+              <fieldset
+                className="min-w-0 space-y-3 text-sm"
+                disabled={confirming}
+              >
+                <legend className="mb-2 text-xs">引用块</legend>
                 {sectionState === "loading" ? (
-                  <p role="status">正在读取 {locale} 章节…</p>
+                  <p role="status">正在读取 {locale} 文本块…</p>
                 ) : sectionState === "error" ? (
                   <div role="alert" className="space-y-2">
-                    <p>无法读取目标章节。</p>
+                    <p>无法读取目标文本块。</p>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={retryTarget}
                     >
-                      重试章节读取
+                      重试文本块读取
                     </Button>
                   </div>
                 ) : !sections || !sections.hasVariant ? (
-                  <p>{locale} 尚无该语言变体，可以引用整篇文档。</p>
+                  <p>
+                    {locale}{" "}
+                    尚无该语言变体，无法选择引用块；请先创建并批准目标语言。
+                  </p>
                 ) : sections.variantArchived && activeSource !== "live" ? (
-                  <p>{locale} 变体已归档，可以引用整篇文档。</p>
+                  <p>{locale} 变体已归档，无法新建段落引用。</p>
                 ) : (
                   <>
                     {canSwitchSource &&
@@ -705,12 +694,14 @@ export function DocumentReferencePicker({
                     {activeSource === "live" ? (
                       <div className="space-y-0.5 text-xs text-muted-foreground">
                         <p>{locale} · 当前编辑草稿（实时）</p>
-                        <p>可直接引用本页刚编写的章节，无需先走审批流程。</p>
+                        <p>可直接引用本页刚编写的文本块，无需先走审批流程。</p>
                       </div>
                     ) : activeSource === "draft" ? (
                       <div className="space-y-0.5 text-xs text-muted-foreground">
                         <p>{locale} · 最新草稿</p>
-                        <p>草稿章节可先建立引用，站点发布前需批准目标文档。</p>
+                        <p>
+                          草稿块可先建立引用；目标文档批准前，站点发布时该摘录不可用。
+                        </p>
                       </div>
                     ) : (
                       sections.approved && (
@@ -719,39 +710,43 @@ export function DocumentReferencePicker({
                         </p>
                       )
                     )}
-                    {headings.length === 0 && (
-                      <p>当前版本暂无标题章节，可以引用整篇文档。</p>
+                    {blocks.length === 0 && <p>当前版本没有可引用的文本块。</p>}
+                    {blocks.length > 0 && (
+                      <ul className="min-w-0 space-y-1">
+                        {blocks.map((block) => {
+                          const isDraftOnly =
+                            activeSource !== "approved" &&
+                            Boolean(sections.approved) &&
+                            !approvedBlockIds.has(block.id);
+                          return (
+                            <li key={block.id} className="min-w-0">
+                              <label className="flex min-w-0 items-start gap-2 break-words">
+                                <input
+                                  className="mt-1 shrink-0"
+                                  type="radio"
+                                  name="reference-scope"
+                                  checked={choice === block.id}
+                                  onChange={() => setChoice(block.id)}
+                                />
+                                <span className="min-w-0 flex-1 space-y-0.5">
+                                  <span className="block text-[11px] text-muted-foreground">
+                                    {block.label}
+                                  </span>
+                                  <span className="block min-w-0 break-words">
+                                    {block.preview}
+                                  </span>
+                                </span>
+                                {isDraftOnly && (
+                                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                    草稿
+                                  </span>
+                                )}
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
-                    {headings.map((heading) => {
-                      const isDraftOnly =
-                        activeSource !== "approved" &&
-                        Boolean(sections.approved) &&
-                        !approvedHeadingIds.has(heading.id);
-                      return (
-                        <label
-                          key={heading.id}
-                          className="flex items-start gap-2 break-words"
-                          style={{
-                            paddingInlineStart: (heading.level - 1) * 8,
-                          }}
-                        >
-                          <input
-                            type="radio"
-                            name="reference-scope"
-                            checked={choice === heading.id}
-                            onChange={() => setChoice(heading.id)}
-                          />
-                          <span className="min-w-0 flex-1">
-                            {heading.title}
-                          </span>
-                          {isDraftOnly && (
-                            <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                              草稿
-                            </span>
-                          )}
-                        </label>
-                      );
-                    })}
                   </>
                 )}
               </fieldset>

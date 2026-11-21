@@ -39,8 +39,24 @@ export interface PreviewNavigation {
   target?: { kind: "document"; documentId: string };
   children?: PreviewNavigation[];
 }
+export interface PreviewExcerptTarget {
+  documentId: string;
+  revision: number;
+  locale: PreviewDocument["locale"];
+  title: string;
+  blockId: string;
+  content: KDocDocument["content"];
+}
+export interface PreviewExcerpt {
+  sourceBlockId: string;
+  sourceLocale?: string;
+  available: boolean;
+  target?: PreviewExcerptTarget;
+}
 export interface PreviewManifest {
   site: { name: string };
+  schema: "publication";
+  version: 1 | 2;
   locales: { targets: string[]; default: string };
   productVersion: {
     name?: string;
@@ -48,6 +64,7 @@ export interface PreviewManifest {
     productVersionId?: string;
   } | null;
   documents: PreviewDocument[];
+  excerpts?: PreviewExcerpt[];
   faqs?: {
     faqId: string;
     route: string;

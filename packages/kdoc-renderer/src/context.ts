@@ -77,8 +77,8 @@ export interface KdocRenderOptions {
   maxSnippetDepth?: number;
   /**
    * Absolute Reader manifest pointer of the body root, e.g.
-   * `/documents/0/body` or `/answer`. Cross-site links are keyed by this
-   * pointer space; omit it for editing surfaces without a frozen link set.
+   * `/documents/0/body` or `/answer`. Document-link resolutions are keyed by
+   * this pointer space; omit it for editing surfaces without a frozen set.
    */
   pointerPrefix?: string;
 }

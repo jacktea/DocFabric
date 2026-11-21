@@ -5,7 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   extractBodyBlockIds,
-  extractBodyHeadings,
+  extractBodyBlocks,
+  findBodyBlock,
   readReferenceDraft,
   readReferenceSections,
 } from "../editor/documentReference.ts";
@@ -138,7 +139,7 @@ function mockService(options: {
   };
 }
 
-test("extractBodyHeadings and extractBodyBlockIds handle both Tiptap JSON and KDoc JSON and skip codeBlocks", () => {
+test("extractBodyBlocks and extractBodyBlockIds handle Tiptap and KDoc JSON, skip codeBlock internals and keep one root per block", () => {
   const tiptapBody = {
     type: "doc",
     content: [
@@ -149,7 +150,7 @@ test("extractBodyHeadings and extractBodyBlockIds handle both Tiptap JSON and KD
       },
       {
         type: "codeBlock",
-        attrs: { id: "cb-1" },
+        attrs: { id: "cb-1", language: "md" },
         content: [{ type: "text", text: "# not a heading" }],
       },
       {
@@ -163,14 +164,113 @@ test("extractBodyHeadings and extractBodyBlockIds handle both Tiptap JSON and KD
           },
         ],
       },
+      {
+        type: "image",
+        attrs: { id: "img-1", assetId: "a-1" },
+      },
     ],
   };
-  assert.deepEqual(extractBodyHeadings(tiptapBody), [
-    { id: "h-live-1", title: "实时一级标题", level: 1 },
-    { id: "h-nested", title: "嵌套章节", level: 3 },
+  assert.deepEqual(extractBodyBlocks(tiptapBody), [
+    {
+      id: "h-live-1",
+      type: "heading",
+      label: "标题 1",
+      preview: "实时一级标题",
+      depth: 0,
+    },
+    {
+      id: "cb-1",
+      type: "codeBlock",
+      label: "代码块 · md",
+      preview: "# not a heading",
+      depth: 0,
+    },
+    {
+      id: "call-1",
+      type: "callout",
+      label: "提示框",
+      preview: "嵌套章节",
+      depth: 0,
+    },
   ]);
   const ids = extractBodyBlockIds(tiptapBody);
-  assert.deepEqual([...ids], ["h-live-1", "cb-1", "call-1", "h-nested"]);
+  assert.deepEqual(
+    [...ids],
+    ["h-live-1", "cb-1", "call-1", "h-nested", "img-1"],
+  );
+
+  const kdocBody = {
+    schema: "kdoc",
+    version: 1,
+    type: "document",
+    content: [
+      {
+        type: "paragraph",
+        id: "p-1",
+        content: [
+          {
+            type: "text",
+            text: "段落文字",
+            marks: [
+              { type: "bold" },
+              {
+                type: "link",
+                attrs: { href: "#h-live-1" },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(extractBodyBlocks(kdocBody), [
+    {
+      id: "p-1",
+      type: "paragraph",
+      label: "段落",
+      preview: "段落文字",
+      depth: 0,
+    },
+  ]);
+  assert.deepEqual(findBodyBlock(kdocBody, "p-1")?.content, [
+    {
+      type: "paragraph",
+      id: "p-1",
+      content: [{ type: "text", text: "段落文字", marks: [{ type: "bold" }] }],
+    },
+  ]);
+  assert.equal(findBodyBlock(kdocBody, "missing"), null);
+});
+
+test("findBodyBlock refuses subtrees that contain binding blocks", () => {
+  const body = {
+    type: "doc",
+    content: [
+      {
+        type: "blockquote",
+        attrs: { id: "quote-1" },
+        content: [
+          {
+            type: "image",
+            attrs: { id: "img-2", assetId: "a-2" },
+          },
+        ],
+      },
+      {
+        type: "paragraph",
+        attrs: { id: "p-2" },
+        content: [{ type: "text", text: "可引用" }],
+      },
+    ],
+  };
+  assert.equal(findBodyBlock(body, "quote-1"), null);
+  assert.deepEqual(findBodyBlock(body, "p-2")?.content, [
+    {
+      type: "paragraph",
+      id: "p-2",
+      content: [{ type: "text", text: "可引用" }],
+    },
+  ]);
 });
 
 test("readReferenceSections uses live unsaved headings for current document without requiring approval", async () => {
@@ -205,8 +305,14 @@ test("readReferenceSections uses live unsaved headings for current document with
     },
   );
   assert.equal(sections.defaultSource, "live");
-  assert.deepEqual(sections.liveHeadings, [
-    { id: "b_unsaved", title: "刚输入的新章节", level: 2 },
+  assert.deepEqual(sections.liveBlocks, [
+    {
+      id: "b_unsaved",
+      type: "heading",
+      label: "标题 2",
+      preview: "刚输入的新章节",
+      depth: 0,
+    },
   ]);
   assert.equal(sections.approved, null);
   assert.equal(sections.hasVariant, true);
@@ -232,8 +338,14 @@ test("readReferenceSections resolves draft sections for unapproved and updated t
     "zh-CN",
   );
   assert.equal(unapprovedSections.defaultSource, "draft");
-  assert.deepEqual(unapprovedSections.draftHeadings, [
-    { id: "h-draft", title: "草稿章节", level: 2 },
+  assert.deepEqual(unapprovedSections.draftBlocks, [
+    {
+      id: "h-draft",
+      type: "heading",
+      label: "标题 2",
+      preview: "草稿章节",
+      depth: 0,
+    },
   ]);
   assert.equal(unapprovedSections.approved, null);
 
@@ -265,8 +377,8 @@ test("readReferenceSections resolves draft sections for unapproved and updated t
     "zh-CN",
   );
   assert.equal(bothSections.defaultSource, "draft");
-  assert.equal(bothSections.draftHeadings.length, 2);
-  assert.equal(bothSections.approvedHeadings.length, 1);
+  assert.equal(bothSections.draftBlocks.length, 2);
+  assert.equal(bothSections.approvedBlocks.length, 1);
 
   const draftRemovedHeadings = await readReferenceSections(
     mockService({
@@ -345,6 +457,8 @@ test("KdocEditor link dialog provides clickable same-page headings without requi
   assert.match(editorSrc, /scrollToBlock\(/);
   assert.match(editorSrc, /本页章节（点击直接链接）/);
   assert.doesNotMatch(editorSrc, /#section-id/);
+  assert.match(editorSrc, /insertDocumentRef\(documentId, blockId\)/);
+  assert.match(editorSrc, /if \(!editor\?\.isEditable \|\| !blockId\) return;/);
 
   const pickerSrc = fs.readFileSync(
     path.join(
@@ -353,6 +467,12 @@ test("KdocEditor link dialog provides clickable same-page headings without requi
     ),
     "utf8",
   );
-  assert.match(pickerSrc, /data-testid="current-document-headings"/);
-  assert.match(pickerSrc, /本页章节（当前实时草稿 · 点击直接插入）/);
+  assert.match(pickerSrc, /data-testid="current-document-blocks"/);
+  assert.match(pickerSrc, /本页文本块（当前实时草稿 · 点击直接插入）/);
+  assert.doesNotMatch(pickerSrc, /整篇文档/);
+  assert.match(
+    pickerSrc,
+    /onPick: \(documentId: string, blockId: string\) => void/,
+  );
+  assert.match(pickerSrc, /disabled=\{confirming \|\| !choice\}/);
 });

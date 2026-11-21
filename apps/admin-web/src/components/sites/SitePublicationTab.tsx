@@ -483,7 +483,9 @@ export function SitePublicationTab({
             {error.referenceProblem ? (
               <PublicationReferenceDiagnostics
                 projectId={site.value.projectId}
-                report={error.referenceProblem}
+                items={error.referenceProblem.referenceDiagnostics}
+                truncated={error.referenceProblem.diagnosticsTruncated}
+                transient
               />
             ) : issues.length > 0 ? (
               <ul className="list-disc space-y-1 pl-5 text-xs">
@@ -663,10 +665,20 @@ export function SitePublicationTab({
                     </ul>
                   </div>
                 </div>
+                {(selected.referenceDiagnostics ?? []).length > 0 ? (
+                  <div className="rounded-xl border border-warning-border bg-warning-surface p-3 text-xs text-warning-surface-foreground">
+                    <PublicationReferenceDiagnostics
+                      projectId={site.value.projectId}
+                      items={selected.referenceDiagnostics ?? []}
+                      truncated={selected.diagnosticsTruncated}
+                      title="本快照的文档链接与摘录诊断"
+                    />
+                  </div>
+                ) : null}
                 <div className="rounded-xl border border-border bg-surface p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-foreground">
-                      Manifest（Publication V1）
+                      Manifest（Publication V1/V2）
                     </h3>
                     <Button
                       type="button"

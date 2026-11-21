@@ -17,6 +17,7 @@ import {
 } from "@tiptap/pm/schema-list";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { DOMOutputSpec, TagParseRule } from "@tiptap/pm/model";
+import type { EditorView } from "@tiptap/pm/view";
 import type { StyleParseRule } from "@tiptap/pm/model";
 import { ImageNodeView } from "./imageNodeView.ts";
 import { TaskItemNodeView } from "./taskItem.ts";
@@ -948,8 +949,9 @@ export const createEditorExtensions = (
         ...(name === "documentRef" && previewHost
           ? {
               // P2-T034：解析目标文档标题，卡片框架与读者端一致。
-              addNodeView: () => (props: { node: ProseMirrorNode }) =>
-                new DocumentRefNodeView(props, previewHost),
+              addNodeView:
+                () => (props: { node: ProseMirrorNode; view: EditorView }) =>
+                  new DocumentRefNodeView(props, previewHost),
             }
           : {}),
         // P2-T034：无 NodeView 的离线/测试路径也输出与共享渲染器相同的
@@ -1097,6 +1099,8 @@ export const createEditorExtensions = (
       }),
     ),
     // Load existing references without turning pasted HTML into trusted links.
+    // The rendered data attributes let the read-only preview route a click to
+    // the target document without exposing site identity in the KDoc.
     Mark.create({
       name: "documentLink",
       inclusive: false,
@@ -1110,7 +1114,21 @@ export const createEditorExtensions = (
         documentId: { default: null, rendered: false, parseHTML: () => null },
         blockId: { default: null, rendered: false, parseHTML: () => null },
       }),
-      renderHTML: () => ["span", { class: "kdoc-link" }, 0],
+      renderHTML: ({ mark }) => [
+        "span",
+        {
+          class: "kdoc-link",
+          "data-kdoc-document-id":
+            typeof mark.attrs.documentId === "string"
+              ? mark.attrs.documentId
+              : undefined,
+          "data-kdoc-document-block":
+            typeof mark.attrs.blockId === "string"
+              ? mark.attrs.blockId
+              : undefined,
+        },
+        0,
+      ],
     }),
     // P2-T029: KDoc textStyle mark。渲染只为编辑期显示（span style），
     // 序列化仍走 KDoc marks.attrs；未设置的属性保持 null/undefined，由

@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 import { EditorContent } from "@tiptap/react";
 import { Button } from "@docfabric/ui/components/button";
@@ -211,10 +212,10 @@ export interface KdocEditorHandle {
     sizeHint?: ImageAssetSizeHint,
   ): void;
   insertSnippetRef(snippetId: string, revision: number): void;
-  insertDocumentRef(documentId: string, blockId?: string): void;
+  insertDocumentRef(documentId: string, blockId: string): void;
   changeDocumentRef(
     referenceId: string,
-    target?: { documentId: string; blockId?: string },
+    target?: { documentId: string; blockId: string },
   ): void;
   updateSnippetRevision(blockId: unknown, revision: number): void;
   scrollToBlock(blockId: string): boolean;
@@ -737,6 +738,56 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const timer = window.setTimeout(() => setBlockLinkCopied(false), 2600);
       return () => window.clearTimeout(timer);
     }, [blockLinkCopied]);
+
+    // P3-T034: read-only preview navigation. Same-document `#blockId` links
+    // scroll/flash the target; documentLink marks open the target document.
+    // Reference popovers own their clicks and are excluded here.
+    const previewNavigate = (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (!preview || !editor || editor.isDestroyed) return;
+      const target = event.target as HTMLElement | null;
+      if (!target || target.closest(".kdoc-ref-wrapper")) return;
+      const documentLink = target.closest<HTMLElement>(
+        "[data-kdoc-document-id]",
+      );
+      if (documentLink) {
+        event.preventDefault();
+        event.stopPropagation();
+        const documentId = documentLink.dataset.kdocDocumentId ?? "";
+        const blockId = documentLink.dataset.kdocDocumentBlock || undefined;
+        if (documentId)
+          void previewHost.current?.documentReferences?.open(
+            documentId,
+            blockId,
+          );
+        return;
+      }
+      const anchor = target.closest<HTMLAnchorElement>("a.kdoc-link");
+      const href = anchor?.getAttribute("href") ?? "";
+      if (!href.startsWith("#")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const blockId = decodeURIComponent(href.slice(1));
+      if (!blockId) return;
+      const element = editor.view.dom.querySelector<HTMLElement>(
+        `[data-block-id="${CSS.escape(blockId)}"]`,
+      );
+      if (!element) return;
+      if (scrollHighlightTimerRef.current) {
+        window.clearTimeout(scrollHighlightTimerRef.current);
+        scrollHighlightTimerRef.current = 0;
+      }
+      editor.view.dispatch(
+        editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+      );
+      element.scrollIntoView({ block: "center" });
+      scrollHighlightTimerRef.current = window.setTimeout(() => {
+        if (editor.isDestroyed) return;
+        editor.view.dispatch(
+          editor.view.state.tr.setMeta(blockHighlightKey, { blockId: null }),
+        );
+        scrollHighlightTimerRef.current = 0;
+      }, 2600);
+    };
 
     useEffect(() => {
       if (menu)
@@ -1608,7 +1659,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           );
         },
         insertDocumentRef(documentId, blockId) {
-          if (!editor?.isEditable) return;
+          if (!editor?.isEditable || !blockId) return;
           const anchor = pendingInsertAnchor.current;
           const forceAfter = pendingInsertForceAfter.current;
           pendingInsertAnchor.current = null;
@@ -1621,7 +1672,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
               attrs: {
                 id: newBlockId(),
                 documentId,
-                ...(blockId ? { blockId } : {}),
+                blockId,
               },
             },
             forceAfter,
@@ -2647,6 +2698,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
           className="editor-body"
           data-empty={editor.isEmpty ? "true" : undefined}
           style={bodyStyle}
+          onClickCapture={previewNavigate}
         >
           <EditorContent editor={editor} />
         </div>

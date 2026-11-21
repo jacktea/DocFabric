@@ -9,6 +9,8 @@ import {
 type Schemas = components["schemas"];
 export type PublicationReferenceProblem =
   Schemas["PublicationReferenceProblem"];
+export type PublicationReferenceDiagnostic =
+  Schemas["PublicationReferenceDiagnostic"];
 export type SiteRequestError = Error & {
   status?: number;
   code?: string;
