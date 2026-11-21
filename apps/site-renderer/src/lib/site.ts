@@ -234,6 +234,71 @@ export function breadcrumbLabel(
   return null;
 }
 
+export interface ReaderCrumb {
+  label: string;
+  /** Frozen route for an ancestor document page; groups stay unlinked. */
+  route: string | null;
+}
+
+/**
+ * Ancestor chain of one document in the frozen navigation tree. A nested page
+ * contributes its own label (and its route when the document is published),
+ * so a child page reads Home / parent page / child page instead of only the
+ * outermost group.
+ */
+export function documentBreadcrumb(
+  manifest: PublicationManifest,
+  targetLocale: string,
+  documentId: string,
+): ReaderCrumb[] {
+  const tree = manifest.navigation.find((n) => n.targetLocale === targetLocale);
+  if (!tree) return [];
+  const routeOf = (node: NavNode): string | null => {
+    if (
+      node.kind !== "page" ||
+      node.target.kind !== "document" ||
+      typeof node.target.documentId !== "string"
+    )
+      return null;
+    return (
+      manifest.documents.find(
+        (d) =>
+          d.documentId === node.target.documentId &&
+          d.locale.target === targetLocale,
+      )?.route ?? null
+    );
+  };
+  const walk = (
+    nodes: NavNode[],
+    trail: ReaderCrumb[],
+  ): ReaderCrumb[] | null => {
+    for (const node of nodes) {
+      if (node.kind === "group") {
+        const nested = walk(node.children, [
+          ...trail,
+          { label: node.label, route: null },
+        ]);
+        if (nested) return nested;
+        continue;
+      }
+      if (
+        node.target.kind === "document" &&
+        node.target.documentId === documentId
+      )
+        return trail;
+      if (node.children?.length) {
+        const nested = walk(node.children, [
+          ...trail,
+          { label: node.label, route: routeOf(node) },
+        ]);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  };
+  return walk(tree.items, []) ?? [];
+}
+
 /** Same-document variants in other enabled locales; missing variants stay null. */
 export function localeAlternatives(
   manifest: PublicationManifest,

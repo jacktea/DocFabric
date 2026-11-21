@@ -76,23 +76,19 @@ test("P3-T034: the block picker renders type + preview inside a shrinkable list"
 });
 
 test("P3-T034: site preview consumes Publication V2 excerpts with accessible popovers", () => {
-  // P3-T035 moved the marker/popover markup into the shared renderer; the
-  // admin preview now only selects the frozen excerpt and keeps its React
-  // interaction handlers.
+  // P3-T035 moved the marker/popover markup into the shared renderer; P3-T037
+  // moved the interaction layer there too, so the preview host selects the
+  // frozen excerpt and attaches the one shared helper instead of duplicating
+  // focus/click/Escape behaviour in React.
   const preview = read("apps/admin-web/src/components/sites/PreviewReader.tsx");
   assert.match(preview, /manifest\.version !== 2/);
   assert.match(preview, /manifest\.excerpts/);
   assert.match(preview, /resolveExcerpt\(blockId\)/);
   assert.match(preview, /candidate\.sourceLocale === document\.locale\.target/);
   assert.match(preview, /hrefFor\(targetDocument\.route/);
-  assert.match(preview, /kdoc-ref-marker/);
-  assert.match(preview, /aria-expanded/);
-  assert.match(preview, /event\.key !== "Escape"/);
-  assert.match(
-    preview,
-    /triggerOf\(wrapper\)\?\.focus\(\{ preventScroll: true \}\)/,
-  );
+  assert.match(preview, /attachExcerptPopovers\(container\)/);
   assert.doesNotMatch(preview, /hoverOpened|onMouseOver/);
+  assert.doesNotMatch(preview, /onFocus=|onBlur=|onKeyDown=/);
   assert.match(preview, /preview-block-/);
   assert.doesNotMatch(preview, /相关文档/);
 

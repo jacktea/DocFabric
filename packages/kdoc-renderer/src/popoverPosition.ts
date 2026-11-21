@@ -15,7 +15,6 @@ const GAP = 6;
 const MAX_WIDTH = 560;
 const MAX_HEIGHT = 420;
 const MIN_WIDTH = 220;
-const MIN_HEIGHT = 120;
 /** Below this the layer is considered unusable and flips above instead. */
 const PREFERRED_MIN_HEIGHT = 200;
 
@@ -51,10 +50,10 @@ export function positionKdocPopover(
   const above = rect.top - GAP - MARGIN;
   const placeBelow = below >= PREFERRED_MIN_HEIGHT || below >= above;
   const available = placeBelow ? below : above;
-  const maxHeight = Math.max(
-    Math.min(MIN_HEIGHT, viewportHeight - MARGIN * 2),
-    Math.min(MAX_HEIGHT, available),
-  );
+  // Even a very short viewport must not force the layer outside the viewport:
+  // `available` already accounts for the margins and the marker gap, so it is
+  // the hard upper bound. Inner scrolling keeps a shorter layer usable.
+  const maxHeight = Math.min(MAX_HEIGHT, Math.max(0, available));
 
   popover.style.position = "fixed";
   popover.style.left = `${Math.round(left)}px`;
@@ -62,9 +61,13 @@ export function positionKdocPopover(
   popover.style.maxHeight = `${Math.round(maxHeight)}px`;
   if (placeBelow) {
     popover.style.top = `${Math.round(rect.bottom + GAP)}px`;
-    popover.style.bottom = "";
+    popover.style.bottom = "auto";
   } else {
-    popover.style.top = "";
+    // `top` must be an explicit `auto`: the shared stylesheet declares a
+    // class-level `top: calc(100% + gap)` for the inline flow, and clearing
+    // the inline value would let that declaration win over `bottom`, pushing
+    // the flipped layer below the viewport.
+    popover.style.top = "auto";
     popover.style.bottom = `${Math.round(viewportHeight - rect.top + GAP)}px`;
   }
 }

@@ -35,11 +35,11 @@ const UNAVAILABLE_TITLE: Record<string, string> = {
       <ul class="nav-page-list">
         {section.entries.map((entry) => (
           <li
-            class="nav-page-item"
+            class:list={["nav-page-item", entry.depth > 0 && "nav-page-nested"]}
             data-depth={entry.depth}
             style={
               entry.depth > 0
-                ? `padding-inline-start: ${entry.depth * 0.8}rem`
+                ? `padding-inline-start: ${entry.depth * 0.8}rem; --nav-depth-indent: ${entry.depth * 0.8}rem`
                 : undefined
             }
           >

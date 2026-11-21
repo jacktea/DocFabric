@@ -99,6 +99,23 @@ export function previewSafeHref(href: string): string | undefined {
   return /^(https?:\/\/|mailto:)/i.test(href) ? href : undefined;
 }
 
+// Rich media that a browser can decode inside an `<img>` element. SVG stays
+// inert in the image context (no scripts, external loads or plugins), so it
+// renders exactly like the public reader instead of falling into the download
+// fallback. PDF and every other media type stay downloadable resources.
+const PREVIEW_IMAGE_TYPES = /^image\/(png|jpeg|gif|webp|svg\+xml|avif)$/;
+
+/** Data URL for the exact verified preview resource bytes. */
+export function previewResourceDataUrl(
+  mediaType: string,
+  content: string,
+): string {
+  const type = PREVIEW_IMAGE_TYPES.test(mediaType)
+    ? mediaType
+    : "application/octet-stream";
+  return `data:${type};base64,${content}`;
+}
+
 type FrozenFaqPayload = {
   faqId: string;
   revision: number;

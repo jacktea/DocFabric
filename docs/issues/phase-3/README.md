@@ -104,5 +104,5 @@ ADR-049 D1–D6 已人工确认。P3-T017 已交付合同；P3-T018 已完成解
 - [P3-T034](P3-T034.md)：Admin 文本块级引用选择、移除跨站入口、编辑态预览点击/浮层、站点预览 V2 与快照引用诊断，Done / `self_review_passed`（自审；零契约变更，OpenAPI `0.77.0` / 189 操作、迁移 `0057` / 128 表；admin 580 tests、kdoc-editor 63、kdoc-renderer 18）
 - [P3-T035](P3-T035.md)：共享渲染器/Reader Publication V2 摘录浮层、跨站运行时代码删除，Done / `self_review_passed`（自审；零契约变更，OpenAPI `0.77.0` / 189 操作、迁移 `0057` / 128 表；kdoc-renderer 34 tests、site-renderer 113 tests、V2 离线 fixture 与真实进程 4 PASS）
 - [P3-T036](P3-T036.md)：真实栈联合验收与数据清理演练，Done / `self_review_passed`（自审；隔离 PG/RustFS/Meili + 真实 Core/Worker/Admin/Renderer + Chromium **41 PASS / 0 unverified**；Audience 风险、链接/摘录矩阵、hover/键盘/触屏、axe 1440/390、V1/V2/回滚、受限鉴权、权限与 Admin 发布页/预览；数据清理 0055/130 表 → 0057/128 表；修复触屏 tap、Admin 预览 hover→click、锚点跳转高亮；证据 [P3-T036](../evidence/P3-T036.md)）
-- [P3-T037](P3-T037.md)：用户直报阅读/编排修复，Done / `self_review_passed`（自审；OpenAPI `0.78.0` / 189 操作、迁移 `0058` / 128 表；摘录浮层 fixed 夹取/滚动重定位/打开原文锚点，page 子节点导航，行内整篇文档链接，搜索挂载前缀，知识空间侧栏计数；证据 [P3-T037](../evidence/P3-T037.md)）
+- [P3-T037](P3-T037.md)：用户直报阅读/编排修复，Done / `self_review_passed`（自审；OpenAPI `0.78.0` / 189 操作、迁移 `0058` / 128 表；摘录浮层 fixed 夹取/滚动重定位/打开原文锚点，page 子节点导航，行内整篇文档链接，搜索挂载前缀，知识空间侧栏计数；证据 [P3-T037](../evidence/P3-T037.md)）；2026-11-21 follow-up 完成真实栈 **55 PASS / 0 unverified** 复核与五项缺陷修复（浮层向上翻转、Admin 预览点击、编辑器 NodeView 点击、Admin 预览 SVG、阅读端层级可视）
 

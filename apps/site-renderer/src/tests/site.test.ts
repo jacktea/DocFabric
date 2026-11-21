@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { PublicationManifest } from "../types";
 import {
   breadcrumbLabel,
+  documentBreadcrumb,
   homeGroups,
   localeAlternatives,
   navSections,
@@ -237,6 +238,48 @@ test("breadcrumb resolves the outermost containing group", () => {
   assert.equal(breadcrumbLabel(manifest, "en", "doc-3"), "嵌套");
   assert.equal(breadcrumbLabel(manifest, "en", "doc-1"), "指南");
   assert.equal(breadcrumbLabel(manifest, "en", "missing"), null);
+});
+
+test("document breadcrumb carries every page ancestor with its route", () => {
+  const nested = {
+    ...manifest,
+    navigation: [
+      {
+        targetLocale: "en",
+        items: [
+          {
+            kind: "group" as const,
+            id: "g1",
+            label: "指南",
+            children: [
+              {
+                kind: "page" as const,
+                id: "p1",
+                label: "入门",
+                target: { kind: "document" as const, documentId: "doc-1" },
+                children: [
+                  {
+                    kind: "page" as const,
+                    id: "p1a",
+                    label: "子页",
+                    target: { kind: "document" as const, documentId: "doc-2" },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(documentBreadcrumb(nested, "en", "doc-1"), [
+    { label: "指南", route: null },
+  ]);
+  assert.deepEqual(documentBreadcrumb(nested, "en", "doc-2"), [
+    { label: "指南", route: null },
+    { label: "入门", route: "/en/doc-1" },
+  ]);
+  assert.deepEqual(documentBreadcrumb(nested, "en", "missing"), []);
 });
 
 test("locale alternatives expose variants, fallback and missing translations", () => {

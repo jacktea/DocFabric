@@ -839,6 +839,23 @@ a:hover {
   padding-left: 0.15rem;
 }
 
+/* A document page nested under another page keeps its indent and draws a
+ * vertical guide, so a wiki hierarchy reads as a tree rather than as a plain
+ * list of equally important entries. */
+.nav-page-item {
+  position: relative;
+}
+
+.nav-page-nested::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--nav-depth-indent) - 0.45rem);
+  top: 0.2rem;
+  bottom: 0.2rem;
+  border-inline-start: 1px solid var(--reader-control-line);
+  pointer-events: none;
+}
+
 .nav-page-item a,
 .nav-page-unavailable {
   display: block;

@@ -1,16 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
-import type {
-  FocusEvent as ReactFocusEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  ReactNode,
-} from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import {
-  isInsideKdocPopover,
-  positionKdocPopover,
+  attachExcerptPopovers,
   renderKdocHtml,
-  repositionOpenKdocPopovers,
-  resetKdocPopoverPosition,
   revealKdocAnchor,
   type KDocNode,
   type KdocRenderContext,
@@ -39,23 +31,6 @@ function copyCode(button: HTMLElement) {
       button.classList.remove("copied");
     }, 1200);
   });
-}
-
-const wrapperOf = (target: HTMLElement | null) =>
-  target?.closest<HTMLElement>(".kdoc-ref-wrapper") ?? null;
-const triggerOf = (wrapper: Element) =>
-  wrapper.querySelector<HTMLButtonElement>(".kdoc-ref-marker");
-const popoverOf = (wrapper: Element) =>
-  wrapper.querySelector<HTMLElement>(".kdoc-ref-popover");
-
-function setExcerptOpen(wrapper: Element, open: boolean) {
-  const popover = popoverOf(wrapper);
-  const trigger = triggerOf(wrapper);
-  if (!popover || !trigger) return;
-  popover.hidden = !open;
-  trigger.setAttribute("aria-expanded", open ? "true" : "false");
-  if (open) positionKdocPopover(popover, trigger);
-  else resetKdocPopoverPosition(popover);
 }
 
 export function PreviewReader({
@@ -225,19 +200,14 @@ export function PreviewReader({
     }
   }, [anchor, document?.route, navigationStarted, markup]);
 
-  const closeAll = (except?: Element) => {
-    article.current
-      ?.querySelectorAll<HTMLElement>(".kdoc-ref-wrapper")
-      .forEach((wrapper) => {
-        if (wrapper === except) return;
-        setExcerptOpen(wrapper, false);
-      });
-  };
-
-  const openExcerpt = (wrapper: Element) => {
-    closeAll(wrapper);
-    setExcerptOpen(wrapper, true);
-  };
+  // One shared interaction layer for every marker, identical to the public
+  // reader: pointer focus cannot open-then-close on a single tap, hover stays
+  // visual, and Escape/outside clicks restore marker focus.
+  useEffect(() => {
+    const container = article.current;
+    if (!container) return;
+    return attachExcerptPopovers(container);
+  }, [markup]);
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -246,26 +216,7 @@ export function PreviewReader({
       copyCode(copy);
       return;
     }
-    const close = target.closest<HTMLElement>(".kdoc-ref-close");
-    if (close) {
-      const wrapper = wrapperOf(close);
-      if (wrapper) {
-        setExcerptOpen(wrapper, false);
-        triggerOf(wrapper)?.focus({ preventScroll: true });
-      }
-      return;
-    }
-    const wrapper = wrapperOf(target);
-    if (wrapper) {
-      const trigger = target.closest<HTMLButtonElement>(".kdoc-ref-marker");
-      if (trigger) {
-        const popover = popoverOf(wrapper);
-        if (popover?.hidden) openExcerpt(wrapper);
-        else setExcerptOpen(wrapper, false);
-      }
-      return;
-    }
-    closeAll();
+    if (target.closest<HTMLElement>(".kdoc-ref-wrapper")) return;
     const link = target.closest<HTMLAnchorElement>("a");
     if (!link) return;
     const url = new URL(link.href, window.location.href);
@@ -281,51 +232,6 @@ export function PreviewReader({
       revealKdocAnchor(element);
     }
   };
-
-  const handleFocus = (event: ReactFocusEvent<HTMLElement>) => {
-    const wrapper = wrapperOf(event.target as HTMLElement);
-    if (wrapper) openExcerpt(wrapper);
-  };
-
-  const handleBlur = (event: ReactFocusEvent<HTMLElement>) => {
-    const wrapper = wrapperOf(event.target as HTMLElement);
-    if (!wrapper) return;
-    const next = event.relatedTarget as Node | null;
-    if (next && wrapper.contains(next)) return;
-    setExcerptOpen(wrapper, false);
-  };
-
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (event.key !== "Escape") return;
-    const open = article.current?.querySelector<HTMLElement>(
-      ".kdoc-ref-wrapper .kdoc-ref-popover:not([hidden])",
-    );
-    const wrapper = open?.closest<HTMLElement>(".kdoc-ref-wrapper");
-    if (!wrapper) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setExcerptOpen(wrapper, false);
-    triggerOf(wrapper)?.focus({ preventScroll: true });
-  };
-
-  // Keep a fixed layer anchored to its marker while the article scrolls.
-  // Closing on every scroll would swallow the popover actions; a marker that
-  // leaves the viewport closes its own layer inside the shared helper.
-  useEffect(() => {
-    const onScroll = (event: Event) => {
-      if (isInsideKdocPopover(event.target)) return;
-      if (article.current) repositionOpenKdocPopovers(article.current);
-    };
-    const onResize = () => {
-      if (article.current) repositionOpenKdocPopovers(article.current);
-    };
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onResize);
-    };
-  }, []);
 
   return (
     <div className="grid min-w-0 md:grid-cols-[180px_minmax(0,1fr)]">
@@ -364,9 +270,6 @@ export function PreviewReader({
         tabIndex={0}
         className="flex-1 min-w-0 break-words p-6 overflow-y-auto focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
         aria-label="快照正文"
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        onKeyDown={handleKeyDown}
       >
         <div className="mx-auto max-w-[820px]">
           {document ? (

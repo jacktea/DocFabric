@@ -37,6 +37,12 @@
 // editorial states the Admin API cannot reach in one step (unapproved, archived
 // Space, foreign Project, restricted Space). No fixture or mock fetch is
 // accepted as integration evidence.
+//
+// DOCFABRIC_E2E_T037=1 appends the P3-T037 pass over the same 41-assertion
+// matrix: the Admin navigation tree indent/collapse/save path, a nested page
+// publication built by the real Worker, Reader indentation/breadcrumb/prev-next,
+// SVG assets in the public reader and Admin site preview, and the shared
+// excerpt placement in the real editor at 1440/390.
 // @ts-nocheck -- full-stack harness with ad-hoc docker/browser shapes; the same
 // convention as the other end-to-end evidence scripts.
 import assert from "node:assert/strict";
@@ -690,6 +696,7 @@ try {
   ('t36-extra','p3proj','Extra Targets','inherit'),
   ('t36-priv','p3proj','Restricted Targets','restricted'),
   ('t36-arch','p3proj','Archived Targets','inherit'),
+  ('t37-nav','p3proj','P3-T037 Navigation','inherit'),
   ('t36-foreign-space','p3foreign','Foreign Space','inherit');
  INSERT INTO project_versions(id,project_id,name,key,status,metadata_version) VALUES
   ('pv-main','p3proj','Version 1','1','active','t36m'),
@@ -979,6 +986,11 @@ try {
 
   // -------------------------------------------------------- renderer and admin
   command("pnpm", ["--filter", "@docfabric/kdoc-renderer", "build"], {
+    cwd: root,
+  });
+  // The Admin editor imports the built package, not the source; rebuild after
+  // the shared popover/NodeView changes so the browser exercises current code.
+  command("pnpm", ["--dir", "packages/kdoc-editor", "build"], {
     cwd: root,
   });
   command("pnpm", ["--dir", "apps/site-renderer", "build"], {
@@ -1377,9 +1389,11 @@ try {
     );
   };
 
-  // hover
+  // Hover is visual only after P3-T037; click is the only pointer opener.
   await markerVisible.hover();
-  await expectOpen(markerVisible, "hover");
+  await expectClosed(markerVisible, "hover");
+  await markerVisible.click();
+  await expectOpen(markerVisible, "click");
   const text = await (
     await popoverOf(markerVisible)
   )
@@ -1507,7 +1521,7 @@ try {
   );
   assert.deepEqual(readerErrors, [], readerErrors.join("\n"));
   markPass(
-    "hover, focus, Space/Enter, Escape, outside click and close-button focus return all work on frozen excerpt markers",
+    "hover stays visual only; click, focus, Space/Enter, Escape, outside click and close-button focus return all work on frozen excerpt markers",
   );
 
   // axe + 1440/390 + screenshot
@@ -2264,6 +2278,537 @@ try {
     "a plain Project member saw the publication read boundary (403 state or read-only hint) and had no enabled snapshot action in the real Admin UI",
   );
 
+  // ------------------------------------------- P3-T037 reader/nav/preview pass
+  // Kept behind an env flag so the frozen P3-T036 matrix stays reproducible on
+  // its own; the T037 run is a strict superset of the same 41 assertions.
+  if (process.env.DOCFABRIC_E2E_T037 === "1") {
+    const svgMarkup =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
+      '<rect width="320" height="180" fill="#eef3ee"/>' +
+      '<rect x="24" y="24" width="128" height="132" rx="12" fill="#3d7a58"/>' +
+      '<rect x="176" y="60" width="120" height="60" rx="10" fill="#8fbfa2"/>' +
+      '<path d="M152 90h24" stroke="#1f4d36" stroke-width="6" stroke-linecap="round"/></svg>';
+    const svgAsset = await ok(
+      adminToken,
+      "POST",
+      "/projects/p3proj/assets",
+      {
+        name: "t37-navigation.svg",
+        defaultAltText: "站点文档层级示意",
+        mediaType: "image/svg+xml",
+        content: Buffer.from(svgMarkup).toString("base64"),
+        validation: "adminMedia",
+      },
+      { "idempotency-key": "t37-svg-asset-create-0001" },
+    );
+    assert.equal(svgAsset.status, 201, svgAsset.raw);
+    const svgAssetId = svgAsset.body.assetId;
+
+    const navParentDoc = await publishDoc(
+      "t37-nav",
+      "Nav Parent",
+      kdoc(
+        {
+          type: "heading",
+          id: "t37-parent-heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Parent overview" }],
+        },
+        paragraph("t37-parent-body", "The parent page owns its own document."),
+        {
+          type: "image",
+          id: "t37-svg-block",
+          attrs: {
+            assetId: svgAssetId,
+            altText: "站点文档层级示意",
+            width: 320,
+            height: 180,
+          },
+        },
+      ),
+    );
+    const navChildDoc = await publishDoc(
+      "t37-nav",
+      "Nav Child",
+      kdoc(paragraph("t37-child-body", "A child page nested below a page.")),
+    );
+    const navNextDoc = await publishDoc(
+      "t37-nav",
+      "Nav Next",
+      kdoc(paragraph("t37-next-body", "The next sibling after the subtree.")),
+    );
+
+    const navSite = await createSite(adminToken, "p3proj", "T37 Nav", {
+      ownerUserId: "p3admin",
+      accessMode: "public",
+      sources: [spaceSource("t37-nav", "Navigation")],
+    });
+    const navSiteRead = await ok(adminToken, "GET", `/sites/${navSite}`);
+    siteSlug[navSite] = navSiteRead.body.slug;
+    const navDraft = await ok(
+      adminToken,
+      "GET",
+      `/sites/${navSite}/navigation`,
+    );
+    const navPage = (nodeId, label, route, documentId) => ({
+      kind: "page",
+      nodeId,
+      label,
+      route,
+      children: null,
+      documentId,
+      spaceId: null,
+      collectionId: null,
+    });
+    const navPut = await ok(
+      adminToken,
+      "PUT",
+      `/sites/${navSite}/navigation`,
+      {
+        nodes: [
+          {
+            kind: "group",
+            nodeId: "t37-group",
+            label: "指南",
+            route: "/guide",
+            children: [
+              navPage(
+                "t37-parent",
+                "Nav Parent",
+                "/guide/parent",
+                navParentDoc,
+              ),
+              navPage("t37-child", "Nav Child", "/guide/child", navChildDoc),
+              navPage("t37-next", "Nav Next", "/guide/next", navNextDoc),
+            ],
+            documentId: null,
+            spaceId: null,
+            collectionId: null,
+          },
+        ],
+      },
+      { "if-match": navDraft.etag },
+    );
+    assert.equal(navPut.status, 200, navPut.raw);
+    markPass(
+      "a real SVG Asset and three approved documents populated a dedicated Site with flat page navigation seeded through the Core API",
+    );
+
+    // The Admin navigation tree is the authoring surface: indenting a page
+    // below the previous page, collapsing/expanding the subtree, then saving.
+    await openSiteTab("T37 Nav", "导航");
+    const navTree = adminPage.getByRole("tree", { name: "站点导航树" });
+    await navTree.waitFor({ timeout: 30000 });
+    const navRow = (label) =>
+      navTree.locator('[role="treeitem"]').filter({ hasText: label }).first();
+    await navRow("Nav Child").waitFor({ timeout: 15000 });
+    assert.equal(
+      await navRow("Nav Child").getAttribute("aria-level"),
+      "2",
+      "a flat page starts at the group level",
+    );
+    await adminPage.getByRole("button", { name: "降级 Nav Child" }).click();
+    await adminPage.waitForFunction(
+      () => {
+        const tree = document.querySelector(
+          '[role="tree"][aria-label="站点导航树"]',
+        );
+        return [...(tree?.querySelectorAll('[role="treeitem"]') ?? [])].some(
+          (row) =>
+            row.textContent?.includes("Nav Child") &&
+            row.getAttribute("aria-level") === "3",
+        );
+      },
+      { timeout: 15000 },
+    );
+    const parentRow = navRow("Nav Parent");
+    assert.equal(
+      await parentRow.getAttribute("aria-expanded"),
+      "true",
+      "the parent page exposes its newly nested child",
+    );
+    await parentRow.getByRole("button", { name: "折叠", exact: true }).click();
+    await adminPage.waitForTimeout(250);
+    assert.equal(
+      await navRow("Nav Child").count(),
+      0,
+      "collapsing the parent hides the nested page",
+    );
+    await parentRow.getByRole("button", { name: "展开", exact: true }).click();
+    await navRow("Nav Child").waitFor({ timeout: 15000 });
+    await adminPage.getByRole("button", { name: "保存导航草稿" }).click();
+    await adminPage
+      .getByText("导航已保存到站点草稿；当前 Publication 保持不变。")
+      .waitFor({ timeout: 15000 });
+    const navSaved = await ok(
+      adminToken,
+      "GET",
+      `/sites/${navSite}/navigation`,
+    );
+    const savedParent = navSaved.body.nodes[0].children.find(
+      (node) => node.nodeId === "t37-parent",
+    );
+    assert.deepEqual(
+      savedParent.children?.map((node) => node.nodeId),
+      ["t37-child"],
+      "the saved draft nests the child under the parent page",
+    );
+    await screenshot(adminPage, "P3-T037-admin-nav-nested-1440");
+    markPass(
+      "the real Admin navigation tree indented a page below its previous page, collapsed/expanded the subtree and saved the nested draft",
+    );
+
+    const navSnap = await snapshot(adminToken, navSite);
+    assert.equal(navSnap.status, 201, navSnap.raw);
+    const navBuild = await queueBuild(
+      adminToken,
+      navSite,
+      navSnap.body.publicationId,
+    );
+    await waitBuild(navSite, navBuild.body.buildId);
+    await activate(adminToken, navSite, navBuild.body.buildId);
+    markPass(
+      "the nested navigation snapshot built with the real Worker and activated on the multi-site renderer",
+    );
+
+    // Reader hierarchy: indentation + guide, parent breadcrumb link and the
+    // depth-first prev/next sequence all come from the frozen manifest.
+    const nestedContext = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    });
+    const { page: nestedPage, errors: nestedErrors } =
+      await newPage(nestedContext);
+    await nestedPage.goto(readerUrl(navSite, "/en/guide/child"), {
+      waitUntil: "domcontentloaded",
+    });
+    const childItem = nestedPage
+      .locator(".nav-page-item")
+      .filter({ hasText: "Nav Child" })
+      .first();
+    await childItem.waitFor({ timeout: 15000 });
+    assert.equal(await childItem.getAttribute("data-depth"), "1");
+    assert.equal(
+      await childItem.evaluate((element) =>
+        element.classList.contains("nav-page-nested"),
+      ),
+      true,
+      "the nested page carries the hierarchy class",
+    );
+    const childIndent = await childItem.evaluate(
+      (element) => getComputedStyle(element).paddingInlineStart,
+    );
+    assert.equal(childIndent, "12.8px", "one nesting level indents the row");
+    const parentItem = nestedPage
+      .locator(".nav-page-item")
+      .filter({ hasText: "Nav Parent" })
+      .first();
+    assert.equal(
+      await parentItem.evaluate(
+        (element) => getComputedStyle(element).paddingInlineStart,
+      ),
+      "0px",
+    );
+    const crumbs = await nestedPage.locator(".breadcrumbs").innerText();
+    for (const label of ["帮助中心", "指南", "Nav Parent", "Nav Child"])
+      assert.ok(
+        crumbs.includes(label),
+        `breadcrumb carries ${label}: ${crumbs}`,
+      );
+    const parentCrumb = nestedPage
+      .locator(".breadcrumbs a")
+      .filter({ hasText: "Nav Parent" })
+      .first();
+    assert.equal(
+      await parentCrumb.getAttribute("href"),
+      `${mountPrefix(navSite)}/en/guide/parent`,
+      "the parent breadcrumb links to its frozen route",
+    );
+    assert.equal(
+      await nestedPage
+        .locator('[data-test="prev-link"] .prevnext-title')
+        .innerText(),
+      "Nav Parent",
+    );
+    assert.equal(
+      await nestedPage
+        .locator('[data-test="next-link"] .prevnext-title')
+        .innerText(),
+      "Nav Next",
+    );
+    markPass(
+      "the Reader sidebar indents the nested page, the breadcrumb shows the parent link and prev/next follows the depth-first tree order",
+    );
+
+    // The parent page proves a published SVG asset renders in the public
+    // reader and in the Admin site preview (data URL no longer coerced).
+    await nestedPage.goto(readerUrl(navSite, "/en/guide/parent"), {
+      waitUntil: "domcontentloaded",
+    });
+    const publicSvg = nestedPage.locator("img.kdoc-image-img").first();
+    await publicSvg.waitFor({ timeout: 15000 });
+    const publicSrc = await publicSvg.getAttribute("src");
+    assert.ok(
+      publicSrc?.includes("/_pub/") && publicSrc.endsWith(".svg"),
+      `public SVG asset URL: ${publicSrc}`,
+    );
+    await nestedPage.waitForFunction(
+      () => {
+        const image = document.querySelector("img.kdoc-image-img");
+        return Boolean(image && image.complete && image.naturalWidth > 0);
+      },
+      { timeout: 15000 },
+    );
+    assert.equal(
+      await publicSvg.evaluate((image) => image.naturalWidth),
+      320,
+      "the public reader decodes the SVG as an image",
+    );
+    const svgResponse = await fetch(`${rendererBase}${publicSrc}`);
+    assert.equal(svgResponse.status, 200);
+    assert.equal(svgResponse.headers.get("content-type"), "image/svg+xml");
+    await axeZero(nestedPage, "nested reader 1440");
+    await assertNoHorizontalOverflow(nestedPage, "nested reader 1440");
+    await screenshot(nestedPage, "P3-T037-reader-nested-1440");
+    markPass(
+      "the published SVG asset renders as a 320px image with image/svg+xml in the public reader",
+    );
+
+    await openSiteTab("T37 Nav", "预览与解析");
+    await adminPage.getByRole("button", { name: "重新解析并预览" }).click();
+    await adminPage.waitForTimeout(1500);
+    const previewRiskConfirm = adminPage.getByRole("button", {
+      name: "确认风险并生成预览",
+    });
+    if (await previewRiskConfirm.isVisible().catch(() => false)) {
+      const ack = adminPage.locator("#preview-risk-ack");
+      if (await ack.isVisible().catch(() => false)) await ack.check();
+      await previewRiskConfirm.click();
+    }
+    const previewPageSelect = adminPage.getByLabel("预览页面");
+    await previewPageSelect.waitFor({ timeout: 30000 });
+    await previewPageSelect.click();
+    await adminPage.getByRole("option", { name: "Nav Parent" }).click();
+    await adminPage.locator("img.kdoc-image-img").first().waitFor({
+      timeout: 30000,
+    });
+    const previewSrc = await adminPage
+      .locator("img.kdoc-image-img")
+      .first()
+      .getAttribute("src");
+    assert.ok(
+      previewSrc?.startsWith("data:image/svg+xml;base64,"),
+      `the Admin preview keeps the SVG media type: ${previewSrc?.slice(0, 48)}`,
+    );
+    await adminPage.waitForFunction(
+      () => {
+        const image = document.querySelector("img.kdoc-image-img");
+        return Boolean(image && image.complete && image.naturalWidth > 0);
+      },
+      { timeout: 15000 },
+    );
+    assert.equal(
+      await adminPage
+        .locator("img.kdoc-image-img")
+        .first()
+        .evaluate((image) => image.naturalWidth),
+      320,
+      "the Admin site preview decodes the same SVG bytes",
+    );
+    await screenshot(adminPage, "P3-T037-admin-preview-svg-1440");
+    markPass(
+      "the Admin site preview renders the exact SVG asset instead of an application/octet-stream download",
+    );
+
+    // Editor documentRef NodeView: the same shared placement helper inside the
+    // real ProseMirror editor, at desktop and mobile widths.
+    const editorUrl = `${adminBase}/#/project/p3proj/documents?documentId=${sourceDoc}&locale=en`;
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      await adminPage.setViewportSize(viewport);
+      await adminPage.goto(editorUrl, { waitUntil: "domcontentloaded" });
+      const editorMarker = adminPage
+        .locator(".kdoc-ref-marker")
+        .filter({ hasText: "Visible Target" })
+        .first();
+      await editorMarker.waitFor({ timeout: 30000 });
+      await editorMarker.click();
+      await adminPage.waitForTimeout(150);
+      const editorGeometry = await adminPage.evaluate(() => {
+        const wrapper = document.querySelector(".kdoc-ref-wrapper");
+        const marker = wrapper?.querySelector(".kdoc-ref-marker");
+        const popover = wrapper?.querySelector(".kdoc-ref-popover");
+        if (!marker || !popover) return null;
+        const markerRect = marker.getBoundingClientRect();
+        const rect = popover.getBoundingClientRect();
+        return {
+          hidden: popover.hidden,
+          position: getComputedStyle(popover).position,
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          viewportHeight: innerHeight,
+          viewportWidth: innerWidth,
+          markerBottom: markerRect.bottom,
+          maxHeight: getComputedStyle(popover).maxHeight,
+        };
+      });
+      assert.ok(editorGeometry, "editor popover geometry available");
+      assert.equal(editorGeometry.hidden, false);
+      assert.equal(editorGeometry.position, "fixed");
+      assert.ok(editorGeometry.top >= 0, `top ${editorGeometry.top}`);
+      assert.ok(
+        editorGeometry.bottom <= editorGeometry.viewportHeight,
+        `bottom ${editorGeometry.bottom} <= ${editorGeometry.viewportHeight}`,
+      );
+      assert.ok(editorGeometry.left >= 0);
+      assert.ok(editorGeometry.right <= editorGeometry.viewportWidth);
+      assert.ok(
+        editorGeometry.bottom <= editorGeometry.markerBottom - 4 ||
+          editorGeometry.top >= editorGeometry.markerBottom,
+        "the layer sits above or below the marker instead of overlapping it",
+      );
+      await adminPage.keyboard.press("Escape");
+      assert.equal(await editorMarker.getAttribute("aria-expanded"), "false");
+      assert.equal(
+        await adminPage.evaluate(() =>
+          document.activeElement?.classList.contains("kdoc-ref-marker"),
+        ),
+        true,
+      );
+      markPass(
+        `the real editor documentRef popover stayed inside the ${viewport.width}×${viewport.height} viewport and returned focus on Escape`,
+      );
+    }
+    await adminPage.setViewportSize({ width: 1440, height: 900 });
+
+    // Public excerpt popover: reopen after scrolling a marker to the bottom
+    // edge, the exact path the class-level `top` used to defeat.
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      const geometryContext = await browser.newContext({ viewport });
+      const { page: geometryPage, errors: geometryErrors } =
+        await newPage(geometryContext);
+      await geometryPage.goto(readerUrl(siteA, sourceRoute), {
+        waitUntil: "domcontentloaded",
+      });
+      const geometryMarker = geometryPage
+        .locator(".kdoc-ref-marker")
+        .filter({ hasText: "Visible Target" })
+        .first();
+      await geometryMarker.waitFor({ timeout: 15000 });
+      await geometryMarker.evaluate((element) =>
+        element.scrollIntoView({ block: "end", behavior: "instant" }),
+      );
+      await geometryPage.waitForTimeout(150);
+      await geometryMarker.evaluate((element) => element.click());
+      await geometryPage.waitForTimeout(150);
+      const geometry = await geometryPage.evaluate(() => {
+        const wrapper = document.querySelector(".kdoc-ref-wrapper");
+        const marker = wrapper?.querySelector(".kdoc-ref-marker");
+        const popover = wrapper?.querySelector(".kdoc-ref-popover");
+        if (!marker || !popover) return null;
+        const markerRect = marker.getBoundingClientRect();
+        const rect = popover.getBoundingClientRect();
+        return {
+          hidden: popover.hidden,
+          position: getComputedStyle(popover).position,
+          inlineTop: popover.style.top,
+          inlineBottom: popover.style.bottom,
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          viewportHeight: innerHeight,
+          viewportWidth: innerWidth,
+          markerBottom: markerRect.bottom,
+        };
+      });
+      assert.ok(geometry, "reader popover geometry available");
+      assert.equal(geometry.hidden, false);
+      assert.equal(geometry.position, "fixed");
+      assert.ok(geometry.top >= 0, `top ${geometry.top}`);
+      assert.ok(
+        geometry.bottom <= geometry.viewportHeight,
+        `bottom ${geometry.bottom} <= ${geometry.viewportHeight}`,
+      );
+      assert.ok(geometry.left >= 0);
+      assert.ok(geometry.right <= geometry.viewportWidth);
+      assert.equal(
+        geometry.inlineTop,
+        "auto",
+        "a layer flipped above must clear the stylesheet top",
+      );
+      assert.ok(geometry.inlineBottom, "flipped layer anchors to its bottom");
+      await geometryPage.waitForTimeout(100);
+      assert.deepEqual(geometryErrors, []);
+      await screenshot(geometryPage, `P3-T037-popover-${viewport.width}`);
+      markPass(
+        `the public excerpt popover flipped above a bottom-edge marker and stayed inside the ${viewport.width}×${viewport.height} viewport`,
+      );
+    }
+
+    // 390px uses the reader drawer; the nested row keeps its indentation
+    // inside the drawer copy of the same tree.
+    const drawerContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+    });
+    const { page: drawerPage, errors: drawerErrors } =
+      await newPage(drawerContext);
+    await drawerPage.goto(readerUrl(navSite, "/en/guide/child"), {
+      waitUntil: "domcontentloaded",
+    });
+    await drawerPage.locator("[data-drawer-open]").click();
+    const drawer = drawerPage.locator("#nav-drawer");
+    await drawer.waitFor({ state: "visible", timeout: 15000 });
+    const drawerChild = drawer
+      .locator(".nav-page-item")
+      .filter({ hasText: "Nav Child" })
+      .first();
+    await drawerChild.waitFor();
+    assert.equal(await drawerChild.getAttribute("data-depth"), "1");
+    assert.equal(
+      await drawerChild.evaluate(
+        (element) => getComputedStyle(element).paddingInlineStart,
+      ),
+      "12.8px",
+    );
+    assert.deepEqual(drawerErrors, []);
+    await screenshot(drawerPage, "P3-T037-reader-nested-390");
+    await axeZero(drawerPage, "nested reader drawer 390");
+    markPass(
+      "the 390px reader drawer kept the nested page indent inside the visible tree",
+    );
+
+    // The same nested tree in the Admin authoring surface at 390px.
+    await adminPage.setViewportSize({ width: 390, height: 844 });
+    await openSiteTab("T37 Nav", "导航");
+    await navTree.waitFor({ timeout: 30000 });
+    const mobileParent = navRow("Nav Parent");
+    const mobileChild = navRow("Nav Child");
+    await mobileChild.waitFor({ timeout: 15000 });
+    assert.equal(await mobileChild.getAttribute("aria-level"), "3");
+    const rowPadding = async (row) =>
+      row
+        .locator("xpath=./div")
+        .evaluate((element) =>
+          parseFloat(getComputedStyle(element).paddingLeft),
+        );
+    assert.ok(
+      (await rowPadding(mobileChild)) > (await rowPadding(mobileParent)),
+      "the nested Admin row is rendered deeper than its parent at 390px",
+    );
+    assert.deepEqual(adminErrors, []);
+    await screenshot(adminPage, "P3-T037-admin-nav-nested-390");
+    markPass(
+      "the real Admin navigation tree kept its nested level and indent at 390px",
+    );
+  }
+
   assert.deepEqual(adminErrors, []);
   assert.equal(
     rendererProcess.child.exitCode,
@@ -2272,7 +2817,7 @@ try {
   );
   markPass("the single renderer stayed alive across every scenario");
   console.log(
-    `PASS: P3-T036 links and excerpts joint acceptance complete (core=${corePort}, renderer=${rendererPort}, admin=${adminPort})`,
+    `PASS: ${report.baseline} links, excerpts, navigation and preview acceptance complete (core=${corePort}, renderer=${rendererPort}, admin=${adminPort})`,
   );
 } finally {
   if (browser) {

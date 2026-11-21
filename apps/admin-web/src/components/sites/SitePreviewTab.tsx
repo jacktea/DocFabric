@@ -28,6 +28,7 @@ import {
 import {
   previewFaqs,
   previewManifest,
+  previewResourceDataUrl,
   staleReasonLabels,
 } from "./sitePreview.ts";
 import {
@@ -243,10 +244,12 @@ function SitePreviewSession({
           v.mediaType !== asset.resource.mediaType
         )
           throw new Error("素材不匹配");
-        // SVG/PDF remain fixed downloadable resources; do not execute active media.
+        // The exact verified bytes render inside an <img>; SVG stays inert in
+        // that image context, while every non-image type stays a fixed
+        // downloadable resource.
         return [
           asset.assetId,
-          `data:${/^image\/(png|jpeg|gif|webp)$/.test(v.mediaType) ? v.mediaType : "application/octet-stream"};base64,${v.content}`,
+          previewResourceDataUrl(v.mediaType, v.content),
         ] as const;
       }),
     )

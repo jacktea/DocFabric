@@ -160,10 +160,10 @@ const sourceLabel = (source: "live" | "draft" | "approved" | undefined) =>
 let closeActiveRefPopover: (() => void) | null = null;
 
 /**
- * KDoc documentRef: one referenced-block marker. The marker exposes the frozen
- * (or live/draft) target block in a floating layer on hover, keyboard focus or
- * click; closing restores focus to the marker. Editing actions stay inside the
- * popover and are hidden in read-only preview.
+ * KDoc documentRef: one referenced-block marker. Click, keyboard focus and tap
+ * open the frozen (or live/draft) target block in a floating layer; hover is
+ * only a visual affordance. Closing restores focus to the marker. Editing
+ * actions stay inside the popover and are hidden in read-only preview.
  */
 export class DocumentRefNodeView {
   dom: HTMLElement;
@@ -183,6 +183,9 @@ export class DocumentRefNodeView {
   private retryButton?: HTMLButtonElement;
   private request?: AbortController;
   private interval?: number;
+  private pointerActive = false;
+  private pointerReset?: number;
+  private openReason: "focus" | "click" | null = null;
 
   constructor(
     props: { node: ProseMirrorNode; view: EditorView },
@@ -223,9 +226,20 @@ export class DocumentRefNodeView {
       this.dom.append(this.trigger, this.popover);
       this.trigger.addEventListener("click", (event) => {
         event.preventDefault();
-        this.toggle();
+        // Pointer press focuses the marker before the click; the focusin
+        // opener must not turn into an immediate close on the same gesture.
+        const pointerOwned = this.pointerActive;
+        this.clearPointer();
+        if (this.popover?.hidden) this.open(false, "click");
+        else if (this.openReason === "focus" && pointerOwned)
+          this.openReason = "click";
+        else this.close(false);
       });
-      this.dom.addEventListener("focusin", () => this.open(false));
+      this.dom.addEventListener("pointerdown", this.markPointer);
+      this.dom.addEventListener("focusin", () => {
+        if (this.pointerActive) return;
+        this.open(false, "focus");
+      });
       this.dom.addEventListener("focusout", () => {
         window.setTimeout(() => {
           if (this.dom.contains(document.activeElement)) return;
@@ -332,6 +346,25 @@ export class DocumentRefNodeView {
     else this.dom.removeAttribute("data-block-id");
   }
 
+  private markPointer = () => {
+    this.pointerActive = true;
+    if (this.pointerReset !== undefined) window.clearTimeout(this.pointerReset);
+    // Cover the whole gesture: touch focuses after touchend and only then
+    // synthesizes the click, so a single macrotask is not enough.
+    this.pointerReset = window.setTimeout(() => {
+      this.pointerActive = false;
+      this.pointerReset = undefined;
+    }, 1500);
+  };
+
+  private clearPointer = () => {
+    this.pointerActive = false;
+    if (this.pointerReset !== undefined) {
+      window.clearTimeout(this.pointerReset);
+      this.pointerReset = undefined;
+    }
+  };
+
   private setOpen(open: boolean) {
     if (!this.popover || !this.trigger) return;
     if (open) {
@@ -345,6 +378,7 @@ export class DocumentRefNodeView {
       this.popover.hidden = true;
       this.trigger.setAttribute("aria-expanded", "false");
       resetKdocPopoverPosition(this.popover);
+      this.openReason = null;
       if (closeActiveRefPopover === this.closePopover)
         closeActiveRefPopover = null;
     }
@@ -352,14 +386,12 @@ export class DocumentRefNodeView {
 
   private closePopover = () => this.setOpen(false);
 
-  private toggle() {
+  private open(restoreFocus: boolean, reason: "focus" | "click" = "click") {
     if (!this.popover) return;
-    this.setOpen(this.popover.hidden);
-  }
-
-  private open(restoreFocus: boolean) {
-    if (!this.popover) return;
-    if (this.popover.hidden) this.setOpen(true);
+    if (this.popover.hidden) {
+      this.openReason = reason;
+      this.setOpen(true);
+    }
     if (restoreFocus) this.trigger?.focus();
   }
 
@@ -528,6 +560,7 @@ export class DocumentRefNodeView {
 
   destroy() {
     this.request?.abort();
+    this.clearPointer();
     window.clearInterval(this.interval);
     window.removeEventListener("focus", this.revalidate);
     window.removeEventListener("offline", this.revalidate);

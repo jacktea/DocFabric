@@ -222,6 +222,11 @@ test("opening clamps a fixed layer inside the viewport and closing resets it", (
     assert.ok(parseFloat(popover.style.maxHeight) > 0);
     // The marker sits near the viewport bottom, so the layer flips above it.
     assert.ok(popover.style.bottom, "flipped above the marker");
+    assert.equal(
+      popover.style.top,
+      "auto",
+      "the stylesheet's class top must not win over the flipped bottom",
+    );
     click(container.querySelector("[data-kdoc-ref-close]")!);
     assert.equal(popover.style.position, "");
   } finally {
@@ -285,7 +290,7 @@ test("positionKdocPopover keeps a top marker below and inside margins", () => {
   assert.equal(popover.style.position, "fixed");
   assert.equal(popover.style.left, "8px");
   assert.equal(popover.style.top, "76px");
-  assert.equal(popover.style.bottom, "");
+  assert.equal(popover.style.bottom, "auto");
   container.remove();
 });
 

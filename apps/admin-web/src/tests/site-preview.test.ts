@@ -1,7 +1,36 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { HttpSiteService } from "../services/siteService.ts";
-import { previewSafeHref } from "../components/sites/sitePreview.ts";
+import {
+  previewResourceDataUrl,
+  previewSafeHref,
+} from "../components/sites/sitePreview.ts";
+
+test("preview resources keep image media types and stay inert for SVG", () => {
+  for (const mediaType of [
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "image/svg+xml",
+    "image/avif",
+  ])
+    assert.equal(
+      previewResourceDataUrl(mediaType, "Ynl0ZXM="),
+      `data:${mediaType};base64,Ynl0ZXM=`,
+    );
+  for (const mediaType of [
+    "application/pdf",
+    "application/octet-stream",
+    "text/html",
+    "image/svg+xml; charset=utf-8",
+  ])
+    assert.equal(
+      previewResourceDataUrl(mediaType, "Ynl0ZXM="),
+      "data:application/octet-stream;base64,Ynl0ZXM=",
+      `${mediaType} is not an inline preview image`,
+    );
+});
 
 test("preview adapters reject executable links and never interpolate credentials", () => {
   for (const href of [
