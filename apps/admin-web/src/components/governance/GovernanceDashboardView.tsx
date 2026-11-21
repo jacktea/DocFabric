@@ -177,7 +177,16 @@ function GovernanceRow(props: {
     { loading: boolean; value?: DocumentHealth; error?: ViewError } | undefined;
   onToggle: () => void;
   onRetryHealth: () => void;
-  onOpen: (locale: string, extra?: { blockId?: string }) => void;
+  onOpen: (
+    locale: string,
+    extra?: {
+      blockId?: string;
+      /** P8-T008: inline target context for the editor's inline highlight. */
+      referenceType?: string;
+      targetId?: string;
+      anchor?: string | null;
+    },
+  ) => void;
   onReview: (locale: string) => void;
 }) {
   const { document } = props;
@@ -457,6 +466,12 @@ function GovernanceRow(props: {
                                     onClick={() =>
                                       props.onOpen(context.locale, {
                                         blockId: issue.blockId,
+                                        // P8-T008: let the editor highlight the
+                                        // exact link text / inline node, not just
+                                        // the carrying block.
+                                        referenceType: issue.referenceType,
+                                        targetId: issue.targetId,
+                                        anchor: issue.anchor,
                                       })
                                     }
                                   >
@@ -658,7 +673,13 @@ export const GovernanceDashboardView: React.FC<
   const openDocument = (
     documentId: string,
     locale: string,
-    extra: { blockId?: string; review?: boolean } = {},
+    extra: {
+      blockId?: string;
+      review?: boolean;
+      referenceType?: string;
+      targetId?: string;
+      anchor?: string | null;
+    } = {},
   ) => {
     const params = new URLSearchParams({
       documentId,
@@ -666,6 +687,12 @@ export const GovernanceDashboardView: React.FC<
     });
     if (demo) params.set("demo", "editor");
     if (extra.blockId) params.set("blockId", extra.blockId);
+    // P8-T008: inline target context rides the same deep link; the editor
+    // parses it next to blockId and falls back to the block highlight when
+    // the target no longer matches the current content.
+    if (extra.referenceType) params.set("referenceType", extra.referenceType);
+    if (extra.targetId) params.set("targetId", extra.targetId);
+    if (extra.anchor) params.set("anchor", extra.anchor);
     if (extra.review) params.set("intent", "governance_review");
     window.location.hash = `/project/${encodeURIComponent(currentProject.id)}/documents?${params.toString()}`;
   };

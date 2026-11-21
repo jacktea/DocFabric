@@ -93,6 +93,7 @@ import {
   type ImageAlign,
   type ImageAssetSizeHint,
   type ImageDisplayRef,
+  type InlineHighlightTarget,
   type KdocPreviewHostRef,
 } from "../core/index.ts";
 import {
@@ -194,6 +195,13 @@ export interface KdocEditorProps {
   emptyHint?: string;
   /** 显示期定位（宿主从 URL 解析）；引擎不读取浏览器地址栏状态。 */
   highlightBlockId?: string | null;
+  /**
+   * P8-T008：与 highlightBlockId 配套的行内目标上下文（治理「定位」深链）。
+   * 闪烁窗口内对块内承载引用的文本/行内节点施加 inline decoration；仅在
+   * highlightBlockId 存在时生效，无匹配回退纯块级。宿主需保持其引用稳定
+   * （如按 hash useMemo），否则闪烁 effect 会在每次重渲染时重启。
+   */
+  highlightInlineTarget?: InlineHighlightTarget | null;
 }
 
 export interface KdocEditorHandle {
@@ -269,6 +277,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       className,
       emptyHint,
       highlightBlockId,
+      highlightInlineTarget,
     },
     ref,
   ) {
@@ -692,6 +701,8 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
 
     // P2-T021: block link highlight — a node decoration in editor state, never
     // written into the document. Works in the working editor and preview.
+    // P8-T008: the same meta also carries the optional inline target context
+    // so the exact reference text flashes inside the block.
     useEffect(() => {
       if (!editor || !highlightBlockId) return;
       const blockId = highlightBlockId;
@@ -699,11 +710,17 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
       const clear = () => {
         if (editor.isDestroyed) return;
         editor.view.dispatch(
-          editor.view.state.tr.setMeta(blockHighlightKey, { blockId: null }),
+          editor.view.state.tr.setMeta(blockHighlightKey, {
+            blockId: null,
+            inline: null,
+          }),
         );
       };
       editor.view.dispatch(
-        editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+        editor.view.state.tr.setMeta(blockHighlightKey, {
+          blockId,
+          inline: highlightInlineTarget ?? null,
+        }),
       );
       let raf = 0;
       let tries = 0;
@@ -722,7 +739,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         window.clearTimeout(timer);
         clear();
       };
-    }, [editor, highlightBlockId]);
+    }, [editor, highlightBlockId, highlightInlineTarget]);
 
     useEffect(() => {
       return () => {
@@ -777,13 +794,21 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
         scrollHighlightTimerRef.current = 0;
       }
       editor.view.dispatch(
-        editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+        editor.view.state.tr.setMeta(blockHighlightKey, {
+          blockId,
+          // Same-document TOC/preview jumps never carry an inline target;
+          // an explicit null clears any leftover inline highlight.
+          inline: null,
+        }),
       );
       element.scrollIntoView({ block: "center" });
       scrollHighlightTimerRef.current = window.setTimeout(() => {
         if (editor.isDestroyed) return;
         editor.view.dispatch(
-          editor.view.state.tr.setMeta(blockHighlightKey, { blockId: null }),
+          editor.view.state.tr.setMeta(blockHighlightKey, {
+            blockId: null,
+            inline: null,
+          }),
         );
         scrollHighlightTimerRef.current = 0;
       }, 2600);
@@ -1738,7 +1763,10 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             scrollHighlightTimerRef.current = 0;
           }
           editor.view.dispatch(
-            editor.view.state.tr.setMeta(blockHighlightKey, { blockId }),
+            editor.view.state.tr.setMeta(blockHighlightKey, {
+              blockId,
+              inline: null,
+            }),
           );
           el.scrollIntoView({ block: "center" });
           scrollHighlightTimerRef.current = window.setTimeout(() => {
@@ -1746,6 +1774,7 @@ export const KdocEditor = forwardRef<KdocEditorHandle, KdocEditorProps>(
             editor.view.dispatch(
               editor.view.state.tr.setMeta(blockHighlightKey, {
                 blockId: null,
+                inline: null,
               }),
             );
             scrollHighlightTimerRef.current = 0;

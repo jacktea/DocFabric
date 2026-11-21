@@ -3653,18 +3653,18 @@
       "phase": 8,
       "epic": "P8-E03",
       "title": "治理「定位」行内高亮链接文本",
-      "status": "Planned",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P8-T002",
         "P8-T003"
       ],
-      "owner": "",
+      "owner": "ZCode (GLM)",
       "path": "phase-8/P8-T008.md",
-      "baseline": "",
-      "started_at": "",
-      "review": "",
-      "evidence": ""
+      "baseline": "codex/site-runtime-delivery@721eb39",
+      "started_at": "2026-11-21",
+      "review": "self_review_passed",
+      "evidence": "evidence/P8-T008.md"
     }
   ],
   "gates": [

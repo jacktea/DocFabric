@@ -55,6 +55,7 @@ import {
   downloadAssetContent,
   insertKinds,
   parseBlockId,
+  parseInlineHighlightTarget,
   type AttachmentActions,
   type KdocPreviewHostRef,
 } from "@docfabric/kdoc-editor/core";
@@ -619,6 +620,17 @@ function EditorWorkspace({
   // the working editor scrolls and highlights, and on a preview it does the
   // same read-only. The highlight is a temporary DOM class, never persisted.
   const highlightBlockId = parseBlockId(window.location.hash);
+  // P8-T008 governance locate: inline target context (referenceType/targetId/
+  // anchor) parsed next to blockId; the editor highlights the exact link text
+  // or documentRef node inside the flashing block, falling back to the plain
+  // block highlight when nothing matches. Memoized on the hash so unrelated
+  // re-renders keep a stable object identity — the editor's flash effect
+  // depends on it and must not restart on every keystroke-driven render.
+  const highlightInlineTarget = useMemo(
+    () => parseInlineHighlightTarget(window.location.hash),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the hash is the reactive input; WorkspaceSlot re-renders this tree on hashchange
+    [window.location.hash],
+  );
   const exitPreview = useCallback(() => {
     window.location.hash = exitPreviewHash(window.location.hash);
   }, []);
@@ -1409,6 +1421,7 @@ function EditorWorkspace({
         demo={s.service.demo}
         initialView={selectedReviewView}
         highlightBlockId={highlightBlockId}
+        highlightInlineTarget={highlightInlineTarget}
         onBack={() => {
           setViewMode("editor");
           setSelectedReviewRev(undefined);
@@ -1891,6 +1904,7 @@ function EditorWorkspace({
               onCopyBlockLink={copyBlockLink}
               onDownloadAttachment={downloadAttachment}
               highlightBlockId={highlightBlockId}
+              highlightInlineTarget={highlightInlineTarget}
               emptyHint="从这里开始。输入内容，或输入 “/” 插入内容…"
             />
           </div>

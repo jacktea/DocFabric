@@ -31,3 +31,39 @@ export function parseBlockId(hash: string): string | null {
   const value = new URLSearchParams(hash.split("?")[1] ?? "").get("blockId");
   return value ? value : null;
 }
+
+/**
+ * P8-T008: inline target context for a governance deep link. The dashboard's
+ * 「定位」 button appends `referenceType`/`targetId` (and `anchor` for
+ * document references) next to `blockId`; the editor resolves them into an
+ * inline decoration on the exact text range / inline node that carries the
+ * reference. Only the two types with an inline editor surface are recognized
+ * — every other value (or missing targetId) yields null and the locate flow
+ * falls back to the plain block highlight.
+ */
+export type InlineHighlightReferenceType = "block_link" | "document_reference";
+
+export interface InlineHighlightTarget {
+  referenceType: InlineHighlightReferenceType;
+  /** block_link: the `#href` target block id; document_reference: document id. */
+  targetId: string;
+  /** document_reference only: documentRef anchor block id when set. */
+  anchor: string | null;
+}
+
+export function parseInlineHighlightTarget(
+  hash: string,
+): InlineHighlightTarget | null {
+  const params = new URLSearchParams(hash.split("?")[1] ?? "");
+  const referenceType = params.get("referenceType");
+  const targetId = params.get("targetId");
+  if (!targetId) return null;
+  if (referenceType === "block_link") {
+    return { referenceType, targetId, anchor: null };
+  }
+  if (referenceType === "document_reference") {
+    const anchor = params.get("anchor");
+    return { referenceType, targetId, anchor: anchor ? anchor : null };
+  }
+  return null;
+}
