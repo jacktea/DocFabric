@@ -47,10 +47,12 @@
         "space-archive",
         "project-archive",
         "permissions-update",
-        "collection-create",
-        "collection-update",
+        "space-folder-create",
+        "space-node-update",
+        "space-folder-delete",
         "document-create",
-        "document-update",
+        "document-duplicate",
+        "document-variant-create",
         "document-governance-update",
         "draft-save",
         "revision-create",
@@ -126,9 +128,8 @@
           "enum": [
             "project",
             "space",
-            "collection",
+            "space_node",
             "document",
-            "collection_membership",
             "document_variant",
             "document_working_copy",
             "document_revision",
@@ -228,7 +229,7 @@
                   "project",
                   "project_version",
                   "space",
-                  "collection",
+                  "space_node",
                   "document",
                   "asset",
                   "asset_folder",
@@ -247,30 +248,6 @@
           "versions": {
             "required": ["metadataVersion"],
             "maxProperties": 1
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "target": {
-            "properties": {
-              "kind": {
-                "const": "collection_membership"
-              }
-            }
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "target": {
-            "required": ["relatedId"],
-            "maxProperties": 3
-          },
-          "versions": {
-            "maxProperties": 0
           }
         }
       }

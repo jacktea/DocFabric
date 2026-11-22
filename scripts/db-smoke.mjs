@@ -124,8 +124,7 @@ try {
     "projects",
     "project_versions",
     "spaces",
-    "collections",
-    "collection_documents",
+    "space_nodes",
     "documents",
     "document_variants",
     "document_working_copies",
@@ -162,8 +161,9 @@ try {
     "space_create_requests",
     "space_list_snapshots",
     "space_owner_candidate_snapshots",
-    "collection_create_requests",
-    "collection_list_snapshots",
+    "space_folder_create_requests",
+    "document_duplicate_requests",
+    "document_variant_create_requests",
     "project_version_create_requests",
     "project_version_list_snapshots",
     "document_create_requests",
@@ -388,7 +388,7 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
   applyUpgrade(migrations);
   assert.equal(
     upgradeQuery("SELECT max(version) FROM schema_migrations"),
-    "57",
+    "59",
   );
   assert.equal(
     upgradeQuery(
@@ -408,16 +408,156 @@ INSERT INTO snippet_revisions(snippet_id,revision_no,locale,body,approved_at,app
     ),
     "help-center",
   );
-  assert.equal(upgradeQuery(membershipQuery), legacyMembership);
+  assert.equal(
+    upgradeQuery(
+      `SELECT d.id||':'||d.metadata_version||':'||fn.id||':'||fn.metadata_version||':'||(dn.parent_node_id=fn.id)
+       FROM space_nodes dn JOIN documents d ON dn.document_id=d.id
+       JOIN space_nodes fn ON dn.parent_node_id=fn.id
+       WHERE d.id='d_LegacyIdentifier000000000000000000000000001'`,
+    ),
+    legacyMembership,
+  );
   assert.equal(upgradeQuery("SELECT count(*) FROM outbox_events"), events);
   assert.equal(
     upgradeQuery(
-      "SELECT (SELECT slug IS NULL FROM documents) AND (SELECT slug IS NULL FROM collections)",
+      `SELECT (SELECT slug IS NULL FROM documents)
+          AND (SELECT slug IS NULL FROM space_nodes WHERE kind='folder')
+          AND to_regclass('public.collections') IS NULL
+          AND to_regclass('public.collection_documents') IS NULL
+          AND to_regclass('public.collection_create_requests') IS NULL
+          AND to_regclass('public.collection_list_snapshots') IS NULL`,
     ),
     "t",
   );
   console.log(
-    "PASS: 0050 to 0054 upgrade and replay preserve old IDs, membership, metadata bases, outbox, derived usernames, Site org/slug, SiteEntrypoint scheme/primary backfill, the 0053 restore guard and the 0054 release schema.",
+    "PASS: 0050 to 0059 upgrade and replay preserve old IDs, tree nodes, metadata bases, outbox, derived usernames, Site org/slug, SiteEntrypoint scheme/primary backfill, the 0053/0054 guards, and retired collection drops.",
+  );
+
+  // Explicit 0058 -> 0059 lossless upgrade verification (nested collections,
+  // multi-membership deterministic resolution, site_sources & nested site_navigation).
+  const upgrade59DB = "docfabric_0058_to_0059_upgrade";
+  docker(["exec", container, "createdb", "-U", "postgres", upgrade59DB]);
+  const u59Query = (/** @type {string} */ sql) =>
+    docker([
+      "exec",
+      container,
+      "psql",
+      "-U",
+      "postgres",
+      "-XAt",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-d",
+      upgrade59DB,
+      "-c",
+      sql,
+    ]);
+  const apply59Upgrade = (/** @type {typeof migrations} */ set) => {
+    const result = spawnSync(
+      "docker",
+      [
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-U",
+        "postgres",
+        "-XAt",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-d",
+        upgrade59DB,
+      ],
+      { input: migrationSQL(set), encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+  };
+  const upTo58 = migrations.filter((m) => m.version <= 58);
+  assert.equal(upTo58.at(-1)?.version, 58);
+  apply59Upgrade(upTo58);
+  u59Query(`
+    INSERT INTO organizations(id,name) VALUES ('org59','Org 59');
+    INSERT INTO users(id,display_name) VALUES ('u59','Owner 59');
+    INSERT INTO projects(id,organization_id,name,default_locale,metadata_version)
+      VALUES ('proj59','org59','Project 59','en','pver');
+    INSERT INTO spaces(id,project_id,name) VALUES ('sp59','proj59','Space 59');
+    INSERT INTO collections(id,space_id,parent_id,name,slug,position,metadata_version) VALUES
+      ('col_root','sp59',NULL,'Root Folder','root-folder',1,'cv1'),
+      ('col_child','sp59','col_root','Child Folder','child-folder',1,'cv2'),
+      ('col_b_root','sp59',NULL,'Second Root','second-root',2,'cv3');
+    INSERT INTO documents(id,project_id,space_id,metadata_version,slug) VALUES
+      ('doc_primary','proj59','sp59','dv1','doc-primary'),
+      ('doc_tie','proj59','sp59','dv2','doc-tie'),
+      ('doc_root','proj59','sp59','dv3','doc-root');
+    INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES
+      ('sp59','col_root','doc_primary',false),
+      ('sp59','col_child','doc_primary',true),
+      ('sp59','col_root','doc_tie',false),
+      ('sp59','col_b_root','doc_tie',false);
+    INSERT INTO sites(id,project_id,organization_id,slug,owner_user_id,draft,metadata_version)
+      VALUES ('site59','proj59','org59','site-59','u59','{"name":"Help"}'::jsonb,'sv1');
+    INSERT INTO site_sources(site_id,sources,metadata_version) VALUES (
+      'site59',
+      '[{"kind":"space","label":"All","spaceId":"sp59","collectionId":null},{"kind":"collection","label":"Child","spaceId":"sp59","collectionId":"col_child"}]'::jsonb,
+      'ssv1'
+    );
+    INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES (
+      'site59',
+      '[
+        {"kind":"group","nodeId":"g1","label":"Group","route":"/g","documentId":null,"spaceId":null,"collectionId":null,"children":[
+          {"kind":"collection","nodeId":"nc1","label":"Root Ref","route":"/g/root","children":null,"documentId":null,"spaceId":"sp59","collectionId":"col_root"}
+        ]},
+        {"kind":"page","nodeId":"p1","label":"Parent Page","route":"/p","documentId":"doc_root","spaceId":null,"collectionId":null,"children":[
+          {"kind":"collection","nodeId":"nc2","label":"Nested Ref","route":"/p/nested","children":null,"documentId":null,"spaceId":"sp59","collectionId":"col_child"}
+        ]}
+      ]'::jsonb,
+      'snv1'
+    );
+  `);
+  const outboxBefore59 = u59Query("SELECT count(*) FROM outbox_events");
+  const auditBefore59 = u59Query("SELECT count(*) FROM core_change_audit");
+  apply59Upgrade(migrations);
+  apply59Upgrade(migrations);
+  assert.equal(u59Query("SELECT max(version) FROM schema_migrations"), "59");
+  assert.equal(u59Query("SELECT count(*) FROM outbox_events"), outboxBefore59);
+  assert.equal(
+    u59Query("SELECT count(*) FROM core_change_audit"),
+    auditBefore59,
+  );
+  assert.equal(
+    u59Query(
+      `SELECT to_regclass('public.collections') IS NULL
+          AND to_regclass('public.collection_documents') IS NULL
+          AND to_regclass('public.collection_create_requests') IS NULL
+          AND to_regclass('public.collection_list_snapshots') IS NULL`,
+    ),
+    "t",
+  );
+  assert.equal(
+    u59Query(
+      `SELECT string_agg(id||':'||kind||':'||coalesce(parent_node_id,'ROOT')||':'||position||':'||coalesce(name,'')||':'||coalesce(slug,''), ',' ORDER BY id COLLATE "C")
+       FROM space_nodes WHERE space_id='sp59'`,
+    ),
+    "col_b_root:folder:ROOT:2:Second Root:second-root,col_child:folder:col_root:1:Child Folder:child-folder,col_root:folder:ROOT:1:Root Folder:root-folder,doc_primary:document:col_child:1::,doc_root:document:ROOT:3::,doc_tie:document:col_b_root:1::",
+  );
+  assert.equal(
+    u59Query(
+      `SELECT sources->0->>'kind' || ':' || (sources->0 ? 'collectionId') || ':' || coalesce(sources->0->>'rootNodeId','NULL')
+       || '|' || (sources->1->>'kind') || ':' || (sources->1 ? 'collectionId') || ':' || (sources->1->>'rootNodeId')
+       FROM site_sources WHERE site_id='site59'`,
+    ),
+    "space:false:NULL|subtree:false:col_child",
+  );
+  assert.equal(
+    u59Query(
+      `SELECT (nodes->0->'children'->0->>'kind') || ':' || (nodes->0->'children'->0->>'rootNodeId') || ':' || (nodes->0->'children'->0 ? 'collectionId')
+       || '|' || (nodes->1->>'kind') || ':' || (nodes->1->'children'->0->>'kind') || ':' || (nodes->1->'children'->0->>'rootNodeId') || ':' || (nodes->1->'children'->0 ? 'collectionId')
+       FROM site_navigation WHERE site_id='site59'`,
+    ),
+    "subtree:col_root:false|page:subtree:col_child:false",
+  );
+  console.log(
+    "PASS: 0058 -> 0059 upgrade preserves nested folders, deterministic document placement, dense positions, subtree source/navigation rewrites, zero extra events, and idempotent replay.",
   );
   console.log(
     `PASS: empty database, ${migrations.length} ordered versions, ${tableCount} tables, replay, drift rejection, transactional DDL rollback, KDoc round trip, independent draft/revision, exact review target, future-only version default, retained Asset/Snippet history with rotated Asset basis.`,

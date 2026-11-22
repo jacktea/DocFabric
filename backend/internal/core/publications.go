@@ -128,8 +128,12 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 		if e.Kind == "space" {
 			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
 		} else {
-			collection, _ := e.CollectionId.Get()
-			rows, err = s.tx.Query(s.ctx, "SELECT DISTINCT document_id FROM collection_documents WHERE collection_id=$1", collection)
+			rootNode, _ := e.RootNodeId.Get()
+			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
+  SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
+  UNION ALL
+  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id
+) SELECT DISTINCT document_id FROM sub WHERE document_id IS NOT NULL`, rootNode, space)
 		}
 		if err != nil {
 			return nil, err
@@ -142,7 +146,7 @@ func (s *projectSession) resolvePinnedFunnel(site, project string, draft coreapi
 			}
 			f.summary.RawReferences++
 			identities[document] = true
-			if e.Kind == "collection" {
+			if e.Kind == "subtree" {
 				f.sourceDocuments[document] = true
 			}
 		}
@@ -769,12 +773,12 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 	stored := navigationEntries(nodes)
 	members := map[string][]collectionRouteMember{}
 	for _, entry := range stored {
-		if entry.node.Kind != "collection" {
+		if entry.node.Kind != "subtree" {
 			continue
 		}
 		space, _ := navScope(entry.node.SpaceId)
-		collection, _ := navScope(entry.node.CollectionId)
-		list, err := s.navigationCollectionMembers(space, collection)
+		rootNode, _ := navScope(entry.node.RootNodeId)
+		list, err := s.navigationSubtreeMembers(space, rootNode)
 		if err != nil {
 			return nil, err
 		}
@@ -855,7 +859,7 @@ func (s *projectSession) createPublication(id string) (*projectResponse, error) 
 						}
 					}
 					out = append(out, entry)
-				case "collection":
+				case "subtree":
 					children := []map[string]any{}
 					for _, member := range members[string(n.NodeId)] {
 						document := member.Document

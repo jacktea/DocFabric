@@ -75,7 +75,7 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 		if len(label) < 1 || len(label) > 200 {
 			return nil, invalid("/sources"), nil
 		}
-		if e.Kind != "space" && e.Kind != "collection" && e.Kind != "faq_category" && e.Kind != "api_definition" {
+		if e.Kind != "space" && e.Kind != "subtree" && e.Kind != "faq_category" && e.Kind != "api_definition" {
 			return nil, invalid("/sources"), nil
 		}
 		if _, hasApi := sourceApiDefinitionID(e); hasApi && e.Kind != "api_definition" {
@@ -83,8 +83,8 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 		}
 		if e.Kind == "api_definition" {
 			// API Definitions are Project-owned independent sources: no Space,
-			// no Collection and no FAQ category (ADR-038).
-			if !e.SpaceId.IsNull() || !e.CollectionId.IsNull() || !e.CategoryId.IsNull() {
+			// no subtree root and no FAQ category (ADR-038).
+			if !e.SpaceId.IsNull() || !e.RootNodeId.IsNull() || !e.CategoryId.IsNull() {
 				return nil, invalid("/sources"), nil
 			}
 			definition, hasDefinition := sourceApiDefinitionID(e)
@@ -107,8 +107,8 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 		}
 		if e.Kind == "faq_category" {
 			// FAQ categories are Project-owned independent sources: no Space,
-			// no Collection and no FAQ copy (ADR-034).
-			if !e.SpaceId.IsNull() || !e.CollectionId.IsNull() {
+			// no subtree root and no FAQ copy (ADR-034).
+			if !e.SpaceId.IsNull() || !e.RootNodeId.IsNull() {
 				return nil, invalid("/sources"), nil
 			}
 			category, hasCategory := sourceCategoryID(e)
@@ -139,22 +139,22 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 		if err != nil || !idPattern.MatchString(space) {
 			return nil, invalid("/sources"), nil
 		}
-		collectionNull := e.CollectionId.IsNull()
-		collection := ""
+		rootNull := e.RootNodeId.IsNull()
+		rootNode := ""
 		if e.Kind == "space" {
-			if !collectionNull {
+			if !rootNull {
 				return nil, invalid("/sources"), nil
 			}
-		} else if collectionNull {
+		} else if rootNull {
 			return nil, invalid("/sources"), nil
 		} else {
-			v, err := e.CollectionId.Get()
+			v, err := e.RootNodeId.Get()
 			if err != nil || !idPattern.MatchString(v) {
 				return nil, invalid("/sources"), nil
 			}
-			collection = v
+			rootNode = v
 		}
-		scope := string(e.Kind) + ":" + space + ":" + collection
+		scope := string(e.Kind) + ":" + space + ":" + rootNode
 		if seen[scope] {
 			return nil, invalid("/sources"), nil
 		}
@@ -165,7 +165,7 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 				return nil, nil, err
 			}
 		} else {
-			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM collections c JOIN spaces sp ON sp.id=c.space_id WHERE c.id=$1 AND c.space_id=$2 AND sp.project_id=$3)`, collection, space, project).Scan(&exists); err != nil {
+			if err := s.tx.QueryRow(s.ctx, `SELECT EXISTS(SELECT 1 FROM space_nodes n JOIN spaces sp ON sp.id=n.space_id WHERE n.id=$1 AND n.space_id=$2 AND sp.project_id=$3)`, rootNode, space, project).Scan(&exists); err != nil {
 				return nil, nil, err
 			}
 		}
@@ -288,7 +288,7 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		e := &entries[i]
 		item := coreapi.SiteSourceResolutionEntry{
 			Kind: coreapi.SiteSourceResolutionEntryKind(e.Kind), Label: e.Label,
-			SpaceId: e.SpaceId, CollectionId: e.CollectionId, CategoryId: e.CategoryId,
+			SpaceId: e.SpaceId, RootNodeId: e.RootNodeId, CategoryId: e.CategoryId,
 			Candidates: 0, ArchivedSpace: false,
 		}
 		if e.Kind == "api_definition" {
@@ -340,8 +340,12 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 		if e.Kind == "space" {
 			rows, err = s.tx.Query(s.ctx, "SELECT id FROM documents WHERE space_id=$1", space)
 		} else {
-			collection, _ := e.CollectionId.Get()
-			rows, err = s.tx.Query(s.ctx, "SELECT DISTINCT document_id FROM collection_documents WHERE collection_id=$1", collection)
+			rootNode, _ := e.RootNodeId.Get()
+			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
+  SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
+  UNION ALL
+  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id
+) SELECT DISTINCT document_id FROM sub WHERE document_id IS NOT NULL`, rootNode, space)
 		}
 		if err != nil {
 			return nil, err

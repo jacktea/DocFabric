@@ -183,7 +183,7 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		allowed = map[string]bool{"cursor": true, "limit": true}
 	}
 	if operation == "project-document-list" || operation == "space-document-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true, "collectionId": true}
+		allowed = map[string]bool{"cursor": true, "limit": true, "subtreeRootNodeId": true}
 		if operation == "project-document-list" {
 			allowed["spaceId"] = true
 			allowed["q"] = true
@@ -393,25 +393,15 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.archiveSpace(id)
 	case "project-archive":
 		response, err = s.archiveProject(id)
-	case "collection-list":
-		response, err = s.listCollections(id, query)
-	case "collection-create":
-		response, err = s.createCollection(id)
-	case "collection-get":
-		response, err = s.getCollection(id)
-	case "collection-update":
-		response, err = s.updateCollection(id)
 	case "document-get":
 		if _, scoped := query["projectId"]; scoped && !idPattern.MatchString(query.Get("projectId")) {
 			return invalid("/projectId"), nil
 		}
-		response, err = s.document(id, false, query.Get("projectId"))
+		response, err = s.document(id, query.Get("projectId"))
 	case "document-create":
 		response, err = s.createDocument(id)
 	case "project-document-list", "space-document-list":
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
-	case "document-update":
-		response, err = s.document(id, true, "")
 	case projectAnalyticsOperation:
 		response, err = s.projectAnalytics(id, query)
 	case "project-governance-list":

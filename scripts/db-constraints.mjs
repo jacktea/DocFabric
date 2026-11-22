@@ -69,6 +69,7 @@ const guards = [
   "site_runtimes_identity_guard",
   "sites_org_slug_guard",
   "site_entrypoints_scope_guard",
+  "space_node_hierarchy",
 ];
 /** @param {string[]} args */
 function docker(args) {
@@ -117,8 +118,8 @@ INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VA
 INSERT INTO project_versions(id,project_id,key,name) VALUES ('v1','project','v1','V1'),('v2','project','v2','V2'),('pv2','project2','pv2','PV2');
 UPDATE projects SET default_product_version_id='v1' WHERE id='project';
 INSERT INTO spaces(id,project_id,name) VALUES ('space','project','Space'),('space2','project','Space 2'),('space3','project2','P2 Space');
-INSERT INTO collections(id,space_id,name) VALUES ('col_a','space','A'),('col_b','space','B'),('col_c','space2','C');
 INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES ('doc','project','space','doc_1');
+INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,document_id,metadata_version) VALUES ('col_a','space','folder',NULL,1,'A',NULL,'sn_a'),('col_b','space','folder',NULL,2,'B',NULL,'sn_b'),('col_c','space2','folder',NULL,1,'C',NULL,'sn_c'),('doc','space','document',NULL,3,NULL,'doc','sn_doc');
 INSERT INTO document_variants(document_id,locale) VALUES ('doc','en-US'),('doc','zh-CN');
 INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES ('doc','en-US','draft_1','Title','Public','["v1"]','${literal}'),('doc','zh-CN','draft_1','标题','Public','["v1"]','${literal}');
 INSERT INTO assets(id,project_id,name,default_alt_text) VALUES ('asset','project','Image','alt');
@@ -206,18 +207,39 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
     ),
     /unique same-Project|check constraint/,
   );
-  // P3-T002 source scope guards: same-Space/Project references, no duplicates.
+  // P3-T002 / P2-T074 source scope guards: same-Space/Project references, no duplicates, no retired Collection fields.
   query(
     db,
     `INSERT INTO site_sources(site_id,sources,metadata_version) VALUES ('site_a',
-      '[{"kind":"space","label":"Space","spaceId":"space","collectionId":null},
-        {"kind":"collection","label":"Col","spaceId":"space","collectionId":"col_a"}]'::jsonb,
+      '[{"kind":"space","label":"Space","spaceId":"space","rootNodeId":null},
+        {"kind":"subtree","label":"Col","spaceId":"space","rootNodeId":"col_a"}]'::jsonb,
       'src0');`,
+  );
+  // Document node is also a valid subtree root inside the same Space.
+  query(
+    db,
+    `UPDATE site_sources SET sources='[{"kind":"subtree","label":"DocRoot","spaceId":"space","rootNodeId":"doc"}]'::jsonb WHERE site_id='site_a'`,
   );
   assert.match(
     query(
       db,
-      `UPDATE site_sources SET sources='[{"kind":"space","label":"A","spaceId":"space","collectionId":null},{"kind":"space","label":"B","spaceId":"space","collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_sources SET sources='[{"kind":"collection","label":"Legacy","spaceId":"space","collectionId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Legacy collectionId is retired|Unknown site source kind/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_sources SET sources='[{"kind":"space","label":"Space","spaceId":"space","collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Legacy collectionId is retired/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_sources SET sources='[{"kind":"space","label":"A","spaceId":"space","rootNodeId":null},{"kind":"space","label":"B","spaceId":"space","rootNodeId":null}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
     /Duplicate site source scope/,
@@ -225,15 +247,15 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `UPDATE site_sources SET sources='[{"kind":"collection","label":"X","spaceId":"space","collectionId":"col_c"}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_sources SET sources='[{"kind":"subtree","label":"X","spaceId":"space","rootNodeId":"col_c"}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
-    /Collection source must reference a Collection in the named Space/,
+    /Subtree source must reference a Space node in the named Space/,
   );
   assert.match(
     query(
       db,
-      `UPDATE site_sources SET sources='[{"kind":"space","label":"X","spaceId":"space3","collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_sources SET sources='[{"kind":"space","label":"X","spaceId":"space3","rootNodeId":null}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
     /Space source must belong to the Site Project/,
@@ -241,26 +263,46 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `UPDATE site_sources SET sources='[{"kind":"space","label":"X","spaceId":"space","collectionId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_sources SET sources='[{"kind":"space","label":"X","spaceId":"space","rootNodeId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
-    /Space sources carry no Collection/,
+    /Space sources carry no rootNodeId/,
   );
-  // P3-T003 navigation shape guards: bounded tree, unique ids/routes, kind
-  // shape and same-Project references — trusted direct SQL included.
+  query(
+    db,
+    `UPDATE site_sources SET sources='[{"kind":"space","label":"Space","spaceId":"space","rootNodeId":null},{"kind":"subtree","label":"Col","spaceId":"space","rootNodeId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
+  );
+  // P3-T003 / P2-T074 navigation shape guards: bounded tree, unique ids/routes,
+  // kind shape (subtree) and same-Project references — trusted direct SQL included.
   query(
     db,
     `INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES ('site_a',
       '[{"kind":"group","nodeId":"n_root","label":"快速开始","route":"/getting-started",
-         "children":[{"kind":"page","nodeId":"n_overview","label":"产品介绍","route":"/getting-started/overview","children":null,"documentId":"doc","spaceId":null,"collectionId":null}],
-         "documentId":null,"spaceId":null,"collectionId":null},
-        {"kind":"collection","nodeId":"n_admin","label":"管理员指南","route":"/admin","children":null,"documentId":null,"spaceId":"space","collectionId":"col_a"}]'::jsonb,
+         "children":[{"kind":"page","nodeId":"n_overview","label":"产品介绍","route":"/getting-started/overview","children":null,"documentId":"doc","spaceId":null,"rootNodeId":null}],
+         "documentId":null,"spaceId":null,"rootNodeId":null},
+        {"kind":"subtree","nodeId":"n_admin","label":"管理员指南","route":"/admin","children":null,"documentId":null,"spaceId":"space","rootNodeId":"col_a"}]'::jsonb,
       'nav0');`,
   );
   assert.match(
     query(
       db,
-      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"A","route":"/same","children":null,"documentId":"doc","spaceId":null,"collectionId":null},{"kind":"page","nodeId":"n2","label":"B","route":"/same","children":null,"documentId":"doc","spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_navigation SET nodes='[{"kind":"collection","nodeId":"n_col","label":"C","route":"/col","children":null,"documentId":null,"spaceId":"space","collectionId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Legacy collectionId is retired|Unknown navigation node kind/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"subtree","nodeId":"n_col","label":"C","route":"/col","children":null,"documentId":null,"spaceId":"space","rootNodeId":"col_a","collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      false,
+    ),
+    /Legacy collectionId is retired/,
+  );
+  assert.match(
+    query(
+      db,
+      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"A","route":"/same","children":null,"documentId":"doc","spaceId":null,"rootNodeId":null},{"kind":"page","nodeId":"n2","label":"B","route":"/same","children":null,"documentId":"doc","spaceId":null,"rootNodeId":null}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
     /routes are tree-unique/,
@@ -268,7 +310,7 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"A","route":"/one","children":null,"documentId":"doc","spaceId":null,"collectionId":null},{"kind":"page","nodeId":"n1","label":"B","route":"/two","children":null,"documentId":"doc","spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"A","route":"/one","children":null,"documentId":"doc","spaceId":null,"rootNodeId":null},{"kind":"page","nodeId":"n1","label":"B","route":"/two","children":null,"documentId":"doc","spaceId":null,"rootNodeId":null}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
     /node ids are tree-unique/,
@@ -276,7 +318,7 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"Home","route":"/","children":null,"documentId":"doc","spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"Home","route":"/","children":null,"documentId":"doc","spaceId":null,"rootNodeId":null}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
     /non-home route/,
@@ -284,7 +326,7 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `UPDATE site_navigation SET nodes='[{"kind":"folder","nodeId":"n1","label":"A","route":"/a","children":null,"documentId":null,"spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_navigation SET nodes='[{"kind":"folder","nodeId":"n1","label":"A","route":"/a","children":null,"documentId":null,"spaceId":null,"rootNodeId":null}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
     /Unknown navigation node kind/,
@@ -292,7 +334,7 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"X","route":"/x","children":null,"documentId":"doc2","spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_navigation SET nodes='[{"kind":"page","nodeId":"n1","label":"X","route":"/x","children":null,"documentId":"doc2","spaceId":null,"rootNodeId":null}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
     /Page nodes link a Document of the Site Project/,
@@ -300,23 +342,23 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
   assert.match(
     query(
       db,
-      `UPDATE site_navigation SET nodes='[{"kind":"collection","nodeId":"n1","label":"C","route":"/c","children":null,"documentId":null,"spaceId":"space2","collectionId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_navigation SET nodes='[{"kind":"subtree","nodeId":"n1","label":"C","route":"/c","children":null,"documentId":null,"spaceId":"space2","rootNodeId":"col_a"}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
-    /Collection references name a Collection in the named Space/,
+    /Subtree references name a Space node in the named Space/,
   );
   assert.match(
     query(
       db,
-      `UPDATE site_navigation SET nodes='[{"kind":"collection","nodeId":"n1","label":"C","route":"/c","children":null,"documentId":null,"spaceId":"space3","collectionId":"col_c"}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_navigation SET nodes='[{"kind":"subtree","nodeId":"n1","label":"C","route":"/c","children":null,"documentId":null,"spaceId":"space3","rootNodeId":"col_c"}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
-    /Collection references name a Collection in the named Space/,
+    /Subtree references name a Space node in the named Space/,
   );
   assert.match(
     query(
       db,
-      `UPDATE site_navigation SET nodes='[{"kind":"group","nodeId":"g1","label":"G","route":"/g","children":[{"kind":"group","nodeId":"g2","label":"G","route":"/g/h","children":[{"kind":"group","nodeId":"g3","label":"G","route":"/g/h/i","children":[{"kind":"group","nodeId":"g4","label":"G","route":"/g/h/i/j","children":[{"kind":"page","nodeId":"p5","label":"Deep","route":"/g/h/i/j/k","children":null,"documentId":"doc","spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}],"documentId":null,"spaceId":null,"collectionId":null}]'::jsonb WHERE site_id='site_a'`,
+      `UPDATE site_navigation SET nodes='[{"kind":"group","nodeId":"g1","label":"G","route":"/g","children":[{"kind":"group","nodeId":"g2","label":"G","route":"/g/h","children":[{"kind":"group","nodeId":"g3","label":"G","route":"/g/h/i","children":[{"kind":"group","nodeId":"g4","label":"G","route":"/g/h/i/j","children":[{"kind":"page","nodeId":"p5","label":"Deep","route":"/g/h/i/j/k","children":null,"documentId":"doc","spaceId":null,"rootNodeId":null}],"documentId":null,"spaceId":null,"rootNodeId":null}],"documentId":null,"spaceId":null,"rootNodeId":null}],"documentId":null,"spaceId":null,"rootNodeId":null}],"documentId":null,"spaceId":null,"rootNodeId":null}]'::jsonb WHERE site_id='site_a'`,
       false,
     ),
     /depth is bounded at 4/,
@@ -331,7 +373,7 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
         children: null,
         documentId: "doc",
         spaceId: null,
-        collectionId: null,
+        rootNodeId: null,
       }),
     ).join(",");
     assert.match(
@@ -734,38 +776,126 @@ INSERT INTO snippets(id,project_id,name) VALUES ('snippet','project','Snippet');
     ),
     /violates foreign key/,
   );
-  // Membership: multiple same-Space memberships, at most one Primary, no cross-Space.
+  // Unified Space tree (space_nodes) & replay tables (ADR-056 / P2-T074):
+  // single-parent tree, folder-never-under-document, dense positive positions,
+  // kind-specific shape, immutable identity, RESTRICT non-empty delete & replay tables.
   query(
     db,
-    "INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES ('space','col_a','doc',true),('space','col_b','doc',false);",
+    `INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
+       ('doc_child','project','space','dc1'),
+       ('doc_nested','project','space','dn1');
+     INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,document_id,metadata_version) VALUES
+       ('f_sub','space','folder','col_a',1,'Sub Folder','sub-folder',NULL,'sn_fsub'),
+       ('f_empty','space','folder','f_sub',1,'Empty Leaf','empty-leaf',NULL,'sn_femp'),
+       ('doc_child','space','document','f_sub',2,NULL,NULL,'doc_child','sn_dc'),
+       ('doc_nested','space','document','doc',1,NULL,NULL,'doc_nested','sn_dn');`,
   );
-  assert.match(
-    query(
-      db,
-      "INSERT INTO collection_documents(space_id,collection_id,document_id) VALUES ('space','col_a','doc');",
-      false,
-    ),
-    /duplicate key/,
-  );
-  assert.match(
-    query(
-      db,
-      "UPDATE collection_documents SET is_primary=true WHERE collection_id='col_b';",
-      false,
-    ),
-    /collection_documents_one_primary/,
-  );
+  for (const [sql, error] of [
+    // Duplicate document_id binding
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES ('doc_dup','space','document',NULL,9,'doc','sn_bad')",
+      /space_nodes_document_id_key|space_nodes_kind_fields/,
+    ],
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES ('doc','space','document',NULL,9,'doc','sn_bad')",
+      /space_nodes_pkey|space_nodes_document_id_key|duplicate key/,
+    ],
+    // Cross-Space parent_node_id rejected by composite FK
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,metadata_version) VALUES ('f_cross','space','folder','col_c',9,'Cross','sn_bad')",
+      /violates foreign key/,
+    ],
+    // Self-parent rejected
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,metadata_version) VALUES ('f_self','space','folder','f_self',1,'Self','sn_bad')",
+      /space_nodes_no_self_parent/,
+    ],
+    // Cycle on UPDATE (ancestor placed under descendant) rejected
+    [
+      "UPDATE space_nodes SET parent_node_id='f_sub' WHERE id='col_a'",
+      /cannot contain a cycle/,
+    ],
+    // Folder placed under document rejected on BOTH INSERT and UPDATE
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,metadata_version) VALUES ('f_under_doc','space','folder','doc',2,'Illegal','sn_bad')",
+      /Folder nodes may only be placed at the Space root or under another folder/,
+    ],
+    [
+      "UPDATE space_nodes SET parent_node_id='doc' WHERE id='f_empty'",
+      /Folder nodes may only be placed at the Space root or under another folder/,
+    ],
+    [
+      "UPDATE space_nodes SET parent_node_id='doc_nested' WHERE id='col_b'",
+      /Folder nodes may only be placed at the Space root or under another folder/,
+    ],
+    // Document kind vs Folder kind mutual exclusion
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,document_id,metadata_version) VALUES ('doc_extra_name','space','document',NULL,9,'Illegal Name','doc','sn_bad')",
+      /space_nodes_kind_fields/,
+    ],
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,slug,document_id,metadata_version) VALUES ('doc_extra_slug','space','document',NULL,9,'illegal-slug','doc','sn_bad')",
+      /space_nodes_kind_fields/,
+    ],
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES ('doc_mismatch_id','space','document',NULL,9,'doc','sn_bad')",
+      /space_nodes_kind_fields/,
+    ],
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,document_id,metadata_version) VALUES ('f_with_doc','space','folder',NULL,9,'With Doc','doc','sn_bad')",
+      /space_nodes_kind_fields/,
+    ],
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,metadata_version) VALUES ('f_blank','space','folder',NULL,9,'   ','sn_bad')",
+      /space_nodes_kind_fields/,
+    ],
+    // Folder slug format & uniqueness within Space
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,metadata_version) VALUES ('f_bad_slug','space','folder',NULL,9,'Bad Slug','Bad_Slug','sn_bad')",
+      /space_nodes_slug_shape/,
+    ],
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,metadata_version) VALUES ('f_dup_slug','space','folder',NULL,9,'Dup Slug','sub-folder','sn_bad')",
+      /space_nodes_space_slug_key/,
+    ],
+    // Positive position
+    [
+      "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,metadata_version) VALUES ('f_zero_pos','space','folder',NULL,0,'Zero','sn_bad')",
+      /space_nodes_position_check/,
+    ],
+    // Immutable columns
+    [
+      "UPDATE space_nodes SET id='f_renamed_id' WHERE id='f_empty'",
+      /Space node identity, space and kind are immutable/,
+    ],
+    [
+      "UPDATE space_nodes SET space_id='space2' WHERE id='f_empty'",
+      /Space node identity, space and kind are immutable/,
+    ],
+    [
+      "UPDATE space_nodes SET kind='document',name=NULL,slug=NULL,document_id='doc_child' WHERE id='f_empty'",
+      /Space node identity, space and kind are immutable/,
+    ],
+    // Deleting non-empty folder (holding child folder or child document) blocked by FK RESTRICT
+    ["DELETE FROM space_nodes WHERE id='col_a'", /violates foreign key/],
+    ["DELETE FROM space_nodes WHERE id='f_sub'", /violates foreign key/],
+  ]) {
+    assert.match(query(db, String(sql), false), /** @type {RegExp} */ (error));
+  }
+  // Empty folder delete succeeds even when referenced by space_folder_create_requests.
   query(
     db,
-    "UPDATE collection_documents SET is_primary=false WHERE collection_id='col_a';",
+    `INSERT INTO space_folder_create_requests(principal_id,space_id,request_key,fingerprint,node_id,response_body,response_etag)
+       VALUES ('user','space','k_empty','fp_empty','f_empty','{"nodeId":"f_empty"}'::jsonb,'"e1"');
+     DELETE FROM space_nodes WHERE id='f_empty';
+     INSERT INTO document_duplicate_requests(principal_id,document_id,request_key,fingerprint,created_document_id,response_body,response_etag)
+       VALUES ('user','doc','k_dup','fp_dup','doc_child','{"documentId":"doc_child"}'::jsonb,'"e2"');
+     INSERT INTO document_variant_create_requests(principal_id,document_id,request_key,fingerprint,locale,response_body,response_etag)
+       VALUES ('user','doc','k_var','fp_var','zh-CN','{"locale":"zh-CN"}'::jsonb,'"e3"');`,
   );
-  assert.match(
-    query(
-      db,
-      "INSERT INTO collection_documents(space_id,collection_id,document_id) VALUES ('space2','col_c','doc');",
-      false,
-    ),
-    /violates foreign key/,
+  assert.equal(
+    query(db, "SELECT count(*) FROM space_nodes WHERE id='f_empty'"),
+    "0",
   );
   // Variant uniqueness per Document + Locale.
   assert.match(
@@ -1649,8 +1779,9 @@ try {
       INSERT INTO documents(id,project_id,space_id,slug,metadata_version)
         VALUES ('slug-doc','slug-project','slug-space','quick-start','basis'),
           ('slug-doc-other','slug-project','slug-other','quick-start','basis');
-      INSERT INTO collections(id,space_id,name,slug)
-        VALUES ('slug-col','slug-space','Start','quick-start'),('slug-col-other','slug-other','Start','quick-start');
+      INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,metadata_version)
+        VALUES ('slug-col','slug-space','folder',NULL,1,'Start','quick-start','basis'),
+          ('slug-col-other','slug-other','folder',NULL,1,'Start','quick-start','basis');
     `,
     );
     for (const [sql, constraint] of [
@@ -1659,16 +1790,16 @@ try {
         "documents_slug_shape",
       ],
       [
-        "UPDATE collections SET slug='UPPERCASE' WHERE id='slug-col'",
-        "collections_slug_shape",
+        "UPDATE space_nodes SET slug='UPPERCASE' WHERE id='slug-col'",
+        "space_nodes_slug_shape",
       ],
       [
         "INSERT INTO documents(id,project_id,space_id,slug,metadata_version) VALUES ('slug-dupe-doc','slug-project','slug-space','quick-start','basis')",
         "documents_space_slug_key",
       ],
       [
-        "INSERT INTO collections(id,space_id,name,slug) VALUES ('slug-dupe-col','slug-space','Duplicate','quick-start')",
-        "collections_space_slug_key",
+        "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,metadata_version) VALUES ('slug-dupe-col','slug-space','folder',NULL,2,'Duplicate','quick-start','basis')",
+        "space_nodes_space_slug_key",
       ],
     ]) {
       assert.match(query(db, sql, false), new RegExp(constraint));
@@ -1691,7 +1822,7 @@ try {
         db,
         "SELECT count(*) FROM pg_trigger WHERE tgname='z_core_change' AND NOT tgisinternal;",
       ),
-      "44",
+      "43",
     );
     suite(db);
     // P3-T009: run after every predecessor assertion; no old fixture is weakened.

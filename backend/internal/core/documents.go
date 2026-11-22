@@ -23,9 +23,8 @@ var documentValidator = kdoc.NewFormal()
 
 type documentInput struct {
 	locale, title, audience string
-	owner                   *string
+	owner, parentNodeID     *string
 	versions                []string
-	membership              coreapi.Membership
 	body                    any
 }
 
@@ -33,7 +32,7 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	var in documentInput
 	body := s.wire.body
 	for k := range body {
-		if !slices.Contains([]string{"locale", "title", "audience", "ownerUserId", "applicableProductVersionIds", "body", "membership", "slug"}, k) {
+		if !slices.Contains([]string{"locale", "title", "audience", "ownerUserId", "applicableProductVersionIds", "body", "parentNodeId", "slug"}, k) {
 			return in, invalid(""), nil
 		}
 	}
@@ -78,35 +77,19 @@ func (s *projectSession) documentInput(project, space string) (documentInput, *p
 	if reject, err := s.validateDocumentVersions(project, in.versions); reject != nil || err != nil {
 		return in, reject, err
 	}
-	var members map[string]json.RawMessage
-	if json.Unmarshal(body["membership"], &members) != nil || len(members) != 2 || members["collectionIds"] == nil || members["primaryCollectionId"] == nil {
-		return in, invalid("/membership"), nil
-	}
-	var ids []string
-	if json.Unmarshal(members["collectionIds"], &ids) != nil || ids == nil {
-		return in, invalid("/membership/collectionIds"), nil
-	}
-	seen := map[string]bool{}
-	for _, id := range ids {
-		if !idPattern.MatchString(id) || seen[id] {
-			return in, invalid("/membership/collectionIds"), nil
+	if raw, ok := body["parentNodeId"]; ok && string(raw) != "null" {
+		parent := field(body, "parentNodeId")
+		if !idPattern.MatchString(parent) {
+			return in, invalid("/parentNodeId"), nil
 		}
-		seen[id] = true
 		var exists bool
-		if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM collections WHERE id=$1 AND space_id=$2)", id, space).Scan(&exists); err != nil {
+		if err := s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM space_nodes WHERE id=$1 AND space_id=$2)", parent, space).Scan(&exists); err != nil {
 			return in, nil, err
 		}
 		if !exists {
-			return in, invalid("/membership/collectionIds"), nil
+			return in, invalid("/parentNodeId"), nil
 		}
-	}
-	in.membership = coreapi.Membership{CollectionIds: ids, PrimaryCollectionId: nullable.NewNullNullable[coreapi.NullableId]()}
-	if string(members["primaryCollectionId"]) != "null" {
-		var primary string
-		if json.Unmarshal(members["primaryCollectionId"], &primary) != nil || !seen[primary] {
-			return in, invalid("/membership/primaryCollectionId"), nil
-		}
-		in.membership.PrimaryCollectionId = nullable.NewNullableWithValue(coreapi.NullableId(primary))
+		in.parentNodeID = &parent
 	}
 	if json.Unmarshal(body["body"], &in.body) != nil {
 		return in, invalid("/body"), nil
@@ -167,7 +150,7 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 		if err = json.Unmarshal(data, &original); err != nil {
 			return nil, err
 		}
-		now := documentOf(r, p.OrganizationId, s.principal, original.Membership, original.Variants)
+		now := documentOf(r, p.OrganizationId, s.principal, original.ParentNodeId, original.Position, original.AncestorPath, original.Variants)
 		if !reflect.DeepEqual(original.Authorization, now.Authorization) {
 			original.Authorization = now.Authorization
 			storedETag = documentETag(original, r.version)
@@ -205,15 +188,12 @@ func (s *projectSession) createDocument(space string) (*projectResponse, error) 
 	if _, err = s.tx.Exec(s.ctx, `INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, in.locale, randomSecretToken(), in.title, in.audience, versions, body); err != nil {
 		return nil, err
 	}
-	primary := ""
-	if !in.membership.PrimaryCollectionId.IsNull() {
-		value, _ := in.membership.PrimaryCollectionId.Get()
-		primary = string(value)
+	var nextPos int
+	if err = s.tx.QueryRow(s.ctx, `SELECT COALESCE(MAX(position),0)+1 FROM space_nodes WHERE space_id=$1 AND parent_node_id IS NOT DISTINCT FROM $2`, space, in.parentNodeID).Scan(&nextPos); err != nil {
+		return nil, err
 	}
-	for _, collection := range in.membership.CollectionIds {
-		if _, err = s.tx.Exec(s.ctx, `INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES($1,$2,$3,$4)`, space, collection, id, collection == primary); err != nil {
-			return nil, err
-		}
+	if _, err = s.tx.Exec(s.ctx, `INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES($1,$2,'document',$3,$4,$1,$5)`, id, space, in.parentNodeID, nextPos, version); err != nil {
+		return nil, err
 	}
 	r, reject, err := s.loadDocument(id, false)
 	if reject != nil || err != nil {
@@ -252,7 +232,7 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 			return reject, err
 		}
 	}
-	collection := q.Get("collectionId")
+	subtreeRoot := q.Get("subtreeRootNodeId")
 	rawKeyword := q.Get("q")
 	if !utf8.ValidString(rawKeyword) || utf8.RuneCountInString(rawKeyword) > 160 || strings.ContainsRune(rawKeyword, 0) {
 		return invalid("/q"), nil
@@ -260,17 +240,17 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 	keyword := strings.TrimSpace(rawKeyword)
 	_, hasCursor := q["cursor"]
 	// On a continuation, the saved scope decides validity. A changed filter
-	// must give the same INVALID_CURSOR even if its Collection does not exist.
-	if _, present := q["collectionId"]; present && !hasCursor {
-		if space == "" || !idPattern.MatchString(collection) {
-			return invalid("/collectionId"), nil
+	// must give the same INVALID_CURSOR even if the subtree root does not exist.
+	if _, present := q["subtreeRootNodeId"]; present && !hasCursor {
+		if space == "" || !idPattern.MatchString(subtreeRoot) {
+			return invalid("/subtreeRootNodeId"), nil
 		}
 		var exists bool
-		if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM collections WHERE id=$1 AND space_id=$2)", collection, space).Scan(&exists); err != nil {
+		if err = s.tx.QueryRow(s.ctx, "SELECT EXISTS(SELECT 1 FROM space_nodes WHERE id=$1 AND space_id=$2)", subtreeRoot, space).Scan(&exists); err != nil {
 			return nil, err
 		}
 		if !exists {
-			return invalid("/collectionId"), nil
+			return invalid("/subtreeRootNodeId"), nil
 		}
 	}
 	limit := 50
@@ -287,7 +267,7 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 		return nil, err
 	}
 	filters := url.Values{}
-	for _, key := range []string{"spaceId", "collectionId"} {
+	for _, key := range []string{"spaceId", "subtreeRootNodeId"} {
 		if values, present := q[key]; present {
 			filters[key] = values
 		}
@@ -318,13 +298,17 @@ func (s *projectSession) listDocuments(id string, q url.Values, spaceRoute bool)
 			return nil, err
 		}
 	} else {
-		rows, e := s.tx.Query(s.ctx, selectDocument+` WHERE d.project_id=$1
+		rows, e := s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
+		  SELECT id,document_id FROM space_nodes WHERE $4<>'' AND space_id=$3 AND id=$4
+		  UNION ALL
+		  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id
+		) `+selectDocument+` WHERE d.project_id=$1
 		  AND ($3='' OR d.space_id=$3)
-		  AND ($4='' OR EXISTS(SELECT 1 FROM collection_documents cd WHERE cd.document_id=d.id AND cd.collection_id=$4))
+		  AND ($4='' OR d.id IN (SELECT document_id FROM sub WHERE document_id IS NOT NULL))
 		  AND ($5='' OR strpos(lower(d.id),lower($5))>0 OR EXISTS(
 		    SELECT 1 FROM document_working_copies w WHERE w.document_id=d.id
 		    AND strpos(lower(w.title),lower($5))>0))
-		  ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, space, collection, keyword)
+		  ORDER BY d.id COLLATE "C" FOR SHARE OF d,s`, project, s.principal, space, subtreeRoot, keyword)
 		if e != nil {
 			return nil, e
 		}

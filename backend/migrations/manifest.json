@@ -59,6 +59,7 @@
     "0055_site_default_address_derivation.sql",
     "0056_retire_cross_site.sql",
     "0057_publication_reference_diagnostics.sql",
-    "0058_navigation_nested_pages.sql"
+    "0058_navigation_nested_pages.sql",
+    "0059_space_unified_tree.sql"
   ]
 }
