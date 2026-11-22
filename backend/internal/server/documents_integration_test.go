@@ -50,7 +50,11 @@ func TestDocumentsIntegration(t *testing.T) {
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('dp','do','Docs','en','m1'),('dp2','do','Other','en','m1'),('dfp','dfo','Foreign','en','m1');
  INSERT INTO project_memberships VALUES('dp','da','administrator'),('dp','de','editor'),('dp','dr','reviewer'),('dp','dv','viewer'),('dp2','da','administrator'),('dfp','df','administrator');
  INSERT INTO spaces(id,project_id,name,permission_mode) VALUES('ds','dp','Docs','inherit'),('ds2','dp','Second','inherit'),('dsr','dp','Restricted','restricted'),('dsf','dfp','Foreign','inherit');
- INSERT INTO collections(id,space_id,name,position) VALUES('dc1','ds','One',1),('dc2','ds','Two',2),('dcx','ds2','Other',1),('dcf','dsf','Foreign',1);
+ INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,metadata_version) VALUES
+  ('dc1','ds','folder',NULL,1,'One','one','m1'),
+  ('dc2','ds','folder',NULL,2,'Two','two','m2'),
+  ('dcx','ds2','folder',NULL,1,'Other','other','m3'),
+  ('dcf','dsf','folder',NULL,1,'Foreign','foreign','m4');
  INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('dv1','dp','v1','One','active','m1'),('dv2','dp','v2','Two','maintenance','m1'),('dv3','dp','v3','Archived','archived','m1'),('dvf','dfp','v1','Foreign','active','m1');
  UPDATE projects SET default_product_version_id='dv1' WHERE id='dp';`)
 	tokens := map[string]string{}
@@ -125,8 +129,8 @@ func TestDocumentsIntegration(t *testing.T) {
 			if method == "PATCH" {
 				operation = "updateProject"
 			}
-		case method == "PATCH":
-			operation = "updateDocument"
+		case strings.Contains(route, "/nodes/"):
+			operation = "updateSpaceNode"
 		}
 		if res.StatusCode < 500 {
 			h := map[string]string{"content-type": res.Header.Get("Content-Type"), "cache-control": res.Header.Get("Cache-Control")}
@@ -146,7 +150,7 @@ func TestDocumentsIntegration(t *testing.T) {
 			t.Fatalf("want %d/%s, got %d: %s", status, code, r.status, r.raw)
 		}
 	}
-	base := map[string]any{"locale": "en", "title": "Guide", "audience": "Public", "membership": map[string]any{"collectionIds": []string{"dc1", "dc2"}, "primaryCollectionId": "dc1"}, "body": map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{map[string]any{"type": "paragraph", "id": "p1", "content": []any{map[string]any{"type": "text", "text": "hello"}}}}}}
+	base := map[string]any{"locale": "en", "title": "Guide", "audience": "Public", "parentNodeId": "dc1", "body": map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{map[string]any{"type": "paragraph", "id": "p1", "content": []any{map[string]any{"type": "text", "text": "hello"}}}}}}
 	encode := func(body map[string]any) string { b, _ := json.Marshal(body); return string(b) }
 	clone := func() map[string]any { var b map[string]any; _ = json.Unmarshal([]byte(encode(base)), &b); return b }
 	create := func(space, key, user string, body map[string]any) liveProjectResult {
@@ -165,7 +169,7 @@ func TestDocumentsIntegration(t *testing.T) {
  INSERT INTO spaces(id,project_id,name) VALUES('dslug-one','dslugp','One'),('dslug-two','dslugp','Two');`)
 		doc := clone()
 		doc["title"] = "如何创建过程"
-		doc["membership"] = map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil}
+		delete(doc, "parentNodeId")
 		r := create("dslug-one", "document-slug-test-01", "da", doc)
 		want(r, 201, "")
 		if r.body["slug"] != "ru-he-chuang-jian-guo-cheng" {
@@ -290,11 +294,11 @@ func TestDocumentsIntegration(t *testing.T) {
 		input := clone()
 		input["audience"] = "Private"
 		input["locale"] = "zh-CN"
-		input["membership"] = map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil}
+		delete(input, "parentNodeId")
 		r = create("ds", "document-null-default", "de", input)
 		want(r, 201, "")
-		if r.body["ownerUserId"] != nil {
-			t.Fatal("owner default")
+		if r.body["ownerUserId"] != nil || r.body["parentNodeId"] != nil {
+			t.Fatal("owner or root parent default", r.body)
 		}
 		var selection string
 		if e := pool.QueryRow(ctx, "SELECT applicable_product_version_ids::text FROM document_working_copies WHERE document_id=$1", r.body["documentId"]).Scan(&selection); e != nil || selection != "[]" {
@@ -317,14 +321,9 @@ func TestDocumentsIntegration(t *testing.T) {
 		for _, pair := range []struct {
 			k string
 			v any
-		}{{"locale", "bad_locale"}, {"locale", nil}, {"title", nil}, {"audience", "Developer"}, {"audience", nil}, {"ownerUserId", "df"}, {"ownerUserId", "dg"}, {"applicableProductVersionIds", []string{"dvf"}}, {"applicableProductVersionIds", []string{"missing"}}, {"applicableProductVersionIds", []string{"dv1", "dv1"}}, {"applicableProductVersionIds", nil}, {"spaceId", "ds2"}, {"body", map[string]any{"type": "doc", "content": []any{}}}, {"body", map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{map[string]any{"type": "paragraph", "id": "same", "content": []any{}}, map[string]any{"type": "paragraph", "id": "same", "content": []any{}}}}}} {
+		}{{"locale", "bad_locale"}, {"locale", nil}, {"title", nil}, {"audience", "Developer"}, {"audience", nil}, {"ownerUserId", "df"}, {"ownerUserId", "dg"}, {"applicableProductVersionIds", []string{"dvf"}}, {"applicableProductVersionIds", []string{"missing"}}, {"applicableProductVersionIds", []string{"dv1", "dv1"}}, {"applicableProductVersionIds", nil}, {"spaceId", "ds2"}, {"parentNodeId", "bad id"}, {"parentNodeId", "absent"}, {"parentNodeId", "dcx"}, {"parentNodeId", "dcf"}, {"position", nil}, {"position", 0}, {"position", 999}, {"body", map[string]any{"type": "doc", "content": []any{}}}, {"body", map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{map[string]any{"type": "paragraph", "id": "same", "content": []any{}}, map[string]any{"type": "paragraph", "id": "same", "content": []any{}}}}}} {
 			b := clone()
 			b[pair.k] = pair.v
-			bad = append(bad, b)
-		}
-		for _, m := range []any{nil, map[string]any{"collectionIds": nil, "primaryCollectionId": nil}, map[string]any{"collectionIds": []string{"dc1", "dc1"}, "primaryCollectionId": nil}, map[string]any{"collectionIds": []string{"dcx"}, "primaryCollectionId": nil}, map[string]any{"collectionIds": []string{"dcf"}, "primaryCollectionId": nil}, map[string]any{"collectionIds": []string{}, "primaryCollectionId": "dc1"}, map[string]any{"collectionIds": []string{}, "extra": nil}} {
-			b := clone()
-			b["membership"] = m
 			bad = append(bad, b)
 		}
 		for i, b := range bad {
@@ -345,41 +344,79 @@ func TestDocumentsIntegration(t *testing.T) {
 		}
 		want(request("GET", "/projects/dfp/documents", "de", "", nil), 404, "NOT_FOUND")
 		want(request("GET", "/projects/dp/documents", "dg", "", nil), 404, "NOT_FOUND")
-		// Same-Space and single-owner constraints persist outside HTTP too.
-		if _, e := pool.Exec(ctx, "INSERT INTO collection_documents(space_id,collection_id,document_id) VALUES('ds2','dcx',$1)", firstID); e == nil {
-			t.Fatal("cross-Space membership accepted")
+		// Same-Space and single-tree-node constraints persist outside HTTP too.
+		if _, e := pool.Exec(ctx, "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES('d_dup_node','ds','document',NULL,99,$1,'m1')", firstID); e == nil {
+			t.Fatal("duplicate document node accepted")
+		}
+		if _, e := pool.Exec(ctx, "INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES('d_cross_space','ds2','document','dc1',1,$1,'m1')", firstID); e == nil {
+			t.Fatal("cross-Space parent accepted")
 		}
 		if _, e := pool.Exec(ctx, "INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES('d_bad_owner','dp2','ds','m1')"); e == nil {
 			t.Fatal("cross-Project owner accepted")
 		}
 		// Force a failure after all domain inserts, at durable replay recording.
-		// The HTTP transaction must roll back identity, variant, draft and membership.
+		// The HTTP transaction must roll back identity, variant, draft and tree node.
 		exec(`CREATE FUNCTION fail_document_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.request_key='document-late-failure' THEN RAISE EXCEPTION 'injected late persistence failure'; END IF; RETURN NEW; END $$;
  CREATE TRIGGER fail_document_test BEFORE INSERT ON document_create_requests FOR EACH ROW EXECUTE FUNCTION fail_document_test();`)
 		before = count("SELECT count(*) FROM documents WHERE project_id='dp'")
 		want(create("ds", "document-late-failure", "de", clone()), 500, "INTERNAL_ERROR")
-		if count("SELECT count(*) FROM documents WHERE project_id='dp'") != before || count("SELECT count(*) FROM document_variants v LEFT JOIN documents d ON d.id=v.document_id WHERE d.id IS NULL") != 0 {
+		if count("SELECT count(*) FROM documents WHERE project_id='dp'") != before ||
+			count("SELECT count(*) FROM document_variants v LEFT JOIN documents d ON d.id=v.document_id WHERE d.id IS NULL") != 0 ||
+			count("SELECT count(*) FROM space_nodes n WHERE n.kind='document' AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.id=n.document_id)") != 0 {
 			t.Fatal("late failure left partial rows")
 		}
 		exec("DROP TRIGGER fail_document_test ON document_create_requests; DROP FUNCTION fail_document_test()")
 		want(create("ds", "document-late-failure", "de", clone()), 201, "")
-		// The existing metadata endpoint edits the HTTP-created identity with its
-		// strong current ETag; it never reassigns Space or rewrites the draft.
-		current := request("GET", "/documents/"+firstID, "de", "", nil)
-		want(request("PATCH", "/documents/"+firstID, "de", `{"collectionIds":["dc1","dc2"],"primaryCollectionId":"dc2"}`, map[string]string{"If-Match": current.etag}), 200, "")
-		want(request("PATCH", "/documents/"+firstID, "de", `{"collectionIds":[],"primaryCollectionId":null,"spaceId":"ds2"}`, map[string]string{"If-Match": current.etag}), 422, "VALIDATION_FAILED")
-		if versions(firstID) != `["dv1"]` {
-			t.Fatal("membership rewrote applicability")
+		// Optional position insertion places at slot 1 and shifts existing siblings under dc1.
+		headDoc := clone()
+		headDoc["title"] = "Inserted at slot 1"
+		headDoc["position"] = 1
+		headCreated := create("ds", "document-slot-one-key", "de", headDoc)
+		want(headCreated, 201, "")
+		if headCreated.body["parentNodeId"] != "dc1" || headCreated.body["position"] != float64(1) {
+			t.Fatalf("unexpected head position: %s", headCreated.raw)
+		}
+		afterHead := request("GET", "/documents/"+firstID, "de", "", nil)
+		want(afterHead, 200, "")
+		if afterHead.body["position"] != float64(2) {
+			t.Fatalf("expected firstID shifted to position 2, got %v", afterHead.body["position"])
 		}
 	})
 
 	t.Run("aggregation_filtering_permission_chain_and_cursors", func(t *testing.T) {
 		b := clone()
-		b["membership"] = map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil}
+		delete(b, "parentNodeId")
 		b["title"] = "Restricted secret"
 		secret := create("dsr", "document-secret-key", "da", b)
 		want(secret, 201, "")
 		secretID := secret.body["documentId"].(string)
+		// Child document under a custom parent inside ds (for masked ancestorPath & subtreeRootNodeId checks)
+		parentHidden := clone()
+		parentHidden["title"] = "Hidden Ancestor Doc"
+		parentCreated := create("ds", "document-parent-hidden", "da", parentHidden)
+		want(parentCreated, 201, "")
+		parentHiddenID := parentCreated.body["documentId"].(string)
+		childVisible := clone()
+		childVisible["title"] = "Visible Child Under Hidden"
+		childVisible["parentNodeId"] = parentHiddenID
+		childCreated := create("ds", "document-child-under-hidden", "da", childVisible)
+		want(childCreated, 201, "")
+		childVisibleID := childCreated.body["documentId"].(string)
+		exec("UPDATE documents SET permission_mode='custom' WHERE id=$1", parentHiddenID)
+		// Cannot create a document under an unreadable custom document (masked as 422)
+		badParent := clone()
+		badParent["parentNodeId"] = parentHiddenID
+		want(create("ds", "document-bad-hidden-parent", "de", badParent), 422, "VALIDATION_FAILED")
+		// Reading childVisible as viewer masks parentHiddenID out of parentNodeId & ancestorPath
+		childAsViewer := request("GET", "/documents/"+childVisibleID, "dv", "", nil)
+		want(childAsViewer, 200, "")
+		if childAsViewer.body["parentNodeId"] != "dc1" || bytes.Contains(childAsViewer.raw, []byte(parentHiddenID)) || bytes.Contains(childAsViewer.raw, []byte("Hidden Ancestor Doc")) {
+			t.Fatalf("leaked hidden parent in Document representation: %s", childAsViewer.raw)
+		}
+		// Unreadable document as subtreeRootNodeId must return 422 (zero existence leak)
+		want(request("GET", "/spaces/ds/documents?subtreeRootNodeId="+parentHiddenID, "dv", "", nil), 422, "VALIDATION_FAILED")
+		want(request("GET", "/spaces/ds/documents?subtreeRootNodeId="+parentHiddenID, "da", "", nil), 200, "")
+		exec("UPDATE documents SET permission_mode='inherit' WHERE id=$1", parentHiddenID)
 		hidden := request("GET", "/documents/"+secretID+"?projectId=dp", "dv", "", nil)
 		want(hidden, 404, "NOT_FOUND")
 		missing := request("GET", "/documents/missing?projectId=dp", "dv", "", nil)
@@ -458,19 +495,20 @@ func TestDocumentsIntegration(t *testing.T) {
 		want(request("GET", "/projects/dp/documents?q=other&limit=1&cursor="+keywordCursor, "dv", "", nil), 400, "INVALID_CURSOR")
 		want(request("GET", "/spaces/dsr/documents", "dv", "", nil), 404, "NOT_FOUND")
 		want(request("GET", "/projects/dp/documents?spaceId=dsr", "dv", "", nil), 404, "NOT_FOUND")
-		for _, path := range []string{"/projects/dp/documents?collectionId=dc1", "/projects/dp/documents?spaceId=ds&collectionId=dcx", "/spaces/ds/documents?collectionId=dcf", "/spaces/ds/documents?collectionId=absent", "/spaces/ds/documents?limit=0"} {
+		for _, path := range []string{"/projects/dp/documents?subtreeRootNodeId=dc1", "/projects/dp/documents?spaceId=ds&subtreeRootNodeId=dcx", "/spaces/ds/documents?subtreeRootNodeId=dcf", "/spaces/ds/documents?subtreeRootNodeId=absent", "/spaces/ds/documents?limit=0"} {
 			want(request("GET", path, "da", "", nil), 422, "VALIDATION_FAILED")
 		}
 		want(request("GET", "/projects/dp/documents?spaceId=dsf", "da", "", nil), 404, "NOT_FOUND")
-		filtered := request("GET", "/projects/dp/documents?spaceId=ds&collectionId=dc1", "da", "", nil)
+		filtered := request("GET", "/projects/dp/documents?spaceId=ds&subtreeRootNodeId=dc1", "da", "", nil)
 		want(filtered, 200, "")
 		for _, raw := range filtered.body["items"].([]any) {
 			d := raw.(map[string]any)
 			if d["spaceId"] != "ds" {
 				t.Fatal("wrong Space")
 			}
-			if len(d["membership"].(map[string]any)["collectionIds"].([]any)) != 2 {
-				t.Fatal("membership lost")
+			anc := d["ancestorPath"].([]any)
+			if len(anc) == 0 || anc[0].(map[string]any)["nodeId"] != "dc1" {
+				t.Fatal("subtree ancestor lost", d)
 			}
 		}
 		want(request("GET", "/projects/dp2/documents", "da", "", nil), 200, "")
@@ -481,11 +519,11 @@ func TestDocumentsIntegration(t *testing.T) {
 		want(page, 200, "")
 		cursor := page.body["nextCursor"].(string)
 		nextPath := "/spaces/ds/documents?limit=1&cursor=" + cursor
-		for _, path := range []string{nextPath + "altered", "/spaces/ds/documents?limit=2&cursor=" + cursor, "/spaces/ds2/documents?limit=1&cursor=" + cursor, "/projects/dp/documents?spaceId=ds&limit=1&cursor=" + cursor, "/spaces/ds/documents?collectionId=dc1&limit=1&cursor=" + cursor, "/spaces/ds/documents?collectionId=absent&limit=1&cursor=" + cursor} {
+		for _, path := range []string{nextPath + "altered", "/spaces/ds/documents?limit=2&cursor=" + cursor, "/spaces/ds2/documents?limit=1&cursor=" + cursor, "/projects/dp/documents?spaceId=ds&limit=1&cursor=" + cursor, "/spaces/ds/documents?subtreeRootNodeId=dc1&limit=1&cursor=" + cursor, "/spaces/ds/documents?subtreeRootNodeId=absent&limit=1&cursor=" + cursor} {
 			want(request("GET", path, "da", "", nil), 400, "INVALID_CURSOR")
 		}
 		want(request("GET", nextPath, "dr", "", nil), 400, "INVALID_CURSOR")
-		want(request("GET", nextPath+"&collectionId=", "da", "", nil), 400, "INVALID_CURSOR")
+		want(request("GET", nextPath+"&subtreeRootNodeId=", "da", "", nil), 400, "INVALID_CURSOR")
 		// Insert and title mutation do not change an existing traversal's rows/content.
 		expected := request("GET", "/spaces/ds/documents", "da", "", nil).body["items"].([]any)
 		want(create("ds", "document-after-snapshot", "de", clone()), 201, "")

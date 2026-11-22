@@ -141,7 +141,7 @@ func LoadProjectDocuments(ctx context.Context, q Queryer, projectID string) ([]A
 }
 
 // ResolveTargets maps one admitted admin trigger to the documents whose
-// projections may change. Space, Collection, membership and product-version
+// projections may change. Space, space_node, membership and product-version
 // events contribute no projection field; they only locate documents, whose
 // re-projection is idempotent.
 func ResolveTargets(ctx context.Context, q Queryer, envelope ChangeEnvelope) ([]ProjectionTarget, error) {

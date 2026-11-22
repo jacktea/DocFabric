@@ -407,7 +407,7 @@ INSERT INTO team_memberships(team_id,organization_id,user_id) VALUES('ptadm','po
 			t.Fatal("revoke/regrant generation reused")
 		}
 		want(request("GET", "/projects?organizationId=po&limit=1&cursor="+cursor, "pa", "", "", 0), 400, "INVALID_CURSOR")
-		exec("INSERT INTO collections(id,space_id,name) VALUES('pc','ps','Secret Collection'); INSERT INTO collection_documents(space_id,collection_id,document_id) VALUES('ps','pc','pd'); UPDATE documents SET owner_user_id='pv' WHERE id='pd'")
+		exec("INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,metadata_version) VALUES('pc','ps','folder',NULL,1,'Secret Folder','m1'); INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,document_id,metadata_version) VALUES('pd','ps','document','pc',1,'pd','m2'); UPDATE documents SET owner_user_id='pv' WHERE id='pd'")
 		want(put("?documentId=pd", "pa", `{"userId":"pv","role":null,"mode":"custom"}`), 200, "")
 		want(get("?documentId=pd", "pv"), 404, "NOT_FOUND")
 		want(put("?documentId=pd", "pa", `{"userId":"pa","role":null,"mode":"inherit"}`), 200, "")

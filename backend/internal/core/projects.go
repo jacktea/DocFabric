@@ -137,8 +137,8 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 	if operation == "space-owner-candidates" {
 		allowed = map[string]bool{"cursor": true, "limit": true, "kind": true, "spaceId": true, "candidateId": true}
 	}
-	if operation == "collection-list" {
-		allowed = map[string]bool{"cursor": true, "limit": true}
+	if operation == "space-tree-get" {
+		allowed = map[string]bool{"locale": true}
 	}
 	if operation == "site-list" {
 		allowed = map[string]bool{"cursor": true, "limit": true}
@@ -393,6 +393,14 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.archiveSpace(id)
 	case "project-archive":
 		response, err = s.archiveProject(id)
+	case "space-tree-get":
+		response, err = s.getSpaceTree(id, query)
+	case "space-folder-create":
+		response, err = s.createSpaceFolder(id)
+	case "space-node-update":
+		response, err = s.updateSpaceNode(id, request.(string))
+	case "space-folder-delete":
+		response, err = s.deleteSpaceFolder(id, request.(string))
 	case "document-get":
 		if _, scoped := query["projectId"]; scoped && !idPattern.MatchString(query.Get("projectId")) {
 			return invalid("/projectId"), nil

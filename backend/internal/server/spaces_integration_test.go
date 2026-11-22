@@ -537,7 +537,7 @@ func TestSpacesIntegration(t *testing.T) {
 			t.Fatal("detail differs from persisted response")
 		}
 		document := request("POST", path+"/documents", "saw",
-			`{"locale":"en","title":"Explicit selection","audience":"Public","membership":{"collectionIds":[],"primaryCollectionId":null},"body":{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Explicit"}]}]}}`, map[string]string{"Idempotency-Key": "metadata-explicit-document"})
+			`{"locale":"en","title":"Explicit selection","audience":"Public","body":{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"p1","content":[{"type":"text","text":"Explicit"}]}]}}`, map[string]string{"Idempotency-Key": "metadata-explicit-document"})
 		want(document, 201, "")
 		documentID := document.body["documentId"].(string)
 		if count("SELECT count(*) FROM document_working_copies WHERE document_id='"+documentID+"' AND locale='en' AND audience='Public'") != 1 {

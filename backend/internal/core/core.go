@@ -289,19 +289,19 @@ func (a *API) GetDocument(ctx context.Context, r coreapi.GetDocumentRequestObjec
 }
 
 func (a *API) GetSpaceTree(ctx context.Context, r coreapi.GetSpaceTreeRequestObject) (coreapi.GetSpaceTreeResponseObject, error) {
-	return nil, ErrNotImplemented
+	return a.projectOperation(ctx, "space-tree-get", r.SpaceId, r)
 }
 
 func (a *API) CreateSpaceFolder(ctx context.Context, r coreapi.CreateSpaceFolderRequestObject) (coreapi.CreateSpaceFolderResponseObject, error) {
-	return nil, ErrNotImplemented
+	return a.projectOperation(ctx, "space-folder-create", r.SpaceId, r)
 }
 
 func (a *API) UpdateSpaceNode(ctx context.Context, r coreapi.UpdateSpaceNodeRequestObject) (coreapi.UpdateSpaceNodeResponseObject, error) {
-	return nil, ErrNotImplemented
+	return a.projectOperation(ctx, "space-node-update", r.SpaceId, r.NodeId)
 }
 
 func (a *API) DeleteSpaceFolder(ctx context.Context, r coreapi.DeleteSpaceFolderRequestObject) (coreapi.DeleteSpaceFolderResponseObject, error) {
-	return nil, ErrNotImplemented
+	return a.projectOperation(ctx, "space-folder-delete", r.SpaceId, r.NodeId)
 }
 
 func (a *API) DuplicateDocument(ctx context.Context, r coreapi.DuplicateDocumentRequestObject) (coreapi.DuplicateDocumentResponseObject, error) {

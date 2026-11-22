@@ -3705,20 +3705,25 @@
       "phase": 2,
       "epic": "P2-E18",
       "title": "Core 空间统一树服务与权限掩码",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T074"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T075.md"
+      "owner": "Antigravity",
+      "path": "phase-2/P2-T075.md",
+      "baseline": "codex/space-unified-tree@7f1667f",
+      "started_at": "2026-11-22",
+      "completed_at": "2026-11-22",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T075.md"
     },
     {
       "id": "P2-T076",
       "phase": 2,
       "epic": "P2-E18",
       "title": "Core 文档复制与新增语言变体（duplicate / variants）",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T074",
