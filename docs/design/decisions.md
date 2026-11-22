@@ -356,4 +356,25 @@ Project Sidebar | Space Content Context | Document Editor | Document Properties
 3. 文档间块引用显示被引用块的内容（标记 + hover/聚焦/点按浮层），目标文档是否属于站点来源不影响内容显示；该内容必须在构建时从目标精确已批准修订冻结进制品；
 4. 跨站点文档引用（显式 `siteId` 语法、作者入口、follow/arrive、handoff 与相关表）整体退役，不为兼容保留旧模型；当前数据可清理。
 
-技术承接见 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md)，批次 `P3-E09`（`P3-T032`～`P3-T036`）与 [实施计划](../plans/document-links-excerpts-plan.md)。`P3-T032` 合同/迁移已完成（Done / `self_review_passed`，自审，证据 [P3-T032](../issues/evidence/P3-T032.md)）；其余 Issue 开工前仍按既有流程逐项确认。
+技术承接见 [ADR-055](../adr/ADR-055-author-centric-document-links-and-excerpts.md)，批次 `P3-E09`（`P3-T032`～`P3-T036`）与 [实施计划](../plans/document-links-excerpts-plan.md)。`P3-E09` 五项与用户直报增补 `P3-T037` 均已完成（Done / `self_review_passed`，自审）。
+
+## 2026-11-22 知识空间统一树（左树右编）、文档复制与多语言工作流（APPROVED）
+
+用户在复盘“文档归属知识空间”与日常编辑交互后，确认推翻原“独立文档管理主入口 + 多对多 Collection”模型（修订 §3、§10～§12，替代 `document-management-v1.md` / `document-editor-v2.md` 中的 Collection 与空间上下文树规则），正式拍板以下产品语义：
+
+1. **多对多 Collection 彻底退役，转为统一单父级空间树（`folder` + `document`）**：
+   - 删除 `Collection`、多集合 membership、`Primary Collection` 与 `Active Structure Context`；
+   - 保留传统 `folder`（纯容器，无正文、无审校、无 ACL）与 `document`（承载 KDoc 正文、多语言变体与审校），在同 Space 内统一单父级树混排；
+   - **严格父子边界**：`folder` **仅允许**放在 Space 根或其他 `folder` 之下（禁止放进 `document` 之下）；`document` 可放在 Space 根、`folder` 之下或另一 `document` 之下；
+   - 仅允许删除**空且未被站点引用**的 `folder`（非空 `409 FOLDER_NOT_EMPTY`，被站点引用 `409 NODE_IN_USE`）；归档父文档不破坏树结构也不级联归档子文档；
+   - 树结构写权限当前放开给 **Space 有效 `edit` 权限**（保留后续独立细化收紧的扩展点），且树结构本身不产生 ACL 继承。
+2. **左侧栏与空间“左树右编”一体化工作台**：
+   - 侧栏以 **知识空间** 为一级核心入口（直达活跃空间工作台），进入空间默认 **左树右编**（左侧统一空间树，右侧直接编辑当前文档或查看文件夹清单，空间概览/权限/设置收为顶栏入口）；
+   - 原侧栏「文档」改名为 **「全部文档」** 并降级为次级聚合列表（用于跨空间查找、审核筛选与批量治理，点开文档直接跳入所属空间工作台）；兼容旧文档深链与治理定位跳转。
+3. **补齐复制文档与新增语言变体**：
+   - 新增「复制文档」：默认复制到当前空间同级位置，支持选择同 Project 内其他可写空间；克隆当前草稿并重映射 KDoc 块 ID 与文内锚点，不复制历史修订与独立权限；
+   - 坚持“一份 Document 身份 + 多语言变体（`DocumentVariant`）”模型，补齐「为已有文档新增语言变体」正式接口与编辑器语言切换/`+ 添加语言` 交互。
+4. **站点来源与动态导航子树化**：
+   - `site_sources` 与 `site_navigation` 中的 `collection` 整体转为 `subtree`（绑定任意 `folder` 或父 `document`）；历史不可变 Publication 与 Reader 保持零破坏。
+
+技术承接见 [ADR-056](../adr/ADR-056-space-unified-tree-and-authoring.md)、[功能规格](space-unified-tree-spec.md) 与 [实施计划](../plans/space-unified-tree-plan.md)，批次 `P2-E18`（`P2-T074`～`P2-T079`）；各项实现待逐项授权开工。

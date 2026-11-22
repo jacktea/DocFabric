@@ -627,6 +627,20 @@
         "P8-T008"
       ],
       "path": "phase-8/README.md#p8-e03"
+    },
+    {
+      "id": "P2-E18",
+      "phase": 2,
+      "title": "知识空间统一树（左树右编）、文档复制与多语言工作流（Phase 2 退出后扩展）",
+      "issue_ids": [
+        "P2-T074",
+        "P2-T075",
+        "P2-T076",
+        "P2-T077",
+        "P2-T078",
+        "P2-T079"
+      ],
+      "path": "phase-2/README.md#p2-e18"
     }
   ],
   "issues": [
@@ -3665,6 +3679,94 @@
       "started_at": "2026-11-21",
       "review": "self_review_passed",
       "evidence": "evidence/P8-T008.md"
+    },
+    {
+      "id": "P2-T074",
+      "phase": 2,
+      "epic": "P2-E18",
+      "title": "空间统一树与复制/多语言契约收口、迁移 0059 与 Collection 退役",
+      "status": "Ready",
+      "specification": "execution",
+      "depends_on": [
+        "P2-EXIT",
+        "P2-T073",
+        "P3-T037"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T074.md"
+    },
+    {
+      "id": "P2-T075",
+      "phase": 2,
+      "epic": "P2-E18",
+      "title": "Core 空间统一树服务与权限掩码",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T074"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T075.md"
+    },
+    {
+      "id": "P2-T076",
+      "phase": 2,
+      "epic": "P2-E18",
+      "title": "Core 文档复制与新增语言变体（duplicate / variants）",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T074",
+        "P2-T075"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T076.md"
+    },
+    {
+      "id": "P2-T077",
+      "phase": 2,
+      "epic": "P2-E18",
+      "title": "Site Sources 与 Site Navigation 子树化解析及快照构建",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T074",
+        "P2-T075"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T077.md"
+    },
+    {
+      "id": "P2-T078",
+      "phase": 2,
+      "epic": "P2-E18",
+      "title": "Admin-Web 侧栏重构、空间“左树右编”工作台、复制/多语言与站点子树 UI",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T075",
+        "P2-T076",
+        "P2-T077"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T078.md"
+    },
+    {
+      "id": "P2-T079",
+      "phase": 2,
+      "epic": "P2-E18",
+      "title": "空间统一树、复制与多语言全链路真实栈联合验收",
+      "status": "Planned",
+      "specification": "execution",
+      "depends_on": [
+        "P2-T074",
+        "P2-T075",
+        "P2-T076",
+        "P2-T077",
+        "P2-T078"
+      ],
+      "owner": null,
+      "path": "phase-2/P2-T079.md"
     }
   ],
   "gates": [

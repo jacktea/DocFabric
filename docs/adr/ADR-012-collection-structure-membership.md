@@ -1,6 +1,6 @@
 # ADR-012 — Collection structure and Document membership
 
-- Status: Accepted
+- Status: **Superseded by [ADR-056](ADR-056-space-unified-tree-and-authoring.md)**（2026-11-22；多对多 Collection 与 `collection_documents` 拟在批次 `P2-E18` 彻底退役，由统一单父级空间树 `space_nodes` 取代；本文保留作 P1-T003 历史依据）
 - Date: 2026-10-19
 - Scope: P1-T003；实现验收归 Issue 证据。
 

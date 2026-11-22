@@ -43,7 +43,7 @@ is Accepted for P1-T008; runtime acceptance and review remain in its Issue evide
 
 [ADR-010 — Effective Core permissions](ADR-010-effective-permissions.md) 为 Accepted，承接 2026-10-19 用户确认的 Document 例外合成规则；验收归 P1-T010。
 [ADR-011 — Space lifecycle and archive boundary](ADR-011-space-lifecycle.md) 为 Accepted，承接 P1-T002 的 Space 表示/并发、显式单向归档命令与冻结边界；验收归 P1-T002。
-[ADR-012 — Collection structure and Document membership](ADR-012-collection-structure-membership.md) 为 Accepted，承接 P1-T003 的结构治理、排序并发与 membership 替换边界；验收归 P1-T003。
+[ADR-012 — Collection structure and Document membership](ADR-012-collection-structure-membership.md) — P1-T003，**Superseded by [ADR-056](ADR-056-space-unified-tree-and-authoring.md)（2026-11-22）**；多对多 Collection 拟在 `P2-E18` 彻底退役并由单父级空间树取代，本文保留作历史依据。
 [ADR-013 — Product versions and the default initial value](ADR-013-product-versions.md) 为 Accepted，承接 P1-T009 的版本注册表、单向状态矩阵与默认值资格规则；验收归 P1-T009。
 
 ## Frozen Direction
@@ -152,4 +152,6 @@ Follow-ups
 
 - [ADR-054 — 管理端嵌入 Core 与部署打包收口](ADR-054-console-embedding-and-deployment-packaging.md)：Accepted（2026-11-20 用户确认方向与否决项）；`P3-E07`（`P3-T028`～`P3-T029`）已交付——admin-web 生产产物 `go:embed` 嵌入 `docfabric-server`（`/admin`）、renderer 容器镜像与 compose `apps` profile、部署凭证仅经环境注入（UI 密钥生成/展示/动态修改与 renderer 维护页已否决并记录）。两项均 Done / `self_review_passed`（零契约变更，证据 [P3-T028](../issues/evidence/P3-T028.md)、[P3-T029](../issues/evidence/P3-T029.md)）。
 
-- [ADR-055 — 作者侧文档链接、发布期降级与冻结段落摘录（退役跨站点引用）](ADR-055-author-centric-document-links-and-excerpts.md)：Accepted（2026-11-21 用户确认三项产品决定与数据可清理）；作者只存 Document 身份，文档间链接在发布期按可见集合解析、缺失退化为文字；`documentRef + blockId` 冻结目标块到 Publication V2 `excerpts[]`，Reader 以标记 + hover/聚焦/点按浮层呈现；KDoc 保持 V1，Publication 升 V2；ADR-049 跨站点语法/入口/follow-arrive/handoff 与三张表整体退役，迁移 `0056`。`P3-E09`（`P3-T032`～`P3-T036`）执行中：`P3-T032` 合同/迁移 Done / `self_review_passed`，其余 Planned / 未分配。
+- [ADR-055 — 作者侧文档链接、发布期降级与冻结段落摘录（退役跨站点引用）](ADR-055-author-centric-document-links-and-excerpts.md)：Accepted（2026-11-21 用户确认三项产品决定与数据可清理）；作者只存 Document 身份，文档间链接在发布期按可见集合解析、缺失退化为文字；`documentRef + blockId` 冻结目标块到 Publication V2 `excerpts[]`，Reader 以标记 + hover/聚焦/点按浮层呈现；KDoc 保持 V1，Publication 升 V2；ADR-049 跨站点语法/入口/follow-arrive/handoff 与三张表整体退役，迁移 `0056`。`P3-E09`（`P3-T032`～`P3-T036`）与增补 `P3-T037` 均已完成（Done / `self_review_passed`）。
+
+- [ADR-056 — 知识空间统一单父级树（Folder + Document）、空间左树右编与多语言/复制补齐（退役多对多 Collection）](ADR-056-space-unified-tree-and-authoring.md)：Accepted（2026-11-22 用户确认四项细节）；彻底退役多对多 Collection 与 `collection_documents`（Superseded ADR-012），引入统一单父级 `space_nodes`（`folder` 仅允许置于 Space 根或其他 `folder` 下，`document` 可置于根/`folder`/其他 `document` 下，支持混排与删除空且未被站点引用的 `folder`）；补齐 `POST /documents/{documentId}/duplicate`（支持同空间与同项目跨空间、KDoc 块 ID 与锚点重映射）与 `POST /documents/{documentId}/variants`（新增语言变体）；`site_sources` 与 `site_navigation` 转向 `subtree`；管理端侧栏以知识空间为一级入口、空间内左树右编、原「文档」降级为次级「全部文档」台账。规划批次 `P2-E18`（`P2-T074`～`P2-T079`），`P2-T074` 就绪待授权开工。
