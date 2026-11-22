@@ -204,25 +204,25 @@ func TestApiPublicationIntegration(t *testing.T) {
 
 	_, sourcesTag, _ := request("apadmin", "GET", base+"/sources", nil, nil)
 	status, _, replaced := request("apadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "space", "label": "Guides", "spaceId": "apspace", "collectionId": nil},
-		{"kind": "api_definition", "label": "Accounts", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apok"},
-		{"kind": "api_definition", "label": "Legacy", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apinvalid"},
-		{"kind": "api_definition", "label": "Pending", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apmissing"},
-		{"kind": "api_definition", "label": "Beta", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apversion"},
-		{"kind": "api_definition", "label": "Staff", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apvar"},
-		{"kind": "api_definition", "label": "Retired", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "aparchived"},
+		{"kind": "space", "label": "Guides", "spaceId": "apspace", "rootNodeId": nil},
+		{"kind": "api_definition", "label": "Accounts", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apok"},
+		{"kind": "api_definition", "label": "Legacy", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apinvalid"},
+		{"kind": "api_definition", "label": "Pending", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apmissing"},
+		{"kind": "api_definition", "label": "Beta", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apversion"},
+		{"kind": "api_definition", "label": "Staff", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apvar"},
+		{"kind": "api_definition", "label": "Retired", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "aparchived"},
 	}}, map[string]string{"If-Match": sourcesTag})
 	want(status, replaced, 200, "")
 	// A foreign-Project Definition is the same uniform 422 as an unknown scope.
 	_, currentTag, _ := request("apadmin", "GET", base+"/sources", nil, nil)
 	status, _, crossProject := request("apadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "api_definition", "label": "Foreign", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apforeign"},
+		{"kind": "api_definition", "label": "Foreign", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apforeign"},
 	}}, map[string]string{"If-Match": currentTag})
 	want(status, crossProject, 422, "VALIDATION_FAILED")
 	// Mixed shape is rejected too: an API source never carries a Space.
 	_, currentTag, _ = request("apadmin", "GET", base+"/sources", nil, nil)
 	status, _, mixed := request("apadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "api_definition", "label": "Mixed", "spaceId": "apspace", "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apok"},
+		{"kind": "api_definition", "label": "Mixed", "spaceId": "apspace", "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apok"},
 	}}, map[string]string{"If-Match": currentTag})
 	want(status, mixed, 422, "VALIDATION_FAILED")
 	if scalar(`SELECT sources::text FROM site_sources WHERE site_id=$1`, site) == "" {
@@ -482,8 +482,8 @@ func TestApiPublicationIntegration(t *testing.T) {
 		}))
 	_, refTag, _ := request("apadmin", "GET", base+"/sources", nil, nil)
 	status, _, refSources := request("apadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "api_definition", "label": "Staff", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apvar"},
-		{"kind": "space", "label": "Bindings", "spaceId": "aprefspace", "collectionId": nil},
+		{"kind": "api_definition", "label": "Staff", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apvar"},
+		{"kind": "space", "label": "Bindings", "spaceId": "aprefspace", "rootNodeId": nil},
 	}}, map[string]string{"If-Match": refTag})
 	want(status, refSources, 200, "")
 	status, _, bound := request("apadmin", "POST", base+"/publications", map[string]any{}, nil)
@@ -511,8 +511,8 @@ func TestApiPublicationIntegration(t *testing.T) {
 	// out-of-funnel consumer visible; generation must reject it by pointer.
 	_, badTag, _ := request("apadmin", "GET", base+"/sources", nil, nil)
 	status, _, badSources := request("apadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "api_definition", "label": "Staff", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "apvar"},
-		{"kind": "space", "label": "Bad", "spaceId": "aprefbad", "collectionId": nil},
+		{"kind": "api_definition", "label": "Staff", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "apvar"},
+		{"kind": "space", "label": "Bad", "spaceId": "aprefbad", "rootNodeId": nil},
 	}}, map[string]string{"If-Match": badTag})
 	want(status, badSources, 200, "")
 	status, _, rejected := request("apadmin", "POST", base+"/publications", map[string]any{}, nil)

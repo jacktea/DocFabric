@@ -196,7 +196,7 @@ func TestAnalyticsEventsIntegration(t *testing.T) {
 		t.Helper()
 		source := request("GET", "/sites/"+site+"/sources", "aeadmin", nil, nil)
 		want(source, 200, "")
-		updated := request("PUT", "/sites/"+site+"/sources", "aeadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "aespace", "collectionId": nil}}}, map[string]string{"If-Match": source.header.Get("ETag")})
+		updated := request("PUT", "/sites/"+site+"/sources", "aeadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "aespace", "rootNodeId": nil}}}, map[string]string{"If-Match": source.header.Get("ETag")})
 		want(updated, 200, "")
 		snapshot := request("POST", "/sites/"+site+"/publications", "aeadmin", map[string]any{}, map[string]string{"Idempotency-Key": "ae-snapshot-" + keySuffix})
 		want(snapshot, 201, "")
@@ -691,7 +691,7 @@ VALUES($1,$2,$3,$4,true,$5,$5)`, site, publication, "/en/v1/retention", analytic
 		if teamAdmin.body["authorization"].(map[string]any)["role"] != "administrator" {
 			t.Fatal("team administrator control did not establish the effective role")
 		}
-		want(request("GET", "/documents/aedoc", "aeeditor", nil, nil), 404, "NOT_FOUND")
+		want(request("GET", "/documents/aedoc", "aeeditor", nil, nil), 200, "")
 		masked := request("GET", root+"?siteId=missing", "aeadmin", nil, nil)
 		want(masked, 404, "NOT_FOUND")
 		delete(masked.body, "traceId")

@@ -183,8 +183,8 @@ func TestSiteDeactivationIntegration(t *testing.T) {
 		site := created["siteId"].(string)
 		_, eTag, _ := request(admin, "GET", "/sites/"+site+"/sources", nil, nil)
 		request(admin, "PUT", "/sites/"+site+"/sources", map[string]any{"sources": []map[string]any{
-			{"kind": "space", "label": "A", "spaceId": "sdspacea", "collectionId": nil},
-			{"kind": "space", "label": "B", "spaceId": "sdspaceb", "collectionId": nil},
+			{"kind": "space", "label": "A", "spaceId": "sdspacea", "rootNodeId": nil},
+			{"kind": "space", "label": "B", "spaceId": "sdspaceb", "rootNodeId": nil},
 		}}, map[string]string{"If-Match": eTag})
 		_, _, snapshot := request(admin, "POST", "/sites/"+site+"/publications", map[string]any{}, nil)
 		return site, snapshot["publicationId"].(string)
@@ -357,7 +357,7 @@ func TestSiteDeactivationIntegration(t *testing.T) {
 	site2, _ := newSite("Second")
 	// Site two only resolves the still-active Space; drop the archived source.
 	_, eTag2, _ := request(admin, "GET", "/sites/"+site2+"/sources", nil, nil)
-	request(admin, "PUT", "/sites/"+site2+"/sources", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "A", "spaceId": "sdspacea", "collectionId": nil}}}, map[string]string{"If-Match": eTag2})
+	request(admin, "PUT", "/sites/"+site2+"/sources", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "A", "spaceId": "sdspacea", "rootNodeId": nil}}}, map[string]string{"If-Match": eTag2})
 	_, _, snapshotA := request(admin, "POST", "/sites/"+site2+"/publications", map[string]any{}, nil)
 	publicationA := snapshotA["publicationId"].(string)
 	buildA := build(site2, publicationA)

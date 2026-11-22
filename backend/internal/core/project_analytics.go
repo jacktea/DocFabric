@@ -58,8 +58,8 @@ func (s *projectSession) projectAnalytics(project string, q url.Values) (*projec
 	if reject != nil || err != nil {
 		return reject, err
 	}
-	// Document reads resolve direct Project membership. A Team-derived
-	// administrator can still be denied a custom Document, and the stored
+	// Project analytics stays restricted to direct Project administrators, because
+	// Team-derived administrators follow ADR-039 visibility while the stored
 	// Site-day UV cannot be sliced by Document visibility.
 	var allowed bool
 	err = s.tx.QueryRow(s.ctx, `SELECT EXISTS (

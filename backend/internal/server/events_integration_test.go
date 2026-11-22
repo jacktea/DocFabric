@@ -173,7 +173,7 @@ func TestEventsIntegration(t *testing.T) {
 	contentSpace := create(0, "events-content-space-key", "Content")
 	want(contentSpace, 201)
 	docPath := "/spaces/" + contentSpace.body["spaceId"].(string) + "/documents"
-	docBody := `{"locale":"en","title":"Sensitive title","audience":"Internal","body":{"schema":"kdoc","version":1,"type":"document","content":[]},"membership":{"collectionIds":[],"primaryCollectionId":null}}`
+	docBody := `{"locale":"en","title":"Sensitive title","audience":"Internal","body":{"schema":"kdoc","version":1,"type":"document","content":[]}}`
 	contentBefore := state()
 	exec(`CREATE FUNCTION zec_doc_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'late content failure'; END $$;
  CREATE TRIGGER zec_doc_fail BEFORE INSERT ON document_create_requests FOR EACH ROW EXECUTE FUNCTION zec_doc_fail();`)
@@ -189,7 +189,7 @@ func TestEventsIntegration(t *testing.T) {
 	if scalar(`SELECT count(DISTINCT payload->>'mutationId')::text FROM outbox_events WHERE project_id='zecp' AND payload->>'operation'='document-create'`) != "1" {
 		t.Fatal("multi-row mutation context split")
 	}
-	if scalar(`SELECT count(*)::text FROM outbox_events WHERE project_id='zecp' AND payload->>'operation'='document-create'`) != "3" {
+	if scalar(`SELECT count(*)::text FROM outbox_events WHERE project_id='zecp' AND payload->>'operation'='document-create'`) != "4" {
 		t.Fatal("missing content row notifications")
 	}
 	if scalar(`SELECT bool_and(payload->>'actorId'='zece')::text FROM outbox_events WHERE project_id='zecp' AND payload->>'operation'='document-create'`) != "true" {

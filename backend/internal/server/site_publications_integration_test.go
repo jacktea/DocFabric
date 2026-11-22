@@ -72,11 +72,17 @@ func TestSitePublicationsIntegration(t *testing.T) {
  INSERT INTO project_versions(id,project_id,key,name,status,metadata_version) VALUES('pbv1','pbp','v1','One','active','pbv'),('pbv2','pbp','v2','Two','active','pbv');
  UPDATE projects SET default_product_version_id='pbv1' WHERE id='pbp';
  INSERT INTO spaces(id,project_id,name) VALUES('pbsp','pbp','Main'),('pbarch','pbp','Archive');
- INSERT INTO collections(id,space_id,name) VALUES('pbc','pbsp','Guides');
  INSERT INTO documents(id,project_id,space_id,metadata_version) VALUES
    ('pbdoc1','pbp','pbsp','m1'),('pbdoc2','pbp','pbsp','m2'),('pbdoc3','pbp','pbsp','m3'),('pbdoc4','pbp','pbsp','m4'),
    ('pbdoc5','pbp','pbarch','m5'),('pbdoc6','pbp','pbsp','m6');
- INSERT INTO collection_documents(space_id,collection_id,document_id,is_primary) VALUES('pbsp','pbc','pbdoc1',true),('pbsp','pbc','pbdoc3',false);
+ INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,document_id,metadata_version) VALUES
+   ('pbc','pbsp','folder',NULL,1,'Guides','guides',NULL,'pbnc'),
+   ('pbdoc1','pbsp','document','pbc',1,NULL,NULL,'pbdoc1','pbn1'),
+   ('pbdoc3','pbsp','document','pbc',2,NULL,NULL,'pbdoc3','pbn3'),
+   ('pbdoc2','pbsp','document',NULL,2,NULL,NULL,'pbdoc2','pbn2'),
+   ('pbdoc4','pbsp','document',NULL,3,NULL,NULL,'pbdoc4','pbn4'),
+   ('pbdoc6','pbsp','document',NULL,4,NULL,NULL,'pbdoc6','pbn6'),
+   ('pbdoc5','pbarch','document',NULL,1,NULL,NULL,'pbdoc5','pbn5');
  INSERT INTO assets(id,project_id,name,default_alt_text) VALUES('pbasset','pbp','Logo','default alt');
  INSERT INTO asset_versions(asset_id,version,object_key,media_type,byte_size,sha256) VALUES('pbasset',1,'pb-key-1','image/png',1,repeat('a',64));
  INSERT INTO snippets(id,project_id,name) VALUES('pbsnip','pbp','Note');
@@ -192,9 +198,9 @@ func TestSitePublicationsIntegration(t *testing.T) {
 	saved := request("PUT", base+"/draft", "pbad", draft("hide", "", "public"), map[string]string{"If-Match": created.etag})
 	want(saved, 200, "")
 	siteSources := []map[string]any{
-		{"kind": "space", "label": "Main", "spaceId": "pbsp", "collectionId": nil},
-		{"kind": "collection", "label": "Guides", "spaceId": "pbsp", "collectionId": "pbc"},
-		{"kind": "space", "label": "Archive", "spaceId": "pbarch", "collectionId": nil},
+		{"kind": "space", "label": "Main", "spaceId": "pbsp", "rootNodeId": nil},
+		{"kind": "subtree", "label": "Guides", "spaceId": "pbsp", "rootNodeId": "pbc"},
+		{"kind": "space", "label": "Archive", "spaceId": "pbarch", "rootNodeId": nil},
 	}
 	sources := request("PUT", base+"/sources", "pbad", map[string]any{"sources": siteSources}, map[string]string{"If-Match": firstETag(t, request("GET", base+"/sources", "pbad", nil, nil))})
 	want(sources, 200, "")
@@ -203,22 +209,22 @@ func TestSitePublicationsIntegration(t *testing.T) {
 			children = []map[string]any{}
 		}
 		return map[string]any{"kind": "group", "nodeId": nodeId, "label": label, "route": route,
-			"children": children, "documentId": nil, "spaceId": nil, "collectionId": nil}
+			"children": children, "documentId": nil, "spaceId": nil, "rootNodeId": nil}
 	}
 	navPage := func(nodeId, label, route, document string) map[string]any {
 		return map[string]any{"kind": "page", "nodeId": nodeId, "label": label, "route": route,
-			"children": nil, "documentId": document, "spaceId": nil, "collectionId": nil}
+			"children": nil, "documentId": document, "spaceId": nil, "rootNodeId": nil}
 	}
-	navCollection := func(nodeId, label, route, sp, col string) map[string]any {
-		return map[string]any{"kind": "collection", "nodeId": nodeId, "label": label, "route": route,
-			"children": nil, "documentId": nil, "spaceId": sp, "collectionId": col}
+	navSubtree := func(nodeId, label, route, sp, root string) map[string]any {
+		return map[string]any{"kind": "subtree", "nodeId": nodeId, "label": label, "route": route,
+			"children": nil, "documentId": nil, "spaceId": sp, "rootNodeId": root}
 	}
 	navigation := request("PUT", base+"/navigation", "pbad", map[string]any{"nodes": []map[string]any{
 		navGroup("start", "Start", "/start",
 			navPage("page-guide", "Guide", "/guide", "pbdoc1"),
 			navPage("page-archived", "Archived", "/archived", "pbdoc5"),
 		),
-		navCollection("col-guides", "All guides", "/products", "pbsp", "pbc"),
+		navSubtree("col-guides", "All guides", "/products", "pbsp", "pbc"),
 	}}, map[string]string{"If-Match": firstETag(t, request("GET", base+"/navigation", "pbad", nil, nil))})
 	want(navigation, 200, "")
 	theme := request("PUT", base+"/theme", "pbad", map[string]any{"overrides": map[string]any{
@@ -242,7 +248,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 			 INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
 			   ('pbdoc12','en',1,'w12','Internal handbook','Internal','["pbv1"]','{"schema":"kdoc","version":1,"type":"document","content":[{"type":"paragraph","id":"pbdoc12-intro","content":[{"type":"text","text":"Internal only"}]}]}'::jsonb);
 			 UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id='pbdoc12';`)
-		withPrivate := append(append([]map[string]any{}, siteSources...), map[string]any{"kind": "space", "label": "Private", "spaceId": "pbpriv", "collectionId": nil})
+		withPrivate := append(append([]map[string]any{}, siteSources...), map[string]any{"kind": "space", "label": "Private", "spaceId": "pbpriv", "rootNodeId": nil})
 		privateSources := request("PUT", base+"/sources", "pbad", map[string]any{"sources": withPrivate}, map[string]string{"If-Match": sources.etag})
 		want(privateSources, 200, "")
 		restricted := request("PUT", base+"/draft", "pbad", draft("hide", "", "restricted"), map[string]string{"If-Match": saved.etag})
@@ -575,7 +581,7 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		otherDraft := map[string]any{"name": "Fallback", "description": "", "basePath": "/", "canonicalUrl": "", "defaultLocale": "en", "enabledLocales": []string{"en", "zh-CN"}, "missingLocalePolicy": "fallback", "fallbackLocale": "en", "productVersionId": nil, "accessMode": "public", "themePreset": "blank"}
 		savedOther := request("PUT", "/sites/"+other+"/draft", "pbad", otherDraft, map[string]string{"If-Match": second.etag})
 		want(savedOther, 200, "")
-		sourced := request("PUT", "/sites/"+other+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Main", "spaceId": "pbsp", "collectionId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", "/sites/"+other+"/sources", "pbad", nil, nil))})
+		sourced := request("PUT", "/sites/"+other+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Main", "spaceId": "pbsp", "rootNodeId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", "/sites/"+other+"/sources", "pbad", nil, nil))})
 		want(sourced, 200, "")
 		created := request("POST", "/sites/"+other+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-create-fb-0001"})
 		want(created, 201, "")
@@ -634,11 +640,11 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		}
 		seqSiteID := seqSite.body["siteId"].(string)
 		seqBase := "/sites/" + seqSiteID
-		seqSrc := request("PUT", seqBase+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Main 2", "spaceId": "pbsp2", "collectionId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", seqBase+"/sources", "pbad", nil, nil))})
+		seqSrc := request("PUT", seqBase+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Main 2", "spaceId": "pbsp2", "rootNodeId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", seqBase+"/sources", "pbad", nil, nil))})
 		want(seqSrc, 200, "")
 		// Rejected unconfirmed Customer audience snapshot must not consume snapshotNo 1.
 		want(request("POST", seqBase+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-seq-reject-0001"}), 422, "VALIDATION_FAILED")
-		want(request("PUT", seqBase+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Public 2", "spaceId": "pbsp2_pub", "collectionId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", seqBase+"/sources", "pbad", nil, nil))}), 200, "")
+		want(request("PUT", seqBase+"/sources", "pbad", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Public 2", "spaceId": "pbsp2_pub", "rootNodeId": nil}}}, map[string]string{"If-Match": firstETag(t, request("GET", seqBase+"/sources", "pbad", nil, nil))}), 200, "")
 		first := request("POST", seqBase+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-seq-snap-0001"})
 		want(first, 201, "")
 		if first.body["snapshotNo"] != float64(1) {
@@ -690,6 +696,192 @@ func TestSitePublicationsIntegration(t *testing.T) {
 		want(detailSeq, 200, "")
 		if detailSeq.body["snapshotNo"] != float64(1) {
 			t.Fatalf("detail expected snapshotNo=1, got %v", detailSeq.body["snapshotNo"])
+		}
+	})
+
+	t.Run("subtree_tree_expansion_pruning_promotion_and_depth_cap", func(t *testing.T) {
+		kdocEmpty := `{"schema":"kdoc","version":1,"type":"document","content":[]}`
+		exec(`INSERT INTO spaces(id,project_id,name) VALUES('pbsub','pbp2','SubtreeTree');
+ INSERT INTO documents(id,project_id,space_id,slug,metadata_version) VALUES
+   ('psd_draft_in_folder','pbp2','pbsub','draft-only-doc','sm1'),
+   ('psd_unapproved_parent','pbp2','pbsub','hidden-parent','sm2'),
+   ('psd_promoted','pbp2','pbsub','promoted-guide','sm3'),
+   ('psd_visible_parent','pbp2','pbsub','overview','sm4'),
+   ('psd_visible_child','pbp2','pbsub','setup','sm5'),
+   ('psd_d1','pbp2','pbsub','d1','sm6'),
+   ('psd_d2','pbp2','pbsub','d2','sm7'),
+   ('psd_d3','pbp2','pbsub','d3','sm8'),
+   ('psd_d4','pbp2','pbsub','d4','sm9'),
+   ('psd_doc_root','pbp2','pbsub','doc-root','sm10'),
+   ('psd_doc_root_child','pbp2','pbsub','doc-root-child','sm11');
+ INSERT INTO space_nodes(id,space_id,kind,parent_node_id,position,name,slug,document_id,metadata_version) VALUES
+   ('psf_root','pbsub','folder',NULL,1,'Docs Root','docs-root',NULL,'sfn1'),
+   ('psf_empty','pbsub','folder','psf_root',1,'Empty Folder','empty-folder',NULL,'sfn2'),
+   ('psf_drafts','pbsub','folder','psf_root',2,'Drafts Only','drafts-only',NULL,'sfn3'),
+   ('psd_draft_in_folder','pbsub','document','psf_drafts',1,NULL,NULL,'psd_draft_in_folder','sdn1'),
+   ('psf_guides','pbsub','folder','psf_root',3,'Guides','guides',NULL,'sfn4'),
+   ('psd_unapproved_parent','pbsub','document','psf_guides',1,NULL,NULL,'psd_unapproved_parent','sdn2'),
+   ('psd_promoted','pbsub','document','psd_unapproved_parent',1,NULL,NULL,'psd_promoted','sdn3'),
+   ('psd_visible_parent','pbsub','document','psf_guides',2,NULL,NULL,'psd_visible_parent','sdn4'),
+   ('psd_visible_child','pbsub','document','psd_visible_parent',1,NULL,NULL,'psd_visible_child','sdn5'),
+   ('psf_deep_1','pbsub','folder','psf_root',4,'Deep1','deep1',NULL,'sfn5'),
+   ('psf_deep_2','pbsub','folder','psf_deep_1',1,'Deep2','deep2',NULL,'sfn6'),
+   ('psd_d1','pbsub','document','psf_deep_2',1,NULL,NULL,'psd_d1','sdn6'),
+   ('psd_d2','pbsub','document','psd_d1',1,NULL,NULL,'psd_d2','sdn7'),
+   ('psd_d3','pbsub','document','psd_d2',1,NULL,NULL,'psd_d3','sdn8'),
+   ('psd_d4','pbsub','document','psd_d3',1,NULL,NULL,'psd_d4','sdn9'),
+   ('psd_doc_root','pbsub','document',NULL,2,NULL,NULL,'psd_doc_root','sdn10'),
+   ('psd_doc_root_child','pbsub','document','psd_doc_root',1,NULL,NULL,'psd_doc_root_child','sdn11');
+ INSERT INTO document_variants(document_id,locale,editorial_state,approved_revision) VALUES
+   ('psd_draft_in_folder','en','draft',NULL),
+   ('psd_unapproved_parent','en','draft',NULL),
+   ('psd_promoted','en','draft',NULL),('psd_promoted','zh-CN','draft',NULL),
+   ('psd_visible_parent','en','draft',NULL),
+   ('psd_visible_child','en','draft',NULL),
+   ('psd_d1','en','draft',NULL),('psd_d2','en','draft',NULL),('psd_d3','en','draft',NULL),('psd_d4','en','draft',NULL),
+   ('psd_doc_root','en','draft',NULL),
+   ('psd_doc_root_child','en','draft',NULL),('psd_doc_root_child','zh-CN','draft',NULL);
+ INSERT INTO document_working_copies(document_id,locale,version,title,audience,applicable_product_version_ids,body) VALUES
+   ('psd_draft_in_folder','en','wc1','Draft Only','Public','[]','` + kdocEmpty + `'),
+   ('psd_unapproved_parent','en','wc2','Hidden Parent','Public','[]','` + kdocEmpty + `'),
+   ('psd_promoted','en','wc3e','Promoted Guide','Public','[]','` + kdocEmpty + `'),
+   ('psd_promoted','zh-CN','wc3z','上浮指南','Public','[]','` + kdocEmpty + `'),
+   ('psd_visible_parent','en','wc4e','Overview','Public','[]','` + kdocEmpty + `'),
+   ('psd_visible_child','en','wc5e','Setup','Public','[]','` + kdocEmpty + `'),
+   ('psd_d1','en','wc6e','D1','Public','[]','` + kdocEmpty + `'),
+   ('psd_d2','en','wc7e','D2','Public','[]','` + kdocEmpty + `'),
+   ('psd_d3','en','wc8e','D3','Public','[]','` + kdocEmpty + `'),
+   ('psd_d4','en','wc9e','D4','Public','[]','` + kdocEmpty + `'),
+   ('psd_doc_root','en','wc10e','Doc Root','Public','[]','` + kdocEmpty + `'),
+   ('psd_doc_root_child','en','wc11e','Doc Root Child','Public','[]','` + kdocEmpty + `'),
+   ('psd_doc_root_child','zh-CN','wc11z','根文档子页','Public','[]','` + kdocEmpty + `');
+ INSERT INTO document_revisions(document_id,locale,revision_no,source_working_copy_version,title,audience,applicable_product_version_ids,body) VALUES
+   ('psd_promoted','en',1,'sw3e','Promoted Guide','Public','[]','` + kdocEmpty + `'),
+   ('psd_promoted','zh-CN',1,'sw3z','上浮指南','Public','[]','` + kdocEmpty + `'),
+   ('psd_visible_parent','en',1,'sw4e','Overview','Public','[]','` + kdocEmpty + `'),
+   ('psd_visible_child','en',1,'sw5e','Setup','Public','[]','` + kdocEmpty + `'),
+   ('psd_d1','en',1,'sw6e','D1','Public','[]','` + kdocEmpty + `'),
+   ('psd_d2','en',1,'sw7e','D2','Public','[]','` + kdocEmpty + `'),
+   ('psd_d3','en',1,'sw8e','D3','Public','[]','` + kdocEmpty + `'),
+   ('psd_d4','en',1,'sw9e','D4','Public','[]','` + kdocEmpty + `'),
+   ('psd_doc_root','en',1,'sw10e','Doc Root','Public','[]','` + kdocEmpty + `'),
+   ('psd_doc_root_child','en',1,'sw11e','Doc Root Child','Public','[]','` + kdocEmpty + `'),
+   ('psd_doc_root_child','zh-CN',1,'sw11z','根文档子页','Public','[]','` + kdocEmpty + `');
+ UPDATE document_variants SET editorial_state='approved',approved_revision=1 WHERE document_id IN ('psd_promoted','psd_visible_parent','psd_visible_child','psd_d1','psd_d2','psd_d3','psd_d4','psd_doc_root','psd_doc_root_child');`)
+		subSite := request("POST", "/projects/pbp2/sites", "pbad", map[string]any{"name": "SubtreeSite", "template": "help-center", "ownerUserId": "pbad"}, map[string]string{"Idempotency-Key": "pb-subtree-site-0001"})
+		want(subSite, 201, "")
+		subSiteID := subSite.body["siteId"].(string)
+		subBase := "/sites/" + subSiteID
+		subDraft := subSite.body["draft"].(map[string]any)
+		subDraft["enabledLocales"] = []string{"en", "zh-CN"}
+		subDraft["missingLocalePolicy"] = "hide"
+		subDraft["fallbackLocale"] = nil
+		want(request("PUT", subBase+"/draft", "pbad", subDraft, map[string]string{"If-Match": subSite.etag}), 200, "")
+		want(request("PUT", subBase+"/sources", "pbad", map[string]any{"sources": []map[string]any{
+			{"kind": "space", "label": "SubtreeTree", "spaceId": "pbsub", "rootNodeId": nil},
+		}}, map[string]string{"If-Match": firstETag(t, request("GET", subBase+"/sources", "pbad", nil, nil))}), 200, "")
+		want(request("PUT", subBase+"/navigation", "pbad", map[string]any{"nodes": []map[string]any{
+			navSubtree("sub-folder", "All Docs", "/library", "pbsub", "psf_root"),
+			navSubtree("sub-doc", "Standalone Guide", "/standalone", "pbsub", "psd_doc_root"),
+		}}, map[string]string{"If-Match": firstETag(t, request("GET", subBase+"/navigation", "pbad", nil, nil))}), 200, "")
+		snap := request("POST", subBase+"/publications", "pbad", map[string]any{}, map[string]string{"Idempotency-Key": "pb-subtree-snap-0001"})
+		want(snap, 201, "")
+		detail := request("GET", subBase+"/publications/"+snap.body["publicationId"].(string), "pbad", nil, nil)
+		want(detail, 200, "")
+		manifest := detail.body["manifest"].(map[string]any)
+		navTrees := map[string][]any{}
+		for _, rawTree := range manifest["navigation"].([]any) {
+			tree := rawTree.(map[string]any)
+			items, _ := tree["items"].([]any)
+			navTrees[tree["targetLocale"].(string)] = items
+		}
+		// Validate global depth <= 4, total <= 200, unique ids, and no empty groups.
+		for locale, items := range navTrees {
+			seenIDs := map[string]bool{}
+			total := 0
+			maxDepth := 0
+			var check func(list []any, d int)
+			check = func(list []any, d int) {
+				for _, raw := range list {
+					if d > maxDepth {
+						maxDepth = d
+					}
+					total++
+					m := raw.(map[string]any)
+					id := m["id"].(string)
+					if seenIDs[id] {
+						t.Fatalf("locale %s duplicate nav id %s", locale, id)
+					}
+					seenIDs[id] = true
+					children, _ := m["children"].([]any)
+					if m["kind"] == "group" && len(children) == 0 {
+						t.Fatalf("locale %s emitted empty group %v", locale, m)
+					}
+					check(children, d+1)
+				}
+			}
+			check(items, 1)
+			if maxDepth > 4 || total > 200 {
+				t.Fatalf("locale %s exceeded bounds: maxDepth=%d total=%d", locale, maxDepth, total)
+			}
+		}
+		enItems := navTrees["en"]
+		if len(enItems) != 2 {
+			t.Fatalf("en expected 2 root subtree groups, got %v", enItems)
+		}
+		subFolderKids := enItems[0].(map[string]any)["children"].([]any)
+		// Empty folder & drafts-only folder pruned -> only Guides & Deep1 remain.
+		if len(subFolderKids) != 2 || subFolderKids[0].(map[string]any)["label"] != "Guides" || subFolderKids[1].(map[string]any)["label"] != "Deep1" {
+			t.Fatalf("en pruning/ordering wrong: %v", subFolderKids)
+		}
+		guidesKids := subFolderKids[0].(map[string]any)["children"].([]any)
+		if len(guidesKids) != 2 ||
+			guidesKids[0].(map[string]any)["target"].(map[string]any)["documentId"] != "psd_promoted" ||
+			guidesKids[1].(map[string]any)["target"].(map[string]any)["documentId"] != "psd_visible_parent" {
+			t.Fatalf("en promotion/order under Guides wrong: %v", guidesKids)
+		}
+		visParentKids := guidesKids[1].(map[string]any)["children"].([]any)
+		if len(visParentKids) != 1 || visParentKids[0].(map[string]any)["target"].(map[string]any)["documentId"] != "psd_visible_child" {
+			t.Fatalf("en nested child under visible parent wrong: %v", visParentKids)
+		}
+		deep2Kids := subFolderKids[1].(map[string]any)["children"].([]any)[0].(map[string]any)["children"].([]any)
+		if len(deep2Kids) != 4 {
+			t.Fatalf("expected 4 flattened deep docs at depth 4, got %v", deep2Kids)
+		}
+		subDocKids := enItems[1].(map[string]any)["children"].([]any)
+		if len(subDocKids) != 1 || subDocKids[0].(map[string]any)["target"].(map[string]any)["documentId"] != "psd_doc_root" {
+			t.Fatalf("en doc-rooted subtree wrong: %v", subDocKids)
+		}
+		if len(subDocKids[0].(map[string]any)["children"].([]any)) != 1 {
+			t.Fatalf("en doc-root child missing: %v", subDocKids[0])
+		}
+
+		// zh-CN: Deep1 and psd_visible_parent have no zh-CN approval -> Deep1 pruned;
+		// psd_doc_root has no zh-CN approval -> psd_doc_root_child promoted under sub-doc.
+		zhItems := navTrees["zh-CN"]
+		if len(zhItems) != 2 {
+			t.Fatalf("zh-CN expected 2 groups, got %v", zhItems)
+		}
+		zhFolderKids := zhItems[0].(map[string]any)["children"].([]any)
+		if len(zhFolderKids) != 1 || zhFolderKids[0].(map[string]any)["label"] != "Guides" {
+			t.Fatalf("zh-CN expected only Guides after pruning Deep1: %v", zhFolderKids)
+		}
+		zhDocKids := zhItems[1].(map[string]any)["children"].([]any)
+		if len(zhDocKids) != 1 || zhDocKids[0].(map[string]any)["target"].(map[string]any)["documentId"] != "psd_doc_root_child" {
+			t.Fatalf("zh-CN expected psd_doc_root_child promoted under sub-doc: %v", zhDocKids)
+		}
+
+		docRoutes := map[string]string{}
+		for _, rawDoc := range manifest["documents"].([]any) {
+			d := rawDoc.(map[string]any)
+			docRoutes[d["documentId"].(string)+"@"+d["locale"].(map[string]any)["target"].(string)] = d["route"].(string)
+		}
+		if docRoutes["psd_promoted@en"] != "/en/library/promoted-guide" ||
+			docRoutes["psd_visible_parent@en"] != "/en/library/overview" ||
+			docRoutes["psd_visible_child@en"] != "/en/library/setup" ||
+			docRoutes["psd_doc_root@en"] != "/en/standalone/doc-root" ||
+			docRoutes["psd_doc_root_child@zh-CN"] != "/zh-CN/standalone/doc-root-child" {
+			t.Fatalf("unexpected readable subtree routes: %v", docRoutes)
 		}
 	})
 

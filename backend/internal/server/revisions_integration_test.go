@@ -143,7 +143,7 @@ func TestRevisionsIntegration(t *testing.T) {
 	key := 0
 	nextKey := func() string { key++; return fmt.Sprintf("revision-key-%08d", key) }
 	create := func() string {
-		r := request(0, "POST", "/spaces/rs/documents", "re", encode(map[string]any{"locale": "en", "title": "Original", "audience": "Public", "body": body("Original"), "membership": map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil}}), map[string]string{"Idempotency-Key": nextKey()})
+		r := request(0, "POST", "/spaces/rs/documents", "re", encode(map[string]any{"locale": "en", "title": "Original", "audience": "Public", "body": body("Original")}), map[string]string{"Idempotency-Key": nextKey()})
 		want(r, 201, "")
 		return r.body["documentId"].(string)
 	}

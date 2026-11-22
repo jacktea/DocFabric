@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 
@@ -57,7 +58,7 @@ func sourceCategoryID(e *coreapi.SiteSource) (string, bool) {
 }
 
 // validateSiteSources decodes a complete replacement list. Scope existence is
-// checked against the Site's Project so foreign Spaces or Collections never
+// checked against the Site's Project so foreign Spaces or space_nodes never
 // enter the draft, even when visible elsewhere.
 func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSource, *projectResponse, error) {
 	raw, ok := s.wire.body["sources"]
@@ -65,7 +66,9 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 		return nil, invalid(""), nil
 	}
 	var entries []coreapi.SiteSource
-	if json.Unmarshal(raw, &entries) != nil || entries == nil || len(entries) > 20 {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if dec.Decode(&entries) != nil || dec.More() || entries == nil || len(entries) > 20 {
 		return nil, invalid("/sources"), nil
 	}
 	seen := map[string]bool{}
@@ -81,10 +84,13 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 		if _, hasApi := sourceApiDefinitionID(e); hasApi && e.Kind != "api_definition" {
 			return nil, invalid("/sources"), nil
 		}
+		if e.ApiDefinitionId.IsSpecified() && !e.ApiDefinitionId.IsNull() && e.Kind != "api_definition" {
+			return nil, invalid("/sources"), nil
+		}
 		if e.Kind == "api_definition" {
 			// API Definitions are Project-owned independent sources: no Space,
 			// no subtree root and no FAQ category (ADR-038).
-			if !e.SpaceId.IsNull() || !e.RootNodeId.IsNull() || !e.CategoryId.IsNull() {
+			if !e.SpaceId.IsNull() || !e.RootNodeId.IsNull() || (e.CategoryId.IsSpecified() && !e.CategoryId.IsNull()) {
 				return nil, invalid("/sources"), nil
 			}
 			definition, hasDefinition := sourceApiDefinitionID(e)
@@ -129,7 +135,7 @@ func (s *projectSession) validateSiteSources(project string) ([]coreapi.SiteSour
 			}
 			continue
 		}
-		if _, hasCategory := sourceCategoryID(e); hasCategory {
+		if e.CategoryId.IsSpecified() && !e.CategoryId.IsNull() {
 			return nil, invalid("/sources"), nil
 		}
 		if e.SpaceId.IsNull() {
@@ -344,7 +350,7 @@ func (s *projectSession) siteResolution(id string) (*projectResponse, error) {
 			rows, err = s.tx.Query(s.ctx, `WITH RECURSIVE sub AS (
   SELECT id,document_id FROM space_nodes WHERE id=$1 AND space_id=$2
   UNION ALL
-  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.parent_node_id=sub.id
+  SELECT n.id,n.document_id FROM space_nodes n JOIN sub ON n.space_id=$2 AND n.parent_node_id=sub.id
 ) SELECT DISTINCT document_id FROM sub WHERE document_id IS NOT NULL`, rootNode, space)
 		}
 		if err != nil {

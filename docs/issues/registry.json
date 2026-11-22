@@ -3742,21 +3742,26 @@
       "phase": 2,
       "epic": "P2-E18",
       "title": "Site Sources 与 Site Navigation 子树化解析及快照构建",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T074",
         "P2-T075"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T077.md"
+      "owner": "Antigravity",
+      "path": "phase-2/P2-T077.md",
+      "baseline": "codex/space-unified-tree@60e59e5",
+      "started_at": "2026-11-22",
+      "completed_at": "2026-11-22",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T077.md"
     },
     {
       "id": "P2-T078",
       "phase": 2,
       "epic": "P2-E18",
       "title": "Admin-Web 侧栏重构、空间“左树右编”工作台、复制/多语言与站点子树 UI",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T075",

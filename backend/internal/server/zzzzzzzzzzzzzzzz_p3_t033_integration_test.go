@@ -268,7 +268,7 @@ func TestP3T033DocumentLinksExcerptsIntegration(t *testing.T) {
 	want(status, saved, 200, "")
 	_, sourcesTag, _ := request("t33admin", "GET", base+"/sources", nil, nil)
 	status, _, replaced := request("t33admin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "space", "label": "Public", "spaceId": "t33pub", "collectionId": nil},
+		{"kind": "space", "label": "Public", "spaceId": "t33pub", "rootNodeId": nil},
 	}}, map[string]string{"If-Match": sourcesTag})
 	want(status, replaced, 200, "")
 
@@ -491,8 +491,8 @@ func TestP3T033DocumentLinksExcerptsIntegration(t *testing.T) {
 	// ---- Adding the restricted Space makes its excerpt available -----------
 	_, sourcesTag2, _ := request("t33admin", "GET", base+"/sources", nil, nil)
 	status, _, replaced2 := request("t33admin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "space", "label": "Public", "spaceId": "t33pub", "collectionId": nil},
-		{"kind": "space", "label": "Private", "spaceId": "t33priv", "collectionId": nil},
+		{"kind": "space", "label": "Public", "spaceId": "t33pub", "rootNodeId": nil},
+		{"kind": "space", "label": "Private", "spaceId": "t33priv", "rootNodeId": nil},
 	}}, map[string]string{"If-Match": sourcesTag2})
 	want(status, replaced2, 200, "")
 	status, _, second := request("t33admin", "POST", base+"/publications", map[string]any{}, nil)

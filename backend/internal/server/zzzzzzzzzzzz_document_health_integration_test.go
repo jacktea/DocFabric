@@ -442,8 +442,8 @@ func TestDocumentHealthIntegration(t *testing.T) {
 		source := request("GET", "/sites/"+site+"/sources", "hvadmin", nil, nil)
 		want(source, 200, "")
 		sources := map[string]any{"sources": []any{
-			map[string]any{"kind": "space", "label": "Publish", "spaceId": "hvpublishspace", "collectionId": nil, "categoryId": nil, "apiDefinitionId": nil},
-			map[string]any{"kind": "api_definition", "label": "Health API", "spaceId": nil, "collectionId": nil, "categoryId": nil, "apiDefinitionId": "hvapi"},
+			map[string]any{"kind": "space", "label": "Publish", "spaceId": "hvpublishspace", "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": nil},
+			map[string]any{"kind": "api_definition", "label": "Health API", "spaceId": nil, "rootNodeId": nil, "categoryId": nil, "apiDefinitionId": "hvapi"},
 		}}
 		want(request("PUT", "/sites/"+site+"/sources", "hvadmin", sources, map[string]string{"If-Match": source.etag}), 200, "")
 		snapshot := request("POST", "/sites/"+site+"/publications", "hvadmin", map[string]any{}, map[string]string{"Idempotency-Key": "hv-snapshot-0001"})

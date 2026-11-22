@@ -209,8 +209,8 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	space := want(request(0, "createSpace", "POST", pp+"/spaces", "jca", `{"name":"Guides"}`, key()), 201)
 	sid := space.body["spaceId"].(string)
 	sp := "/spaces/" + sid
-	collection := want(request(0, "createCollection", "POST", sp+"/collections", "jca", `{"name":"Manual","parentId":null}`, key()), 201)
-	cid := collection.body["collectionId"].(string)
+	folder := want(request(0, "createSpaceFolder", "POST", sp+"/folders", "jca", `{"name":"Manual","parentNodeId":null}`, key()), 201)
+	fid := folder.body["nodeId"].(string)
 	asset := want(request(0, "createAsset", "POST", pp+"/assets", "jce", jsonOf(map[string]any{"name": "Diagram", "defaultAltText": "Library one", "mediaType": "image/png", "content": base64.StdEncoding.EncodeToString([]byte("joint asset one"))}), key()), 201)
 	aid := asset.body["assetId"].(string)
 	ap := "/assets/" + aid
@@ -242,11 +242,11 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 			map[string]any{"type": "snippetRef", "id": "notice1", "attrs": map[string]any{"snippetId": nid, "revision": n}},
 		}}
 	}
-	createInput := map[string]any{"locale": "en", "title": "Guide one", "audience": "Internal", "body": body(1), "membership": map[string]any{"collectionIds": []string{cid}, "primaryCollectionId": cid}}
+	createInput := map[string]any{"locale": "en", "title": "Guide one", "audience": "Internal", "body": body(1), "parentNodeId": fid}
 	createDoc := func(input map[string]any) liveProjectResult {
 		return want(request(0, "createDocument", "POST", sp+"/documents", "jce", jsonOf(input), key()), 201)
 	}
-	inlineCreate := map[string]any{"locale": "en", "title": "Inline link", "audience": "Internal", "body": inline, "membership": createInput["membership"]}
+	inlineCreate := map[string]any{"locale": "en", "title": "Inline link", "audience": "Internal", "body": inline, "parentNodeId": fid}
 	want(request(0, "createDocument", "POST", sp+"/documents", "jce", jsonOf(inlineCreate), key()), 422)
 	doc := createDoc(createInput)
 	did := doc.body["documentId"].(string)
@@ -398,14 +398,25 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 		t.Fatal("revoked replay emitted mutation")
 	}
 	grant(scope, "jce", "editor", "inherit")
-	// Wrong-Space membership is rejected atomically; identity remains single-Space.
+	// Wrong-Space parent is rejected atomically; identity remains single-Space.
 	other := want(request(0, "createSpace", "POST", pp+"/spaces", "jca", `{"name":"Other"}`, key()), 201)
-	oc := want(request(0, "createCollection", "POST", "/spaces/"+other.body["spaceId"].(string)+"/collections", "jca", `{"name":"Foreign collection","parentId":null}`, key()), 201)
-	dm := get("getDocument", dp, "jce")
+	oc := want(request(0, "createSpaceFolder", "POST", "/spaces/"+other.body["spaceId"].(string)+"/folders", "jca", `{"name":"Foreign folder","parentNodeId":null}`, key()), 201)
+	tree := get("getSpaceTree", sp+"/tree", "jce")
+	docNodeETag := ""
+	for _, rawNode := range tree.body["nodes"].([]any) {
+		n := rawNode.(map[string]any)
+		if n["nodeId"] == did {
+			docNodeETag = n["etag"].(string)
+			break
+		}
+	}
+	if docNodeETag == "" {
+		t.Fatal("missing document node etag in space tree")
+	}
 	before = state()
-	want(request(0, "updateDocument", "PATCH", dp, "jce", jsonOf(map[string]any{"collectionIds": []any{oc.body["collectionId"]}, "primaryCollectionId": oc.body["collectionId"]}), map[string]string{"If-Match": dm.etag}), 422)
+	want(request(0, "updateSpaceNode", "PATCH", sp+"/nodes/"+did, "jce", jsonOf(map[string]any{"parentNodeId": oc.body["nodeId"]}), map[string]string{"If-Match": docNodeETag}), 422)
 	if state() != before || get("getDocument", dp, "jce").body["spaceId"] != sid {
-		t.Fatal("invalid membership changed identity")
+		t.Fatal("invalid parent changed identity")
 	}
 	// Space and Project archive freeze writes while reads and old versions survive.
 	want(request(0, "archiveSpace", "POST", sp+"/archive", "jca", "", key()), 200)
@@ -440,7 +451,6 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	exec(`INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES('JcZ','jco','Z','en','a'),('Jca','jco','a','en','b');
  INSERT INTO project_memberships VALUES('JcZ','jca','administrator'),('Jca','jca','administrator');
  INSERT INTO spaces(id,project_id,name) VALUES('JsZ','JcZ','Z'),('Jsa','JcZ','a');
- INSERT INTO collections(id,space_id,name,position) VALUES('JkZ','JsZ','Z',1),('Jka','JsZ','a',2);
  INSERT INTO project_versions(id,project_id,key,name) VALUES('JvZ','JcZ','Z','Z'),('Jva','JcZ','a','a');`)
 	for _, tc := range []struct {
 		op, path, id  string
@@ -448,7 +458,6 @@ func TestKnowledgeCoreIntegration(t *testing.T) {
 	}{
 		{"listProjects", "/projects?organizationId=jco", "projectId", "JcZ", "Jca"},
 		{"listSpaces", "/projects/JcZ/spaces", "spaceId", "JsZ", "Jsa"},
-		{"listCollections", "/spaces/JsZ/collections", "collectionId", "JkZ", "Jka"},
 		{"listProjectVersions", "/projects/JcZ/versions", "versionId", "JvZ", "Jva"},
 	} {
 		t.Run(tc.op+"_ASCII", func(t *testing.T) {

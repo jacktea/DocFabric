@@ -154,7 +154,7 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 	base := "/sites/" + site
 	source := request("GET", base+"/sources", "bdadmin", nil, nil)
 	want(source, 200, "")
-	want(request("PUT", base+"/sources", "bdadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "bdspace", "collectionId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
+	want(request("PUT", base+"/sources", "bdadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "bdspace", "rootNodeId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
 	snapshot := request("POST", base+"/publications", "bdadmin", map[string]any{}, headers("snapshot"))
 	want(snapshot, 201, "")
 	pub := snapshot.body["publicationId"].(string)
@@ -417,7 +417,7 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		want(s1, 201, "")
 		s1ID := s1.body["siteId"].(string)
 		s1Src := request("GET", "/sites/"+s1ID+"/sources", "bdadmin", nil, nil)
-		want(request("PUT", "/sites/"+s1ID+"/sources", "bdadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "G2", "spaceId": "bdspace2", "collectionId": nil}}}, map[string]string{"If-Match": s1Src.etag}), 200, "")
+		want(request("PUT", "/sites/"+s1ID+"/sources", "bdadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "G2", "spaceId": "bdspace2", "rootNodeId": nil}}}, map[string]string{"If-Match": s1Src.etag}), 200, "")
 		snap1 := request("POST", "/sites/"+s1ID+"/publications", "bdadmin", map[string]any{}, headers("seq-snap1"))
 		want(snap1, 201, "")
 		pub1 := snap1.body["publicationId"].(string)
@@ -490,7 +490,7 @@ func TestPublicationBuildsIntegration(t *testing.T) {
 		want(s2, 201, "")
 		s2ID := s2.body["siteId"].(string)
 		s2Src := request("GET", "/sites/"+s2ID+"/sources", "bdadmin", nil, nil)
-		want(request("PUT", "/sites/"+s2ID+"/sources", "bdadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "G2", "spaceId": "bdspace2", "collectionId": nil}}}, map[string]string{"If-Match": s2Src.etag}), 200, "")
+		want(request("PUT", "/sites/"+s2ID+"/sources", "bdadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "G2", "spaceId": "bdspace2", "rootNodeId": nil}}}, map[string]string{"If-Match": s2Src.etag}), 200, "")
 		s2Snap := request("POST", "/sites/"+s2ID+"/publications", "bdadmin", map[string]any{}, headers("seq-s2-snap"))
 		want(s2Snap, 201, "")
 		if s2Snap.body["snapshotNo"] != float64(1) {

@@ -566,12 +566,12 @@ func TestAssetPreviewIntegration(t *testing.T) {
 	}, created.etag, 200)
 	sources := get("getSiteSources", site+"/sources")
 	request("replaceSiteSources", "PUT", site+"/sources", "admin", map[string]any{"sources": []any{
-		map[string]any{"kind": "space", "label": "Release", "spaceId": "pv-space", "collectionId": nil},
+		map[string]any{"kind": "space", "label": "Release", "spaceId": "pv-space", "rootNodeId": nil},
 	}}, sources.etag, 200)
 	nav := get("getSiteNavigation", site+"/navigation")
 	request("replaceSiteNavigation", "PUT", site+"/navigation", "admin", map[string]any{"nodes": []any{
 		map[string]any{"kind": "page", "nodeId": "release", "label": "Release", "route": "/release",
-			"documentId": "pv-document", "children": nil, "spaceId": nil, "collectionId": nil},
+			"documentId": "pv-document", "children": nil, "spaceId": nil, "rootNodeId": nil},
 	}}, nav.etag, 200)
 	buildAndActivate := func() string {
 		t.Helper()

@@ -188,7 +188,7 @@ func TestSiteAudienceRiskIntegration(t *testing.T) {
 	if draft["accessMode"] != "public" {
 		t.Fatalf("expected public template draft, got %v", draft["accessMode"])
 	}
-	sources := request("PUT", base+"/sources", "paradmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "parspace", "collectionId": nil}}}, map[string]string{"If-Match": request("GET", base+"/sources", "paradmin", nil, nil).etag})
+	sources := request("PUT", base+"/sources", "paradmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "parspace", "rootNodeId": nil}}}, map[string]string{"If-Match": request("GET", base+"/sources", "paradmin", nil, nil).etag})
 	want(sources, 200, "")
 
 	t.Run("admission", func(t *testing.T) {

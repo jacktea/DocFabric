@@ -322,7 +322,6 @@ func TestPublishingJointIntegration(t *testing.T) {
 		t.Helper()
 		status, _, created := request("pjadmin", "POST", "/spaces/"+space+"/documents", map[string]any{
 			"locale": "en", "title": title, "audience": audience, "body": kdoc(text),
-			"membership": map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil},
 		}, nil)
 		want(status, created, 201, "")
 		document := created["documentId"].(string)
@@ -366,8 +365,8 @@ func TestPublishingJointIntegration(t *testing.T) {
 	want(status, saved, 200, "")
 	_, sourcesTag, _ := request("pjadmin", "GET", base+"/sources", nil, nil)
 	status, _, replaced := request("pjadmin", "PUT", base+"/sources", map[string]any{"sources": []map[string]any{
-		{"kind": "space", "label": "Guides", "spaceId": "pjspace", "collectionId": nil},
-		{"kind": "space", "label": "Boundary", "spaceId": "pjarch", "collectionId": nil},
+		{"kind": "space", "label": "Guides", "spaceId": "pjspace", "rootNodeId": nil},
+		{"kind": "space", "label": "Boundary", "spaceId": "pjarch", "rootNodeId": nil},
 	}}, map[string]string{"If-Match": sourcesTag})
 	want(status, replaced, 200, "")
 	// Sources reads admit the current owner; a plain viewer is refused and an
@@ -608,7 +607,6 @@ func TestPublishingJointIntegration(t *testing.T) {
 	// A document created afterwards inherits the new default applicability.
 	status, _, futureDoc := request("pjadmin", "POST", "/spaces/pjspace/documents", map[string]any{
 		"locale": "en", "title": "Future guide", "audience": "Internal", "body": kdoc("future default inheritance"),
-		"membership": map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil},
 	}, nil)
 	want(status, futureDoc, 201, "")
 	future := futureDoc["documentId"].(string)

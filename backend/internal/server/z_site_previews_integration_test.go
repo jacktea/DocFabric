@@ -161,7 +161,7 @@ func TestSitePreviewsIntegration(t *testing.T) {
 	site := created.body["siteId"].(string)
 	base := "/sites/" + site
 	source := request("GET", base+"/sources", "pvadmin", nil, nil)
-	want(request("PUT", base+"/sources", "pvadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "pvspace", "collectionId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
+	want(request("PUT", base+"/sources", "pvadmin", map[string]any{"sources": []map[string]any{{"kind": "space", "label": "Guides", "spaceId": "pvspace", "rootNodeId": nil}}}, map[string]string{"If-Match": source.etag}), 200, "")
 	sequence := 0
 	fresh := func() liveProjectResult {
 		t.Helper()
@@ -374,7 +374,7 @@ func TestSitePreviewsIntegration(t *testing.T) {
 	})
 	t.Run("working_copy_approval_membership_and_permission_expiry", func(t *testing.T) {
 		r := fresh()
-		doc := request("POST", "/spaces/pvspace/documents", "pvadmin", map[string]any{"locale": "en", "title": "New draft", "audience": "Public", "body": map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{}}, "membership": map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil}}, headers("doc"))
+		doc := request("POST", "/spaces/pvspace/documents", "pvadmin", map[string]any{"locale": "en", "title": "New draft", "audience": "Public", "body": map[string]any{"schema": "kdoc", "version": 1, "type": "document", "content": []any{}}}, headers("doc"))
 		want(doc, 201, "")
 		stale(r, "content_changed")
 		did := doc.body["documentId"].(string)

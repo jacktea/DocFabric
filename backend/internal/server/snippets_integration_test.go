@@ -179,7 +179,7 @@ func TestSnippetsIntegration(t *testing.T) {
 	}
 	want(freeze("zsnse", d, fkey), 201, "")
 	createDoc := func(user string, body any, h map[string]string) liveProjectResult {
-		return request(0, "createDocument", "POST", "/spaces/zsnss/documents", user, jsonOf(map[string]any{"locale": "en", "title": "Consumer", "audience": "Public", "membership": map[string]any{"collectionIds": []string{}, "primaryCollectionId": nil}, "body": body}), h)
+		return request(0, "createDocument", "POST", "/spaces/zsnss/documents", user, jsonOf(map[string]any{"locale": "en", "title": "Consumer", "audience": "Public", "body": body}), h)
 	}
 	want(createDoc("zsnse", refBody(id, 1), key()), 422, "VALIDATION_FAILED")
 	approve := func(n int, user string, expected any, h map[string]string) liveProjectResult {

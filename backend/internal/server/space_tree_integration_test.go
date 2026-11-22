@@ -46,30 +46,30 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		return n
 	}
 
-	exec(`INSERT INTO organizations(id,name) VALUES('sto','Tree Org'),('stfo','Foreign Tree Org');
+	exec(`INSERT INTO organizations(id,name) VALUES('suto','Tree Org'),('sutfo','Foreign Tree Org');
  INSERT INTO users(id,display_name) VALUES
-  ('sta','Tree Admin'),('ste','Tree Editor'),('str','Tree Reviewer'),('stv','Tree Viewer'),
-  ('stteam','Team Space Editor'),('storg','Org Only'),('stf','Foreign Admin');
+  ('suta','Tree Admin'),('sute','Tree Editor'),('sutr','Tree Reviewer'),('sutv','Tree Viewer'),
+  ('sutteam','Team Space Editor'),('sutorg','Org Only'),('sutf','Foreign Admin');
  INSERT INTO organization_memberships VALUES
-  ('sto','sta','administrator'),('sto','ste','editor'),('sto','str','reviewer'),('sto','stv','viewer'),
-  ('sto','stteam','viewer'),('sto','storg','administrator'),('stfo','stf','administrator');
- INSERT INTO teams(id,organization_id,name,description,metadata_version) VALUES('stt','sto','Space Editors','','tm1');
- INSERT INTO team_memberships(team_id,organization_id,user_id) VALUES('stt','sto','stteam');
+  ('suto','suta','administrator'),('suto','sute','editor'),('suto','sutr','reviewer'),('suto','sutv','viewer'),
+  ('suto','sutteam','viewer'),('suto','sutorg','administrator'),('sutfo','sutf','administrator');
+ INSERT INTO teams(id,organization_id,name,description,metadata_version) VALUES('sutt','suto','Space Editors','','tm1');
+ INSERT INTO team_memberships(team_id,organization_id,user_id) VALUES('sutt','suto','sutteam');
  INSERT INTO projects(id,organization_id,name,default_locale,metadata_version) VALUES
-  ('stp','sto','Tree Main','en','m1'),('stpa','sto','Tree Archive','en','m2'),('stfp','stfo','Foreign Tree','en','m3');
+  ('sutp','suto','Tree Main','en','m1'),('sutpa','suto','Tree Archive','en','m2'),('sutfp','sutfo','Foreign Tree','en','m3');
  INSERT INTO project_memberships VALUES
-  ('stp','sta','administrator'),('stp','ste','editor'),('stp','str','reviewer'),('stp','stv','viewer'),
-  ('stpa','sta','administrator'),('stfp','stf','administrator');
+  ('sutp','suta','administrator'),('sutp','sute','editor'),('sutp','sutr','reviewer'),('sutp','sutv','viewer'),
+  ('sutpa','suta','administrator'),('sutfp','sutf','administrator');
  INSERT INTO spaces(id,project_id,name,default_locale) VALUES
-  ('sts','stp','Main Tree','en'),('sts2','stp','Second Tree','en'),('stsr','stp','Restricted Tree','en'),
-  ('stsa','stpa','Archive Tree','en'),('stsf','stfp','Foreign Tree','en');
- UPDATE spaces SET permission_mode='restricted' WHERE id='stsr';
- INSERT INTO project_team_role_grants(project_id,organization_id,team_id,role) VALUES('stp','sto','stt','viewer');
- INSERT INTO space_team_role_grants(space_id,organization_id,project_id,team_id,role) VALUES('stsr','sto','stp','stt','editor');
- INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES('stsite','stp','sto','sta','docs-site','{"name":"Docs Site","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'sm1');`)
+  ('suts','sutp','Main Tree','en'),('suts2','sutp','Second Tree','en'),('sutsr','sutp','Restricted Tree','en'),
+  ('sutsa','sutpa','Archive Tree','en'),('sutsf','sutfp','Foreign Tree','en');
+ UPDATE spaces SET permission_mode='restricted' WHERE id='sutsr';
+ INSERT INTO project_team_role_grants(project_id,organization_id,team_id,role) VALUES('sutp','suto','sutt','viewer');
+ INSERT INTO space_team_role_grants(space_id,organization_id,project_id,team_id,role) VALUES('sutsr','suto','sutp','sutt','editor');
+ INSERT INTO sites(id,project_id,organization_id,owner_user_id,slug,draft,metadata_version) VALUES('sutsite','sutp','suto','suta','docs-site','{"name":"Docs Site","description":"","basePath":"/","canonicalUrl":"","defaultLocale":"en","enabledLocales":["en"],"missingLocalePolicy":"hide","fallbackLocale":null,"productVersionId":null,"accessMode":"public","themePreset":"partner-portal"}'::jsonb,'sm1');`)
 
 	tokens := map[string]string{}
-	for _, user := range []string{"sta", "ste", "str", "stv", "stteam", "storg", "stf"} {
+	for _, user := range []string{"suta", "sute", "sutr", "sutv", "sutteam", "sutorg", "sutf"} {
 		token := "space-tree-token-" + user + strings.Repeat("x", 36)
 		tokens[user] = token
 		hash := sha256.Sum256([]byte(token))
@@ -212,15 +212,15 @@ func TestSpaceTreeIntegration(t *testing.T) {
 
 	t.Run("folder_create_slug_idempotency_positioning_and_boundaries", func(t *testing.T) {
 		// Auth & masking
-		want(request("POST", "/spaces/sts/folders", "", map[string]any{"name": "Guides"}, map[string]string{"Idempotency-Key": "folder-unauth-key-01"}), 401, "UNAUTHENTICATED")
-		want(request("POST", "/spaces/sts/folders", "stv", map[string]any{"name": "Guides"}, map[string]string{"Idempotency-Key": "folder-viewer-key-01"}), 403, "FORBIDDEN")
-		for _, path := range []string{"/spaces/stsr/folders", "/spaces/stsf/folders", "/spaces/missing/folders"} {
-			want(request("POST", path, "stv", map[string]any{"name": "Hidden"}, map[string]string{"Idempotency-Key": "folder-masked-key-01"}), 404, "NOT_FOUND")
+		want(request("POST", "/spaces/suts/folders", "", map[string]any{"name": "Guides"}, map[string]string{"Idempotency-Key": "folder-unauth-key-01"}), 401, "UNAUTHENTICATED")
+		want(request("POST", "/spaces/suts/folders", "sutv", map[string]any{"name": "Guides"}, map[string]string{"Idempotency-Key": "folder-viewer-key-01"}), 403, "FORBIDDEN")
+		for _, path := range []string{"/spaces/sutsr/folders", "/spaces/sutsf/folders", "/spaces/missing/folders"} {
+			want(request("POST", path, "sutv", map[string]any{"name": "Hidden"}, map[string]string{"Idempotency-Key": "folder-masked-key-01"}), 404, "NOT_FOUND")
 		}
-		want(request("POST", "/spaces/sts/folders", "storg", map[string]any{"name": "OrgOnly"}, map[string]string{"Idempotency-Key": "folder-orgonly-key01"}), 404, "NOT_FOUND")
+		want(request("POST", "/spaces/suts/folders", "sutorg", map[string]any{"name": "OrgOnly"}, map[string]string{"Idempotency-Key": "folder-orgonly-key01"}), 404, "NOT_FOUND")
 
 		// Team-granted Space editor on restricted space succeeds
-		teamFolder := request("POST", "/spaces/stsr/folders", "stteam", map[string]any{"name": "Team Folder"}, map[string]string{"Idempotency-Key": "folder-team-grant-01"})
+		teamFolder := request("POST", "/spaces/sutsr/folders", "sutteam", map[string]any{"name": "Team Folder"}, map[string]string{"Idempotency-Key": "folder-team-grant-01"})
 		want(teamFolder, 201, "")
 		teamFolderID := teamFolder.body["nodeId"].(string)
 		if !strings.HasPrefix(teamFolderID, "f_") {
@@ -228,13 +228,13 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		}
 
 		// Bad Idempotency-Key & malformed request
-		want(request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Guides"}, nil), 400, "MALFORMED_REQUEST")
-		want(request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Guides"}, map[string]string{"Idempotency-Key": "short"}), 400, "MALFORMED_REQUEST")
+		want(request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Guides"}, nil), 400, "MALFORMED_REQUEST")
+		want(request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Guides"}, map[string]string{"Idempotency-Key": "short"}), 400, "MALFORMED_REQUEST")
 
 		// Seed a document in sts2 and a document in sts for boundary tests
-		foreignDoc := createDoc("sts2", "tree-doc-sts2-0001", "sta", "Other Space Doc", nil, nil)
+		foreignDoc := createDoc("suts2", "tree-doc-sts2-0001", "suta", "Other Space Doc", nil, nil)
 		want(foreignDoc, 201, "")
-		rootDoc := createDoc("sts", "tree-doc-root-0001", "ste", "Root Doc", nil, nil)
+		rootDoc := createDoc("suts", "tree-doc-root-0001", "sute", "Root Doc", nil, nil)
 		want(rootDoc, 201, "")
 		rootDocID := rootDoc.body["documentId"].(string)
 
@@ -256,9 +256,9 @@ func TestSpaceTreeIntegration(t *testing.T) {
 			{"name": "Bad", "parentNodeId": foreignDoc.body["documentId"]},
 			{"name": "Bad", "parentNodeId": rootDocID}, // Folder CANNOT be placed under a document!
 		} {
-			want(request("POST", "/spaces/sts/folders", "ste", bad, map[string]string{"Idempotency-Key": fmt.Sprintf("folder-bad-case-%03d", i)}), 422, "VALIDATION_FAILED")
+			want(request("POST", "/spaces/suts/folders", "sute", bad, map[string]string{"Idempotency-Key": fmt.Sprintf("folder-bad-case-%03d", i)}), 422, "VALIDATION_FAILED")
 		}
-		if count("SELECT count(*) FROM space_nodes WHERE space_id='sts' AND kind='folder'") != 0 {
+		if count("SELECT count(*) FROM space_nodes WHERE space_id='suts' AND kind='folder'") != 0 {
 			t.Fatal("invalid folder creations persisted state")
 		}
 
@@ -269,7 +269,7 @@ func TestSpaceTreeIntegration(t *testing.T) {
 			wg.Add(1)
 			go func(idx int) {
 				defer wg.Done()
-				concurrent[idx] = request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "快速上手"}, map[string]string{"Idempotency-Key": fmt.Sprintf("folder-cn-concurrent-%d", idx)})
+				concurrent[idx] = request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "快速上手"}, map[string]string{"Idempotency-Key": fmt.Sprintf("folder-cn-concurrent-%d", idx)})
 			}(i)
 		}
 		wg.Wait()
@@ -283,56 +283,56 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		}
 
 		// Duplicate explicit slug -> 422 slug_taken
-		dupSlug := request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Other", "slug": "kuai-su-shang-shou"}, map[string]string{"Idempotency-Key": "folder-dup-slug-001"})
+		dupSlug := request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Other", "slug": "kuai-su-shang-shou"}, map[string]string{"Idempotency-Key": "folder-dup-slug-001"})
 		want(dupSlug, 422, "VALIDATION_FAILED")
 		if !bytes.Contains(dupSlug.raw, []byte("slug_taken")) {
 			t.Fatalf("expected slug_taken error: %s", dupSlug.raw)
 		}
 
 		// Insert at explicit position 1 -> shifts Root Doc and existing folders
-		firstFolder := request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Pinned Top", "slug": "pinned-top", "position": 1}, map[string]string{"Idempotency-Key": "folder-insert-pos-01"})
+		firstFolder := request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Pinned Top", "slug": "pinned-top", "position": 1}, map[string]string{"Idempotency-Key": "folder-insert-pos-01"})
 		want(firstFolder, 201, "")
 		if firstFolder.body["position"] != float64(1) {
 			t.Fatalf("expected position 1, got %v", firstFolder.body["position"])
 		}
 
 		// Replay across fresh server instance, key reuse 409, and replay even after deleting empty folder
-		tempEmpty := request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Ephemeral", "slug": "ephemeral"}, map[string]string{"Idempotency-Key": "folder-ephemeral-001"})
+		tempEmpty := request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Ephemeral", "slug": "ephemeral"}, map[string]string{"Idempotency-Key": "folder-ephemeral-001"})
 		want(tempEmpty, 201, "")
 		tempID := tempEmpty.body["nodeId"].(string)
 
 		active.Close()
 		active = httptest.NewServer(NewRouter(pool, core.New(pool)))
-		replay := request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Ephemeral", "slug": "ephemeral"}, map[string]string{"Idempotency-Key": "folder-ephemeral-001"})
+		replay := request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Ephemeral", "slug": "ephemeral"}, map[string]string{"Idempotency-Key": "folder-ephemeral-001"})
 		want(replay, 201, "")
 		if !bytes.Equal(replay.raw, tempEmpty.raw) || replay.etag != tempEmpty.etag {
 			t.Fatalf("replay mismatch: got %s want %s", replay.raw, tempEmpty.raw)
 		}
-		want(request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Changed"}, map[string]string{"Idempotency-Key": "folder-ephemeral-001"}), 409, "IDEMPOTENCY_KEY_REUSED")
+		want(request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Changed"}, map[string]string{"Idempotency-Key": "folder-ephemeral-001"}), 409, "IDEMPOTENCY_KEY_REUSED")
 
 		// Delete ephemeral folder, then replay original creation key -> still 201 without error
-		want(request("DELETE", "/spaces/sts/nodes/"+tempID, "ste", nil, map[string]string{"If-Match": tempEmpty.etag}), 204, "")
-		replayAfterDelete := request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Ephemeral", "slug": "ephemeral"}, map[string]string{"Idempotency-Key": "folder-ephemeral-001"})
+		want(request("DELETE", "/spaces/suts/nodes/"+tempID, "sute", nil, map[string]string{"If-Match": tempEmpty.etag}), 204, "")
+		replayAfterDelete := request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Ephemeral", "slug": "ephemeral"}, map[string]string{"Idempotency-Key": "folder-ephemeral-001"})
 		want(replayAfterDelete, 201, "")
 
 		// Depth guard: build folder chain down to depth 10, depth 11 returns 422
 		parentID := firstFolder.body["nodeId"].(string) // depth 1
 		for d := 2; d <= 10; d++ {
-			sub := request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": fmt.Sprintf("Level %d", d), "parentNodeId": parentID}, map[string]string{"Idempotency-Key": fmt.Sprintf("folder-depth-%02d-key", d)})
+			sub := request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": fmt.Sprintf("Level %d", d), "parentNodeId": parentID}, map[string]string{"Idempotency-Key": fmt.Sprintf("folder-depth-%02d-key", d)})
 			want(sub, 201, "")
 			parentID = sub.body["nodeId"].(string)
 		}
-		want(request("POST", "/spaces/sts/folders", "ste", map[string]any{"name": "Level 11", "parentNodeId": parentID}, map[string]string{"Idempotency-Key": "folder-depth-11-key"}), 422, "VALIDATION_FAILED")
-		want(createDoc("sts", "doc-depth-11-key01", "ste", "Doc Level 11", parentID, nil), 422, "VALIDATION_FAILED")
+		want(request("POST", "/spaces/suts/folders", "sute", map[string]any{"name": "Level 11", "parentNodeId": parentID}, map[string]string{"Idempotency-Key": "folder-depth-11-key"}), 422, "VALIDATION_FAILED")
+		want(createDoc("suts", "doc-depth-11-key01", "sute", "Doc Level 11", parentID, nil), 422, "VALIDATION_FAILED")
 	})
 
 	t.Run("tree_read_projection_locale_masking_and_floating", func(t *testing.T) {
-		exec(`INSERT INTO spaces(id,project_id,name,default_locale) VALUES('stmask','stp','Masked Tree','en');`)
-		fTop1 := request("POST", "/spaces/stmask/folders", "sta", map[string]any{"name": "Top One", "slug": "top-one"}, map[string]string{"Idempotency-Key": "mask-folder-top1-01"})
+		exec(`INSERT INTO spaces(id,project_id,name,default_locale) VALUES('sutmask','sutp','Masked Tree','en');`)
+		fTop1 := request("POST", "/spaces/sutmask/folders", "suta", map[string]any{"name": "Top One", "slug": "top-one"}, map[string]string{"Idempotency-Key": "mask-folder-top1-01"})
 		want(fTop1, 201, "")
 		fTop1ID := fTop1.body["nodeId"].(string)
 
-		dVis1 := createDoc("stmask", "mask-doc-vis1-0001", "sta", "Visible One", fTop1ID, nil)
+		dVis1 := createDoc("sutmask", "mask-doc-vis1-0001", "suta", "Visible One", fTop1ID, nil)
 		want(dVis1, 201, "")
 		dVis1ID := dVis1.body["documentId"].(string)
 		// Add zh-CN variant to dVis1 and move it to in_review for locale projection assertion
@@ -343,39 +343,39 @@ func TestSpaceTreeIntegration(t *testing.T) {
  VALUES($1,'zh-CN',1,'wzh1','可见文档一','Public','[]'::jsonb,'{"schema":"kdoc","version":1,"type":"document","content":[]}'::jsonb)`, dVis1ID)
 		exec(`UPDATE document_variants SET editorial_state='in_review',review_revision=1 WHERE document_id=$1 AND locale='zh-CN'`, dVis1ID)
 
-		dSecret1 := createDoc("stmask", "mask-doc-sec1-0001", "sta", "Secret Parent One", fTop1ID, nil)
+		dSecret1 := createDoc("sutmask", "mask-doc-sec1-0001", "suta", "Secret Parent One", fTop1ID, nil)
 		want(dSecret1, 201, "")
 		dSecret1ID := dSecret1.body["documentId"].(string)
 
-		dFloatA := createDoc("stmask", "mask-doc-flta-0001", "sta", "Floated Child A", dSecret1ID, nil)
+		dFloatA := createDoc("sutmask", "mask-doc-flta-0001", "suta", "Floated Child A", dSecret1ID, nil)
 		want(dFloatA, 201, "")
 		dFloatAID := dFloatA.body["documentId"].(string)
 
-		dSecret2 := createDoc("stmask", "mask-doc-sec2-0001", "sta", "Secret Nested Two", dSecret1ID, nil)
+		dSecret2 := createDoc("sutmask", "mask-doc-sec2-0001", "suta", "Secret Nested Two", dSecret1ID, nil)
 		want(dSecret2, 201, "")
 		dSecret2ID := dSecret2.body["documentId"].(string)
 
-		dFloatDeep := createDoc("stmask", "mask-doc-fltd-0001", "sta", "Floated Grandchild", dSecret2ID, nil)
+		dFloatDeep := createDoc("sutmask", "mask-doc-fltd-0001", "suta", "Floated Grandchild", dSecret2ID, nil)
 		want(dFloatDeep, 201, "")
 		dFloatDeepID := dFloatDeep.body["documentId"].(string)
 
-		dFloatB := createDoc("stmask", "mask-doc-fltb-0001", "sta", "Floated Child B", dSecret1ID, nil)
+		dFloatB := createDoc("sutmask", "mask-doc-fltb-0001", "suta", "Floated Child B", dSecret1ID, nil)
 		want(dFloatB, 201, "")
 		dFloatBID := dFloatB.body["documentId"].(string)
 
-		dVis2 := createDoc("stmask", "mask-doc-vis2-0001", "sta", "Visible Two", fTop1ID, nil)
+		dVis2 := createDoc("sutmask", "mask-doc-vis2-0001", "suta", "Visible Two", fTop1ID, nil)
 		want(dVis2, 201, "")
 		dVis2ID := dVis2.body["documentId"].(string)
 
-		dSecretRoot := createDoc("stmask", "mask-doc-secr-0001", "sta", "Secret Root", nil, nil)
+		dSecretRoot := createDoc("sutmask", "mask-doc-secr-0001", "suta", "Secret Root", nil, nil)
 		want(dSecretRoot, 201, "")
 		dSecretRootID := dSecretRoot.body["documentId"].(string)
 
-		dFloatRoot := createDoc("stmask", "mask-doc-fltr-0001", "sta", "Floated To Root", dSecretRootID, nil)
+		dFloatRoot := createDoc("sutmask", "mask-doc-fltr-0001", "suta", "Floated To Root", dSecretRootID, nil)
 		want(dFloatRoot, 201, "")
 		dFloatRootID := dFloatRoot.body["documentId"].(string)
 
-		fTop2 := request("POST", "/spaces/stmask/folders", "sta", map[string]any{"name": "Top Two", "slug": "top-two"}, map[string]string{"Idempotency-Key": "mask-folder-top2-01"})
+		fTop2 := request("POST", "/spaces/sutmask/folders", "suta", map[string]any{"name": "Top Two", "slug": "top-two"}, map[string]string{"Idempotency-Key": "mask-folder-top2-01"})
 		want(fTop2, 201, "")
 		fTop2ID := fTop2.body["nodeId"].(string)
 
@@ -383,18 +383,18 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		exec(`UPDATE documents SET permission_mode='custom' WHERE id = ANY($1)`, []string{dSecret1ID, dSecret2ID, dSecretRootID})
 
 		// Auth, bad inputs & masked 404 on GET /tree
-		want(request("GET", "/spaces/stmask/tree", "", nil, nil), 401, "UNAUTHENTICATED")
-		want(request("GET", "/spaces/stsr/tree", "stv", nil, nil), 404, "NOT_FOUND")
-		want(request("GET", "/spaces/stsf/tree", "sta", nil, nil), 404, "NOT_FOUND")
-		want(request("GET", "/spaces/bad%20id/tree", "sta", nil, nil), 422, "VALIDATION_FAILED")
-		want(request("GET", "/spaces/stmask/tree?locale=bad_loc", "sta", nil, nil), 422, "VALIDATION_FAILED")
-		want(request("GET", "/spaces/stmask/tree?unknown=1", "sta", nil, nil), 400, "MALFORMED_REQUEST")
+		want(request("GET", "/spaces/sutmask/tree", "", nil, nil), 401, "UNAUTHENTICATED")
+		want(request("GET", "/spaces/sutsr/tree", "sutv", nil, nil), 404, "NOT_FOUND")
+		want(request("GET", "/spaces/sutsf/tree", "suta", nil, nil), 404, "NOT_FOUND")
+		want(request("GET", "/spaces/bad%20id/tree", "suta", nil, nil), 422, "VALIDATION_FAILED")
+		want(request("GET", "/spaces/sutmask/tree?locale=bad_loc", "suta", nil, nil), 422, "VALIDATION_FAILED")
+		want(request("GET", "/spaces/sutmask/tree?unknown=1", "suta", nil, nil), 400, "MALFORMED_REQUEST")
 
 		// Team Space viewer/editor can read restricted space stsr
-		want(request("GET", "/spaces/stsr/tree", "stteam", nil, nil), 200, "")
+		want(request("GET", "/spaces/sutsr/tree", "sutteam", nil, nil), 200, "")
 
 		// Admin sees all 11 nodes (2 folders + 9 docs)
-		adminTree := request("GET", "/spaces/stmask/tree", "sta", nil, nil)
+		adminTree := request("GET", "/spaces/sutmask/tree", "suta", nil, nil)
 		want(adminTree, 200, "")
 		adminSummary := adminTree.body["summary"].(map[string]any)
 		if adminSummary["totalNodes"] != float64(11) || adminSummary["folderCount"] != float64(2) || adminSummary["documentCount"] != float64(9) {
@@ -402,7 +402,7 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		}
 
 		// Viewer sees 8 nodes (2 folders + 6 docs); ZERO secret IDs/titles/slugs in body
-		viewerTree := request("GET", "/spaces/stmask/tree?locale=zh-CN", "stv", nil, nil)
+		viewerTree := request("GET", "/spaces/sutmask/tree?locale=zh-CN", "sutv", nil, nil)
 		want(viewerTree, 200, "")
 		for _, forbidden := range []string{dSecret1ID, dSecret2ID, dSecretRootID, "Secret Parent One", "Secret Nested Two", "Secret Root"} {
 			if bytes.Contains(viewerTree.raw, []byte(forbidden)) {
@@ -445,7 +445,7 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		}
 
 		// Verify GET /documents/{dFloatDeepID} ancestorPath masks intermediate secrets for stv, preserves full chain for sta
-		viewerDoc := request("GET", "/documents/"+dFloatDeepID, "stv", nil, nil)
+		viewerDoc := request("GET", "/documents/"+dFloatDeepID, "sutv", nil, nil)
 		want(viewerDoc, 200, "")
 		if viewerDoc.body["parentNodeId"] != fTop1ID || viewerDoc.body["position"] != float64(3) {
 			t.Fatalf("unexpected floated document coordinates for viewer: %+v", viewerDoc.body)
@@ -454,7 +454,7 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		if len(vAnc) != 1 || vAnc[0].(map[string]any)["nodeId"] != fTop1ID {
 			t.Fatalf("unexpected masked ancestorPath: %+v", vAnc)
 		}
-		adminDoc := request("GET", "/documents/"+dFloatDeepID, "sta", nil, nil)
+		adminDoc := request("GET", "/documents/"+dFloatDeepID, "suta", nil, nil)
 		want(adminDoc, 200, "")
 		aAnc := adminDoc.body["ancestorPath"].([]any)
 		if len(aAnc) != 3 || aAnc[0].(map[string]any)["nodeId"] != fTop1ID || aAnc[1].(map[string]any)["nodeId"] != dSecret1ID || aAnc[2].(map[string]any)["nodeId"] != dSecret2ID {
@@ -463,34 +463,34 @@ func TestSpaceTreeIntegration(t *testing.T) {
 	})
 
 	t.Run("node_update_rename_move_reorder_concurrency_and_guards", func(t *testing.T) {
-		exec(`INSERT INTO spaces(id,project_id,name,default_locale) VALUES('stedit','stp','Edit Tree','en');`)
-		fA := request("POST", "/spaces/stedit/folders", "ste", map[string]any{"name": "Folder A", "slug": "folder-a"}, map[string]string{"Idempotency-Key": "edit-folder-a-001"})
+		exec(`INSERT INTO spaces(id,project_id,name,default_locale) VALUES('sutedit','sutp','Edit Tree','en');`)
+		fA := request("POST", "/spaces/sutedit/folders", "sute", map[string]any{"name": "Folder A", "slug": "folder-a"}, map[string]string{"Idempotency-Key": "edit-folder-a-001"})
 		want(fA, 201, "")
 		fAID := fA.body["nodeId"].(string)
 
-		fB := request("POST", "/spaces/stedit/folders", "ste", map[string]any{"name": "Folder B", "slug": "folder-b"}, map[string]string{"Idempotency-Key": "edit-folder-b-001"})
+		fB := request("POST", "/spaces/sutedit/folders", "sute", map[string]any{"name": "Folder B", "slug": "folder-b"}, map[string]string{"Idempotency-Key": "edit-folder-b-001"})
 		want(fB, 201, "")
 		fBID := fB.body["nodeId"].(string)
 
-		fSub := request("POST", "/spaces/stedit/folders", "ste", map[string]any{"name": "Sub Folder", "slug": "sub-folder", "parentNodeId": fAID}, map[string]string{"Idempotency-Key": "edit-folder-sub-01"})
+		fSub := request("POST", "/spaces/sutedit/folders", "sute", map[string]any{"name": "Sub Folder", "slug": "sub-folder", "parentNodeId": fAID}, map[string]string{"Idempotency-Key": "edit-folder-sub-01"})
 		want(fSub, 201, "")
 		fSubID := fSub.body["nodeId"].(string)
 
-		d1 := createDoc("stedit", "edit-doc-0001-001", "ste", "Doc One", fAID, nil)
+		d1 := createDoc("sutedit", "edit-doc-0001-001", "sute", "Doc One", fAID, nil)
 		want(d1, 201, "")
 		d1ID := d1.body["documentId"].(string)
 
-		d2 := createDoc("stedit", "edit-doc-0002-001", "ste", "Doc Two", fAID, nil)
+		d2 := createDoc("sutedit", "edit-doc-0002-001", "sute", "Doc Two", fAID, nil)
 		want(d2, 201, "")
 		d2ID := d2.body["documentId"].(string)
 
-		dCustom := createDoc("stedit", "edit-doc-cust-01", "sta", "Custom Doc", nil, nil)
+		dCustom := createDoc("sutedit", "edit-doc-cust-01", "suta", "Custom Doc", nil, nil)
 		want(dCustom, 201, "")
 		dCustomID := dCustom.body["documentId"].(string)
 		exec(`UPDATE documents SET permission_mode='custom' WHERE id=$1`, dCustomID)
 
 		// Fetch ETags directly from GET /spaces/{spaceId}/tree
-		tree := request("GET", "/spaces/stedit/tree", "ste", nil, nil)
+		tree := request("GET", "/spaces/sutedit/tree", "sute", nil, nil)
 		want(tree, 200, "")
 		etags := map[string]string{}
 		for _, item := range tree.body["nodes"].([]any) {
@@ -499,16 +499,16 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		}
 
 		// Precondition & auth rejections
-		want(request("PATCH", "/spaces/stedit/nodes/"+fAID, "ste", map[string]any{"name": "Renamed"}, nil), 428, "PRECONDITION_REQUIRED")
-		want(request("PATCH", "/spaces/stedit/nodes/"+fAID, "ste", map[string]any{"name": "Renamed"}, map[string]string{"If-Match": "*"}), 400, "MALFORMED_REQUEST")
-		want(request("PATCH", "/spaces/stedit/nodes/"+fAID, "ste", map[string]any{"name": "Renamed"}, map[string]string{"If-Match": `"stale-etag"`}), 412, "RESOURCE_CONFLICT")
-		want(request("PATCH", "/spaces/stedit/nodes/"+fAID, "stv", map[string]any{"name": "Denied"}, map[string]string{"If-Match": etags[fAID]}), 403, "FORBIDDEN")
-		want(request("PATCH", "/spaces/stedit/nodes/f_missing", "ste", map[string]any{"name": "Missing"}, map[string]string{"If-Match": etags[fAID]}), 404, "NOT_FOUND")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+fAID, "sute", map[string]any{"name": "Renamed"}, nil), 428, "PRECONDITION_REQUIRED")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+fAID, "sute", map[string]any{"name": "Renamed"}, map[string]string{"If-Match": "*"}), 400, "MALFORMED_REQUEST")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+fAID, "sute", map[string]any{"name": "Renamed"}, map[string]string{"If-Match": `"stale-etag"`}), 412, "RESOURCE_CONFLICT")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+fAID, "sutv", map[string]any{"name": "Denied"}, map[string]string{"If-Match": etags[fAID]}), 403, "FORBIDDEN")
+		want(request("PATCH", "/spaces/sutedit/nodes/f_missing", "sute", map[string]any{"name": "Missing"}, map[string]string{"If-Match": etags[fAID]}), 404, "NOT_FOUND")
 		// Invisible custom document returns masked 404 to editor
-		want(request("PATCH", "/spaces/stedit/nodes/"+dCustomID, "ste", map[string]any{"position": 1}, map[string]string{"If-Match": `"any"`}), 404, "NOT_FOUND")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+dCustomID, "sute", map[string]any{"position": 1}, map[string]string{"If-Match": `"any"`}), 404, "NOT_FOUND")
 		// Grant viewer on custom document -> 403 FORBIDDEN on move (requires doc edit!)
-		exec(`INSERT INTO document_role_grants(document_id,user_id,role) VALUES($1,'ste','viewer')`, dCustomID)
-		steTree := request("GET", "/spaces/stedit/tree", "ste", nil, nil)
+		exec(`INSERT INTO document_role_grants(document_id,user_id,role) VALUES($1,'sute','viewer')`, dCustomID)
+		steTree := request("GET", "/spaces/sutedit/tree", "sute", nil, nil)
 		want(steTree, 200, "")
 		var customSteETag string
 		for _, item := range steTree.body["nodes"].([]any) {
@@ -517,17 +517,17 @@ func TestSpaceTreeIntegration(t *testing.T) {
 				customSteETag = n["etag"].(string)
 			}
 		}
-		want(request("PATCH", "/spaces/stedit/nodes/"+dCustomID, "ste", map[string]any{"parentNodeId": fAID}, map[string]string{"If-Match": customSteETag}), 403, "FORBIDDEN")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+dCustomID, "sute", map[string]any{"parentNodeId": fAID}, map[string]string{"If-Match": customSteETag}), 403, "FORBIDDEN")
 
 		// Rename + re-slug folder: updates own ETag, leaves sibling fB ETag untouched
-		renamed := request("PATCH", "/spaces/stedit/nodes/"+fAID, "ste", map[string]any{"name": "Folder Alpha", "slug": "folder-alpha"}, map[string]string{"If-Match": etags[fAID]})
+		renamed := request("PATCH", "/spaces/sutedit/nodes/"+fAID, "sute", map[string]any{"name": "Folder Alpha", "slug": "folder-alpha"}, map[string]string{"If-Match": etags[fAID]})
 		want(renamed, 200, "")
 		if renamed.body["name"] != "Folder Alpha" || renamed.body["slug"] != "folder-alpha" || renamed.etag == etags[fAID] {
 			t.Fatalf("rename failed: %s", renamed.raw)
 		}
 		etags[fAID] = renamed.etag
 
-		treeAfterRename := request("GET", "/spaces/stedit/tree", "ste", nil, nil)
+		treeAfterRename := request("GET", "/spaces/sutedit/tree", "sute", nil, nil)
 		for _, item := range treeAfterRename.body["nodes"].([]any) {
 			n := item.(map[string]any)
 			if n["nodeId"] == fBID && n["etag"] != etags[fBID] {
@@ -535,31 +535,31 @@ func TestSpaceTreeIntegration(t *testing.T) {
 			}
 		}
 		// Duplicate slug on rename -> 422 slug_taken
-		dupRename := request("PATCH", "/spaces/stedit/nodes/"+fAID, "ste", map[string]any{"slug": "folder-b"}, map[string]string{"If-Match": etags[fAID]})
+		dupRename := request("PATCH", "/spaces/sutedit/nodes/"+fAID, "sute", map[string]any{"slug": "folder-b"}, map[string]string{"If-Match": etags[fAID]})
 		want(dupRename, 422, "VALIDATION_FAILED")
 		if !bytes.Contains(dupRename.raw, []byte("slug_taken")) {
 			t.Fatalf("expected slug_taken: %s", dupRename.raw)
 		}
 
 		// Semantic 422 guards: document name/slug, folder under doc, self-parent, cycle, cross-space, unreadable doc parent, depth>10
-		want(request("PATCH", "/spaces/stedit/nodes/"+d1ID, "ste", map[string]any{"name": "Nope"}, map[string]string{"If-Match": etags[d1ID]}), 422, "VALIDATION_FAILED")
-		want(request("PATCH", "/spaces/stedit/nodes/"+d1ID, "ste", map[string]any{"slug": "nope"}, map[string]string{"If-Match": etags[d1ID]}), 422, "VALIDATION_FAILED")
-		want(request("PATCH", "/spaces/stedit/nodes/"+fSubID, "ste", map[string]any{"parentNodeId": d1ID}, map[string]string{"If-Match": etags[fSubID]}), 422, "VALIDATION_FAILED")
-		want(request("PATCH", "/spaces/stedit/nodes/"+fAID, "ste", map[string]any{"parentNodeId": fAID}, map[string]string{"If-Match": etags[fAID]}), 422, "VALIDATION_FAILED")
-		want(request("PATCH", "/spaces/stedit/nodes/"+fAID, "ste", map[string]any{"parentNodeId": fSubID}, map[string]string{"If-Match": etags[fAID]}), 422, "VALIDATION_FAILED")
-		want(request("PATCH", "/spaces/stedit/nodes/"+d1ID, "ste", map[string]any{"position": 99}, map[string]string{"If-Match": etags[d1ID]}), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+d1ID, "sute", map[string]any{"name": "Nope"}, map[string]string{"If-Match": etags[d1ID]}), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+d1ID, "sute", map[string]any{"slug": "nope"}, map[string]string{"If-Match": etags[d1ID]}), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+fSubID, "sute", map[string]any{"parentNodeId": d1ID}, map[string]string{"If-Match": etags[fSubID]}), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+fAID, "sute", map[string]any{"parentNodeId": fAID}, map[string]string{"If-Match": etags[fAID]}), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+fAID, "sute", map[string]any{"parentNodeId": fSubID}, map[string]string{"If-Match": etags[fAID]}), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+d1ID, "sute", map[string]any{"position": 99}, map[string]string{"If-Match": etags[d1ID]}), 422, "VALIDATION_FAILED")
 
 		// Remove ste's grant on dCustom so dCustom is unreadable -> moving d1 under dCustom must return 422
-		exec(`DELETE FROM document_role_grants WHERE document_id=$1 AND user_id='ste'`, dCustomID)
-		want(request("PATCH", "/spaces/stedit/nodes/"+d1ID, "ste", map[string]any{"parentNodeId": dCustomID}, map[string]string{"If-Match": etags[d1ID]}), 422, "VALIDATION_FAILED")
+		exec(`DELETE FROM document_role_grants WHERE document_id=$1 AND user_id='sute'`, dCustomID)
+		want(request("PATCH", "/spaces/sutedit/nodes/"+d1ID, "sute", map[string]any{"parentNodeId": dCustomID}, map[string]string{"If-Match": etags[d1ID]}), 422, "VALIDATION_FAILED")
 
 		// Mixed sibling reorder under fA: [fSub(1), d1(2), d2(3)] -> move d2 to position 1 => [d2(1), fSub(2), d1(3)]
-		reordered := request("PATCH", "/spaces/stedit/nodes/"+d2ID, "ste", map[string]any{"position": 1}, map[string]string{"If-Match": etags[d2ID]})
+		reordered := request("PATCH", "/spaces/sutedit/nodes/"+d2ID, "sute", map[string]any{"position": 1}, map[string]string{"If-Match": etags[d2ID]})
 		want(reordered, 200, "")
 		if reordered.body["position"] != float64(1) {
 			t.Fatalf("expected d2 at position 1, got %v", reordered.body["position"])
 		}
-		treeAfterReorder := request("GET", "/spaces/stedit/tree", "ste", nil, nil)
+		treeAfterReorder := request("GET", "/spaces/sutedit/tree", "sute", nil, nil)
 		for _, item := range treeAfterReorder.body["nodes"].([]any) {
 			n := item.(map[string]any)
 			id := n["nodeId"].(string)
@@ -581,14 +581,14 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		}
 
 		// Cross-parent move: move d2 under fB (empty -> pos 1); old parent fA shrinks to [fSub(1), d1(2)]
-		moved := request("PATCH", "/spaces/stedit/nodes/"+d2ID, "ste", map[string]any{"parentNodeId": fBID}, map[string]string{"If-Match": etags[d2ID]})
+		moved := request("PATCH", "/spaces/sutedit/nodes/"+d2ID, "sute", map[string]any{"parentNodeId": fBID}, map[string]string{"If-Match": etags[d2ID]})
 		want(moved, 200, "")
 		if moved.body["parentNodeId"] != fBID || moved.body["position"] != float64(1) {
 			t.Fatalf("unexpected moved node: %s", moved.raw)
 		}
 		etags[d2ID] = moved.etag
 		// Move d2 under d1 (document under document!)
-		nestedDoc := request("PATCH", "/spaces/stedit/nodes/"+d2ID, "ste", map[string]any{"parentNodeId": d1ID}, map[string]string{"If-Match": etags[d2ID]})
+		nestedDoc := request("PATCH", "/spaces/sutedit/nodes/"+d2ID, "sute", map[string]any{"parentNodeId": d1ID}, map[string]string{"If-Match": etags[d2ID]})
 		want(nestedDoc, 200, "")
 		if nestedDoc.body["parentNodeId"] != d1ID {
 			t.Fatalf("expected document under document: %s", nestedDoc.raw)
@@ -603,7 +603,7 @@ func TestSpaceTreeIntegration(t *testing.T) {
 			wg.Add(1)
 			go func(idx int) {
 				defer wg.Done()
-				race[idx] = request("PATCH", "/spaces/stedit/nodes/"+d2ID, "ste", map[string]any{"parentNodeId": targets[idx]}, map[string]string{"If-Match": etags[d2ID]})
+				race[idx] = request("PATCH", "/spaces/sutedit/nodes/"+d2ID, "sute", map[string]any{"parentNodeId": targets[idx]}, map[string]string{"If-Match": etags[d2ID]})
 			}(i)
 		}
 		wg.Wait()
@@ -618,42 +618,42 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		// Depth guard on subtree move: create chain of height 2 under fSub, move under depth-9 folder -> 422
 		deepParent := fBID // depth 1
 		for d := 2; d <= 9; d++ {
-			step := request("POST", "/spaces/stedit/folders", "ste", map[string]any{"name": fmt.Sprintf("Deep %d", d), "parentNodeId": deepParent}, map[string]string{"Idempotency-Key": fmt.Sprintf("edit-deep-folder-%02d", d)})
+			step := request("POST", "/spaces/sutedit/folders", "sute", map[string]any{"name": fmt.Sprintf("Deep %d", d), "parentNodeId": deepParent}, map[string]string{"Idempotency-Key": fmt.Sprintf("edit-deep-folder-%02d", d)})
 			want(step, 201, "")
 			deepParent = step.body["nodeId"].(string)
 		}
 		// fSub currently has child? Add child fSubChild so fSub has subtree height 2
-		fSubChild := request("POST", "/spaces/stedit/folders", "ste", map[string]any{"name": "Sub Child", "parentNodeId": fSubID}, map[string]string{"Idempotency-Key": "edit-subchild-key-01"})
+		fSubChild := request("POST", "/spaces/sutedit/folders", "sute", map[string]any{"name": "Sub Child", "parentNodeId": fSubID}, map[string]string{"Idempotency-Key": "edit-subchild-key-01"})
 		want(fSubChild, 201, "")
-		treeNow := request("GET", "/spaces/stedit/tree", "ste", nil, nil)
+		treeNow := request("GET", "/spaces/sutedit/tree", "sute", nil, nil)
 		for _, item := range treeNow.body["nodes"].([]any) {
 			n := item.(map[string]any)
 			etags[n["nodeId"].(string)] = n["etag"].(string)
 		}
-		want(request("PATCH", "/spaces/stedit/nodes/"+fSubID, "ste", map[string]any{"parentNodeId": deepParent}, map[string]string{"If-Match": etags[fSubID]}), 422, "VALIDATION_FAILED")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+fSubID, "sute", map[string]any{"parentNodeId": deepParent}, map[string]string{"If-Match": etags[fSubID]}), 422, "VALIDATION_FAILED")
 
 		// Archiving a parent document does NOT block editing or moving its child document
-		parentD := createDoc("stedit", "edit-arch-parent-01", "sta", "Parent To Archive", nil, nil)
+		parentD := createDoc("sutedit", "edit-arch-parent-01", "suta", "Parent To Archive", nil, nil)
 		want(parentD, 201, "")
 		parentDID := parentD.body["documentId"].(string)
-		childD := createDoc("stedit", "edit-arch-child-001", "ste", "Child Survives", parentDID, nil)
+		childD := createDoc("sutedit", "edit-arch-child-001", "sute", "Child Survives", parentDID, nil)
 		want(childD, 201, "")
 		childDID := childD.body["documentId"].(string)
 		exec(`UPDATE document_variants SET editorial_state='archived' WHERE document_id=$1`, parentDID)
 
 		// Child working copy can still be saved, and child node can be moved out to Space root
-		childDraft := request("GET", "/documents/"+childDID+"/draft?locale=en", "ste", nil, nil)
+		childDraft := request("GET", "/documents/"+childDID+"/draft?locale=en", "sute", nil, nil)
 		if childDraft.status != 200 {
 			t.Fatalf("failed reading child draft under archived parent: %d %s", childDraft.status, childDraft.raw)
 		}
-		want(request("PUT", "/documents/"+childDID+"/draft?locale=en", "ste", map[string]any{
+		want(request("PUT", "/documents/"+childDID+"/draft?locale=en", "sute", map[string]any{
 			"expectedApprovedRevision":    nil,
 			"title":                       "Child Edited",
 			"audience":                    "Public",
 			"applicableProductVersionIds": []string{},
 			"body":                        kdocBody("still editable"),
 		}, map[string]string{"If-Match": childDraft.etag}), 200, "")
-		tAfter := request("GET", "/spaces/stedit/tree", "ste", nil, nil)
+		tAfter := request("GET", "/spaces/sutedit/tree", "sute", nil, nil)
 		var childETag string
 		for _, item := range tAfter.body["nodes"].([]any) {
 			n := item.(map[string]any)
@@ -661,35 +661,35 @@ func TestSpaceTreeIntegration(t *testing.T) {
 				childETag = n["etag"].(string)
 			}
 		}
-		want(request("PATCH", "/spaces/stedit/nodes/"+childDID, "ste", map[string]any{"parentNodeId": nil}, map[string]string{"If-Match": childETag}), 200, "")
+		want(request("PATCH", "/spaces/sutedit/nodes/"+childDID, "sute", map[string]any{"parentNodeId": nil}, map[string]string{"If-Match": childETag}), 200, "")
 	})
 
 	t.Run("folder_delete_guards_site_refs_and_archive", func(t *testing.T) {
-		exec(`INSERT INTO spaces(id,project_id,name,default_locale) VALUES('stdel','stp','Delete Tree','en');`)
-		fKeep := request("POST", "/spaces/stdel/folders", "ste", map[string]any{"name": "Keep", "slug": "keep"}, map[string]string{"Idempotency-Key": "del-keep-key-0001"})
+		exec(`INSERT INTO spaces(id,project_id,name,default_locale) VALUES('sutdel','sutp','Delete Tree','en');`)
+		fKeep := request("POST", "/spaces/sutdel/folders", "sute", map[string]any{"name": "Keep", "slug": "keep"}, map[string]string{"Idempotency-Key": "del-keep-key-0001"})
 		want(fKeep, 201, "")
 		fKeepID := fKeep.body["nodeId"].(string)
 
-		fHiddenChild := request("POST", "/spaces/stdel/folders", "ste", map[string]any{"name": "Has Secret", "slug": "has-secret"}, map[string]string{"Idempotency-Key": "del-secret-key-0001"})
+		fHiddenChild := request("POST", "/spaces/sutdel/folders", "sute", map[string]any{"name": "Has Secret", "slug": "has-secret"}, map[string]string{"Idempotency-Key": "del-secret-key-0001"})
 		want(fHiddenChild, 201, "")
 		fHiddenID := fHiddenChild.body["nodeId"].(string)
-		dSecret := createDoc("stdel", "del-secret-doc-001", "sta", "Hidden Doc", fHiddenID, nil)
+		dSecret := createDoc("sutdel", "del-secret-doc-001", "suta", "Hidden Doc", fHiddenID, nil)
 		want(dSecret, 201, "")
 		exec(`UPDATE documents SET permission_mode='custom' WHERE id=$1`, dSecret.body["documentId"])
 
-		fRef := request("POST", "/spaces/stdel/folders", "ste", map[string]any{"name": "Referenced", "slug": "referenced"}, map[string]string{"Idempotency-Key": "del-ref-key-0001"})
+		fRef := request("POST", "/spaces/sutdel/folders", "sute", map[string]any{"name": "Referenced", "slug": "referenced"}, map[string]string{"Idempotency-Key": "del-ref-key-0001"})
 		want(fRef, 201, "")
 		fRefID := fRef.body["nodeId"].(string)
 
-		fLast := request("POST", "/spaces/stdel/folders", "ste", map[string]any{"name": "Last", "slug": "last"}, map[string]string{"Idempotency-Key": "del-last-key-0001"})
+		fLast := request("POST", "/spaces/sutdel/folders", "sute", map[string]any{"name": "Last", "slug": "last"}, map[string]string{"Idempotency-Key": "del-last-key-0001"})
 		want(fLast, 201, "")
 		fLastID := fLast.body["nodeId"].(string)
 
-		dRoot := createDoc("stdel", "del-doc-root-0001", "ste", "Root Doc", nil, nil)
+		dRoot := createDoc("sutdel", "del-doc-root-0001", "sute", "Root Doc", nil, nil)
 		want(dRoot, 201, "")
 		dRootID := dRoot.body["documentId"].(string)
 
-		tree := request("GET", "/spaces/stdel/tree", "ste", nil, nil)
+		tree := request("GET", "/spaces/sutdel/tree", "sute", nil, nil)
 		etags := map[string]string{}
 		for _, item := range tree.body["nodes"].([]any) {
 			n := item.(map[string]any)
@@ -697,42 +697,42 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		}
 
 		// Preconditions, auth, masked 404 & document-delete 422
-		want(request("DELETE", "/spaces/stdel/nodes/"+fRefID, "ste", nil, nil), 428, "PRECONDITION_REQUIRED")
-		want(request("DELETE", "/spaces/stdel/nodes/"+fRefID, "ste", nil, map[string]string{"If-Match": "weak"}), 400, "MALFORMED_REQUEST")
-		want(request("DELETE", "/spaces/stdel/nodes/"+fRefID, "ste", nil, map[string]string{"If-Match": `"stale"`}), 412, "RESOURCE_CONFLICT")
-		want(request("DELETE", "/spaces/stdel/nodes/"+fRefID, "stv", nil, map[string]string{"If-Match": etags[fRefID]}), 403, "FORBIDDEN")
-		want(request("DELETE", "/spaces/stdel/nodes/f_absent", "ste", nil, map[string]string{"If-Match": etags[fRefID]}), 404, "NOT_FOUND")
-		want(request("DELETE", "/spaces/stdel/nodes/"+dSecret.body["documentId"].(string), "ste", nil, map[string]string{"If-Match": `"any"`}), 404, "NOT_FOUND")
-		want(request("DELETE", "/spaces/stdel/nodes/"+dRootID, "ste", nil, map[string]string{"If-Match": etags[dRootID]}), 422, "VALIDATION_FAILED")
+		want(request("DELETE", "/spaces/sutdel/nodes/"+fRefID, "sute", nil, nil), 428, "PRECONDITION_REQUIRED")
+		want(request("DELETE", "/spaces/sutdel/nodes/"+fRefID, "sute", nil, map[string]string{"If-Match": "weak"}), 400, "MALFORMED_REQUEST")
+		want(request("DELETE", "/spaces/sutdel/nodes/"+fRefID, "sute", nil, map[string]string{"If-Match": `"stale"`}), 412, "RESOURCE_CONFLICT")
+		want(request("DELETE", "/spaces/sutdel/nodes/"+fRefID, "sutv", nil, map[string]string{"If-Match": etags[fRefID]}), 403, "FORBIDDEN")
+		want(request("DELETE", "/spaces/sutdel/nodes/f_absent", "sute", nil, map[string]string{"If-Match": etags[fRefID]}), 404, "NOT_FOUND")
+		want(request("DELETE", "/spaces/sutdel/nodes/"+dSecret.body["documentId"].(string), "sute", nil, map[string]string{"If-Match": `"any"`}), 404, "NOT_FOUND")
+		want(request("DELETE", "/spaces/sutdel/nodes/"+dRootID, "sute", nil, map[string]string{"If-Match": etags[dRootID]}), 422, "VALIDATION_FAILED")
 
 		// Non-empty folder (even when child is hidden custom document!) -> 409 FOLDER_NOT_EMPTY
-		want(request("DELETE", "/spaces/stdel/nodes/"+fHiddenID, "ste", nil, map[string]string{"If-Match": etags[fHiddenID]}), 409, "FOLDER_NOT_EMPTY")
+		want(request("DELETE", "/spaces/sutdel/nodes/"+fHiddenID, "sute", nil, map[string]string{"If-Match": etags[fHiddenID]}), 409, "FOLDER_NOT_EMPTY")
 
 		// Referenced by site_sources -> 409 NODE_IN_USE
-		srcJSON, _ := json.Marshal([]map[string]any{{"kind": "subtree", "label": "Ref", "spaceId": "stdel", "rootNodeId": fRefID}})
-		exec(`INSERT INTO site_sources(site_id,sources,metadata_version) VALUES('stsite',$1::jsonb,'ss1') ON CONFLICT (site_id) DO UPDATE SET sources=excluded.sources`, string(srcJSON))
-		want(request("DELETE", "/spaces/stdel/nodes/"+fRefID, "ste", nil, map[string]string{"If-Match": etags[fRefID]}), 409, "NODE_IN_USE")
+		srcJSON, _ := json.Marshal([]map[string]any{{"kind": "subtree", "label": "Ref", "spaceId": "sutdel", "rootNodeId": fRefID}})
+		exec(`INSERT INTO site_sources(site_id,sources,metadata_version) VALUES('sutsite',$1::jsonb,'ss1') ON CONFLICT (site_id) DO UPDATE SET sources=excluded.sources`, string(srcJSON))
+		want(request("DELETE", "/spaces/sutdel/nodes/"+fRefID, "sute", nil, map[string]string{"If-Match": etags[fRefID]}), 409, "NODE_IN_USE")
 
 		// Remove from site_sources, reference inside nested site_navigation -> still 409 NODE_IN_USE
-		exec(`UPDATE site_sources SET sources='[]'::jsonb WHERE site_id='stsite'`)
+		exec(`UPDATE site_sources SET sources='[]'::jsonb WHERE site_id='sutsite'`)
 		navJSON, _ := json.Marshal([]map[string]any{{
 			"kind": "group", "nodeId": "g1", "label": "Group", "route": "/group",
 			"documentId": nil, "spaceId": nil, "rootNodeId": nil,
 			"children": []map[string]any{{
 				"kind": "subtree", "nodeId": "s1", "label": "Sub", "route": "/sub",
-				"documentId": nil, "spaceId": "stdel", "rootNodeId": fRefID, "children": nil,
+				"documentId": nil, "spaceId": "sutdel", "rootNodeId": fRefID, "children": nil,
 			}},
 		}})
-		exec(`INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES('stsite',$1::jsonb,'sn1') ON CONFLICT (site_id) DO UPDATE SET nodes=excluded.nodes`, string(navJSON))
-		want(request("DELETE", "/spaces/stdel/nodes/"+fRefID, "ste", nil, map[string]string{"If-Match": etags[fRefID]}), 409, "NODE_IN_USE")
+		exec(`INSERT INTO site_navigation(site_id,nodes,metadata_version) VALUES('sutsite',$1::jsonb,'sn1') ON CONFLICT (site_id) DO UPDATE SET nodes=excluded.nodes`, string(navJSON))
+		want(request("DELETE", "/spaces/sutdel/nodes/"+fRefID, "sute", nil, map[string]string{"If-Match": etags[fRefID]}), 409, "NODE_IN_USE")
 
 		// Remove from site_navigation -> 204 and remaining siblings densely renumbered (fLast was 4 -> now 3)
-		exec(`UPDATE site_navigation SET nodes='[]'::jsonb WHERE site_id='stsite'`)
-		want(request("DELETE", "/spaces/stdel/nodes/"+fRefID, "ste", nil, map[string]string{"If-Match": etags[fRefID]}), 204, "")
+		exec(`UPDATE site_navigation SET nodes='[]'::jsonb WHERE site_id='sutsite'`)
+		want(request("DELETE", "/spaces/sutdel/nodes/"+fRefID, "sute", nil, map[string]string{"If-Match": etags[fRefID]}), 204, "")
 		if count("SELECT count(*) FROM space_nodes WHERE id=$1", fRefID) != 0 {
 			t.Fatal("deleted folder still exists")
 		}
-		treeAfterDel := request("GET", "/spaces/stdel/tree", "ste", nil, nil)
+		treeAfterDel := request("GET", "/spaces/sutdel/tree", "sute", nil, nil)
 		for _, item := range treeAfterDel.body["nodes"].([]any) {
 			n := item.(map[string]any)
 			if n["nodeId"] == fLastID && n["position"] != float64(3) {
@@ -744,27 +744,27 @@ func TestSpaceTreeIntegration(t *testing.T) {
 		}
 
 		// Archive freeze: Space archive then Project archive return 409 ARCHIVED on mutations, keep GET /tree 200
-		fArch := request("POST", "/spaces/stsa/folders", "sta", map[string]any{"name": "Before Archive"}, map[string]string{"Idempotency-Key": "del-arch-init-001"})
+		fArch := request("POST", "/spaces/sutsa/folders", "suta", map[string]any{"name": "Before Archive"}, map[string]string{"Idempotency-Key": "del-arch-init-001"})
 		want(fArch, 201, "")
 		fArchID := fArch.body["nodeId"].(string)
-		want(request("POST", "/spaces/stsa/archive", "sta", nil, map[string]string{"Idempotency-Key": "archive-space-stsa-1"}), 200, "")
-		want(request("GET", "/spaces/stsa/tree", "sta", nil, nil), 200, "")
-		want(request("POST", "/spaces/stsa/folders", "sta", map[string]any{"name": "Frozen"}, map[string]string{"Idempotency-Key": "del-arch-post-001"}), 409, "ARCHIVED")
-		want(request("PATCH", "/spaces/stsa/nodes/"+fArchID, "sta", map[string]any{"name": "Frozen"}, map[string]string{"If-Match": fArch.etag}), 409, "ARCHIVED")
-		want(request("DELETE", "/spaces/stsa/nodes/"+fArchID, "sta", nil, map[string]string{"If-Match": fArch.etag}), 409, "ARCHIVED")
+		want(request("POST", "/spaces/sutsa/archive", "suta", nil, map[string]string{"Idempotency-Key": "archive-space-stsa-1"}), 200, "")
+		want(request("GET", "/spaces/sutsa/tree", "suta", nil, nil), 200, "")
+		want(request("POST", "/spaces/sutsa/folders", "suta", map[string]any{"name": "Frozen"}, map[string]string{"Idempotency-Key": "del-arch-post-001"}), 409, "ARCHIVED")
+		want(request("PATCH", "/spaces/sutsa/nodes/"+fArchID, "suta", map[string]any{"name": "Frozen"}, map[string]string{"If-Match": fArch.etag}), 409, "ARCHIVED")
+		want(request("DELETE", "/spaces/sutsa/nodes/"+fArchID, "suta", nil, map[string]string{"If-Match": fArch.etag}), 409, "ARCHIVED")
 
-		want(request("POST", "/projects/stpa/archive", "sta", nil, map[string]string{"Idempotency-Key": "archive-proj-stpa-01"}), 200, "")
-		want(request("POST", "/spaces/stsa/folders", "sta", map[string]any{"name": "Proj Frozen"}, map[string]string{"Idempotency-Key": "del-arch-proj-001"}), 409, "ARCHIVED")
+		want(request("POST", "/projects/sutpa/archive", "suta", nil, map[string]string{"Idempotency-Key": "archive-proj-stpa-01"}), 200, "")
+		want(request("POST", "/spaces/sutsa/folders", "suta", map[string]any{"name": "Proj Frozen"}, map[string]string{"Idempotency-Key": "del-arch-proj-001"}), 409, "ARCHIVED")
 	})
 
 	t.Run("outbox_events_and_paired_audit", func(t *testing.T) {
 		for _, op := range []string{"space-folder-create", "space-node-update", "space-folder-delete", "document-create"} {
-			events := count(`SELECT count(*) FROM outbox_events WHERE project_id='stp' AND event_type='core.change.v1' AND payload->>'operation'=$1 AND payload->'target'->>'kind'='space_node'`, op)
+			events := count(`SELECT count(*) FROM outbox_events WHERE project_id='sutp' AND event_type='core.change.v1' AND payload->>'operation'=$1 AND payload->'target'->>'kind'='space_node'`, op)
 			if events == 0 {
 				t.Fatalf("missing space_node outbox event for operation %s", op)
 			}
 		}
-		if mismatch := count(`SELECT count(*) FROM outbox_events o LEFT JOIN core_change_audit a ON a.event_id=o.id WHERE o.project_id='stp' AND a.event_id IS NULL`); mismatch != 0 {
+		if mismatch := count(`SELECT count(*) FROM outbox_events o LEFT JOIN core_change_audit a ON a.event_id=o.id WHERE o.project_id='sutp' AND a.event_id IS NULL`); mismatch != 0 {
 			t.Fatalf("found %d outbox events without paired audit rows", mismatch)
 		}
 	})
