@@ -697,7 +697,7 @@ export const OrganizationMembersView: React.FC<
             </StatusBadge>
           ),
           description:
-            "组织角色只决定企业后台准入（管理员 / 审核 / 编辑 / 只读），不代表项目角色；项目、空间与文档权限在对应作用域单独授予。Collection 不形成 ACL。",
+            "组织角色只决定企业后台准入（管理员 / 审核 / 编辑 / 只读），不代表项目角色；项目、空间与文档权限在对应作用域单独授予。文件夹不形成 ACL。",
           actions: (
             <Button
               type="button"

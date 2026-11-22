@@ -5,6 +5,7 @@ import { EditorSession } from "../editor/editorSession.ts";
 import {
   HttpEditorService,
   EditorError,
+  MissingLocaleVariantError,
   type SaveDraft,
 } from "../services/editorService.ts";
 
@@ -48,23 +49,12 @@ async function fixture(scenario = "", context?: string) {
     ),
   };
 }
-test("Editor: membership switches preserve draft object, content, identity and do no I/O", async () => {
+test("Editor: document snapshot carries unified tree ancestry without legacy collection contexts", async () => {
   const { service, session: s } = await fixture();
-  assert.equal(s.activeContext, "col-admin-guide");
-  const draft = s.draft;
-  service.load = async () => {
-    throw new Error("unexpected load");
-  };
-  s.selectContext("col-security-compliance");
-  assert.strictEqual(s.draft, draft);
   assert.equal(s.snapshot.document.documentId, "doc-1");
+  assert.equal(s.snapshot.document.parentNodeId, "f_identity_perms");
+  assert.ok(Array.isArray(s.snapshot.document.ancestorPath));
   assert.equal(service.revisions.length, 0);
-  assert.throws(() => s.selectContext("other-space"));
-  const explicit = await fixture("", "col-security-compliance");
-  assert.equal(explicit.session.activeContext, "col-security-compliance");
-  const snapshot = structuredClone(s.snapshot);
-  snapshot.document.membership.primaryCollectionId = null;
-  assert.equal(new EditorSession(service, snapshot).activeContext, null);
 });
 test("Editor: Adapter round trip rejects unsafe nodes before replacing the draft", async () => {
   const { session: s } = await fixture();
@@ -190,7 +180,6 @@ test("Editor: HTTP adapter uses formal paths, explicit approval basis, separate 
     else if (path.includes("/spaces/"))
       value = { name: "Space", lifecycle: "archived" };
     else if (path.includes("/projects/")) value = { lifecycle: "active" };
-    else if (path.includes("/collections/")) value = { name: "Collection" };
     else if (path.includes("/revisions")) value = { revision: 18 };
     return new Response(JSON.stringify(value), {
       headers: { ETag: '"server-token"' },
@@ -328,74 +317,64 @@ test("Editor: Applicable product versions addition, deduplication, removal, and 
   assert.equal(s.dirty, false);
 });
 
-test("Editor: Collection membership updates atomically with If-Match ETag without creating revisions", async () => {
-  const { service, session: s } = await fixture();
-  assert.equal(service.revisions.length, 0);
+test("Editor: add locale variant & duplicate document work on formal ADR-056 semantics", async () => {
+  const { service } = await fixture();
 
-  // Add membership
-  await s.addCollectionMembership("col-api-ref");
-  assert(s.snapshot.document.membership.collectionIds.includes("col-api-ref"));
-  assert.equal(service.revisions.length, 0);
-
-  // Set primary
-  await s.setPrimaryCollection("col-api-ref");
-  assert.equal(
-    s.snapshot.document.membership.primaryCollectionId,
-    "col-api-ref",
-  );
-
-  // Setting non-member as primary throws
+  // Missing locale raises MissingLocaleVariantError with document context
   await assert.rejects(
-    () => s.setPrimaryCollection("col-non-existent"),
-    /非当前文档的集合归属/,
+    () => service.load("doc-1", "ja-JP"),
+    (err: unknown) =>
+      err instanceof MissingLocaleVariantError &&
+      err.requestedLocale === "ja-JP",
   );
 
-  // Cancel primary
-  await s.setPrimaryCollection(null);
-  assert.equal(s.snapshot.document.membership.primaryCollectionId, null);
-
-  // Remove membership - if removing primary, primary becomes null
-  await s.setPrimaryCollection("col-api-ref");
-  await s.removeCollectionMembership("col-api-ref");
-  assert(!s.snapshot.document.membership.collectionIds.includes("col-api-ref"));
-  assert.equal(s.snapshot.document.membership.primaryCollectionId, null);
-  assert.equal(service.revisions.length, 0);
-
-  // Saving draft in the same session refreshes documentEtag so subsequent membership update succeeds
-  s.setAudience("Internal");
-  await s.save();
-  assert.equal(s.dirty, false);
-  const oldDocEtag = s.snapshot.documentEtag;
-  await s.addCollectionMembership("col-quick-start");
-  assert(
-    s.snapshot.document.membership.collectionIds.includes("col-quick-start"),
+  // Adding a new locale variant shares the same documentId and starts in draft
+  const updated = await service.createVariant(
+    "doc-1",
+    {
+      locale: "ja-JP",
+      copyFromLocale: "zh-CN",
+      copyBasis: "working_copy",
+      title: "ユーザーとロール権限設定ガイド",
+    },
+    "var-key-1",
   );
-  assert.notEqual(s.snapshot.documentEtag, oldDocEtag);
+  assert.equal(updated.value.documentId, "doc-1");
+  assert.ok(updated.value.variants.some((v) => v.locale === "ja-JP"));
+  const jaSnap = await service.load("doc-1", "ja-JP");
+  assert.equal(jaSnap.draft.value.title, "ユーザーとロール権限設定ガイド");
+  assert.equal(jaSnap.editorial.value.editorialState, "draft");
 
-  // When busy, concurrent membership operation throws friendly message
-  s.busy = true;
+  // Duplicate existing locale throws 409 VARIANT_ALREADY_EXISTS
   await assert.rejects(
-    () => s.setPrimaryCollection("col-quick-start"),
-    /上一项操作正在处理中/,
+    () =>
+      service.createVariant(
+        "doc-1",
+        { locale: "ja-JP", title: "Dup" },
+        "var-key-2",
+      ),
+    (err: unknown) =>
+      err instanceof EditorError &&
+      err.status === 409 &&
+      err.code === "VARIANT_ALREADY_EXISTS",
   );
-  s.busy = false;
 
-  // ETag concurrency mismatch rejects with 412
-  const staleSession = new EditorSession(
-    service,
-    await service.load("doc-1", "zh-CN"),
+  // Duplicating a document produces a distinct documentId in draft state
+  const dup = await service.duplicateDocument(
+    "doc-1",
+    {
+      targetSpaceId: "space-user-guide",
+      parentNodeId: null,
+      title: "复制指南",
+      localeMode: "all",
+    },
+    "dup-key-1",
   );
-  staleSession.snapshot.documentEtag = '"outdated-etag"';
-  await assert.rejects(
-    staleSession.updateMembership({
-      collectionIds: ["col-admin-guide"],
-      primaryCollectionId: "col-admin-guide",
-    }),
-    (e: unknown) => e instanceof EditorError && e.status === 412,
-  );
+  assert.notEqual(dup.value.documentId, "doc-1");
+  assert.ok(dup.value.variants.every((v) => v.editorialState === "draft"));
 });
 
-test("Editor: Multiple Locale variants maintain single document identity and acknowledge contract gap", async () => {
+test("Editor: Multiple Locale variants maintain single document identity across locales", async () => {
   const service = new FixtureEditorService();
   const zhSnapshot = await service.load("doc-3", "zh-CN");
   const enSnapshot = await service.load("doc-3", "en-US");

@@ -73,7 +73,9 @@ function document(
     documentId: id,
     projectId: "project-a",
     spaceId: "space-1",
-    membership: { collectionIds: [], primaryCollectionId: null },
+    parentNodeId: null,
+    position: 1,
+    ancestorPath: [],
     variants: [
       {
         locale: "zh-CN",

@@ -32,6 +32,13 @@ import { OrganizationSiteRuntimesView } from "./components/organizations/Organiz
 import { IdentityIntegration } from "./components/identity/IdentityIntegration.tsx";
 import { ApiTokensView } from "./components/identity/ApiTokensView.tsx";
 import { ProjectAppShell } from "./components/shell/ProjectAppShell.tsx";
+import {
+  buildAllDocumentsHash,
+  buildSpacesListHash,
+  parseProjectHash,
+  type ParsedProjectRoute,
+  type SpaceWorkspaceTab,
+} from "./utils/projectRoutes.ts";
 import { CreateProjectModal } from "./components/hub/CreateProjectModal.tsx";
 import { LoginPage } from "./components/auth/LoginPage.tsx";
 import { ForcePasswordChange } from "./components/auth/ForcePasswordChange.tsx";
@@ -246,9 +253,11 @@ const AppRoot: React.FC = () => {
   const [initialSearchTerm, setInitialSearchTerm] = useState("");
   const [initialCreateModalOpen, setInitialCreateModalOpen] = useState(false);
   const [initialSpaceId, setInitialSpaceId] = useState<string | null>(null);
-  const [initialSpaceTab, setInitialSpaceTab] = useState<
-    "overview" | "structure" | "permissions" | "settings"
-  >("overview");
+  const [initialSpaceTab, setInitialSpaceTab] =
+    useState<SpaceWorkspaceTab>("workspace");
+  const [parsedRoute, setParsedRoute] = useState<ParsedProjectRoute>(() =>
+    parseProjectHash(window.location.hash),
+  );
   const [shellCreateModalOpen, setShellCreateModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [settledProjectOrg, setSettledProjectOrg] = useState<string | null>(
@@ -352,6 +361,42 @@ const AppRoot: React.FC = () => {
     },
     [],
   );
+  const applyParsedHash = useCallback(
+    (rawHashValue: string) => {
+      const cleanHash = rawHashValue.replace(/^#\/?/, "");
+      const [path = "", queryString = ""] = cleanHash.split("?");
+      const searchParams = new URLSearchParams(queryString);
+      setIsUiShowcaseRoute(path === "ui-showcase");
+
+      setInitialSwitcherOpen(searchParams.get("switcher") === "open");
+      setInitialCreateModalOpen(searchParams.get("create") === "open");
+      setInitialSearchTerm(searchParams.get("search") || "");
+
+      const parsed = parseProjectHash(rawHashValue);
+      setParsedRoute(parsed);
+      setInitialSpaceId(parsed.spaceId);
+      setInitialSpaceTab(parsed.spaceTab);
+
+      if (parsed.scope === "org") {
+        setActiveScope("org");
+        setActiveOrgNav(organizationNav(path, searchParams.get("orgNav")));
+      } else {
+        setActiveScope("project");
+        if (parsed.projectKey) {
+          const match = shellProjects.find(
+            (project) =>
+              project.id === parsed.projectKey ||
+              project.name.toLowerCase() === parsed.projectKey!.toLowerCase(),
+          );
+          if (match) setCurrentProject(match);
+          else if (!demo) setCurrentProject(EMPTY_PROJECT);
+        }
+        setActiveProjectRoute(parsed.route);
+      }
+    },
+    [shellProjects, demo],
+  );
+
   // Synchronize with URL hash for reproducible testing & navigation.
   useEffect(() => {
     const parseHash = (event?: HashChangeEvent) => {
@@ -394,57 +439,16 @@ const AppRoot: React.FC = () => {
           "",
         );
       }
-      const rawHash = window.location.hash.replace(/^#\/?/, "");
-      const [path, queryString] = rawHash.split("?");
-      const searchParams = new URLSearchParams(queryString || "");
-      setIsUiShowcaseRoute(path === "ui-showcase");
-
-      setInitialSwitcherOpen(searchParams.get("switcher") === "open");
-      setInitialCreateModalOpen(searchParams.get("create") === "open");
-      setInitialSearchTerm(searchParams.get("search") || "");
-      setInitialSpaceId(searchParams.get("spaceId"));
-      const tabParam = searchParams.get("tab");
-      if (
-        tabParam === "overview" ||
-        tabParam === "structure" ||
-        tabParam === "permissions" ||
-        tabParam === "settings"
-      ) {
-        setInitialSpaceTab(tabParam);
-      } else {
-        setInitialSpaceTab("overview");
-      }
-      if (!path || path.startsWith("org") || path === "login") {
-        setActiveScope("org");
-        setActiveOrgNav(organizationNav(path, searchParams.get("orgNav")));
-        if (event) setOrgDrawerOpen(false);
-      } else if (path.startsWith("project")) {
-        setActiveScope("project");
-        const parts = path.split("/");
-        if (parts[1]) {
-          const routeName = (() => {
-            try {
-              return decodeURIComponent(parts[1]);
-            } catch {
-              return parts[1];
-            }
-          })();
-          const match = shellProjects.find(
-            (project) =>
-              project.name.toLowerCase() === routeName.toLowerCase() ||
-              project.id === parts[1],
-          );
-          if (match) setCurrentProject(match);
-          else if (!demo) setCurrentProject(EMPTY_PROJECT);
-        }
-        if (parts[2]) setActiveProjectRoute(parts[2]);
+      applyParsedHash(window.location.hash);
+      if (event && parseProjectHash(window.location.hash).scope === "org") {
+        setOrgDrawerOpen(false);
       }
     };
 
     parseHash();
     window.addEventListener("hashchange", parseHash);
     return () => window.removeEventListener("hashchange", parseHash);
-  }, [shellProjects, demo]);
+  }, [applyParsedHash]);
 
   // Load the current session Organization's projects. Demo uses its fixture
   // service and keeps the fixture Organization list.
@@ -504,7 +508,7 @@ const AppRoot: React.FC = () => {
       setCurrentProject(confirmed);
       setActiveScope("project");
       setActiveProjectRoute("overview");
-      window.location.hash = `/project/${confirmed.name.toLowerCase()}/overview`;
+      window.location.hash = `/projects/${encodeURIComponent(confirmed.id)}/overview${demo ? "?demo=fixture" : ""}`;
     } catch (err) {
       if (seq !== enterProjectSeqRef.current) return;
       setEnterError(viewErrorFrom(err));
@@ -530,15 +534,19 @@ const AppRoot: React.FC = () => {
   const handleNavigateToHub = () => navigateOrganization("projects");
 
   const handleSelectProject = (project: Project) => {
-    window.location.hash = `/project/${project.name.toLowerCase()}/${activeProjectRoute}`;
+    window.location.hash = `/projects/${encodeURIComponent(project.id)}/${activeProjectRoute}${demo ? "?demo=fixture" : ""}`;
   };
 
   const handleSelectProjectRoute = (routeId: string) => {
-    if (routeId === "search") {
-      window.location.hash = `/project/${currentProject.id}/search${demo ? "?demo=fixture" : ""}`;
+    if (routeId === "documents") {
+      window.location.hash = buildAllDocumentsHash(currentProject.id, demo);
       return;
     }
-    window.location.hash = `/project/${currentProject.name.toLowerCase()}/${routeId}`;
+    if (routeId === "spaces") {
+      window.location.hash = buildSpacesListHash(currentProject.id, { demo });
+      return;
+    }
+    window.location.hash = `/projects/${encodeURIComponent(currentProject.id)}/${routeId}${demo ? "?demo=fixture" : ""}`;
   };
 
   const handleSelectOrg = async (org: Organization) => {
@@ -724,11 +732,13 @@ const AppRoot: React.FC = () => {
         projects={orgFilteredShell}
         user={auth.user}
         activeRoute={activeProjectRoute}
+        parsedRoute={parsedRoute}
         initialSwitcherOpen={initialSwitcherOpen}
         initialCreateOpen={initialCreateModalOpen}
         initialSpaceId={initialSpaceId}
         initialSpaceTab={initialSpaceTab}
         registerSpaceSettingsLeave={registerSpaceSettingsLeave}
+        onSyncRouteFromHash={() => applyParsedHash(window.location.hash)}
         onSelectRoute={handleSelectProjectRoute}
         onSelectProject={handleSelectProject}
         onNavigateToHub={handleNavigateToHub}

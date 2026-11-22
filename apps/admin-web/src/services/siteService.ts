@@ -171,7 +171,7 @@ export interface SiteService {
     buildId: string,
   ): Promise<Tagged<PublicationBuildContent>>;
   spaces(projectId: string): Promise<Schemas["Space"][]>;
-  collections(spaceId: string): Promise<Schemas["Collection"][]>;
+  spaceTree(spaceId: string): Promise<Schemas["SpaceTreeResponse"]>;
 }
 
 export function siteError(status: number): Error & { status: number } {
@@ -519,10 +519,11 @@ export class HttpSiteService implements SiteService {
       `/projects/${encodeURIComponent(id)}/spaces`,
     );
   }
-  collections(id: string) {
-    return this.list<Schemas["Collection"]>(
-      `/spaces/${encodeURIComponent(id)}/collections`,
+  async spaceTree(id: string) {
+    const res = await this.request<Schemas["SpaceTreeResponse"]>(
+      `/spaces/${encodeURIComponent(id)}/tree`,
     );
+    return res.value;
   }
 }
 

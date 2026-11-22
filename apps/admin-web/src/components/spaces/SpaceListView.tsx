@@ -35,11 +35,12 @@ interface SpaceListViewProps {
   currentProject: Project;
   onSelectSpace: (
     spaceId: string,
-    initialTab?: "overview" | "structure" | "permissions" | "settings",
+    initialTab?: "workspace" | "overview" | "permissions" | "settings",
   ) => void;
   spaceService?: SpaceService;
   /** ?demo=fixture keeps the T004 offline journey; default is real Core. */
   demo?: boolean;
+  autoOpenCreate?: boolean;
 }
 
 export const SpaceListView: React.FC<SpaceListViewProps> = ({
@@ -47,6 +48,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   onSelectSpace,
   spaceService: injectedService,
   demo = false,
+  autoOpenCreate = false,
 }) => {
   const demoMode = demo;
   const baseService = useMemo(
@@ -68,18 +70,18 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
     totalSpaces: number;
     activeSpaces: number;
     archivedSpaces: number;
-    totalCollections: number;
+    totalFolders: number;
     totalDocs: number;
     docsAvailable: boolean;
-    collectionsAvailable: boolean;
+    foldersAvailable: boolean;
   }>({
     totalSpaces: 0,
     activeSpaces: 0,
     archivedSpaces: 0,
-    totalCollections: 0,
+    totalFolders: 0,
     totalDocs: 0,
     docsAvailable: true,
-    collectionsAvailable: true,
+    foldersAvailable: true,
   });
 
   // 筛选与排序状态
@@ -126,7 +128,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
       setSummary({
         ...res.summary,
         docsAvailable: res.summary.docsAvailable ?? true,
-        collectionsAvailable: res.summary.collectionsAvailable ?? true,
+        foldersAvailable: res.summary.foldersAvailable ?? true,
       });
       if (
         res.spaces.length > 0 &&
@@ -156,6 +158,12 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
   const canCreate =
     currentProject.status === "active" &&
     (!contractMode || currentProject.role === "administrator");
+
+  useEffect(() => {
+    if (autoOpenCreate && canCreate) {
+      setCreateModalOpen(true);
+    }
+  }, [autoOpenCreate, canCreate]);
   const metadataSupported = !contractMode
     ? true
     : spaces.length
@@ -189,7 +197,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
         <PageShell>
           <PageHeader
             title="知识空间"
-            description="管理项目内的知识空间、集合结构与内容默认值。"
+            description="管理项目内的全部知识空间、单父级目录树与默认内容规则。"
             actions={
               canCreate && (
                 <Button
@@ -216,16 +224,16 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Icon
-                    name="collections"
+                    name="folder"
                     size={16}
                     className="text-muted-foreground"
                   />
                   <span className="font-semibold text-foreground">
-                    {summary.collectionsAvailable === false
+                    {summary.foldersAvailable === false
                       ? "未提供"
-                      : summary.totalCollections}
+                      : summary.totalFolders}
                   </span>{" "}
-                  个集合
+                  个文件夹
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Icon
@@ -437,7 +445,7 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                     <TableRow className="border-b border-border text-xs font-medium">
                       <TableHead className="py-2.5 px-4">空间名称</TableHead>
                       <TableHead className="py-2.5 px-4">文档规模</TableHead>
-                      <TableHead className="py-2.5 px-4">集合数</TableHead>
+                      <TableHead className="py-2.5 px-4">文件夹数</TableHead>
                       <TableHead className="py-2.5 px-4">默认语言</TableHead>
                       <TableHead className="py-2.5 px-4">默认受众</TableHead>
                       <TableHead className="py-2.5 px-4">负责人</TableHead>
@@ -522,11 +530,11 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                               : `${s.docCount} 篇`}
                           </TableCell>
 
-                          {/* 集合数 */}
+                          {/* 文件夹数 */}
                           <TableCell className="py-3.5 px-4 text-muted-foreground">
-                            {s.collectionCount === undefined
+                            {s.folderCount === undefined
                               ? "未提供"
-                              : `${s.collectionCount} 个集合`}
+                              : `${s.folderCount} 个文件夹`}
                           </TableCell>
 
                           {/* 默认语言 */}
@@ -591,11 +599,11 @@ export const SpaceListView: React.FC<SpaceListViewProps> = ({
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  onSelectSpace(s.id, "overview");
+                                  onSelectSpace(s.id, "workspace");
                                 }}
                                 className="min-h-8"
                               >
-                                打开空间
+                                打开工作区
                                 <Icon name="arrow_forward" size={12} />
                               </Button>
                               <Button
@@ -697,7 +705,7 @@ function SpaceInspectorContent({
   space: SpaceItem;
   onSelectSpace: (
     spaceId: string,
-    initialTab?: "overview" | "structure" | "permissions" | "settings",
+    initialTab?: "workspace" | "overview" | "permissions" | "settings",
   ) => void;
 }) {
   return (
@@ -746,11 +754,11 @@ function SpaceInspectorContent({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">集合体系</span>
+              <span className="text-muted-foreground">目录结构</span>
               <span className="font-semibold text-foreground">
-                {space.collectionCount === undefined
+                {space.folderCount === undefined
                   ? "未提供"
-                  : `${space.collectionCount} 个集合 (无ACL控制)`}
+                  : `${space.folderCount} 个文件夹 (单父级空间树)`}
               </span>
             </div>
             <div className="flex items-center justify-between">
@@ -761,10 +769,6 @@ function SpaceInspectorContent({
                   : space.defaultAudience.charAt(0).toUpperCase() +
                     space.defaultAudience.slice(1)}
               </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">主集合约束</span>
-              <span className="text-foreground">每文档最多 1 个主集合</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">负责人</span>
@@ -833,11 +837,11 @@ function SpaceInspectorContent({
         <Button
           size="sm"
           type="button"
-          onClick={() => onSelectSpace(space.id, "structure")}
+          onClick={() => onSelectSpace(space.id, "workspace")}
           className="w-full"
         >
           <Icon name="folder_open" size={14} />
-          进入空间目录
+          进入文档工作区
         </Button>
         <Button
           variant="outline"
@@ -863,7 +867,7 @@ function SpaceInspectorDrawer({
   space: SpaceItem;
   onSelectSpace: (
     spaceId: string,
-    initialTab?: "overview" | "structure" | "permissions" | "settings",
+    initialTab?: "workspace" | "overview" | "permissions" | "settings",
   ) => void;
   onClose: () => void;
 }) {

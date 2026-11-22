@@ -41,7 +41,9 @@ const doc = (input: {
   documentId: input.documentId,
   projectId: "project-airplm",
   spaceId: input.spaceId ?? "space-1",
-  membership: { collectionIds: [], primaryCollectionId: null },
+  parentNodeId: null,
+  position: 1,
+  ancestorPath: [],
   variants: [
     {
       locale: input.locale ?? "zh-CN",

@@ -160,21 +160,52 @@ const space = {
   lifecycle: "active",
   authorization: AUTH,
 };
-const collection = {
-  collectionId: "col-1",
-  spaceId: "space-1",
-  projectId: "project-airplm",
-  parentId: null,
-  name: "Primary",
+const folderNode = {
+  nodeId: "folder-1",
+  kind: "folder",
+  parentNodeId: null,
   position: 1,
-  authorization: AUTH,
+  etag: '"node-folder-1"',
+  name: "Primary",
+  slug: "primary",
+  documentId: null,
+  ownerUserId: null,
+  displayTitle: "Primary",
+  missingRequestedLocale: false,
+  editorialState: null,
+  variants: [],
+};
+const docNode = {
+  nodeId: "doc-1",
+  kind: "document",
+  parentNodeId: "folder-1",
+  position: 1,
+  etag: '"node-doc-1"',
+  name: null,
+  slug: "real-doc",
+  documentId: "doc-1",
+  ownerUserId: "user-admin",
+  displayTitle: "Real document",
+  missingRequestedLocale: false,
+  editorialState: "draft",
+  variants: [
+    {
+      locale: "zh-CN",
+      title: "Real document",
+      editorialState: "draft",
+      approvedRevision: null,
+      reviewRevision: null,
+    },
+  ],
 };
 const document = {
   documentId: "doc-1",
   projectId: "project-airplm",
   spaceId: "space-1",
   ownerUserId: "user-admin",
-  membership: { collectionIds: ["col-1"], primaryCollectionId: "col-1" },
+  parentNodeId: "folder-1",
+  position: 1,
+  ancestorPath: [{ nodeId: "folder-1", kind: "folder", title: "Primary" }],
   variants: [
     {
       locale: "zh-CN",
@@ -195,8 +226,16 @@ test("S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409", 
       return json({ items: [space], nextCursor: null });
     if (url.pathname === "/api/v1/projects/project-airplm/documents")
       return json({ items: [document], nextCursor: null });
-    if (url.pathname === "/api/v1/spaces/space-1/collections")
-      return json({ items: [collection], nextCursor: null });
+    if (url.pathname === "/api/v1/spaces/space-1/tree")
+      return json({
+        spaceId: "space-1",
+        projectId: "project-airplm",
+        defaultLocale: "zh-CN",
+        requestedLocale: null,
+        nodes: [folderNode, docNode],
+        summary: { totalNodes: 2, folderCount: 1, documentCount: 1 },
+        authorization: AUTH,
+      });
     if (url.pathname === "/api/v1/spaces/space-1/documents")
       return json({ items: [document], nextCursor: null });
     if (url.pathname === "/api/v1/spaces/space-1" && call.method === "GET")
@@ -275,10 +314,10 @@ test("S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409", 
     const listed = await service.listSpaces("project-airplm");
     assert.equal(listed.spaces.length, 1);
     assert.equal(listed.summary.totalDocs, 1);
-    assert.equal(listed.summary.totalCollections, 1);
+    assert.equal(listed.summary.totalFolders, 1);
     assert.equal(listed.spaces[0].description, undefined);
     assert.equal(listed.spaces[0].docCount, 1);
-    assert.equal(listed.spaces[0].collectionCount, 1);
+    assert.equal(listed.spaces[0].folderCount, 1);
 
     const tagged = await service.getSpace("space-1");
     assert.equal(tagged?.etag, '"space-etag-1"');
@@ -314,15 +353,16 @@ test("S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409", 
 
     const docs = await service.getSpaceDocuments("space-1");
     assert.equal(docs.length, 1);
-    assert.equal(docs[0].collections[0].isPrimary, true);
+    assert.equal(docs[0].parentNodeId, "folder-1");
+    assert.equal(docs[0].ancestorPath[0].title, "Primary");
     // No contract timestamp/owner display calibers.
     assert.equal(docs[0].lastUpdated, "");
     assert.equal(docs[0].ownerTeam, "");
 
     const stats = await service.getSpaceStats("space-1");
     assert.equal(stats.totalDocs, 1);
-    assert.equal(stats.collectionCount, 1);
-    assert.equal(stats.maxDepth, 1);
+    assert.equal(stats.folderCount, 1);
+    assert.equal(stats.maxDepth, 2);
   } finally {
     stub.restore();
   }
@@ -347,14 +387,14 @@ test("S2 HttpSpaceService: honest list/summary, If-Match 412 and archived 409", 
 
   const frozen = stubFetch((call) => {
     const url = new URL(call.url, "http://x");
-    if (url.pathname === "/api/v1/spaces/space-1/collections")
+    if (url.pathname === "/api/v1/spaces/space-1/folders")
       return problem(409, "ARCHIVED");
     return undefined;
   });
   try {
     const service = new HttpSpaceService();
     await assert.rejects(
-      () => service.createCollection("space-1", { name: "Blocked" }),
+      () => service.createSpaceFolder("space-1", { name: "Blocked" }),
       (err) =>
         (err as { status?: number }).status === 409 &&
         /归档/.test((err as Error).message),

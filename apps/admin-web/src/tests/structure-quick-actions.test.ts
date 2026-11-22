@@ -20,13 +20,17 @@ const doc = (overrides: Partial<DocumentItem> = {}): DocumentItem => ({
   projectId: "project-airplm",
   spaceId: "space-user-guide",
   spaceName: "用户指南",
+  parentNodeId: "folder-admin-guide",
+  position: 1,
+  ancestorPath: [
+    { nodeId: "folder-admin-guide", kind: "folder", title: "管理员指南" },
+  ],
   title: "用户与角色权限配置指南",
   summary: "",
   editorialState: "draft",
   revisionText: "基于修订 #17",
   approvedRevision: 17,
   reviewRevision: null,
-  collections: [{ id: "col-admin-guide", name: "管理员指南", isPrimary: true }],
   variants: [],
   locales: ["zh-CN"],
   applicableVersions: [],
@@ -41,45 +45,45 @@ const doc = (overrides: Partial<DocumentItem> = {}): DocumentItem => ({
   ...overrides,
 });
 
-test("P2-T018: fixture navigation keeps the working caliber and appends demo=editor with the Active Context membership", () => {
+test("P2-T018: fixture navigation builds canonical space doc hash and keeps demo=editor", () => {
   assert.equal(
     buildEditorHash({
       projectId: "project-airplm",
+      spaceId: "space-user-guide",
       documentId: "doc-1",
       locale: "zh-CN",
-      context: "col-admin-guide",
       demo: true,
     }),
-    "/project/project-airplm/documents?documentId=doc-1&locale=zh-CN&demo=editor&context=col-admin-guide",
+    "/projects/project-airplm/spaces/space-user-guide/docs/doc-1?locale=zh-CN&demo=editor",
   );
 });
 
 test("P2-T018: real-mode navigation is never polluted with demo=editor", () => {
   const hash = buildEditorHash({
     projectId: "project-airplm",
+    spaceId: "space-user-guide",
     documentId: "doc-core-18",
     locale: "zh-CN",
-    context: "col-guide",
     demo: false,
   });
   assert.equal(
     hash,
-    "/project/project-airplm/documents?documentId=doc-core-18&locale=zh-CN&context=col-guide",
+    "/projects/project-airplm/spaces/space-user-guide/docs/doc-core-18?locale=zh-CN",
   );
   assert.equal(hash.includes("demo"), false);
 });
 
-test("P2-T018: read-only preview navigation requests mode=preview and keeps the membership context", () => {
+test("P2-T018: read-only preview navigation requests mode=preview cleanly", () => {
   assert.equal(
     buildEditorHash({
       projectId: "project-airplm",
+      spaceId: "space-user-guide",
       documentId: "doc-1",
       locale: "zh-CN",
-      context: "col-admin-guide",
       demo: true,
       preview: true,
     }),
-    "/project/project-airplm/documents?documentId=doc-1&locale=zh-CN&demo=editor&mode=preview&context=col-admin-guide",
+    "/projects/project-airplm/spaces/space-user-guide/docs/doc-1?locale=zh-CN&demo=editor&mode=preview",
   );
   assert.equal(
     buildEditorHash({
@@ -89,7 +93,7 @@ test("P2-T018: read-only preview navigation requests mode=preview and keeps the 
       demo: false,
       preview: true,
     }),
-    "/project/p/documents?documentId=d&locale=en-US&mode=preview",
+    "/projects/p/documents/d?locale=en-US&mode=preview",
   );
 });
 
@@ -97,15 +101,15 @@ test("P2-T018: navigation encodes identities and falls back to the default local
   assert.equal(
     buildEditorHash({
       projectId: "project-x",
+      spaceId: "space-1",
       documentId: "doc 1&2",
       locale: "",
     }),
-    "/project/project-x/documents?documentId=doc%201%262&locale=zh-CN",
+    "/projects/project-x/spaces/space-1/docs/doc%201%262?locale=zh-CN",
   );
-  // No membership click (Space root document) → no context param at all.
   assert.equal(
     buildEditorHash({ projectId: "p", documentId: "d", locale: "zh-CN" }),
-    "/project/p/documents?documentId=d&locale=zh-CN",
+    "/projects/p/documents/d?locale=zh-CN",
   );
 });
 

@@ -3,9 +3,9 @@ import type { Tagged } from "../../services/editorService.ts";
 import {
   HttpSiteService,
   type Site,
-  type SiteService,
   type SiteNavigationNode,
   type SiteNavigationResolution,
+  type SiteService,
 } from "../../services/siteService.ts";
 import { DEFAULT_API_BASE_URL, NO_HEADERS } from "../../services/http";
 import { viewErrorFrom } from "../common/listStates.ts";
@@ -18,11 +18,15 @@ import {
 } from "../patterns/index.ts";
 import { SelectControl } from "../patterns/SelectControl.tsx";
 import {
+  flattenSpaceTreeOptions,
+  type SpaceSubtreeOption,
+} from "./siteSources.ts";
+import {
   HOME_ROUTE,
   MAX_NAVIGATION_DEPTH,
   STATE_LABELS,
   UNUSABLE_LABELS,
-  collectionScopes,
+  subtreeScopes,
   conflictsByNode,
   convertToManual,
   countNodes,
@@ -33,7 +37,7 @@ import {
   insertNode,
   kindLabel,
   lostByNode,
-  makeCollection,
+  makeSubtree,
   makeGroup,
   makePage,
   moveNode,
@@ -41,10 +45,11 @@ import {
   nodesEqual,
   paletteDocuments,
   removeNode,
-  resolveCollectionScopeLabel,
+  resolveSubtreeScopeLabel,
   slugify,
   treeDepth,
   updateNode,
+  type ResolvedNavigationNode,
 } from "./siteNavigation.ts";
 
 function PublishBadge({
@@ -81,10 +86,9 @@ function PublishBadge({
   );
 }
 
-/** Draft navigation builder (P3-T003): manual nodes and dynamic Collection
+/** Draft navigation builder (P3-T003): manual nodes and dynamic subtree
  * references whose children are generated read-only. Saving only writes the
- * Site navigation draft; it never mutates Spaces, Collections or the current
- * Publication. */
+ * Site navigation draft; it never mutates Spaces or the current Publication. */
 export function SiteNavigationTab({
   projectId,
   site,
@@ -108,8 +112,8 @@ export function SiteNavigationTab({
   );
   const [selected, setSelected] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const [collections, setCollections] = useState<
-    Record<string, { id: string; name: string; slug?: string }[]>
+  const [treeNodesBySpace, setTreeNodesBySpace] = useState<
+    Record<string, SpaceSubtreeOption[]>
   >({});
   const [spaces, setSpaces] = useState<{ id: string; name: string }[]>([]);
   const seq = useRef(0);
@@ -128,7 +132,8 @@ export function SiteNavigationTab({
       );
       const perSpace = await Promise.all(
         [...needed].map(
-          async (id) => [id, await client.collections(id)] as const,
+          async (id) =>
+            [id, await client.spaceTree(id).catch(() => null)] as const,
         ),
       );
       if (n !== seq.current) return;
@@ -137,15 +142,11 @@ export function SiteNavigationTab({
       setEtag(tree.etag);
       setResolution(preview.value);
       setSpaces(spaceList.map((s) => ({ id: s.spaceId, name: s.name })));
-      setCollections(
+      setTreeNodesBySpace(
         Object.fromEntries(
-          perSpace.map(([id, list]) => [
+          perSpace.map(([id, spaceTree]) => [
             id,
-            list.map((c) => ({
-              id: c.collectionId,
-              name: c.name,
-              slug: c.slug,
-            })),
+            spaceTree ? flattenSpaceTreeOptions(spaceTree.nodes) : [],
           ]),
         ),
       );
@@ -168,8 +169,8 @@ export function SiteNavigationTab({
   const lost = useMemo(() => lostByNode(resolution), [resolution]);
   const palette = useMemo(() => paletteDocuments(resolution), [resolution]);
   const scopes = useMemo(
-    () => collectionScopes(resolution, collections),
-    [resolution, collections],
+    () => subtreeScopes(resolution, treeNodesBySpace),
+    [resolution, treeNodesBySpace],
   );
   const dirty = !nodesEqual(nodes, saved);
   const issues = useMemo(() => draftIssues(nodes), [nodes]);
@@ -198,32 +199,32 @@ export function SiteNavigationTab({
       );
     });
   };
-  const addCollection = (spaceId: string, collectionId: string) => {
+  const addSubtree = (spaceId: string, rootNodeId: string) => {
     const scope = scopes.find(
-      (s) => s.spaceId === spaceId && s.collectionId === collectionId,
+      (s) => s.spaceId === spaceId && s.rootNodeId === rootNodeId,
     );
     if (!scope) return;
     setNodes((list) =>
       insertNode(
         list,
         null,
-        makeCollection(
+        makeSubtree(
           nextId(),
           scope.label,
           nextNavigationRoute(
-            scope.slug ?? `collection-${countNodes(list) + 1}`,
+            scope.slug ?? `subtree-${countNodes(list) + 1}`,
             list,
             resolved.values(),
           ),
           spaceId,
-          collectionId,
+          rootNodeId,
         ),
       ),
     );
   };
   const convert = (nodeId: string) => {
     const node = findNode(nodes, nodeId);
-    if (!node || node.kind !== "collection") return;
+    if (!node || node.kind !== "subtree") return;
     setNodes((list) =>
       updateNode(list, nodeId, (current) =>
         convertToManual(current, resolved.get(nodeId), nextId),
@@ -292,7 +293,7 @@ export function SiteNavigationTab({
     flattenNodes(nodes)
       .filter(
         ({ node }) =>
-          node.kind !== "collection" && (node.children?.length ?? 0) > 0,
+          node.kind !== "subtree" && (node.children?.length ?? 0) > 0,
       )
       .map(({ node }) => node.nodeId),
   );
@@ -303,6 +304,55 @@ export function SiteNavigationTab({
   const selectedResolved = selected ? resolved.get(selected) : undefined;
   const generatedChildSelected =
     selectedNode === null && selected ? (resolved.get(selected) ?? null) : null;
+
+  const renderResolvedChildren = (
+    items: ResolvedNavigationNode[],
+    level: number,
+  ): React.ReactNode =>
+    items.map((child) => (
+      <li
+        key={child.nodeId}
+        role="treeitem"
+        aria-level={level}
+        aria-selected={selected === child.nodeId}
+      >
+        <div
+          className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 ${
+            selected === child.nodeId ? "bg-accent" : ""
+          }`}
+          style={{ paddingLeft: `${(level - 1) * 18 + 8}px` }}
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="flex-1 justify-start px-0 text-left text-muted-foreground"
+            onClick={() => setSelected(child.nodeId)}
+            aria-current={selected === child.nodeId ? "true" : undefined}
+          >
+            <ConsoleIcon
+              name={child.documentId ? "description" : "folder"}
+              size={13}
+            />
+            {child.label}
+            <code className="ml-2 text-xs text-muted-foreground">
+              {child.route}
+            </code>
+          </Button>
+          <StatusBadge tone="neutral">只读生成</StatusBadge>
+          <PublishBadge
+            publishable={child.publishable}
+            fallback={child.fallback}
+            reason={child.unusableReason ?? null}
+          />
+        </div>
+        {child.children && child.children.length > 0 && (
+          <ul role="group">
+            {renderResolvedChildren(child.children, level + 1)}
+          </ul>
+        )}
+      </li>
+    ));
   return (
     <div className="space-y-5">
       {message && (
@@ -355,7 +405,7 @@ export function SiteNavigationTab({
             </span>
           </>
         }
-        description="导航属于站点草稿：只影响读者访问路径的规划，不修改知识空间、集合或文档，保存不改变当前 Publication。集合引用的子节点在解析时只读生成，如需自定义请先转换为手动导航。"
+        description="导航属于站点草稿：只影响读者访问路径的规划，不修改知识空间树或文档本身，保存不改变当前 Publication。子树引用的子节点在解析时只读生成，如需自定义请先转换为手动导航。"
         actions={
           <>
             <Button
@@ -391,19 +441,20 @@ export function SiteNavigationTab({
             </div>
             <div className="w-52">
               <SelectControl
-                aria-label="选择要引用的集合"
-                placeholder="＋ 集合引用 选择集合…"
+                aria-label="选择要引用的目录子树"
+                placeholder="＋ 子树引用 选择子树…"
                 size="sm"
                 disabled={busy || scopes.length === 0}
                 value=""
                 onChange={(val) => {
-                  const [spaceId, collectionId] = val.split(":");
-                  if (spaceId && collectionId)
-                    addCollection(spaceId, collectionId);
+                  const sep = val.indexOf(":");
+                  if (sep > 0) {
+                    addSubtree(val.slice(0, sep), val.slice(sep + 1));
+                  }
                 }}
                 options={scopes.map((s) => ({
-                  value: `${s.spaceId}:${s.collectionId}`,
-                  label: s.label,
+                  value: `${s.spaceId}:${s.rootNodeId}`,
+                  label: s.optionLabel,
                 }))}
               />
             </div>
@@ -453,7 +504,7 @@ export function SiteNavigationTab({
               )}
               {resolution.available.map((entry) => (
                 <li
-                  key={`${entry.kind}:${entry.spaceId}:${entry.collectionId}`}
+                  key={`${entry.kind}:${entry.spaceId}:${entry.rootNodeId ?? "root"}`}
                 >
                   <span className="text-xs font-medium text-secondary-foreground">
                     {entry.label}
@@ -504,14 +555,14 @@ export function SiteNavigationTab({
                   aria-selected={false}
                   className="px-3 py-6 text-center text-sm text-muted-foreground"
                 >
-                  导航为空。从可用内容添加文档链接或集合引用开始。
+                  导航为空。从可用内容添加文档链接或子树引用开始。
                 </li>
               )}
               {flat.map(({ node, depth }) => {
                 const r = resolved.get(node.nodeId);
                 const nodeConflicts = conflicts.get(node.nodeId);
                 const nodeLost = lost.get(node.nodeId);
-                const isDynamic = node.kind === "collection";
+                const isDynamic = node.kind === "subtree";
                 const children = r?.children ?? [];
                 const hasAuthoredChildren = authoredParents.has(node.nodeId);
                 return (
@@ -568,7 +619,7 @@ export function SiteNavigationTab({
                       </Button>
                       {isDynamic && (
                         <StatusBadge tone="accent">
-                          按集合动态解析 {r?.generatedCount ?? 0} 篇 · 可发布{" "}
+                          按子树动态解析 {r?.generatedCount ?? 0} 篇 · 可发布{" "}
                           {r?.publishableCount ?? 0}
                         </StatusBadge>
                       )}
@@ -632,44 +683,7 @@ export function SiteNavigationTab({
                     </div>
                     {isDynamic && !collapsed.has(node.nodeId) && (
                       <ul role="group">
-                        {children.map((child) => (
-                          <li
-                            key={child.nodeId}
-                            role="treeitem"
-                            aria-level={depth + 1}
-                            aria-selected={selected === child.nodeId}
-                          >
-                            <div
-                              className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 ${
-                                selected === child.nodeId ? "bg-accent" : ""
-                              }`}
-                              style={{ paddingLeft: `${depth * 18 + 26}px` }}
-                            >
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                className="flex-1 justify-start px-0 text-left text-muted-foreground"
-                                onClick={() => setSelected(child.nodeId)}
-                                aria-current={
-                                  selected === child.nodeId ? "true" : undefined
-                                }
-                              >
-                                <ConsoleIcon name="description" size={13} />
-                                {child.label}
-                                <code className="ml-2 text-xs text-muted-foreground">
-                                  {child.route}
-                                </code>
-                              </Button>
-                              <StatusBadge tone="neutral">只读生成</StatusBadge>
-                              <PublishBadge
-                                publishable={child.publishable}
-                                fallback={child.fallback}
-                                reason={child.unusableReason ?? null}
-                              />
-                            </div>
-                          </li>
-                        ))}
+                        {renderResolvedChildren(children, depth + 1)}
                         {(nodeLost || r?.state !== "ok") &&
                           children.length === 0 && (
                             <li
@@ -707,7 +721,7 @@ export function SiteNavigationTab({
                 return (
                   <div className="mt-2 space-y-3 text-xs text-secondary-foreground">
                     <p className="rounded-lg border border-warning-border bg-warning-surface p-2 text-warning-surface-foreground">
-                      当前节点由集合引用动态生成，不可直接修改标题、路由或排序；如需自定义，请转换上级集合引用为手动导航。
+                      当前节点由子树引用动态生成，不可直接修改标题、路由或排序；如需自定义，请转换上级子树引用为手动导航。
                     </p>
                     <dl className="space-y-1.5">
                       <div>
@@ -776,10 +790,10 @@ export function SiteNavigationTab({
                 <p className="text-xs font-medium text-muted-foreground">
                   {kindLabel(selectedNode.kind)}
                 </p>
-                {selectedNode.kind === "collection" ? (
+                {selectedNode.kind === "subtree" ? (
                   <>
                     <p className="rounded-lg border border-warning-border bg-warning-surface p-2 text-xs text-warning-surface-foreground">
-                      当前节点由集合引用动态生成，不可在此直接修改标题、路由或子节点；转换为手动导航后即可自定义。
+                      当前节点由子树引用动态生成，不可在此直接修改标题、路由或子节点；转换为手动导航后即可自定义。
                     </p>
                     <Button
                       type="button"
@@ -875,13 +889,13 @@ export function SiteNavigationTab({
                       </div>
                     );
                   })()}
-                {selectedNode.kind === "collection" &&
+                {selectedNode.kind === "subtree" &&
                   (() => {
-                    const scopeLabel = resolveCollectionScopeLabel(
+                    const scopeLabel = resolveSubtreeScopeLabel(
                       selectedNode.spaceId,
-                      selectedNode.collectionId,
+                      selectedNode.rootNodeId,
                       resolution,
-                      collections,
+                      treeNodesBySpace,
                       spaces,
                     );
                     return (
@@ -891,7 +905,7 @@ export function SiteNavigationTab({
                             引用范围
                           </span>
                           <div className="break-words font-semibold text-foreground">
-                            {scopeLabel ?? "未解析集合来源"}
+                            {scopeLabel ?? "未解析子树来源"}
                           </div>
                         </div>
                         {resolved.get(selectedNode.nodeId) && (
@@ -947,12 +961,12 @@ export function SiteNavigationTab({
                         />
                       </div>
                     ) : null}
-                    {selectedNode.collectionId ? (
+                    {selectedNode.rootNodeId ? (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span>集合</span>
+                        <span>根节点</span>
                         <CopyableId
-                          value={selectedNode.collectionId}
-                          label="集合 ID"
+                          value={selectedNode.rootNodeId}
+                          label="子树根节点 ID"
                           truncate={{ head: 8, tail: 4 }}
                         />
                       </div>
@@ -973,7 +987,7 @@ function pruneCollapsed(
   collapsed: Set<string>,
 ): SiteNavigationNode[] {
   return nodes.map((node) =>
-    node.kind !== "collection" && node.children
+    node.kind !== "subtree" && node.children
       ? collapsed.has(node.nodeId)
         ? { ...node, children: [] }
         : { ...node, children: pruneCollapsed(node.children, collapsed) }

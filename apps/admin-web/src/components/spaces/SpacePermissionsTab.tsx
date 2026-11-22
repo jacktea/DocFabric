@@ -704,8 +704,8 @@ export const SpacePermissionsTab: React.FC<SpacePermissionsTabProps> = ({
           </p>
           <ul className="list-disc pl-4 space-y-0.5 text-muted-foreground">
             <li>
-              <strong>Collection 不形成 ACL：</strong>
-              集合纯用于组织文档目录，不参与任何角色判断或访问控制。
+              <strong>目录文件夹不形成独立 ACL：</strong>
+              空间内文件夹与目录树仅用于组织文档结构，不参与任何角色判断或访问控制。
             </li>
             <li>
               <strong>移除直接授权：</strong>

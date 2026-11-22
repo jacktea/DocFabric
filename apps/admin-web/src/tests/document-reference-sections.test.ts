@@ -30,7 +30,9 @@ function makeDoc(
     projectId: "proj-1",
     spaceId: "space-1",
     slug: documentId,
-    membership: { collectionIds: [], primaryCollectionId: null },
+    parentNodeId: null,
+    position: 1,
+    ancestorPath: [],
     authorization: {
       principalId: "user-1",
       organizationId: "org-1",
@@ -121,7 +123,10 @@ function mockService(options: {
     async getEditorial() {
       throw new Error("unused");
     },
-    async updateMembership() {
+    async createVariant() {
+      throw new Error("unused");
+    },
+    async duplicateDocument() {
       throw new Error("unused");
     },
     async getDocument() {

@@ -612,7 +612,9 @@ export class FixtureOnboardingService implements OnboardingService {
         documentId: "doc-1",
         projectId: "project-airplm",
         spaceId: "space-user-guide",
-        membership: { collectionIds: [], primaryCollectionId: null },
+        parentNodeId: null,
+        position: 1,
+        ancestorPath: [],
         variants: [
           {
             locale: "zh-CN",

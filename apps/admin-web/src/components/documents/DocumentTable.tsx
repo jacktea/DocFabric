@@ -105,27 +105,19 @@ export function DocumentTable({
         </div>
       ),
     },
-    { id: "space", header: "知识空间", cell: (doc) => doc.spaceName },
     {
-      id: "collections",
-      header: "集合归属",
-      cell: (doc) =>
-        doc.collections.length ? (
-          <div className="flex min-w-32 flex-wrap gap-1">
-            {doc.collections.map((collection) => (
-              <StatusBadge
-                key={collection.id}
-                tone={collection.isPrimary ? "warning" : "neutral"}
-                title={collection.isPrimary ? "主集合" : undefined}
-              >
-                {collection.isPrimary && <span aria-label="主集合">★</span>}
-                {collection.name}
-              </StatusBadge>
-            ))}
+      id: "location",
+      header: "空间 / 位置路径",
+      cell: (doc) => (
+        <div className="min-w-36 space-y-0.5">
+          <div className="font-medium text-foreground">{doc.spaceName}</div>
+          <div className="text-xs text-muted-foreground">
+            {doc.ancestorPath.length > 0
+              ? doc.ancestorPath.map((node) => node.title).join(" / ")
+              : "空间根目录"}
           </div>
-        ) : (
-          <span className="text-muted-foreground">Space 根节点</span>
-        ),
+        </div>
+      ),
     },
     { id: "locale", header: "语言", cell: (doc) => doc.locales.join(" · ") },
     {

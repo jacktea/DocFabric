@@ -19,12 +19,13 @@ export function projectSearchHitHref(
       projectId,
       documentId: hit.documentId,
       locale: hit.locale,
+      demo,
     });
-    return `#${route}${demo ? "&demo=fixture" : ""}`;
+    return `#${route}`;
   }
 
   const params = new URLSearchParams();
-  const projectPath = `#/project/${projectId}`;
+  const projectPath = `#/projects/${encodeURIComponent(projectId)}`;
   if (hit.kind === "faq" && hit.faqId) {
     params.set("faqId", hit.faqId);
     if (hit.locale && hit.locale !== "zh-CN") params.set("locale", hit.locale);
@@ -45,5 +46,5 @@ export function projectSearchHref(
 ) {
   const params = new URLSearchParams({ q: query });
   if (demo) params.set("demo", "fixture");
-  return `#/project/${projectId}/search?${params}`;
+  return `#/projects/${encodeURIComponent(projectId)}/search?${params}`;
 }

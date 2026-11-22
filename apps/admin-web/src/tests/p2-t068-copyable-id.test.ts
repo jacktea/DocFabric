@@ -100,11 +100,9 @@ test("P2-T068 denoising invariants: removes raw list/select IDs and manual 45-ch
   assert.match(permsSrc, /<Combobox\b/);
   assert.match(permsSrc, /<CopyableId\b/);
 
-  const structureSrc = readAdminSrc(
-    "components/spaces/SpaceContentStructureTab.tsx",
-  );
-  assert.doesNotMatch(structureSrc, /ID: \{selectedDoc\.id\}/);
-  assert.doesNotMatch(structureSrc, /ID: \{selectedCol\.id\}/);
+  const folderViewSrc = readAdminSrc("components/spaces/SpaceFolderView.tsx");
+  assert.doesNotMatch(folderViewSrc, /ID: \{folder\.nodeId\}/);
+  assert.doesNotMatch(folderViewSrc, /ID: \{space\.id\}/);
 
   const snippetSrc = readAdminSrc(
     "components/snippets/SnippetManagementView.tsx",

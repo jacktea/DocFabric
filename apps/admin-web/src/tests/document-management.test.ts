@@ -7,10 +7,9 @@ import {
 import type {
   CoreDocument,
   CoreSpaceIdentity,
-  CoreCollection,
 } from "../services/coreApiTypes.ts";
 
-test("Document Management: Single row per Document Identity (no duplication by locale or collection)", () => {
+test("Document Management: Single row per Document Identity (no duplication by locale)", () => {
   const mockSpaces: CoreSpaceIdentity[] = [
     {
       spaceId: "space-1",
@@ -27,33 +26,22 @@ test("Document Management: Single row per Document Identity (no duplication by l
     },
   ];
 
-  const mockCollections: CoreCollection[] = [
-    {
-      collectionId: "col-1",
-      spaceId: "space-1",
-      projectId: "proj-1",
-      parentId: null,
-      name: "快速指南",
-    },
-    {
-      collectionId: "col-2",
-      spaceId: "space-1",
-      projectId: "proj-1",
-      parentId: null,
-      name: "高级进阶",
-    },
-  ];
-
-  // 1 篇拥有 3 种语言变体、归属于 2 个 Collection 的文档
+  // 1 篇拥有 3 种语言变体、位于单父级路径的文档
   const coreDoc: CoreDocument = {
     documentId: "doc-1001",
     projectId: "proj-1",
     spaceId: "space-1",
     ownerUserId: "user-1",
-    membership: {
-      collectionIds: ["col-1", "col-2"],
-      primaryCollectionId: "col-1",
-    },
+    parentNodeId: "f_quick_guide",
+    position: 1,
+    ancestorPath: [
+      {
+        nodeId: "f_quick_guide",
+        kind: "folder",
+        title: "快速指南",
+        slug: "quick-guide",
+      },
+    ],
     variants: [
       {
         locale: "zh-CN",
@@ -92,22 +80,18 @@ test("Document Management: Single row per Document Identity (no duplication by l
     },
   };
 
-  const item = adaptCoreDocumentToItem(coreDoc, mockSpaces, mockCollections);
+  const item = adaptCoreDocumentToItem(coreDoc, mockSpaces);
 
-  // 不变量验证：单行一标识
+  // 不变量验证：单行一标识 + 单父级目录路径
   assert.equal(item.id, "doc-1001");
   assert.equal(item.spaceId, "space-1");
   assert.equal(item.spaceName, "用户空间");
-
-  // 多 Collection membership 聚合验证与 Primary 标识
-  assert.equal(item.collections.length, 2);
-  const primaryCol = item.collections.find((c) => c.isPrimary);
-  assert.ok(primaryCol, "Must have exactly one primary collection");
-  assert.equal(primaryCol?.id, "col-1");
-  assert.equal(primaryCol?.name, "快速指南");
-  const secondaryCol = item.collections.find((c) => !c.isPrimary);
-  assert.equal(secondaryCol?.id, "col-2");
-  assert.equal(secondaryCol?.name, "高级进阶");
+  assert.equal(item.parentNodeId, "f_quick_guide");
+  assert.equal(item.position, 1);
+  assert.deepEqual(
+    item.ancestorPath.map((a) => a.title),
+    ["快速指南"],
+  );
 
   // 多语言变体聚合验证 (同一行包含多 locale，不拆分行)
   assert.deepEqual(item.locales, ["zh-CN", "en-US", "ja-JP"]);
@@ -149,32 +133,33 @@ test("Document Management: Strict editorial states and 'published' prohibition",
   );
 });
 
-test("Document Management: Collection filter strictly requires Space filter", async () => {
+test("Document Management: Subtree filter strictly requires Space filter", async () => {
   const service = new DefaultDocumentService();
 
-  // 1. 未指定 spaceId 却传入 collectionId：必须拒绝 (匹配 OpenAPI 422 与 ADR-014)
+  // 1. 未指定 spaceId 却传入 subtreeRootNodeId：必须拒绝 (匹配 OpenAPI 422 与 ADR-056)
   await assert.rejects(
     async () => {
       await service.listDocuments("project-airplm", {
         spaceId: "all",
-        collectionId: "col-admin-guide",
+        subtreeRootNodeId: "f_admin_guide",
       });
     },
-    /collectionId filter requires a specific spaceId/,
-    "Should reject collection filter when spaceId is 'all' or omitted",
+    /subtreeRootNodeId filter requires a specific spaceId/,
+    "Should reject subtree filter when spaceId is 'all' or omitted",
   );
 
-  // 2. 指定了合法 spaceId 后，传入 collectionId 成功过滤
+  // 2. 指定了合法 spaceId 后，传入 subtreeRootNodeId 成功过滤子树
   const res = await service.listDocuments("project-airplm", {
     spaceId: "space-user-guide",
-    collectionId: "col-admin-guide",
+    subtreeRootNodeId: "f_admin_guide",
   });
   assert.ok(res.documents.length > 0);
   for (const doc of res.documents) {
     assert.equal(doc.spaceId, "space-user-guide");
     assert.ok(
-      doc.collections.some((c) => c.id === "col-admin-guide"),
-      "Document must belong to the filtered collection",
+      doc.parentNodeId === "f_admin_guide" ||
+        doc.ancestorPath.some((a) => a.nodeId === "f_admin_guide"),
+      "Document must reside inside filtered subtree",
     );
   }
 });
@@ -205,14 +190,15 @@ test("Document Management: Multi-dimensional search, filter and state matrix cou
   // 全局总览指标不受临时搜索过滤影响
   assert.equal(emptyRes.summary.total, 8);
 
-  // 4. Space 根节点文档存在性 (无 Collection 的文档)
+  // 4. Space 根节点文档存在性 (无父节点的文档)
   const rootDoc = allRes.documents.find((d) => d.id === "doc-8");
-  assert.ok(rootDoc, "Root document without collections must exist");
-  assert.equal(rootDoc?.collections.length, 0);
+  assert.ok(rootDoc, "Root document without parentNodeId must exist");
+  assert.equal(rootDoc?.parentNodeId, null);
+  assert.equal(rootDoc?.ancestorPath.length, 0);
   assert.equal(rootDoc?.spaceName, "用户指南");
 });
 
-test("Document Management: Create document rules (owning space required, collection optional, draft only)", async () => {
+test("Document Management: Create document rules (owning space required, parentNodeId optional, draft only)", async () => {
   const service = new DefaultDocumentService();
 
   // 1. 缺少 spaceId 校验失败
@@ -245,7 +231,7 @@ test("Document Management: Create document rules (owning space required, collect
     "Should reject document creation with blank title",
   );
 
-  // 3. 成功创建位于 Space 根节点（未选集合）
+  // 3. 成功创建位于 Space 根节点（未选父节点）
   const rootCreated = await service.createDocument({
     projectId: "project-airplm",
     spaceId: "space-user-guide",
@@ -262,22 +248,20 @@ test("Document Management: Create document rules (owning space required, collect
     "Creation does not create an approved Revision",
   );
   assert.equal(
-    rootCreated.collections.length,
-    0,
-    "No collection selected means Space root",
+    rootCreated.parentNodeId,
+    null,
+    "No parentNodeId selected means Space root",
   );
 
-  // 4. 成功创建并挂载到 Collection
-  const colCreated = await service.createDocument({
+  // 4. 成功创建并挂载到指定文件夹节点
+  const nestedCreated = await service.createDocument({
     projectId: "project-airplm",
     spaceId: "space-user-guide",
-    title: "集合挂载文档",
+    title: "文件夹下新文档",
     locale: "zh-CN",
     audience: "partner",
-    collectionIds: ["col-admin-guide"],
-    primaryCollectionId: "col-admin-guide",
+    parentNodeId: "f_admin_guide",
   });
-  assert.equal(colCreated.collections.length, 1);
-  assert.equal(colCreated.collections[0].id, "col-admin-guide");
-  assert.equal(colCreated.collections[0].isPrimary, true);
+  assert.equal(nestedCreated.parentNodeId, "f_admin_guide");
+  assert.equal(nestedCreated.ancestorPath[0]?.nodeId, "f_admin_guide");
 });

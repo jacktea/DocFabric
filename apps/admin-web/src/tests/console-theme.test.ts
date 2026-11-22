@@ -142,7 +142,7 @@ test("project management views share unified console layout contract and have no
     "../components/api/ApiDefinitionManagementView.tsx",
     "../components/snippets/SnippetManagementView.tsx",
     "../components/spaces/SpaceListView.tsx",
-    "../components/spaces/SpaceDetailView.tsx",
+    "../components/spaces/SpaceWorkspaceView.tsx",
     "../components/sites/SiteManagementView.tsx",
     "../components/versions/VersionManagementView.tsx",
     "../components/members/MembersPermissionsView.tsx",
@@ -202,18 +202,23 @@ test("normal console views do not render persistent relogin buttons", () => {
 });
 
 test("space and site secondary pages share unified detail header, tabs, settings width, and 288px right panels", () => {
-  const spaceDetail = fs.readFileSync(
-    path.resolve(__dirname, "../components/spaces/SpaceDetailView.tsx"),
+  const spaceWorkspace = fs.readFileSync(
+    path.resolve(__dirname, "../components/spaces/SpaceWorkspaceView.tsx"),
     "utf8",
   );
   const siteMgmt = fs.readFileSync(
     path.resolve(__dirname, "../components/sites/SiteManagementView.tsx"),
     "utf8",
   );
-  // P2-T063 / P2-T066: SiteManagementView and SpaceDetailView consume shared
+  // P2-T063 / P2-T066 / P2-T078: SiteManagementView and SpaceWorkspaceView consume shared
   // DetailHeader + DetailTabs directly instead of the retired ConsoleDetail* shims.
   for (const [label, source, headerPattern, tabsPattern] of [
-    ["SpaceDetailView.tsx", spaceDetail, /\bDetailHeader\b/, /\bDetailTabs\b/],
+    [
+      "SpaceWorkspaceView.tsx",
+      spaceWorkspace,
+      /\bDetailHeader\b/,
+      /\bDetailTabs\b/,
+    ],
     ["SiteManagementView.tsx", siteMgmt, /\bDetailPage\b/, /\bDetailPage\b/],
   ] as const) {
     assert.match(
@@ -248,11 +253,8 @@ test("space and site secondary pages share unified detail header, tabs, settings
     path.resolve(__dirname, "../components/spaces/SpaceListView.tsx"),
     "utf8",
   );
-  const spaceStructure = fs.readFileSync(
-    path.resolve(
-      __dirname,
-      "../components/spaces/SpaceContentStructureTab.tsx",
-    ),
+  const spaceTreePanel = fs.readFileSync(
+    path.resolve(__dirname, "../components/spaces/SpaceTreePanel.tsx"),
     "utf8",
   );
   const snippetView = fs.readFileSync(
@@ -264,8 +266,8 @@ test("space and site secondary pages share unified detail header, tabs, settings
   assert.doesNotMatch(assetView, /\bw-\[340px\]/);
   assert.match(spaceList, /\bconsole-inspector\b/);
   assert.doesNotMatch(spaceList, /\bw-80\b/);
-  assert.match(spaceStructure, /\blg:w-72\b/);
-  assert.doesNotMatch(spaceStructure, /\blg:w-80\b/);
+  assert.match(spaceTreePanel, /\blg:w-72\b/);
+  assert.doesNotMatch(spaceTreePanel, /\blg:w-80\b/);
   assert.match(snippetView, /\bconsole-inspector\b/);
   assert.doesNotMatch(snippetView, /\bw-\[330px\]/);
   assert.doesNotMatch(siteMgmt, /xl:grid-cols-\[2fr_1fr\]/);

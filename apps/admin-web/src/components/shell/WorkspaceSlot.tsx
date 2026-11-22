@@ -1,24 +1,29 @@
 import React, { useState } from "react";
 import { Card, CardContent, ConsoleIcon } from "@docfabric/ui";
-import type { Project } from "../../types.ts";
+import type { Project, SpaceItem } from "../../types.ts";
 import { PROJECT_NAV_ITEMS } from "../../fixtures/mockData.ts";
 import { AsyncState } from "../patterns/AsyncState.tsx";
 import { PageShell } from "../patterns/PageHeader.tsx";
 import { StatusBadge } from "../patterns/StatusBadge.tsx";
 import { DocumentManagementView } from "../documents/DocumentManagementView.tsx";
 import { SpaceListView } from "../spaces/SpaceListView.tsx";
-import { SpaceDetailView } from "../spaces/SpaceDetailView.tsx";
+import { SpaceWorkspaceView } from "../spaces/SpaceWorkspaceView.tsx";
+import { DocumentDeepLinkResolver } from "./DocumentDeepLinkResolver.tsx";
 import { AssetManagementView } from "../assets/AssetManagementView.tsx";
+import {
+  buildAllDocumentsHash,
+  buildSpaceDocHash,
+  buildSpaceFolderHash,
+  buildSpaceWorkspaceHash,
+  buildSpacesListHash,
+  type ParsedProjectRoute,
+  type SpaceWorkspaceTab,
+} from "../../utils/projectRoutes.ts";
 import type { FixtureApiDefinitionScenario } from "../../services/apiDefinitionService.ts";
 import type { ApiDefinitionRole } from "../api/apiDefinitionList.ts";
 const SiteManagementView = React.lazy(() =>
   import("../sites/SiteManagementView.tsx").then((m) => ({
     default: m.SiteManagementView,
-  })),
-);
-const DocumentEditor = React.lazy(() =>
-  import("../editor/DocumentEditor.tsx").then((module) => ({
-    default: module.DocumentEditor,
   })),
 );
 const SnippetManagementView = React.lazy(() =>
@@ -92,11 +97,14 @@ interface WorkspaceSlotProps {
   organizationName?: string;
   demo: boolean;
   activeRoute: string;
+  parsedRoute?: ParsedProjectRoute;
   searchFocusRequest: number;
   initialCreateOpen?: boolean;
   initialSpaceId?: string | null;
+  writableSpaces?: SpaceItem[];
   registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
-  initialSpaceTab?: "overview" | "structure" | "permissions" | "settings";
+  initialSpaceTab?: SpaceWorkspaceTab;
+  onSyncRouteFromHash?: () => void;
 }
 
 function slotLoadingFallback(label: string) {
@@ -108,11 +116,14 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
   organizationName,
   demo,
   activeRoute,
+  parsedRoute,
   searchFocusRequest,
   initialCreateOpen = false,
   initialSpaceId = null,
-  initialSpaceTab = "overview",
+  initialSpaceTab = "workspace",
+  writableSpaces,
   registerSpaceSettingsLeave,
+  onSyncRouteFromHash,
 }) => {
   const currentNav = PROJECT_NAV_ITEMS.find((item) => item.id === activeRoute);
   const [editorHash, setEditorHash] = useState(window.location.hash);
@@ -122,22 +133,6 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     return () => window.removeEventListener("hashchange", update);
   }, []);
   const editorParams = new URLSearchParams(editorHash.split("?")[1] ?? "");
-
-  // Space 模块内部视图导航状态
-  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(
-    initialSpaceId,
-  );
-  const [selectedSpaceTab, setSelectedSpaceTab] = useState<
-    "overview" | "structure" | "permissions" | "settings"
-  >(initialSpaceTab);
-
-  React.useEffect(() => {
-    setSelectedSpaceId(initialSpaceId);
-  }, [initialSpaceId]);
-
-  React.useEffect(() => {
-    setSelectedSpaceTab(initialSpaceTab);
-  }, [initialSpaceTab]);
 
   // P2-T014 Project Overview 真实聚合（对应原型 48767a8c08654052b7a7f1d3e6bee3e4 本地语义修正版）。
   // 原 P0-T016 锁定工作区占位的设计来源声明已移入 docs/issues/evidence/P2-T014.md；
@@ -198,28 +193,41 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     );
   }
 
-  // P2-T003 文档管理聚合列表视图 (对应原型 1bfebb39ecba44d7bc775b4dd6c84205)。
-  // P2-T015 起列表默认读取真实 Core（HttpDocumentService），?demo=fixture 保留
-  // T003 演示模式；编辑器子路由沿用 ?demo=editor 的演示开关。
   if (activeRoute === "documents") {
-    const documentId = editorParams.get("documentId");
-    const documentDemo = editorParams.get("demo");
-    if (documentId)
+    const deepLinkDocId =
+      parsedRoute?.deepLinkDocumentId ?? editorParams.get("documentId");
+    const listDemo = demo || editorParams.get("demo") === "fixture";
+    if (deepLinkDocId) {
       return (
-        <React.Suspense fallback={slotLoadingFallback("正在加载编辑器…")}>
-          <DocumentEditor
-            key={`${currentProject.id}/${documentId}/${editorParams.get("locale") ?? "zh-CN"}/${editorParams.get("demo")}/${editorParams.get("scenario")}/${editorParams.get("mode")}/${editorParams.get("intent")}`}
-            projectId={currentProject.id}
-            documentId={documentId}
-            locale={editorParams.get("locale") ?? "zh-CN"}
-            context={editorParams.get("context")}
-            demo={documentDemo === "editor" || documentDemo === "fixture"}
-            scenario={editorParams.get("scenario") ?? ""}
-            reviewIntent={editorParams.get("intent") === "governance_review"}
-          />
-        </React.Suspense>
+        <DocumentDeepLinkResolver
+          key={`${currentProject.id}/${deepLinkDocId}/${editorHash}`}
+          currentProject={currentProject}
+          documentId={deepLinkDocId}
+          query={editorParams}
+          demo={demo}
+          writableSpaces={writableSpaces}
+          onResolvedToSpace={() => {
+            setEditorHash(window.location.hash);
+            onSyncRouteFromHash?.();
+          }}
+          onNavigateSpaceDoc={(targetSpaceId, docId, locale) => {
+            window.location.hash = buildSpaceDocHash({
+              projectId: currentProject.id,
+              spaceId: targetSpaceId,
+              documentId: docId,
+              locale,
+              demo: listDemo ? "fixture" : false,
+            });
+          }}
+          onBackToDocuments={() => {
+            window.location.hash = buildAllDocumentsHash(
+              currentProject.id,
+              listDemo,
+            );
+          }}
+        />
       );
-    const listDemo = editorParams.get("demo") === "fixture";
+    }
     return (
       <DocumentManagementView
         key={`${currentProject.id}/${listDemo}`}
@@ -230,19 +238,121 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
     );
   }
 
-  // P2-T004 Space 管理与内容结构四页 (对应原型 5381cb407acd4f02b3c9dacdaa087597 / 55434780443a4991890f936bc704e50c / 1677ec2b21ab4fd4b0f515b45758fb12 / 1f3ef54bcad747e49515014e99126178 / fe3eb236c4dc46f6b843ff5a5cc600ff)
   if (activeRoute === "spaces") {
-    const spacesDemo = editorParams.get("demo") === "fixture";
-    if (selectedSpaceId) {
+    const spacesDemo = demo || editorParams.get("demo") === "fixture";
+    const effectiveSpaceId =
+      parsedRoute?.spaceId ?? initialSpaceId ?? editorParams.get("spaceId");
+    const effectiveSpaceTab: SpaceWorkspaceTab =
+      parsedRoute?.spaceTab ?? initialSpaceTab ?? "workspace";
+    const selectedDocId = parsedRoute?.documentId ?? null;
+    const selectedFolderId = parsedRoute?.folderId ?? null;
+    const reviewMode =
+      parsedRoute?.reviewMode ?? editorParams.get("mode") === "review";
+
+    if (effectiveSpaceId) {
       return (
-        <SpaceDetailView
-          key={currentProject.id + "/" + selectedSpaceId}
-          registerSpaceSettingsLeave={registerSpaceSettingsLeave}
+        <SpaceWorkspaceView
+          key={`${currentProject.id}/${effectiveSpaceId}`}
           currentProject={currentProject}
-          spaceId={selectedSpaceId}
-          initialTab={selectedSpaceTab}
+          spaceId={effectiveSpaceId}
+          activeTab={effectiveSpaceTab}
+          selectedDocumentId={selectedDocId}
+          selectedFolderId={selectedFolderId}
+          selectedLocale={editorParams.get("locale") ?? undefined}
+          reviewMode={reviewMode}
+          reviewIntent={editorParams.get("intent") === "governance_review"}
+          routeQuery={editorParams}
+          writableSpaces={writableSpaces}
           demo={spacesDemo}
-          onBackToList={() => setSelectedSpaceId(null)}
+          registerSpaceSettingsLeave={registerSpaceSettingsLeave}
+          onBackToList={() => {
+            window.location.hash = buildSpacesListHash(currentProject.id, {
+              demo: spacesDemo,
+            });
+          }}
+          onSelectTab={(tab) => {
+            window.location.hash = buildSpaceWorkspaceHash(
+              currentProject.id,
+              effectiveSpaceId,
+              {
+                tab,
+                demo: spacesDemo,
+              },
+            );
+          }}
+          onSelectDocument={(documentId, opts) => {
+            const nextHash = buildSpaceDocHash({
+              projectId: currentProject.id,
+              spaceId: effectiveSpaceId,
+              documentId,
+              locale: opts?.locale,
+              review: opts?.reviewMode,
+              demo: spacesDemo,
+            });
+            if (opts?.replace) {
+              window.history.replaceState(
+                window.history.state,
+                "",
+                `#${nextHash}`,
+              );
+              setEditorHash(`#${nextHash}`);
+              onSyncRouteFromHash?.();
+            } else {
+              window.location.hash = nextHash;
+            }
+          }}
+          onSelectFolder={(folderId, opts) => {
+            const nextHash = buildSpaceFolderHash(
+              currentProject.id,
+              effectiveSpaceId,
+              folderId,
+              {
+                demo: spacesDemo,
+                locale: editorParams.get("locale"),
+              },
+            );
+            if (opts?.replace) {
+              window.history.replaceState(
+                window.history.state,
+                "",
+                `#${nextHash}`,
+              );
+              setEditorHash(`#${nextHash}`);
+              onSyncRouteFromHash?.();
+            } else {
+              window.location.hash = nextHash;
+            }
+          }}
+          onSelectSpaceRoot={(opts) => {
+            const nextHash = buildSpaceWorkspaceHash(
+              currentProject.id,
+              effectiveSpaceId,
+              {
+                tab: "workspace",
+                demo: spacesDemo,
+              },
+            );
+            if (opts?.replace) {
+              window.history.replaceState(
+                window.history.state,
+                "",
+                `#${nextHash}`,
+              );
+              setEditorHash(`#${nextHash}`);
+              onSyncRouteFromHash?.();
+            } else {
+              window.location.hash = nextHash;
+            }
+          }}
+          onNavigateSpaceDoc={(targetSpaceId, docId, locale) => {
+            window.location.hash = buildSpaceDocHash({
+              projectId: currentProject.id,
+              spaceId: targetSpaceId,
+              documentId: docId,
+              locale,
+              demo: spacesDemo,
+            });
+          }}
         />
       );
     }
@@ -251,9 +361,18 @@ export const WorkspaceSlot: React.FC<WorkspaceSlotProps> = ({
         key={currentProject.id}
         currentProject={currentProject}
         demo={spacesDemo}
-        onSelectSpace={(spaceId, tab = "overview") => {
-          setSelectedSpaceId(spaceId);
-          setSelectedSpaceTab(tab);
+        autoOpenCreate={
+          initialCreateOpen || editorParams.get("create") === "open"
+        }
+        onSelectSpace={(spaceId, tab = "workspace") => {
+          window.location.hash = buildSpaceWorkspaceHash(
+            currentProject.id,
+            spaceId,
+            {
+              tab,
+              demo: spacesDemo,
+            },
+          );
         }}
       />
     );

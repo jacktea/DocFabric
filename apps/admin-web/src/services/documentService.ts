@@ -1,75 +1,55 @@
 import { contentSlugProblem } from "./contentSlug.ts";
 /**
- * Document Service Implementation for Project-wide Document Management (P2-T003)
+ * Document Service Implementation for Project-wide Document Management & Authoring
  *
- * 遵循 OpenAPI 0.11.0、ADR-010、ADR-014 与 2026-10-17 批准冻结设计决定：
- * 1. 单行一标识（Single Row per Document Identity）：绝不按 Collection 或 Locale 拆行；
- * 2. 多 Collection membership 聚合：Primary Collection 明确标记；
+ * 遵循 OpenAPI 0.79.0、ADR-010、ADR-014、ADR-056：
+ * 1. 单行一标识（Single Row per Document Identity）：绝不按 Locale 拆行；
+ * 2. 单 Space、单父级统一树位置：携带 parentNodeId / position / ancestorPath；
  * 3. 多语言聚合：同一 Document 下聚合展示所有 DocumentVariant；
  * 4. 编校状态：严格仅限 draft / in_review / approved / archived，禁止使用全局 published；
- * 5. 筛选约束：Collection Filter 必须依赖 Space Filter（未指定 Space 时拒绝或报错）；
+ * 5. 筛选约束：subtreeRootNodeId 筛选必须先选定所属知识空间；
  * 6. 权限隔离：遵循同形 404/403 掩码。
- *
- * P2-T015：补齐真实 Core HTTP 实现（`HttpDocumentService`），只消费既有 OpenAPI
- * 0.11.0 操作（listProjectDocuments / listSpaces / listCollections /
- * listProjectVersions / createDocument），不新增契约操作、领域模型或迁移。
- * Fixture 与 HTTP 两个实现共享同一套筛选/统计语义（`filterDocumentItems`），
- * 保证演示模式与真实模式的筛选口径一致；真实模式对契约没有口径的字段
- * （摘要、负责人显示名、更新时间戳）如实留空，不伪造数据。
  */
 
 import { apiFetch } from "./http.ts";
 import type {
+  CoreCreateDocumentVariantRequest,
   CoreDocument,
+  CoreDuplicateDocumentRequest,
   CoreProject,
   CoreSpace,
   CoreSpaceIdentity,
-  CoreCollection,
+  CoreSpaceTreeResponse,
 } from "./coreApiTypes.ts";
 import type {
-  DocumentItem,
-  SpaceItem,
-  CollectionItem,
   DocumentFilterParams,
+  DocumentItem,
   DocumentSummaryCounts,
   EditorialState,
+  SpaceItem,
+  SpaceNodeAncestor,
+  SpaceTreeNodeItem,
 } from "../types.ts";
 import {
   FIXTURE_DOCUMENTS,
   FIXTURE_SPACES,
-  FIXTURE_COLLECTIONS,
+  FIXTURE_SPACE_FOLDERS,
 } from "../fixtures/mockData.ts";
 
 /**
  * 将 CoreDocument 领域模型适配映射为前端 DocumentItem 视图模型。
  *
- * P2-T015 起该适配同时服务真实 Core 读取（HttpDocumentService），因此遵循
- * T014 确立的"不发明统计"纪律：正式契约没有口径的字段（文档摘要、负责人
+ * 遵循不发明统计纪律：正式契约没有口径的字段（文档摘要、负责人
  * 显示名/团队、更新时间戳）如实留空，由视图渲染显式的"未开放"状态，不伪造。
- *
- * 行内展示的"首要 variant"优先取 Project defaultLocale 对应语言，缺失时按
- * 契约的 locale 升序取首个；applicableProductVersionIds 通过项目版本注册表
- * 映射为展示 key（未登记的 id 原样保留，不猜测）。
  */
 export function adaptCoreDocumentToItem(
   core: CoreDocument,
   spaces: CoreSpaceIdentity[],
-  collections: CoreCollection[],
   versionKeys?: Map<string, string>,
   defaultLocale?: string | null,
 ): DocumentItem {
   const space = spaces.find((s) => s.spaceId === core.spaceId);
   const spaceName = space ? space.name : core.spaceId;
-
-  // 聚合多 Collection membership；名称解析不到时如实展示集合 id
-  const mappedCollections = core.membership.collectionIds.map((colId) => {
-    const col = collections.find((c) => c.collectionId === colId);
-    return {
-      id: colId,
-      name: col ? col.name : colId,
-      isPrimary: colId === core.membership.primaryCollectionId,
-    };
-  });
 
   // 首要 variant：Project defaultLocale 优先，否则契约 locale 升序首个
   const primaryVariant =
@@ -77,7 +57,6 @@ export function adaptCoreDocumentToItem(
   const editorialState = (primaryVariant?.editorialState ??
     "draft") as EditorialState;
 
-  // 计算修订说明文本
   let revisionText = "";
   if (editorialState === "draft") {
     revisionText = primaryVariant?.approvedRevision
@@ -97,10 +76,8 @@ export function adaptCoreDocumentToItem(
       : "已归档";
   }
 
-  // 收集所有语言
   const locales = core.variants.map((v) => v.locale);
 
-  // 收集版本（id → 展示 key）与受众；契约没有的字段留空，不伪造
   const applicableVersions = Array.from(
     new Set(
       core.variants.flatMap(
@@ -132,13 +109,20 @@ export function adaptCoreDocumentToItem(
     projectId: core.projectId,
     spaceId: core.spaceId,
     spaceName,
+    parentNodeId: core.parentNodeId ?? null,
+    position: core.position ?? 1,
+    ancestorPath: (core.ancestorPath ?? []).map((ancestor) => ({
+      nodeId: ancestor.nodeId,
+      kind: ancestor.kind,
+      title: ancestor.title,
+      slug: ancestor.slug,
+    })),
     title: primaryVariant?.title ?? "无标题文档",
     summary: "",
     editorialState,
     revisionText,
     approvedRevision: primaryVariant?.approvedRevision ?? null,
     reviewRevision: primaryVariant?.reviewRevision ?? null,
-    collections: mappedCollections,
     variants: core.variants.map((v) => ({
       locale: v.locale,
       title: v.title,
@@ -168,15 +152,15 @@ export interface CreateDocumentInput {
   title: string;
   locale: string;
   audience: "public" | "customer" | "partner" | "internal" | "private";
-  collectionIds?: string[];
-  primaryCollectionId?: string | null;
+  parentNodeId?: string | null;
+  position?: number;
   applicableProductVersionIds?: string[];
 }
 
 export interface DocumentCreationContext {
   audience: CreateDocumentInput["audience"];
   locale: string;
-  collections: CollectionItem[];
+  treeNodes: SpaceTreeNodeItem[];
 }
 
 export interface DocumentListResult {
@@ -185,11 +169,8 @@ export interface DocumentListResult {
   nextCursor: string | null;
 }
 
-/** 该服务实现真实可用的筛选口径（契约未提供的维度由视图显式标记不可用）。 */
 export interface DocumentServiceCapabilities {
-  /** 契约是否提供更新时间戳口径（"最近更新"/"长期草稿"快捷视图依赖）。 */
   timestamps: boolean;
-  /** 契约是否提供成员名册/负责人显示名（"负责人"筛选依赖，Phase 7 前未开放）。 */
   ownerDirectory: boolean;
 }
 
@@ -202,10 +183,7 @@ export interface DocumentService {
     signal?: AbortSignal,
   ): Promise<DocumentListResult>;
   listSpaces(projectId: string): Promise<SpaceItem[]>;
-  listCollections(spaceId: string): Promise<CollectionItem[]>;
-  /** 适用版本筛选选项（契约 ProjectVersion.key；fixture 模式为演示键位）。 */
   listVersions(projectId: string): Promise<string[]>;
-  /** "我的文档"快捷视图判定：fixture 按演示负责人，HTTP 按 ownerUserId 与当前主体比对。 */
   isMine(item: DocumentItem): boolean;
   getCreationContext(
     projectId: string,
@@ -216,38 +194,66 @@ export interface DocumentService {
     input: CreateDocumentInput,
     key?: string,
   ): Promise<DocumentItem>;
+  duplicateDocument(
+    documentId: string,
+    input: CoreDuplicateDocumentRequest,
+    key?: string,
+  ): Promise<DocumentItem>;
+  createDocumentVariant(
+    documentId: string,
+    input: CoreCreateDocumentVariantRequest,
+    key?: string,
+  ): Promise<DocumentItem>;
 }
 
 /**
- * 真实 Core 读取语义下的错误映射：只描述读取语义（401 未连接 / 403 无权 /
- * 404 同形掩码 / 409 归档冻结 / 422 非法筛选），消息不包含资源路径或名称。
+ * 真实 Core 读写语义下的错误映射，消息不包含未授权资源的路径或名称。
  */
 export function documentHttpError(
   status: number,
   body: unknown,
   url: string,
-  intent: "read" | "create" = "read",
+  intent: "read" | "create" | "duplicate" | "variant" = "read",
 ): Error & { status: number; code?: string; url?: string } {
-  const problem = (body ?? {}) as { code?: string };
-  const message =
-    status === 401
-      ? "登录凭证缺失或已过期，请重新登录"
-      : status === 403
-        ? intent === "create"
-          ? "当前账号无权在该知识空间创建文档"
-          : "当前账号无权读取该项目的文档列表"
-        : status === 404
-          ? "目标不存在或不可见（同形 404，不区分无权与缺失）"
-          : status === 409
-            ? intent === "create"
-              ? "目标已归档冻结：创建被拒绝，请联系项目管理员"
-              : "目标已归档冻结：读取保持有效，如持续失败请联系项目管理员"
-            : status === 422
-              ? intent === "create"
-                ? (contentSlugProblem(body) ??
-                  "创建请求未通过验证，请检查标题、语言和集合归属。")
-                : "筛选条件不被正式契约接受：集合筛选必须先选定所属知识空间"
-              : `请求失败（HTTP ${status}）`;
+  const problem = (body ?? {}) as {
+    code?: string;
+    errors?: { pointer?: string; code?: string }[];
+  };
+  const pointer = problem.errors?.[0]?.pointer ?? "";
+  let message: string;
+  if (problem.code === "VARIANT_ALREADY_EXISTS") {
+    message = "该语言变体已存在，请直接切换到该语言编辑。";
+  } else if (status === 401) {
+    message = "登录凭证缺失或已过期，请重新登录";
+  } else if (status === 403) {
+    message =
+      intent === "create" || intent === "duplicate"
+        ? "当前账号无权在目标知识空间创建或复制文档"
+        : intent === "variant"
+          ? "当前账号无权为该文档新增语言变体"
+          : "当前账号无权读取该项目的文档列表";
+  } else if (status === 404) {
+    message = "目标不存在或不可见（同形 404，不区分无权与缺失）";
+  } else if (status === 409) {
+    message =
+      intent === "read"
+        ? "目标已归档冻结：读取保持有效，如持续失败请联系项目管理员"
+        : "目标项目或知识空间已归档冻结，或存在并发/幂等冲突";
+  } else if (status === 422) {
+    if (intent === "read") {
+      message = "筛选条件不被正式契约接受：子树筛选必须先选定所属知识空间";
+    } else if (pointer === "/parentNodeId") {
+      message = "所选父节点无效或不可用，请刷新目录树后重试。";
+    } else if (pointer === "/targetSpaceId") {
+      message = "目标知识空间无效、不可写或不属于当前项目。";
+    } else {
+      message =
+        contentSlugProblem(body) ??
+        "请求未通过验证，请检查标题、语言、位置或适用版本设置。";
+    }
+  } else {
+    message = `请求失败（HTTP ${status}）`;
+  }
   const err = new Error(message) as Error & {
     status: number;
     code?: string;
@@ -259,24 +265,11 @@ export function documentHttpError(
   return err;
 }
 
-/**
- * 快捷视图与筛选的共享判定语义：Fixture 与 HTTP 两个实现复用同一份判定，
- * 保证演示模式与真实模式的筛选口径一致（单行一标识 / 严格四态 / 集合依赖空间）。
- *
- * 真实 Core 表示不提供更新时间戳与负责人显示名，故 `recent` / `stale_draft`
- * 两个依赖时间戳的视图在真实模式下如实不可用（由调用方显式禁用），不伪造数据。
- */
 export interface DocumentViewSemantics {
-  /** "我的文档"：真实模式按当前主体是否为负责人判定。 */
   isMine: (item: DocumentItem) => boolean;
-  /** 是否提供更新时间戳口径（真实 Core 不提供）。 */
   hasTimestamps: boolean;
 }
 
-/**
- * 共享筛选管线：先按快捷视图，再依次应用搜索/空间/集合/状态/版本/受众/语言/负责人。
- * 集合筛选必须先选定空间（ADR-014 与 OpenAPI 422 规则），否则拒绝。
- */
 export function filterDocumentItems(
   source: DocumentItem[],
   params: DocumentFilterParams | undefined,
@@ -284,7 +277,6 @@ export function filterDocumentItems(
 ): DocumentItem[] {
   let result = source;
 
-  // 1. 快捷视图过滤 (Saved Views)
   if (params?.view && params.view !== "all") {
     switch (params.view) {
       case "my":
@@ -321,7 +313,6 @@ export function filterDocumentItems(
     }
   }
 
-  // 2. 搜索词过滤 (标题、摘要、负责人)
   if (params?.search && params.search.trim() !== "") {
     const q = params.search.toLowerCase().trim();
     result = result.filter(
@@ -329,23 +320,25 @@ export function filterDocumentItems(
         d.title.toLowerCase().includes(q) ||
         d.summary.toLowerCase().includes(q) ||
         d.ownerName.toLowerCase().includes(q) ||
-        d.spaceName.toLowerCase().includes(q),
+        d.spaceName.toLowerCase().includes(q) ||
+        d.ancestorPath.some((a) => a.title.toLowerCase().includes(q)),
     );
   }
 
-  // 3. 知识空间过滤
   if (params?.spaceId && params.spaceId !== "all") {
     result = result.filter((d) => d.spaceId === params.spaceId);
   }
 
-  // 4. 集合过滤
-  if (params?.collectionId && params.collectionId !== "all") {
-    result = result.filter((d) =>
-      d.collections.some((col) => col.id === params.collectionId),
+  if (params?.subtreeRootNodeId && params.subtreeRootNodeId !== "all") {
+    const root = params.subtreeRootNodeId;
+    result = result.filter(
+      (d) =>
+        d.id === root ||
+        d.parentNodeId === root ||
+        d.ancestorPath.some((ancestor) => ancestor.nodeId === root),
     );
   }
 
-  // 5. 编校状态过滤 (严格禁止 published)
   if (params?.editorialState && params.editorialState !== "all") {
     const targetState = params.editorialState;
     if (!["draft", "in_review", "approved", "archived"].includes(targetState)) {
@@ -356,7 +349,6 @@ export function filterDocumentItems(
     result = result.filter((d) => d.editorialState === targetState);
   }
 
-  // 6. 版本过滤
   if (params?.version && params.version !== "all") {
     result = result.filter(
       (d) =>
@@ -365,7 +357,6 @@ export function filterDocumentItems(
     );
   }
 
-  // 7. 受众过滤
   if (params?.audience && params.audience !== "all") {
     result = result.filter(
       (d) =>
@@ -376,12 +367,10 @@ export function filterDocumentItems(
     );
   }
 
-  // 8. 语言过滤
   if (params?.locale && params.locale !== "all") {
     result = result.filter((d) => d.locales.includes(params.locale!));
   }
 
-  // 9. 负责人过滤
   if (params?.owner && params.owner !== "all") {
     result = result.filter((d) => d.ownerName.includes(params.owner!));
   }
@@ -389,7 +378,6 @@ export function filterDocumentItems(
   return result;
 }
 
-/** 态势统计：按项目全量（授权可见集合）计数，不受当前临时筛选影响。 */
 export function summarizeDocuments(
   source: DocumentItem[],
 ): DocumentSummaryCounts {
@@ -402,14 +390,12 @@ export function summarizeDocuments(
   };
 }
 
-/** Fixture 演示语义：负责人判定沿用演示名册（李文华），演示数据自带时间戳口径。 */
 const FIXTURE_DOCUMENT_SEMANTICS: DocumentViewSemantics = {
   isMine: (item) =>
     item.ownerName.includes("李文华") || item.lastUpdatedBy.includes("李文华"),
   hasTimestamps: true,
 };
 
-/** Fixture 演示键位（与 T003 冻结的工具栏选项一致）。 */
 const FIXTURE_VERSION_OPTIONS = ["v3.0", "v2.1", "v1.x", "全版本"];
 
 export class DefaultDocumentService implements DocumentService {
@@ -420,16 +406,16 @@ export class DefaultDocumentService implements DocumentService {
   };
   private documents: DocumentItem[];
   private spaces: SpaceItem[];
-  private collections: CollectionItem[];
+  private folders: Record<string, SpaceTreeNodeItem[]>;
 
   constructor(
     initialDocuments: DocumentItem[] = FIXTURE_DOCUMENTS,
     initialSpaces: SpaceItem[] = FIXTURE_SPACES,
-    initialCollections: CollectionItem[] = FIXTURE_COLLECTIONS,
+    initialFolders: Record<string, SpaceTreeNodeItem[]> = FIXTURE_SPACE_FOLDERS,
   ) {
-    this.documents = [...initialDocuments];
-    this.spaces = [...initialSpaces];
-    this.collections = [...initialCollections];
+    this.documents = JSON.parse(JSON.stringify(initialDocuments));
+    this.spaces = JSON.parse(JSON.stringify(initialSpaces));
+    this.folders = JSON.parse(JSON.stringify(initialFolders));
   }
 
   isMine(item: DocumentItem): boolean {
@@ -440,13 +426,6 @@ export class DefaultDocumentService implements DocumentService {
     return this.spaces.filter((s) => s.projectId === projectId);
   }
 
-  async listCollections(spaceId: string): Promise<CollectionItem[]> {
-    if (!spaceId || spaceId === "all") {
-      return [];
-    }
-    return this.collections.filter((c) => c.spaceId === spaceId);
-  }
-
   async getCreationContext(
     projectId: string,
     spaceId: string,
@@ -454,10 +433,28 @@ export class DefaultDocumentService implements DocumentService {
     const space = this.spaces.find(
       (item) => item.id === spaceId && item.projectId === projectId,
     );
+    const folders = this.folders[spaceId] ?? [];
+    const docNodes: SpaceTreeNodeItem[] = this.documents
+      .filter((d) => d.spaceId === spaceId)
+      .map((d) => ({
+        nodeId: d.id,
+        kind: "document",
+        parentNodeId: d.parentNodeId,
+        position: d.position,
+        etag: `"doc-${d.id}-v1"`,
+        name: null,
+        slug: d.slug,
+        documentId: d.id,
+        ownerUserId: d.ownerUserId,
+        displayTitle: d.title,
+        missingRequestedLocale: false,
+        editorialState: d.editorialState,
+        variants: d.variants,
+      }));
     return {
       audience: space?.defaultAudience ?? "customer",
       locale: space?.defaultLocale ?? "zh-CN",
-      collections: await this.listCollections(spaceId),
+      treeNodes: [...folders, ...docNodes],
     };
   }
 
@@ -469,22 +466,18 @@ export class DefaultDocumentService implements DocumentService {
     projectId: string,
     params?: DocumentFilterParams,
   ): Promise<DocumentListResult> {
-    // 关键领域约束与 OpenAPI/ADR-014 校验：
-    // collectionId 筛选必须且只能在指定 spaceId 时有效；未指定 Space 却传入 Collection 时拒绝
     if (
-      params?.collectionId &&
-      params.collectionId !== "all" &&
+      params?.subtreeRootNodeId &&
+      params.subtreeRootNodeId !== "all" &&
       (!params?.spaceId || params.spaceId === "all")
     ) {
       throw new Error(
-        "INVALID_FILTER: collectionId filter requires a specific spaceId",
+        "INVALID_FILTER: subtreeRootNodeId filter requires a specific spaceId",
       );
     }
 
-    // 项目全量授权集合：态势统计的计数基数（不受当前临时筛选影响，T003 冻结口径）
     const universe = this.documents.filter((d) => d.projectId === projectId);
     const summary = summarizeDocuments(universe);
-    // Fixture 与 HTTP 两个实现共享同一套筛选管线，保证口径一致
     const documents = filterDocumentItems(
       universe,
       params,
@@ -496,6 +489,48 @@ export class DefaultDocumentService implements DocumentService {
       summary,
       nextCursor: null,
     };
+  }
+
+  private buildAncestorPath(
+    spaceId: string,
+    parentNodeId: string | null,
+  ): SpaceNodeAncestor[] {
+    if (!parentNodeId) return [];
+    const folderList = this.folders[spaceId] ?? [];
+    const folderById = new Map(folderList.map((f) => [f.nodeId, f]));
+    const docById = new Map(
+      this.documents.filter((d) => d.spaceId === spaceId).map((d) => [d.id, d]),
+    );
+    const path: SpaceNodeAncestor[] = [];
+    let currentId: string | null = parentNodeId;
+    const seen = new Set<string>();
+    while (currentId && !seen.has(currentId)) {
+      seen.add(currentId);
+      const folder = folderById.get(currentId);
+      if (folder) {
+        path.unshift({
+          nodeId: folder.nodeId,
+          kind: "folder",
+          title: folder.name ?? folder.nodeId,
+          slug: folder.slug,
+        });
+        currentId = folder.parentNodeId;
+        continue;
+      }
+      const doc = docById.get(currentId);
+      if (doc) {
+        path.unshift({
+          nodeId: doc.id,
+          kind: "document",
+          title: doc.title,
+          slug: doc.slug,
+        });
+        currentId = doc.parentNodeId;
+        continue;
+      }
+      break;
+    }
+    return path;
   }
 
   async createDocument(input: CreateDocumentInput): Promise<DocumentItem> {
@@ -512,38 +547,37 @@ export class DefaultDocumentService implements DocumentService {
     if (!space) {
       throw new Error("NOT_FOUND: owning Space does not exist");
     }
-
-    const docId = `doc-${Date.now()}`;
-    const selectedCols: { id: string; name: string; isPrimary: boolean }[] = [];
-
-    if (input.collectionIds && input.collectionIds.length > 0) {
-      for (const colId of input.collectionIds) {
-        const col = this.collections.find(
-          (c) => c.id === colId && c.spaceId === input.spaceId,
-        );
-        if (col) {
-          selectedCols.push({
-            id: col.id,
-            name: col.name,
-            isPrimary: col.id === input.primaryCollectionId,
-          });
-        }
-      }
+    if (space.lifecycle === "archived") {
+      throw new Error("409: 目标知识空间已归档");
     }
 
+    const parentNodeId = input.parentNodeId ?? null;
+    const siblingCount =
+      (this.folders[input.spaceId] ?? []).filter(
+        (f) => (f.parentNodeId ?? null) === parentNodeId,
+      ).length +
+      this.documents.filter(
+        (d) =>
+          d.spaceId === input.spaceId &&
+          (d.parentNodeId ?? null) === parentNodeId,
+      ).length;
+
+    const docId = `d_${Date.now().toString(36)}`;
     const newDoc: DocumentItem = {
       id: docId,
       slug: input.slug,
       projectId: input.projectId,
       spaceId: input.spaceId,
       spaceName: space.name,
+      parentNodeId,
+      position: input.position ?? siblingCount + 1,
+      ancestorPath: this.buildAncestorPath(input.spaceId, parentNodeId),
       title: input.title.trim(),
       summary: "新创建的知识文档",
       editorialState: "draft",
       revisionText: "初稿草稿",
       approvedRevision: null,
       reviewRevision: null,
-      collections: selectedCols,
       variants: [
         {
           locale: input.locale,
@@ -572,13 +606,120 @@ export class DefaultDocumentService implements DocumentService {
     this.documents = [newDoc, ...this.documents];
     return newDoc;
   }
+
+  async duplicateDocument(
+    documentId: string,
+    input: CoreDuplicateDocumentRequest,
+  ): Promise<DocumentItem> {
+    const source = this.documents.find((d) => d.id === documentId);
+    if (!source) throw new Error("404: 源文档不存在");
+    const targetSpaceId = input.targetSpaceId ?? source.spaceId;
+    const targetSpace = this.spaces.find((s) => s.id === targetSpaceId);
+    if (!targetSpace) throw new Error("422: 目标知识空间无效");
+    if (targetSpace.lifecycle === "archived") {
+      throw new Error("409: 目标知识空间已归档");
+    }
+
+    const parentNodeId =
+      input.parentNodeId !== undefined
+        ? input.parentNodeId
+        : targetSpaceId === source.spaceId
+          ? source.parentNodeId
+          : null;
+
+    const selectedVariants =
+      input.localeMode === "single"
+        ? source.variants.filter(
+            (v) => v.locale === (input.sourceLocale ?? source.locales[0]),
+          )
+        : source.variants;
+
+    const baseVariants =
+      selectedVariants.length > 0 ? selectedVariants : [source.variants[0]];
+    const titleOverride = input.title?.trim();
+    const clonedVariants = baseVariants.map((v, idx) => ({
+      ...v,
+      title:
+        titleOverride && (idx === 0 || input.localeMode === "single")
+          ? titleOverride
+          : `${v.title}（副本）`,
+      editorialState: "draft" as const,
+      approvedRevision: null,
+      reviewRevision: null,
+    }));
+
+    const newDoc: DocumentItem = {
+      ...source,
+      id: `d_${Date.now().toString(36)}`,
+      slug: source.slug ? `${source.slug}-copy` : undefined,
+      spaceId: targetSpaceId,
+      spaceName: targetSpace.name,
+      parentNodeId,
+      position: input.position ?? source.position + 1,
+      ancestorPath: this.buildAncestorPath(targetSpaceId, parentNodeId),
+      title: clonedVariants[0]?.title ?? `${source.title}（副本）`,
+      editorialState: "draft",
+      revisionText: "初稿草稿",
+      approvedRevision: null,
+      reviewRevision: null,
+      variants: clonedVariants,
+      locales: clonedVariants.map((v) => v.locale),
+      ownerUserId: input.copyGovernanceOwner ? source.ownerUserId : null,
+      ownerName: input.copyGovernanceOwner ? source.ownerName : "未分配",
+      lastUpdated: "刚刚",
+      lastUpdatedBy: "李文华",
+    };
+    this.documents = [newDoc, ...this.documents];
+    return newDoc;
+  }
+
+  async createDocumentVariant(
+    documentId: string,
+    input: CoreCreateDocumentVariantRequest,
+  ): Promise<DocumentItem> {
+    const doc = this.documents.find((d) => d.id === documentId);
+    if (!doc) throw new Error("404: 文档不存在");
+    if (
+      doc.variants.some(
+        (v) => v.locale.toLowerCase() === input.locale.toLowerCase(),
+      )
+    ) {
+      throw documentHttpError(
+        409,
+        { code: "VARIANT_ALREADY_EXISTS" },
+        `/documents/${documentId}/variants`,
+        "variant",
+      );
+    }
+    const sourceVariant = input.copyFromLocale
+      ? doc.variants.find((v) => v.locale === input.copyFromLocale)
+      : undefined;
+    const title =
+      input.title?.trim() ||
+      sourceVariant?.title ||
+      `${doc.title} (${input.locale})`;
+    const newVariant = {
+      locale: input.locale,
+      title,
+      editorialState: "draft" as const,
+      approvedRevision: null,
+      reviewRevision: null,
+      audience: input.audience ?? sourceVariant?.audience ?? doc.audience,
+      applicableProductVersionIds:
+        input.applicableProductVersionIds ??
+        sourceVariant?.applicableProductVersionIds ??
+        doc.applicableVersions,
+    };
+    doc.variants = [...doc.variants, newVariant];
+    doc.locales = doc.variants.map((v) => v.locale);
+    return JSON.parse(JSON.stringify(doc));
+  }
 }
 
 // ---------------------------------------------------------------------------
-// HTTP implementation against the formal OpenAPI 0.11.0 contract (P2-T015)
+// HTTP implementation against OpenAPI 0.79.0
 // ---------------------------------------------------------------------------
 
-/** 前端受众值 → 正式契约 Audience 枚举（契约只接受首字母大写形式）。 */
 const AUDIENCE_CONTRACT_ENUM: Record<string, string> = {
   public: "Public",
   customer: "Customer",
@@ -592,28 +733,50 @@ const AUDIENCE_CONTRACT_ENUM: Record<string, string> = {
   Private: "Private",
 };
 
-/** listProjectVersions 响应中本服务消费的最小字段（其余字段按契约存在）。 */
 interface CoreProjectVersionRef {
   versionId: string;
   key: string;
 }
 
-/** 真实 Core 文档管理聚合列表（T003 列表的正式契约读取路径）。 */
+function adaptTreeNode(
+  node: CoreSpaceTreeResponse["nodes"][number],
+): SpaceTreeNodeItem {
+  return {
+    nodeId: node.nodeId,
+    kind: node.kind,
+    parentNodeId: node.parentNodeId,
+    position: node.position,
+    etag: node.etag,
+    name: node.name,
+    slug: node.slug,
+    documentId: node.documentId,
+    ownerUserId: node.ownerUserId,
+    displayTitle: node.displayTitle,
+    missingRequestedLocale: node.missingRequestedLocale,
+    editorialState: node.editorialState,
+    variants: (node.variants ?? []).map((v) => ({
+      locale: v.locale,
+      title: v.title,
+      editorialState: v.editorialState as EditorialState,
+      approvedRevision: v.approvedRevision,
+      reviewRevision: v.reviewRevision,
+      audience: v.audience,
+      applicableProductVersionIds: v.applicableProductVersionIds,
+    })),
+  };
+}
+
 export class HttpDocumentService implements DocumentService {
   readonly demo = false;
   readonly capabilities: DocumentServiceCapabilities = {
-    // 正式契约的 Document 表示不含更新时间戳，也没有成员名册（Phase 7 未开放）
     timestamps: false,
     ownerDirectory: false,
   };
   private readonly baseUrl: string;
   private readonly getHeaders: () => Record<string, string>;
-  /** 当前请求主体（来自契约 Project.authorization.principalId），用于"我的文档"判定。 */
   private principalId: string | null = null;
-  /** 会话内引用数据缓存：Space/Collection/Version 在文档创建前后不变。 */
   private spacesPromise: Promise<CoreSpace[]> | null = null;
   private versionsPromise: Promise<CoreProjectVersionRef[]> | null = null;
-  private collectionsPromises = new Map<string, Promise<CoreCollection[]>>();
 
   constructor(
     baseUrl = "/api/v1",
@@ -625,7 +788,9 @@ export class HttpDocumentService implements DocumentService {
 
   private async request<T>(
     endpoint: string,
-    init?: RequestInit & { intent?: "read" | "create" },
+    init?: RequestInit & {
+      intent?: "read" | "create" | "duplicate" | "variant";
+    },
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
     const { intent, ...fetchInit } = init ?? {};
@@ -644,12 +809,11 @@ export class HttpDocumentService implements DocumentService {
       } catch {
         // problem+json parse failure keeps the status-only message
       }
-      throw documentHttpError(res.status, body, url, init?.intent ?? "read");
+      throw documentHttpError(res.status, body, url, intent ?? "read");
     }
     return (await res.json()) as T;
   }
 
-  /** 列表全量分页（limit=100 + cursor），计数覆盖授权可见全集。 */
   private async listAll<T>(
     endpoint: string,
     pick: (page: { items: T[]; nextCursor: string | null }) => T[],
@@ -685,20 +849,6 @@ export class HttpDocumentService implements DocumentService {
     }));
   }
 
-  async listCollections(spaceId: string): Promise<CollectionItem[]> {
-    if (!spaceId || spaceId === "all") {
-      return [];
-    }
-    const cols = await this.loadCollectionsFor(spaceId);
-    return cols.map((c) => ({
-      id: c.collectionId,
-      spaceId: c.spaceId,
-      projectId: c.projectId,
-      parentId: c.parentId,
-      name: c.name,
-    }));
-  }
-
   async listVersions(projectId: string): Promise<string[]> {
     const versions = await this.loadVersionsFor(projectId);
     return versions.map((v) => v.key);
@@ -725,7 +875,7 @@ export class HttpDocumentService implements DocumentService {
     ) {
       throw new Error("当前无法获取空间默认值。请确认服务版本后重试。");
     }
-    const [locale, collections] = await Promise.all([
+    const [locale, tree] = await Promise.all([
       space.defaultLocale ??
         this.request<CoreProject>(
           `/projects/${encodeURIComponent(projectId)}`,
@@ -735,24 +885,12 @@ export class HttpDocumentService implements DocumentService {
             throw new Error("项目已归档，无法创建文档。");
           return project.defaultLocale;
         }),
-      this.listAll<CoreCollection>(
-        `${endpoint}/collections`,
-        (page) => page.items,
-        signal,
-      ),
+      this.request<CoreSpaceTreeResponse>(`${endpoint}/tree`, { signal }),
     ]);
-    if (!signal?.aborted)
-      this.collectionsPromises.set(spaceId, Promise.resolve(collections));
     return {
       audience: audience as CreateDocumentInput["audience"],
       locale,
-      collections: collections.map((collection) => ({
-        id: collection.collectionId,
-        spaceId: collection.spaceId,
-        projectId: collection.projectId,
-        parentId: collection.parentId,
-        name: collection.name,
-      })),
+      treeNodes: (tree.nodes ?? []).map(adaptTreeNode),
     };
   }
 
@@ -774,20 +912,8 @@ export class HttpDocumentService implements DocumentService {
     return this.versionsPromise;
   }
 
-  private loadCollectionsFor(spaceId: string): Promise<CoreCollection[]> {
-    const cached = this.collectionsPromises.get(spaceId);
-    if (cached) return cached;
-    const promise = this.listAll<CoreCollection>(
-      `/spaces/${encodeURIComponent(spaceId)}/collections`,
-      (p) => p.items,
-    );
-    this.collectionsPromises.set(spaceId, promise);
-    return promise;
-  }
-
   private async adaptationContext(projectId: string): Promise<{
     spaces: CoreSpace[];
-    collections: CoreCollection[];
     versionKeys: Map<string, string>;
     defaultLocale: string | null;
   }> {
@@ -801,7 +927,6 @@ export class HttpDocumentService implements DocumentService {
     const versionKeys = new Map(versions.map((v) => [v.versionId, v.key]));
     return {
       spaces,
-      collections: [],
       versionKeys,
       defaultLocale: project.defaultLocale,
     };
@@ -812,18 +937,15 @@ export class HttpDocumentService implements DocumentService {
     params?: DocumentFilterParams,
     signal?: AbortSignal,
   ): Promise<DocumentListResult> {
-    // ADR-014 / OpenAPI 422：集合筛选必须且只能依附一个具体知识空间
     if (
-      params?.collectionId &&
-      params.collectionId !== "all" &&
+      params?.subtreeRootNodeId &&
+      params.subtreeRootNodeId !== "all" &&
       (!params?.spaceId || params.spaceId === "all")
     ) {
       throw new Error(
-        "INVALID_FILTER: collectionId filter requires a specific spaceId",
+        "INVALID_FILTER: subtreeRootNodeId filter requires a specific spaceId",
       );
     }
-    // 正式契约没有更新时间戳口径：依赖时间戳的快捷视图在发起读取前即拒绝，
-    // 不伪造成"全部文档"或其他口径（视图层同时禁用入口）。
     if (
       !this.capabilities.timestamps &&
       (params?.view === "recent" || params?.view === "stale_draft")
@@ -846,30 +968,13 @@ export class HttpDocumentService implements DocumentService {
       this.loadSpacesFor(projectId),
       this.loadVersionsFor(projectId),
     ]);
-    // 集合归属名称：按文档出现的知识空间逐个读取（契约的 listCollections 为空间级）
-    const spacesWithReadAccess = new Set(spaces.map((space) => space.spaceId));
-    const referencedSpaces = [
-      ...new Set(documents.map((d) => d.spaceId)),
-    ].filter((spaceId) => spacesWithReadAccess.has(spaceId));
-    const collectionsPerSpace = await Promise.all(
-      referencedSpaces.map((sid) => this.loadCollectionsFor(sid)),
-    );
     signal?.throwIfAborted();
     this.principalId = project.authorization.principalId;
-    const collections = collectionsPerSpace.flat();
     const versionKeys = new Map(versions.map((v) => [v.versionId, v.key]));
 
-    // 授权可见全集：Core 已按有效 Space/Document 权限过滤后才返回标题与计数
     const universe = documents.map((d) =>
-      adaptCoreDocumentToItem(
-        d,
-        spaces,
-        collections,
-        versionKeys,
-        project.defaultLocale,
-      ),
+      adaptCoreDocumentToItem(d, spaces, versionKeys, project.defaultLocale),
     );
-    // 态势统计与 T003 冻结口径一致：项目全量计数，不受临时筛选影响
     const summary = summarizeDocuments(universe);
     const filtered = filterDocumentItems(universe, params, {
       isMine: (item) => this.isMine(item),
@@ -898,8 +1003,32 @@ export class HttpDocumentService implements DocumentService {
       );
     }
 
-    // 创建初始 KDoc 草稿正文：一个以标题开头的段落（正式 KDoc V1，块 id 稳定）
     const title = input.title.trim();
+    const payload: Record<string, unknown> = {
+      locale: input.locale,
+      title,
+      audience,
+      body: {
+        schema: "kdoc",
+        version: 1,
+        type: "document",
+        content: [
+          {
+            type: "paragraph",
+            id: "intro",
+            content: [{ type: "text", text: title }],
+          },
+        ],
+      },
+    };
+    if (input.slug !== undefined) payload.slug = input.slug;
+    if (input.parentNodeId !== undefined)
+      payload.parentNodeId = input.parentNodeId;
+    if (input.position !== undefined) payload.position = input.position;
+    if (input.applicableProductVersionIds !== undefined) {
+      payload.applicableProductVersionIds = input.applicableProductVersionIds;
+    }
+
     const response = await this.request<CoreDocument>(
       `/spaces/${encodeURIComponent(input.spaceId)}/documents`,
       {
@@ -907,40 +1036,67 @@ export class HttpDocumentService implements DocumentService {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          // 契约要求所有 POST 携带幂等键（minLength 16, [A-Za-z0-9_-]+）
           "Idempotency-Key": key,
         },
-        body: JSON.stringify({
-          locale: input.locale,
-          title,
-          audience,
-          slug: input.slug,
-          // 适用产品版本：创建时省略即继承 Project 默认（AGENTS：默认产品版本只影响新建初始值）
-          body: {
-            schema: "kdoc",
-            version: 1,
-            type: "document",
-            content: [
-              {
-                type: "paragraph",
-                id: "intro",
-                content: [{ type: "text", text: title }],
-              },
-            ],
-          },
-          membership: {
-            collectionIds: input.collectionIds ?? [],
-            primaryCollectionId: input.primaryCollectionId ?? null,
-          },
-        }),
+        body: JSON.stringify(payload),
       },
     );
     const context = await this.adaptationContext(input.projectId);
-    const spaceCollections = await this.loadCollectionsFor(input.spaceId);
     return adaptCoreDocumentToItem(
       response,
       context.spaces,
-      spaceCollections,
+      context.versionKeys,
+      context.defaultLocale,
+    );
+  }
+
+  async duplicateDocument(
+    documentId: string,
+    input: CoreDuplicateDocumentRequest,
+    key: string = crypto.randomUUID(),
+  ): Promise<DocumentItem> {
+    const response = await this.request<CoreDocument>(
+      `/documents/${encodeURIComponent(documentId)}/duplicate`,
+      {
+        intent: "duplicate",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": key,
+        },
+        body: JSON.stringify(input),
+      },
+    );
+    const context = await this.adaptationContext(response.projectId);
+    return adaptCoreDocumentToItem(
+      response,
+      context.spaces,
+      context.versionKeys,
+      context.defaultLocale,
+    );
+  }
+
+  async createDocumentVariant(
+    documentId: string,
+    input: CoreCreateDocumentVariantRequest,
+    key: string = crypto.randomUUID(),
+  ): Promise<DocumentItem> {
+    const response = await this.request<CoreDocument>(
+      `/documents/${encodeURIComponent(documentId)}/variants`,
+      {
+        intent: "variant",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": key,
+        },
+        body: JSON.stringify(input),
+      },
+    );
+    const context = await this.adaptationContext(response.projectId);
+    return adaptCoreDocumentToItem(
+      response,
+      context.spaces,
       context.versionKeys,
       context.defaultLocale,
     );

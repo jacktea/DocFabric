@@ -27,10 +27,16 @@ function coreDocument(overrides: Partial<CoreDocument> = {}): CoreDocument {
     projectId: "project-airplm",
     spaceId: "space-guide",
     ownerUserId: "user-admin",
-    membership: {
-      collectionIds: ["col-guide", "col-ops"],
-      primaryCollectionId: "col-guide",
-    },
+    parentNodeId: "f_guide",
+    position: 1,
+    ancestorPath: [
+      {
+        nodeId: "f_guide",
+        kind: "folder",
+        title: "快速指南",
+        slug: "quick-guide",
+      },
+    ],
     variants: [
       {
         locale: "zh-CN",
@@ -63,23 +69,6 @@ const SPACES = [
     name: "用户指南",
     lifecycle: "active" as const,
     authorization: AUTH,
-  },
-];
-
-const COLLECTIONS = [
-  {
-    collectionId: "col-guide",
-    spaceId: "space-guide",
-    projectId: "project-airplm",
-    parentId: null,
-    name: "快速指南",
-  },
-  {
-    collectionId: "col-ops",
-    spaceId: "space-guide",
-    projectId: "project-airplm",
-    parentId: null,
-    name: "运维手册",
   },
 ];
 
@@ -132,8 +121,6 @@ test("HttpDocumentService: aggregate list reads the real contract operations wit
       return json({ items: SPACES, nextCursor: null });
     if (path === "/api/v1/projects/project-airplm/versions")
       return json({ items: VERSIONS, nextCursor: null });
-    if (path === "/api/v1/spaces/space-guide/collections")
-      return json({ items: COLLECTIONS, nextCursor: null });
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
 
@@ -143,14 +130,14 @@ test("HttpDocumentService: aggregate list reads the real contract operations wit
     }));
     const result = await http.listDocuments("project-airplm");
 
-    // 单行一标识 + 多语言聚合 + 集合归属（Primary 标识）
+    // 单行一标识 + 多语言聚合 + 树路径面包屑
     assert.equal(result.documents.length, 1);
     const row = result.documents[0];
     assert.equal(row.id, "doc-1");
     assert.equal(row.spaceName, "用户指南");
     assert.deepEqual(row.locales, ["zh-CN", "en-US"]);
-    assert.equal(row.collections.length, 2);
-    assert.equal(row.collections.find((c) => c.isPrimary)?.name, "快速指南");
+    assert.equal(row.parentNodeId, "f_guide");
+    assert.equal(row.ancestorPath[0]?.title, "快速指南");
     // 行内首要 variant 取 Project defaultLocale（zh-CN），版本 id 映射为展示 key
     assert.equal(row.title, "接入与鉴权说明");
     assert.equal(row.editorialState, "in_review");
@@ -175,10 +162,6 @@ test("HttpDocumentService: aggregate list reads the real contract operations wit
       c.url.includes("/projects/project-airplm/versions"),
     );
     assert(versionCall, "listProjectVersions feeds the version key mapping");
-    const collectionCall = calls.find((c) =>
-      c.url.includes("/spaces/space-guide/collections"),
-    );
-    assert(collectionCall, "collection names resolve via listCollections");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -227,8 +210,6 @@ test("HttpDocumentService: my-documents caliber is ownerUserId === requesting pr
       return json({ items: SPACES, nextCursor: null });
     if (path.endsWith("/versions"))
       return json({ items: VERSIONS, nextCursor: null });
-    if (path.includes("/collections"))
-      return json({ items: COLLECTIONS, nextCursor: null });
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
   try {
@@ -244,16 +225,16 @@ test("HttpDocumentService: my-documents caliber is ownerUserId === requesting pr
   }
 });
 
-test("HttpDocumentService: collection filter strictly requires a Space filter and timestamp views are honestly unavailable", async () => {
+test("HttpDocumentService: subtree filter strictly requires a Space filter and timestamp views are honestly unavailable", async () => {
   const http = new HttpDocumentService("/api/v1");
   await assert.rejects(
     () =>
       http.listDocuments("project-airplm", {
         spaceId: "all",
-        collectionId: "col-guide",
+        subtreeRootNodeId: "f_guide",
       }),
-    /collectionId filter requires a specific spaceId/,
-    "ADR-014: collection filter depends on a specific Space filter",
+    /subtreeRootNodeId filter requires a specific spaceId/,
+    "ADR-056: subtree filter depends on a specific Space filter",
   );
   await assert.rejects(
     () => http.listDocuments("project-airplm", { view: "recent" }),
@@ -314,8 +295,6 @@ test("HttpDocumentService: createDocument posts the formal CreateDocument body w
       return json({ items: SPACES, nextCursor: null });
     if (path === "/api/v1/projects/project-airplm/versions")
       return json({ items: VERSIONS, nextCursor: null });
-    if (path === "/api/v1/spaces/space-guide/collections")
-      return json({ items: COLLECTIONS, nextCursor: null });
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
   try {
@@ -353,10 +332,7 @@ test("HttpDocumentService: createDocument posts the formal CreateDocument body w
       "Customer",
       "audience uses contract casing",
     );
-    assert.deepEqual(post.body.membership, {
-      collectionIds: [],
-      primaryCollectionId: null,
-    });
+    assert.equal(post.body.parentNodeId ?? null, null);
     assert.equal(post.body.body.schema, "kdoc");
     assert.equal(post.body.body.version, 1);
     assert(
@@ -381,22 +357,21 @@ test("documentHttpError: safe read semantics per status without leaking resource
     true,
   );
   assert.equal(
-    documentHttpError(422, null, "u").message.includes("集合筛选"),
+    documentHttpError(422, null, "u").message.includes("子树筛选"),
     true,
   );
 });
 
-test("adaptCoreDocumentToItem: single row per identity, primary collection marked, honest unavailable calibers", () => {
+test("adaptCoreDocumentToItem: single row per identity, ancestorPath populated, honest unavailable calibers", () => {
   const item = adaptCoreDocumentToItem(
     coreDocument(),
     SPACES,
-    COLLECTIONS,
     new Map(VERSIONS.map((v) => [v.versionId, v.key])),
     "zh-CN",
   );
   assert.equal(item.id, "doc-1");
   assert.equal(item.spaceName, "用户指南");
-  assert.equal(item.collections.find((c) => c.isPrimary)?.id, "col-guide");
+  assert.equal(item.ancestorPath[0]?.nodeId, "f_guide");
   assert.deepEqual(item.locales, ["zh-CN", "en-US"]);
   assert.equal(item.variants.length, 2);
   // Unknown version ids are kept as-is, never guessed into fixture keys
@@ -414,7 +389,6 @@ test("adaptCoreDocumentToItem: single row per identity, primary collection marke
       ],
     }),
     SPACES,
-    COLLECTIONS,
     new Map([["pv-2", "v3.0"]]),
     "zh-CN",
   );

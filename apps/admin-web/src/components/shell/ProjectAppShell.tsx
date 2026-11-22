@@ -1,5 +1,16 @@
 import React, { useEffect, useState } from "react";
-import type { Organization, Project, OperatorUser } from "../../types.ts";
+import type {
+  OperatorUser,
+  Organization,
+  Project,
+  SpaceItem,
+} from "../../types.ts";
+import {
+  buildSpaceWorkspaceHash,
+  buildSpacesListHash,
+  type ParsedProjectRoute,
+  type SpaceWorkspaceTab,
+} from "../../utils/projectRoutes.ts";
 import {
   DefaultDocumentService,
   HttpDocumentService,
@@ -35,11 +46,13 @@ interface ProjectAppShellProps {
   projects: Project[];
   user: OperatorUser;
   activeRoute: string;
+  parsedRoute?: ParsedProjectRoute;
   initialSwitcherOpen?: boolean;
   initialCreateOpen?: boolean;
   initialSpaceId?: string | null;
   registerSpaceSettingsLeave?: (check: (() => boolean) | null) => void;
-  initialSpaceTab?: "overview" | "structure" | "permissions" | "settings";
+  initialSpaceTab?: SpaceWorkspaceTab;
+  onSyncRouteFromHash?: () => void;
   onSelectRoute: (routeId: string) => void;
   onSelectProject: (project: Project) => void;
   onNavigateToHub: () => void;
@@ -87,11 +100,13 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   projects,
   user,
   activeRoute,
+  parsedRoute,
   initialSwitcherOpen = false,
   initialCreateOpen = false,
   initialSpaceId = null,
-  initialSpaceTab = "overview",
+  initialSpaceTab = "workspace",
   registerSpaceSettingsLeave,
+  onSyncRouteFromHash,
   onSelectRoute,
   onSelectProject,
   onNavigateToHub,
@@ -100,6 +115,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   // 侧栏计数只来自列表读取（文档/FAQ/成员/站点）：演示模式读 fixture 数据，
   // 真实模式读接口，失败或无权时省略徽标，不回退到 fixtures 的常量。
   const [navCounts, setNavCounts] = useState<Record<string, number>>({});
+  const [spacesList, setSpacesList] = useState<SpaceItem[]>([]);
   // 空间列表创建成功后由 SpaceListView 广播；侧栏计数在 shell 层统一刷新，
   // 不依赖路由切换（创建空间停留在列表页，activeRoute 不变）。
   const [countsVersion, setCountsVersion] = useState(0);
@@ -114,6 +130,7 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
   useEffect(() => {
     let alive = true;
     setNavCounts({});
+    setSpacesList([]);
     if (!projectId) return;
     const documents: DocumentService = demo
       ? new DefaultDocumentService()
@@ -134,11 +151,19 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
       : new HttpSiteService(DEFAULT_API_BASE_URL, NO_HEADERS)
           .load(projectId)
           .then((context) => context.sites.length);
+    const spacesPromise = spaces.listSpaces(projectId);
+    void spacesPromise
+      .then((result) => {
+        if (alive) setSpacesList(result.spaces);
+      })
+      .catch(() => {
+        if (alive) setSpacesList([]);
+      });
     void Promise.allSettled([
       documents.listDocuments(projectId).then((result) => result.summary.total),
       countAllFaqs(faqs, projectId),
       countAllMembers(teams, projectId),
-      spaces.listSpaces(projectId).then((result) => result.summary.totalSpaces),
+      spacesPromise.then((result) => result.summary.totalSpaces),
       siteCount,
     ]).then(([documentCount, faqCount, memberCount, spaceCount, sites]) => {
       if (!alive) return;
@@ -171,6 +196,33 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
     }
     drawerClose();
   };
+  const activeSpaceId = parsedRoute?.spaceId ?? initialSpaceId ?? null;
+  const activeSpaceName =
+    activeSpaceId && spacesList.find((s) => s.id === activeSpaceId)?.name;
+  const canCreateSpace =
+    currentProject.status === "active" &&
+    (demo || currentProject.role === "administrator");
+
+  const handleSelectSpace = (spaceId: string) => {
+    window.location.hash = buildSpaceWorkspaceHash(currentProject.id, spaceId, {
+      demo,
+    });
+    drawerClose();
+  };
+
+  const handleOpenAllSpaces = () => {
+    window.location.hash = buildSpacesListHash(currentProject.id, { demo });
+    drawerClose();
+  };
+
+  const handleOpenCreateSpace = () => {
+    window.location.hash = buildSpacesListHash(currentProject.id, {
+      demo,
+      create: true,
+    });
+    drawerClose();
+  };
+
   return (
     <div className="console-shell flex h-full flex-col overflow-hidden bg-background text-foreground">
       {/* 1. Global Top Bar */}
@@ -195,13 +247,15 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             : activeRoute === "sites"
               ? "发布站点"
               : activeRoute === "documents"
-                ? "文档"
+                ? parsedRoute?.deepLinkDocumentId
+                  ? "文档工作区"
+                  : "全部文档"
                 : activeRoute === "faq"
                   ? "FAQ"
                   : activeRoute === "api"
                     ? "API 定义"
                     : activeRoute === "spaces"
-                      ? "知识空间"
+                      ? activeSpaceName || "知识空间"
                       : activeRoute === "assets"
                         ? "素材库"
                         : activeRoute === "snippets"
@@ -230,8 +284,14 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           currentOrg={currentOrg}
           user={user}
           activeRoute={activeRoute}
+          activeSpaceId={activeSpaceId}
+          spaces={spacesList}
+          canCreateSpace={canCreateSpace}
           initialSwitcherOpen={initialSwitcherOpen}
           onSelectRoute={openRoute}
+          onSelectSpace={handleSelectSpace}
+          onOpenAllSpaces={handleOpenAllSpaces}
+          onOpenCreateSpace={handleOpenCreateSpace}
           onSelectProject={onSelectProject}
           onNavigateToHub={onNavigateToHub}
           onOpenCreateProject={onOpenCreateProject}
@@ -250,7 +310,13 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
             currentOrg={currentOrg}
             user={user}
             activeRoute={activeRoute}
+            activeSpaceId={activeSpaceId}
+            spaces={spacesList}
+            canCreateSpace={canCreateSpace}
             onSelectRoute={openRoute}
+            onSelectSpace={handleSelectSpace}
+            onOpenAllSpaces={handleOpenAllSpaces}
+            onOpenCreateSpace={handleOpenCreateSpace}
             onSelectProject={(project) => {
               onSelectProject(project);
               drawerClose();
@@ -269,11 +335,14 @@ export const ProjectAppShell: React.FC<ProjectAppShellProps> = ({
           organizationName={currentOrg.name}
           demo={demo}
           activeRoute={activeRoute}
+          parsedRoute={parsedRoute}
           searchFocusRequest={searchFocusRequest}
           initialCreateOpen={initialCreateOpen}
-          initialSpaceId={initialSpaceId}
-          initialSpaceTab={initialSpaceTab}
+          initialSpaceId={activeSpaceId}
+          initialSpaceTab={parsedRoute?.spaceTab ?? initialSpaceTab}
+          writableSpaces={spacesList}
           registerSpaceSettingsLeave={registerSpaceSettingsLeave}
+          onSyncRouteFromHash={onSyncRouteFromHash}
         />
       </div>
     </div>

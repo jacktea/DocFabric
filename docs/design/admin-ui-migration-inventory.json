@@ -239,6 +239,13 @@
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
+      "path": "apps/admin-web/src/components/editor/AddLocaleVariantModal.tsx",
+      "issue": "P2-T078",
+      "status": "Done",
+      "baseline_sha256": "0c61afef9072bf8f0d9675e499608ba56942d3894da5135621f31cae97887b7b",
+      "evidence": "docs/issues/evidence/P2-T078.md"
+    },
+    {
       "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
       "issue": "P2-T064",
       "status": "Done",
@@ -264,6 +271,13 @@
       "baseline_sha256": "de2270e9cdcf1781b77a53306c2edcab036d77181c17bb58442ec5e41c7d0060",
       "evidence": "docs/issues/evidence/P2-T065.md",
       "p2_t065_note": "Migrated off EditorDialog to patterns (ModalDialog/StatusBadge) and @docfabric/ui (Alert/Button/ConsoleIcon/Textarea); keeps KdocDiffView import from @docfabric/kdoc-editor/react without duplicating diff logic, enforces same-doc/same-locale/same-approved-basis checks, secondary discard/overwrite confirms and narrow single-column stacking."
+    },
+    {
+      "path": "apps/admin-web/src/components/editor/DuplicateDocumentModal.tsx",
+      "issue": "P2-T078",
+      "status": "Done",
+      "baseline_sha256": "42e0a3a6b62bf3975c387c190dd379a17dd74a8b7d4f6ff144c36337d76307a7",
+      "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/editor/EditorProperties.tsx",
@@ -470,7 +484,7 @@
       "path": "apps/admin-web/src/components/organizations/OrganizationMembersView.tsx",
       "issue": "P2-T058",
       "status": "Done",
-      "baseline_sha256": "d8b88d7adeac3090ad7faa73de85b31f7d56c299d4e17a029aaa73de6ce2d213",
+      "baseline_sha256": "461f4cc6915e28a8ab9631efaa76a99cec2e90a46bf2d2071810434eb3015f27",
       "evidence": "docs/issues/evidence/P2-T058.md",
       "p2_t058_note": "Migrated onto ListPage, Section, DataTable (with PaginationBar cursor pagination), AsyncState, StatusBadge, FormField, ConfirmAction (disable/remove), and @docfabric/ui Dialog/DropdownMenu/Select/Input/Alert/Button; decouples DropdownMenu->Dialog/ConfirmAction focus return, preserves last-admin protection, one-time temp passwords, and 401/404 clearing."
     },
@@ -628,6 +642,13 @@
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
+      "path": "apps/admin-web/src/components/shell/DocumentDeepLinkResolver.tsx",
+      "issue": "P2-T078",
+      "status": "Done",
+      "baseline_sha256": "f5731121da95d9cb41d510dd83805b5eed8d027f0ccc69b3000920a42cacd2b4",
+      "evidence": "docs/issues/evidence/P2-T078.md"
+    },
+    {
       "path": "apps/admin-web/src/components/shell/ProjectAppShell.tsx",
       "issue": "P2-T057",
       "status": "Done",
@@ -771,13 +792,6 @@
       "evidence": "docs/issues/evidence/P2-T059.md"
     },
     {
-      "path": "apps/admin-web/src/components/spaces/AddDocumentMembershipModal.tsx",
-      "issue": "P2-T060",
-      "status": "Done",
-      "baseline_sha256": "7fcb9a5f9c71b30c60f0a454bf8fe45e7bfa85e9e172980cf772c4601feb8146",
-      "evidence": "docs/issues/evidence/P2-T060.md"
-    },
-    {
       "path": "apps/admin-web/src/components/spaces/ArchiveSpaceModal.tsx",
       "issue": "P2-T060",
       "status": "Done",
@@ -792,19 +806,11 @@
       "evidence": "docs/issues/evidence/P2-T060.md"
     },
     {
-      "path": "apps/admin-web/src/components/spaces/SpaceContentStructureTab.tsx",
-      "issue": "P2-T060",
+      "path": "apps/admin-web/src/components/spaces/SpaceFolderView.tsx",
+      "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "c9880d9c573bc191238ff6dddd0a7017f2784e0766b755db819207f0e00555df",
-      "evidence": "docs/issues/evidence/P2-T060.md"
-    },
-    {
-      "path": "apps/admin-web/src/components/spaces/SpaceDetailView.tsx",
-      "issue": "P2-T060",
-      "status": "Done",
-      "baseline_sha256": "486dedcf65871f0d81389b5927c0e12880dfc218ce8b6696394767eaebe56320",
-      "evidence": "docs/issues/evidence/P2-T060.md",
-      "p2_t066_note": "Legacy shim/className cleanup completed and verified in P2-T066."
+      "baseline_sha256": "7113b7cf1e21bbc08849ae217925745ac68ee957987b986f030c83ef9f124cd6",
+      "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceListView.tsx",
@@ -819,6 +825,13 @@
       "status": "Done",
       "baseline_sha256": "4de621c8919d34f93405ce23c96b8fe7311020b38cd7ea114aa7a159dcfaadd6",
       "evidence": "docs/issues/evidence/P2-T060.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceNodeModals.tsx",
+      "issue": "P2-T078",
+      "status": "Done",
+      "baseline_sha256": "d4bb3b1c8373457129b94bf6a8a4385c3b00f5f10e846b80311d60f0b1452711",
+      "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/spaces/SpaceOverviewTab.tsx",
@@ -840,6 +853,20 @@
       "status": "Done",
       "baseline_sha256": "35169bc94a4dc823e44abf83ba5f1abfa717d571e493f7cf33aef981e4ba8878",
       "evidence": "docs/issues/evidence/P2-T060.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceTreePanel.tsx",
+      "issue": "P2-T078",
+      "status": "Done",
+      "baseline_sha256": "d9ac7f9c6bd1b55c217710bfcbdc45d23372d1871cb74ac43508bb6fc2fc64fc",
+      "evidence": "docs/issues/evidence/P2-T078.md"
+    },
+    {
+      "path": "apps/admin-web/src/components/spaces/SpaceWorkspaceView.tsx",
+      "issue": "P2-T078",
+      "status": "Done",
+      "baseline_sha256": "375df71c73bc462efcdaa61c331f04f0ef46499e5646baeff4dc6c8518105141",
+      "evidence": "docs/issues/evidence/P2-T078.md"
     },
     {
       "path": "apps/admin-web/src/components/teams/TeamsHub.tsx",

@@ -376,16 +376,10 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
     };
   }, [targetRev, locale, projectId, assetService, service, snippetService]);
 
-  const contextCollectionName = useMemo(() => {
-    if (!snapshot) return null;
-    const primaryId = snapshot.document?.membership?.primaryCollectionId;
-    if (primaryId) {
-      const found = snapshot.collections?.find(
-        (c) => c.collectionId === primaryId,
-      );
-      if (found) return found.name;
-    }
-    return snapshot.collections?.[0]?.name ?? null;
+  const ancestorBreadcrumb = useMemo(() => {
+    const ancestors = snapshot?.document?.ancestorPath ?? [];
+    if (ancestors.length === 0) return null;
+    return ancestors.map((a) => a.title).join(" / ");
   }, [snapshot]);
 
   // Action permissions and status
@@ -1063,9 +1057,7 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                         </h2>
                         <p className="text-xs text-muted-foreground font-normal">
                           {snapshot?.spaceName ?? "知识空间"}
-                          {contextCollectionName
-                            ? ` / ${contextCollectionName}`
-                            : ""}
+                          {ancestorBreadcrumb ? ` / ${ancestorBreadcrumb}` : ""}
                         </p>
                         <div className="border-b border-border mt-4" />
                       </div>
@@ -1291,19 +1283,11 @@ export const RevisionReview: React.FC<RevisionReviewProps> = ({
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">
-                  <dt className="text-muted-foreground shrink-0">
-                    归属集合 (Collections)
-                  </dt>
+                  <dt className="text-muted-foreground shrink-0">所在位置</dt>
                   <dd className="text-right text-foreground">
-                    {snapshot.collections.length > 0
-                      ? snapshot.collections.map((c) => (
-                          <span key={c.collectionId} className="block">
-                            {c.name}
-                            {c.collectionId ===
-                              doc.membership.primaryCollectionId && " ★"}
-                          </span>
-                        ))
-                      : "未加入集合 (空间根级)"}
+                    {doc.ancestorPath?.length
+                      ? doc.ancestorPath.map((a) => a.title).join(" / ")
+                      : "空间根目录"}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-3 border-b border-border pb-1.5">

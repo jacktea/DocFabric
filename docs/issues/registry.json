@@ -3761,22 +3761,27 @@
       "phase": 2,
       "epic": "P2-E18",
       "title": "Admin-Web 侧栏重构、空间“左树右编”工作台、复制/多语言与站点子树 UI",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T075",
         "P2-T076",
         "P2-T077"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T078.md"
+      "owner": "Antigravity",
+      "path": "phase-2/P2-T078.md",
+      "baseline": "codex/space-unified-tree@95358eb",
+      "started_at": "2026-11-22",
+      "completed_at": "2026-11-22",
+      "review": "self_review_passed",
+      "evidence": "evidence/P2-T078.md"
     },
     {
       "id": "P2-T079",
       "phase": 2,
       "epic": "P2-E18",
       "title": "空间统一树、复制与多语言全链路真实栈联合验收",
-      "status": "Planned",
+      "status": "Ready",
       "specification": "execution",
       "depends_on": [
         "P2-T074",

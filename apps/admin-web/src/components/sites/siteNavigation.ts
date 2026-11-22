@@ -23,14 +23,14 @@ export type NodeKind = SiteNavigationNode["kind"];
 export const KIND_LABELS: Record<NodeKind, string> = {
   group: "分组",
   page: "文档链接",
-  collection: "集合引用（动态）",
+  subtree: "子树引用（动态）",
 };
 
 export const STATE_LABELS: Record<ResolvedNavigationNode["state"], string> = {
   ok: "来源有效",
   archived_space: "来源空间已归档 · 已从解析排除",
   outside_sources: "来源已不在站点内容来源范围 · 来源丢失",
-  missing_collection: "引用的集合不存在 · 来源丢失",
+  missing_node: "引用的节点不存在 · 来源丢失",
 };
 
 export const LOST_REASON_LABELS: Record<
@@ -39,7 +39,7 @@ export const LOST_REASON_LABELS: Record<
 > = {
   archived_space: "空间已归档",
   outside_sources: "不在内容来源范围",
-  missing_collection: "集合不存在",
+  missing_node: "节点不存在",
 };
 
 export const UNUSABLE_LABELS: Record<NavigationUnusableReason, string> = {
@@ -67,7 +67,7 @@ export function makeGroup(
     children,
     documentId: null,
     spaceId: null,
-    collectionId: null,
+    rootNodeId: null,
   };
 }
 
@@ -86,26 +86,26 @@ export function makePage(
     children: children.length > 0 ? children : null,
     documentId,
     spaceId: null,
-    collectionId: null,
+    rootNodeId: null,
   };
 }
 
-export function makeCollection(
+export function makeSubtree(
   nodeId: string,
   label: string,
   route: string,
   spaceId: string,
-  collectionId: string,
+  rootNodeId: string,
 ): SiteNavigationNode {
   return {
-    kind: "collection",
+    kind: "subtree",
     nodeId,
     label,
     route,
     children: null,
     documentId: null,
     spaceId,
-    collectionId,
+    rootNodeId,
   };
 }
 
@@ -126,9 +126,9 @@ export function flattenNodes(
   const out: FlatNode[] = [];
   nodes.forEach((node, index) => {
     out.push({ node, depth, parentId, index, siblings: nodes.length });
-    // Groups and manual pages both carry authored children; Collections carry
+    // Groups and manual pages both carry authored children; Subtrees carry
     // generated children read from the resolution, never from the draft.
-    if (node.kind !== "collection" && node.children)
+    if (node.kind !== "subtree" && node.children)
       out.push(...flattenNodes(node.children, depth + 1, node.nodeId));
   });
   return out;
@@ -159,7 +159,7 @@ export function updateNode(
 ): SiteNavigationNode[] {
   return nodes.map((node) => {
     if (node.nodeId === nodeId) return update(node);
-    if (node.kind !== "collection" && node.children)
+    if (node.kind !== "subtree" && node.children)
       return { ...node, children: updateNode(node.children, nodeId, update) };
     return node;
   });
@@ -172,7 +172,7 @@ export function removeNode(
   return nodes
     .filter((node) => node.nodeId !== nodeId)
     .map((node) =>
-      node.kind !== "collection" && node.children
+      node.kind !== "subtree" && node.children
         ? { ...node, children: removeNode(node.children, nodeId) }
         : node,
     );
@@ -186,7 +186,7 @@ export function insertNode(
 ): SiteNavigationNode[] {
   if (parentId === null) return [...nodes, child];
   return updateNode(nodes, parentId, (parent) =>
-    parent.kind === "collection"
+    parent.kind === "subtree"
       ? parent
       : { ...parent, children: [...(parent.children ?? []), child] },
   );
@@ -226,9 +226,9 @@ export function moveNode(
   }
   if (direction === "indent") {
     // Become the last child of the previous sibling: a group or a document
-    // page (wiki hierarchy). Collection children stay generated only.
+    // page (wiki hierarchy). Subtree children stay generated only.
     const previous = siblings[i - 1];
-    if (!previous || previous.kind === "collection") return nodes;
+    if (!previous || previous.kind === "subtree") return nodes;
     if (target.depth + subtreeDepth(target.node) > MAX_NAVIGATION_DEPTH)
       return nodes;
     const without = siblings.filter((n) => n.nodeId !== nodeId);
@@ -337,21 +337,34 @@ export function lostByNode(
   );
 }
 
-/** Converting a dynamic reference materializes its generated children as
- * manual page nodes with fresh stable ids. The result replaces only the
- * navigation draft subtree; Space and Collection structure stay untouched. */
+/** Converting a dynamic subtree reference materializes its generated children as
+ * manual group/page nodes with fresh stable ids. Space tree structure stays untouched. */
+function convertResolvedChild(
+  child: ResolvedNavigationNode,
+  nextId: () => string,
+): SiteNavigationNode {
+  const nested = (child.children ?? []).map((item) =>
+    convertResolvedChild(item, nextId),
+  );
+  if (child.documentId) {
+    return makePage(
+      nextId(),
+      child.label,
+      child.route,
+      child.documentId,
+      nested,
+    );
+  }
+  return makeGroup(nextId(), child.label, child.route, nested);
+}
+
 export function convertToManual(
   node: SiteNavigationNode,
   resolved: ResolvedNavigationNode | undefined,
   nextId: () => string,
 ): SiteNavigationNode {
   const children = (resolved?.children ?? []).map((child) =>
-    makePage(
-      nextId(),
-      child.label,
-      child.route,
-      (child.documentId ?? "") as string,
-    ),
+    convertResolvedChild(child, nextId),
   );
   return makeGroup(node.nodeId, node.label, node.route, children);
 }
@@ -390,87 +403,98 @@ export function paletteDocuments(
   return [...map.values()];
 }
 
-/** Collection scopes the site sources cover, usable as dynamic references. */
-type CollectionOption = { id: string; name: string; slug?: string };
-type CollectionScope = {
+/** Subtree scopes the site sources cover, usable as dynamic references. */
+type SubtreeNodeOption = {
+  id: string;
+  name: string;
+  slug?: string;
+  displayLabel?: string;
+};
+type SubtreeScope = {
   spaceId: string;
-  collectionId: string;
+  rootNodeId: string;
   label: string;
+  optionLabel: string;
   slug?: string;
 };
 
-export function collectionScopes(
+export function subtreeScopes(
   resolution: SiteNavigationResolution | null,
-  collections: Record<string, CollectionOption[]>,
-): CollectionScope[] {
-  const out: CollectionScope[] = [];
+  nodesBySpace: Record<string, SubtreeNodeOption[]>,
+): SubtreeScope[] {
+  const out: SubtreeScope[] = [];
   const seen = new Set<string>();
   for (const entry of resolution?.available ?? []) {
     if (entry.archivedSpace) continue;
-    if (entry.kind === "collection" && entry.collectionId) {
-      const key = `${entry.spaceId}:${entry.collectionId}`;
+    if (entry.kind === "subtree" && entry.rootNodeId) {
+      const key = `${entry.spaceId}:${entry.rootNodeId}`;
       if (!seen.has(key)) {
         seen.add(key);
+        const match = nodesBySpace[entry.spaceId]?.find(
+          (n) => n.id === entry.rootNodeId,
+        );
         out.push({
           spaceId: entry.spaceId,
-          collectionId: entry.collectionId,
+          rootNodeId: entry.rootNodeId,
           label: entry.label,
-          slug: collections[entry.spaceId]?.find(
-            (c) => c.id === entry.collectionId,
-          )?.slug,
+          optionLabel: match?.displayLabel
+            ? `${entry.label}（${match.displayLabel}）`
+            : entry.label,
+          slug: match?.slug,
         });
       }
       continue;
     }
-    for (const c of collections[entry.spaceId] ?? []) {
-      const key = `${entry.spaceId}:${c.id}`;
+    for (const n of nodesBySpace[entry.spaceId] ?? []) {
+      const key = `${entry.spaceId}:${n.id}`;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({
         spaceId: entry.spaceId,
-        collectionId: c.id,
-        label: `${entry.label} / ${c.name}`,
-        slug: c.slug,
+        rootNodeId: n.id,
+        label: `${entry.label} / ${n.name}`,
+        optionLabel: `${entry.label} / ${n.displayLabel ?? n.name}`,
+        slug: n.slug,
       });
     }
   }
   return out;
 }
 
-/** Resolve a human-readable `Space / Collection` scope label for a dynamic
- * collection navigation node from loaded resolution, collections, or spaces. */
-export function resolveCollectionScopeLabel(
+/** Resolve a human-readable `Space / Subtree` scope label for a dynamic
+ * subtree navigation node from loaded resolution, tree nodes, or spaces. */
+export function resolveSubtreeScopeLabel(
   spaceId: string | null | undefined,
-  collectionId: string | null | undefined,
+  rootNodeId: string | null | undefined,
   resolution: SiteNavigationResolution | null,
-  collections: Record<string, { id: string; name: string }[]>,
+  nodesBySpace: Record<string, { id: string; name: string }[]>,
   spaces: readonly { id: string; name: string }[] = [],
 ): string | null {
-  if (!spaceId && !collectionId) return null;
+  if (!spaceId && !rootNodeId) return null;
   const resolvedSpaceName =
     (spaceId ? spaces.find((s) => s.id === spaceId)?.name : undefined) ??
     resolution?.available.find(
       (entry) => entry.kind === "space" && entry.spaceId === spaceId,
     )?.label ??
     null;
-  const resolvedCollectionName =
-    (spaceId && collectionId
-      ? collections[spaceId]?.find((c) => c.id === collectionId)?.name
+  const resolvedNodeName =
+    (spaceId && rootNodeId
+      ? nodesBySpace[spaceId]?.find((n) => n.id === rootNodeId)?.name
       : undefined) ??
     resolution?.available.find(
       (entry) =>
-        entry.kind === "collection" &&
+        entry.kind === "subtree" &&
         entry.spaceId === spaceId &&
-        entry.collectionId === collectionId,
+        entry.rootNodeId === rootNodeId,
     )?.label ??
     null;
-  if (resolvedSpaceName && resolvedCollectionName) {
-    if (resolvedCollectionName.startsWith(`${resolvedSpaceName} /`)) {
-      return resolvedCollectionName;
+  if (resolvedSpaceName && resolvedNodeName) {
+    if (resolvedNodeName.startsWith(`${resolvedSpaceName} /`)) {
+      return resolvedNodeName;
     }
-    return `${resolvedSpaceName} / ${resolvedCollectionName}`;
+    return `${resolvedSpaceName} / ${resolvedNodeName}`;
   }
-  if (resolvedCollectionName) return resolvedCollectionName;
+  if (resolvedNodeName) return resolvedNodeName;
   if (resolvedSpaceName) return resolvedSpaceName;
   return null;
 }

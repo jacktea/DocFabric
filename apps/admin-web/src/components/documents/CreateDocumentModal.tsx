@@ -3,8 +3,12 @@ import {
   contentSlugPattern,
   maxContentSlugLength,
 } from "../../services/contentSlug.ts";
-import { useEffect, useRef, useState } from "react";
-import type { SpaceItem, DocumentItem } from "../../types.ts";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  SpaceItem,
+  DocumentItem,
+  SpaceTreeNodeItem,
+} from "../../types.ts";
 import {
   defaultDocumentService,
   type CreateDocumentInput,
@@ -15,7 +19,6 @@ import {
   Alert,
   AlertDescription,
   Button,
-  Checkbox,
   Dialog,
   DialogBody,
   DialogContent,
@@ -36,10 +39,47 @@ import {
   audienceOptions,
   localePattern,
 } from "../spaces/SpaceMetadataFields.tsx";
+import {
+  buildSpaceTree,
+  nodeLabel,
+  type TreeBranchNode,
+} from "../spaces/spaceTreeModel.ts";
+
+const ROOT_PARENT_VALUE = "__space_root__";
+
+interface ParentNodeOption {
+  nodeId: string;
+  label: string;
+  kind: "folder" | "document";
+  depth: number;
+}
+
+function buildParentOptions(nodes: SpaceTreeNodeItem[]): ParentNodeOption[] {
+  const out: ParentNodeOption[] = [];
+  const branches = buildSpaceTree(nodes);
+  const walk = (list: TreeBranchNode[]) => {
+    for (const branch of list) {
+      if (branch.depth < 10) {
+        out.push({
+          nodeId: branch.node.nodeId,
+          label: nodeLabel(branch.node),
+          kind: branch.node.kind,
+          depth: branch.depth,
+        });
+        walk(branch.children);
+      }
+    }
+  };
+  walk(branches);
+  return out;
+}
 
 interface CreateDocumentModalProps {
   projectId: string;
   spaces: SpaceItem[];
+  defaultSpaceId?: string;
+  lockSpace?: boolean;
+  defaultParentNodeId?: string | null;
   onClose: () => void;
   onSuccess: (newDoc: DocumentItem) => void;
   service?: DocumentService;
@@ -48,13 +88,17 @@ interface CreateDocumentModalProps {
 export function CreateDocumentModal({
   projectId,
   spaces,
+  defaultSpaceId,
+  lockSpace = false,
+  defaultParentNodeId = null,
   onClose,
   onSuccess,
   service = defaultDocumentService,
 }: CreateDocumentModalProps) {
-  const [chosenSpace, setChosenSpace] = useState("");
-  const [selectedColIds, setSelectedColIds] = useState<string[]>([]);
-  const [primaryColId, setPrimaryColId] = useState<string | null>(null);
+  const [chosenSpace, setChosenSpace] = useState(defaultSpaceId ?? "");
+  const [selectedParentNodeId, setSelectedParentNodeId] = useState<
+    string | null
+  >(defaultParentNodeId ?? null);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [editedLocale, setEditedLocale] = useState<string>();
@@ -73,7 +117,7 @@ export function CreateDocumentModal({
   const titleInput = useRef<HTMLInputElement>(null);
   const lastRequest = useRef<{ body: string; key: string }>(null);
 
-  const spaceId = chosenSpace || spaces[0]?.id || "";
+  const spaceId = chosenSpace || defaultSpaceId || spaces[0]?.id || "";
   const current = load?.id === spaceId ? load : undefined;
   const context = current?.context;
   const locale = editedLocale ?? context?.locale ?? "";
@@ -84,13 +128,18 @@ export function CreateDocumentModal({
     slug !== "" ||
     editedLocale !== undefined ||
     editedAudience !== undefined ||
-    selectedColIds.length > 0;
+    selectedParentNodeId !== (defaultParentNodeId ?? null);
   const requestClose = () => {
     if (submittingRef.current) return;
     if (dirty) setDiscardOpen(true);
     else onClose();
   };
   const dialogFocus = useDialogFocus(titleInput);
+
+  const parentOptions = useMemo(
+    () => buildParentOptions(context?.treeNodes ?? []),
+    [context?.treeNodes],
+  );
 
   useEffect(() => {
     if (!spaceId) return;
@@ -100,14 +149,9 @@ export function CreateDocumentModal({
       .then((result) => {
         if (!controller.signal.aborted) {
           setLoad({ id: spaceId, context: result });
-          setSelectedColIds((ids) =>
-            ids.filter((id) =>
-              result.collections.some((collection) => collection.id === id),
-            ),
-          );
-          setPrimaryColId((id) =>
-            result.collections.some((collection) => collection.id === id)
-              ? id
+          setSelectedParentNodeId((prev) =>
+            prev && result.treeNodes.some((node) => node.nodeId === prev)
+              ? prev
               : null,
           );
         }
@@ -132,21 +176,9 @@ export function CreateDocumentModal({
     if (value === spaceId) return;
     setChosenSpace(value);
     setLoad(undefined);
-    setSelectedColIds([]);
-    setPrimaryColId(null);
+    setSelectedParentNodeId(null);
     setError("");
     setRefreshNeeded(false);
-  };
-
-  const toggleCollection = (id: string) => {
-    if (selectedColIds.includes(id)) {
-      const next = selectedColIds.filter((item) => item !== id);
-      setSelectedColIds(next);
-      if (primaryColId === id) setPrimaryColId(null);
-    } else {
-      setSelectedColIds([...selectedColIds, id]);
-      if (selectedColIds.length === 0) setPrimaryColId(id);
-    }
   };
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -171,8 +203,7 @@ export function CreateDocumentModal({
       slug: slug || undefined,
       locale,
       audience,
-      collectionIds: selectedColIds,
-      primaryCollectionId: primaryColId,
+      parentNodeId: selectedParentNodeId,
     };
     const body = JSON.stringify(input);
     if (lastRequest.current?.body !== body)
@@ -221,7 +252,9 @@ export function CreateDocumentModal({
       >
         <DialogHeader>
           <DialogTitle>新建知识文档</DialogTitle>
-          <DialogDescription>选择所属空间和初始属性。</DialogDescription>
+          <DialogDescription>
+            选择所属空间、目录位置与初始语言受众。
+          </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={submit}
@@ -238,7 +271,7 @@ export function CreateDocumentModal({
                 <Select
                   value={spaceId}
                   onValueChange={changeSpace}
-                  disabled={submitting || spaces.length === 0}
+                  disabled={submitting || lockSpace || spaces.length === 0}
                 >
                   <SelectTrigger {...control} className="w-full">
                     <SelectValue placeholder="暂无可创建文档的空间" />
@@ -284,7 +317,7 @@ export function CreateDocumentModal({
             </FormField>
             {spaceId && !current && (
               <p className="text-[13px] text-muted-foreground" role="status">
-                正在读取空间默认值与集合…
+                正在读取空间默认值与目录位置…
               </p>
             )}
             {(current?.error || refreshNeeded) && (
@@ -354,56 +387,40 @@ export function CreateDocumentModal({
               </FormField>
             </div>
             {context && (
-              <fieldset className="space-y-2" disabled={submitting}>
-                <legend className="text-[13px] font-medium">
-                  集合归属（可选）
-                </legend>
-                {!context.collections.length ? (
-                  <p className="text-xs text-muted-foreground">
-                    当前空间暂无集合，文档将位于空间根节点。
-                  </p>
-                ) : (
-                  <div
-                    className="max-h-36 overflow-y-auto rounded-lg border p-2"
-                    tabIndex={0}
-                    role="region"
-                    aria-label="可选集合"
+              <FormField
+                id="doc-parent-node-select"
+                label="目录位置"
+                description="新文档将作为指定文件夹或父文档的子项；默认置于空间根目录。"
+              >
+                {(control) => (
+                  <Select
+                    value={selectedParentNodeId ?? ROOT_PARENT_VALUE}
+                    onValueChange={(value) =>
+                      setSelectedParentNodeId(
+                        value === ROOT_PARENT_VALUE ? null : value,
+                      )
+                    }
+                    disabled={submitting}
                   >
-                    {context.collections.map((item) => {
-                      const checked = selectedColIds.includes(item.id);
-                      const primary = primaryColId === item.id;
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex flex-wrap items-center justify-between gap-2 p-1"
-                        >
-                          <label className="flex items-center gap-2 text-[13px]">
-                            <Checkbox
-                              checked={checked}
-                              disabled={submitting}
-                              onCheckedChange={() => toggleCollection(item.id)}
-                            />
-                            {item.name}
-                          </label>
-                          {checked && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              aria-pressed={primary}
-                              onClick={() =>
-                                setPrimaryColId(primary ? null : item.id)
-                              }
-                            >
-                              {primary ? "取消主集合" : "设为主集合"}
-                            </Button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                    <SelectTrigger {...control} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ROOT_PARENT_VALUE}>
+                        空间根目录
+                      </SelectItem>
+                      {parentOptions.map((item) => (
+                        <SelectItem key={item.nodeId} value={item.nodeId}>
+                          {"　".repeat(Math.max(0, item.depth - 1))}
+                          {item.depth > 1 ? "└ " : ""}
+                          {item.kind === "folder" ? "[文件夹] " : "[文档] "}
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 )}
-              </fieldset>
+              </FormField>
             )}
           </DialogBody>
           <DialogFooter>

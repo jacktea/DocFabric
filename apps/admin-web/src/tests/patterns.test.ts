@@ -247,11 +247,11 @@ test("P2-T056 samples & compat convergence: OrganizationSettings, VersionManagem
     false,
   );
 
-  const spaceDetailSrc = fs.readFileSync(
-    path.join(adminSrcRoot, "components/spaces/SpaceDetailView.tsx"),
+  const spaceWorkspaceSrc = fs.readFileSync(
+    path.join(adminSrcRoot, "components/spaces/SpaceWorkspaceView.tsx"),
     "utf8",
   );
-  assert.match(spaceDetailSrc, /from "\.\.\/patterns\/index\.ts"/);
+  assert.match(spaceWorkspaceSrc, /from "\.\.\/patterns\/index\.ts"/);
 
   const showcaseSrc = fs.readFileSync(
     path.join(adminSrcRoot, "components/dev/UiShowcasePage.tsx"),
