@@ -1,0 +1,116 @@
+{
+  "issue": "P2-T079",
+  "epic": "P2-E18",
+  "date": "2026-11-22",
+  "branch": "codex/space-unified-tree",
+  "baseline": "5179793e52924388de378ff42a4f13d482ac9329",
+  "owner": "Antigravity",
+  "status": "Done",
+  "review": "self_review_passed",
+  "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+  "environment": {
+    "GO": "1.25.5",
+    "node": "24.12.0",
+    "pnpm": "12.21.0",
+    "typescript": "5.9.3",
+    "command_path_prefix": "/Users/xiaogang/sdk/go1.25.5/bin",
+    "GOTOOLCHAIN": "local",
+    "postgres": "17.2",
+    "migrations": 59,
+    "public_tables": 128,
+    "object_storage": "RustFS, Compose-pinned digest",
+    "search": "Meilisearch, Compose-pinned digest",
+    "browser": "Playwright Chromium + @axe-core/playwright 4.14.0",
+    "openapi": "0.79.0",
+    "openapi_operations": 190
+  },
+  "commands": [
+    {
+      "id": "toolchain-check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm toolchain:check",
+      "exit_code": 0,
+      "summary": "Toolchain OK: Go 1.25.5; Node 24.12.0; pnpm@12.21.0; TypeScript 5.9.3"
+    },
+    {
+      "id": "validate-contracts",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm validate-contracts",
+      "exit_code": 0,
+      "summary": "59 ordered SQL migrations; KDoc V1 strict schema; Core Events V1 (41 kinds / 71 ops); Publication V1/V2 fixtures (4); Search projection isolation (admin 14 tables / reader 7 tables, 0 browser violations); OpenAPI 0.79.0 (190 operations, 616 cases, 1347 protocol assertions)"
+    },
+    {
+      "id": "codegen-check",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm codegen:check",
+      "exit_code": 0,
+      "summary": "Codegen check: 0.79.0, 190 operations, Go interface / TS paths / manifest reproducible"
+    },
+    {
+      "id": "lint",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm lint",
+      "exit_code": 0,
+      "summary": "Root Prettier check, all 7 TS/Vite/Astro packages lint & tsc --noEmit, admin-web 162 TSX UI boundary inventory check, backend gofmt check & go vet ./..."
+    },
+    {
+      "id": "test",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm test",
+      "exit_code": 0,
+      "summary": "Root tests 87/87 PASS, admin-web 588/588 PASS, site-renderer 115/115 PASS, core-client tsc PASS, kdoc-editor 70/70 PASS, kdoc-renderer 39/39 PASS, kdoc-tiptap 116/116 PASS, @docfabric/ui 9/9 PASS, backend go test ./... all 13 packages ok"
+    },
+    {
+      "id": "build",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm build",
+      "exit_code": 0,
+      "summary": "All 7 workspace TS/Vite/Astro packages and backend go build ./... succeeded"
+    },
+    {
+      "id": "db-smoke",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm db:smoke",
+      "exit_code": 0,
+      "summary": "Isolated PostgreSQL 17.2 empty DB applied 0001..0059 (59 migrations / 128 public tables / zero legacy collection tables), upgrade paths 0038->0039 and 0058->0059 lossless upgrade & idempotent replay verified"
+    },
+    {
+      "id": "db-constraints",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm db:constraints",
+      "exit_code": 0,
+      "summary": "All PostgreSQL domain/FK/trigger/check invariants passed, including space_nodes single-parent uniqueness, core_space_node_hierarchy() Folder-under-Document rejection, subtree site_sources/site_navigation triggers, and 24h idempotency tables"
+    },
+    {
+      "id": "core-integration",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local pnpm core:integration",
+      "exit_code": 0,
+      "summary": "3654 actual HTTP responses across all 190 OpenAPI 0.79.0 operations, 108 live Publication V1/V2 manifests, 12 Organization profile events, and 1620 Core V1 events & paired audits (41 kinds / 71 operations) all PASS"
+    },
+    {
+      "id": "space-unified-tree-e2e",
+      "cwd": "/Users/xiaogang/github/jacktea/DocFabric",
+      "command": "PATH=\"/Users/xiaogang/sdk/go1.25.5/bin:$PATH\" GOTOOLCHAIN=local node scripts/p2-t079-space-unified-tree-e2e.mjs",
+      "exit_code": 0,
+      "summary": "ALL PASS (23 assertions, 0 unverified, 7 screenshots, 0 browser page errors) on isolated PostgreSQL + RustFS + Meilisearch + real Go Core/Worker + single multi-site Renderer + production Admin-Web build + Playwright Chromium (1440x900 & 390x844, @axe-core/playwright 0 violations)"
+    }
+  ],
+  "e2e_report": {
+    "file": "docs/issues/evidence/P2-T079-e2e-report.json",
+    "passed_groups": 23,
+    "unverified_count": 0,
+    "page_errors": [],
+    "screenshots": [
+      "docs/issues/evidence/screenshots/P2-T079/P2-T079-space-workspace-doc-1440.png",
+      "docs/issues/evidence/screenshots/P2-T079/P2-T079-site-navigation-subtree-1440.png",
+      "docs/issues/evidence/screenshots/P2-T079/P2-T079-space-folder-1440.png",
+      "docs/issues/evidence/screenshots/P2-T079/P2-T079-governance-locate-inline-1440.png",
+      "docs/issues/evidence/screenshots/P2-T079/P2-T079-reader-subtree-1440.png",
+      "docs/issues/evidence/screenshots/P2-T079/P2-T079-reader-subtree-390.png",
+      "docs/issues/evidence/screenshots/P2-T079/P2-T079-admin-mobile-drawer-390.png"
+    ]
+  },
+  "unverified": [],
+  "review_note": "单独自审，非独立审查"
+}

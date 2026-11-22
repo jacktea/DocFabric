@@ -1,0 +1,49 @@
+{
+  "startedAt": "2026-11-22T14:52:32.405Z",
+  "finishedAt": "2026-11-22T14:53:24.938Z",
+  "baseline": "P2-T079",
+  "passes": [
+    "compiled real Go Core Server and Worker binaries (Go 1.25.5)",
+    "0058 -> 0059 lossless upgrade (nested folders, primary+tie placement, subtree sources/navigation, old tables dropped) verified and served by real Core runtime",
+    "fresh empty PostgreSQL initialized with 0001..0059 (128 tables, zero legacy collection tables)",
+    "real Core Server, Outbox Worker, single multi-site Renderer, and production Admin Web proxy started",
+    "T01: Space unified tree CRUD, pointer drag & keyboard reorder/outdent, strict Folder-under-Document 422/UI prevention, cycle 422, and delete 204/409 FOLDER_NOT_EMPTY/409 NODE_IN_USE",
+    "T02: single-parent uniqueness enforced, retired Collection endpoints return 404, and Editor Properties shows Space + breadcrumb without Collection remnants",
+    "T03: Space editor write / viewer read-only / restricted Space 404 / restricted parent Document masked with zero leak and readable child auto-floated in both API and browser",
+    "T04: 412 concurrent reorder recovery with intent preservation, archive 409 freeze, archived parent decoupling, and 3-way Dirty Guard verified",
+    "T05: same-space/all-locale & cross-space/single-locale duplicate, KDoc blockId & #blockId remapping + preview jump, zero revisions/grants inheritance, and 24h idempotency verified",
+    "T06: add locale variant (copy/blank/disabled+409), missing-locale placeholder card, missing_locale warning, Reader locale switch, and hide/explicit fallback policies verified",
+    "T07: Admin subtree Sources & Navigation UI, nested Reader tree, empty/draft folder pruning, unapproved parent skipping/child promotion, V2 rollback artifact reuse, and V1 zero-regression verified",
+    "axe 0 violations — Admin Space Workspace Document 1440",
+    "no horizontal overflow — Admin Space Workspace Document 1440",
+    "axe 0 violations — Admin Space Folder View 1440",
+    "no horizontal overflow — Admin Space Folder View 1440",
+    "axe 0 violations — Reader nested subtree 1440",
+    "no horizontal overflow — Reader nested subtree 1440",
+    "axe 0 violations — Reader nested subtree drawer 390",
+    "no horizontal overflow — Reader nested subtree drawer 390",
+    "axe 0 violations — Admin Space Workspace mobile drawer 390",
+    "no horizontal overflow — Admin Space Workspace mobile 390",
+    "axe 0 violations — Admin Space Workspace mobile 390",
+    "T08: 全部文档 jump, Search jump, legacy deep link & P8-T008 Governance inline highlight, 1440/390 responsive drawer/collapse & axe 0 violations verified with zero page errors"
+  ],
+  "unverified": [],
+  "screenshots": [
+    "docs/issues/evidence/screenshots/P2-T079/P2-T079-space-workspace-doc-1440.png",
+    "docs/issues/evidence/screenshots/P2-T079/P2-T079-site-navigation-subtree-1440.png",
+    "docs/issues/evidence/screenshots/P2-T079/P2-T079-space-folder-1440.png",
+    "docs/issues/evidence/screenshots/P2-T079/P2-T079-governance-locate-inline-1440.png",
+    "docs/issues/evidence/screenshots/P2-T079/P2-T079-reader-subtree-1440.png",
+    "docs/issues/evidence/screenshots/P2-T079/P2-T079-reader-subtree-390.png",
+    "docs/issues/evidence/screenshots/P2-T079/P2-T079-admin-mobile-drawer-390.png"
+  ],
+  "details": {
+    "upgradeDrill": {
+      "sourceDb": "p2t079_upgrade_drill",
+      "documentsBefore": 4,
+      "documentsAfter": 4,
+      "nodesAfter": 8,
+      "summary": "col_child:folder:col_root:1,col_empty:folder:ROOT:3,col_root:folder:ROOT:1,col_second:folder:ROOT:2,d_upg_primary:document:col_child:1,d_upg_root:document:ROOT:4,d_upg_single:document:col_root:2,d_upg_tie:document:col_root:3"
+    }
+  }
+}

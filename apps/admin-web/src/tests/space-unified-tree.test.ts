@@ -698,11 +698,26 @@ test("UI invariants: sidebar primary Spaces + degraded 全部文档, Dirty Guard
   assert.match(workspaceSrc, /文档目录/);
   assert.match(workspaceSrc, /hidden lg:flex/);
   assert.match(workspaceSrc, /lg:hidden/);
+  const loadBlockMatch = workspaceSrc.match(
+    /const loadWorkspaceData = useCallback\([\s\S]*?\n  \);/,
+  );
+  assert.ok(loadBlockMatch, "loadWorkspaceData must exist");
+  const depsTail = loadBlockMatch[0].slice(loadBlockMatch[0].lastIndexOf("["));
+  assert.doesNotMatch(depsTail, /selectedDocumentId|selectedLocale/);
+  assert.match(workspaceSrc, /suspendAutoSave=\{pendingTransition !== null\}/);
+  assert.match(workspaceSrc, /allowNextLeaveRef\.current = true/);
 
   const docEditorSrc = fs.readFileSync(
     path.join(srcRoot, "components/editor/DocumentEditor.tsx"),
     "utf8",
   );
+  assert.match(docEditorSrc, /s\.dirty = false/);
+
+  const addLocaleModalSrc = fs.readFileSync(
+    path.join(srcRoot, "components/editor/AddLocaleVariantModal.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(addLocaleModalSrc, /text:\s*""/);
   const propIdx = docEditorSrc.indexOf("editor-properties-location");
   assert.notEqual(propIdx, -1);
   const propSlice = docEditorSrc.slice(propIdx, propIdx + 1200);

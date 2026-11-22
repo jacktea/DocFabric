@@ -1,7 +1,7 @@
 # 知识空间统一树（左树右编）、文档复制与多语言工作流 — 实施计划
 
 - 日期：2026-11-22
-- 状态：**Planned**（2026-11-22 用户已确认 Spec、ADR-056 与全部四项边界；已登记 `docs/issues/registry.json` 批次 `P2-E18`：`P2-T074` 为 `Ready` 待授权开工，`P2-T075`～`P2-T079` 为 `Planned`）
+- 状态：**Completed / Done**（2026-11-22 批次 `P2-E18` 全部六项 `P2-T074`～`P2-T079` 已完成并经单独自审通过 `Done / self_review_passed`；联合验收证据见 [`docs/issues/evidence/P2-T079.md`](../issues/evidence/P2-T079.md)）
 - 关联文档：[ADR-056](../adr/ADR-056-space-unified-tree-and-authoring.md) · [功能规格](../design/space-unified-tree-spec.md)
 - 拟定批次：`P2-E18`（`P2-T074`～`P2-T079`，共 6 项，不重开已关闭的 Phase 1/2/3 历史 Gate）
 

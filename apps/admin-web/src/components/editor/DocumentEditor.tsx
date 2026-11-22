@@ -215,6 +215,7 @@ export function DocumentEditor({
   reviewIntent = false,
   embeddedInWorkspace = false,
   initialReviewMode = false,
+  suspendAutoSave = false,
   spaceService: injectedSpaceService,
   writableSpaces,
   dirtyBridgeRef,
@@ -237,6 +238,7 @@ export function DocumentEditor({
   reviewIntent?: boolean;
   embeddedInWorkspace?: boolean;
   initialReviewMode?: boolean;
+  suspendAutoSave?: boolean;
   spaceService?: SpaceService;
   writableSpaces?: SpaceItem[];
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
@@ -493,6 +495,7 @@ export function DocumentEditor({
             reviewIntent={reviewIntent}
             embeddedInWorkspace={embeddedInWorkspace}
             initialReviewMode={initialReviewMode}
+            suspendAutoSave={suspendAutoSave}
             dirtyBridgeRef={dirtyBridgeRef}
             onReload={() => setAttempt((x) => x + 1)}
             onSwitchLocale={switchLocale}
@@ -534,6 +537,7 @@ function EditorWorkspace({
   reviewIntent = false,
   embeddedInWorkspace: _embeddedInWorkspace = false,
   initialReviewMode = false,
+  suspendAutoSave = false,
   dirtyBridgeRef,
   onReload,
   onSwitchLocale,
@@ -551,6 +555,7 @@ function EditorWorkspace({
   reviewIntent?: boolean;
   embeddedInWorkspace?: boolean;
   initialReviewMode?: boolean;
+  suspendAutoSave?: boolean;
   dirtyBridgeRef?: React.MutableRefObject<EditorDirtyBridge | null>;
   onReload: () => void;
   onSwitchLocale?: (locale: string) => void;
@@ -1031,7 +1036,10 @@ function EditorWorkspace({
       },
       discardNow: () => {
         allowLeaveRef.current = true;
-        s.discardLocalCache();
+        if (!s.savingDraft && !s.busy && !s.pendingOperation) {
+          s.discardLocalCache();
+        }
+        s.dirty = false;
       },
     };
     return () => {
@@ -1059,6 +1067,7 @@ function EditorWorkspace({
   }, [s, refresh]);
   useEffect(() => {
     if (
+      suspendAutoSave ||
       previewMode ||
       !s.dirty ||
       s.blocked ||

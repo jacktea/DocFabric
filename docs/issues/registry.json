@@ -3781,7 +3781,7 @@
       "phase": 2,
       "epic": "P2-E18",
       "title": "空间统一树、复制与多语言全链路真实栈联合验收",
-      "status": "Ready",
+      "status": "Done",
       "specification": "execution",
       "depends_on": [
         "P2-T074",
@@ -3790,8 +3790,16 @@
         "P2-T077",
         "P2-T078"
       ],
-      "owner": null,
-      "path": "phase-2/P2-T079.md"
+      "owner": "Antigravity",
+      "path": "phase-2/P2-T079.md",
+      "baseline": "codex/space-unified-tree@5179793",
+      "started_at": "2026-11-22",
+      "completed_at": "2026-11-22",
+      "review": "self_review_passed",
+      "evidence": [
+        "evidence/P2-T079.md",
+        "evidence/P2-T079-commands.json"
+      ]
     }
   ],
   "gates": [

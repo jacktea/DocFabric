@@ -259,6 +259,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
 
   // 编辑器未保存保护（Dirty Guard）
   const dirtyBridgeRef = useRef<EditorDirtyBridge | null>(null);
+  const allowNextLeaveRef = useRef(false);
   const [pendingTransition, setPendingTransition] = useState<{
     label: string;
     run: () => void;
@@ -277,6 +278,10 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
   useEffect(() => {
     if (!registerSpaceSettingsLeave) return;
     const combinedCheck = () => {
+      if (allowNextLeaveRef.current) {
+        allowNextLeaveRef.current = false;
+        return true;
+      }
       if (settingsLeaveCheck.current && !settingsLeaveCheck.current()) {
         return false;
       }
@@ -305,6 +310,11 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
     [],
   );
 
+  const selectedDocumentIdRef = useRef(selectedDocumentId);
+  selectedDocumentIdRef.current = selectedDocumentId;
+  const selectedLocaleRef = useRef(selectedLocale);
+  selectedLocaleRef.current = selectedLocale;
+
   const effectiveTreeLocale =
     selectedLocale ||
     space?.defaultLocale ||
@@ -325,7 +335,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         setSpace(loadedSpace);
 
         const preferredLocale =
-          selectedLocale ||
+          selectedLocaleRef.current ||
           loadedSpace.defaultLocale ||
           currentProject.defaultLocale ||
           "zh-CN";
@@ -353,7 +363,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
         setPermEtag(perms.etag);
         setDocExceptionsCount(perms.documentExceptionsCount);
       } catch (err) {
-        if (selectedDocumentId && isSpaceMissingError(err)) {
+        if (selectedDocumentIdRef.current && isSpaceMissingError(err)) {
           setSpaceAccessMasked(true);
           setError(null);
         } else {
@@ -369,8 +379,6 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       spaceId,
       currentProject.id,
       currentProject.defaultLocale,
-      selectedLocale,
-      selectedDocumentId,
     ],
   );
 
@@ -412,6 +420,28 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
       effectiveTreeLocale,
     ],
   );
+
+  // 同空间切换语言时仅静默刷新目录树标题投影，不重新置 loading 卸载左树
+  useEffect(() => {
+    if (
+      loading ||
+      !space ||
+      spaceAccessMasked ||
+      !selectedLocale ||
+      selectedLocale === treeLocale
+    ) {
+      return;
+    }
+    setTreeLocale(selectedLocale);
+    void refreshTreeOnly(selectedLocale);
+  }, [
+    loading,
+    space,
+    spaceAccessMasked,
+    selectedLocale,
+    treeLocale,
+    refreshTreeOnly,
+  ]);
 
   // 初次进入 workspace 且未指定节点时，自动落位第一篇文档或第一个文件夹
   useEffect(() => {
@@ -616,6 +646,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
             reviewIntent={reviewIntent}
             embeddedInWorkspace
             initialReviewMode={reviewMode}
+            suspendAutoSave={pendingTransition !== null}
             spaceService={spaceService}
             writableSpaces={writableSpaces}
             dirtyBridgeRef={dirtyBridgeRef}
@@ -950,6 +981,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 reviewIntent={reviewIntent}
                 embeddedInWorkspace
                 initialReviewMode={reviewMode}
+                suspendAutoSave={pendingTransition !== null}
                 spaceService={spaceService}
                 writableSpaces={writableSpaces}
                 dirtyBridgeRef={dirtyBridgeRef}
@@ -1138,6 +1170,7 @@ export const SpaceWorkspaceView: React.FC<SpaceWorkspaceViewProps> = ({
                 onClick={() => {
                   const action = pendingTransition.run;
                   setPendingTransition(null);
+                  allowNextLeaveRef.current = true;
                   dirtyBridgeRef.current?.discardNow();
                   action();
                 }}

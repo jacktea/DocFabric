@@ -242,14 +242,14 @@
       "path": "apps/admin-web/src/components/editor/AddLocaleVariantModal.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "0c61afef9072bf8f0d9675e499608ba56942d3894da5135621f31cae97887b7b",
-      "evidence": "docs/issues/evidence/P2-T078.md"
+      "baseline_sha256": "f55ff59fcb8d417cc26326d1f3bf7826e60953a03c3a1dc7ab5a72d0c3a6b443",
+      "evidence": "docs/issues/evidence/P2-T079.md"
     },
     {
       "path": "apps/admin-web/src/components/editor/DocumentEditor.tsx",
       "issue": "P2-T064",
       "status": "Done",
-      "baseline_sha256": "690f27cce0e705162bf48aeec40229312826db28a0d1d0a8496d8881a244795f",
+      "baseline_sha256": "bdc6bdf94f0dbd2677e0d5bba29a408f86d85263fbf8898b8eeecc7fa44c317e",
       "evidence": "docs/issues/evidence/P2-T064.md",
       "p2_t064_note": "Migrated to @docfabric/ui / components/patterns; editor semantics (ProseMirror selection/undo, KDoc V1/V2, WorkingCopy vs Revision) preserved.",
       "p2_t065_note": "Conflict/recovery banners migrated to Alert + StatusBadge, 4 native confirm/window.confirm prompts replaced with ConfirmAction AlertDialog, history dialog migrated to ModalDialog/AsyncState/StatusBadge, and preview Esc ignores open dialogs.",
@@ -865,8 +865,8 @@
       "path": "apps/admin-web/src/components/spaces/SpaceWorkspaceView.tsx",
       "issue": "P2-T078",
       "status": "Done",
-      "baseline_sha256": "375df71c73bc462efcdaa61c331f04f0ef46499e5646baeff4dc6c8518105141",
-      "evidence": "docs/issues/evidence/P2-T078.md"
+      "baseline_sha256": "5d2fc45532cb0fb36037cc902a5ae1083b0eaea41b20b48f8ebc3575e5074f97",
+      "evidence": "docs/issues/evidence/P2-T079.md"
     },
     {
       "path": "apps/admin-web/src/components/teams/TeamsHub.tsx",

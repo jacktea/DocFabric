@@ -30,7 +30,7 @@ Last updated: 2026-11-22
 4. 登记或开启新批次任务时：计划文档放 [docs/plans/](./docs/plans/)，Spec 放 [docs/design/](./docs/design/)，交付记录只写 Issue Execution Record 与 evidence（见 [docs/README.md](./docs/README.md) 文档地图）。
 5. **`P3-E08` 已完成**：`P3-T030`（迁移/契约/Core）与 `P3-T031`（Admin/真实栈联合验收）均 Done / `self_review_passed`（自审，本地未 push；证据 [P3-T030](./docs/issues/evidence/P3-T030.md)、[P3-T031](./docs/issues/evidence/P3-T031.md)）。
 6. **`P3-E09` 已收口：`P3-T032`～`P3-T036` 五项全部完成（Done / `self_review_passed`，自审，本地未 push）**：T032 交付 KDoc V1-only、Publication V2 合同、OpenAPI `0.76.0`、跨站点退役与迁移 `0056`、清理 dry-run（ROLLBACK）（证据 [P3-T032](./docs/issues/evidence/P3-T032.md)）；T033 交付 Core/Worker 链接降级、摘录冻结、诊断/告警/Audience 风险、V2 写入与迁移 `0057`（OpenAPI `0.77.0`，证据 [P3-T033](./docs/issues/evidence/P3-T033.md)）；T034 交付 Admin 文本块级引用选择、`documentRef` 段落引用标记与浮层、编辑态预览点击/锚点、站点预览 V2 摘录与快照引用诊断（零契约变更，证据 [P3-T034](./docs/issues/evidence/P3-T034.md)）；T035 交付共享渲染器 `resolveExcerpt`/摘录标记浮层/`attachExcerptPopovers`、Reader V1/V2 manifest 与 `excerpts[]` 闭包校验、离线 V2 fixture、follow/arrive 运行时与链接封套删除（零契约变更，证据 [P3-T035](./docs/issues/evidence/P3-T035.md)）。按 [ADR-055](./docs/adr/ADR-055-author-centric-document-links-and-excerpts.md)，作者只存 Document/Space 身份，文档间链接目标不在本 Publication 时退化为作者文字，`documentRef + blockId` 在构建时冻结目标块并进入 Publication V2 `excerpts[]`，Reader 以标记 + hover/聚焦/点按浮层呈现；跨站点语法/入口/follow-arrive/handoff/三张表整体删除，旧 V2 内容清理与部署顺序见 [计划](./docs/plans/document-links-excerpts-plan.md) §4。`P3-T036` 已完成真实栈联合验收 41 PASS / 0 unverified 与隔离库数据清理演练（0055/130 → 0057/128，三张跨站表删除；证据 [P3-T036](./docs/issues/evidence/P3-T036.md)）。增补 `P3-T037`（用户直报）：摘录浮层 fixed/滚动重定位/打开原文锚点、导航文档子节点、行内整篇文档链接、搜索挂载前缀与知识空间侧栏计数均已完成（OpenAPI `0.78.0`、迁移 `0058`；证据 [P3-T037](./docs/issues/evidence/P3-T037.md)）；2026-11-21 follow-up 已按 handoff 完成真实栈 **55 PASS / 0 unverified** 复核（含嵌套 Publication 构建激活与 Admin 导航真实点击）并修复浮层翻转、Admin 预览点击、编辑器 NodeView 点击、Admin 预览 SVG 与阅读端层级可视。
-7. **`P2-E18` 已完成 `P2-T074`～`P2-T078` 契约/迁移/核心后端与管理端 UI 交付（2026-11-22，`codex/space-unified-tree`，本地未 push）**：`P2-T074`（OpenAPI `0.79.0` / 190 操作 / 迁移 `0059`）、`P2-T075`（空间树 CRUD 与掩码）、`P2-T076`（`duplicate` / `variants`）、`P2-T077`（站点 `subtree` 解析与快照构建）与 `P2-T078`（Admin-Web 侧栏直达、「左树右编」工作台、复制/多语言弹窗、`subtree` 选择器与旧 Collection UI 清退；[证据](./docs/issues/evidence/P2-T078.md)）均已 `Done / self_review_passed`（自审）；末项 [P2-T079](./docs/issues/phase-2/P2-T079.md) 已推进为 `Ready`，待用户授权后开展真实隔离栈与浏览器全链路联合验收（见 [P2-T079 交接](./docs/issues/handoffs/P2-T079-next-session.md)）。详见 [ADR-056](./docs/adr/ADR-056-space-unified-tree-and-authoring.md) · [Spec](./docs/design/space-unified-tree-spec.md) · [实施计划](./docs/plans/space-unified-tree-plan.md)。
+7. **`P2-E18` 已收口：`P2-T074`～`P2-T079` 六项全部完成（2026-11-22，`codex/space-unified-tree`，Done / `self_review_passed`，自审，本地未 push）**：`P2-T074`（OpenAPI `0.79.0` / 190 操作 / 迁移 `0059` / 128 表，退役四张旧 Collection 表）、`P2-T075`（空间统一树 CRUD、强 ETag 兄弟轮换与受限父文档掩码上浮）、`P2-T076`（`duplicateDocument` 块 ID + `#blockId` 重映射 / `createDocumentVariant`）、`P2-T077`（站点 `subtree` 来源与动态导航解析、空目录剪枝与 `NODE_IN_USE` 保护）、`P2-T078`（Admin-Web 侧栏直达、「左树右编」工作台、复制/多语言弹窗、`subtree` 选择器与旧 Collection UI 清退；[证据](./docs/issues/evidence/P2-T078.md)）与 `P2-T079`（空库 `0001..0059` + `0058 → 0059` 存量无损升级演练 + 真实隔离栈 Chromium 全链路验收 `23/23 PASS / 0 unverified / 1440&390 axe 0`；[证据](./docs/issues/evidence/P2-T079.md)）均已完成。当前无自动授权的后续任务，下一步由用户调度。详见 [ADR-056](./docs/adr/ADR-056-space-unified-tree-and-authoring.md) · [Spec](./docs/design/space-unified-tree-spec.md) · [实施计划](./docs/plans/space-unified-tree-plan.md)。
 
 ## Phase Status
 
@@ -38,7 +38,7 @@ Last updated: 2026-11-22
 | --- | --- | --- |
 | Phase 0 Architecture Bootstrap | Done | P0-T001～T021（21/21）+ P0-EXIT；已合并 main |
 | Phase 1 Knowledge Core | Done | P1-T001～T012（12/12）+ P1-EXIT（[证据](./docs/issues/evidence/P1-EXIT.md)） |
-| Phase 2 Editor & Admin | Done | 原批 T001～T015 + P2-EXIT；post-gate 批次 P2-E05～E17（用户实测反馈与管理端治理）陆续收口，末批 P2-E17 于 2026-11-18 Done |
+| Phase 2 Editor & Admin | Done | 原批 T001～T015 + P2-EXIT；post-gate 批次 P2-E05～E18（用户实测反馈、管理端治理与空间统一树/复制/多语言）均已收口，末批 `P2-E18`（T074～T079）于 2026-11-22 Done（[联合证据](./docs/issues/evidence/P2-T079.md)） |
 | Phase 3 Publishing | Done | P3-T001～T014 + P3-E04 跨站点引用（T015～T019）+ P3-EXIT（[证据](./docs/issues/evidence/P3-EXIT.md)）；增补 `P3-E05` 统一站点运行时（T020～T025）已完成，Stage D 证据 [P3-T025](./docs/issues/evidence/P3-T025.md)；增补 `P3-E06` 入口生命周期，`P3-T026` 还原（[证据](./docs/issues/evidence/P3-T026.md)）、`P3-T027` 释放（[证据](./docs/issues/evidence/P3-T027.md)）与批次联合收口（[证据](./docs/issues/evidence/P3-E06.md)）均已完成；`P3-E07` 部署打包：`P3-T028` 管理端内嵌 `/admin`（[证据](./docs/issues/evidence/P3-T028.md)）与 `P3-T029` renderer/Go 镜像 + compose `apps` profile（[证据](./docs/issues/evidence/P3-T029.md)）均 Done；`P3-E08` 站点 slug/默认地址（T030～T031）Done；`P3-E09` 作者侧链接与摘录：`P3-T032` 合同/迁移、`P3-T033` Core/Worker 构建语义、`P3-T034` Admin 块级引用/编辑与站点预览、`P3-T035` Reader/共享渲染器摘录浮层与跨站运行时删除、`P3-T036` 真实栈联合验收与数据清理演练全部 Done（[P3-T036 证据](./docs/issues/evidence/P3-T036.md)）；`P3-T037` 用户直报阅读/编排修复 Done（OpenAPI `0.78.0`、迁移 `0058`，[证据](./docs/issues/evidence/P3-T037.md)），[ADR-055](./docs/adr/ADR-055-author-centric-document-links-and-excerpts.md) |
 | Phase 4 Search | Done | P4-T001～T008 + P4-EXIT；双索引物理隔离落地（[证据](./docs/issues/evidence/P4-EXIT.md)） |
 | Phase 5 FAQ | Done | P5-T001～T005 + P5-EXIT（[证据](./docs/issues/evidence/P5-EXIT.md)） |
@@ -52,12 +52,12 @@ Last updated: 2026-11-22
 ## Risks / Watch Items
 
 - 不要让 Tiptap JSON 直接成为永久领域格式。
-- 不要把 Navigation 与 Collection Tree 合并。
+- 不要把 Site Navigation 与空间目录树（`space_nodes`）强耦合；站点仅通过 `subtree` 来源或动态导航按需引用空间子树，空间 Folder 本身不形成 ACL。
 - 不要让 Renderer 直接访问业务数据库。
 - 读者端搜索不得索引 Draft，只消费当前 Site 的 Active Publication；管理端全状态按权检索已经确认，不得混用读者索引或泄露无权限标题/计数。
 - 不要把 Site 与 Space 混为同一概念。
 - 不要把 Document Management 误实现为独立于 Space 的文档仓库。
-- 不要把 Collection 误实现成传统物理 Folder；多 Collection 是 membership，不是副本。
+- 已按 [ADR-056](./docs/adr/ADR-056-space-unified-tree-and-authoring.md) 退役多对多 Collection 并收敛为空间单父级统一树（`space_nodes`）：严格保持 `folder` 仅可位于空间根或其他 `folder` 下（禁止置于 `document` 下），每篇 Document 在树中仅有唯一父级位置。
 - 不要让 Document Editor 拥有一套独立内容树；可选树只能是当前 Space 的上下文导航。
 - 不要把 Git/PR/CI 变成 DocFabric 的核心业务概念。
 - 不要在作者操作界面暴露 AST、S3、Schema 等内部技术概念。

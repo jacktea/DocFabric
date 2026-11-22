@@ -173,7 +173,7 @@ export const AddLocaleVariantModal: React.FC<AddLocaleVariantModalProps> = ({
                 {
                   type: "paragraph",
                   id: `b_${Date.now().toString(36)}`,
-                  content: [{ type: "text", text: "" }],
+                  content: [],
                 },
               ],
             },
