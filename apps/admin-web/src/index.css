@@ -196,13 +196,16 @@ body {
   }
 }
 
+/* shell 兜底焦点线：只覆盖没有自带焦点指示的原生元素。data-slot 标记的
+   ui 组件（Button/Input/Select…）自带 focus ring，叠加这条 outline 会在
+   键盘导航与输入框点击时出现双重边框（画蛇添足）。 */
 :where(.console-shell, .console-drawer)
   :where(
-    button,
-    a[href],
-    input,
-    select,
-    textarea,
+    button:not([data-slot]),
+    a[href]:not([data-slot]),
+    input:not([data-slot]),
+    select:not([data-slot]),
+    textarea:not([data-slot]),
     [role="button"],
     [tabindex]
   ):focus-visible {
@@ -300,6 +303,13 @@ body {
 
 .editor-workspace .editor-context {
   border-color: var(--console-line);
+}
+
+/* 文档标题是文本输入面：光标即焦点指示，点击/聚焦不再叠加任何边框
+   （shell 兜底 outline 与 ui Input 自带 ring 都不出现）。 */
+.document-editor .editor-title:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .editor-workspace .editor-canvas .editor-page {
