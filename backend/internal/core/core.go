@@ -305,11 +305,11 @@ func (a *API) DeleteSpaceFolder(ctx context.Context, r coreapi.DeleteSpaceFolder
 }
 
 func (a *API) DuplicateDocument(ctx context.Context, r coreapi.DuplicateDocumentRequestObject) (coreapi.DuplicateDocumentResponseObject, error) {
-	return nil, ErrNotImplemented
+	return a.projectOperation(ctx, "document-duplicate", r.DocumentId, r)
 }
 
 func (a *API) CreateDocumentVariant(ctx context.Context, r coreapi.CreateDocumentVariantRequestObject) (coreapi.CreateDocumentVariantResponseObject, error) {
-	return nil, ErrNotImplemented
+	return a.projectOperation(ctx, "document-variant-create", r.DocumentId, r)
 }
 
 func (a *API) GetDocumentGovernance(ctx context.Context, r coreapi.GetDocumentGovernanceRequestObject) (coreapi.GetDocumentGovernanceResponseObject, error) {

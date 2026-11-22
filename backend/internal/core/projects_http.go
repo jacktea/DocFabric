@@ -195,6 +195,8 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		spaceFolders := len(segment) == 3 && segment[0] == "spaces" && segment[2] == "folders" && r.Method == "POST"
 		spaceNodeSingle := len(segment) == 4 && segment[0] == "spaces" && segment[2] == "nodes" && (r.Method == "PATCH" || r.Method == "DELETE")
 		documentSingle := strings.HasPrefix(path, "/documents/") && len(segment) == 2 && r.Method == "GET"
+		documentDuplicate := len(segment) == 3 && segment[0] == "documents" && segment[2] == "duplicate" && r.Method == "POST"
+		documentVariants := len(segment) == 3 && segment[0] == "documents" && segment[2] == "variants" && r.Method == "POST"
 		documentGovernance := len(segment) == 3 && segment[0] == "documents" && segment[2] == "governance" && (r.Method == "GET" || r.Method == "PUT")
 		documentHealth := len(segment) == 3 && segment[0] == "documents" && segment[2] == "health" && r.Method == "GET"
 		versionSingle := strings.HasPrefix(path, "/versions/") && len(segment) == 2 && (r.Method == "GET" || r.Method == "PATCH")
@@ -230,7 +232,7 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 		projectSearch := len(segment) == 3 && segment[0] == "projects" && segment[2] == "search" && r.Method == "GET"
 		if !(apiDefinitionRoute || faqRoute || history || rollback || activation || activationBuild || themeV2 || previews || previewSingle || previewBuild || previewAsset || builds || buildSingle || buildContent || projectSites || siteSingle || siteDraft || sitePins || siteSources || siteAudienceRisk || siteDeactivate || siteSourcesResolution || siteNavigation || siteNavigationResolution || siteTheme || siteThemeResolution || sitePublications || sitePublicationSingle || sitePublicationHealth || permission || teamListCreate || teamSingle || teamMembers || projectMembers || projectArchive || projectSpaces || spaceOwnerCandidates || projectVersions || spaceSingle || spaceArchive ||
 			spaceTree || spaceFolders || spaceNodeSingle ||
-			documentSingle || versionSingle || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
+			documentSingle || documentDuplicate || documentVariants || versionSingle || projectDocuments || projectAnalytics || projectGovernance || spaceDocuments || draft || revision || editorial || documentGovernance || documentHealth ||
 			assetCleanup || projectAssets || projectAssetQuery || projectAssetFolders || assetFolderSingle || projectAssetMove || assetSingle || assetVersions || assetVersion || assetPreview || assetContent ||
 			projectSnippets || snippetSingle || snippetDraft || snippetRevisions || snippetApprove || snippetArchive || snippetReferences ||
 			projectSearch || identityProvider || identityProviderAccounts || identityProviderAccount ||
@@ -913,6 +915,18 @@ func (a *API) ProjectHandler(fallback http.Handler) http.Handler {
 			if err == nil {
 				err = result.VisitGetDocumentResponse(w)
 			}
+		case documentDuplicate:
+			result, e := a.DuplicateDocument(ctx, coreapi.DuplicateDocumentRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitDuplicateDocumentResponse(w)
+			}
+		case documentVariants:
+			result, e := a.CreateDocumentVariant(ctx, coreapi.CreateDocumentVariantRequestObject{DocumentId: segment[1]})
+			err = e
+			if err == nil {
+				err = result.VisitCreateDocumentVariantResponse(w)
+			}
 		case documentGovernance && r.Method == "GET":
 			result, e := a.GetDocumentGovernance(ctx, coreapi.GetDocumentGovernanceRequestObject{DocumentId: segment[1]})
 			err = e
@@ -1187,6 +1201,12 @@ func (p *projectResponse) VisitDeleteSpaceFolderResponse(w http.ResponseWriter) 
 	return p.write(w)
 }
 func (p *projectResponse) VisitCreateDocumentResponse(w http.ResponseWriter) error { return p.write(w) }
+func (p *projectResponse) VisitDuplicateDocumentResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
+func (p *projectResponse) VisitCreateDocumentVariantResponse(w http.ResponseWriter) error {
+	return p.write(w)
+}
 func (p *projectResponse) VisitGetDocumentGovernanceResponse(w http.ResponseWriter) error {
 	return p.write(w)
 }

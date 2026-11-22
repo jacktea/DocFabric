@@ -189,7 +189,7 @@ P2-T041～P2-T046 已 Done / self_review_passed（自审）。
 
 ## P2-E18
 
-知识空间统一树（左树右编）、文档复制与多语言工作流（2026-11-22 退出后增补）。[ADR-056](../../adr/ADR-056-space-unified-tree-and-authoring.md) · [Spec](../../design/space-unified-tree-spec.md) · [实施计划](../../plans/space-unified-tree-plan.md)。彻底退役多对多 Collection（Superseded ADR-012），引入统一单父级 `space_nodes`（`folder` 仅允许位于空间根或其他 `folder` 下，`document` 可位于根/`folder`/其他 `document` 下），补齐复制文档与新增语言变体，并重构管理端侧栏与空间左树右编工作台。六项（`P2-T074`～`P2-T079`）已登记：`P2-T074`、`P2-T075` 已 `Done / self_review_passed`（自审，见 [P2-T074 证据](../evidence/P2-T074.md)、[P2-T075 证据](../evidence/P2-T075.md)），`P2-T076` 推进为 `Ready` 待授权开工，其余 `Planned`，不改变既有阶段 Gate。
+知识空间统一树（左树右编）、文档复制与多语言工作流（2026-11-22 退出后增补）。[ADR-056](../../adr/ADR-056-space-unified-tree-and-authoring.md) · [Spec](../../design/space-unified-tree-spec.md) · [实施计划](../../plans/space-unified-tree-plan.md)。彻底退役多对多 Collection（Superseded ADR-012），引入统一单父级 `space_nodes`（`folder` 仅允许位于空间根或其他 `folder` 下，`document` 可位于根/`folder`/其他 `document` 下），补齐复制文档与新增语言变体，并重构管理端侧栏与空间左树右编工作台。六项（`P2-T074`～`P2-T079`）已登记：`P2-T074`、`P2-T075`、`P2-T076` 已 `Done / self_review_passed`（自审，见 [P2-T074 证据](../evidence/P2-T074.md)、[P2-T075 证据](../evidence/P2-T075.md)、[P2-T076 证据](../evidence/P2-T076.md)），`P2-T077` 推进为 `Ready` 待授权开工，`P2-T078`、`P2-T079` 为 `Planned`，不改变既有阶段 Gate。
 
 - [P2-T074 — 空间统一树与复制/多语言契约收口、迁移 0059 与 Collection 退役](P2-T074.md)
 - [P2-T075 — Core 空间统一树服务与权限掩码](P2-T075.md)

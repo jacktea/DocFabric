@@ -408,6 +408,10 @@ func (a *API) projectOperation(ctx context.Context, operation, id string, reques
 		response, err = s.document(id, query.Get("projectId"))
 	case "document-create":
 		response, err = s.createDocument(id)
+	case "document-duplicate":
+		response, err = s.duplicateDocument(id)
+	case "document-variant-create":
+		response, err = s.createDocumentVariant(id)
 	case "project-document-list", "space-document-list":
 		response, err = s.listDocuments(id, query, operation == "space-document-list")
 	case projectAnalyticsOperation:
